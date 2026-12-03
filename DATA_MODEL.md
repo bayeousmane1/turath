@@ -1,0 +1,23 @@
+# Modèle de données
+## Schéma 1 (implémenté)
+Snapshot `schemaVersion:1`, `works[]`, `favorites[]` (ID), `progress` (ID → `{index}`), `settings` (theme, size, spacing, phonetic, translation). Work : id, title, arabicTitle, author, language, tradition, category, source, rights, aliases, status (`demo` ou `unverified` uniquement), revision, archived, original (null ou `{name,base64}` des octets TXT), history (révisions précédentes métadonnées et passages, date), passages (id,text,phonetic,translation). Un import est un document local, pas un enregistrement canonique d'œuvre. Les originaux ne changent pas en cas de révision. Restaurer crée une nouvelle révision. `Core.validate` borne les tailles, contrôle les ID et reconstruit les champs autorisés ; sauvegarde incompatible refusée. La lecture se repère à l'index dans V0.1 ; édition recrée les ID de passages, donc pas encore d'ancrage d'annotations pérenne. L'import ne peut pas établir l'authenticité. Sauvegardes non chiffrées, garder privées.
+
+## Schéma cible (non implémenté)
+| Entité | Identité, liens et champs |
+|---|---|
+| Person | UUID, variantes nom/ar/fr/wo/en, biographie sourcée, chronologie, bibliographie, traditions multiples, médias autorisés |
+| Tradition | UUID, nom multilingue, contexte, autorités/validateurs, provenance |
+| Work | UUID stable, auteurs/attributions multiples, genre, thèmes, langue, titre multilingue |
+| Edition | workId, éditeur, année, référence, langue, source, droits, état de validation, versions |
+| Asset | édition, type, MIME, bytes, SHA-256, original immuable, licence, titulaire, autorisation, URI, version |
+| Passage | editionVersionId, stableId, page/chapitre/vers/ordre, script, texte, transcription/translation distinctes et auteurs |
+| Recording | editionVersionId, interprète, date, provenance, assetId, duréeMs, licence |
+| Timeline | recordingId, editionVersionId, méthode, offsetMs, statut, version ; Cue {occurrenceId, passageId, startMs,endMs,words[]} |
+| Practice | traditionId, source et conditions de transmission, mode personnel/traditionnel, versions approuvées ; Step {passageId, repetitionCount, ordre, conditions} |
+| Session privée | localId, practiceVersionId, index et compteur, préférences ; jamais dans catalogue public |
+| EditorialReview | entityId/version, reviewerId, décision, justification, date, journal d'audit append-only |
+| UserRole | authId, rôle et périmètre, capacités serveur |
+| Bookmark/Annotation | editionVersionId, passageStableId, position, privé |
+| Correction/Takedown | référence, motif, preuves, état, auteur de traitement, dates |
+
+Cardinalités : Work 1:N Edition 1:N EditionVersion 1:N Passage ; enregistrement N:1 version ; Timeline N:1 enregistrement ; Cue N:1 passage (répétitions autorisées). Les traductions et transcriptions ont leurs propres sources et révisions. Publication d'une version immuable validée, jamais de modification destructive. Index normalisé dérivé, original conservé. Migration schéma 1 : chaque work devient Work + Edition + EditionVersion, original extrait base64 et haché ; mapping document/passages et export d'avant migration. Aucune migration future n'est encore codée.
