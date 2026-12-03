@@ -1,16 +1,9 @@
-# Rapport de tests — V0.1.0 — 03/12/2026
-## Réellement exécutés dans le conteneur
-- Node 22.16.0 : `node build.cjs` OK ; `node --check app.js/core.js/storage.js/sw.js` OK.
-- `node --test core.test.cjs infrastructure.test.cjs` : voir unit-test.log ; 12 tests domaine (recherche arabe/latin, parsing, octets, révisions, validation, ID, encodages) et 4 tests infrastructure (empreintes CSP, manifest/icônes, service worker simulé, stockage fallback simulé). Les simulations ne prouvent pas le comportement dans un vrai navigateur.
-- Chromium via Playwright : tentative réelle de navigation locale bloquée par politique `net::ERR_BLOCKED_BY_ADMINISTRATOR`, avant chargement de la page. Aucun scénario navigateur n'a réussi ni échoué fonctionnellement, aucun screenshot de l'interface n'a pu être produit. Voir browser-test-attempt.log. Ne pas modifier la politique du navigateur pour contourner ce blocage.
-- Fichier prototype : lecture intégrale statique et copie ; aucune exécution graphique.
+# Rapport V0.2.0 — 3 décembre 2026
 
-## Scénarios automatisés fournis, à exécuter en CI
-`browser_test.py` : accueil, recherche arabe, direction, bascule traduction, progression/favoris persistants, import TXT multiple, version/restauration et original exact, échappement d'un script importé, export/refus/restauration JSON, service worker offline, écran 360px, erreurs JS/CSP, HTML file://. GitHub Actions non déclenché ici. Les tests peuvent nécessiter correction de sélecteurs ou de comportement après premier run. Artifact PWA seul ne vaut pas succès complet.
-
-## Recette tablette à effectuer
-Chrome et Samsung Internet sur Tab S7+ : portrait/paysage, DeX, lecture arabe et diacritiques, boutons et champs, TalkBack/clavier, zoom, thème, persistance après fermeture, import fichier, export/restauration, installation PWA et mode avion, actualisation/version cache. Vérifier une restauration avec un export de démonstration. Tester limite et encodage, stockage refusé/quota, plusieurs onglets (non supportés). APK, audio natif, performances/charge, accessibilité complète, sécurité serveur : non testés/non implémentés. Aucune certification WCAG ni assurance de disponibilité de l'installation Android avant recette.
-
-## Contrôles supplémentaires exécutés
-- Copie originale vérifiée octet pour octet ; SHA-256 `dc71cbe584d59ff76cdbab2e18de84489ad634bb2461c202e1fc3a94e23c29c7`. Script original extrait et `node --check` réussi.
-- Analyse HTML structurelle : un script et un style intégrés, titre correct ; YAML workflow analysable (pas une exécution GitHub).
+- V0.1 : le porteur du projet a fourni une capture GitHub Actions du run #3 (commit `7b1cb79`) : succès, 56 secondes, deux artifacts, avertissement Node 20 non bloquant. Déploiement ignoré. Ce succès ne couvre pas V0.2.
+- V0.2 : `node build.cjs` réussi ; `node --test core.test.cjs infrastructure.test.cjs` : 25 tests réussis, 0 échec. Les 16 anciens et neuf nouveaux tests ont été exécutés. Un premier échec VTT/SRT (retour de ligne final) a été corrigé puis retesté.
+- Les tests vérifient le modèle de données, l'intégrité de la CSP, la syntaxe JS intégrée, le manifeste, la simulation du service worker, les formats temporels, les chevauchements, les répétitions, les frontières temporelles et la progression des sessions.
+- `python -m py_compile browser_test.py` réussi. Tentative d'exécution de Chromium : navigation vers serveur local refusée par politique d'environnement `net::ERR_BLOCKED_BY_ADMINISTRATOR`. Pas de validation graphique réelle V0.2, pas de capture d'écran prétendument issue de l'application.
+- Le workflow fourni utilise Ubuntu 24.04 comme le run réussi. Il exécute la suite de non-régression et de nouveaux tests Playwright audio, repères, pratique et archive. À exécuter sur GitHub.
+- Pas de test Galaxy Tab S7+, pas de validation d'installation PWA ni d'audio natif en arrière-plan, pas d'audit d'accessibilité complet.
+- Aucune ressource Cloud créée et aucune publication effectuée.

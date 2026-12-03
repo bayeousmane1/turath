@@ -10,3 +10,6 @@ test('Pas de statut authentifié arbitraire',()=>{const s=C.initial();s.works[0]
 test('Identifiants dangereux refusés',()=>{const s=C.initial();s.works[0].id='__proto__';assert.throws(()=>C.validate(s))});
 test('Progression bornée',()=>{const s=C.initial();s.progress['demo-ar']={index:999};assert.equal(C.validate(s).progress['demo-ar'].index,2)});
 test('Refus original invalide',()=>assert.throws(()=>C.create(data(),{name:'a.txt',base64:'??'})));test('UTF-16 BOM et UTF-8 invalide',()=>{assert.equal(C.decode(new Uint8Array([255,254,65,0])),'A');assert.throws(()=>C.decode(new Uint8Array([255])))});
+
+// Studio V0.2: preserve existing CI command.
+require("./studio.test.cjs");
