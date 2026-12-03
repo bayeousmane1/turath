@@ -17,3 +17,14 @@
 - Sessions privées avec compteur et étapes personnelles, reprise, haptique et concentration.
 - Archives PDF/images locales, aperçu image, ouverture PDF navigateur, original conservé.
 - 25 tests Node passés en environnement de développement. Recette Chromium distante à effectuer.
+
+## V0.3.0 — Patrimoine et transmission (3 décembre 2026)
+- Base V0.2.1 : correctif Playwright CSP conservé, build #6 déclaré réussi par la capture utilisateur.
+- Nouveau catalogue de 9 références documentaires, fiches de personnalités éditables, liens d'œuvres et chronologie.
+- Lecture continue bilingue, annotations et signets liés à une révision, filtres avancés.
+- DOCX local, extraction ZIP contrôlée par CRC et bornes ; original conservé dans la bibliothèque.
+- Dossiers éditoriaux par révision, groupe d'éditions, source, droits, vérificateur et justification ; contrôle déclaré sans publication.
+- Régie de projection adaptée du prototype privé, corpus préchargé non vérifié retiré, import/export de programmes, fonctionnement hors réseau, import DOCX sans CDN, daf facultatif.
+- Export/import binaire médias (SHA-256), JSON éditorial, protection contre écrasement, inclusion explicite des notes/sessions privées.
+- Cache PWA versionné V0.3, précache de projection.html ; script de test navigateur enrichi.
+- Correction du README obsolète. Limites : tests Chromium V0.3 non exécutés jusqu'au bout localement, pas de CMS Cloud ni d'APK, pas de corpus religieux authentifié.
