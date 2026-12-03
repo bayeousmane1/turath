@@ -24,7 +24,7 @@ jobs:
       - run: node --test core.test.cjs infrastructure.test.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-PWA-0.1.0
+          name: TURATH-PWA-0.2.0
           path: dist/
       - uses: actions/setup-python@v5
         with:
