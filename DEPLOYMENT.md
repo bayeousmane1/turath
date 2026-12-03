@@ -19,3 +19,6 @@ Documentation : https://docs.github.com/en/pages/getting-started-with-github-pag
 
 ## Mise à jour V0.2
 Voir `UPDATE-V02.md`. Conserver Ubuntu 24.04, pas ubuntu-latest (le run V0.1 a échoué avec Playwright 1.52.0 sous Ubuntu 26.04). Le déploiement est facultatif. Ne pas créer de ressources Cloud.
+
+## V0.3.0
+Suivre UPDATE-V03.md pour une mise à jour depuis la V0.2.1. Le workflow existant suffit ; le fichier de référence change uniquement le nom de l'artifact. La PWA sert aussi projection.html, précaché. Pour un essai local, extraire le kit contenant index.html et projection.html dans le même dossier. GitHub Pages HTTPS est facultatif et la mise en ligne ne publie que le code et les démonstrations, pas les données IndexedDB de la tablette. Ne jamais téléverser les exports ou le prototype privé. Les trois sauvegardes (bibliothèque, médias, dossiers) et le programme de la régie sont à conserver séparément.
