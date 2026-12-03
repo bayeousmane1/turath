@@ -6,3 +6,5 @@ Avant publication : identifiant de l'œuvre, auteur ou attribution incertaine, t
 Pratiques traditionnelles : aucune prescription sans source, contexte, ordre et conditions de transmission vérifiés par personne qualifiée de la tradition concernée. Compteur personnel libre distinct, sans prescription. Respecter différences entre voies, pas de hiérarchie ni de compétition. Données privées locales par défaut.
 
 Retrait : contact éditorial dédié à définir ; enregistrement du signalement, suspension de publication si droit ou attribution contesté, investigation, réponse et correction versionnée, archivage interne seulement si légalement permis. Vérifier également droits des fichiers et extraits intégrés dans le prototype original avant réutilisation publique.
+
+V0.2 : les noms du répertoire des personnalités reprennent la liste du porteur du projet ; aucune biographie ni attribution nouvelle n'est affirmée. Les sessions sont personnelles uniquement. L'exemple sonore est une voix synthétique française non religieuse. Un import local n'est jamais une validation des droits, de l'authenticité ou de l'édition.

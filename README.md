@@ -17,3 +17,6 @@ Node 22 : `node build.cjs` puis `node --test core.test.cjs infrastructure.test.c
 
 ## Limites
 TXT UTF-8/UTF-16 BOM uniquement, 1 Mio/fichier, 20 par lot, 8 Mio par sauvegarde, 500 œuvres maximum, 20 000 passages/œuvre, 100 anciennes révisions. Stockage local non chiffré, pas de synchronisation multi-onglets (un onglet à la fois), pas de compte ni d'authentification. Aucun PDF/DOCX/EPUB, audio, OCR, APK ou wird validé dans la V0.1. Police arabe système, qualité variable selon appareil ; pas de certification WCAG. Pas d'affirmation de fonctionnement sur la tablette avant essai réel. Les données privées restent sur l'origine du navigateur, un export manuel est indispensable.
+
+## Version 0.2.0
+Consulter `UPDATE-V02.md` pour le test sur tablette, la mise à jour et le retour arrière. `TEST_REPORT.md` contient les résultats propres à cette version. Démarrage : `node build.cjs`, puis serveur statique dans dist. Tests : `node --test core.test.cjs infrastructure.test.cjs` (inclut le studio). Le fichier HTML autonome est généré dans dist/index.html. Le workflow de référence utilise Ubuntu 24.04.

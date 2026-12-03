@@ -16,3 +16,6 @@ Avant mise à jour, exporter la sauvegarde et conserver ZIP V0.1.0 et le SHA du 
 V0.6 : workflow Android à créer après choix de versions Capacitor/Gradle/JDK ; GitHub Actions compilera APK debug, puis validation sur tablette. Aucun workflow APK fictif fourni. Aucune activation Firebase/Cloud. La connexion GitHub dans ChatGPT est facultative et peut faciliter lecture des fichiers/CI selon les permissions effectivement disponibles ; aucun dépôt n'a été créé par cette conversation.
 
 Documentation : https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site ; https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site ; https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable .
+
+## Mise à jour V0.2
+Voir `UPDATE-V02.md`. Conserver Ubuntu 24.04, pas ubuntu-latest (le run V0.1 a échoué avec Playwright 1.52.0 sous Ubuntu 26.04). Le déploiement est facultatif. Ne pas créer de ressources Cloud.

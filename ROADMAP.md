@@ -13,3 +13,6 @@
 | 1.0 | lancement | validation éditoriale et technique, dispositif de support/retrait |
 
 Les fonctions héritées de karaoké sont préservées à l'état de fichier original en V0.1, pas intégrées. V0.2 doit reprendre et tester la totalité de ces fonctions avant remplacement. Aucun délai ni coût imposé sans validation. Chaque version : source, ZIP, README, workflow, tests réels, journal et rollback.
+
+## Ajustement après retour V0.1
+V0.2 de préversion combine les premiers moteurs audio, récitation, archives et pratique personnelle, pour valider l'expérience de bout en bout plus tôt. Ne pas considérer V0.2/V0.3 comme terminées : programmes/refrains, DOCX, notes, listes audio, formats, réglages de projection avancés, pratiques validées, sauvegarde intégrale du studio et recette Android restent ouverts. Priorité suivante : validation utilisateur, intégration complète du prototype, corpus documenté avec l'utilisateur, lecteur PDF spécialisé et administration éditoriale réelle.
