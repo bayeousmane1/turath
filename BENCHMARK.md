@@ -1,0 +1,15 @@
+# Étude de l'existant — observation web du 03/12/2026
+| Référence | Observations accessibles | Inspiration / limite de vérification |
+|---|---|---|
+| https://share.google/eCsIZnEmAliDc6myn | redirection non accessible via recherche | demander URL finale lors d'une future étape ; aucun contenu déduit |
+| https://khassidaenpdf.net/ | bibliothèque, recherche variantes khassida/قصيدة/qaçida, filtres Quran, français, anglais, wolof ; extraction affichait « Aucun khassida trouvé » | recherche par variantes et langues ; impossible de confirmer catalogue réel, lecteur ou téléchargements depuis rendu textuel, pas conclure que site vide |
+| https://innovation-mouride.com/ | navigation événements (Magal, Gamou, Ramadan), biographie, études, Kaggu Coran/Qaçidas, podcast, application mobile indiquée | contextualisation et calendrier ; pas de test d'application ni CMS ; sous-page Coran inaccessible |
+| https://xalib.net/ | fonctionnalités annoncées : PDF multilingues, catégories, contexte historique, audio/vidéo/images, compteur, recherche arabe/wolof, offline et sans publicité | concurrent pertinent ; ne pas supposer que toutes fonctions marchent sans essai ; différenciation TURÂTH par éditions, sources, workflow et alignement |
+| https://play.google.com/store/apps/details?id=com.mourides.khassaide | audio/recitations, albums et événements annoncés | classement des enregistrements et reprise ; pas de preuve de synchronisation mot à mot |
+| https://shamela.ws/ | recherche globale des textes, catégories, auteurs, app mobile/web, références d'édition et pagination visibles | citations de passage et métadonnées rigoureuses ; pas de réutilisation des contenus sans droits |
+| https://play.google.com/store/apps/details?id=dev.mamunlabs.tasbih | compteur large, retour haptique, hors ligne annoncés | accès tactile discret ; pas de compétition, pas d'import de prescriptions non vérifiées |
+| https://play.google.com/store/apps/details?id=app.sukun.sukun | texte, translittération, traduction et mode discret annoncés | mode concentration et réglages indépendants ; ne pas copier contenu ni prescriptions |
+| https://github.com/AlFarrizi-Studio/LiriQo | distingue timings vers/mots et formats LRC, enrichi, TTML ; disponibilité variable | design robuste sur données incomplètes ; ne pas importer de paroles ni audio tiers |
+| https://iiif.io/api/presentation/3.0/ | standard d'interopérabilité pour présentation d'objets numériques, manifests, canvas, annotations | structure de manuscrits et citations de pages |
+
+Synthèse : combinaison bibliothèque + écoute + pratique + régie + validation éditoriale ; privilégier provenance, originaux, versions, diversité des traditions, synchronisation explicite et contrôle humain. Analyse limitée aux pages accessibles et descriptions publiées, pas de test ergonomique réel des applications ni audit de leurs codes/bases/permissions. Aucune collecte de contenu tiers et aucune copie graphique. Avant bêta : comparer sur Tab S7+ en lecture RTL, offline, recherche, accessibilité, temps de réponse et qualité de sources, avec comptes/fichiers de test autorisés.

@@ -1,0 +1,29 @@
+# Architecture — décisions ADR 001–005
+
+## V0.1 réellement livrée
+HTML/CSS/JavaScript sans dépendances externes, séparation `core` / `storage` / `app` / `sw`. Build Node standard génère un HTML autonome avec CSP par empreintes SHA-256 et une PWA à cinq fichiers. Hash routing compatible GitHub Pages (sous-chemin). IndexedDB (snapshot atomique) puis fallback localStorage si ouverture IDB impossible ; mémoire signalée si les deux échouent. Aucun appel réseau hors ressources statiques propres en mode web. Recherche locale normalisée au fil de saisie. Snapshot JSON versionné exportable. Limitations : pas de gestion multi-onglets, de chiffrement, d'index préconstruit, de migration au-delà du schéma 1, ni de performances massives.
+
+## Choix comparés
+| Option | Avantage | Limite | Décision |
+|---|---|---|---|
+| HTML/JS modulaire | HTML autonome, zéro npm/runtime, simple à envoyer depuis tablette | typage et composants moins robustes à grande échelle | V0.1 |
+| React + TypeScript + Vite | composants complexes, types, testabilité, écosystème | build npm, dépendances et maintenance | migration progressive V0.2–V0.4 quand complexité justifiée ; garder contrats JSON et domaine pur |
+| PWA | une interface, HTTPS et offline, installable | limites fond audio/stockage selon navigateur | base web |
+| Capacitor | réutilise interface web pour Android/iOS | bridge natif, plugins et lifecycle à tester | V0.6 ; Media3 MediaSessionService Android natif, pas promesse d'arrière-plan par WebView |
+| Flutter / natif Android | UI et médias natifs | réécriture, coût pour web et iOS | non retenu comme socle, natif ciblé audio |
+| Firestore standard | facile à démarrer, SDK et règles, faible administration | facturation opérations, relations/versionnage complexes, recherche plein texte externe ou autre édition | alternative bêta pour catalogue simple ; ne pas bâtir tout le patrimoine dessus automatiquement |
+| PostgreSQL | contraintes relationnelles, transaction/requêtes, provenance et versions, export portable | serveur/API, exploitation/coût fixe, recherche arabe à enrichir | préférence pour CMS à maturité ; tester coût et modèle avant décision ferme V0.4 |
+| Firebase Auth / API | identité et SDK | MFA, comptes et fonctions sensibles à vérifier selon plan ; dépendance fournisseur | évaluer Auth avec API serveur et autorisations ; pas de secrets client |
+| Object storage GCS / autre S3 | séparer médias des métadonnées, URLs signées et CDN | egress, frais et abus ; accès public à contrôler | comparer sur volumétrie réelle ; aucun bucket pour V0.1 |
+| GitHub Pages / Firebase Hosting / Cloud Run | Pages pour démo statique, Hosting pour front, Run pour API | Pages pas de backend, quotas et conditions d'usage ; Run et services liés peuvent coûter | Pages seulement démo ; bêta API après accord |
+
+## Cible logique (non implémentée)
+Web/PWA + Capacitor → services domaine (catalogue, lecture, audio, synchronisation, pratiques, édition) → interfaces Repository/MediaStore/SearchIndex/AuthGateway → adaptateurs locaux ou API HTTPS → DB relationnelle ou documents + stockage objet. Le domaine ne dépend ni du fournisseur de stockage ni de l'interface. Catalogue public en snapshots/cache ; console privée API avec RBAC, transition de publication transactionnelle ; worker asynchrone OCR/transcription non fiable, file de tâches, limites. Recherche arabe : index normalisé sans modifier le texte source, alias contrôlés, langues, translittérations, index de passages, moteur dédié si besoin (évaluer PostgreSQL trigrammes + dictionnaires puis Typesense/Meilisearch). Interopérabilité manuscrits : IIIF 3.0, identifiants pérennes, métadonnées multilingues. Originaux en stockage objet immuable avec SHA-256, versions et sauvegarde ; lecteurs PDF isolés ; import en quarantaine.
+
+## Audio et karaoké V0.2
+Média (HTMLAudioElement puis Media3) maître de l'horloge `currentTime`, millisecondes entières dans un timeline indépendant. Recherche binaire du cue par début/fin ; recalcul sur lecture, pause, seek, changement de vitesse, boucle, reprise ; `requestAnimationFrame` uniquement pour l'affichage. Séparer cue occurrence et passage (refrains répétés), mot repéré par ID et ordre stable. Décalage en ms, non-destructif. Mode estimé hérité explicite, jamais affiché comme alignement réel. LRC enrichi dialectes non uniformes ; documenter conversions et pertes, exporter JSON canonique, SRT/VTT pour vers. Waveform décimée depuis PCM local ou générée hors thread. Tests : silence/gaps, seek arrière, vitesse, répétitions, fin, données invalides, accents arabes. Pas de percussion par défaut ; reproduction optionnelle et autorisée par tradition.
+
+## Design
+Palette ivoire #f4f1e8, émeraude #143e33, accent #155b47, or #805d20 clair / #e6c784 sombre, lapis #14294a. Motifs géométriques simples, espace généreux, menu latéral/tablette puis navigation horizontale mobile. Texte original RTL pour les passages arabes, direction automatique pour les autres, taille et interligne ajustables, phonétique et traduction séparées. Pas de polices distantes pour V0.1 ; intégrer ultérieurement Amiri/Noto Naskh Arabic sous licence vérifiée dans le paquet. WCAG 2.2 AA cible : contraste, focus, zones ≥44 px, clavier, TalkBack, zoom, réduction des mouvements ; audit réel requis.
+
+Sources : https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable ; https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria ; https://capacitorjs.com/docs/android ; https://developer.android.com/media/media3/session/background-playback ; https://firebase.google.com/docs/firestore/enterprise/text-search ; https://firebase.google.com/docs/firestore/solutions/ ; https://iiif.io/api/presentation/3.0/ ; https://www.w3.org/TR/WCAG22/ . Consultées 03/12/2026.
