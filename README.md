@@ -1,6 +1,6 @@
-# TURÂTH — تراث | V0.3.0 — Patrimoine, lecture et transmission
+# TURÂTH — تراث | V0.3.1 — Lectures, sources et recherche
 
-Préversion locale, sans compte, sans publicité, sans IA et sans service Cloud. Cette version reprend la V0.2.1 dont le workflow #6 (commit `affaac6`, 3 décembre 2026) a réussi selon la capture de l'utilisateur. La V0.3 n'est pas encore validée sur GitHub ni sur la Galaxy Tab S7+.
+Préversion locale, sans compte, sans publicité, sans IA et sans service Cloud. Cette version reprend la V0.2.1 dont le workflow #6 (commit `affaac6`, 3 décembre 2026) a réussi selon la capture de l'utilisateur. La V0.3 a compilé et ses premiers parcours Chromium ont réussi sur GitHub #7 ; le sélecteur de biographie a échoué. La V0.3.1 corrige ce test et ajoute les fonctions ci-dessous. Elle reste à valider sur GitHub et sur la tablette.
 
 ## Tester sur tablette
 
@@ -21,3 +21,14 @@ Node.js 22 : `node build.cjs` puis `node --test core.test.cjs infrastructure.tes
 
 ## Limites
 Pas de CMS Cloud, authentification, rôles serveur, OCR, EPUB, lecteur PDF spécialisé ou APK. Aucun corpus soufi intégral validé, biographie sourcée exhaustive ou pratique traditionnelle vérifiée. Import DOCX textuel uniquement (pas d'images, notes, mise en page ni récupération complète des tableaux/sections). Régie : export des paroles/programme, pas du fichier DOCX original importé directement ; pour conserver cet original, importer via l'atelier. Pas de sauvegarde atomique globale entre les différentes bases. Paquet média limité à 128 Mio, utilisation mémoire à contrôler sur Android. Le contrôle éditorial est déclaratif et local, les profils ne sont pas historisés. Les politiques d'édition ne remplacent pas la validation humaine. Les données privées restent non chiffrées, utiliser des sauvegardes et éviter le stockage de données sensibles sur appareil partagé. Voir SECURITY.md, CONTENT_POLICY.md et TEST_REPORT.md.
+
+## Nouveautés V0.3.1
+- Découvrir : neuf notices d’œuvres et d’éditions, en complément des neuf notices de fonds existantes. Accès externe, aucun PDF ou corpus tiers copié.
+- Concordance : passage exact dans un texte local, recherche diacritiques-insensible, par champ, expression ou tous les termes. Citation avec révision et provenance, navigation au passage.
+- Acquisition : titre proposé, édition exacte et droits déclarés requis, import TXT/DOCX/EPUB ou parcours d’archivage PDF/image.
+- EPUB : extraction textuelle uniquement, fichiers XHTML non chiffrés, 1 Mio compressé et 8 Mio décompressé, sans scripts/images/styles.
+- Visionneuse image : zoom, rotation, contraste, plein écran ; PDF toujours confié au navigateur.
+- Paquet privé JSON sans écrasement. Le corpus de l’ancien prototype est disponible séparément (3 extraits, 41 passages, 17 occurrences de refrain), sous réserve de droits. Il n’est jamais inclus dans la mise à jour publique.
+- Éditeur : `\n` pour un saut interne, `R:` pour le refrain, `\|` pour une barre littérale. Métadonnées modifiées sans resegmenter les passages inchangés.
+
+Voir `UPDATE-V031.md`. Aucun frais Cloud, aucun compte ni APK.

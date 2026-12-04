@@ -19,3 +19,6 @@ V0.2 de préversion combine les premiers moteurs audio, récitation, archives et
 
 ## Ajustement après retour utilisateur V0.2.1
 V0.3 enrichit les fondations au lieu de déclarer terminée la plateforme : régie, dossiers de provenance, profils, lecture continue, Word, sauvegardes. Les sessions personnelles de V0.2 restent présentes ; aucune pratique traditionnelle n'est publiée. Prochaines priorités : validation réelle de la V0.3 sur tablette, lecteur PDF natif web avec pages/zoom/recherche, corpus licites et vérifiés, CMS serveur et rôles, synchronisation des programmes avec audio, playlists/Media3 et application Android. Les versions historiques de la roadmap décrivent les cibles, pas des fonctionnalités acquises. Ne pas passer en bêta publique sans vérification des droits, accessibilité et sécurité.
+
+## Priorité après V0.3.1
+Valider le build, puis se concentrer sur le corpus éditorial (accords et éditions), un lecteur PDF interne avec une dépendance locale auditée, une refonte UX testée sur tablette, les performances et le CMS serveur. Ne pas déclarer la V0.4 Cloud livrée : aucune ressource distante n’est créée ici.

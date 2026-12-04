@@ -11,3 +11,6 @@ V0.2 : les noms du répertoire des personnalités reprennent la liste du porteur
 
 ## V0.3
 Voir SOURCES.md pour les neuf références initiales. Une notice de catalogue n'est pas une œuvre intégrée ni une validation. Les contrôles sont déclarés localement, avec preuve, droits et vérificateur ; le statut Core reste non vérifié. Les nouvelles révisions ne récupèrent pas automatiquement les contrôles antérieurs. Aucun corpus religieux du prototype original n'est réédité dans la régie publique ; textes personnels importés à la discrétion du détenteur. Les fiches de personnalités sont des dossiers de travail, sans biographie inventée. Les usages de percussion restent optionnels et ne constituent pas une prescription.
+
+## V0.3.1
+Neuf nouvelles notices externes sont des points d’accès aux éditions, pas une authentification. La source de repérage n’est pas l’édition réellement utilisée ; l’utilisateur doit renseigner cette dernière. Le paquet privé du prototype ne figure dans aucun paquet public et ne doit pas être téléversé sur GitHub. Les paroles, traductions et phonétiques sont reproduites uniquement depuis le fichier fourni par l’utilisateur, sans validation nouvelle. Les 41 passages sont des extraits (avec répétitions), non des œuvres intégrales.

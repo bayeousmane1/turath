@@ -18,3 +18,15 @@ Vérifier sur chaque source les conditions de réutilisation, les cotes, le cont
 
 ## Technique
 Décompression ZIP côté navigateur : https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream/DecompressionStream . Le format deflate-raw peut ne pas être disponible sur un navigateur ancien. Utiliser TXT en secours.
+
+## V0.3.1 — œuvres et éditions (consultation des notices le 3 décembre 2026)
+- Masâlik al-Jinân : https://yoonubamba.com/khassida/massalikul-jinane
+- Matlab al-Fawzayn : https://yoonubamba.com/khassida/matlabul-fawzayni
+- Jadhb al-Qulûb : https://yoonubamba.com/khassida/l-attirance-des-c-urs-vers-la-connaissance-des-mysteres
+- Matlab al-Shifâ : https://yoonubamba.com/khassida/la-recherche-du-remede
+- Rimâh : https://catalogue.bnf.fr/ark:/12148/cb45323196z (notice déjà présente dans les fonds)
+- Burda : https://wellcomecollection.org/works/gv94zs48 (notice manuscrite)
+- Masnavi 1898 : https://en.wikisource.org/wiki/File:Masnavi_I_Ma%27navi.pdf (scan signalé domaine public)
+- Confessions : https://www.gutenberg.org/cache/epub/58977/pg58977-images.html
+- MS Arabic 281 partie 1 : https://wellcomecollection.org/works/y5k2ae45 (Public Domain Mark)
+Les neuf notices ont été consultées comme références, sans vérifier chaque page des éditions. Aucune reproduction intégrée. Le texte intégral de Gutenberg n’a pas pu être téléchargé dans l’environnement de développement.

@@ -28,3 +28,11 @@
 - Export/import binaire médias (SHA-256), JSON éditorial, protection contre écrasement, inclusion explicite des notes/sessions privées.
 - Cache PWA versionné V0.3, précache de projection.html ; script de test navigateur enrichi.
 - Correction du README obsolète. Limites : tests Chromium V0.3 non exécutés jusqu'au bout localement, pas de CMS Cloud ni d'APK, pas de corpus religieux authentifié.
+
+## V0.3.1 — 3 décembre 2026
+- Correction ciblée du sélecteur Playwright de la biographie : `section.card > p.note-text`, assertion exacte plutôt que sélection ambiguë.
+- Catalogue d’œuvres, acquisition sourcée et concordance locale.
+- Recherche, citation stable et navigation par numéro de passage.
+- EPUB textuel non chiffré, lecteur d’images, paquet privé sans écrasement.
+- Refrains structurés facultatifs, édition de demi-vers avec sauts échappés, cache 0.3.1.
+- 51 tests Node réussis localement ; Chromium complet à confirmer.
