@@ -1,4 +1,4 @@
-name: TURATH 0.3.4 — Web, recettes, serveur et Android
+name: TURATH 0.3.5 — Web, recettes, serveur et Android
 on:
   push:
     branches: [main]
@@ -33,10 +33,10 @@ jobs:
           path: repository
       - name: Vérifier et extraire le ZIP source
         run: |
-          test -f repository/TURATH-source-0.3.4.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
-          echo 'c785659063f7685d1932daabfb9d872769c83941a12e2859adc613ceb8d44d03  repository/TURATH-source-0.3.4.zip' | sha256sum -c -
-          unzip -q repository/TURATH-source-0.3.4.zip
-          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+          test -f repository/TURATH-source-0.3.5.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo 'ad97c9d36f23fce07350cecb28d2f469d4e180b8fcee9e44a725c936ea04f90d  repository/TURATH-source-0.3.5.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.5.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py browser_v035.py quran-core.js quran.js quran.test.cjs quran-extract.py quran-data.json quran-preview-nc.json learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
             test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
           done
       - uses: actions/setup-node@v4
@@ -47,11 +47,16 @@ jobs:
           npm pack pdfjs-dist@5.4.624 --ignore-scripts
           mkdir -p node_modules/pdfjs-dist
           tar -xzf pdfjs-dist-5.4.624.tgz --strip-components=1 -C node_modules/pdfjs-dist
+      - name: Vérifier la reproduction du corpus Coran
+        run: |
+          sha256sum quran-data.json quran-preview-nc.json > /tmp/quran-sha256
+          python3 quran-extract.py
+          sha256sum -c /tmp/quran-sha256
       - run: node build.cjs
       - run: node --test core.test.cjs infrastructure.test.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-PWA-0.3.4
+          name: TURATH-PWA-0.3.5
           path: dist/
           if-no-files-found: error
   browser:
@@ -64,15 +69,15 @@ jobs:
           path: repository
       - name: Vérifier et extraire le ZIP source
         run: |
-          test -f repository/TURATH-source-0.3.4.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
-          echo 'c785659063f7685d1932daabfb9d872769c83941a12e2859adc613ceb8d44d03  repository/TURATH-source-0.3.4.zip' | sha256sum -c -
-          unzip -q repository/TURATH-source-0.3.4.zip
-          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+          test -f repository/TURATH-source-0.3.5.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo 'ad97c9d36f23fce07350cecb28d2f469d4e180b8fcee9e44a725c936ea04f90d  repository/TURATH-source-0.3.5.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.5.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py browser_v035.py quran-core.js quran.js quran.test.cjs quran-extract.py quran-data.json quran-preview-nc.json learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
             test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
           done
       - uses: actions/download-artifact@v4
         with:
-          name: TURATH-PWA-0.3.4
+          name: TURATH-PWA-0.3.5
           path: dist/
       - uses: actions/setup-python@v5
         with:
@@ -85,10 +90,11 @@ jobs:
       - run: python browser_v033.py
       - run: python browser_v032.py
       - run: python browser_v034.py
+      - run: python browser_v035.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures-tests-034
+          name: captures-tests-035
           path: preview*.png
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v4
@@ -104,10 +110,10 @@ jobs:
           path: repository
       - name: Vérifier et extraire le ZIP source
         run: |
-          test -f repository/TURATH-source-0.3.4.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
-          echo 'c785659063f7685d1932daabfb9d872769c83941a12e2859adc613ceb8d44d03  repository/TURATH-source-0.3.4.zip' | sha256sum -c -
-          unzip -q repository/TURATH-source-0.3.4.zip
-          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+          test -f repository/TURATH-source-0.3.5.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo 'ad97c9d36f23fce07350cecb28d2f469d4e180b8fcee9e44a725c936ea04f90d  repository/TURATH-source-0.3.5.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.5.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py browser_v035.py quran-core.js quran.js quran.test.cjs quran-extract.py quran-data.json quran-preview-nc.json learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
             test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
           done
       - uses: actions/setup-python@v5
@@ -127,15 +133,15 @@ jobs:
           path: repository
       - name: Vérifier et extraire le ZIP source
         run: |
-          test -f repository/TURATH-source-0.3.4.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
-          echo 'c785659063f7685d1932daabfb9d872769c83941a12e2859adc613ceb8d44d03  repository/TURATH-source-0.3.4.zip' | sha256sum -c -
-          unzip -q repository/TURATH-source-0.3.4.zip
-          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+          test -f repository/TURATH-source-0.3.5.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo 'ad97c9d36f23fce07350cecb28d2f469d4e180b8fcee9e44a725c936ea04f90d  repository/TURATH-source-0.3.5.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.5.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py browser_v035.py quran-core.js quran.js quran.test.cjs quran-extract.py quran-data.json quran-preview-nc.json learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
             test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
           done
       - uses: actions/download-artifact@v4
         with:
-          name: TURATH-PWA-0.3.4
+          name: TURATH-PWA-0.3.5
           path: dist/
       - uses: actions/setup-java@v4
         with:
@@ -149,7 +155,7 @@ jobs:
       - run: gradle -p android-build assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-Android-0.3.4-debug
+          name: TURATH-Android-0.3.5-debug
           path: android-build/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
   catalog:
@@ -162,10 +168,10 @@ jobs:
           path: repository
       - name: Vérifier et extraire le ZIP source
         run: |
-          test -f repository/TURATH-source-0.3.4.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
-          echo 'c785659063f7685d1932daabfb9d872769c83941a12e2859adc613ceb8d44d03  repository/TURATH-source-0.3.4.zip' | sha256sum -c -
-          unzip -q repository/TURATH-source-0.3.4.zip
-          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+          test -f repository/TURATH-source-0.3.5.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo 'ad97c9d36f23fce07350cecb28d2f469d4e180b8fcee9e44a725c936ea04f90d  repository/TURATH-source-0.3.5.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.5.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py browser_v034.py browser_v035.py quran-core.js quran.js quran.test.cjs quran-extract.py quran-data.json quran-preview-nc.json learn-core.js learn.js learn.test.cjs cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
             test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
           done
       - run: python3 catalog_fetch.py "$CATALOG_QUERY" catalog-openlibrary.json
