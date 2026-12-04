@@ -1,4 +1,4 @@
-name: TURATH 0.3.2 — Web, recettes, serveur et Android
+name: TURATH 0.3.3 — Web, recettes, serveur et Android
 on:
   push:
     branches: [main]
@@ -29,6 +29,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: repository
+      - name: Vérifier et extraire le ZIP source
+        run: |
+          test -f repository/TURATH-source-0.3.3.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo '44716b49d0f99d21ffef5186a6b5d8c1bdbf5687e52c87af204e56a8b5689076  repository/TURATH-source-0.3.3.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.3.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+            test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -41,17 +51,28 @@ jobs:
       - run: node --test core.test.cjs infrastructure.test.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-PWA-0.3.2
+          name: TURATH-PWA-0.3.3
           path: dist/
+          if-no-files-found: error
   browser:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: repository
+      - name: Vérifier et extraire le ZIP source
+        run: |
+          test -f repository/TURATH-source-0.3.3.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo '44716b49d0f99d21ffef5186a6b5d8c1bdbf5687e52c87af204e56a8b5689076  repository/TURATH-source-0.3.3.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.3.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+            test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
+          done
       - uses: actions/download-artifact@v4
         with:
-          name: TURATH-PWA-0.3.2
+          name: TURATH-PWA-0.3.3
           path: dist/
       - uses: actions/setup-python@v5
         with:
@@ -61,11 +82,12 @@ jobs:
       - run: python browser_test.py
         env:
           CHROMIUM_PATH: ''
+      - run: python browser_v033.py
       - run: python browser_v032.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures-tests-032
+          name: captures-tests-033
           path: preview*.png
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v4
@@ -77,6 +99,16 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: repository
+      - name: Vérifier et extraire le ZIP source
+        run: |
+          test -f repository/TURATH-source-0.3.3.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo '44716b49d0f99d21ffef5186a6b5d8c1bdbf5687e52c87af204e56a8b5689076  repository/TURATH-source-0.3.3.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.3.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+            test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
+          done
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -90,9 +122,19 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: repository
+      - name: Vérifier et extraire le ZIP source
+        run: |
+          test -f repository/TURATH-source-0.3.3.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo '44716b49d0f99d21ffef5186a6b5d8c1bdbf5687e52c87af204e56a8b5689076  repository/TURATH-source-0.3.3.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.3.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+            test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
+          done
       - uses: actions/download-artifact@v4
         with:
-          name: TURATH-PWA-0.3.2
+          name: TURATH-PWA-0.3.3
           path: dist/
       - uses: actions/setup-java@v4
         with:
@@ -106,7 +148,7 @@ jobs:
       - run: gradle -p android-build assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-Android-0.3.2-debug
+          name: TURATH-Android-0.3.3-debug
           path: android-build/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
   catalog:
@@ -115,6 +157,16 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: repository
+      - name: Vérifier et extraire le ZIP source
+        run: |
+          test -f repository/TURATH-source-0.3.3.zip || { echo "::error::ZIP source absent à la racine du dépôt"; exit 1; }
+          echo '44716b49d0f99d21ffef5186a6b5d8c1bdbf5687e52c87af204e56a8b5689076  repository/TURATH-source-0.3.3.zip' | sha256sum -c -
+          unzip -q repository/TURATH-source-0.3.3.zip
+          for f in build.cjs browser_test.py browser_v032.py browser_v033.py cms_test.py pipeline_test.py catalog_test.py android-project.py practice-core.js; do
+            test -f "$f" || { echo "::error::Source manquante : $f"; exit 1; }
+          done
       - run: python3 catalog_fetch.py "$CATALOG_QUERY" catalog-openlibrary.json
         env:
           CATALOG_QUERY: ${{ inputs.catalog_query }}
