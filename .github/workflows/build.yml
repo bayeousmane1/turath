@@ -1,4 +1,4 @@
-name: TURATH — Build, tests et publication facultative
+name: TURATH 0.3.2 — Web, recettes, serveur et Android
 on:
   push:
     branches: [main]
@@ -6,7 +6,19 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Publier la PWA de démonstration sur GitHub Pages
+        description: Publier la PWA de démonstration (GitHub Pages)
+        type: boolean
+        default: false
+      android:
+        description: Compiler un APK Android de test
+        type: boolean
+        default: false
+      catalog_query:
+        description: Requête Open Library facultative (ex. subject:Sufism)
+        type: string
+        default: ''
+      openiti:
+        description: Télécharger les métadonnées publiques OpenITI 2025.1.9
         type: boolean
         default: false
 permissions:
@@ -14,17 +26,32 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: PDF.js version figée — sans scripts npm
+        run: |
+          npm pack pdfjs-dist@5.4.624 --ignore-scripts
+          mkdir -p node_modules/pdfjs-dist
+          tar -xzf pdfjs-dist-5.4.624.tgz --strip-components=1 -C node_modules/pdfjs-dist
       - run: node build.cjs
       - run: node --test core.test.cjs infrastructure.test.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-PWA-0.2.0
+          name: TURATH-PWA-0.3.2
+          path: dist/
+  browser:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TURATH-PWA-0.3.2
           path: dist/
       - uses: actions/setup-python@v5
         with:
@@ -32,18 +59,86 @@ jobs:
       - run: pip install playwright==1.52.0
       - run: python -m playwright install --with-deps chromium
       - run: python browser_test.py
+        env:
+          CHROMIUM_PATH: ''
+      - run: python browser_v032.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captures-tests
+          name: captures-tests-032
           path: preview*.png
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
         with:
           path: dist/
-  deploy:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-ara fonts-noto-core
+      - run: pip install Pillow==11.2.1
+      - run: python -m unittest -v cms_test.py pipeline_test.py catalog_test.py
+  android:
     needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.android && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TURATH-PWA-0.3.2
+          path: dist/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: python3 android-project.py
+      - run: gradle -p android-build assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TURATH-Android-0.3.2-debug
+          path: android-build/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+  catalog:
+    if: github.event_name == 'workflow_dispatch' && inputs.catalog_query != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 catalog_fetch.py "$CATALOG_QUERY" catalog-openlibrary.json
+        env:
+          CATALOG_QUERY: ${{ inputs.catalog_query }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TURATH-notices-OpenLibrary
+          path: catalog-openlibrary.json
+  openiti:
+    if: github.event_name == 'workflow_dispatch' && inputs.openiti
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - run: |
+          curl --fail --location --retry 2 --max-time 120 'https://zenodo.org/records/18613982/files/OpenITI_metadata_2025-1-9_pri.tsv?download=1' --output OpenITI_metadata_2025-1-9_pri.tsv
+          echo 'b786907514b438a5a27558f521c312a1  OpenITI_metadata_2025-1-9_pri.tsv' | md5sum -c -
+          printf '%s\n' 'OpenITI 2025.1.9 primaire — Nigst, Romanov, Savant, Seydi, Verkinderen — DOI 10.5281/zenodo.18613982 — CC BY-NC-SA 4.0 — corpus islamicate général, pas exclusivement soufi.' > SOURCE-OPENITI.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TURATH-OpenITI-metadata
+          path: |
+            OpenITI_metadata_2025-1-9_pri.tsv
+            SOURCE-OPENITI.txt
+  deploy:
+    needs: [build, browser]
     if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
