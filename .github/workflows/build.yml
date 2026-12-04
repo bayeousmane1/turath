@@ -181,7 +181,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Configurer le SDK Android (outils CLI 12.0)
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          cmdline-tools-version: '11076708'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Vérifier SDK Android et Gradle
+        run: |
+          set -euo pipefail
+          command -v sdkmanager
+          sdkmanager --version
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk" || { echo "::error::Racine du SDK Android absente"; exit 1; }
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/apksigner"
+          java -version
+          gradle --version
       - name: Télécharger les dépendances acoustiques vérifiées
         if: inputs.android_asr
         run: bash asr-download.sh android
@@ -189,6 +205,32 @@ jobs:
         env:
           TURATH_ANDROID_ASR: ${{ inputs.android_asr && '1' || '0' }}
       - run: gradle -p android-build assembleDebug --no-daemon
+      - name: Vérifier l'APK produit et ses composants
+        env:
+          EXPECT_ASR: ${{ inputs.android_asr && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          shopt -s nullglob
+          apks=(android-build/app/build/outputs/apk/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          "$sdk/build-tools/35.0.0/apksigner" verify --verbose "${apks[0]}"
+          python3 - "${apks[0]}" <<'PY'
+          import hashlib, os, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assert apk.testzip() is None, "APK ZIP corrompu"
+              names = set(apk.namelist())
+              for name in ("AndroidManifest.xml", "classes.dex", "assets/www/index.html"):
+                  assert name in names, "APK: fichier manquant: " + name
+              if os.environ["EXPECT_ASR"] == "1":
+                  for name in ("assets/asr/model.int8.onnx", "assets/asr/tokens.txt", "assets/asr/LICENSE", "assets/asr/MODEL-SOURCE.txt"):
+                      assert name in names, "APK ASR: fichier manquant: " + name
+                  with apk.open("assets/asr/model.int8.onnx") as model:
+                      assert hashlib.file_digest(model, "sha256").hexdigest() == "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0", "Empreinte ASR dans APK incorrecte"
+                  assert any(n.startswith("lib/arm64-v8a/") and n.endswith("/libsherpa-onnx-jni.so") for n in names), "Runtime JNI ARM64 absent"
+              print("APK: intégrité, contenu et variante attendue vérifiés.")
+          PY
+          sha256sum "${apks[0]}"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.android_asr && 'TURATH-Android-0.3.6-ASR-debug' || 'TURATH-Android-0.3.6-debug' }}
