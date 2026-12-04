@@ -12,3 +12,6 @@ Retour utilisateur du 3 décembre : V0.1 techniquement compilée mais jugée tr�
 
 ## Contexte permanent au 3 décembre 2026
 Le porteur du projet a réussi la V0.2.1 sur GitHub Actions (capture #6 verte, 1 min 28 s, commit affaac6). Son appréciation est néanmoins 3/1000 : il attend un produit de référence, non une démonstration minimale. Le dépôt `bayeousmane1/turath` est visible comme public sur sa capture : exclure systématiquement prototype privé, documents de travail et données personnelles. La V0.3 est une nouvelle étape de fond et non une version finale. Elle reprend la régie originale, le catalogue documentaire, la lecture continue, Word, les dossiers et sauvegardes ; elle doit encore subir la recette GitHub et Android. Ne jamais demander un PC ni engager de frais Cloud. Utiliser le workflow déjà vert (Ubuntu 24.04), livrer des mises à jour plates pour téléversement mobile et tester sans affaiblir CSP. Voir UPDATE-V03.md.
+
+## Retour utilisateur V0.3
+Le workflow #7 a compilé et les premiers tests Chromium ont réussi, mais le test de la biographie était ambigu (deux éléments portant le même texte). Le produit demeure très loin des attentes : ne pas confondre nombre de tests, notices ou fonctions avec qualité d’usage et corpus authentifié. La V0.3.1 vise la recherche réellement utilisable et l’acquisition des éditions, pas une bêta publique.

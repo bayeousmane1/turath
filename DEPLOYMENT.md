@@ -22,3 +22,6 @@ Voir `UPDATE-V02.md`. Conserver Ubuntu 24.04, pas ubuntu-latest (le run V0.1 a �
 
 ## V0.3.0
 Suivre UPDATE-V03.md pour une mise à jour depuis la V0.2.1. Le workflow existant suffit ; le fichier de référence change uniquement le nom de l'artifact. La PWA sert aussi projection.html, précaché. Pour un essai local, extraire le kit contenant index.html et projection.html dans le même dossier. GitHub Pages HTTPS est facultatif et la mise en ligne ne publie que le code et les démonstrations, pas les données IndexedDB de la tablette. Ne jamais téléverser les exports ou le prototype privé. Les trois sauvegardes (bibliothèque, médias, dossiers) et le programme de la régie sont à conserver séparément.
+
+## V0.3.1
+Appliquer uniquement l’archive publique `TURATH-V0.3.1-mise-a-jour.zip` sur le dépôt existant, à la racine. Le workflow Ubuntu 24.04 ne change pas. Si l’on veut seulement stabiliser V0.3, remplacer uniquement `browser_test.py` par le correctif distinct fourni. Ne pas mélanger le correctif minimal avec la nouvelle recette V0.3.1. Ne pas téléverser les fichiers `PRIVE` ni `legacy/`. Fermer les anciennes fenêtres PWA pour activer le cache 0.3.1 ; ne pas effacer les données du site. Exporter toutes les sauvegardes avant mise à jour.
