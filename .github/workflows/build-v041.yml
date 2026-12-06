@@ -1,0 +1,50 @@
+name: TURATH 0.4.1 - Android ASR
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - TURATH-source-0.4.1.zip
+permissions:
+  contents: read
+jobs:
+  android_asr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier et extraire le ZIP
+        run: |
+          echo 'c4f241804350a33ca90d584eb383192fa9d83ee52b29ccc7d43eeeb0de29cde8  TURATH-source-0.4.1.zip' | sha256sum -c -
+          mkdir turath-v041
+          unzip -q TURATH-source-0.4.1.zip -d turath-v041
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Build web et tests JS
+        working-directory: turath-v041
+        run: |
+          npm install --no-save --no-package-lock pdfjs-dist@4.10.38
+          node build.cjs
+          node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs
+      - name: Préparer Android et le modèle vérifié
+        working-directory: turath-v041
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          bash asr-download.sh android
+          TURATH_ANDROID_ASR=1 python3 android-project.py
+      - name: Compiler APK debug ASR
+        working-directory: turath-v041/android-build
+        run: gradle --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TURATH-Android-0.4.1-ASR-debug
+          path: turath-v041/android-build/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
