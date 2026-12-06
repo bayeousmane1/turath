@@ -21,13 +21,14 @@ function prayerMarkup(s){
  (rows.length<4?'<p class="q-note">Fin de sourate proche · attente de la prochaine reconnaissance.</p>':'');
 }
 function markup(){""")
-rep("live.js", 'aria-label="Options de lecture">', 'aria-label="Options de lecture">'+chr(36)+"""{b('prayer','Mode Prière','aria-pressed="false" class="prayer-toggle"')}"""+chr(36)+"""{b('stop','Arrêter écoute','class="prayer-stop"')}""")
+rep("live.js", 'aria-label="Options de lecture">', 'aria-label="Options de lecture">'+chr(36)+"""{b('prayer','Mode Prière','aria-pressed="false" class="prayer-toggle"')}"""+chr(36)+"""{b('prayer-stop','Arrêter écoute','class="prayer-stop"')}""")
 rep("live.js","root.classList.toggle('live-active',active);","""root.classList.toggle('live-active',active);root.classList.toggle('live-prayer',prayerMode);const pb=root.querySelector('[data-live=prayer]');if(pb){pb.setAttribute('aria-pressed',String(prayerMode));pb.textContent=prayerMode?'Quitter Prière':'Mode Prière';}""")
 rep("live.js","let html=quiet?","let html=prayerMode?prayerMarkup(s):quiet?")
 rep("live.js","if(!quiet&&(s.pending||s.ignored))","if(!prayerMode&&!quiet&&(s.pending||s.ignored))")
 rep("live.js","replaceMarkup(box,html);const r=","""replaceMarkup(box,html);if(prayerMode){const anchor=prayerWindow(c,s,preview).anchor;if(anchor!==prayerAnchor){prayerAnchor=anchor;if(active&&anchor)box.scrollIntoView({block:'start',behavior:'instant'})}}const r=""")
 rep("live.js","if($('#live-wake')?.checked&&navigator.wakeLock)","if(!wake&&(prayerMode||$('#live-wake')?.checked)&&navigator.wakeLock)")
 rep("live.js","if(g!==generation||!active)await w.release();","if(g!==generation||!active||wake||(!prayerMode&&!$('#live-wake')?.checked))await w.release();")
+rep("live.js","case 'stop':finishListening()","case 'prayer-stop':case 'stop':finishListening()")
 rep("live.js","case 'focus':readingFocus","""case 'prayer':prayerMode=!prayerMode;prayerAnchor=null;quiet=false;if(prayerMode){readingFocus=false;if(active)requestWake(generation)}else if(!$('#live-wake')?.checked)releaseWake();paint();break;case 'focus':readingFocus""")
 rep("live.js","e.target.checked&&active?requestWake(generation):releaseWake()","(e.target.checked||prayerMode)&&active?requestWake(generation):releaseWake()")
 rep("live.js","quiet=false;readingFocus=false}","quiet=false;readingFocus=false;prayerMode=false;prayerAnchor=null}")
@@ -61,4 +62,48 @@ const keys=w=>Array.from(w.rows,v=>v.key);
 test('Prayer waits for first confirmed reference and displays following three',()=>{a.deepEqual(keys(windowFor([],{}, {key:'8:1',stable:true})),[]);a.deepEqual(keys(windowFor(['8:1'])),['8:1','8:2','8:3','8:4'])});
 test('Prayer follows confirmation, repetitions, backward jumps and surah changes',()=>{for(const k of ['8:2','8:2','8:1','103:1'])a.equal(windowFor(['8:1',k]).anchor,k);a.deepEqual(keys(windowFor(['103:2'])),['103:2','103:3']);a.deepEqual(keys(windowFor(['114:6'])),['114:6'])});
 test('Prayer does not advance on uncertain or stale previews',()=>{let w=windowFor(['8:1'],{pending:'x'},{key:'8:2',approximate:true,stable:true});a.equal(w.anchor,'8:1');a.equal(w.stableNext,null);a.equal(windowFor(['8:1'],{}, {key:'8:2',stable:true}).stableNext,'8:2');a.equal(windowFor(['8:1'],{review:{}},{key:'8:2',stable:true}).stableNext,null);a.equal(windowFor(['8:1'],{}, {key:'8:5',stable:true}).stableNext,null)});
+""",encoding="utf-8")
+
+Path("browser_prayer.py").write_text("""from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+root=Path(__file__).parent
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root/'dist')))
+Thread(target=server.serve_forever,daemon=True).start()
+try:
+ with sync_playwright() as p:
+  browser=p.chromium.launch(args=['--no-sandbox'])
+  for route in ['live','live-intelligent']:
+   page=browser.new_page(viewport={'width':800,'height':1180})
+   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+   page.goto(f'http://127.0.0.1:{server.server_port}/')
+   expect(page.locator('.daily-hero')).to_be_visible()
+   page.evaluate('''() => {window.TurathNativeVoice={postMessage(raw){let m=JSON.parse(raw);if(m.action==='start')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'start'})}));if(m.action==='finish')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'end'})}));},onmessage:null};window.nativeEmit=(text,final,windowId)=>window.TurathNativeVoice.onmessage?.({data:JSON.stringify({event:'result',text,final,windowId,boundary:'silence'})});}''')
+   page.evaluate('(route)=>location.hash="#quran/"+route,route)
+   expect(page.locator('#live-mic')).to_be_visible()
+   page.locator('[data-live=prayer]').click()
+   expect(page.locator('.live-prayer')).to_be_visible()
+   page.locator('#live-mic').click()
+   expect(page.locator('#live-phase')).to_contain_text('Écoute active')
+   expect(page.locator('.prayer-current')).to_have_count(0)
+   page.evaluate("() => window.nativeEmit('لا تاخذه سنه ولا نوم له ما في السموت',true,1)")
+   expect(page.locator('.prayer-current')).to_have_attribute('data-prayer-key','2:255')
+   expect(page.locator('.prayer-next')).to_have_count(3)
+   assert page.locator('.prayer-verse').evaluate_all("(els)=>els.map(x=>x.dataset.prayerKey)")==['2:255','2:256','2:257','2:258']
+   page.locator('[data-live=language]').click()
+   expect(page.locator('.prayer-current .q-ar')).to_be_hidden()
+   page.locator('[data-live=language]').click()
+   expect(page.locator('.prayer-current .q-ar')).to_be_visible()
+   page.locator('[data-live=prayer-stop]').click()
+   expect(page.locator('#live-phase')).to_contain_text('Session terminée')
+   expect(page.locator('.prayer-current')).to_have_attribute('data-prayer-key','2:255')
+   page.locator('[data-live=prayer]').click()
+   expect(page.locator('.live-prayer')).to_have_count(0)
+   assert not errors,errors
+   print('PASS simulated Android prayer reader:',route,flush=True)
+   page.close()
+  browser.close()
+finally:server.shutdown()
 """,encoding="utf-8")
