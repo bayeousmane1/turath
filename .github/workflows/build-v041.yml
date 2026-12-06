@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - TURATH-source-0.4.1.zip
+      - .github/workflows/build-v041.yml
 permissions:
   contents: read
 jobs:
@@ -31,18 +32,54 @@ jobs:
       - name: Build web et tests JS
         working-directory: turath-v041
         run: |
-          npm install --no-save --no-package-lock pdfjs-dist@4.10.38
+          npm pack pdfjs-dist@5.4.624 --ignore-scripts
+          mkdir -p node_modules/pdfjs-dist
+          tar -xzf pdfjs-dist-5.4.624.tgz --strip-components=1 -C node_modules/pdfjs-dist
+          sha256sum quran-data.json quran-preview-nc.json > /tmp/quran-sha256
+          python3 quran-extract.py
+          sha256sum -c /tmp/quran-sha256
           node build.cjs
           node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs
+      - name: Configurer le SDK Android (outils CLI 12.0)
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          cmdline-tools-version: '11076708'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: 'false'
       - name: Préparer Android et le modèle vérifié
         working-directory: turath-v041
         run: |
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          command -v sdkmanager
+          sdkmanager --version
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/apksigner"
           bash asr-download.sh android
           TURATH_ANDROID_ASR=1 python3 android-project.py
       - name: Compiler APK debug ASR
         working-directory: turath-v041/android-build
         run: gradle --no-daemon :app:assembleDebug
+      - name: Vérifier signature et modèle dans APK
+        working-directory: turath-v041
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          shopt -s nullglob
+          apks=(android-build/app/build/outputs/apk/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          "$sdk/build-tools/35.0.0/apksigner" verify --verbose "${apks[0]}"
+          python3 - "${apks[0]}" <<'PY'
+          import hashlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assert apk.testzip() is None
+              names = set(apk.namelist())
+              for name in ("AndroidManifest.xml", "classes.dex", "assets/www/index.html", "assets/asr/model.int8.onnx", "assets/asr/tokens.txt", "assets/asr/LICENSE", "assets/asr/MODEL-SOURCE.txt"):
+                  assert name in names, name
+              with apk.open("assets/asr/model.int8.onnx") as model:
+                  assert hashlib.file_digest(model, "sha256").hexdigest() == "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0"
+              assert any(n.startswith("lib/arm64-v8a/") and n.endswith("/libsherpa-onnx-jni.so") for n in names)
+          PY
+          sha256sum "${apks[0]}"
       - uses: actions/upload-artifact@v4
         with:
           name: TURATH-Android-0.4.1-ASR-debug
