@@ -81,7 +81,7 @@ try:
    page.goto(f'http://127.0.0.1:{server.server_port}/')
    expect(page.locator('.daily-hero')).to_be_visible()
    page.evaluate('''() => {window.TurathNativeVoice={postMessage(raw){let m=JSON.parse(raw);if(m.action==='start')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'start'})}));if(m.action==='finish')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'end'})}));},onmessage:null};window.nativeEmit=(text,final,windowId)=>window.TurathNativeVoice.onmessage?.({data:JSON.stringify({event:'result',text,final,windowId,boundary:'silence'})});}''')
-   page.evaluate('(route)=>location.hash="#quran/"+route,route)
+   page.evaluate('(route)=>location.hash="#quran/"+route',route)
    expect(page.locator('#live-mic')).to_be_visible()
    page.locator('[data-live=prayer]').click()
    expect(page.locator('.live-prayer')).to_be_visible()
@@ -92,13 +92,18 @@ try:
    expect(page.locator('.prayer-current')).to_have_attribute('data-prayer-key','2:255')
    expect(page.locator('.prayer-next')).to_have_count(3)
    assert page.locator('.prayer-verse').evaluate_all("(els)=>els.map(x=>x.dataset.prayerKey)")==['2:255','2:256','2:257','2:258']
+   page.evaluate("() => window.nativeEmit('ذلك الكتب لا ريب فيه هدي للمتقين',true,2)")
+   expect(page.locator('.prayer-current')).to_have_attribute('data-prayer-key','2:2')
+   assert page.locator('.prayer-verse').evaluate_all('(els)=>els.map(x=>x.dataset.prayerKey)')==['2:2','2:3','2:4','2:5']
+   page.evaluate("() => window.nativeEmit('لا تاخذه سنه ولا نوم له ما في السموت',true,1)")
+   expect(page.locator('.prayer-current')).to_have_attribute('data-prayer-key','2:2')
    page.locator('[data-live=language]').click()
    expect(page.locator('.prayer-current .q-ar')).to_be_hidden()
    page.locator('[data-live=language]').click()
    expect(page.locator('.prayer-current .q-ar')).to_be_visible()
    page.locator('[data-live=prayer-stop]').click()
    expect(page.locator('#live-phase')).to_contain_text('Session terminée')
-   expect(page.locator('.prayer-current')).to_have_attribute('data-prayer-key','2:255')
+   expect(page.locator('.prayer-current')).to_have_attribute('data-prayer-key','2:2')
    page.locator('[data-live=prayer]').click()
    expect(page.locator('.live-prayer')).to_have_count(0)
    assert not errors,errors
