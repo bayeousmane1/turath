@@ -21,7 +21,7 @@ function prayerMarkup(s){
  (rows.length<4?'<p class="q-note">Fin de sourate proche · attente de la prochaine reconnaissance.</p>':'');
 }
 function markup(){""")
-rep("live.js","aria-label=\"Options de lecture\">","""aria-label="Options de lecture">\${b('prayer','Mode Prière','aria-pressed="false" class="prayer-toggle"')}""".replace("\\\${","\${"))
+rep("live.js", 'aria-label="Options de lecture">', 'aria-label="Options de lecture">'+chr(36)+"""{b('prayer','Mode Prière','aria-pressed="false" class="prayer-toggle"')}"""+chr(36)+"""{b('stop','Arrêter écoute','class="prayer-stop"')}""")
 rep("live.js","root.classList.toggle('live-active',active);","""root.classList.toggle('live-active',active);root.classList.toggle('live-prayer',prayerMode);const pb=root.querySelector('[data-live=prayer]');if(pb){pb.setAttribute('aria-pressed',String(prayerMode));pb.textContent=prayerMode?'Quitter Prière':'Mode Prière';}""")
 rep("live.js","let html=quiet?","let html=prayerMode?prayerMarkup(s):quiet?")
 rep("live.js","if(!quiet&&(s.pending||s.ignored))","if(!prayerMode&&!quiet&&(s.pending||s.ignored))")
@@ -42,6 +42,7 @@ with p.open("a",encoding="utf-8") as f:f.write("""
 .live-prayer .live-intro,.live-prayer .live-history,.live-prayer>.live-settings,.live-prayer .live-controls{display:none}
 .live-prayer .live-stage{min-height:110px!important;gap:8px}
 .live-prayer .live-reader-tools{position:sticky;top:0;z-index:5;background:var(--q-bg,#17221c);padding:8px;border-radius:12px}
+.live-shell .prayer-stop{display:none}.live-prayer.live-active .prayer-stop{display:inline-block}
 .live-prayer .prayer-toggle{background:#1d6448;color:#fff}
 .live-prayer .live-feed{scroll-margin-top:85px}
 .live-prayer .prayer-state{font-size:.84rem;margin:4px 0;color:var(--q-ink,#e8eee8)}
