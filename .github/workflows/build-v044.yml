@@ -1,0 +1,141 @@
+name: TURATH 0.4.4 - Android ASR - V5 confirmation optimisée
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-v044.yml
+      - patches/speed-v044.py
+      - lab/fast-guard-differential.test.cjs
+      - patches/prayer-v043.py
+permissions:
+  contents: read
+jobs:
+  android_asr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier et extraire le ZIP
+        run: |
+          echo 'c4f241804350a33ca90d584eb383192fa9d83ee52b29ccc7d43eeeb0de29cde8  TURATH-source-0.4.1.zip' | sha256sum -c -
+          mkdir turath-v041
+          unzip -q TURATH-source-0.4.1.zip -d turath-v041
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Corriger et tester la route du microphone intelligent
+        working-directory: turath-v041
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          def replace(name, old, new):
+              p=Path(name); s=p.read_text(encoding='utf-8')
+              assert s.count(old)==1, (name,old)
+              p.write_text(s.replace(old,new),encoding='utf-8')
+          replace('NativeQuranVoice.java','if(!"start".equals(action)||!obj.optBoolean("local",false)||!onLive())return;','if(!"start".equals(action)||!obj.optBoolean("local",false))return;\n                if(!onLive()){send(reply,"error","Page non autorisée pour le microphone local.",false);return;}')
+          replace('NativeQuranVoice.java','private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&java.util.Arrays.asList("quran/live","quran/voice").contains(Uri.parse(u).getFragment());}','static boolean allowedRoute(String fragment){return java.util.Arrays.asList("quran/live","quran/voice","quran/live-intelligent").contains(fragment);}\n    private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());}')
+          replace('android-project.py',"versionCode 41; versionName '0.4.1'","versionCode 44; versionName '0.4.4'")
+          replace('sw.js',"PREFIX+'0.4.1'","PREFIX+'0.4.4'")
+          replace('infrastructure.test.cjs','turath-shell-0.4.1','turath-shell-0.4.4')
+          replace('template.html','ÉDITION 0.4.1','ÉDITION 0.4.4')
+          replace('template.html','V0.4.1','V0.4.4')
+          source=Path('NativeQuranVoice.java').read_text(encoding='utf-8')
+          method=re.search(r'static boolean allowedRoute\(String fragment\)\{[^}]+\}',source).group()
+          assert '&&allowedRoute(Uri.parse(u).getFragment())' in source
+          assert source.count('if(!onLive())') == 3
+          Path('NativeVoiceRouteTest.java').write_text('public class NativeVoiceRouteTest {\n'+method+'''\npublic static void main(String[] args) {
+              for (String route : new String[]{"quran/live","quran/voice","quran/live-intelligent"})
+                  if (!allowedRoute(route)) throw new AssertionError(route);
+              for (String route : new String[]{null,"","quran","quran/live-intelligent/extra","home","quran/study"})
+                  if (allowedRoute(route)) throw new AssertionError(route);
+              System.out.println("NativeVoiceRouteTest: OK (3 allowed, 6 denied)");
+          }}\n''',encoding='utf-8')
+          PY
+          javac -d /tmp/turath-route-test NativeVoiceRouteTest.java
+          java -cp /tmp/turath-route-test NativeVoiceRouteTest
+          mkdir -p /tmp/turath-audio-test
+          javac -d /tmp/turath-audio-test AudioWindow.java AudioWindowTest.java
+          java -cp /tmp/turath-audio-test org.turath.app.AudioWindowTest
+      - name: Intégrer le mode Prière dans les deux moteurs
+        working-directory: turath-v041
+        run: python3 ../patches/prayer-v043.py
+      - name: Optimiser le garde-fou intelligent et vérifier équivalence
+        working-directory: turath-v041
+        run: |
+          python3 ../patches/speed-v044.py
+          cp ../lab/fast-guard-differential.test.cjs .
+          node --test fast-guard-differential.test.cjs
+      - name: Build web et tests JS
+        working-directory: turath-v041
+        run: |
+          npm pack pdfjs-dist@5.4.624 --ignore-scripts
+          mkdir -p node_modules/pdfjs-dist
+          tar -xzf pdfjs-dist-5.4.624.tgz --strip-components=1 -C node_modules/pdfjs-dist
+          sha256sum quran-data.json quran-preview-nc.json > /tmp/quran-sha256
+          python3 quran-extract.py
+          sha256sum -c /tmp/quran-sha256
+          node build.cjs
+          node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Vérifier le lecteur Prière sur les deux moteurs (pont vocal simulé)
+        working-directory: turath-v041
+        run: |
+          pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+          python browser_prayer.py
+      - name: Configurer le SDK Android (outils CLI 12.0)
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          cmdline-tools-version: '11076708'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Préparer Android et le modèle vérifié
+        working-directory: turath-v041
+        run: |
+          command -v sdkmanager
+          sdkmanager --version
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/apksigner"
+          bash asr-download.sh android
+          TURATH_ANDROID_ASR=1 python3 android-project.py
+      - name: Compiler APK debug ASR
+        working-directory: turath-v041/android-build
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Vérifier signature et modèle dans APK
+        working-directory: turath-v041
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          shopt -s nullglob
+          apks=(android-build/app/build/outputs/apk/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          "$sdk/build-tools/35.0.0/apksigner" verify --verbose "${apks[0]}"
+          python3 - "${apks[0]}" <<'PY'
+          import hashlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assert apk.testzip() is None
+              names = set(apk.namelist())
+              for name in ("AndroidManifest.xml", "classes.dex", "assets/www/index.html", "assets/asr/model.int8.onnx", "assets/asr/tokens.txt", "assets/asr/LICENSE", "assets/asr/MODEL-SOURCE.txt"):
+                  assert name in names, name
+              with apk.open("assets/asr/model.int8.onnx") as model:
+                  assert hashlib.file_digest(model, "sha256").hexdigest() == "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0"
+              assert any(n.startswith("lib/arm64-v8a/") and n.endswith("/libsherpa-onnx-jni.so") for n in names)
+          PY
+          sha256sum "${apks[0]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TURATH-Android-0.4.4-ASR-debug
+          path: turath-v041/android-build/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
