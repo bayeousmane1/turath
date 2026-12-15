@@ -1,0 +1,38 @@
+name: TURATH — Community preview (isolated)
+on:
+  push:
+    branches: [feat/community-cloud-client]
+    paths:
+      - 'server/client/**'
+      - '.github/workflows/community-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Syntax and HTTP client unit tests
+        run: |
+          node --version
+          node --check server/client/community-api.mjs
+          node --check server/client/community-ui.mjs
+          node --test server/client/community-api.test.mjs
+      - name: Browser mobile recipe (mock API, no production network)
+        run: |
+          python3 -m pip install playwright==1.52.0
+          python3 -m playwright install --with-deps chromium
+          python3 server/client/browser_test.py
+      - name: Package preview source
+        run: |
+          mkdir -p preview
+          cp server/client/index.html server/client/community.css server/client/community-api.mjs server/client/community-ui.mjs server/client/README.md preview/
+          cd preview
+          sha256sum index.html community.css community-api.mjs community-ui.mjs README.md > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: TURATH-community-preview
+          path: preview/
+          retention-days: 7
