@@ -15,9 +15,13 @@ Thread(target=server.serve_forever, daemon=True).start()
 calls=[]
 messages=[]
 threads=[]
+favorites=[]
+member=False
+archived=False
 profile={'user_id':A,'display_name':'Lecteur test','bio':'','languages':['fr'],'directory_visible':False}
 listing={'id':M,'owner_id':B,'title':'Manuscrits arabes','description':'<img src=x onerror=alert(1)>','category':'research','language':'fr','mode':'online','display_name':'Savant test','created_at':'2026-12-15T12:00:00Z'}
 def handle(route):
+    global member, archived
     req=route.request
     path=urlparse(req.url).path
     calls.append((req.method,path))
@@ -27,16 +31,37 @@ def handle(route):
         return
     data=[]
     if path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
-    elif path.endswith('/rpc/community_access'): data={'role':'user','aal':'aal1','can_review':False,'can_moderate':False,'verified':False}
+    elif path.endswith('/rpc/community_access'): data={'role':'user','aal':'aal1','can_review':False,'can_moderate':False,'verified':False,'member':member}
+    elif path.endswith('/rpc/community_redeem_invite'):
+        member=req.post_data_json['p_code']=='a'*64
+        data=member
     elif path.endswith('/rpc/search_scholar_listings'): data=[listing]
+    elif path.endswith('/rpc/list_favorite_listings'): data=[listing] if favorites else []
+    elif path.endswith('/listing_favorites'):
+        if req.method=='POST':
+            favorites.append({'listing_id':M})
+        elif req.method=='DELETE': favorites.clear()
+        data=favorites
+    elif path.endswith('/rpc/list_my_threads'):
+        data=[dict(t,peer_name='Savant test',last_message=messages[-1]['body'] if messages else None,unread=0) for t in threads] if req.post_data_json['p_archived']==archived else []
+    elif path.endswith('/rpc/list_thread_messages'):
+        data=[] if req.post_data_json.get('p_before') else list(reversed(messages))
+    elif path.endswith('/rpc/search_thread_messages'):
+        data=[m for m in messages if req.post_data_json['p_query'].lower() in (m['body']+' '+m.get('reference','')).lower()]
+    elif path.endswith('/rpc/mark_thread_read'): data=0
+    elif path.endswith('/thread_preferences'):
+        if req.method in ('POST','PATCH'):
+            archived=req.post_data_json.get('archived',archived)
+            data=[{'user_id':A,'thread_id':T,'archived':archived}]
+        else: data=[{'user_id':A,'thread_id':T,'archived':archived}] if threads else []
     elif path.endswith('/community_profiles'): data=[profile]
     elif path.endswith('/community_directory'): data=[{'user_id':B,'display_name':'Savant test','verified':True}]
     elif path.endswith('/direct_threads'):
         if req.method=='POST': threads.append({'id':T,'member_low':A,'member_high':B,'created_at':'2026-12-15T12:00:00Z'})
         data=threads
     elif path.endswith('/direct_messages'):
-        if req.method=='POST': messages.append({'id':M,'sender_id':A,'thread_id':T,'body':req.post_data_json['body'],'created_at':'2026-12-15T12:00:00Z'})
-        data=messages
+        if req.method=='POST': messages.append({'id':f'30000000-0000-4000-8000-{len(messages)+1:012d}','sender_id':A,'thread_id':T,'body':req.post_data_json['body'],'reference':req.post_data_json.get('reference',''),'reply_to':req.post_data_json.get('reply_to'),'created_at':f'2026-12-15T12:00:{len(messages):02d}Z'})
+        data=messages[-1:] if req.method=='POST' else messages
     elif path=='/auth/v1/logout':
         route.fulfill(status=204,headers=headers)
         return
@@ -54,6 +79,13 @@ with sync_playwright() as p:
     page.get_by_label('Adresse e-mail').first.fill('test@example.invalid')
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()
+    expect(page.get_by_role('heading',name='Rejoindre le cercle.')).to_be_visible()
+    page.get_by_label('Code d’invitation').fill('a'*64)
+    page.get_by_role('button',name='Activer mon accès').click()
+    expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
+    page.get_by_role('button',name='♡ Enregistrer',exact=True).click()
+    expect(page.get_by_role('button',name='♥ Enregistrée')).to_be_visible()
+    page.get_by_role('button',name='Mes favoris').click()
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
     expect(page.get_by_text('<img src=x onerror=alert(1)>')).to_be_visible()
     assert page.locator('img').count()==0
@@ -64,6 +96,20 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Envoyer',exact=True).click()
     expect(page.get_by_text('Bonjour, test de messagerie.')).to_be_visible()
     assert len(messages)==1
+    page.get_by_role('button',name='Répondre',exact=True).click()
+    page.get_by_label('Message',exact=True).fill('Deuxième message')
+    page.get_by_label('Référence bibliographique (facultative)').fill('Volume 2 page 18')
+    page.get_by_role('button',name='Envoyer',exact=True).click()
+    expect(page.get_by_text('Deuxième message',exact=True)).to_be_visible()
+    assert len(messages)==2 and messages[-1]['reply_to']==messages[0]['id']
+    page.get_by_label('Rechercher dans cette conversation').fill('Volume 2')
+    page.get_by_role('button',name='Chercher',exact=True).click()
+    expect(page.get_by_role('heading',name='Résultats')).to_be_visible()
+    page.get_by_role('button',name='Fermer la recherche').click()
+    page.get_by_role('button',name='Archiver',exact=True).click()
+    expect(page.get_by_text('Contacte un savant depuis une annonce.')).to_be_visible()
+    page.get_by_role('button',name='Archivées',exact=True).click()
+    expect(page.get_by_role('button',name='Savant test')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
     page.get_by_role('button',name='Déconnexion').click()
@@ -72,4 +118,4 @@ with sync_playwright() as p:
     assert not errors,errors
     browser.close()
 server.shutdown()
-print('PASS: mobile layout, auth mock, XSS text, role visibility, discovery, thread, send, logout; no real API called.')
+print('PASS: mobile layout, invite gate, favorites, XSS, private thread, reply, reference, search, archive, logout; no real API called.')
