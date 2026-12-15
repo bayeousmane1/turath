@@ -16,7 +16,7 @@ def replace(path,old,new):
     path.write_text(s.replace(old,new),encoding='utf-8')
 # Separate applicationId: never replace stable TURATH or its private local data.
 replace(app/'build.gradle',"applicationId 'org.turath.app'","applicationId 'org.turath.app.communitypreview'")
-replace(app/'build.gradle',"versionCode 46; versionName '0.4.6'","versionCode 46; versionName '0.4.6-community-preview'")
+replace(app/'build.gradle',"versionCode 46; versionName '0.4.6'","versionCode 47; versionName '0.4.7-community-preview'")
 replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Cercle (test)"')
 replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false"/>\n<activity android:name=".CommunityActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>')
 replace(java/'MainActivity.java','web=new WebView(this);base.addView(web,new LinearLayout.LayoutParams(-1,0,1));','Button community=new Button(this);community.setText("Cercle des savants");community.setContentDescription("Ouvrir le Cercle des savants en ligne");tools.addView(community,new LinearLayout.LayoutParams(0,-2,1));community.setOnClickListener(v->{if(quranVoice!=null)quranVoice.stop();startActivity(new Intent(this,CommunityActivity.class));});\n        web=new WebView(this);base.addView(web,new LinearLayout.LayoutParams(-1,0,1));')

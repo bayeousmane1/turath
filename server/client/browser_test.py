@@ -30,7 +30,14 @@ def handle(route):
         route.fulfill(status=204,headers=headers)
         return
     data=[]
-    if path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
+    if path=='/auth/v1/signup': data={'id':A,'identities':[]}
+    elif path=='/auth/v1/recover' or path=='/auth/v1/resend': data={}
+    elif path=='/auth/v1/verify': data={'access_token':'temporary','refresh_token':'temporary-refresh','expires_in':3600,'user':{'id':A}}
+    elif path=='/auth/v1/user' and req.method=='PUT': data={'id':A}
+    elif path=='/auth/v1/token' and req.post_data_json.get('password')=='wrong-password':
+        route.fulfill(status=400,headers=headers,body=json.dumps({'error_code':'invalid_credentials'}))
+        return
+    elif path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
     elif path.endswith('/rpc/community_access'): data={'role':'user','aal':'aal1','can_review':False,'can_moderate':False,'verified':False,'member':member}
     elif path.endswith('/rpc/community_redeem_invite'):
         member=req.post_data_json['p_code']=='a'*64
@@ -76,6 +83,26 @@ with sync_playwright() as p:
     page.get_by_label('URL du projet Supabase').fill('https://testproject.supabase.co')
     page.get_by_label('Clé publiable sb_publishable_…').fill('sb_publishable_mock')
     page.get_by_role('button',name='Continuer').click()
+    assert page.get_by_label('Adresse e-mail').count()==1
+    page.get_by_label('Adresse e-mail').fill('test@example.invalid')
+    page.get_by_label('Mot de passe').fill('wrong-password')
+    page.get_by_role('button',name='Connexion',exact=True).click()
+    expect(page.get_by_text('Adresse ou mot de passe incorrect.',exact=False)).to_be_visible()
+    page.get_by_role('button',name='Créer un compte',exact=True).click()
+    page.get_by_label('Nouveau mot de passe').fill('not-real-12345')
+    page.get_by_role('button',name='Créer mon compte',exact=True).click()
+    expect(page.get_by_role('heading',name='Confirmer mon e-mail')).to_be_visible()
+    expect(page.get_by_text('La livraison n’est pas confirmée.',exact=False)).to_be_visible()
+    page.get_by_label('Code reçu par e-mail').fill('123456')
+    page.get_by_role('button',name='Vérifier mon code').click()
+    expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
+    page.get_by_role('button',name='Mot de passe oublié ?').click()
+    page.get_by_role('button',name='Demander un code').click()
+    expect(page.get_by_role('heading',name='Réinitialiser mon mot de passe')).to_be_visible()
+    page.get_by_label('Code reçu par e-mail').fill('123456')
+    page.get_by_label('Nouveau mot de passe').fill('not-real-12345')
+    page.get_by_role('button',name='Changer mon mot de passe').click()
+    expect(page.get_by_text('Mot de passe modifié. Connecte-toi.')).to_be_visible()
     page.get_by_label('Adresse e-mail').first.fill('test@example.invalid')
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()

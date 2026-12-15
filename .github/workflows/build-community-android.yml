@@ -1,4 +1,4 @@
-name: TURATH 0.4.6 - Cercle des savants - APK pilote
+name: TURATH 0.4.7 - Cercle des savants - Authentification
 on:
   workflow_dispatch:
   push:
@@ -179,6 +179,6 @@ jobs:
           sha256sum "${apks[0]}"
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-Android-0.4.6-Cercle-preview
+          name: TURATH-Android-0.4.7-Cercle-preview
           path: turath-v041/android-build/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
