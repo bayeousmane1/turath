@@ -1,0 +1,83 @@
+// Framework-independent browser client. No persistent tokens, no service key.
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export class ApiError extends Error {
+ constructor(status,code){super('Requête refusée ('+status+')');this.status=status;this.code=code;}
+}
+export function uuid(value){if(!UUID.test(value))throw new Error('Identifiant invalide');return value.toLowerCase();}
+export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.now}={}){
+ const root=new URL(url);
+ if(root.protocol!=='https:'||!/^([a-z0-9]+)\.supabase\.co$/.test(root.hostname)||root.port||root.username||root.password||root.pathname!=='/'||root.search||root.hash)throw new Error('URL Supabase invalide');
+ if(typeof key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw new Error('Clé publiable requise. Jamais de clé secrète.');
+ let session=null, refreshFlight=null, epoch=0;
+ const setSession=(data,generation)=>{if(generation!==epoch)throw new Error('Session terminée');if(!data?.access_token||!data?.refresh_token)throw new Error('Session absente');session={access:data.access_token,refresh:data.refresh_token,expires:Number(data.expires_at||Math.floor(now()/1000)+Number(data.expires_in||3600)),user:data.user||session?.user};};
+ async function raw(path,{method='GET',query={},body,token,prefer}={}){
+  const u=new URL(path,root);for(const [k,v] of Object.entries(query))if(v!==undefined&&v!==null)u.searchParams.set(k,String(v));
+  const headers={apikey:key,Accept:'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  if(body!==undefined)headers['Content-Type']='application/json';
+  if(prefer)headers.Prefer=prefer;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   const r=await fetcher(u.href,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+   const txt=await r.text();let data=null;
+   if(txt){try{data=JSON.parse(txt);}catch{if(r.ok)throw new Error('Réponse serveur invalide');}}
+   if(!r.ok)throw new ApiError(r.status,data?.code||data?.error_code||'');
+   return data;
+  }finally{clearTimeout(timeout);}
+ }
+ async function refresh(){
+  if(!session)throw new Error('Connecte-toi');
+  if(refreshFlight)return refreshFlight;
+  const gen=epoch, rt=session.refresh;
+  const task=(async()=>{try{const data=await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:rt}});setSession(data,gen);}catch(e){if(gen===epoch){session=null;epoch++;}throw e;}})();
+  refreshFlight=task;
+  try{await task;}finally{if(refreshFlight===task)refreshFlight=null;}
+ }
+ async function authed(path,opts={}){
+  if(!session)throw new Error('Connecte-toi');
+  if(session.expires*1000-now()<60000)await refresh();
+  if(!session)throw new Error('Session terminée');
+  const gen=epoch;
+  const data=await raw(path,{...opts,token:session.access});
+  if(gen!==epoch)throw new Error('Session terminée');
+  return data;
+ }
+ const table=(name,opts)=>authed('/rest/v1/'+name,opts);
+ const rpc=(name,body={})=>table('rpc/'+name,{method:'POST',body});
+ const select=(name,query={})=>table(name,{query:{select:'*',...query}});
+ const insert=(name,body)=>table(name,{method:'POST',body,prefer:'return=representation'});
+ const update=(name,query,body)=>table(name,{method:'PATCH',query,body,prefer:'return=representation'});
+ const userId=()=>uuid(session?.user?.id||'');
+ const one=rows=>{if(!Array.isArray(rows)||rows.length!==1)throw new Error('Opération non autorisée ou ressource absente');return rows[0];};
+ return Object.freeze({
+  async signIn(email,password){const gen=++epoch;session=null;refreshFlight=null;setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'password'},body:{email,password}}),gen);return {id:userId()};},
+  async signUp(email,password){const data=await raw('/auth/v1/signup',{method:'POST',body:{email,password}});return {confirmationRequired:true};},
+  async signOut(){const old=session;session=null;epoch++;refreshFlight=null;if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
+  userId, access:()=>rpc('community_access'),
+  profile:async()=> (await select('community_profiles',{user_id:'eq.'+userId(),limit:1}))[0]||null,
+  async saveProfile(input){const body={display_name:input.display_name,bio:input.bio||'',languages:input.languages||[],directory_visible:input.directory_visible===true};const existing=await select('community_profiles',{user_id:'eq.'+userId(),limit:1});return one(existing.length?await update('community_profiles',{user_id:'eq.'+userId()},body):await insert('community_profiles',{user_id:userId(),...body}));},
+  directory:()=>select('community_directory',{order:'display_name.asc,user_id.asc',limit:50}),
+  search:(filters={})=>rpc('search_scholar_listings',{p_query:String(filters.query||'').slice(0,200),p_category:filters.category||null,p_language:filters.language||null,p_mode:filters.mode||null,p_limit:30,p_before:filters.before||null,p_before_id:filters.beforeId?uuid(filters.beforeId):null}),
+  myListings:()=>select('scholar_listings',{owner_id:'eq.'+userId(),order:'created_at.desc,id.desc',limit:50}),
+  createListing:async input=>one(await insert('scholar_listings',{title:input.title,description:input.description,category:input.category,language:input.language,mode:input.mode,status:input.status==='submitted'?'submitted':'draft'})),
+  withdraw:async id=>one(await update('scholar_listings',{id:'eq.'+uuid(id)},{status:'withdrawn'})),
+  application:async()=> (await select('scholar_applications',{user_id:'eq.'+userId(),limit:1}))[0]||null,
+  requestVerification:async(specialties,evidence)=>one(await insert('scholar_applications',{user_id:userId(),specialties,evidence})),
+  threads:()=>select('direct_threads',{order:'created_at.desc,id.desc',limit:50}),
+  async openThread(other){const ids=[userId(),uuid(other)].sort();if(ids[0]===ids[1])throw new Error('Conversation avec soi-même interdite');const q={member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1};const existing=await select('direct_threads',q);if(existing.length)return one(existing);try{return one(await insert('direct_threads',{member_low:ids[0],member_high:ids[1]}));}catch(e){if(e.status===409)return one(await select('direct_threads',q));throw e;}},
+  messages:(threadId,before)=>select('direct_messages',{thread_id:'eq.'+uuid(threadId),order:'created_at.desc,id.desc',limit:50,created_at:before?'lt.'+new Date(before).toISOString():undefined}),
+  async send(threadId,body,clientId=globalThis.crypto.randomUUID()){const payload={thread_id:uuid(threadId),client_id:uuid(clientId),body:String(body)};try{return one(await insert('direct_messages',payload));}catch(e){if(e.status!==409)throw e;const row=one(await select('direct_messages',{sender_id:'eq.'+userId(),client_id:'eq.'+payload.client_id,limit:1}));if(row.thread_id!==payload.thread_id||row.body!==payload.body)throw new Error('Identifiant de message réutilisé');return row;}},
+  receipts:threadId=>select('message_receipts',{select:'message_id,reader_id,read_at,direct_messages!inner(thread_id)', 'direct_messages.thread_id':'eq.'+uuid(threadId),limit:100}),
+  markRead:async messageId=>{try{return one(await insert('message_receipts',{message_id:uuid(messageId)}));}catch(e){if(e.status!==409)throw e;return null;}},
+  block:async other=>one(await insert('community_blocks',{blocked_id:uuid(other)})),
+  unblock:other=>table('community_blocks',{method:'DELETE',query:{blocked_id:'eq.'+uuid(other)}}),
+  blocks:()=>select('community_blocks',{limit:100}),
+  report:async(type,id,reason)=>one(await insert('community_reports',{target_type:type,target_id:uuid(id),reason})),
+  reports:()=>select('community_reports',{reporter_id:'eq.'+userId(),order:'created_at.desc',limit:50}),
+  async staffQueue(kind){const names={scholars:'scholar_applications',listings:'scholar_listings',reports:'community_reports'};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const access=await rpc('community_access');if(kind==='reports'?!access.can_moderate:!access.can_review)throw new Error('Accès administratif MFA requis');return select(names[kind],{order:'created_at.desc',limit:50,...(kind==='listings'?{status:'eq.submitted'}:{})});},
+  async review(kind,id,status,reason){const names={scholars:['scholar_reviews','user_id'],listings:['listing_reviews','listing_id'],reports:['report_reviews','report_id']};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const [name,col]=names[kind];const q={[col]:'eq.'+uuid(id)};const existing=await select(name,{...q,limit:1});return one(existing.length?await update(name,q,{status,reason}):await insert(name,{[col]:uuid(id),status,reason}));},
+  async mfaFactors(){const u=await authed('/auth/v1/user');return (u.factors||[]).filter(f=>f.factor_type==='totp').map(f=>({id:f.id,status:f.status,friendly_name:f.friendly_name}));},
+  async enrollTotp(){return authed('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'TURATH'}});},
+  async verifyTotp(factorId,code){const gen=epoch;const path='/auth/v1/factors/'+uuid(factorId);const challenge=await authed(path+'/challenge',{method:'POST',body:{}});const data=await authed(path+'/verify',{method:'POST',body:{challenge_id:challenge.id,code:String(code)}});setSession(data,gen);return rpc('community_access');}
+ });
+}
