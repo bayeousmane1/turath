@@ -94,13 +94,13 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading',name='Savant test')).to_be_visible()
     page.get_by_label('Message',exact=True).fill('Bonjour, test de messagerie.')
     page.get_by_role('button',name='Envoyer',exact=True).click()
-    expect(page.get_by_text('Bonjour, test de messagerie.')).to_be_visible()
+    expect(page.get_by_role('log').get_by_text('Bonjour, test de messagerie.',exact=True)).to_be_visible()
     assert len(messages)==1
     page.get_by_role('button',name='Répondre',exact=True).click()
     page.get_by_label('Message',exact=True).fill('Deuxième message')
     page.get_by_label('Référence bibliographique (facultative)').fill('Volume 2 page 18')
     page.get_by_role('button',name='Envoyer',exact=True).click()
-    expect(page.get_by_text('Deuxième message',exact=True)).to_be_visible()
+    expect(page.get_by_role('log').get_by_text('Deuxième message',exact=True)).to_be_visible()
     assert len(messages)==2 and messages[-1]['reply_to']==messages[0]['id']
     page.get_by_label('Rechercher dans cette conversation').fill('Volume 2')
     page.get_by_role('button',name='Chercher',exact=True).click()
