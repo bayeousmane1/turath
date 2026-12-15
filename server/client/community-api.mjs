@@ -51,7 +51,11 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  const one=rows=>{if(!Array.isArray(rows)||rows.length!==1)throw new Error('Opération non autorisée ou ressource absente');return rows[0];};
  return Object.freeze({
   async signIn(email,password){const gen=++epoch;session=null;refreshFlight=null;setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'password'},body:{email,password}}),gen);return {id:userId()};},
-  async signUp(email,password){const data=await raw('/auth/v1/signup',{method:'POST',body:{email,password}});return {confirmationRequired:!data?.access_token};},
+  async signUp(email,password){await raw('/auth/v1/signup',{method:'POST',body:{email,password}});return {accepted:true};},
+  async resendConfirmation(email){await raw('/auth/v1/resend',{method:'POST',body:{email,type:'signup'}});},
+  async requestRecovery(email){await raw('/auth/v1/recover',{method:'POST',body:{email}});},
+  async confirmEmail(email,code){if(!/^\d{6,8}$/.test(String(code)))throw new Error('Code invalide');const data=await raw('/auth/v1/verify',{method:'POST',body:{email,token:String(code),type:'email'}});if(data?.access_token)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token});},
+  async resetPassword(email,code,password){if(!/^\d{6,8}$/.test(String(code)))throw new Error('Code invalide');if(typeof password!=='string'||password.length<12)throw new Error('12 caractères minimum');const data=await raw('/auth/v1/verify',{method:'POST',body:{email,token:String(code),type:'recovery'}});if(!data?.access_token)throw new Error('Session de récupération absente');try{await raw('/auth/v1/user',{method:'PUT',body:{password},token:data.access_token});}finally{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token});}},
   async signOut(){const old=session;session=null;epoch++;refreshFlight=null;if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
   userId, access:()=>rpc('community_access'),
   createInvite:()=>rpc('community_create_invite'),
