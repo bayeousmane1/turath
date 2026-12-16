@@ -15,7 +15,9 @@ const old=pwd(),next=pwd();
 const api=createCommunityApi('https://localtest.supabase.co','sb_publishable_isolated',{
  fetcher:(url,opts)=>{
   const u=new URL(url);
-  assert(u.origin==='https://localtest.supabase.co'&&u.pathname.startsWith('/auth/v1/'));
+  assert(u.origin==='https://localtest.supabase.co'&&(
+   u.pathname.startsWith('/auth/v1/')||u.pathname==='/rest/v1/rpc/community_access'||
+   u.pathname==='/rest/v1/account_removal_requests'));
   const dest='http://127.0.0.1:54321'+u.pathname+u.search;
   return fetch(dest,{...opts,headers:{...opts.headers,apikey:key},redirect:'error'});
  }
@@ -52,5 +54,14 @@ const recovery=await code('recovery');
 console.log('PASS captured password recovery via isolated SMTP');
 await api.resetPassword(email,recovery,next);
 await api.signIn(email,next);
+assert.equal((await api.access()).member,false);
+assert.equal(await api.myRemoval(),null);
+assert.equal((await api.requestRemoval()).status,'pending');
+assert.equal((await api.myRemoval()).user_id,api.userId());
+assert.equal((await api.requestRemoval()).user_id,api.userId());
+await assert.rejects(api.pendingRemovals(),/vérification/);
+await api.cancelRemoval();
+assert.equal(await api.myRemoval(),null);
+console.log('PASS authenticated REST request, retry and withdrawal without a community invitation');
 await api.signOut();
 console.log('PASS updated password, signed in and closed the session');
