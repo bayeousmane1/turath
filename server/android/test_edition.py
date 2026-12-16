@@ -34,8 +34,11 @@ def check_home(page):
     tools=home.locator('.t-grid .t-entry')
     expect(books).to_have_count(2)
     expect(tools).to_have_count(4)
-    for path in ('#patrimoine/yoonu','#patrimoine/nahju','/actions/pdf','/actions/audio','#admin','#quran/saved'):
-        expect(home.locator(f'a[href="{path}"]')).to_have_count(1)
+    # The Signets shortcut and Carnet du Coran intentionally share a URL.
+    # Compare each grid's links, independently of the quick navigation.
+    hrefs="links => links.map(a => a.getAttribute('href'))"
+    assert books.evaluate_all(hrefs)==['#patrimoine/yoonu','#patrimoine/nahju']
+    assert tools.evaluate_all(hrefs)==['/actions/pdf','/actions/audio','#admin','#quran/saved']
     # Check the final on-screen position even when a fixed navigation bar
     # initially covers actions below the fold on a phone.
     for group in (books,tools):
