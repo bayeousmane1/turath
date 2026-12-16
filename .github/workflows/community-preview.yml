@@ -4,6 +4,7 @@ on:
     branches: [feat/community-cloud-client]
     paths:
       - 'server/client/**'
+      - 'server/mail-check/**'
       - '.github/workflows/community-preview.yml'
   workflow_dispatch:
 permissions:
@@ -36,3 +37,35 @@ jobs:
           name: TURATH-community-preview
           path: preview/
           retention-days: 7
+  local-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: server/mail-check
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@a1276fd65f4952bf4b4559c800a95b3acb0b5bb3
+        with:
+          version: 2.79.0
+      - name: Préparer une instance locale jetable sans liaison au projet publié
+        run: |
+          supabase --version
+          supabase --help > /dev/null
+          for command in init start status stop; do supabase "$command" --help > /dev/null; done
+          supabase init
+          python3 prepare.py
+      - name: Vérifier les codes dans une boîte locale Mailpit
+        run: |
+          supabase start > "$RUNNER_TEMP/turath-local-status" 2> "$RUNNER_TEMP/turath-local-setup" || {
+            grep -Ei 'error|fail|unhealthy|unknown|not found' "$RUNNER_TEMP/turath-local-setup" | cut -c1-120 | tail -10
+            exit 1
+          }
+          node roundtrip.mjs
+      - name: Arrêter et effacer la pile éphémère
+        if: always()
+        run: |
+          if [ -f supabase/config.toml ]; then supabase stop --no-backup; fi
+          rm -f "$RUNNER_TEMP/turath-local-status" "$RUNNER_TEMP/turath-local-setup"
