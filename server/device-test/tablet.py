@@ -117,6 +117,22 @@ def direct_smoke():
     assert bounds('Exporter la dernière session')
     print('PASS native confirmation and cancellation before private JSON export',flush=True)
 
+def stage_pdf(fixture):
+    # On a cold API 35 boot, the shell can connect before shared storage
+    # is writable. Retry only the disposable fixture, never app operations.
+    remote='/sdcard/Download/'+fixture.name
+    for attempt in range(12):
+        try:
+            shell('mkdir','-p','/sdcard/Download')
+            adb('push',fixture,remote)
+            break
+        except subprocess.CalledProcessError:
+            if attempt==11:raise
+            time.sleep(2)
+    assert adb('exec-out','cat',remote)==fixture.read_bytes(),'Emulator PDF copy is incomplete'
+    shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+remote)
+    print('PASS PDF fixture copied and verified',flush=True)
+
 def pdf_smoke():
     tap('Choisir un fichier PDF')
     point=bounds('TURATH-QA',attempts=4,system=True)
@@ -143,15 +159,13 @@ def pdf_smoke():
     print('PASS native PDF open, second page, zoom, rotation and page number',flush=True)
 
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
-fixture=Path('TURATH-QA.pdf')
-pdf_fixture.write(fixture)
-remote='/sdcard/Download/'+fixture.name
-adb('push',fixture,remote)
-shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+remote)
-shell('wm','size','800x1280')
-shell('wm','density','160')
 shell('input','keyevent','KEYCODE_WAKEUP')
 shell('wm','dismiss-keyguard')
+fixture=Path('TURATH-QA.pdf')
+pdf_fixture.write(fixture)
+stage_pdf(fixture)
+shell('wm','size','800x1280')
+shell('wm','density','160')
 shell('svc','wifi','disable')
 shell('svc','data','disable')
 assert 'Success' in adb('install','-t',sys.argv[1]).decode()
