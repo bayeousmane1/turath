@@ -117,6 +117,13 @@ with sync_playwright() as p:
     expect(page.get_by_text('<img src=x onerror=alert(1)>')).to_be_visible()
     assert page.locator('img').count()==0
     assert page.get_by_role('button',name='Admin').count()==0
+    page.get_by_role('button',name='Annuaire',exact=True).click()
+    expect(page.get_by_role('heading',name='Savant test')).to_be_visible()
+    page.get_by_label('Nom ou présentation').fill('indisponible')
+    expect(page.get_by_text('Aucun profil à afficher pour cette sélection.')).to_be_visible()
+    page.get_by_label('Nom ou présentation').fill('sâvant')
+    page.get_by_label('Profils vérifiés uniquement').check()
+    expect(page.get_by_role('heading',name='Savant test')).to_be_visible()
     page.get_by_role('button',name='Contacter').click()
     expect(page.get_by_role('heading',name='Savant test')).to_be_visible()
     page.get_by_label('Message',exact=True).fill('Bonjour, test de messagerie.')
@@ -134,7 +141,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading',name='Résultats')).to_be_visible()
     page.get_by_role('button',name='Fermer la recherche').click()
     page.get_by_role('button',name='Archiver',exact=True).click()
-    expect(page.get_by_text('Contacte un savant depuis une annonce.')).to_be_visible()
+    expect(page.get_by_text('Contacte un membre depuis l’annuaire ou une annonce.')).to_be_visible()
     page.get_by_role('button',name='Archivées',exact=True).click()
     expect(page.get_by_role('button',name='Savant test')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')

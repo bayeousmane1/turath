@@ -3,13 +3,15 @@ from pathlib import Path
 
 def install(app):
     java=app/'src/main/java/org/turath/app'
+    from .direct import meter
+    meter(java)
     gradle=app/'build.gradle'
     s=gradle.read_text()
     assert s.count("applicationId 'org.turath.app'")==1
     assert "versionCode 48; versionName '0.4.8'" in s
     s=s.replace('compileSdk 35','compileSdk 36').replace('targetSdk 35','targetSdk 36')
-    s=s.replace("applicationId 'org.turath.app'", "applicationId 'org.turath.app.lecture048'")
-    s=s.replace("versionName '0.4.8'","versionName '0.4.8-preview'")
+    s=s.replace(" compileOptions {"," buildTypes { debug { applicationIdSuffix '.lecture048'; versionNameSuffix '-preview' } }\n compileOptions {")
+    assert s.count("applicationIdSuffix '.lecture048'")==1
     assert 'compileSdk 36' in s and 'targetSdk 36' in s
     gradle.write_text(s)
 

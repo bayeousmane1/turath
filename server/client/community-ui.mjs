@@ -21,36 +21,251 @@ function form(fields,label,fn){const f=h('form',{},fields,h('button',{type:'subm
 function hero(k,t,d){return h('section',{class:'hero'},p(k,'eyebrow'),h('h1',{},t),p(d));}
 function stopPoll(){if(chatPoll!==null){clearInterval(chatPoll);chatPoll=null;}}
 function configure(){stopPoll();seq++;nav.hidden=true;account.replaceChildren();main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key);login();}),p('N’utilise jamais une clé secrète ou service_role. La configuration et les sessions restent en mémoire, sans stockage persistant.','muted'))));}
-function authError(e){const code=e?.code;if(code==='invalid_credentials')return 'Adresse ou mot de passe incorrect. Utilise ton mot de passe initial, ou la récupération.';if(code==='email_not_confirmed')return 'Adresse non confirmée. Utilise le code reçu par e-mail.';if(code==='email_address_not_authorized')return 'Le service e-mail actuel ne peut pas envoyer à cette adresse. Contacte l’administration.';if(code==='otp_expired')return 'Code expiré ou incorrect. Demande un nouveau code.';if(code==='weak_password')return 'Choisis un mot de passe plus robuste.';if(e?.status===429)return 'Trop de tentatives. Réessaie plus tard.';if(e?.status>=500)return 'Service temporairement indisponible. Aucun envoi confirmé.';return e?.status?'Action non aboutie ('+e.status+').':e?.name==='AbortError'?'Le serveur ne répond pas. Réessaie.':String(e?.message||'Connexion indisponible.');}
-function login(mode='signin',email='',info=''){stopPoll();seq++;nav.hidden=true;account.replaceChildren();const currentMail=()=>main.querySelector('input[name=email]')?.value.trim()||email;
- const emailField=()=>field('email','Adresse e-mail',{type:'email',value:email,maxlength:254});
- const passwordField=(fresh=false)=>{const label=field('password',fresh?'Nouveau mot de passe':'Mot de passe',{type:'password',maxlength:128});const input=label.querySelector('input');input.autocomplete=fresh?'new-password':'current-password';if(fresh)input.minLength=12;const toggle=button('Afficher',()=>{const visible=input.type==='text';input.type=visible?'password':'text';toggle.textContent=visible?'Afficher':'Masquer';toggle.setAttribute('aria-pressed',String(!visible));},'password-toggle');toggle.setAttribute('aria-pressed','false');return h('div',{class:'password-field'},label,toggle);};
- const codeField=()=>{const label=field('code','Code reçu par e-mail',{maxlength:8});const input=label.querySelector('input');input.inputMode='numeric';input.autocomplete='one-time-code';input.pattern='[0-9]{6,8}';return label;};
- const status=h('p',{class:'auth-status',role:'status','aria-live':'polite'},info);status.hidden=!info;
- const authForm=(fields,label,fn)=>form(fields,label,async(d,f)=>{status.hidden=true;try{await fn({...d,email:d.email.trim()},f);}catch(e){status.textContent=authError(e);status.hidden=false;}});
- const switchTo=(label,next)=>button(label,()=>login(next,currentMail()),'auth-link');
- const generic='Si cette adresse est admissible, un message peut être envoyé. La livraison n’est pas confirmée.';
- let title,description,body,links;
- if(mode==='signup'){title='Créer un compte';description='Pour rejoindre le Cercle, un code d’invitation sera nécessaire après confirmation de ton adresse.';body=authForm([emailField(),passwordField(true)],'Créer mon compte',async d=>{await api.signUp(d.email,d.password);login('confirm',d.email,generic+' Si tu possèdes déjà un compte, connecte-toi avec ton mot de passe initial.');});links=[switchTo('J’ai déjà un compte','signin'),switchTo('J’ai reçu un code','confirm')];}
- else if(mode==='confirm'){title='Confirmer mon e-mail';description='Saisis le code reçu dans ton e-mail de confirmation. Ne le partage avec personne.';body=authForm([emailField(),codeField()],'Vérifier mon code',async d=>{await api.confirmEmail(d.email,d.code);login('signin',d.email,'Adresse confirmée. Connecte-toi.');});links=[button('Renvoyer le code',async()=>{try{if(!main.querySelector('input[name=email]').reportValidity())return;await api.resendConfirmation(currentMail());status.textContent=generic;status.hidden=false;}catch(e){status.textContent=authError(e);status.hidden=false;}},'auth-link'),switchTo('Retour à la connexion','signin')];}
- else if(mode==='recover'){title='Mot de passe oublié';description='Demande un code de récupération. Le service e-mail doit être configuré par TURÂTH.';body=authForm([emailField()],'Demander un code',async d=>{await api.requestRecovery(d.email);login('reset',d.email,generic);});links=[switchTo('J’ai reçu un code','reset'),switchTo('Retour à la connexion','signin')];}
- else if(mode==='reset'){title='Réinitialiser mon mot de passe';description='Utilise le code de récupération et choisis un nouveau mot de passe d’au moins 12 caractères.';body=authForm([emailField(),codeField(),passwordField(true)],'Changer mon mot de passe',async d=>{await api.resetPassword(d.email,d.code,d.password);login('signin',d.email,'Mot de passe modifié. Connecte-toi.');});links=[switchTo('Demander un autre code','recover'),switchTo('Retour à la connexion','signin')];}
- else{title='Se connecter';description='Accède à tes échanges, tes recherches et ton espace personnel.';body=authForm([emailField(),passwordField()],'Connexion',async d=>{await api.signIn(d.email,d.password);try{await enter();}catch(e){try{await api.signOut();}finally{login('signin',d.email,authError(e));}}});links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm')];}
- main.replaceChildren(h('div',{class:'narrow auth-screen'},h('div',{class:'auth-intro'},p('TURÂTH · LE CERCLE','eyebrow'),h('h1',{},'La science en partage.'),p('Un espace de transmission, d’étude et d’échanges.')),card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links)),p('Ta bibliothèque et tes pratiques restent sur ton appareil.','auth-footer'),button('Changer de serveur',configure)));
+function authError(e,mode){
+ const messages={
+  invalid_credentials:'Adresse ou mot de passe incorrect. Vérifie le mot de passe de ton compte TURÂTH ou utilise « Mot de passe oublié ? ».',
+  email_not_confirmed:'Adresse à confirmer. Ouvre « Confirmer mon e-mail » pour saisir un code ou en demander un autre.',
+  email_address_not_authorized:'L’expéditeur ne peut pas écrire à cette adresse. Le service d’envoi doit être configuré par TURÂTH.',
+  email_address_invalid:'Vérifie l’adresse e-mail saisie.',
+  over_email_send_rate_limit:'La limite d’envoi est atteinte. Attends avant de demander un autre message.',
+  over_request_rate_limit:'Trop de tentatives. Réessaie plus tard.',
+  otp_expired:'Ce code est incorrect ou expiré. Demande un nouveau code depuis le même écran.',
+  weak_password:'Choisis un mot de passe plus robuste.',
+  same_password:'Choisis un mot de passe différent de l’ancien. Si le code a été utilisé, demande un autre code.',
+  signup_disabled:'Les nouvelles inscriptions sont suspendues. Les membres peuvent toujours se connecter.',
+  insufficient_aal:'Une vérification complémentaire est requise. Utilise ton application d’authentification.',
+  user_already_exists:'Essaie de te connecter ou de récupérer le mot de passe de ton compte.',
+  mfa_verification_failed:'Ce code de ton authentificateur n’a pas été accepté. Vérifie l’heure et le compte sélectionné.',
+  missing_session:'La vérification n’a pas abouti. Demande un nouveau code.',
+  network:'Connexion indisponible. Vérifie le réseau puis réessaie.'
+ };
+ if(Object.hasOwn(messages,e?.code))return messages[e.code];
+ if(e?.status===429)return messages.over_request_rate_limit;
+ if(e?.status>=500)return 'Service temporairement indisponible. Aucun envoi confirmé.';
+ if(e?.status===400&&mode==='signin')return 'Connexion refusée. Vérifie l’adresse et le mot de passe TURÂTH, ou utilise « Mot de passe oublié ? ».';
+ if(e?.status===400||e?.status===422)return 'La demande a été refusée. Vérifie les informations saisies avant de réessayer.';
+ if(e?.name==='AbortError')return 'Le serveur ne répond pas. Réessaie.';
+ return 'Impossible de terminer cette action. Vérifie le réseau et réessaie.';
 }
-async function enter(){access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();route=profile?'discover':'profile';await show(route);}
+const mailWait=new Map();
+function login(mode='signin',email='',info=''){
+ stopPoll();
+ const visit=++seq;
+ nav.hidden=true;account.replaceChildren();notice.replaceChildren();
+ const currentMail=()=>main.querySelector('input[name=email]')?.value.trim()||email;
+ const emailField=()=>field('email','Adresse e-mail',{type:'email',value:email,maxlength:254});
+ const passwordField=(fresh=false)=>{
+  const label=field('password',fresh?'Nouveau mot de passe':'Mot de passe',{type:'password',maxlength:128});
+  const input=label.querySelector('input');
+  input.autocomplete=fresh?'new-password':'current-password';
+  if(fresh){input.minLength=12;input.placeholder='12 caractères minimum';}
+  const toggle=button('Afficher',()=>{
+   const visible=input.type==='text';input.type=visible?'password':'text';
+   toggle.textContent=visible?'Afficher':'Masquer';toggle.setAttribute('aria-pressed',String(!visible));
+  },'password-toggle');
+  toggle.setAttribute('aria-pressed','false');
+  return h('div',{class:'password-field'},label,toggle);
+ };
+ const codeField=()=>{
+  const label=field('code','Code reçu par e-mail',{maxlength:8});
+  const input=label.querySelector('input');
+  input.inputMode='numeric';input.autocomplete='one-time-code';input.pattern='[0-9]{6,8}';
+  return label;
+ };
+ const status=h('p',{class:'auth-status',role:'status','aria-live':'polite'},info);status.hidden=!info;
+ const tell=(text,error=false)=>{
+  status.textContent=text;status.hidden=false;
+  status.classList.toggle('auth-error',error);
+  status.scrollIntoView({block:'nearest'});
+ };
+ let busy=false;
+ const run=async fn=>{
+  if(busy||visit!==seq)return;
+  busy=true;
+  const screen=main.querySelector('.auth-screen');
+  screen.setAttribute('aria-busy','true');
+  screen.querySelectorAll('input,button').forEach(n=>n.disabled=true);
+  try{await fn()}catch(err){if(seq===visit)tell(authError(err,mode),true)}
+  finally{
+   busy=false;
+   screen.removeAttribute('aria-busy');
+   screen.querySelectorAll('input,button').forEach(n=>n.disabled=false);
+  }
+ };
+ const authForm=(fields,label,fn)=>form(fields,label,d=>run(async()=>{
+  tell('Vérification en cours…');
+  await fn({...d,email:d.email.trim()});
+ }));
+ const switchTo=(label,next)=>button(label,()=>login(next,currentMail()),'auth-link');
+ const generic='Demande enregistrée. La livraison n’est pas confirmée.';
+ const cooldown=(type,address)=>type+'|'+address.toLowerCase();
+ function sent(type,address){
+  const key=cooldown(type,address);
+  mailWait.set(key,Date.now()+60000);
+  setTimeout(()=>{if(mailWait.get(key)<=Date.now())mailWait.delete(key)},61000);
+ }
+ async function request(type,address){
+  const wait=Math.ceil(((mailWait.get(cooldown(type,address))||0)-Date.now())/1000);
+  if(wait>0){tell(`Attends encore ${wait} s avant une autre demande.`);return;}
+  if(type==='confirm')await api.resendConfirmation(address);
+  else await api.requestRecovery(address);
+  sent(type,address);
+  if(seq===visit)login(type,address,generic+' Utilise le dernier code reçu pour cette adresse.');
+ }
+ const resend=(type,label)=>button(label,()=>{
+  const input=main.querySelector('input[name=email]');
+  if(input.reportValidity())return run(()=>request(type,input.value.trim()));
+ },'auth-link');
+ async function finish(address){
+  try{await enter()}catch(err){
+   try{await api.signOut()}catch{}
+   login('signin',address,'Connexion acceptée, mais le Cercle est indisponible. Réessaie dans un instant.');
+  }
+ }
+ let title,description,body,links;
+ if(mode==='signup'){
+  title='Créer un compte';
+  description='Une invitation est nécessaire pour entrer dans le Cercle. Si tu as déjà un compte, connecte-toi avec ton mot de passe habituel.';
+  body=authForm([emailField(),passwordField(true)],'Créer mon compte',async d=>{
+   const answer=await api.signUp(d.email,d.password);
+   if(answer.signedIn)return finish(d.email);
+   sent('confirm',d.email);
+   login('confirm',d.email,generic+' Une nouvelle inscription ne modifie pas un compte existant.');
+  });
+  links=[switchTo('J’ai déjà un compte','signin'),switchTo('J’ai reçu un code','confirm')];
+ }else if(mode==='confirm'){
+  title='Confirmer mon e-mail';
+  description='Saisis le code du message d’inscription. Si tu as déjà confirmé ton adresse, reviens à la connexion.';
+  body=authForm([emailField(),codeField()],'Vérifier mon code',async d=>{
+   await api.confirmEmail(d.email,d.code);login('signin',d.email,'Adresse confirmée. Connecte-toi.');
+  });
+  links=[resend('confirm','Renvoyer le code'),switchTo('Retour à la connexion','signin')];
+ }else if(mode==='recover'){
+  title='Mot de passe oublié';
+  description='Saisis l’adresse utilisée dans TURÂTH. Si un compte est associé, tu pourras recevoir un code de récupération.';
+  body=authForm([emailField()],'Demander un code',d=>request('reset',d.email));
+  links=[switchTo('J’ai reçu un code','reset'),switchTo('Retour à la connexion','signin')];
+ }else if(mode==='reset'){
+  title='Réinitialiser mon mot de passe';
+  description='Utilise le code de récupération et choisis un nouveau mot de passe.';
+  body=authForm([emailField(),codeField(),passwordField(true)],'Changer mon mot de passe',async d=>{
+   await api.resetPassword(d.email,d.code,d.password);login('signin',d.email,'Mot de passe modifié. Connecte-toi.');
+  });
+  links=[resend('reset','Demander un autre code'),switchTo('Retour à la connexion','signin')];
+ }else{
+  title='Se connecter';
+  description='Utilise ton adresse et le mot de passe choisi pour TURÂTH.';
+  body=authForm([emailField(),passwordField()],'Connexion',async d=>{
+   await api.signIn(d.email,d.password);await finish(d.email);
+  });
+  links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm')];
+ }
+ const intro=h('div',{class:'auth-intro'},p('TURÂTH · SUR INVITATION','eyebrow'),
+  h('h1',{},'Le Cercle des savants'),
+  p('Retrouve les membres, partage tes références et poursuis tes échanges.'),
+  h('div',{class:'arcade','aria-hidden':'true'},Array.from({length:5},()=>h('i'))));
+ const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
+    p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
+    p('Si ton e-mail contient seulement un lien de récupération, le modèle d’envoi doit être adapté par TURÂTH. Ne partage jamais ce lien ni ton code.')):null;
+ main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),
+  p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
+ window.scrollTo(0,0);
+}
+async function enter(){access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route=profile?'discover':staff()?'admin':'profile';await show(route);}
 function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},hero('PILOTE SUR INVITATION','Rejoindre le cercle.','Un compte confirmé ne suffit pas pour accéder à l’espace communautaire. Utilise un code à usage unique communiqué par un administrateur.'),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
-async function leave(){stopPoll();seq++;try{await api.signOut();}finally{access=null;profile=null;activeThread=null;login();}}
-function navigation(){nav.hidden=false;const items=[['discover','⌕','Découvrir'],['messages','✉','Messages'],['listings','▤','Mes annonces'],['profile','○','Profil']];if(access?.role!=='user')items.push(['admin','◇','Admin']);nav.replaceChildren(...items.map(([id,icon,label])=>{const b=button(label,()=>show(id),route===id?'active':'');b.prepend(h('span',{'aria-hidden':'true'},icon));if(route===id)b.setAttribute('aria-current','page');return b;}));account.replaceChildren(button('Déconnexion',leave));}
-async function show(next){stopPoll();if(!access?.member){invitation();return;}const id=++seq;route=next;if(!profile&&next!=='profile')route='profile';navigation();main.replaceChildren(p('Chargement…','muted'));try{const node=await ({discover,profile:profilePage,listings,messages,admin}[route]||discover)();if(seq===id)main.replaceChildren(node);}catch(e){if(seq===id)main.replaceChildren(card(p(e?.status?'Requête refusée ('+e.status+').':'Connexion indisponible.'),button('Réessayer',()=>show(route))));}}
+async function leave(){stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
+async function startChat(user){
+ const ticket=seq;
+ const t=await api.openThread(user);
+ if(ticket!==seq)return;
+ await api.setThreadPrefs(t.id,{archived:false});
+ if(ticket!==seq)return;
+ activeThread=t.id;archivedThreads=false;
+ await show('messages');
+}
+async function directory(){
+ const ticket=seq;
+ const view=h('div',{},hero('LE CERCLE','Annuaire','Seuls les membres qui ont choisi d’apparaître ici sont visibles.'));
+ const [first,blocked]=await Promise.all([api.directory(),api.blocks()]);
+ const hidden=new Set(blocked.map(x=>x.blocked_id));
+ const members=new Map();
+ let skip=0;
+ const name=field('query','Nom ou présentation',{type:'search',required:false,maxlength:100});
+ const language=field('language','Langue',{options:choose(languages),required:false});
+ const verified=check('verified','Profils vérifiés uniquement');
+ const results=h('div',{class:'grid'}),count=p('','muted');
+ const filters=h('div',{class:'directory-filters'},name,language,verified);
+ const normalize=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
+ const showMembers=()=>{
+  const text=normalize(name.querySelector('input').value);
+  const lang=language.querySelector('select').value;
+  const rows=[...members.values()].filter(m=>!hidden.has(m.user_id)&&
+   (!verified.querySelector('input').checked||m.verified)&&
+   (!lang||(m.languages||[]).some(l=>[lang,normalize(languages[lang])].includes(normalize(l))))&&
+   normalize(m.display_name+' '+(m.bio||'')).includes(text));
+  count.textContent=rows.length+' profil'+(rows.length===1?'':'s')+' parmi les fiches chargées';
+  results.replaceChildren(...rows.map(m=>card(
+   h('div',{class:'member-heading'},h('span',{'aria-hidden':'true'},Array.from(m.display_name)[0]?.toUpperCase()),h('h2',{dir:'auto'},m.display_name)),
+   m.verified?tag('Profil vérifié'):null,
+   h('p',{dir:'auto'},m.bio||''),row((m.languages||[]).map(l=>tag(languages[l]||l))),
+   m.user_id===api.userId()?button('Mon profil',()=>show('profile')):row(button('Contacter',()=>startChat(m.user_id),'primary'),
+    button('Bloquer',async()=>{await api.block(m.user_id);hidden.add(m.user_id);showMembers();message('Compte bloqué. Tu peux le débloquer dans ton profil.');}))
+  )));
+  if(!rows.length)results.append(empty('Aucun profil à afficher pour cette sélection.'));
+ };
+ const append=rows=>{
+  for(const user of rows)members.set(user.user_id,user);
+  skip+=rows.length;
+  more.hidden=rows.length<50;
+  showMembers();
+ };
+ const more=button('Charger la suite',async()=>{const rows=await api.directory(skip);if(seq===ticket)append(rows)});
+ filters.addEventListener('input',showMembers);filters.addEventListener('change',showMembers);
+ append(first);view.append(card(filters),count,results,more);
+ return view;
+}
+function staff(){
+ return !!access&&['super_admin','admin','moderator'].includes(access.role);
+}
+function navigation(){
+ nav.hidden=false;
+ const items=[['discover','⌕','Annonces'],['directory','◎','Annuaire'],['messages','✉','Messages'],['listings','▤','Mes annonces'],['profile','○','Profil']];
+ if(staff())items.push(['admin','◇','Admin']);
+ nav.replaceChildren(...items.map(([id,icon,label])=>{
+  const b=button(label,()=>show(id),route===id?'active':'');
+  b.prepend(h('span',{'aria-hidden':'true'},icon));
+  if(route===id)b.setAttribute('aria-current','page');
+  return b;
+ }));
+ account.replaceChildren(button('Déconnexion',leave));
+}
+async function show(next){
+ stopPoll();
+ if(!access?.member){invitation();return;}
+ const id=++seq;route=next;
+ if(!profile&&!(staff()&&next==='admin'))route='profile';
+ navigation();
+ main.replaceChildren(p('Chargement…','muted'));
+ try{
+  const node=await ({discover,profile:profilePage,listings,messages,admin,directory}[route]||discover)();
+  if(seq===id){
+   main.replaceChildren(node);
+   window.scrollTo(0,0);
+   const chat=main.querySelector('.chatlist');
+   if(chat)chat.scrollTop=chat.scrollHeight;
+  }
+ }catch(e){
+  if(seq===id)main.replaceChildren(card(p(e?.status?'Requête refusée ('+e.status+').':'Connexion indisponible.'),button('Réessayer',()=>show(route))));
+ }
+}
 function choose(options){return {'':'Toutes',...options};}
 function askReport(type,id){const box=card(h('h3',{},'Signaler ce contenu'),type==='message'?p('Le message signalé et sa référence seront copiés dans un dossier accessible aux modérateurs. Le reste de la conversation demeure privé.','muted'):null,form([field('reason','Motif du signalement',{type:'textarea',maxlength:2000})],'Envoyer',async d=>{await api.report(type,id,d.reason);box.remove();message('Signalement transmis.');}),button('Annuler',()=>box.remove()));main.append(box);box.scrollIntoView({block:'nearest'});}
 async function discover(){
  const wrap=h('div',{},hero('ESPACE DES SAVANTS','À la rencontre du savoir.','Trouver une compétence, une recherche ou un enseignement. Chaque annonce publiée a été examinée par un administrateur.'));
  const results=h('div',{class:'grid'}),more=h('div',{class:'row'}),favoriteIds=new Set((await api.favorites()).map(x=>x.listing_id));
  let cursor=null,filters={},gen=0,savedMode=false;
- const renderItem=item=>{const fav=button(favoriteIds.has(item.id)?'♥ Enregistrée':'♡ Enregistrer',async()=>{if(favoriteIds.has(item.id)){await api.unfavorite(item.id);favoriteIds.delete(item.id);fav.textContent='♡ Enregistrer';if(savedMode)await display(true);}else{await api.favorite(item.id);favoriteIds.add(item.id);fav.textContent='♥ Enregistrée';}});return card(tag('Savant vérifié'),h('h3',{dir:'auto'},item.title),p(item.display_name||'Annonce enregistrée','muted'),h('p',{dir:'auto'},item.description),row(tag(categories[item.category]||item.category),tag(languages[item.language]||item.language),tag(modes[item.mode]||item.mode)),row(item.owner_id!==api.userId()?button('Contacter',async()=>{const t=await api.openThread(item.owner_id);await api.setThreadPrefs(t.id,{archived:false});activeThread=t.id;archivedThreads=false;await show('messages');},'primary'):null,fav,button('Signaler',()=>askReport('listing',item.id))));};
- const display=async(reset)=>{const ticket=++gen;if(reset){cursor=null;results.replaceChildren();}const rows=savedMode?await api.savedListings():await api.search({...filters,...(cursor||{})});if(ticket!==gen)return;if(!rows.length&&reset)results.append(empty(savedMode?'Aucune annonce enregistrée accessible.':'Aucune annonce ne correspond à la recherche.'));for(const item of rows)results.append(renderItem(item));const last=rows.at(-1);cursor=last?{before:last.created_at,beforeId:last.id}:null;more.replaceChildren(...(!savedMode&&rows.length===30?[button('Voir plus',()=>display(false))]:[]));};
+ const renderItem=item=>{const fav=button(favoriteIds.has(item.id)?'♥ Enregistrée':'♡ Enregistrer',async()=>{if(favoriteIds.has(item.id)){await api.unfavorite(item.id);favoriteIds.delete(item.id);fav.textContent='♡ Enregistrer';if(savedMode)await display(true);}else{await api.favorite(item.id);favoriteIds.add(item.id);fav.textContent='♥ Enregistrée';}});return card(tag('Savant vérifié'),h('h3',{dir:'auto'},item.title),p(item.display_name||'Annonce enregistrée','muted'),h('p',{dir:'auto'},item.description),row(tag(categories[item.category]||item.category),tag(languages[item.language]||item.language),tag(modes[item.mode]||item.mode)),row(item.owner_id!==api.userId()?button('Contacter',()=>startChat(item.owner_id),'primary'):null,fav,button('Signaler',()=>askReport('listing',item.id))));};
+ const display=async(reset)=>{const ticket=++gen;if(reset){cursor=null;results.replaceChildren();}const rows=savedMode?await api.savedListings():await api.search({...filters,...(cursor||{})});if(ticket!==gen)return;if(!rows.length&&reset)results.append(empty(savedMode?'Aucune annonce enregistrée accessible.':'Aucune annonce publiée pour le moment. Retrouve les membres dans l’annuaire.'));for(const item of rows)results.append(renderItem(item));const last=rows.at(-1);cursor=last?{before:last.created_at,beforeId:last.id}:null;more.replaceChildren(...(!savedMode&&rows.length===30?[button('Voir plus',()=>display(false))]:[]));};
  const searchForm=form([h('div',{class:'filters'},field('query','Rechercher',{required:false,maxlength:200}),field('category','Domaine',{options:choose(categories),required:false}),field('language','Langue',{options:choose(languages),required:false}),field('mode','Modalité',{options:choose(modes),required:false}))],'Rechercher',async d=>{filters=d;savedMode=false;await display(true);});
  wrap.append(card(row(button('Toutes les annonces',async()=>{savedMode=false;await display(true);}),button('Mes favoris',async()=>{savedMode=true;await display(true);})),h('hr',{class:'divider'}),searchForm),results,more);await display(true);return wrap;
 }
@@ -66,19 +281,32 @@ async function messages(){
  let threads=await api.threads(archivedThreads),selected=threads.find(t=>t.id===activeThread);
  const other=t=>t.member_low===api.userId()?t.member_high:t.member_low,name=t=>t.peer_name||'Compte '+other(t).slice(0,8);
  const threadList=h('div',{class:'stack'}),sidebar=card(h('h2',{},'Messages'),row(button(archivedThreads?'Actives':'Archivées',async()=>{archivedThreads=!archivedThreads;activeThread=null;await show('messages');}),button('Actualiser',()=>refresh(true))),h('hr',{class:'divider'}),threadList);
- function renderThreads(){threadList.replaceChildren(...(threads.length?threads.map(t=>h('button',{type:'button',class:'thread '+(t.id===activeThread?'selected':''),on:{click:async()=>{activeThread=t.id;await show('messages');}}},h('strong',{},name(t),t.unread>0?' · '+t.unread+' non lus':''),p(t.last_message||'Nouvelle conversation','muted'))):[empty(archivedThreads?'Aucune conversation archivée.':'Contacte un savant depuis une annonce.')]));}
+ function renderThreads(){threadList.replaceChildren(...(threads.length?threads.map(t=>h('button',{type:'button',class:'thread '+(t.id===activeThread?'selected':''),on:{click:async()=>{activeThread=t.id;await show('messages');}}},h('strong',{},name(t),t.unread>0?' · '+t.unread+' non lus':''),p(t.last_message||'Nouvelle conversation','muted'))):[empty(archivedThreads?'Aucune conversation archivée.':'Contacte un membre depuis l’annuaire ou une annonce.')]));}
  renderThreads();
  let panel=card(empty('Choisis une conversation.')),refreshBusy=false,sendBusy=false;
  async function refresh(force=false){if(refreshBusy||sendBusy||seq!==viewId||(!force&&document.hidden))return;refreshBusy=true;try{const currentAccess=await api.access();if(seq!==viewId)return;if(!currentAccess.member){access=currentAccess;profile=null;activeThread=null;invitation();return;}threads=await api.threads(archivedThreads);if(seq!==viewId)return;renderThreads();if(selected)await refreshMessages();}catch(e){if(force)message('Actualisation indisponible.');}finally{refreshBusy=false;}}
  let refreshMessages=async()=>{};
  if(selected){
   const chat=h('div',{class:'chatlist',role:'log','aria-label':'Messages'}),read=new Set(),byId=new Map(),replyBox=h('div',{}),status=p('','muted'),searchOut=h('div',{}),blockedSet=new Set((await api.blocks()).map(x=>x.blocked_id));
-  let reply=null,pending=null,more=true,initial=true,olderBusy=false;
+  let reply=null,pending=null,more=true,initial=true,olderBusy=false,readThrough=null;
   const sorted=()=>[...byId.values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
   const selectReply=m=>{reply=m;replyBox.replaceChildren(card(p('Réponse à : '+m.body.slice(0,160)),button('Annuler la réponse',()=>{reply=null;replyBox.replaceChildren();})));};
   function renderChat(bottom=false,preserve=false){const prevHeight=chat.scrollHeight,prevTop=chat.scrollTop;chat.replaceChildren(...sorted().map(m=>{const own=m.sender_id===api.userId(),original=m.reply_to?byId.get(m.reply_to):null;return h('article',{class:'bubble '+(own?'mine':'')},m.reply_to?h('div',{class:'quote'},original?'↳ '+original.body.slice(0,160):'↳ Réponse à un message précédent'):null,h('p',{dir:'auto'},m.body),m.reference?h('p',{class:'quote',dir:'auto'},'Réf. '+m.reference):null,h('div',{class:'message-meta'},new Date(m.created_at).toLocaleString('fr-FR'),own?(read.has(m.id)?' · Lu':' · Envoyé'):'',row(button('Répondre',()=>selectReply(m)),own?null:button('Signaler',()=>askReport('message',m.id)))));}));if(!byId.size)chat.append(empty('Démarrez votre échange.'));if(bottom)chat.scrollTop=chat.scrollHeight;else chat.scrollTop=preserve?prevTop+chat.scrollHeight-prevHeight:prevTop;olderButton.disabled=!more;}
   const olderButton=button('Messages précédents',async()=>{if(olderBusy||!more)return;const first=sorted()[0];if(!first)return;olderBusy=true;try{const rows=await api.messages(selected.id,{before:first.created_at,beforeId:first.id});for(const m of rows)byId.set(m.id,m);if(rows.length){const rr=await api.receipts(selected.id,rows.map(m=>m.id));for(const r of rr)read.add(r.message_id);}more=rows.length===50;renderChat(false,true);}finally{olderBusy=false;}});
-  refreshMessages=async()=>{if(seq!==viewId)return;const atBottom=initial||chat.scrollHeight-chat.scrollTop-chat.clientHeight<100,latest=await api.messages(selected.id);if(seq!==viewId)return;let changed=initial;for(const m of latest){if(!byId.has(m.id))changed=true;byId.set(m.id,m);}if(initial)more=latest.length===50;if(latest.length){const rr=await api.receipts(selected.id,latest.map(m=>m.id));for(const r of rr)if(!read.has(r.message_id)){read.add(r.message_id);changed=true;}if(atBottom&&!document.hidden)await api.markThreadRead(selected.id,latest[0].id);}if(changed)renderChat(atBottom);initial=false;status.textContent='Actualisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});};
+  refreshMessages=async()=>{if(seq!==viewId)return;const atBottom=initial||chat.scrollHeight-chat.scrollTop-chat.clientHeight<100,latest=await api.messages(selected.id);if(seq!==viewId)return;let changed=initial;for(const m of latest){if(!byId.has(m.id))changed=true;byId.set(m.id,m);}if(initial)more=latest.length===50;if(latest.length){const rr=await api.receipts(selected.id,latest.map(m=>m.id));for(const r of rr)if(!read.has(r.message_id)){read.add(r.message_id);changed=true;}}if(seq!==viewId)return;
+   if(changed)renderChat(atBottom);
+   if(atBottom&&latest.length){
+    const newest=latest[0].id;
+    requestAnimationFrame(()=>{
+     if(seq!==viewId||!chat.isConnected||document.hidden||chat.scrollHeight-chat.scrollTop-chat.clientHeight>50)return;
+     const bounds=chat.getBoundingClientRect();
+     if(bounds.bottom>innerHeight-60||bounds.top<0)return;
+     if(readThrough===newest)return;
+     readThrough=newest;
+     api.markThreadRead(selected.id,newest).catch(()=>{readThrough=null;});
+    });
+   }
+   initial=false;status.textContent='Actualisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});};
   const compose=form([replyBox,field('body','Message',{type:'textarea',maxlength:8000}),field('reference','Référence bibliographique (facultative)',{required:false,maxlength:1500})],'Envoyer',async(d,f)=>{if(blockedSet.has(other(selected)))throw new Error('Ce compte est bloqué.');const content={body:d.body,reference:d.reference||'',replyTo:reply?.id||null},key=JSON.stringify(content);if(!pending||pending.key!==key)pending={key,id:crypto.randomUUID()};sendBusy=true;try{await api.send(selected.id,content.body,pending.id,content);pending=null;reply=null;replyBox.replaceChildren();f.reset();}finally{sendBusy=false;}await refresh(true);});
   const searchForm=form([field('query','Rechercher dans cette conversation',{maxlength:200})],'Chercher',async d=>{const rows=await api.searchMessages(selected.id,d.query);searchOut.replaceChildren(h('h3',{},'Résultats'),...(rows.length?rows.map(m=>card(h('p',{dir:'auto'},m.body),p(m.reference,'muted'),p(new Date(m.created_at).toLocaleString('fr-FR'),'muted'))):[empty('Aucun résultat.')]),button('Fermer la recherche',()=>searchOut.replaceChildren()));});
   panel=card(h('h2',{},name(selected)),row(olderButton,button(archivedThreads?'Désarchiver':'Archiver',async()=>{await api.setThreadPrefs(selected.id,{archived:!archivedThreads});activeThread=null;await show('messages');}),button(blockedSet.has(other(selected))?'Débloquer':'Bloquer',async()=>{const id=other(selected);if(blockedSet.has(id)){await api.unblock(id);message('Compte débloqué.');}else if(confirm('Bloquer les nouveaux messages de ce compte ?')){await api.block(id);message('Compte bloqué.');}await show('messages');},'danger')),searchForm,searchOut,chat,status,compose);
@@ -90,7 +318,27 @@ async function messages(){
 }
 async function admin(){access=await api.access();const wrap=h('div',{},hero('CONSOLE PRIVÉE','Administration.','Chaque décision est enregistrée côté serveur. Les conversations privées ne sont pas consultables ici.'));
  if(access.role==='user'){wrap.append(empty('Accès réservé.'));return wrap;}
- if(!access.can_review&&!access.can_moderate){const mfa=card(h('h2',{},'Authentification renforcée requise'),p('Active ou vérifie un code TOTP dans ton application d’authentification.'));const factors=await api.mfaFactors();const verify=(id)=>form([field('code','Code à 6 chiffres',{maxlength:6})],'Vérifier',async d=>{if(!/^\d{6}$/.test(d.code))throw new Error('Code invalide');access=await api.verifyTotp(id,d.code);await show('admin');});for(const f of factors)mfa.append(verify(f.id));if(!factors.length)mfa.append(button('Configurer un authentificateur',async()=>{const factor=await api.enrollTotp();mfa.replaceChildren(h('h2',{},'Configurer TOTP'),p('Saisis cette clé dans ton authentificateur. Ne la communique à personne.'),h('pre',{},factor.totp.secret),verify(factor.id));},'primary'));wrap.append(mfa);return wrap;}
+ if(!access.can_review&&!access.can_moderate){
+  const mfa=card(h('h2',{},'Vérification en deux étapes'),p('Ouvre ton application d’authentification. Aucun code d’administration n’est envoyé par e-mail.'));
+  const factors=(await api.mfaFactors()).filter(f=>f.status==='verified');
+  const verify=id=>{
+   const code=field('code','Code à 6 chiffres',{maxlength:6});
+   code.querySelector('input').inputMode='numeric';
+   return form([code],'Vérifier',async(d,f)=>{
+    if(!/^\d{6}$/.test(d.code))throw new Error('Entre les six chiffres de ton authentificateur.');
+    try{
+     access=await api.verifyTotp(id,d.code);
+     await show('admin');
+    }catch(error){f.reset();message(authError(error));}
+   });
+  };
+  for(const factor of factors)mfa.append(p(factor.friendly_name||'Authentificateur'),verify(factor.id));
+  if(!factors.length)mfa.append(button('Configurer un authentificateur',async()=>{
+   const factor=await api.enrollTotp();
+   mfa.replaceChildren(h('h2',{},'Associer cet appareil'),p('Ajoute cette clé dans ton authentificateur puis saisis son code. Garde la clé privée.'),h('pre',{},factor.totp.secret),verify(factor.id));
+  },'primary'));
+  wrap.append(mfa);return wrap;
+ }
  if(access.can_review){
  const inviteOut=h('div',{}),inviteList=h('div',{class:'stack'}),memberList=h('div',{class:'stack'}),auditList=h('div',{class:'stack'});
  const date=x=>x?new Date(x).toLocaleString('fr-FR'):'—';

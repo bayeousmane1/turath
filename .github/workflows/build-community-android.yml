@@ -186,9 +186,32 @@ jobs:
               assert b"sb_secret_" not in apk.read("assets/community/community-config.mjs")
               assert any(n.startswith("lib/arm64-v8a/") and n.endswith("/libsherpa-onnx-jni.so") for n in names)
           PY
+          "$sdk/build-tools/35.0.0/zipalign" -c -P 16 4 "${apks[0]}"
+          python3 ../server/android/check_package.py "${apks[0]}"
           sha256sum "${apks[0]}"
       - uses: actions/upload-artifact@v4
         with:
           name: TURATH-Android-0.4.8-Lecture-preview
           path: turath-v041/android-build/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Préparer le bundle sans couches réservées à la préversion
+        working-directory: turath-v041
+        run: |
+          TURATH_COMMERCIAL=1 node build.cjs
+          mkdir -p android-build/app/src/release/assets/www
+          cp dist/index.html android-build/app/src/release/assets/www/index.html
+          grep -Fq 'const QuranPreview={};' android-build/app/src/release/assets/www/index.html
+      - name: Construire le bundle Android sans signature de publication
+        working-directory: turath-v041/android-build
+        run: gradle --no-daemon :app:bundleRelease
+      - name: Vérifier le contenu et l'alignement ELF du bundle
+        run: |
+          bundle=turath-v041/android-build/app/build/outputs/bundle/release/app-release.aab
+          python3 server/android/check_package.py "$bundle"
+          sha256sum "$bundle"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TURATH-0.4.8-AAB-unsigned-internal
+          path: turath-v041/android-build/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 7

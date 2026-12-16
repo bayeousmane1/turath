@@ -35,10 +35,29 @@ with sync_playwright() as pw:
         capture(page,f'Accueil-{width}')
         expect(page.locator('main')).not_to_contain_text('Démonstration fictive')
         for action in ['pdf','audio','circle']:
-            assert page.locator(f'main a[href="/actions/{action}"]').count()
+            assert page.locator(f'a[href="/actions/{action}"]').count()
         page.locator('main .t-live').click()
         expect(page.locator('#live-mic')).to_be_visible()
         capture(page,f'Direct-{width}')
+        page.evaluate("""() => {
+          window.TurathNativeVoice={postMessage(raw){
+            let cmd=JSON.parse(raw);
+            if(cmd.action==='start')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'start'})}));
+            if(cmd.action==='finish')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'end'})}));
+          }};
+          window.deliver=msg=>window.TurathNativeVoice.onmessage({data:JSON.stringify(msg)});
+        }""")
+        page.locator('#live-mic').click()
+        expect(page.locator('#live-phase')).to_contain_text('Écoute active')
+        page.evaluate("deliver({event:'level',level:7})")
+        expect(page.locator('#voice-level')).to_have_attribute('value','7')
+        page.evaluate("deliver({event:'result',text:'لا تاخذه سنه ولا نوم له ما في السموت',final:true,windowId:1,boundary:'silence'})")
+        expect(page.locator('.live-verse').first).to_contain_text('2:255')
+        page.locator('#live-mic').click()
+        expect(page.locator('#voice-level')).to_be_hidden()
+        page.get_by_role('link',name='Réviser ce passage').first.click()
+        expect(page.locator('#drill-from')).to_have_value('255')
+        expect(page.locator('#drill-surah')).to_have_value('2')
         page.goto(entry+'#trouver')
         search=page.locator('#t-query')
         search.fill('٢:٢٥٥')

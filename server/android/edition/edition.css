@@ -183,3 +183,41 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
 }
 @media(max-width:355px){.t-brand b{display:none}.t-wave{display:none}.t-go{font-size:13px}.t-copy{max-width:68%}}
 @media(prefers-reduced-motion:reduce){.t-home *,.live-shell *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Keep the entire skyline inside wide layouts and preserve text contrast at 320 dp. */
+@media(min-width:651px){
+ .t-hero .t-landscape{width:auto;max-width:none;left:auto;aspect-ratio:760/398}
+ .t-hero:after{background:linear-gradient(90deg,#092f2e 0%,#092f2ec0 31%,transparent 66%)}
+ .t-hero .t-copy h1{font-size:clamp(34px,4.6vw,57px)}
+}
+@media(max-width:650px){
+ .t-hero:after{background:linear-gradient(90deg,#072e2cfa 0%,#082f2ee3 32%,#082f2eb5 48%,transparent 74%)}
+ .t-hero .t-verse{max-width:19ch;text-wrap:balance}
+}
+.t-meter:not([hidden]){display:flex;align-items:center;gap:12px;justify-content:center;grid-column:1/-1;color:#e3eee9;font-size:13px;font-variant-numeric:tabular-nums}
+.t-meter meter{width:125px;height:14px;accent-color:#eac67e}
+.t-meter meter::-webkit-meter-optimum-value{background:#e8c67b}
+.t-meter meter::-webkit-meter-bar{background:#143932;border:1px solid #5d8e82;border-radius:20px}
+.t-meter span{min-width:110px;text-align:left}
+.live-active .live-stage .t-meter{order:4}
+.live-shell .t-adjust{margin:0 auto 10px;padding:8px 14px;border:1px solid #42675e;border-radius:14px}
+.live-reader-focus .t-adjust,.live-prayer .t-adjust,.live-prayer .t-meter:not([hidden]){display:none}
+body[data-space=direct] .live-reader-tools{justify-content:center}
+body[data-space=direct] .live-reader-tools button{border-radius:24px;padding:10px 15px}
+body[data-space=direct] .live-controls{flex-wrap:wrap}
+body[data-space=direct] .live-shell:not(.live-active) .live-reader-tools{margin-bottom:8px}
+body[data-space=direct] .live-shell .live-empty{padding-block:15px;margin-bottom:10px}
+body[data-space=direct] .live-shell .live-history{padding-block:14px}
+body[data-space=direct] .live-shell .live-ref small{color:#d8e4de}
+body[data-space=direct] .live-shell .live-verse{background:#113c36;color:#fff4db}
+body[data-space=direct] .live-shell .live-verse .live-fr{color:#e5efeb}
+body[data-space=direct] .live-shell .prayer-current{background:#194e45}
+body[data-space=direct] .live-shell .live-provisional{border:1px dashed #dfc786}
+@media(max-width:650px){
+ body[data-space=direct] .live-shell:not(.live-active):not(.live-prayer) .live-stage{min-height:228px}
+ body[data-space=direct] .live-reader-tools button{padding:9px 13px}
+ body[data-space=direct] .live-shell .live-head{padding-bottom:3px}
+ .live-shell .live-intro p{font-size:14px}
+ .live-shell .live-intro .live-eyebrow{font-size:10px}
+ .live-shell .live-intro .q-note{font-size:12px}
+}

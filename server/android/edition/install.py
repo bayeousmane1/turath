@@ -1,6 +1,7 @@
 """Apply the reader edition after the voice patches, before hashing the inline assets."""
 from pathlib import Path
 import sys
+from direct import controls
 src=Path(__file__).parent
 root=Path(sys.argv[1]).resolve()
 
@@ -21,7 +22,7 @@ def app(s):
     assert "daily-hero" in old
     # Fresh installations open on documented material. Leave saved collections intact.
     head=once(head,'let state=Core.initial(),','let state={...Core.initial(),works:[]},')
-    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='patrimoine'?patrimoine(id):p==='revision'?revision():p==='trouver'?findPage():p==='quran'?""")
+    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
     tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id)}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
@@ -56,6 +57,6 @@ def direct(s):
 
 edit('app.js',app)
 edit('quran.js',quran)
-edit('live.js',direct)
+edit('live.js',lambda s:controls(direct(s)))
 edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text())
 print('Installed app navigation, reading room, guided revision and Direct edition.')
