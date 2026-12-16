@@ -1,13 +1,18 @@
-# TURÂTH — aperçu communautaire isolé
-Ce client navigateur utilise les deux migrations SQL déjà appliquées sur le projet de production (20261215113512 et la migration moderation/search). Il ne modifie pas l'APK ni la reconnaissance coranique. Aucun déploiement public.
-## Démarrer en développement
-Servir ce dossier sur une origine dédiée HTTPS (ou localhost en développement). Exemple local: python3 -m http.server 8080. Ne pas utiliser file:// pour les modules JS.
-La page demande l'URL Supabase et une clé **publiable** sb_publishable_... à l'exécution. Aucun identifiant de production, clé secrète ou session n'est commité. Les tokens sont en mémoire uniquement; une fermeture de page impose une nouvelle connexion.
-## Fonctionnalités
-Connexion email/mot de passe, inscription, profil opt-in, demande de vérification, recherche et filtres, annonces soumises/retrait, conversations individuelles, messages et reçus, signalement et blocage, console staff, vérification TOTP. Les permissions UI ne sont pas une barrière: RLS et privilèges SQL contrôlent les données.
+# TURÂTH · Le Cercle des savants
+
+Client de développement sur invitation. Servir ce répertoire depuis une origine dédiée, par exemple avec `python3 -m http.server 8080 --bind 127.0.0.1`. Saisir uniquement une URL Supabase de test et sa clé publiable. Les sessions restent en mémoire. L’édition [Android](../android/README.md) fixe le serveur et retire l’interface de configuration.
+
+Le client gère l’inscription, la [récupération](../android/EMAIL-SETUP.md), les invitations, les profils avec visibilité volontaire, les annonces et favoris, les échanges individuels, le blocage, le signalement et l’administration avec authentificateur. La messagerie interroge le serveur périodiquement et ne propose pas de chiffrement de bout en bout.
+
+## Données
+
+Pour une instance de test vide, les migrations de [server/sql](../sql) se lisent dans l’ordre `foundation`, `moderation-search`, `invitations-rich-chat`, `admin-console` puis `account-requests`. Ne pas rejouer ces créations sur une instance déjà migrée. Les politiques SQL décident de l’accès aux données.
+
+« Compte et données » permet une demande même sans invitation, après authentification. La personne peut la retirer avant le début de l’examen. Un administrateur avec second facteur peut la prendre en charge. La file ne supprime aucun compte automatiquement. Avant ouverture publique, organiser le traitement vérifié, la suppression effective des données associées, l’information sur les durées de conservation et un recours pour les personnes qui ont perdu l’accès à leur adresse.
+
 ## Tests
-node --test community-api.test.mjs
-python browser_test.py (Playwright Chromium)
-Les tests navigateur et client simulent HTTP. Les migrations ont été vérifiées par SQL transactionnel avec comptes fictifs annulés. Les tests OAuth/email/MFA réels, la sécurité de l'origine de déploiement, et la recette Android ne sont pas encore effectués.
-## Limites et prochaine étape
-Aucun vrai compte ni administrateur initial créé. Le bootstrap staff doit être fait après inscription vérifiée du propriétaire, sans utiliser user_metadata. L'écran admin partage ce client expérimental, ce n'est pas encore une application admin distincte. Messagerie texte à rafraîchissement manuel, dernières 50 entrées; pas de temps réel, groupes, appels, audio, pièces jointes, notifications, chiffrement de bout en bout, récupération de compte, processus de recours ou contrôle de pièces justificatives. Pas de publication publique avant validation juridique, anti-abus, sauvegardes/restauration, tests API réels et recette mobile. Aucun envoi de données de pratique religieuse.
+
+- `node --test community-api.test.mjs` exerce le client avec réponses simulées.
+- `python3 browser_test.py` exerce le navigateur avec Playwright et une API simulée.
+- `community-preview.yml` exécute aussi un cycle de création, confirmation, récupération et reconnexion sur une instance Supabase et une boîte SMTP temporaires.
+- `check-account-requests.sql` s’exécute dans une transaction annulée sur des identités de test distinctes. Ne jamais l’exécuter sur des comptes réels.

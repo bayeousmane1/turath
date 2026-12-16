@@ -52,6 +52,16 @@ def install(app):
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},32);
         ''')
     activity.write_text(source)
+    pdf=java/'PdfActivity.java'
+    pdf_source=pdf.read_text()
+    i=pdf_source.index('    @Override public void onCreate(Bundle b)')
+    j=pdf_source.index('    @Override protected void onActivityResult')
+    pdf_source=pdf_source[:i]+(Path(__file__).parent/'PdfReader.java.inc').read_text()+pdf_source[j:]
+    pdf_source=pdf_source.replace('count=0;current=0;zoom=1;rotation=0;', 'count=0;current=0;zoom=1;rotation=0;syncControls();image.setImageDrawable(null);if(currentBitmap!=null){currentBitmap.recycle();currentBitmap=null;}')
+    pdf_source=pdf_source.replace('count=pages;render();','count=pages;syncControls();if(count>0)render();else label.setText("Ce document ne contient aucune page.");')
+    pdf_source=pdf_source.replace('if(count==0||dead)return;int gen=', 'if(count==0||dead)return;syncControls();int gen=')
+    pdf_source=pdf_source.replace('screen*z/page.getWidth()', 'screen*z/(rot%180==0?page.getWidth():page.getHeight())')
+    pdf.write_text(pdf_source)
     (java/'ReaderInsets.java').write_text("""package org.turath.app;
 import android.view.View;
 import android.view.WindowInsets;

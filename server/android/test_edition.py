@@ -8,8 +8,13 @@ dest=Path(sys.argv[2]).resolve()
 dest.mkdir(parents=True,exist_ok=True)
 entry='https://appassets.androidplatform.net/assets/www/index.html'
 circle='https://community.turath.invalid/assets/community/index.html'
+site=Path(sys.argv[3]).resolve()
 def route(r):
     u=urlparse(r.request.url)
+    if u.hostname=='account.turath.invalid':
+        f=(site/u.path.lstrip('/')).resolve()
+        if f.is_relative_to(site) and f.is_file():
+            return r.fulfill(path=f,content_type='text/javascript' if f.suffix=='.mjs' else None)
     if u.hostname in ('appassets.androidplatform.net','community.turath.invalid') and u.path.startswith('/assets/'):
         f=(root/u.path[8:]).resolve()
         if f.is_relative_to(root) and f.is_file():
@@ -89,6 +94,12 @@ with sync_playwright() as pw:
         page.goto(circle)
         expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
         capture(page,f'Cercle-{width}')
+        page.get_by_role('button',name='Compte et données',exact=True).click()
+        expect(page.get_by_role('heading',name='Suppression de compte')).to_be_visible()
+        page.goto('https://account.turath.invalid/index.html')
+        expect(page.get_by_role('heading',name='Suppression de compte')).to_be_visible()
+        expect(page.get_by_role('button',name='Accéder à mes données')).to_be_visible()
+        capture(page,f'Compte-{width}')
         assert not errors,errors
         print('PASS reader and Circle viewport',width,flush=True)
         page.close()

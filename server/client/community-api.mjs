@@ -123,6 +123,17 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   reports:()=>select('community_reports',{reporter_id:'eq.'+userId(),order:'created_at.desc',limit:50}),
   async staffQueue(kind){const names={scholars:'scholar_applications',listings:'scholar_listings',reports:'community_reports'};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const access=await rpc('community_access');if(kind==='reports'?!access.can_moderate:!access.can_review)throw new Error('Accès administratif MFA requis');return select(names[kind],{order:'created_at.desc',limit:50,...(kind==='listings'?{status:'eq.submitted'}:{})});},
   async review(kind,id,status,reason){const names={scholars:['scholar_reviews','user_id'],listings:['listing_reviews','listing_id'],reports:['report_reviews','report_id']};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const [name,col]=names[kind];const q={[col]:'eq.'+uuid(id)};const existing=await select(name,{...q,limit:1});return one(existing.length?await update(name,q,{status,reason}):await insert(name,{[col]:uuid(id),status,reason}));},
+  myRemoval:async()=> (await select('account_removal_requests',{user_id:'eq.'+userId(),limit:1}))[0]||null,
+  async requestRemoval(){
+   try{return one(await insert('account_removal_requests',{user_id:userId()}))}
+   catch(error){if(error.status!==409)throw error;return one(await select('account_removal_requests',{user_id:'eq.'+userId(),limit:1}))}
+  },
+  cancelRemoval:async()=>one(await table('account_removal_requests',{method:'DELETE',query:{user_id:'eq.'+userId(),status:'eq.pending'},prefer:'return=representation'})),
+  async pendingRemovals(){
+   if(!(await rpc('community_access')).can_review)throw new Error('Administration avec vérification en deux étapes requise.');
+   return select('account_removal_requests',{order:'requested_at.asc,user_id.asc',limit:100});
+  },
+  reviewRemoval:async id=>one(await update('account_removal_requests',{user_id:'eq.'+uuid(id),status:'eq.pending'},{status:'reviewing'})),
   async mfaFactors(){const u=await authed('/auth/v1/user');return (u.factors||[]).filter(f=>f.factor_type==='totp').map(f=>({id:f.id,status:f.status,friendly_name:f.friendly_name}));},
   async enrollTotp(){
    const existing=await this.mfaFactors();

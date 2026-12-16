@@ -1,19 +1,14 @@
-# TURÂTH — Auth email configuration
+# TURÂTH · Connexion au Cercle
 
-Configure a verified sender and custom SMTP in the dashboard before external onboarding. Keep email confirmations enabled. Never disclose a secret/service role key. No SMTP credentials committed.
+Une inscription répétée peut renvoyer une réponse positive sans nouvel envoi. Un compte déjà confirmé se connecte avec son mot de passe TURÂTH. Si tu as oublié ce mot de passe, choisis « Mot de passe oublié ? ». Le code de confirmation, le code de récupération, le code d’invitation et le code d’authentificateur ont des usages différents.
 
-Dashboard Authentication > Emails > Templates: replace Confirm signup and Reset password content with codes (not localhost redirects).
+## Préparer l’envoi
 
-Confirm signup subject: TURÂTH — Confirme ton adresse
+1. Dans Brevo, terminer la vérification téléphonique si elle est demandée. Vérifier l’expéditeur et son domaine, puis vérifier que le service transactionnel est actif.
+2. Dans les [réglages SMTP Supabase](https://supabase.com/dashboard/project/fsktclgccjayztlmorwy/auth/smtp), vérifier l’expéditeur et la configuration SMTP personnalisée. Pour Brevo, reprendre l’hôte et le port affichés sous SMTP et API, typiquement `smtp-relay.brevo.com` sur le port `587`. Utiliser l’identifiant **SMTP** et une clé **SMTP** comme mot de passe. Ne jamais coller cette clé dans le dépôt, le client, un ticket ou une conversation.
+3. Dans les [modèles de courriel](https://supabase.com/dashboard/project/fsktclgccjayztlmorwy/auth/templates), conserver le code à usage unique `{{ .Token }}`. Utiliser [Confirmer l’inscription](../mail-check/templates/confirmation.html) pour Confirm signup et [Réinitialiser le mot de passe](../mail-check/templates/recovery.html) pour Reset password. Conserver la vérification des adresses.
+4. Tester avec une adresse externe autorisée. Vérifier successivement la requête Auth, l’acceptation ou le refus dans le journal transactionnel Brevo, la réception, la saisie du code et la nouvelle connexion. Ne consigner que le statut et l’heure. Ne pas enregistrer les messages, codes, adresses ou secrets dans les journaux publics.
 
-```html
-<h2>Confirme ton adresse e-mail</h2><p>Dans TURÂTH, ouvre Confirmer mon e-mail et saisis ce code :</p><p><strong>{{ .Token }}</strong></p><p>Ne communique jamais ce code. Ignore ce message si tu n’as rien demandé.</p>
-```
+Le flux `community-preview.yml` utilise une instance locale éphémère, les modèles ci-dessus et Mailpit. Il vérifie la confirmation et la récupération sans envoyer de message extérieur. Un succès local ne prouve aucune livraison par Brevo.
 
-Reset password subject: TURÂTH — Récupération du compte
-
-```html
-<h2>Réinitialise ton mot de passe</h2><p>Dans TURÂTH, ouvre Mot de passe oublié et saisis ce code :</p><p><strong>{{ .Token }}</strong></p><p>Ne communique jamais ce code. Ignore ce message si tu n’as rien demandé.</p>
-```
-
-Acceptance: actual email delivery to a new external address, verify OTP, reject expired code, recover existing account, verify admin MFA cannot be bypassed and invitation gate still holds. CI uses mocked responses only. Do not mark production auth as passed until live test.
+[Documentation SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp) · [Modèles de courriel](https://supabase.com/docs/guides/auth/auth-email-templates)

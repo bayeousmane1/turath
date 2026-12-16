@@ -123,7 +123,14 @@ function login(mode='signin',email='',info=''){
   }
  }
  let title,description,body,links;
- if(mode==='signup'){
+ if(mode==='manage'){
+  title='Suppression de compte';
+  description='Connecte-toi pour demander la suppression de ton compte TURÂTH et de ses données, ou pour suivre une demande. Aucune invitation nécessaire.';
+  body=authForm([emailField(),passwordField()],'Accéder à mes données',async d=>{
+   await api.signIn(d.email,d.password);await manageData();
+  });
+  links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Retour à la connexion','signin')];
+ }else if(mode==='signup'){
   title='Créer un compte';
   description='Une invitation est nécessaire pour entrer dans le Cercle. Si tu as déjà un compte, connecte-toi avec ton mot de passe habituel.';
   body=authForm([emailField(),passwordField(true)],'Créer mon compte',async d=>{
@@ -158,11 +165,12 @@ function login(mode='signin',email='',info=''){
   body=authForm([emailField(),passwordField()],'Connexion',async d=>{
    await api.signIn(d.email,d.password);await finish(d.email);
   });
-  links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm')];
+  links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage')];
  }
- const intro=h('div',{class:'auth-intro'},p('TURÂTH · SUR INVITATION','eyebrow'),
-  h('h1',{},'Le Cercle des savants'),
-  p('Retrouve les membres, partage tes références et poursuis tes échanges.'),
+ const managing=mode==='manage';
+ const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · LE CERCLE':'TURÂTH · SUR INVITATION','eyebrow'),
+  h('h1',{},managing?'Compte et données':'Le Cercle des savants'),
+  p(managing?'Après connexion, confirme ta demande. L’équipe vérifie le compte, le profil, les publications, les favoris et les messages avant toute suppression.':'Retrouve les membres, partage tes références et poursuis tes échanges.'),
   h('div',{class:'arcade','aria-hidden':'true'},Array.from({length:5},()=>h('i'))));
  const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
@@ -172,7 +180,7 @@ function login(mode='signin',email='',info=''){
  window.scrollTo(0,0);
 }
 async function enter(){access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route=profile?'discover':staff()?'admin':'profile';await show(route);}
-function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},hero('PILOTE SUR INVITATION','Rejoindre le cercle.','Un compte confirmé ne suffit pas pour accéder à l’espace communautaire. Utilise un code à usage unique communiqué par un administrateur.'),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
+function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('PILOTE SUR INVITATION','Rejoindre le cercle.','Un compte confirmé ne suffit pas pour accéder à l’espace communautaire. Utilise un code à usage unique communiqué par un administrateur.'),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
 async function leave(){stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 async function startChat(user){
  const ticket=seq;
@@ -269,7 +277,64 @@ async function discover(){
  const searchForm=form([h('div',{class:'filters'},field('query','Rechercher',{required:false,maxlength:200}),field('category','Domaine',{options:choose(categories),required:false}),field('language','Langue',{options:choose(languages),required:false}),field('mode','Modalité',{options:choose(modes),required:false}))],'Rechercher',async d=>{filters=d;savedMode=false;await display(true);});
  wrap.append(card(row(button('Toutes les annonces',async()=>{savedMode=false;await display(true);}),button('Mes favoris',async()=>{savedMode=true;await display(true);})),h('hr',{class:'divider'}),searchForm),results,more);await display(true);return wrap;
 }
+// Submission and withdrawal only. Administrative processing is a separate, human action.
+async function manageData(){
+ stopPoll();
+ const visit=++seq;
+ nav.hidden=true;
+ account.replaceChildren(button('Déconnexion',leave));
+ const output=h('div',{'aria-live':'polite'});
+ const page=h('div',{class:'narrow'},
+  hero('COMPTE TURÂTH','Compte et données','Demande la suppression de ton compte du Cercle et des données associées, même sans invitation.'),
+  card(h('h2',{},'Ce que couvre la demande'),
+   p('La demande concerne ton compte, ton profil, tes contributions, tes favoris et les données de messagerie qui te concernent.'),
+   p('L’équipe vérifie la demande avant toute suppression. Tes lectures, notes et fichiers locaux restent sur tes appareils.')),
+  output,button('Retour au Cercle',enter));
+ main.replaceChildren(page);
+ window.scrollTo(0,0);
+ async function refresh(){
+  output.replaceChildren(p('Consultation de ta demande…'));
+  try{
+   const request=await api.myRemoval();
+   if(seq!==visit)return;
+   if(request){
+    const pending=request.status==='pending';
+    output.replaceChildren(card(h('h2',{},pending?'Demande enregistrée':'En cours de traitement'),
+     p('Reçue le '+new Date(request.requested_at).toLocaleDateString('fr-FR')+'. Ton compte reste actif pendant la vérification.'),
+     pending?button('Retirer ma demande',async()=>{
+      await api.cancelRemoval();
+      if(seq===visit)await refresh();
+     }):null));
+    return;
+   }
+   const confirm=check('confirmed','Je souhaite demander la suppression de mon compte et de ses données.');
+   confirm.querySelector('input').required=true;
+   const f=form([confirm],'Envoyer ma demande de suppression',async d=>{
+    if(d.confirmed!=='on'||seq!==visit)return;
+    await api.requestRemoval();
+    if(seq===visit)await refresh();
+   });
+   f.querySelector('button').className='danger';
+   output.replaceChildren(card(h('h2',{},'Faire une demande'),p('Tu pourras la retirer tant que son examen n’a pas commencé.','muted'),f));
+  }catch{if(seq===visit)output.replaceChildren(card(p('Le suivi des demandes est indisponible.'),button('Réessayer',refresh)));}
+ }
+ await refresh();
+}
+function intakePanel(){
+ const rows=h('div',{class:'stack'});
+ const load=async()=>{
+  const requests=await api.pendingRemovals();
+  rows.replaceChildren(...(requests.length?requests.map(request=>card(
+   p(request.user_id),p(new Date(request.requested_at).toLocaleString('fr-FR'),'muted'),
+   request.status==='pending'&&request.user_id!==api.userId()?button('Commencer l’examen',async()=>{
+    await api.reviewRemoval(request.user_id);await load();
+   }):tag(request.status==='pending'?'En attente':'Examen en cours'))):[empty('Aucune demande à traiter.')]));
+ };
+ return card(h('h2',{},'Demandes de suppression'),p('La prise en charge ferme la possibilité de retrait en libre-service. Elle ne supprime aucune donnée. Vérifie l’identité avant tout traitement.','muted'),
+   button('Afficher les demandes',load),rows);
+}
 async function profilePage(){access=await api.access();const current=await api.profile(),review=await api.scholarReview(),application=await api.application().catch(e=>{if(e.status===403)return null;throw e;});const wrap=h('div',{},hero('MON COMPTE','Ton identité, ton choix.','Ton profil est privé par défaut. La visibilité dans l’annuaire est facultative.'));
+ wrap.append(card(h('h2',{},'Compte et données'),button('Suivre ou demander une suppression',manageData)));
  wrap.append(card(h('h2',{},'Profil personnel'),form([field('name','Nom affiché',{value:current?.display_name||'',maxlength:100}),field('bio','Présentation',{value:current?.bio||'',type:'textarea',maxlength:2000,required:false}),field('languages','Langues (séparées par des virgules)',{value:current?.languages?.join(', ')||'',required:false,maxlength:100}),check('visible','Rendre mon profil visible aux comptes connectés',current?.directory_visible)],'Enregistrer',async d=>{profile=await api.saveProfile({display_name:d.name,bio:d.bio,languages:d.languages.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8),directory_visible:d.visible==='on'});message('Profil enregistré.');await show('discover');})));
  if(current)wrap.append(card(h('h2',{},'Vérification scientifique'),access.verified?tag('Profil vérifié'):application?p(review?'Décision : '+(statuses[review.status]||review.status)+' — '+review.reason:'Demande enregistrée, en attente de décision.'):form([field('specialties','Domaines de compétence',{type:'textarea',maxlength:1000}),field('evidence','Références et éléments justificatifs (texte uniquement)',{type:'textarea',maxlength:8000})],'Envoyer ma demande',async d=>{await api.requestVerification(d.specialties,d.evidence);message('Demande transmise.');await show('profile');}),p('Le statut vérifié est une décision de l’équipe, pas une garantie d’autorité religieuse.','muted')));
  if(current){const blocked=await api.blocks();wrap.append(card(h('h2',{},'Comptes bloqués'),blocked.length?blocked.map(b=>row(p(b.blocked_id.slice(0,8)+'…','muted'),button('Débloquer',async()=>{await api.unblock(b.blocked_id);await show('profile');}))):empty('Aucun compte bloqué.')));}
@@ -340,6 +405,7 @@ async function admin(){access=await api.access();const wrap=h('div',{},hero('CON
   wrap.append(mfa);return wrap;
  }
  if(access.can_review){
+ wrap.append(intakePanel());
  const inviteOut=h('div',{}),inviteList=h('div',{class:'stack'}),memberList=h('div',{class:'stack'}),auditList=h('div',{class:'stack'});
  const date=x=>x?new Date(x).toLocaleString('fr-FR'):'—';
  async function loadInvites(){const rows=await api.adminInvites();inviteList.replaceChildren(...(rows.length?rows.map(i=>card(tag(i.claimed_at?'Utilisée':i.revoked_at?'Révoquée':new Date(i.expires_at)<new Date()?'Expirée':'Disponible'),p('Expire : '+date(i.expires_at),'muted'),!i.claimed_at&&!i.revoked_at&&new Date(i.expires_at)>new Date()?button('Révoquer',async()=>{if(confirm('Révoquer cette invitation ?')){await api.revokeInvite(i.id);await loadInvites();await loadAudit();}},'danger'):null)):[empty('Aucune invitation créée.')]));}

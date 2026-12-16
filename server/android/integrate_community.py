@@ -16,7 +16,7 @@ def replace(path,old,new):
     path.write_text(s.replace(old,new),encoding='utf-8')
 # Separate applicationId: never replace stable TURATH or its private local data.
 replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Lecture"')
-replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false"/>\n<activity android:name=".CommunityActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>')
+replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>\n<activity android:name=".CommunityActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>')
 shutil.copyfile(server/'android/CommunityActivity.java',java/'CommunityActivity.java')
 from edition.native_edition import install
 install(app)
@@ -32,6 +32,8 @@ ui=dest/'community-ui.mjs'
 replace(ui,"import {createCommunityApi} from './community-api.mjs';","import {createCommunityApi} from './community-api.mjs';\nimport {config} from './community-config.mjs';")
 replace(ui,"button('Changer de serveur',configure)","null")
 s=ui.read_text();assert s.endswith('configure();\n')
+s,n=re.subn(r'^function configure\(\).*\n','',s,flags=re.M)
+assert n==1 and s.count('configure()')==1
 ui.write_text(s[:-len('configure();\n')]+'api=createCommunityApi(config.url,config.key);login();\n')
 assert 'NativeQuranVoice' not in (java/'CommunityActivity.java').read_text()
 assert 'addJavascriptInterface' not in (java/'CommunityActivity.java').read_text()
