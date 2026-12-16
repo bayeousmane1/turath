@@ -45,6 +45,23 @@ def tap(label,**kw):
     shell('input','tap',*point)
     time.sleep(.65)
 
+def home_snapshot(name):
+    screenshot(name)
+    shell('uiautomator','dump','/sdcard/window.xml')
+    root=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
+    for label in ('Yoonu Murid','Nahju','Ouvrir un PDF','Importer un texte','Lire le Coran'):
+        # Only known, static offline home labels and bounds. Never record the UI tree.
+        matches=[n.attrib['bounds'] for n in root.iter('node') if label in (n.get('content-desc','')+' '+n.get('text',''))]
+        print(name,label,matches,flush=True)
+
+def check_layouts():
+    for size in ['960x1536','1280x800','393x852','800x1280']:
+        shell('wm','size',size)
+        time.sleep(2.5)
+        home_snapshot('06-Accueil-'+size)
+        active('MainActivity')
+    print('PASS activity survived four viewport changes',flush=True)
+
 def direct_smoke():
     # Disposable qemu with -noaudio. Never run this script on a physical device.
     assert shell('getprop','ro.kernel.qemu')=='1'
@@ -109,7 +126,7 @@ try:
     active('MainActivity')
     print('MainActivity resumed',flush=True)
     time.sleep(7)
-    screenshot('01-Accueil')
+    home_snapshot('01-Accueil')
     assert bounds('Lire le Coran')
     assert not bounds('Mode hors connexion non activé',attempts=1)
     print('PASS cold launch using packaged content with Wi-Fi and mobile data off',flush=True)
@@ -127,6 +144,7 @@ try:
     active('MainActivity')
     print('PASS native Circle entry and return',flush=True)
     time.sleep(.8)
+    home_snapshot('02c-Retour')
     point=bounds('Direct intelligent') or (352,630)
     shell('input','tap',*point)
     time.sleep(2)
@@ -144,6 +162,11 @@ try:
     assert bounds('Choisir un fichier PDF') or bounds('Choisir un document')
     print('PASS native PDF entry',flush=True)
     pdf_smoke()
+    shell('input','keyevent','KEYCODE_BACK')
+    active('MainActivity')
+    time.sleep(1)
+    home_snapshot('05b-Retour')
+    check_layouts()
 finally:
     with suppress(Exception):screenshot('Final')
     with suppress(Exception):shell('am','force-stop',package)
