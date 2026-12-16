@@ -1,0 +1,79 @@
+"""Android-only, no JavaScript interface. Local links require a foreground user gesture."""
+from pathlib import Path
+
+def install(app):
+    java=app/'src/main/java/org/turath/app'
+    gradle=app/'build.gradle'
+    s=gradle.read_text()
+    assert s.count("applicationId 'org.turath.app'")==1
+    assert "versionCode 48; versionName '0.4.8'" in s
+    s=s.replace('compileSdk 35','compileSdk 36').replace('targetSdk 35','targetSdk 36')
+    s=s.replace("applicationId 'org.turath.app'", "applicationId 'org.turath.app.lecture048'")
+    s=s.replace("versionName '0.4.8'","versionName '0.4.8-preview'")
+    assert 'compileSdk 36' in s and 'targetSdk 36' in s
+    gradle.write_text(s)
+
+    activity=java/'MainActivity.java'
+    source=activity.read_text()
+    start=source.index('Button pdf=new Button(this);')
+    end=source.index('web=new WebView(this);',start)
+    source=source[:start]+source[end:]
+    marker='if(local(u))return false;'
+    assert source.count(marker)==1
+    source=source.replace(marker,marker+"""
+                if (r.isForMainFrame() && r.hasGesture() && "GET".equals(r.getMethod())
+                        && v.getUrl()!=null && local(Uri.parse(v.getUrl()))) {
+                    final String prefix="https://"+ORIGIN+"/actions/";
+                    final String url=u.toString();
+                    if (url.equals(prefix+"circle") || url.equals(prefix+"pdf") || url.equals(prefix+"audio")) {
+                        if(quranVoice!=null)quranVoice.stop();
+                        if(url.equals(prefix+"circle"))startActivity(new Intent(MainActivity.this,CommunityActivity.class));
+                        else if(url.equals(prefix+"pdf"))startActivity(new Intent(MainActivity.this,PdfActivity.class));
+                        else {
+                            Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                            choose.setType("audio/*");
+                            choose.addCategory(Intent.CATEGORY_OPENABLE);
+                            try{startActivityForResult(choose,AUDIO);}
+                            catch(android.content.ActivityNotFoundException ex){
+                                Toast.makeText(MainActivity.this,"Sélecteur audio indisponible",Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                        return true;
+                    }
+                }
+                if(ORIGIN.equals(u.getHost()))return true;
+                """)
+    # Keep permission dialogs separate from Android's document picker.
+    source=source.replace('if(req==AUDIO&&result==RESULT_OK&&data!=null&&data.getData()!=null){',
+        '''if(req==AUDIO&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+        if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},32);
+        ''')
+    activity.write_text(source)
+    (java/'ReaderInsets.java').write_text("""package org.turath.app;
+import android.view.View;
+import android.view.WindowInsets;
+
+final class ReaderInsets {
+    static void apply(View root) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return;
+        root.setOnApplyWindowInsetsListener((view,insets)->{
+            android.graphics.Insets bars=insets.getInsets(
+                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        root.requestApplyInsets();
+    }
+}
+""")
+    for name in ['MainActivity.java','PdfActivity.java','CommunityActivity.java']:
+        file=java/name
+        text=file.read_text()
+        assert text.count('setContentView(root);')==1
+        file.write_text(text.replace('setContentView(root);',
+            '''root.setBackgroundColor(0xff0a352f);
+        setContentView(root);
+        ReaderInsets.apply(root);''' if name!='PdfActivity.java' else 'setContentView(root);ReaderInsets.apply(root);'))
+    assert 'Button pdf=' not in activity.read_text()
+    print('PASS: gesture-only native actions, separate package and API 36.')

@@ -21,7 +21,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    const r=await fetcher(u.href,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    const txt=await r.text();let data=null;
    if(txt){try{data=JSON.parse(txt);}catch{if(r.ok)throw new Error('Réponse serveur invalide');}}
-   if(!r.ok)throw new ApiError(r.status,data?.code||data?.error_code||'');
+   if(!r.ok)throw new ApiError(r.status,data?.error_code||(typeof data?.code==='string'?data.code:''));
    return data;
   }finally{clearTimeout(timeout);}
  }
@@ -83,7 +83,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   requestVerification:async(specialties,evidence)=>one(await insert('scholar_applications',{user_id:userId(),specialties,evidence})),
   threads:(archived=false,offset=0)=>rpc('list_my_threads',{p_archived:archived===true,p_limit:50,p_offset:Math.max(0,Math.min(10000,Number(offset)||0))}),
   async openThread(other){const ids=[userId(),uuid(other)].sort();if(ids[0]===ids[1])throw new Error('Conversation avec soi-même interdite');const q={member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1};const existing=await select('direct_threads',q);if(existing.length)return one(existing);try{return one(await insert('direct_threads',{member_low:ids[0],member_high:ids[1]}));}catch(e){if(e.status===409)return one(await select('direct_threads',q));throw e;}},
-  messages:(threadId,cursor={})=>rpc('list_thread_messages',{p_thread:uuid(threadId),p_before:cursor.before?new Date(cursor.before).toISOString():null,p_before_id:cursor.beforeId?uuid(cursor.beforeId):null,p_limit:50}),
+  messages:(threadId,cursor={})=>rpc('list_thread_messages',{p_thread:uuid(threadId),p_before:cursor.before?String(cursor.before):null,p_before_id:cursor.beforeId?uuid(cursor.beforeId):null,p_limit:50}),
   searchMessages:(threadId,query)=>rpc('search_thread_messages',{p_thread:uuid(threadId),p_query:String(query).slice(0,200),p_limit:50}),
   markThreadRead:(threadId,messageId)=>rpc('mark_thread_read',{p_thread:uuid(threadId),p_through:uuid(messageId)}),
   async setThreadPrefs(threadId,input){const body={};if(typeof input.archived==='boolean')body.archived=input.archived;if(typeof input.muted==='boolean')body.muted=input.muted;const q={thread_id:'eq.'+uuid(threadId),user_id:'eq.'+userId()};const old=await select('thread_preferences',{...q,limit:1});if(old.length)return one(await update('thread_preferences',q,body));try{return one(await insert('thread_preferences',{thread_id:uuid(threadId),...body}));}catch(e){if(e.status!==409)throw e;return one(await update('thread_preferences',q,body));}},

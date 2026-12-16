@@ -1,0 +1,61 @@
+"""Apply the reader edition after the voice patches, before hashing the inline assets."""
+from pathlib import Path
+import sys
+src=Path(__file__).parent
+root=Path(sys.argv[1]).resolve()
+
+def edit(name, transform):
+    path=root/name
+    original=path.read_text()
+    changed=transform(original)
+    assert changed!=original,name
+    path.write_text(changed)
+
+def once(s,old,new):
+    assert s.count(old)==1,old
+    return s.replace(old,new)
+
+def app(s):
+    head,rest=s.split("function home(){",1)
+    old,tail=rest.split("function library(",1)
+    assert "daily-hero" in old
+    # Fresh installations open on documented material. Leave saved collections intact.
+    head=once(head,'let state=Core.initial(),','let state={...Core.initial(),works:[]},')
+    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='patrimoine'?patrimoine(id):p==='revision'?revision():p==='trouver'?findPage():p==='quran'?""")
+    tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id)}")
+    tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
+    tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
+    return (src/'art.js').read_text()+'\n'+head+(src/'salon.js').read_text()+'\nfunction library('+tail
+
+def quran(s):
+    s=once(s,"return {init,render,mounted,beforeRender};", """function reading(){
+  let started=false;
+  try{started=!!localStorage.getItem(key)}catch{}
+  return {current:vKey(state.last),corpus:getCorpus(),started};
+}
+return {init,render,mounted,beforeRender,reading};""")
+    s=once(s,'Lire, comprendre,<br>retrouver.','Le Saint Coran')
+    s=once(s,'V4 · suivi contextuel expérimental','Écoute sur cet appareil')
+    s=once(s,'<a href="#quran/voice">Identifier</a>','<a href="#revision">Réviser</a><a href="#quran/voice">Identifier</a>')
+    return s
+
+def direct(s):
+    a=s.index('<section class="live-intro">')
+    b=s.index('<div class="live-statusbar">',a)
+    s=s[:a]+"""<section class="live-intro">
+      <p class="live-eyebrow">${intelligent?'Sur cet appareil':'Recherche continue'}</p>
+      <h1>${intelligent?'Direct intelligent':'Écoute continue'}</h1>
+      <p>Récite à ton rythme. Compare le passage proposé avec le texte du Coran.</p>
+      <p class="q-note">${intelligent?'Reconnaissance expérimentale. Le bruit peut modifier le résultat. <a href="#quran/live">Mode classique</a>':'<a href="#quran/live-intelligent">Passer au Direct intelligent</a>'}</p>
+    </section>"""+s[b:]
+    s=once(s,"LIVE · SUIVI INTELLIGENT","TURÂTH · DIRECT")
+    s=once(s,"LIVE · RECHERCHE CONTINUE","TURÂTH · ÉCOUTE")
+    s=once(s,'<div class="live-orbit">','<div class="t-signal" aria-hidden="true">${Array.from({length:31},()=>"<i></i>").join("")}</div><div class="live-orbit">')
+    # Reader controls kept intact.
+    return s
+
+edit('app.js',app)
+edit('quran.js',quran)
+edit('live.js',direct)
+edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text())
+print('Installed app navigation, reading room, guided revision and Direct edition.')

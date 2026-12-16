@@ -1,0 +1,76 @@
+"""Render the packaged Android pages in Chromium without accessing production."""
+from pathlib import Path
+import os, sys
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+root=Path(sys.argv[1]).resolve()
+dest=Path(sys.argv[2]).resolve()
+dest.mkdir(parents=True,exist_ok=True)
+entry='https://appassets.androidplatform.net/assets/www/index.html'
+circle='https://community.turath.invalid/assets/community/index.html'
+def route(r):
+    u=urlparse(r.request.url)
+    if u.hostname in ('appassets.androidplatform.net','community.turath.invalid') and u.path.startswith('/assets/'):
+        f=(root/u.path[8:]).resolve()
+        if f.is_relative_to(root) and f.is_file():
+            return r.fulfill(path=f,content_type='text/javascript' if f.suffix=='.mjs' else None)
+    return r.abort()
+def capture(page,key):
+    page.evaluate('document.fonts.ready')
+    page.screenshot(path=dest/(key+'.png'))
+    sizes=page.evaluate('({width:innerWidth,content:document.documentElement.scrollWidth})')
+    print(key,sizes,flush=True)
+    assert sizes['content']<=sizes['width']+1,(key,sizes)
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
+    for width,height in [(800,1220),(393,852),(1280,800),(360,760)]:
+        page=browser.new_page(viewport={'width':width,'height':height},locale='fr-FR',service_workers='block',has_touch=True)
+        page.set_default_timeout(6000)
+        errors=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.on('console',lambda msg: print(msg.text[:240]) if msg.type=='error' else None)
+        page.route('**/*',route)
+        page.goto(entry)
+        expect(page.locator('.daily-hero')).to_be_visible()
+        capture(page,f'Accueil-{width}')
+        expect(page.locator('main')).not_to_contain_text('Démonstration fictive')
+        for action in ['pdf','audio','circle']:
+            assert page.locator(f'main a[href="/actions/{action}"]').count()
+        page.locator('main .t-live').click()
+        expect(page.locator('#live-mic')).to_be_visible()
+        capture(page,f'Direct-{width}')
+        page.goto(entry+'#trouver')
+        search=page.locator('#t-query')
+        search.fill('٢:٢٥٥')
+        page.locator('#t-out a[href="#quran/2:255"]').click()
+        expect(page.locator('#q-v-262')).to_be_visible()
+        page.goto(entry+'#home')
+        expect(page.locator('.t-go')).to_have_attribute('href','#quran/2:255')
+        page.locator('main a[href="#revision"]').click()
+        page.locator('#drill-surah').select_option('112')
+        page.locator('#drill-plan button').click()
+        expect(page.locator('.t-reveal [lang=ar]')).to_have_count(0)
+        page.locator('[data-drill=reveal]').click()
+        expect(page.locator('.t-reveal [lang=ar]')).to_be_visible()
+        capture(page,f'Revision-{width}')
+        page.locator('[data-drill=next]').click()
+        page.locator('[data-drill=save]').click()
+        page.reload()
+        page.locator('[data-drill=resume]').click()
+        expect(page.locator('#drill-body')).to_contain_text('112:2')
+        page.locator('[data-drill=stop]').click()
+        page.locator('[data-drill=erase]').click()
+        expect(page.locator('[data-drill=resume]')).to_have_count(0)
+        page.goto(entry+'#patrimoine')
+        page.locator('a[href="#patrimoine/yoonu"]').click()
+        expect(page.locator('.t-source a')).to_have_attribute('href','https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/yoonu-murid/')
+        page.locator('#t-save-guide').click()
+        page.goto(entry+'#patrimoine/signets')
+        expect(page.locator('main .t-book')).to_have_count(1)
+        page.goto(circle)
+        expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
+        capture(page,f'Cercle-{width}')
+        assert not errors,errors
+        print('PASS reader and Circle viewport',width,flush=True)
+        page.close()
+    browser.close()

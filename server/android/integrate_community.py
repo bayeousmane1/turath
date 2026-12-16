@@ -1,4 +1,4 @@
-"""Integrate a dedicated community WebView into the 0.4.5 source after Android generation."""
+"""Integrate a dedicated community WebView into the 0.4.8 source after Android generation."""
 from pathlib import Path
 import shutil
 import sys
@@ -15,12 +15,11 @@ def replace(path,old,new):
     assert s.count(old)==1,(str(path),old)
     path.write_text(s.replace(old,new),encoding='utf-8')
 # Separate applicationId: never replace stable TURATH or its private local data.
-replace(app/'build.gradle',"applicationId 'org.turath.app'","applicationId 'org.turath.app.communitypreview'")
-replace(app/'build.gradle',"versionCode 46; versionName '0.4.6'","versionCode 47; versionName '0.4.7-community-preview'")
-replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Cercle (test)"')
+replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Lecture"')
 replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false"/>\n<activity android:name=".CommunityActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>')
-replace(java/'MainActivity.java','web=new WebView(this);base.addView(web,new LinearLayout.LayoutParams(-1,0,1));','Button community=new Button(this);community.setText("Cercle des savants");community.setContentDescription("Ouvrir le Cercle des savants en ligne");tools.addView(community,new LinearLayout.LayoutParams(0,-2,1));community.setOnClickListener(v->{if(quranVoice!=null)quranVoice.stop();startActivity(new Intent(this,CommunityActivity.class));});\n        web=new WebView(this);base.addView(web,new LinearLayout.LayoutParams(-1,0,1));')
 shutil.copyfile(server/'android/CommunityActivity.java',java/'CommunityActivity.java')
+from edition.native_edition import install
+install(app)
 dest=src/'assets/community';dest.mkdir(parents=True,exist_ok=True)
 for n in ('index.html','community.css','community-api.mjs','community-ui.mjs'):
     shutil.copyfile(server/'client'/n,dest/n)
@@ -31,7 +30,7 @@ assert 'https://fsktclgccjayztlmorwy.supabase.co' in config
 replace(dest/'index.html','connect-src https://*.supabase.co','connect-src https://fsktclgccjayztlmorwy.supabase.co')
 ui=dest/'community-ui.mjs'
 replace(ui,"import {createCommunityApi} from './community-api.mjs';","import {createCommunityApi} from './community-api.mjs';\nimport {config} from './community-config.mjs';")
-replace(ui,"button('Changer de serveur',configure)","p('Serveur TURÂTH configuré.','muted')")
+replace(ui,"button('Changer de serveur',configure)","null")
 s=ui.read_text();assert s.endswith('configure();\n')
 ui.write_text(s[:-len('configure();\n')]+'api=createCommunityApi(config.url,config.key);login();\n')
 assert 'NativeQuranVoice' not in (java/'CommunityActivity.java').read_text()

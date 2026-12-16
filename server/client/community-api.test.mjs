@@ -22,3 +22,14 @@ test('logout clears local session even if network rejects logout',async()=>{cons
 
 test('signup cannot claim delivery even for repeated account response',async()=>{const {api,calls}=fixture(()=>response({id:a,identities:[]}));assert.deepEqual(await api.signUp('a@example.invalid','not-real'),{accepted:true});assert.equal(calls[0].path,'/auth/v1/signup');await assert.rejects(api.access());});
 test('recovery uses isolated temporary session, PUT password and local logout',async()=>{const {api,calls}=fixture(req=>req.path.endsWith('/verify')?response({access_token:'recovery-only'}):response({}));await api.requestRecovery('a@example.invalid');await api.resetPassword('a@example.invalid','123456','not-real-12345');assert.deepEqual(calls.map(r=>r.path),['/auth/v1/recover','/auth/v1/verify','/auth/v1/user','/auth/v1/logout']);assert.equal(calls[1].body.type,'recovery');assert.equal(calls[2].method,'PUT');assert.equal(calls[2].headers.Authorization,'Bearer recovery-only');await assert.rejects(api.access());});
+test('Auth error_code takes precedence over the numeric status in code',async()=>{
+ const api=createCommunityApi(root,key,{fetcher:async()=>response({code:400,error_code:'invalid_credentials'},400)});
+ await assert.rejects(api.signIn('a@example.invalid','wrong'),err=>err.status===400&&err.code==='invalid_credentials');
+});
+test('thread pagination retains the server microseconds',async()=>{
+ const {api,calls}=fixture(()=>response([]));
+ await api.signIn('a@example.invalid','not-real');
+ const before='2026-12-15T12:00:00.123987+00:00';
+ await api.messages(t,{before,beforeId:c});
+ assert.equal(calls.at(-1).body.p_before,before);
+});

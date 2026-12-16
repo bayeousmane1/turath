@@ -25,7 +25,7 @@ def handle(route):
     req=route.request
     path=urlparse(req.url).path
     calls.append((req.method,path))
-    headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,DELETE,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,prefer','content-type':'application/json'}
+    headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,prefer','content-type':'application/json'}
     if req.method=='OPTIONS':
         route.fulfill(status=204,headers=headers)
         return
@@ -35,7 +35,7 @@ def handle(route):
     elif path=='/auth/v1/verify': data={'access_token':'temporary','refresh_token':'temporary-refresh','expires_in':3600,'user':{'id':A}}
     elif path=='/auth/v1/user' and req.method=='PUT': data={'id':A}
     elif path=='/auth/v1/token' and req.post_data_json.get('password')=='wrong-password':
-        route.fulfill(status=400,headers=headers,body=json.dumps({'error_code':'invalid_credentials'}))
+        route.fulfill(status=400,headers=headers,body=json.dumps({'code':400,'error_code':'invalid_credentials'}))
         return
     elif path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
     elif path.endswith('/rpc/community_access'): data={'role':'user','aal':'aal1','can_review':False,'can_moderate':False,'verified':False,'member':member}
