@@ -43,7 +43,13 @@ public final class CommunityActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        Button close=new Button(this);close.setText("‹ Retour à TURÂTH");close.setOnClickListener(v->finish());
+        Button close=new Button(this);close.setText("‹   Bibliothèque");
+        close.setAllCaps(false);close.setTextSize(16);close.setTextColor(0xfff9e6bb);
+        close.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.START);
+        int padding=(int)(20*getResources().getDisplayMetrics().density);
+        close.setPadding(padding,0,padding,0);
+        close.setBackgroundColor(0xff0a352f);close.setElevation(0);
+        close.setContentDescription("Retour à TURÂTH");close.setOnClickListener(v->finish());
         root.addView(close,new LinearLayout.LayoutParams(-1,-2));
         web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
         WebSettings settings=web.getSettings();
