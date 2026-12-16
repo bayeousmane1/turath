@@ -1,0 +1,36 @@
+"""Read the actual release bundle, never a parallel local web tree."""
+import hashlib
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile
+
+metadata=Path(__file__).parent/'metadata/fr-FR'
+for name,limit in [('title',30),('short_description',80),('full_description',4000)]:
+    value=(metadata/(name+'.txt')).read_text().strip()
+    assert 0<len(value)<=limit,name
+    print(name,len(value),'characters')
+
+if len(sys.argv)>2:
+    ns='{http://schemas.android.com/apk/res/android}'
+    manifest=ET.parse(sys.argv[2]).getroot()
+    assert manifest.get('package')=='org.turath.app'
+    assert manifest.get(ns+'versionCode')=='48'
+    assert manifest.find('uses-sdk').get(ns+'targetSdkVersion')=='36'
+    application=manifest.find('application')
+    assert application.get(ns+'debuggable','false')=='false'
+    assert application.get(ns+'allowBackup')=='false'
+    assert application.get(ns+'usesCleartextTraffic')=='false'
+    print('PASS manifest package, version, API, debug, cleartext, backup')
+dest=Path('release-assets')
+with ZipFile(sys.argv[1]) as archive:
+    assert not any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in archive.namelist())
+    for name in ['www/index.html','community/index.html','community/community-api.mjs',
+                 'community/community-ui.mjs','community/community.css','community/community-config.mjs']:
+        f=dest/name
+        f.parent.mkdir(exist_ok=True,parents=True)
+        f.write_bytes(archive.read('base/assets/'+name))
+    assert b'const QuranPreview={};' in (dest/'www/index.html').read_bytes()
+    model=archive.read('base/assets/asr/model.int8.onnx')
+    assert hashlib.sha256(model).hexdigest()=='88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0'
+    print('PASS release layout, model and removal of preview layers')
