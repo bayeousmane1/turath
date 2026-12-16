@@ -26,6 +26,28 @@ def capture(page,key):
     sizes=page.evaluate('({width:innerWidth,content:document.documentElement.scrollWidth})')
     print(key,sizes,flush=True)
     assert sizes['content']<=sizes['width']+1,(key,sizes)
+
+def check_home(page):
+    home=page.locator('main .t-home')
+    expect(home).to_have_count(1)
+    books=home.locator('.t-book')
+    tools=home.locator('.t-grid .t-entry')
+    expect(books).to_have_count(2)
+    expect(tools).to_have_count(4)
+    for path in ('#patrimoine/yoonu','#patrimoine/nahju','/actions/pdf','/actions/audio','#admin','#quran/saved'):
+        expect(home.locator(f'a[href="{path}"]')).to_have_count(1)
+    # Check the final on-screen position even when a fixed navigation bar
+    # initially covers actions below the fold on a phone.
+    for group in (books,tools):
+        for item in group.all():
+            item.evaluate("a => a.scrollIntoView({block:'center',behavior:'instant'})")
+            item.click(trial=True)
+    assert home.evaluate("""el => {
+        const books=el.querySelector('.t-books').getBoundingClientRect();
+        const tools=el.querySelector('.t-grid').getBoundingClientRect();
+        return books.height>0 && tools.height>0 && books.bottom<=tools.top;
+    }"""), 'Book and device sections overlap'
+    page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
     for width,height in [(800,1220),(393,852),(1280,800),(360,760)]:
@@ -39,6 +61,7 @@ with sync_playwright() as pw:
         expect(page.locator('.daily-hero')).to_be_visible()
         expect(page.locator('link[rel="manifest"]')).to_have_count(0)
         capture(page,f'Accueil-{width}')
+        check_home(page)
         expect(page.locator('main')).not_to_contain_text('Démonstration fictive')
         for action in ['pdf','audio','circle']:
             assert page.locator(f'a[href="/actions/{action}"]').count()
@@ -94,6 +117,7 @@ with sync_playwright() as pw:
         expect(page.locator('#q-v-262')).to_be_visible()
         page.goto(entry+'#home')
         expect(page.locator('.t-go')).to_have_attribute('href','#quran/2:255')
+        check_home(page)
         page.locator('main a[href="#revision"]').click()
         page.locator('#drill-surah').select_option('112')
         page.locator('#drill-plan button').click()

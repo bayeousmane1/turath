@@ -45,8 +45,14 @@ html[data-theme=ivory] .t-short a:nth-child(3n+2) span{color:#8e5c25;background:
 html[data-theme=ivory] .t-short a:nth-child(3n) span{color:#375778;background:#e6edf2}
 .t-short a:hover span,.t-square:hover,.t-book:hover,.t-entry:hover{box-shadow:0 0 0 1.5px var(--accent)}
 .t-live,.t-entry{display:flex;align-items:center;gap:16px;padding:18px 22px;border-radius:18px;text-decoration:none;color:var(--text);min-width:0}
-.t-live{background:linear-gradient(110deg,#0b3f36,#126050);color:#fffdf1;position:relative;overflow:hidden;isolation:isolate}
-.t-live:after{position:absolute;content:"";inset:-180% -5% -140% 53%;background:repeating-radial-gradient(ellipse at center,transparent 0 8px,#ffeeb830 9px,transparent 10px 12px);transform:rotate(-25deg);z-index:-1;opacity:.62}
+/* Keep the rings inside the link instead of rotating a layer over the rows below. */
+.t-live{
+  --ring:#ffeeb81e;
+  background:linear-gradient(110deg,#0b3f36,#0e4e43 41%,transparent 63%),
+    repeating-radial-gradient(circle at 79% 30%,transparent 0 8px,var(--ring) 9px,transparent 10px 12px),
+    linear-gradient(110deg,#0b3f36,#126050);
+  color:#fffdf1
+}
 .t-wave,.t-launch{display:grid;place-items:center;flex:none;width:56px;height:56px;border:1px solid #d6bd785c;border-radius:50%;color:#f5d299;background:#ffffff0b}
 .t-launch{margin-left:auto;background:#faf5e5;color:#134940;width:44px;height:44px}
 .t-live strong{font-size:clamp(20px,3vw,27px);letter-spacing:-.015em}
@@ -56,6 +62,9 @@ html[data-theme=ivory] .t-short a:nth-child(3n) span{color:#375778;background:#e
 .t-head h2,.t-article h2{color:var(--text);font-size:clamp(24px,3.4vw,34px);margin:0}
 .t-inline{white-space:nowrap}
 .t-grid,.t-books,.t-duo{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Give the two home grids independent paint bounds in Android WebView.
+   Leave space for the focus outline and the card shadows at the edges. */
+.t-home>.t-books,.t-home>.t-grid{contain:paint;overflow-clip-margin:12px}
 .t-book,.t-entry,.t-source{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 14px -9px #0f352b18}
 .t-book{display:flex;align-items:center;text-decoration:none;padding:17px;gap:19px;min-width:0;overflow-wrap:anywhere}
 .t-cover{display:grid;place-items:center;width:clamp(73px,9vw,102px);aspect-ratio:.72;flex:none;border-radius:3px 8px 8px 3px;background:linear-gradient(100deg,#164137,#286854);color:#f3cf86;position:relative;box-shadow:0 4px 7px #30210c25,inset 4px 0 0 #0002,inset 6px 0 0 #ffffff1f}
@@ -179,7 +188,7 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
   .top .t-circle{width:44px;padding:0}
   .top .t-circle span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .shell .top{gap:6px}
-  .t-live:after{opacity:.28}
+  .t-live{--ring:#ffeeb80d}
 }
 @media(max-width:355px){.t-brand b{display:none}.t-wave{display:none}.t-go{font-size:13px}.t-copy{max-width:68%}}
 @media(prefers-reduced-motion:reduce){.t-home *,.live-shell *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -234,5 +243,3 @@ body[data-space=direct] .live-shell .live-provisional{border:1px dashed #dfc786}
 .t-recap strong{font:500 23px/1.3 var(--book)}
 .t-recap>span:last-child{font-size:23px}
 .t-recap small{margin-top:3px;font-size:14px}
-.t-home,.t-home>.t-grid{background:var(--bg)}
-.t-home>.t-grid{padding-bottom:10px}
