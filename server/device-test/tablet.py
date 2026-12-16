@@ -26,15 +26,45 @@ def active(name):
         if any('ResumedActivity' in ln and package+'/' in ln and name in ln for ln in activities):return
         time.sleep(.55)
     raise RuntimeError('Expected activity '+name)
+
+def center(node):
+    match=re.fullmatch(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]',node.get('bounds',''))
+    if not match:return None
+    x,y,X,Y=map(int,match.groups())
+    if X>x and Y>y:return ((x+X)//2,(y+Y)//2)
+
+def launcher_wait(root):
+    # API 35 can show an unrelated launcher ANR over an already resumed WebView.
+    # Never acknowledge an ANR in TURÂTH, or a button in app content.
+    system=[n for n in root.iter('node') if n.get('package')=='android']
+    if not any(n.get('text','').replace('’',"'").rstrip('.')=="Pixel Launcher isn't responding" for n in system):
+        return None
+    for n in system:
+        if n.get('resource-id')=='android:id/aerr_wait' and n.get('enabled')=='true':
+            return center(n)
+    raise RuntimeError('Pixel Launcher dialog has no enabled system Wait action')
+
+def window():
+    for attempt in range(2):
+        # A failed dump must never reuse the previous window's coordinates.
+        shell('rm','-f','/sdcard/window.xml')
+        shell('uiautomator','dump','/sdcard/window.xml')
+        root=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
+        point=launcher_wait(root)
+        if not point:return root
+        if attempt:raise RuntimeError('Pixel Launcher still obstructs the emulator')
+        print('Pixel Launcher dialog: selecting Wait and reading a fresh window',flush=True)
+        shell('input','tap',*point)
+        time.sleep(1)
+
 def bounds(label,attempts=3,system=False):
     for _ in range(attempts):
         try:
-            shell('uiautomator','dump','/sdcard/window.xml')
-            nodes=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
+            nodes=window()
             for n in nodes.iter('node'):
                 if label.casefold() in (n.get('content-desc','')+' '+n.get('text','')).casefold() and (system or n.get('package')==package):
-                    x,y,X,Y=map(int,re.findall(r'\d+',n.attrib['bounds']))
-                    if X>x and Y>y:return ((x+X)//2,(y+Y)//2)
+                    point=center(n)
+                    if point:return point
         except (ValueError,ET.ParseError,subprocess.CalledProcessError):pass
         time.sleep(.6)
     return None
@@ -46,12 +76,13 @@ def tap(label,**kw):
     time.sleep(.65)
 
 def home_snapshot(name):
+    root=window()
+    nodes=[n for n in root.iter('node') if n.get('package')==package]
+    assert nodes, 'No TURÂTH window visible at '+name
     screenshot(name)
-    shell('uiautomator','dump','/sdcard/window.xml')
-    root=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
-    for label in ('Yoonu Murid','Nahju','Ouvrir un PDF','Importer un texte','Lire le Coran'):
+    for label in ('Yoonu Murid','Nahju','Ouvrir un PDF','Importer un texte','Lire le Coran','Reprendre'):
         # Only known, static offline home labels and bounds. Never record the UI tree.
-        matches=[n.attrib['bounds'] for n in root.iter('node') if label in (n.get('content-desc','')+' '+n.get('text',''))]
+        matches=[n.attrib['bounds'] for n in nodes if label in (n.get('content-desc','')+' '+n.get('text',''))]
         print(name,label,matches,flush=True)
 
 def check_layouts():
