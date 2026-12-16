@@ -9,11 +9,12 @@ Le fichier AAB de distribution conserve `org.turath.app`, le code 48 et la cible
 ## Recette sur appareil
 
 1. Au premier lancement, vérifier l’accueil en portrait et paysage. Rechercher `٢:٢٥٥`, lire le passage et revenir à la dernière lecture.
-2. Choisir quelques versets à réviser, révéler le texte et sauvegarder le point d’arrêt. Relancer, reprendre et effacer la position.
+2. Choisir quelques versets à réviser, révéler le texte et sauvegarder le point d’arrêt. Ajouter un verset au calendrier, réviser aujourd’hui, programmer le prochain retour, relancer et le retirer de la liste.
 3. Vérifier les sources des notices sur les manuscrits et retrouver les signets hors connexion.
-4. Dans Direct intelligent, essayer le refus puis l’autorisation du micro. Vérifier le niveau, la proposition de verset, l’arrêt, le passage en arrière-plan et le mode Prière. Comparer à des références relues. La reconnaissance reste expérimentale et ne juge pas la récitation.
+4. Dans Direct intelligent, essayer le refus puis l’autorisation du micro. Vérifier le niveau, la proposition de verset, l’arrêt, le passage en arrière-plan et le mode Prière. Comparer à des références relues. La reconnaissance reste expérimentale et ne juge pas la récitation. Après l’arrêt, « Revoir la séance » regroupe les références sans répétition. Le calendrier reste facultatif et local.
 5. Ouvrir un PDF local, naviguer par numéro, agrandir, tourner et revenir au lecteur. Vérifier un document illisible, l’annulation du sélecteur et la lecture audio avec et sans notification.
 6. Ouvrir le Cercle et tester la [connexion par e-mail](EMAIL-SETUP.md). La WebView du Cercle utilise une origine séparée, une destination Supabase fixe et une clé publiable. Elle n’a aucun pont natif de lecture ni de microphone. Le compte du Cercle et l’admission par invitation restent distincts.
+7. Depuis Réglages, tester la sauvegarde de la collection de textes. Depuis le Direct arrêté, tester l’export des références de séance. Vérifier les deux annulations possibles et le contenu du JSON obtenu depuis le sélecteur de documents. Les fichiers exportés ne sont pas chiffrés. Ils ne contiennent ni voix ni session de connexion.
 
 ## Contrôles de livraison
 
