@@ -1,5 +1,6 @@
 """Exercise the real APK on a disposable Android emulator without incoming audio or a cloud account."""
 import re
+import struct
 import subprocess
 import sys
 from contextlib import suppress
@@ -20,6 +21,7 @@ def screenshot(name):
     data=adb('exec-out','screencap','-p')
     assert data.startswith(b'\x89PNG')
     (output/(name+'.png')).write_bytes(data)
+    return struct.unpack('>II',data[16:24])
 def active(name):
     for _ in range(16):
         activities=shell('dumpsys','activity','activities').splitlines()
@@ -75,23 +77,25 @@ def tap(label,**kw):
     shell('input','tap',*point)
     time.sleep(.65)
 
-def home_snapshot(name):
-    root=window()
-    nodes=[n for n in root.iter('node') if n.get('package')==package]
-    assert nodes, 'No TURÂTH window visible at '+name
-    screenshot(name)
-    for label in ('Yoonu Murid','Nahju','Ouvrir un PDF','Importer un texte','Lire le Coran','Reprendre'):
-        # Only known, static offline home labels and bounds. Never record the UI tree.
-        matches=[n.attrib['bounds'] for n in nodes if label in (n.get('content-desc','')+' '+n.get('text',''))]
-        print(name,label,matches,flush=True)
+home_screens=[]
+def home_snapshot(name,size='800x1280'):
+    # WebView may expose just the root on its first accessibility pass.
+    # A resumed MainActivity alone doesn't prove that the home page rendered.
+    assert bounds('Lire le Coran',attempts=5), 'Missing offline home action at '+name
+    width,height=screenshot(name)
+    assert f'{width}x{height}'==size, (name,width,height)
+    home_screens.append(output/(name+'.png'))
 
 def check_layouts():
     for size in ['960x1536','1280x800','393x852','800x1280']:
         shell('wm','size',size)
         time.sleep(2.5)
-        home_snapshot('06-Accueil-'+size)
+        home_snapshot('06-Accueil-'+size,size)
         active('MainActivity')
-    print('PASS activity survived four viewport changes',flush=True)
+    print('PASS offline home visible at four display sizes',flush=True)
+    # Check every saved frame together, leaving all screenshots for diagnosis.
+    subprocess.run(['java','-Djava.awt.headless=true',Path(__file__).with_name('HomePaintTest.java'),
+                    *home_screens],check=True,timeout=45)
 
 def direct_smoke():
     # Disposable qemu with -noaudio. Never run this script on a physical device.
@@ -158,7 +162,6 @@ try:
     print('MainActivity resumed',flush=True)
     time.sleep(7)
     home_snapshot('01-Accueil')
-    assert bounds('Lire le Coran')
     assert not bounds('Mode hors connexion non activé',attempts=1)
     print('PASS cold launch using packaged content with Wi-Fi and mobile data off',flush=True)
     # Coordinates are for the fixed 800 dp portrait viewport when WebView exposes no child nodes.
