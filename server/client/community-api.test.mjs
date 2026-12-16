@@ -33,3 +33,35 @@ test('thread pagination retains the server microseconds',async()=>{
  await api.messages(t,{before,beforeId:c});
  assert.equal(calls.at(-1).body.p_before,before);
 });
+test('empty verify response cannot be announced as a confirmation',async()=>{
+ const {api}=fixture(()=>response({}));
+ await assert.rejects(api.confirmEmail('a@example.invalid','123456'),e=>e.code==='missing_session');
+ await assert.rejects(api.access());
+});
+test('successful password change survives a temporary logout failure',async()=>{
+ const {api,calls}=fixture(req=>req.path.endsWith('/logout')?response({},500):response({access_token:'temporary'}));
+ await api.resetPassword('a@example.invalid','001234','not-real-12345');
+ assert.equal(calls[0].body.token,'001234');
+ assert.equal(calls[1].method,'PUT');
+ await assert.rejects(api.access());
+});
+test('existing verified authenticator is preserved',async()=>{
+ const {api,calls}=fixture(()=>response({factors:[{id:c,factor_type:'totp',status:'verified'}]}));
+ await api.signIn('a@example.invalid','fake');
+ await assert.rejects(api.enrollTotp(),/déjà actif/);
+ assert.equal(calls.length,2);
+});
+test('automatic confirmation proceeds only with a full authenticated session',async()=>{
+ const {api}=fixture(()=>response({access_token:'signup',refresh_token:'refresh',user:{id:a}}));
+ assert.equal((await api.signUp('a@example.invalid','not-real-12345')).signedIn,true);
+ assert.equal(api.userId(),a);
+});
+test('directory returns only public columns and uses a deterministic page',async()=>{
+ const {api,calls}=fixture(()=>response([]));
+ await api.signIn('a@example.invalid','fake');
+ await api.directory(50);
+ const query=calls.at(-1).params;
+ assert.equal(query.get('select'),'user_id,display_name,bio,languages,verified');
+ assert.equal(query.get('order'),'display_name.asc,user_id.asc');
+ assert.equal(query.get('offset'),'50');
+});

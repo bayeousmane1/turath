@@ -21,7 +21,11 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    const r=await fetcher(u.href,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    const txt=await r.text();let data=null;
    if(txt){try{data=JSON.parse(txt);}catch{if(r.ok)throw new Error('Réponse serveur invalide');}}
-   if(!r.ok)throw new ApiError(r.status,data?.error_code||(typeof data?.code==='string'?data.code:''));
+   if(!r.ok){
+    let code=data?.error_code||(typeof data?.code==='string'?data.code:'');
+    if(!code&&path==='/auth/v1/token'&&r.status===400&&[data?.msg,data?.error_description].includes('Invalid login credentials'))code='invalid_credentials';
+    throw new ApiError(r.status,code);
+   }
    return data;
   }finally{clearTimeout(timeout);}
  }
@@ -49,13 +53,35 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  const update=(name,query,body)=>table(name,{method:'PATCH',query,body,prefer:'return=representation'});
  const userId=()=>uuid(session?.user?.id||'');
  const one=rows=>{if(!Array.isArray(rows)||rows.length!==1)throw new Error('Opération non autorisée ou ressource absente');return rows[0];};
+ async function withVerification(email,code,type,action){
+  if(!/^\d{6,8}$/.test(String(code)))throw new ApiError(400,'otp_expired');
+  const data=await raw('/auth/v1/verify',{method:'POST',body:{email,token:String(code),type}});
+  if(!data?.access_token)throw new ApiError(400,'missing_session');
+  try{
+   if(action)await action(data.access_token);
+  }finally{
+   // Do not turn a completed password update into a false failure on a logout timeout.
+   try{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token})}catch{}
+  }
+ }
  return Object.freeze({
   async signIn(email,password){const gen=++epoch;session=null;refreshFlight=null;setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'password'},body:{email,password}}),gen);return {id:userId()};},
-  async signUp(email,password){await raw('/auth/v1/signup',{method:'POST',body:{email,password}});return {accepted:true};},
+  async signUp(email,password){
+   const gen=++epoch;
+   session=null;refreshFlight=null;
+   const data=await raw('/auth/v1/signup',{method:'POST',body:{email,password}});
+   if(data?.access_token&&data?.refresh_token&&data?.user?.id){
+    setSession(data,gen);return {accepted:true,signedIn:true};
+   }
+   return {accepted:true};
+  },
   async resendConfirmation(email){await raw('/auth/v1/resend',{method:'POST',body:{email,type:'signup'}});},
   async requestRecovery(email){await raw('/auth/v1/recover',{method:'POST',body:{email}});},
-  async confirmEmail(email,code){if(!/^\d{6,8}$/.test(String(code)))throw new Error('Code invalide');const data=await raw('/auth/v1/verify',{method:'POST',body:{email,token:String(code),type:'email'}});if(data?.access_token)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token});},
-  async resetPassword(email,code,password){if(!/^\d{6,8}$/.test(String(code)))throw new Error('Code invalide');if(typeof password!=='string'||password.length<12)throw new Error('12 caractères minimum');const data=await raw('/auth/v1/verify',{method:'POST',body:{email,token:String(code),type:'recovery'}});if(!data?.access_token)throw new Error('Session de récupération absente');try{await raw('/auth/v1/user',{method:'PUT',body:{password},token:data.access_token});}finally{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token});}},
+  confirmEmail:(email,code)=>withVerification(email,code,'email'),
+  async resetPassword(email,code,password){
+   if(typeof password!=='string'||password.length<12)throw new Error('12 caractères minimum');
+   await withVerification(email,code,'recovery',token=>raw('/auth/v1/user',{method:'PUT',body:{password},token}));
+  },
   async signOut(){const old=session;session=null;epoch++;refreshFlight=null;if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
   userId, access:()=>rpc('community_access'),
   createInvite:()=>rpc('community_create_invite'),
@@ -74,7 +100,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   reportEvidence:id=>select('report_evidence',{report_id:'eq.'+uuid(id),limit:1}),
   profile:async()=> (await select('community_profiles',{user_id:'eq.'+userId(),limit:1}))[0]||null,
   async saveProfile(input){const body={display_name:input.display_name,bio:input.bio||'',languages:input.languages||[],directory_visible:input.directory_visible===true};const existing=await select('community_profiles',{user_id:'eq.'+userId(),limit:1});return one(existing.length?await update('community_profiles',{user_id:'eq.'+userId()},body):await insert('community_profiles',{user_id:userId(),...body}));},
-  directory:()=>select('community_directory',{order:'display_name.asc,user_id.asc',limit:50}),
+  directory:(offset=0)=>select('community_directory',{select:'user_id,display_name,bio,languages,verified',order:'display_name.asc,user_id.asc',limit:50,offset:Math.max(0,Math.trunc(Number(offset)||0))}),
   search:(filters={})=>rpc('search_scholar_listings',{p_query:String(filters.query||'').slice(0,200),p_category:filters.category||null,p_language:filters.language||null,p_mode:filters.mode||null,p_limit:30,p_before:filters.before||null,p_before_id:filters.beforeId?uuid(filters.beforeId):null}),
   myListings:()=>select('scholar_listings',{owner_id:'eq.'+userId(),order:'created_at.desc,id.desc',limit:50}),
   createListing:async input=>one(await insert('scholar_listings',{title:input.title,description:input.description,category:input.category,language:input.language,mode:input.mode,status:input.status==='submitted'?'submitted':'draft'})),
@@ -98,7 +124,13 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   async staffQueue(kind){const names={scholars:'scholar_applications',listings:'scholar_listings',reports:'community_reports'};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const access=await rpc('community_access');if(kind==='reports'?!access.can_moderate:!access.can_review)throw new Error('Accès administratif MFA requis');return select(names[kind],{order:'created_at.desc',limit:50,...(kind==='listings'?{status:'eq.submitted'}:{})});},
   async review(kind,id,status,reason){const names={scholars:['scholar_reviews','user_id'],listings:['listing_reviews','listing_id'],reports:['report_reviews','report_id']};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const [name,col]=names[kind];const q={[col]:'eq.'+uuid(id)};const existing=await select(name,{...q,limit:1});return one(existing.length?await update(name,q,{status,reason}):await insert(name,{[col]:uuid(id),status,reason}));},
   async mfaFactors(){const u=await authed('/auth/v1/user');return (u.factors||[]).filter(f=>f.factor_type==='totp').map(f=>({id:f.id,status:f.status,friendly_name:f.friendly_name}));},
-  async enrollTotp(){return authed('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'TURATH'}});},
+  async enrollTotp(){
+   const existing=await this.mfaFactors();
+   if(existing.some(f=>f.status==='verified'))throw new Error('Un authentificateur est déjà actif.');
+   // A previous app session may have ended before verifying its new secret.
+   // Use a new name. Never remove a registered factor from this client.
+   return authed('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'TURÂTH '+String(now()).slice(-8)}});
+  },
   async verifyTotp(factorId,code){const gen=epoch;const path='/auth/v1/factors/'+uuid(factorId);const challenge=await authed(path+'/challenge',{method:'POST',body:{}});const data=await authed(path+'/verify',{method:'POST',body:{challenge_id:challenge.id,code:String(code)}});setSession(data,gen);return rpc('community_access');}
  });
 }

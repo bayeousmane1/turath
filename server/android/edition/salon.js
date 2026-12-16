@@ -41,7 +41,7 @@ const locations=[
   ['library','library','Bibliothèque','Tes livres et tes imports'],
   ['quran/collection','audio','Récitants','Voix et fichiers audio'],
   ['practice','practice','Pratique','Carnet et compteurs'],
-  ['quran/saved','saved','Mes signets','Notes et versets conservés'],
+  ['quran/saved','saved','Signets','Notes et versets conservés'],
   ['quran/study','compass','Étudier','Par thèmes et références'],
   ['quran/voice','live','Identifier','Retrouver un verset'],
   ['admin','notes','Atelier','Importer une œuvre'],
@@ -86,7 +86,7 @@ function home(){
   const q=Quran.reading(),v=q.current,s=q.corpus.data.surahs[v.s-1],started=v.key!=='1:1'||q.started;
   const recent=Learning.recent(),last=recent&&recent.status!=='demo'?recent:live().find(w=>w.status!=='demo'&&Object.hasOwn(state.progress,w.id));
   const short=[locations[0],locations[2],locations[6],locations[5],locations[3]];
-  const quick=nativeEdition?[...short,['/actions/circle','circle','Le Cercle']]:[...short,locations[4]];
+  const quick=[...short,locations[7]];
   const date=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
   return `<section class="t-home">
     <div class="t-day"><time>${e(date)}</time><a href="#trouver">${icon('search',18)} Rechercher</a></div>
@@ -137,8 +137,9 @@ function searchAll(){
 
 const drillKey='turath-revision-1';
 let drill=null,queryDelay;
-function revision(){
-  const {corpus,current}=Quran.reading();
+function revision(reference){
+  const {corpus,current:last}=Quran.reading();
+  const current=corpus.byKey(reference)||last;
   const options=corpus.data.surahs.map(s=>`<option value="${s.id}" ${s.id===current.s?'selected':''}>${s.id}. ${e(s.name)} · ${s.ar}</option>`).join('');
   const max=corpus.data.surahs[current.s-1].count;
   let previous=null;
