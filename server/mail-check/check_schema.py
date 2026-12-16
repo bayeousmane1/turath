@@ -1,0 +1,51 @@
+"""Migrate and test an isolated Supabase CLI database in GitHub Actions only."""
+from pathlib import Path
+import re
+import subprocess
+import tomllib
+
+config=tomllib.loads(Path('supabase/config.toml').read_text())
+project=config['project_id']
+assert re.fullmatch('[a-zA-Z0-9_-]+',project)
+assert not Path('supabase/.temp/project-ref').exists()
+assert config['api']['port']==54321 and config['db']['port']==54322
+db='supabase_db_'+project
+# No database URL, password or service key from the runner or the application.
+def run(sql):
+    subprocess.run(['docker','exec','-i',db,'psql','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
+                    input=sql,text=True,check=True)
+root=Path('../sql')
+migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests']
+run('begin;\n'+'\n'.join((root/('community-'+name+'.sql')).read_text() for name in migrations)+
+    "\nnotify pgrst, 'reload schema';\ncommit;")
+print('PASS community schema from an empty local database',flush=True)
+run("""
+begin;
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000001'),
+ ('00000000-0000-4000-8000-000000000002');
+"""+(root/'check-account-requests.sql').read_text()+"""
+insert into turath_private.staff_roles(user_id,role) values ('00000000-0000-4000-8000-000000000002','admin');
+set local role authenticated;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1","is_anonymous":false}';
+do $checks$
+begin
+  if exists(select from public.account_removal_requests) then raise exception 'admin missing MFA';end if;
+end
+$checks$;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2","is_anonymous":false}';
+do $checks$
+begin
+  update public.account_removal_requests set status='reviewing' where status='pending';
+  if not found then raise exception 'MFA review not available';end if;
+end
+$checks$;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1","is_anonymous":false}';
+do $checks$
+begin
+  delete from public.account_removal_requests;
+  if found then raise exception 'race after review started';end if;
+end
+$checks$;
+rollback;
+""")
+print('PASS moderator with MFA, concurrent withdrawal and rollback',flush=True)

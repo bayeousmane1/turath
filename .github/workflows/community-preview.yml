@@ -5,6 +5,7 @@ on:
     paths:
       - 'server/client/**'
       - 'server/mail-check/**'
+      - 'server/sql/**'
       - '.github/workflows/community-preview.yml'
   workflow_dispatch:
 permissions:
@@ -63,6 +64,7 @@ jobs:
             grep -Ei 'error|fail|unhealthy|unknown|not found' "$RUNNER_TEMP/turath-local-setup" | cut -c1-120 | tail -10
             exit 1
           }
+          python3 check_schema.py
           node roundtrip.mjs
       - name: Arrêter et effacer la pile éphémère
         if: always()
