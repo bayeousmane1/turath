@@ -6,6 +6,7 @@ from contextlib import suppress
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+import pdf_fixture
 
 package='org.turath.app.lecture048'
 output=Path('device-screens')
@@ -55,12 +56,52 @@ def direct_smoke():
     tap('Arrêter')
     assert bounds('micro est inactif',attempts=6),'microphone still active'
     print('PASS native model load, start and stop on silent emulator. No speech accuracy test.',flush=True)
+    shell('input','swipe',615,1030,615,300,480)
+    time.sleep(1)
+    tap('Exporter la dernière session')
+    assert bounds('Exporter la séance')
+    screenshot('03c-Export')
+    tap('Annuler')
+    assert bounds('Exporter la dernière session')
+    print('PASS native confirmation and cancellation before private JSON export',flush=True)
+
+def pdf_smoke():
+    tap('Choisir un fichier PDF')
+    point=bounds('TURATH-QA',attempts=4,system=True)
+    if not point:
+        # A fresh DocumentsUI may start on a blank Recents view.
+        shell('input','tap',42,65)
+        tap('Downloads',system=True)
+        point=bounds('TURATH-QA',system=True)
+    assert point,'No fixture in the system document picker'
+    shell('input','tap',*point)
+    active('PdfActivity')
+    assert bounds('Page 1 / 2')
+    tap('Page suivante')
+    assert bounds('Page 2 / 2')
+    tap('Agrandir')
+    assert bounds('125 %')
+    tap('Tourner la page')
+    screenshot('05-PDF-Rotation')
+    tap('Aller à la page')
+    tap('Numéro de page')
+    shell('input','text','1')
+    tap('Ouvrir')
+    assert bounds('Page 1 / 2')
+    print('PASS native PDF open, second page, zoom, rotation and page number',flush=True)
 
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
+fixture=Path('TURATH-QA.pdf')
+pdf_fixture.write(fixture)
+remote='/sdcard/Download/'+fixture.name
+adb('push',fixture,remote)
+shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+remote)
 shell('wm','size','800x1280')
 shell('wm','density','160')
 shell('input','keyevent','KEYCODE_WAKEUP')
 shell('wm','dismiss-keyguard')
+shell('svc','wifi','disable')
+shell('svc','data','disable')
 assert 'Success' in adb('install','-t',sys.argv[1]).decode()
 print('PASS install',flush=True)
 try:
@@ -69,6 +110,9 @@ try:
     print('MainActivity resumed',flush=True)
     time.sleep(7)
     screenshot('01-Accueil')
+    assert bounds('Lire le Coran')
+    assert not bounds('Mode hors connexion non activé',attempts=1)
+    print('PASS cold launch using packaged content with Wi-Fi and mobile data off',flush=True)
     # Coordinates are for the fixed 800 dp portrait viewport when WebView exposes no child nodes.
     point=bounds('Le Cercle') or (630,70)
     shell('input','tap',*point)
@@ -99,6 +143,7 @@ try:
     screenshot('04-PDF')
     assert bounds('Choisir un fichier PDF') or bounds('Choisir un document')
     print('PASS native PDF entry',flush=True)
+    pdf_smoke()
 finally:
     with suppress(Exception):screenshot('Final')
     with suppress(Exception):shell('am','force-stop',package)
