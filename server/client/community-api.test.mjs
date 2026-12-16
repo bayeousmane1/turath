@@ -65,3 +65,24 @@ test('directory returns only public columns and uses a deterministic page',async
  assert.equal(query.get('order'),'display_name.asc,user_id.asc');
  assert.equal(query.get('offset'),'50');
 });
+
+test('pending requests belong to the current session, even on a retry',async()=>{
+ const row={user_id:a,status:'pending'};
+ const {api,calls}=fixture(req=>req.method==='POST'?response({code:'23505'},409):response([row]));
+ await api.signIn('a@example.invalid','not-real');
+ assert.deepEqual(await api.requestRemoval(b),row);
+ assert.deepEqual(calls[1].body,{user_id:a});
+ assert.equal(calls[2].params.get('user_id'),'eq.'+a);
+ assert.deepEqual(await api.cancelRemoval(b),row);
+ assert.equal(calls.at(-1).method,'DELETE');
+ assert.equal(calls.at(-1).params.get('user_id'),'eq.'+a);
+ assert.equal(calls.at(-1).params.get('status'),'eq.pending');
+});
+test('review queue requires elevated access and withdrawal cannot succeed on an empty result',async()=>{
+ const {api,calls}=fixture(req=>response(req.path.endsWith('/community_access')?{can_review:false}:[]));
+ await api.signIn('a@example.invalid','not-real');
+ await assert.rejects(api.pendingRemovals(),/vérification/);
+ assert.equal(calls.length,2);
+ await assert.rejects(api.cancelRemoval(),/non autorisée/);
+ assert.equal(await api.myRemoval(),null);
+});

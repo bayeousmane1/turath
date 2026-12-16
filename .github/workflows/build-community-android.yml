@@ -149,8 +149,16 @@ jobs:
           python3 server/android/integrate_community.py turath-v041
           node --test server/client/community-api.test.mjs
           python3 server/android/test_packaged_community.py turath-v041/android-build/app/src/main/assets/community
+      - name: Préparer la page autonome de gestion du compte
+        run: python3 server/android/prepare_account_page.py turath-v041/android-build/app/src/main/assets/community account-site
       - name: Recette sur mobile et tablette
-        run: python3 server/android/test_edition.py turath-v041/android-build/app/src/main/assets previews
+        run: python3 server/android/test_edition.py turath-v041/android-build/app/src/main/assets previews account-site
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: TURATH-Web-Compte-0.4.8
+          path: account-site/
+          if-no-files-found: error
+          retention-days: 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -13,6 +13,7 @@ M = '30000000-0000-4000-8000-000000000001'
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=ROOT))
 Thread(target=server.serve_forever, daemon=True).start()
 calls=[]
+removals=[]
 messages=[]
 threads=[]
 favorites=[]
@@ -61,6 +62,12 @@ def handle(route):
             archived=req.post_data_json.get('archived',archived)
             data=[{'user_id':A,'thread_id':T,'archived':archived}]
         else: data=[{'user_id':A,'thread_id':T,'archived':archived}] if threads else []
+    elif path.endswith('/account_removal_requests'):
+        if req.method=='POST':
+            assert req.post_data_json=={'user_id':A}
+            removals.append({'user_id':A,'status':'pending','requested_at':'2026-12-16T12:00:00Z'})
+        data=removals.copy()
+        if req.method=='DELETE': removals.clear()
     elif path.endswith('/community_profiles'): data=[profile]
     elif path.endswith('/community_directory'): data=[{'user_id':B,'display_name':'Savant test','verified':True}]
     elif path.endswith('/direct_threads'):
@@ -107,6 +114,16 @@ with sync_playwright() as p:
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()
     expect(page.get_by_role('heading',name='Rejoindre le cercle.')).to_be_visible()
+    page.get_by_role('button',name='Compte et données',exact=True).click()
+    page.get_by_role('button',name='Envoyer ma demande de suppression').click()
+    assert not removals
+    page.get_by_role('checkbox',name='Je souhaite demander',exact=False).check()
+    page.get_by_role('button',name='Envoyer ma demande de suppression').click()
+    expect(page.get_by_role('heading',name='Demande enregistrée')).to_be_visible()
+    page.get_by_role('button',name='Retirer ma demande').click()
+    expect(page.get_by_role('heading',name='Faire une demande')).to_be_visible()
+    assert not removals
+    page.get_by_role('button',name='Retour au Cercle').click()
     page.get_by_label('Code d’invitation').fill('a'*64)
     page.get_by_role('button',name='Activer mon accès').click()
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
