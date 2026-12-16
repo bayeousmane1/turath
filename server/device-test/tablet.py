@@ -2,6 +2,7 @@
 import re
 import subprocess
 import sys
+from contextlib import suppress
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -38,8 +39,8 @@ def bounds(label):
     return None
 
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
-shell('wm','size','1200x1920')
-shell('wm','density','240')
+shell('wm','size','800x1280')
+shell('wm','density','160')
 shell('input','keyevent','KEYCODE_WAKEUP')
 shell('wm','dismiss-keyguard')
 assert 'Success' in adb('install','-t',sys.argv[1]).decode()
@@ -47,10 +48,11 @@ print('PASS install',flush=True)
 try:
     shell('am','start','-W','-n',package+'/org.turath.app.MainActivity')
     active('MainActivity')
-    time.sleep(5)
+    print('MainActivity resumed',flush=True)
+    time.sleep(7)
     screenshot('01-Accueil')
     # Coordinates are for the fixed 800 dp portrait viewport when WebView exposes no child nodes.
-    point=bounds('Le Cercle') or (947,101)
+    point=bounds('Le Cercle') or (630,70)
     shell('input','tap',*point)
     active('CommunityActivity')
     time.sleep(1.5)
@@ -59,7 +61,7 @@ try:
     active('MainActivity')
     print('PASS native Circle entry and return',flush=True)
     time.sleep(.8)
-    point=bounds('Direct intelligent') or (529,932)
+    point=bounds('Direct intelligent') or (352,630)
     shell('input','tap',*point)
     time.sleep(2)
     active('MainActivity')
@@ -69,11 +71,11 @@ try:
     assert 'android.permission.RECORD_AUDIO: granted=true' not in shell('dumpsys','package',package)
     shell('input','keyevent','KEYCODE_BACK')
     active('MainActivity')
-    point=bounds('Ouvrir un PDF') or (287,1502)
+    point=bounds('Ouvrir un PDF') or (183,1001)
     shell('input','tap',*point)
     active('PdfActivity')
     screenshot('04-PDF')
     print('PASS native PDF entry',flush=True)
 finally:
-    screenshot('Final')
-    shell('am','force-stop',package)
+    with suppress(Exception):screenshot('Final')
+    with suppress(Exception):shell('am','force-stop',package)
