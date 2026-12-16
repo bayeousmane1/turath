@@ -22,11 +22,19 @@ def app(s):
     assert "daily-hero" in old
     # Fresh installations open on documented material. Leave saved collections intact.
     head=once(head,'let state=Core.initial(),','let state={...Core.initial(),works:[]},')
+    # Native assets are packaged and have no browser service worker.
+    tail=once(tail,"if(/^https?:$/.test(location.protocol))","if(!nativeEdition&&/^https?:$/.test(location.protocol))")
+    tail=once(tail,"function download(name,data,type){const url=","""function download(name,data,type){
+      if(nativeEdition&&window.TurathSave&&type==='application/json'&&typeof data==='string'){
+        window.TurathSave.postMessage(data);return;
+      }
+      const url=""")
     tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
     tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id)}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
-    return (src/'art.js').read_text()+'\n'+head+(src/'salon.js').read_text()+'\nfunction library('+tail
+    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js'))
+    return (src/'art.js').read_text()+'\n'+head+modules+'\nfunction library('+tail
 
 def quran(s):
     s=once(s,"return {init,render,mounted,beforeRender};", """function reading(){

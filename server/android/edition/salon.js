@@ -138,6 +138,7 @@ function searchAll(){
 const drillKey='turath-revision-1';
 let drill=null,queryDelay;
 function revision(reference){
+  if(['direct','jour','liste'].includes(reference))return reviewScreen(reference);
   const {corpus,current:last}=Quran.reading();
   const current=corpus.byKey(reference)||last;
   const options=corpus.data.surahs.map(s=>`<option value="${s.id}" ${s.id===current.s?'selected':''}>${s.id}. ${e(s.name)} · ${s.ar}</option>`).join('');
@@ -156,7 +157,7 @@ function revision(reference){
         <div class="t-duo"><label>Premier verset<input id="drill-from" type="number" inputmode="numeric" min="1" max="${max}" required value="${current.a}"></label>
           <label>Dernier verset<input id="drill-to" type="number" inputmode="numeric" min="1" max="${max}" required value="${Math.min(max,current.a+6)}"></label></div>
         <button type="submit" class="primary">Commencer ${icon('arrow',18)}</button>
-      </form>
+      </form>${planSection()}
     </div><p class="muted">Texte de Tanzil · <a href="#quran/about">Sources et édition</a></p></section>`;
 }
 function drillCard(visible=false){
@@ -168,11 +169,13 @@ function drillCard(visible=false){
     <div class="t-reveal" aria-live="polite">${visible?`<p lang="ar" dir="rtl">${e(v.ar)}</p>`:`${icon('quran',40)}<p>Récite le verset ${pos}.</p>`}</div>
     <div class="t-control">${visible?control('hide','Masquer'):control('reveal','Révéler le verset','primary')}
       ${pos>from?control('prev','Précédent'):''}${visible?(pos===to?control('again','Recommencer','primary'):control('next','Suivant','primary')):''}</div>
+    ${visible?`<span class="t-plan-slot">${planButton(v.key)}</span>`:''}
     <hr>${control('save','Sauvegarder ma position')} ${control('stop','Choisir un passage')}</div>`;
   $('#drill-body [data-drill]')?.focus({preventScroll:true});
 }
 function salonMount(page,sub){
   clearTimeout(queryDelay);
+  if(!$('#review-run'))reviewRun=null;
   if(page!=='revision')drill=null;
   const live=page==='quran'&&['live','live-intelligent'].includes(sub);
   document.body.dataset.space=live?'direct':page;
@@ -186,6 +189,7 @@ function salonMount(page,sub){
     $('#t-query').focus({preventScroll:true});
   }
   if(page==='revision'){
+    if(!$('#drill-plan')){drill=null;showReview();return;}
     const first=$('#drill-from'),last=$('#drill-to'),surah=$('#drill-surah');
     surah.onchange=()=>{
       const max=QuranData.surahs[+surah.value-1].count;

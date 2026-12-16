@@ -17,6 +17,15 @@ def install(app):
 
     activity=java/'MainActivity.java'
     source=activity.read_text()
+    (java/'ReaderExport.java').write_text((Path(__file__).parent/'ReaderExport.java').read_text())
+    for before,after in [
+        ('private WebView web;', 'private WebView web; private final ReaderExport libraryExport=new ReaderExport(this);'),
+        ('quranVoice.install();','quranVoice.install();libraryExport.install(web);'),
+        ('super.onActivityResult(req,result,data);','super.onActivityResult(req,result,data);if(libraryExport.result(req,result,data))return;'),
+        ('protected void onDestroy(){','protected void onDestroy(){libraryExport.close();')
+    ]:
+        assert source.count(before)==1,before
+        source=source.replace(before,after)
     start=source.index('Button pdf=new Button(this);')
     end=source.index('web=new WebView(this);',start)
     source=source[:start]+source[end:]

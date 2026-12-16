@@ -19,6 +19,26 @@ def meter(java):
     path.write_text(s)
 
 def controls(s):
+    s=once(s,'return {init,markup,mounted,leave,nativeClass,prayerWindow};',"""
+    function lastKeys(){
+      return !active&&stopped&&session?session.snapshot().events.map(item=>item.key):[];
+    }
+    return {init,markup,mounted,leave,nativeClass,prayerWindow,lastKeys};""")
+    s=once(s,'replaceMarkup(box,html);if(prayerMode)',"""
+      if(!active&&stopped&&!quiet&&!prayerMode&&s.events.length){
+        const total=new Set(s.events.map(item=>item.key)).size;
+        const plural=total>1?'s':'';
+        html='<a class="t-recap" href="#revision/direct"><span><strong>Revoir la séance</strong><small>'+
+          total+' verset'+plural+' distinct'+plural+' · sans microphone</small></span><span aria-hidden="true">→</span></a>'+html;
+      }
+      replaceMarkup(box,html);if(prayerMode)""")
+    s=once(s,"function download(log){const url=", """function download(log){
+      if(window.TurathSave&&location.origin==='https://appassets.androidplatform.net'){
+        if(active)throw Error('Arrête le Direct avant d’exporter tes références.');
+        window.TurathSave.postMessage(JSON.stringify(log));return;
+      }
+      const url=""")
+    s=once(s,"Suivi intelligent V4 · correspondance estimée, pas une vérification de récitation","Correspondance proposée · à vérifier")
     s=once(s,'<p id="live-current"',"""<div class="t-meter" hidden>
       <meter id="voice-level" min="0" max="10" value="0" aria-label="Niveau du microphone"></meter>
       <span id="voice-level-label">Microphone</span>
