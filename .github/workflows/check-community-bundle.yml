@@ -1,0 +1,62 @@
+name: TURATH - Préparation Play sans publication
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Numéro du run Android réussi de la branche pilote
+        type: string
+        required: true
+  push:
+    branches: [feat/community-cloud-client]
+    paths:
+      - '.github/workflows/check-community-bundle.yml'
+      - 'server/play/**'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Choisir un bundle généré ici sur la branche pilote
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.build }}
+        run: |
+          set -euo pipefail
+          run="$REQUESTED"
+          if [ -z "$run" ]; then
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-community-android.yml/runs?branch=feat%2Fcommunity-cloud-client&status=success&per_page=1" --jq '.workflow_runs[0].id')"
+          fi
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg repo "$GITHUB_REPOSITORY" \
+            '.conclusion=="success" and .head_branch=="feat/community-cloud-client" and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Android build $run" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: TURATH-0.4.8-AAB-unsigned-internal
+          run-id: ${{ steps.source.outputs.run }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Valider le bundle et contrôler le manifeste de distribution
+        run: |
+          set -euo pipefail
+          sha256sum candidate/app-release.aab
+          curl -fsSL --retry 3 'https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar' -o bundletool.jar
+          echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool.jar' | sha256sum -c -
+          java -jar bundletool.jar validate --bundle=candidate/app-release.aab
+          java -jar bundletool.jar dump manifest --bundle=candidate/app-release.aab --module=base > manifest.xml
+          python3 server/play/verify.py candidate/app-release.aab manifest.xml
+      - name: Parcourir les pages extraites du bundle sans contacter le serveur public
+        run: |
+          python3 -m pip install playwright==1.52.0
+          python3 -m playwright install --with-deps chromium
+          python3 server/android/prepare_account_page.py release-assets/community account-page
+          python3 server/android/test_edition.py release-assets checks account-page
+          echo 'Vérifications locales du bundle uniquement. Aucun dépôt dans Play Console.' >> "$GITHUB_STEP_SUMMARY"
