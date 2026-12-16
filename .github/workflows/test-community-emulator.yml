@@ -50,15 +50,32 @@ jobs:
           python3 server/android/check_package.py candidate/app-debug.apk
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
+      - name: Préparer le rendu OpenGL logiciel sur le serveur de test
+        run: |
+          set -euo pipefail
+          if ! command -v Xvfb >/dev/null || ! dpkg -s libgl1-mesa-dri >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libegl-mesa0
+          fi
+          Xvfb :99 -screen 0 1600x1600x24 -nolisten tcp > "$RUNNER_TEMP/turath-xvfb.log" 2>&1 &
+          for i in {1..20}; do
+            if [ -S /tmp/.X11-unix/X99 ]; then exit 0; fi
+            sleep 0.25
+          done
+          cat "$RUNNER_TEMP/turath-xvfb.log"
+          exit 1
       - uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed
+        env:
+          DISPLAY: ":99"
+          LIBGL_ALWAYS_SOFTWARE: "1"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           disable-animations: true
-          # Pin the GLES renderer. Both software and lavapipe selected SwANGLE
-          # on this runner and repeated WebView tiles on the home screen.
-          emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader -feature -Vulkan -memory 3072 -cores 2 -camera-back none
+          # Use host Mesa instead of the emulator's SwANGLE renderer, which
+          # repeated WebView tiles after a cold launch and display size changes.
+          emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu host -feature -Vulkan -memory 3072 -cores 2 -camera-back none
           script: python3 server/device-test/tablet.py candidate/app-debug.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
