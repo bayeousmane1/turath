@@ -28,7 +28,7 @@ const Fonds=(()=>{
   const coord=([f,a])=>a?f:'Auteur à préciser';
   const shelves=()=>C.folders.concat(templates.map(t=>[t.folder,t.author]));
   const initialFilter=()=>({q:'',author:'',folder:'',status:'',lang:'',order:'recent'});
-  let room=null;
+  let room=null,transferPlan=null;
   let books=[],templates=[],filter=initialFilter(),chosen=new Set(),offset=0,work=null,current=null,stage=[],preset=-1,epoch=0,reading,rows,at=0;
   let lock=false,queued=null,voice=null,turn=null,scan=0,timing=6,show='both',size=1,reveal=false,lookup;
   const saying=message=>{const target=$('#f-msg');if(target)target.textContent=message;notice(message)};
@@ -49,6 +49,7 @@ const Fonds=(()=>{
       <p>${count(available.length,'œuvre')} · ${available.reduce((a,b)=>a+b.count,0)} passages · ${total(b=>b.status==='submitted')} à relire</p></div>
       ${btn('add','Importer un lot',-1,true)}</div>
       <p class="f-sub">Les dossiers sont des repères de classement. Aucune attribution n’est certifiée. Tout reste sur cet appareil.</p>
+      <div class="f-panel" hidden><h3>Rappels du jour</h3><div id="wp-today" class="f-actions"></div></div>
       <div class="f-shelves">${shelvesList}</div>
       <div class="f-top" id="f-catalog"><h2>Catalogue</h2>${btn('reset','Réinitialiser')}</div>
       <form id="f-filters" class="f-panel">
@@ -62,6 +63,7 @@ const Fonds=(()=>{
       <aside class="f-panel"><strong>Transfert privé</strong><p>Le lot contient les textes et notices sélectionnés. Les fichiers sources, validations et repères personnels restent ici. Les œuvres reçues retrouvent le statut de brouillon. 8 Mio par lot.</p>
         <div id="f-transfer"></div></aside>
       ${row(link('#admin','Import personnel')+link('#library','Mes livres'))}`);
+    WorkPractice.due($('#wp-today'),available).catch(err=>saying(err.message));
     results();
   }
   function filtered(){
@@ -209,7 +211,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
     const [events,original]=await Promise.all([DB.all('events',b.id),DB.get('originals',b.id)]);
     if(seq!==epoch)return;
     const tools=b.status==='withdrawn'?btn('purge','Effacer définitivement'):
-      link(routeOf('l',b.id),'Lire',true)+link(routeOf('a',b.id),'Écoute et feuillets',true)+link(routeOf('m',b.id),'Corriger')+btn('copy','Copier dans mes livres')+btn('export','Exporter cette fiche');
+      link(routeOf('l',b.id),'Lire',true)+link(routeOf('a',b.id),'Écoute et feuillets',true)+link(routeOf('r',b.id),'Mémoriser')+link(routeOf('m',b.id),'Corriger')+btn('copy','Copier dans mes livres')+btn('export','Exporter cette fiche');
     showPage(header(m.title,[m.folder,m.author,m.lang].filter(Boolean).join(' · '))+`
       <div class="f-panel"><div>${summary(b)}</div>${row(tools)}
         <p>${count(b.translated,'traduction')} · ${count(b.phonetic,'phonétique')} · ${count(b.refrains,'refrain')}</p>
@@ -227,9 +229,30 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
       <section class="f-panel"><h2>Journal des versions</h2>
       ${events.reverse().map(ev=>`<div class="f-checkitem"><strong>v${ev.rev} · ${C.states[ev.status]}</strong>
         <small>${e(date(ev.at))}</small><p>${e([ev.who,ev.why].filter(Boolean).join(' · '))}</p>
-        ${ev.status==='draft'&&ev.rev<b.rev?btn('diff','Comparer à la version actuelle',ev.rev):''}</div>`).join('')}
+        ${ev.status==='draft'&&ev.rev<b.rev?btn('diff','Comparer à la version actuelle',ev.rev)+(b.status==='withdrawn'?'':btn('carry','Récupérer mes repères',ev.rev)):''}</div>`).join('')}
         <div id="f-diff"></div>
       </section>`);
+  }
+  async function previewTransfer(rev){
+    const b=work,key=[b.id,b.rev],from=[b.id,rev];
+    const [prev,old,plan,cur,now,source,media]=await Promise.all([
+      DB.get('versions',from),DB.get('reading',from),DB.get('practice',from),
+      DB.get('reading',key),DB.get('practice',key),DB.get('media',from),DB.get('media',key)
+    ]);
+    if(b!==work)return;
+    const items=Mentor.transfer(C.passages(prev.text,prev.mode),rows,old,plan?.records||{});
+    const canCopyMedia=source?.sum===b.sum&&!media;
+    transferPlan={rev,items,expected:JSON.stringify([cur,now])};
+    const roots=$('#f-diff');
+    roots.innerHTML=`<h3>Reprendre les repères de v${rev}</h3>
+      <p>Les signets, notes, rappels et positions des passages identiques et uniques peuvent être recopiés. Tes notes et rappels actuels restent prioritaires. Les refrains ambigus restent dans la version précédente.</p>
+      ${items.length?'<p>'+count(items.length,'passage')+' à examiner. Choisis les correspondances à garder.</p>':'<p>Aucun repère personnel sur cette version.</p>'}
+      <div class="wp-scroll">${items.map(({i,text,target,changed},idx)=>
+        `<label class="f-check"><input type="checkbox" data-keep="${idx}" ${target===null?'disabled':changed?'':'checked'}>
+        ${i+1} → ${target===null?'à retrouver manuellement':target+1}${changed?' · autres couches modifiées':''} · <bdi>${e(text.slice(0,75))}</bdi></label>`).join('')}</div>
+      ${canCopyMedia?'<label class="f-check"><input type="checkbox" id="wp-duplicate">Copier aussi les médias et leurs repères. Le texte est identique.</label>':source?'<p>Les médias de l’ancienne version restent séparés.</p>':''}
+      ${items.length||canCopyMedia?btn('merge','Copier les éléments choisis','',true):''}`;
+    anchor('#f-diff');
   }
   async function diff(n){
     const old=await DB.get('versions',[work.id,n]),a=C.passages(old.text,old.mode);
@@ -294,6 +317,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
         ${row(btn('listen','Démarrer le micro','',true)+col('Avance',`<select id="f-auto"><option value="manual">Confirmer</option><option value="exact">Extrait exact et unique</option></select>`))}
         <p id="f-voice" role="status">Microphone inactif</p>
         <details><summary>Suivre par le texte</summary>
+          ${col('Couche recherchée','<select id="f-match-layer"><option value="text">Original</option><option value="phonetic">Phonétique</option><option value="translation">Traduction</option></select>')}
           ${col('Quelques mots',`<input id="f-phrase" maxlength="320" dir="auto">`)+btn('match','Localiser')}</details>
           <div id="f-choices"></div>
         </div>`:'')+`<div class="f-panel f-read">
@@ -301,6 +325,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
         ${follow?'':row(btn('room',icon('audio',17)+' Écouter ce passage'))}
         <div class="f-controls">${btn('move','Précédent',-1)+btn('mark','Marquer')+btn('move','Suivant',1,true)}</div>
         ${row(col('Affichage',`<select id="f-layer">${choices([['both','Toutes les lignes'],['original','Original seul'],['translation','Traduction'],['test','Rappel actif']],show)}</select>`)+btn('size','A−',-.15)+btn('size','A+',.15))}
+        ${row(btn('plan','À mémoriser',at)+link(routeOf('r',work.id),'Mes révisions'))}
         <div id="f-notezone"></div>
         <details><summary>Défilement et navigation</summary>
         ${row(col('Secondes par passage',`<select id="f-speed">${[3,6,10,15,30].map(n=>option(n,n,timing)).join('')}</select>`)+btn('play','Défiler'))}
@@ -325,6 +350,8 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
       (show==='both'&&p.phonetic?`<em dir="auto">${e(p.phonetic)}</em>`:'')+
       (show!=='original'&&(p.translation||show==='translation')?`<p dir="auto">${e(p.translation||'Traduction absente de cette édition.')}</p>`:'')+
       (!original?btn('reveal','Révéler l’original'):'');
+    const plan=$('[data-f=plan]');plan.dataset.v=String(at);
+    WorkPractice.badge(plan,work,at).catch(err=>saying(err.message));
     const mark=$('[data-f=mark]');
     mark.textContent=marked?'Marqué':'Marquer';mark.setAttribute('aria-pressed',String(marked));
     $('[data-f=move][data-v="-1"]').disabled=at===0;
@@ -356,12 +383,13 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
     $('[data-f=play]').textContent='Pause';
     turn=setInterval(()=>{try{move(at+1)}catch(err){pause();saying(err.message)}},timing*1000);
   }
-  function match(input){
-    lookup??=C.tracker(rows);
-    const list=lookup(input),automatic=$('#f-auto').value==='exact'&&C.certain(list,input);
+  function match(input,live=false){
+    const layer=live?'text':$('#f-match-layer').value;
+    if(lookup?.layer!==layer)lookup={layer,find:Mentor.locator(rows,C,layer)};
+    const {list,auto}=lookup.find(input,at),automatic=$('#f-auto').value==='exact'&&auto;
     if(automatic)move(list[0].i);
-    $('#f-choices').innerHTML=list.length?`<small>${automatic?'Extrait localisé':'Propositions à confirmer'}</small>`+
-      row(list.map(x=>btn('jump',e((x.i+1)+' · '+rows[x.i].text.slice(0,55)),x.i)).join('')):
+    $('#f-choices').innerHTML=list.length?`<small>${automatic?'Extrait localisé':'Propositions à confirmer'} · ${layer==='text'?'original':layer==='phonetic'?'phonétique':'traduction'}</small>`+
+      row(list.map(x=>btn('jump',e((x.from===x.i?'':(x.from+1)+' → ')+(x.i+1)+' · '+rows[x.i][layer].slice(0,55)),x.i)).join('')):
       '<small>Aucun passage assez distinct. Essaie une phrase plus longue.</small>';
   }
   let alarm;
@@ -383,7 +411,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
     r.onresult=ev=>{
       if(voice!==r||document.hidden||location.hash!=='#quran/live-intelligent')return;
       const item=ev.results[ev.resultIndex];
-      if(item.isFinal)try{match(String(item[0]?.transcript||'').slice(0,500))}catch(err){stopVoice(err.message)}
+      if(item.isFinal)try{match(String(item[0]?.transcript||'').slice(0,500),true)}catch(err){stopVoice(err.message)}
     };
     r.onerror=()=>{if(voice===r)stopVoice('Micro arrêté. Vérifie la permission et le modèle.')};
     alarm=setTimeout(()=>{if(voice===r)stopVoice('Limite de 30 minutes atteinte.')},1800000);
@@ -410,6 +438,11 @@ let pending=null;
     reading=savedPosition||{marks:[],notes:{},at:0};
     at=pending?.id===b.id?pending.i:reading.at;
     pending=null;
+    if(id[0]==='r'){
+      showPage(`<div class="f-top"><a class="t-inline" href="${detailLink(b)}">${icon('back',17)} Fiche</a>
+        ${link(routeOf('l',b.id),'Relire l’œuvre')}</div><div id="wp-session"></div>`);
+      return WorkPractice.open($('#wp-session'),b,rows,reading);
+    }
     if(id[0]==='a'){
       const loaded=await DB.get('media',[b.id,b.rev]);
       if(seq!==epoch)return;
@@ -424,7 +457,10 @@ let pending=null;
           if(nativeEdition&&!window.TurathSave)throw Error('Enregistrement Android indisponible.');
           download(name,data,type);
         },
-        onPosition:i=>{at=i}
+        onPosition:i=>{
+          if(b!==work||at===i)return;
+          at=i;saveReading().catch(err=>{if(b===work)saying(err.message)});
+        }
       });
       return;
     }
@@ -434,7 +470,7 @@ let pending=null;
     if(room){room.close();room=null}
     epoch++;scan++;pause();stopVoice();lock=false;
     const follow=following(p,id);
-    lookup=null;stage=[];work=null;current=null;rows=null;reading=null;reveal=false;
+    lookup=null;transferPlan=null;stage=[];work=null;current=null;rows=null;reading=null;reveal=false;
     if(p!=='fonds'&&!follow){queued=null;pending=null;return}
     const seq=epoch;
     loadPage(id,seq,follow).catch(err=>{
@@ -492,6 +528,21 @@ let pending=null;
       case 'restore':{const v=await DB.get('versions',[work.id,n]);await revise(v.meta,v.text,v.mode);break}
       case 'diff':await diff(n);break;
       case 'copy':await copyBook();break;
+      case 'carry':await previewTransfer(n);break;
+      case 'merge':{
+        const {items,rev,expected}=transferPlan;
+        const chosen=[...document.querySelectorAll('#f-diff [data-keep]:checked')].map(x=>items[+x.dataset.keep]);
+        const withMedia=!!$('#wp-duplicate')?.checked;
+        if(!chosen.length&&!withMedia)throw Error('Choisis au moins un élément.');
+        await DB.recover(work,chosen,rev,expected,withMedia);
+        transferPlan=null;$('#f-diff').textContent='Repères copiés dans la version actuelle.';break;
+      }
+      case 'plan':{
+        const b=work,index=at;
+        const added=await WorkPractice.toggle(b,index);
+        if(b===work){renderVerse();saying(added?'Passage ajouté aux révisions.':'Passage retiré du programme.')}
+        break;
+      }
       case 'export':await exportPack([work.id]);break;
       case 'hit':{
         const [id,i]=value.split('@');pending={id,i:+i};location.hash=routeOf('l',id);break;
