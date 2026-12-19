@@ -1,10 +1,14 @@
 # TURÂTH · 100 capacités à construire et à vérifier
 
-## Périmètre du pilote 0.5.0
+## Périmètre du pilote 0.6.0
 
 Le point de départ est une édition reproductible. Chaque texte doit pouvoir retrouver son auteur déclaré, sa source, ses versions et ses lecteurs habilités. Une œuvre peut être étudiée sans devenir publique. L’outil ne prononce aucun avis d’authenticité ou de pratique religieuse.
 
 **Pilote** désigne un parcours disponible dans cette version de travail. **Partiel** indique précisément ce qui manque. **Laboratoire** indique que le parcours dépend d’un serveur testé uniquement sur une instance jetable. **À construire** désigne un objectif de développement. Une ligne correspond à une capacité d’usage avec un critère d’essai, sans assimiler un bouton ou un test à une fonctionnalité livrée.
+
+Sur 100 capacités, **26 sont en pilote**, 3 en laboratoire, 23 partielles et 48 à construire. Les capacités ont des ampleurs différentes. Ce décompte ne mesure ni la qualité spirituelle des contenus ni le pourcentage d’effort restant.
+
+Le [guide de la version 0.6.0](ECOUTE-060.md) décrit les parcours d’essai, les limites et les contrôles effectués.
 
 Les priorités de la prochaine étape sont la conservation des originaux et des versions, l’évaluation du suivi vocal sur des lectures autorisées et l’installation d’une véritable équipe de relecture par fonds. L’ouverture publique reste une décision distincte.
 
@@ -20,8 +24,8 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | 06 | **Contrôle des doublons.** Repérer deux transcriptions identiques dans un dépôt tout en conservant deux éditions de provenance différente. | Pilote |
 | 07 | **Transfert fractionné hors ligne.** Transformer une collection de plus de 80 œuvres en plusieurs lots compatibles, les ouvrir sur Android sans recopier une décision de validation. | Pilote |
 | 08 | **Surveillance des arrivages.** Comparer un nouveau dossier à l’inventaire d’hier et proposer seulement les titres nouveaux ou modifiés. | Pilote · bilan manuel par chemin |
-| 09 | **Reprise des imports interrompus.** Après une coupure, reprendre au dernier fichier validé sans réenregistrer les précédents. | Partiel · sauvegarde et reprise manuelles de la séance du Studio |
-| 10 | **Administration de masse à grande échelle.** Appliquer une correction à 10 000 notices, vérifier le détail avant écriture et annuler l’ensemble. | Partiel · prévisualisation et annulation de la dernière opération sur 1 000 œuvres maximum |
+| 09 | **Reprise des imports interrompus.** Après une coupure, reprendre au dernier fichier validé sans réenregistrer les précédents. | Partiel · arrêt et reprise d’un dossier enregistré, comparaison par chemin et empreinte. Les modifications non sauvegardées ne survivent pas à une fermeture brutale |
+| 10 | **Administration de masse à grande échelle.** Appliquer une correction à 10 000 notices, vérifier le détail avant écriture et annuler l’ensemble. | Pilote · 10 000 notices courtes, aperçu paginé, correction et annulation sur ordinateur |
 
 ## 2 · Contrôle éditorial et confiance
 
@@ -31,8 +35,8 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | 12 | **Dossier de relecture.** Bloquer la soumission locale sans cote, édition, langue ou droits, demander des corrections motivées et retrouver les décisions datées. | Pilote |
 | 13 | **Relecture indépendante.** Un autre administrateur authentifié en deux étapes examine le dépôt. Un déposant ou un modérateur seul ne peut l’approuver. | Laboratoire |
 | 14 | **Gestion des conflits.** Refuser la décision tardive d’un deuxième administrateur si le dossier a déjà changé. Le journal conserve l’ordre des opérations. | Laboratoire |
-| 15 | **Compétences par fonds.** Déléguer la relecture d’une tradition et d’une langue pour une durée donnée sans ouvrir les autres collections. | À construire |
-| 16 | **Licences séparées par support.** Une édition autorisée pour le texte mais sans droit de reproduction sonore reste lisible sans son. | Partiel · preuves saisies en texte libre |
+| 15 | **Compétences par fonds.** Déléguer la relecture d’une tradition et d’une langue pour une durée donnée sans ouvrir les autres collections. | Laboratoire · mandat de 1 à 30 jours sur le fonds, l’auteur et la langue, par API uniquement |
+| 16 | **Licences séparées par support.** Une édition autorisée pour le texte mais sans droit de reproduction sonore reste lisible sans son. | Pilote · choix explicite des supports au transfert dans le Studio, justificatifs déclaratifs |
 | 17 | **Droits temporaires et territoriaux.** Simuler la fin d’une autorisation et identifier toutes les copies qui doivent être réexaminées. | À construire |
 | 18 | **Attributions contestées.** Juxtaposer deux avis signés et leurs références sans remplacer une attribution incertaine par une certitude artificielle. | À construire |
 | 19 | **Retrait coordonné.** Suspendre un texte contesté dans les paquets diffusés et avertir les détenteurs lors de leur prochaine connexion. | Partiel · retrait local et retrait dans la file de test |
@@ -42,7 +46,7 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 
 | N° | Capacité et essai de réception | État |
 |---|---|---|
-| 21 | **Fac-similé synchronisé.** Ouvrir la zone exacte d’une page depuis le vers correspondant et retrouver le texte depuis l’image. | Partiel · lecteur PDF indépendant |
+| 21 | **Fac-similé synchronisé.** Ouvrir la zone exacte d’une page depuis le vers correspondant et retrouver le texte depuis l’image. | Pilote · zones tracées sur des pages PNG, JPEG ou WebP |
 | 22 | **Reconnaissance de manuscrits.** Sur un lot autorisé, proposer une transcription arabe ou wolofal avec les zones incertaines à corriger par une personne. | À construire |
 | 23 | **Mise en page ancienne.** Distinguer corps du texte, gloses, colonnes et mentions de propriété sur un folio annoté. | À construire |
 | 24 | **Comparaison de témoins.** Aligner trois copies d’une œuvre malgré des déplacements de strophes et distinguer lacunes, ajouts et substitutions. | Partiel · deux transcriptions avec repères communs dans le Studio, comparaison de versions sur Android |
@@ -58,15 +62,15 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | N° | Capacité et essai de réception | État |
 |---|---|---|
 | 31 | **Révision sélective du Direct coranique.** Marquer pendant l’écoute les références à revoir et les reprendre après arrêt, sans historique vocal persistant. | Pilote |
-| 32 | **Suivi d’une œuvre choisie.** Limiter les suggestions à l’édition ouverte, tester une transcription, proposer des passages en arabe et s’arrêter à la sortie. | Partiel · modèle coranique, précision sur les œuvres à mesurer |
+| 32 | **Suivi d’une œuvre choisie.** Limiter les suggestions à l’édition ouverte, tester une transcription, proposer des passages en arabe et s’arrêter à la sortie. | Partiel · modèle coranique, reconnaissance des œuvres à mesurer sur des lectures autorisées |
 | 33 | **Désambiguïsation des refrains.** Un refrain répété à plusieurs endroits propose les positions possibles et ne fait pas avancer seul le lecteur. | Pilote |
-| 34 | **Recalage après un saut.** Retrouver la strophe après une omission, un retour ou une reprise collective avec plusieurs hypothèses visibles. | À construire |
+| 34 | **Recalage après un saut.** Retrouver la strophe après une omission, un retour ou une reprise collective avec plusieurs hypothèses visibles. | Partiel · extraits sur plusieurs lignes, propositions voisines, pause et retour manuel. Les reprises collectives restent à évaluer |
 | 35 | **Séparation voix et chœur.** Garder le fil en alternance soliste et groupe sans créer d’empreinte vocale de personnes. | À construire |
 | 36 | **Écoute multilingue.** Basculer entre arabe, wolof et français au cours d’un enseignement avec indication de la langue reconnue. | À construire |
 | 37 | **Affichage collectif à distance.** Un terminal pilote envoie seulement la référence de passage à un écran voisin, même sans Internet. | À construire |
 | 38 | **Sous-titrage interprété.** Un interprète corrige la traduction diffusée aux lecteurs et chaque correction reste distincte du texte source. | À construire |
 | 39 | **Banc d’essai acoustique.** Mesurer erreurs de localisation, faux sauts, latence et consommation sur des lectures consenties, par langue et type de bruit. | À construire |
-| 40 | **Régie de séance.** Un animateur alterne Coran, œuvre, explication et silence, puis distribue uniquement la liste des références choisies. | À construire |
+| 40 | **Régie de séance.** Un animateur alterne Coran, œuvre, explication et silence, puis distribue uniquement la liste des références choisies. | Partiel · conducteur multi-œuvres et références seules dans le Studio, sans intégration du lecteur coranique |
 
 ## 5 · Lecture, mémorisation et apprentissage
 
@@ -74,20 +78,20 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 |---|---|---|
 | 41 | **Lecture parallèle.** Passer de l’original à la phonétique et à la traduction, reprendre son passage et ses annotations dans la bonne version. | Pilote |
 | 42 | **Prompteur hors ligne.** Piloter la lecture au rythme choisi, mettre en pause, reprendre et s’arrêter automatiquement en fin de texte. | Pilote |
-| 43 | **Mémorisation guidée par édition.** Masquer l’original, retrouver la réponse et planifier à nouveau les passages fragiles de chaque œuvre importée. | Partiel · rappel actif dans les fonds, calendrier pour le Coran |
-| 44 | **Lecture à plusieurs voix.** Distribuer les passages et les refrains entre récitants, avec un conducteur imprimable. | À construire |
-| 45 | **Prononciation comparée.** Écouter deux lectures autorisées du même vers en conservant la position lors du changement de voix. | À construire |
-| 46 | **Lexique personnel.** Relier un mot à ses occurrences et à ses traductions puis transformer les exemples choisis en cartes de révision. | À construire |
+| 43 | **Mémorisation guidée par édition.** Masquer l’original, retrouver la réponse et planifier à nouveau les passages fragiles de chaque œuvre importée. | Pilote · rappels par version sur Android, intervalles de 1 à 120 jours |
+| 44 | **Lecture à plusieurs voix.** Distribuer les passages et les refrains entre récitants, avec un conducteur imprimable. | Pilote · jusqu’à huit voix et un ensemble, répartition réglable, conducteur imprimable |
+| 45 | **Prononciation comparée.** Écouter deux lectures autorisées du même vers en conservant la position lors du changement de voix. | Pilote · changement de lecture au même passage avec maintien de la position relative |
+| 46 | **Lexique personnel.** Relier un mot à ses occurrences et à ses traductions puis transformer les exemples choisis en cartes de révision. | Pilote · exemples privés dans le lexique et ajout du passage au calendrier |
 | 47 | **Parcours par prérequis.** Un enseignant construit une progression et explique pourquoi une œuvre ou une notion précède la suivante. | À construire |
 | 48 | **Retours pédagogiques privés.** Associer un conseil à un passage précis et autoriser l’apprenant à conserver ou supprimer cet échange. | À construire |
-| 49 | **Continuité après correction.** Proposer la migration des signets et notes vers une nouvelle édition en signalant les correspondances incertaines. | À construire |
+| 49 | **Continuité après correction.** Proposer la migration des signets et notes vers une nouvelle édition en signalant les correspondances incertaines. | Pilote · validation manuelle des passages identiques et uniques, ambiguïtés signalées |
 | 50 | **Carnet de séance imprimable.** Réunir textes autorisés, notes choisies et références vérifiables en un livret bilingue paginé. | Partiel · impression des textes et références, sans notes du lecteur |
 
 ## 6 · Recherche et exploration du patrimoine
 
 | N° | Capacité et essai de réception | État |
 |---|---|---|
-| 51 | **Concordance des fonds.** Retrouver un passage par sa graphie arabe sans voyelles, sa transcription ou sa traduction et l’ouvrir dans la bonne œuvre. | Pilote · premier résultat par œuvre, 50 œuvres maximum |
+| 51 | **Concordance des fonds.** Retrouver un passage par sa graphie arabe sans voyelles, sa transcription ou sa traduction et l’ouvrir dans la bonne œuvre. | Pilote · tous les passages par pages de 16, trois couches et trois modes de recherche |
 | 52 | **Répertoire des noms.** Rattacher les variantes de noms à une personne vérifiée et garder deux homonymes séparés. | Partiel · variantes de recherche sur les dossiers initiaux |
 | 53 | **Recherche morphologique arabe.** Explorer les occurrences d’un lemme avec accès à la forme réellement présente et indication des analyses concurrentes. | À construire |
 | 54 | **Recherche transversale en ajami.** Trouver le même mot wolof écrit en graphie latine et en wolofal, avec accès aux règles de correspondance. | À construire |
@@ -102,11 +106,11 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 
 | N° | Capacité et essai de réception | État |
 |---|---|---|
-| 61 | **Rattachement d’une performance.** Relier texte, interprète, date et autorisation. Garder plusieurs performances distinctes pour le même poème. | À construire |
-| 62 | **Alignement audio assisté.** Proposer un minutage initial entre texte et son, éditer les limites et détecter tout chevauchement. | Partiel · outils temporels personnels à relier aux fonds |
+| 61 | **Rattachement d’une performance.** Relier texte, interprète, date et autorisation. Garder plusieurs performances distinctes pour le même poème. | Pilote · jusqu’à huit enregistrements par œuvre, date, crédits, provenance et droits par support |
+| 62 | **Alignement audio assisté.** Proposer un minutage initial entre texte et son, éditer les limites et détecter tout chevauchement. | Pilote · propositions par silences ou par longueur de texte, repères manuels et import de minutages |
 | 63 | **Archive orale multilingue.** Segmenter une leçon par langue et par intervenant avec consentement de chaque participant. | À construire |
 | 64 | **Restauration sonore réversible.** Écouter à l’aveugle l’original et une version nettoyée, annuler un traitement et conserver les paramètres. | À construire |
-| 65 | **Recherche dans une leçon.** Ouvrir à la seconde exacte une expression trouvée dans une transcription corrigée, avec contexte avant et après. | À construire |
+| 65 | **Recherche dans une leçon.** Ouvrir à la seconde exacte une expression trouvée dans une transcription corrigée, avec contexte avant et après. | Partiel · accès au début du passage minuté, sans localisation mot par mot |
 | 66 | **Découpage des séances longues.** Diviser plusieurs heures en chapitres corrigeables sans dupliquer l’enregistrement source. | À construire |
 | 67 | **Écoute sur réseau irrégulier.** Reprendre un téléchargement interrompu et vérifier l’intégrité avant de rendre un chapitre disponible hors ligne. | À construire |
 | 68 | **Bibliothèque de terrain.** Inventorier des enregistrements collectés hors connexion et suivre le consentement, les restrictions et le matériel à rendre. | À construire |
@@ -136,10 +140,10 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | 82 | **Typographie mixte.** Vérifier les chiffres, les sens d’écriture, les ligatures et les signes diacritiques sur un corpus wolofal fourni par des lecteurs compétents. | Partiel · direction automatique et taille ajustable |
 | 83 | **Lecture sans écran.** Parcourir import, texte, passage suivant et arrêt du microphone sous TalkBack par gestes et au clavier. | Partiel · contrôles vérifiés par automatisation, essai humain requis |
 | 84 | **Affichage basse vision.** Conserver les commandes, les diacritiques et la position en très gros caractères et à fort contraste. | Partiel · thèmes et zoom de lecture |
-| 85 | **Commande mains libres.** Piloter la navigation par pédale, clavier ou contacteur externe sans déclencher le microphone. | À construire |
+| 85 | **Commande mains libres.** Piloter la navigation par pédale, clavier ou contacteur externe sans déclencher le microphone. | Partiel · clavier et touches de changement de page dans le Studio. Pédales physiques à tester |
 | 86 | **Mode simplifié familial.** Limiter l’écran à trois actions choisies sans ouvrir les documents privés ni les outils de gestion. | À construire |
-| 87 | **Lecture sur grand écran.** Projeter le texte source et la traduction sans exposer les notes personnelles, les commandes administratives ni les notifications. | À construire |
-| 88 | **Édition à double volet.** Maintenir le même passage entre fac-similé, texte et annotations en tournant une tablette ou en changeant de fenêtre. | À construire |
+| 87 | **Lecture sur grand écran.** Projeter le texte source et la traduction sans exposer les notes personnelles, les commandes administratives ni les notifications. | Partiel · seconde fenêtre masquable sur le même ordinateur. Les notifications du système restent à régler par l’opérateur |
+| 88 | **Édition à double volet.** Maintenir le même passage entre fac-similé, texte et annotations en tournant une tablette ou en changeant de fenêtre. | Partiel · feuillet et texte synchronisés selon la largeur. Pas de panneau de notes dans cette vue |
 | 89 | **Saisie des écritures locales.** Proposer un clavier ajustable avec les lettres et signes d’une langue sélectionnée, sans transformer le texte original. | À construire |
 | 90 | **Assistance pédagogique sourcée.** Répondre par extraits localisables, inclure les lectures divergentes et s’abstenir si aucune référence ne permet une réponse. | À construire |
 
@@ -147,14 +151,14 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 
 | N° | Capacité et essai de réception | État |
 |---|---|---|
-| 91 | **Sauvegarde complète vérifiable.** Restaurer hors ligne les originaux, toutes les versions, les preuves et les repères sur un second appareil, puis comparer les inventaires. | Partiel · transfert des transcriptions et notices courantes |
+| 91 | **Sauvegarde complète vérifiable.** Restaurer hors ligne les originaux, toutes les versions, les preuves et les repères sur un second appareil, puis comparer les inventaires. | Partiel · édition courante et médias sélectionnés depuis le Studio, sans historique complet ni notes privées |
 | 92 | **Conservation chiffrée.** Protéger les fonds sensibles au repos et vérifier les procédures de récupération avec des bibliothèques éprouvées. | À construire |
 | 93 | **Synchronisation entre appareils.** Résoudre deux modifications concurrentes hors ligne, montrer la fusion proposée et conserver les deux variantes. | À construire |
-| 94 | **Intégrité de l’archive.** Vérifier les originaux par empreinte, programmer un contrôle du fonds entier et restaurer une copie saine. | Partiel · contrôle individuel des originaux locaux |
-| 95 | **Gestion des volumes.** Prévoir l’espace avant chargement, déplacer les médias autorisés et conserver au moins les références quand le stockage est saturé. | À construire |
-| 96 | **Inventaire des supports.** Produire un bilan des documents, anomalies, couches manquantes et empreintes des transcriptions à transmettre au responsable. | Pilote · bilan JSON du Studio |
+| 94 | **Intégrité de l’archive.** Vérifier les originaux par empreinte, programmer un contrôle du fonds entier et restaurer une copie saine. | Partiel · contrôle individuel des originaux et vérification des médias au chargement, sans restauration automatique |
+| 95 | **Gestion des volumes.** Prévoir l’espace avant chargement, déplacer les médias autorisés et conserver au moins les références quand le stockage est saturé. | Partiel · estimation avant transfert et contrôle du quota Android si disponible, sans déplacement de données |
+| 96 | **Inventaire des supports.** Produire un bilan des documents, anomalies, couches manquantes et empreintes des transcriptions à transmettre au responsable. | Pilote · bilan JSON et filtres du Studio par auteur, minutage et zone à relier |
 | 97 | **Évaluation de capacité.** Ouvrir un catalogue de 100 000 œuvres sur un appareil modeste, mesurer temps de recherche, mémoire et énergie puis publier les résultats. | À construire |
-| 98 | **Distribution de collections hors réseau.** Transporter par carte mémoire des paquets signés, identifier l’émetteur autorisé et réconcilier les retraits. | Partiel · transferts privés avec somme de contrôle sans signature |
+| 98 | **Distribution de collections hors réseau.** Transporter par carte mémoire des paquets signés, identifier l’émetteur autorisé et réconcilier les retraits. | Partiel · transfert privé vérifié par empreinte, sans signature d’émetteur ni liste de retraits |
 | 99 | **Reprise après incident.** Restaurer une base isolée après perte simulée, mesurer les données récupérées et prouver le maintien des restrictions d’accès. | À construire |
 | 100 | **Pilotage qualité et mise en service.** Suivre sur une matrice d’appareils les imports, l’accessibilité, les délais de réponse et les incidents, sans recueillir le contenu des lecteurs. | Partiel · tests automatisés du lecteur, du Studio, du bundle et de la base |
 
