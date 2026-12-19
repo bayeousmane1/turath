@@ -20,6 +20,8 @@ favorites=[]
 member=False
 elevated=False
 submissions=[]
+released=[]
+show_pending=False
 archived=False
 profile={'user_id':A,'display_name':'Lecteur test','bio':'','languages':['fr'],'directory_visible':False}
 listing={'id':M,'owner_id':B,'title':'Manuscrits arabes','description':'<img src=x onerror=alert(1)>','category':'research','language':'fr','mode':'online','display_name':'Savant test','created_at':'2026-12-15T12:00:00Z'}
@@ -49,7 +51,13 @@ def handle(route):
         data={'role':'admin','aal':'aal2','can_review':True,'can_moderate':True,'verified':True,'member':True}
     elif path.endswith('/rpc/community_forum'):
         act=req.post_data_json['p_action']
-        if act=='rules': data=dict(basis_points=500,policy='instant',pending=1,mine=0,saved=0)
+        if act=='rules': data=dict(basis_points=500,policy='instant',pending=int(show_pending and not released),mine=0,saved=0)
+        elif act=='feed' and show_pending and not released:
+            data=[dict(id=T,author=A,title='Premier partage',body='Lecture et transmission',stock=0,net=0,margin=0,total=0,state='pending',display_name='Lecteur test',created=listing['created_at'],media=0)] if req.post_data_json['p_data']['mode']=='mine' else []
+        elif act=='release':
+            assert req.post_data_json['p_data']==dict(id=T,total=0)
+            released.append(T)
+            data={'state':'published','id':T}
         elif act=='feed': data=[dict(id=M,author=B,title='Page à feuilleter',body='<img src=x onerror=alert(1)>',stock=1,net=5000,margin=250,total=5250,state='published',display_name='Lecteur test',created=listing['created_at'],media=1,likes=0,answers=1)]
         elif act=='answers': data=[dict(id=M,author=B,display_name='Lecteur test',body='Une réponse documentée',citation='Tome I',votes=2)]
         elif act=='post':
@@ -219,6 +227,7 @@ with sync_playwright() as p:
     assert len(messages)==1
     page.get_by_role('button',name='Répondre',exact=True).click()
     page.get_by_label('Message',exact=True).fill('Deuxième message')
+    page.get_by_text('Joindre une référence',exact=True).click()
     page.get_by_label('Référence bibliographique (facultative)').fill('Volume 2 page 18')
     page.get_by_role('button',name='Envoyer',exact=True).click()
     expect(page.get_by_role('log').get_by_text('Deuxième message',exact=True)).to_be_visible()
@@ -230,10 +239,12 @@ with sync_playwright() as p:
     page.get_by_label('Précisions (facultatif)').fill('Spam')
     page.get_by_role('button',name='Transmettre le signalement').click()
     expect(page.get_by_role('dialog')).to_have_count(0)
+    page.get_by_text('Rechercher',exact=True).click()
     page.get_by_label('Rechercher dans cette conversation').fill('Volume 2')
     page.get_by_role('button',name='Chercher',exact=True).click()
     expect(page.get_by_role('heading',name='Résultats')).to_be_visible()
     page.get_by_role('button',name='Fermer la recherche').click()
+    page.get_by_text('Options',exact=True).click()
     page.get_by_role('button',name='Archiver',exact=True).click()
     expect(page.get_by_text('Contacte un membre depuis l’annuaire ou une annonce.')).to_be_visible()
     page.get_by_role('button',name='Archivées',exact=True).click()
@@ -245,9 +256,37 @@ with sync_playwright() as p:
     assert page.get_by_text('Bonjour, test de messagerie.').count()==0
     profile['directory_visible']=True
     elevated='staff'
+    show_pending=True
     page.get_by_label('Adresse e-mail').first.fill('admin@example.invalid')
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()
+    expect(page.get_by_text('Premier partage',exact=True)).to_be_visible()
+    expect(page.get_by_text('Prêt à mettre en ligne')).to_be_visible()
+    page.get_by_role('button',name='Mettre en ligne',exact=True).click()
+    assert not released
+    page.get_by_role('button',name='Confirmer la publication').click()
+    expect(page.get_by_text('Page à feuilleter',exact=True)).to_be_visible()
+    assert released==[T]
+    page.get_by_role('button',name='Actualiser le fil',exact=True).click()
+    page.get_by_role('button',name='Écrire au vendeur',exact=True).click()
+    page.get_by_role('button',name='Disponibilité',exact=True).click()
+    expect(page.get_by_label('Message',exact=True)).to_have_value('Salam, cet ouvrage est-il encore disponible ?')
+    assert len(messages)==3
+    page.get_by_role('button',name='Discussions',exact=True).click()
+    page.get_by_label('Filtrer les conversations').fill('sâvant')
+    page.get_by_role('button',name='Savant test').first.click()
+    expect(page.get_by_label('Message',exact=True)).to_have_value('Salam, cet ouvrage est-il encore disponible ?')
+    for w in [360,960]:
+        page.set_viewport_size(dict(width=w,height=850 if w==360 else 1150))
+        expect(page.get_by_label('Message',exact=True)).to_be_visible()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        page.screenshot(path='previews/Cercle-fil-chat-'+str(w)+'.png')
+    page.get_by_role('button',name='Envoyer',exact=True).click()
+    expect(page.get_by_role('log').get_by_text('Salam, cet ouvrage est-il encore disponible ?')).to_be_visible()
+    assert len(messages)==4 and messages[-1]['reference']=='À propos de « Page à feuilleter »'
+    assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
+    page.get_by_role('button',name='Marché',exact=True).click()
+    page.set_viewport_size(dict(width=393,height=852))
     page.get_by_role('button',name='Vendre un livre',exact=True).click()
     page.get_by_label('Titre du livre').fill('Ouvrage')
     page.get_by_label('Description ou extrait').fill('Descriptif pour le test')

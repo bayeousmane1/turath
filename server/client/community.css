@@ -262,3 +262,88 @@ nav button svg{height:21px;width:21px}
 .cb-awaiting{background:var(--foam);border-radius:18px;padding:12px}
 .cb-awaiting>summary{font-size:1rem;font-weight:650;color:var(--accent);cursor:pointer;padding:7px}
 .cb-awaiting>.mk-post+.mk-post{margin-top:14px}
+
+/* An inbox on a phone, two panes when there is room. */
+main:has(.cb-chat){padding-top:15px;padding-bottom:calc(87px + env(safe-area-inset-bottom))}
+.cb-chat .conversation{grid-template-columns:clamp(245px,29%,320px) minmax(0,1fr);align-items:start;gap:14px}
+.cb-chat .conversation>.card{margin:0;padding:16px}
+.cb-chat .mail-rail{display:grid;align-content:start;gap:12px}
+.cb-chat .mail-rail h1{font-size:1.75rem}
+.mail-rail input{font-size:1rem;font-weight:400;border-radius:20px;min-width:0}
+.mail-rail .row,.mail-rail h1{margin:0}
+.mail-list{max-height:calc(100dvh - 380px);min-height:145px;overflow:auto}
+.mail-avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#f8eaca;color:#734410;font:1.15rem Georgia,serif}
+.cb-chat .thread{display:flex;align-items:center;gap:10px;border:none;background:transparent;padding:12px 9px;border-radius:14px;color:inherit;margin:1px 0}
+.mail-copy{display:grid;flex:1;min-width:0;font-size:1rem;text-align:left;gap:3px}
+.mail-copy>*{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-copy .muted{font-weight:400}
+.mail-count{font-size:.875rem;padding:2px 6px;color:white;background:#0c5e4d;border-radius:13px}
+.cb-chat .thread.selected,.cb-chat .thread:hover,.cb-chat button[aria-pressed=true]{background:var(--foam);color:var(--accent)}
+.cb-chat .conversation .mail-panel{display:flex;flex-direction:column;min-height:420px;height:calc(100dvh - 185px - env(safe-area-inset-bottom));gap:7px;overflow:auto}
+.mail-head,.mail-about,.mail-quote{display:flex;align-items:center;gap:10px}
+.mail-head h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;font:1.5rem Georgia,serif}
+.mail-back{display:none}
+.cb-chat button:not(.thread),.mail-bar summary,.mail-ref summary{font-size:.875rem;line-height:1.35;padding:9px 11px;min-height:40px}
+.mail-bar,.mail-quick{display:flex;gap:6px;flex-wrap:wrap}
+.mail-bar{border-bottom:1px solid var(--line);align-items:start}
+.mail-bar details[open]{flex:1 0 100%;max-height:32dvh;overflow:auto}
+.mail-bar summary,.mail-ref summary{cursor:pointer;color:var(--accent);font-weight:600}
+.mail-bar form{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.mail-bar label{flex:1;min-width:140px}
+.mail-bar .card{padding:10px;margin:6px 0}
+.cb-chat .chatlist{flex:1;max-height:none;min-height:140px;gap:9px;overflow-anchor:none;overscroll-behavior:contain}
+.cb-chat .chatlist .bubble{margin:0;max-width:89%;min-width:0;padding:10px 13px 5px}
+.cb-chat .bubble.mine{align-self:flex-end}
+.cb-chat .chatlist .message-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--low);font-size:.78rem}
+.cb-chat .chatlist .message-meta button{border:none;background:none;min-height:32px;padding:4px;color:var(--accent);font-size:.82rem}
+.cb-chat .chatlist .quote,.mail-quote{font-size:.92rem;margin:4px 0;border-left:3px solid var(--honey);padding-inline-start:10px;color:var(--low)}
+.mail-quote p{margin:0;overflow-wrap:anywhere;flex:1}
+.mail-date{font-size:.85rem;color:var(--low);text-align:center;margin:5px 0}
+.cb-chat .chat-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end;padding-top:6px}
+.cb-chat .chat-compose>*{grid-column:1/-1;min-width:0}
+.cb-chat .chat-compose>div:empty{display:none}
+.cb-chat .chat-compose>label{grid-column:1;font-size:0;display:block;margin:0}
+.cb-chat .chat-compose>label textarea{display:block;resize:vertical;min-height:50px;height:57px;max-height:170px;font-size:1rem;font-weight:400;line-height:1.3;padding:8px 13px;border-radius:16px}
+.cb-chat .chat-compose>button[type=submit]{grid-column:2;min-height:52px;padding-inline:16px;margin-bottom:2px;border-radius:16px}
+.cb-chat .chat-compose>.inline-error{order:1}
+.cb-chat .mail-ref summary{padding:5px;min-height:32px}
+.mail-ref label{padding:7px 0}
+.mail-about{border-radius:11px;background:var(--foam);padding:4px 9px;min-width:0}
+.mail-about strong{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}
+.mail-about button{border:none;background:transparent;color:inherit}
+.cb-chat .mail-quick button{min-height:38px;border-radius:24px;padding:6px 10px}
+.mail-quick{gap:4px}
+.cb-chat .mail-jump{align-self:center;background:var(--foam);color:var(--accent)}
+.cb .cb-post-update{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:9px 0 0;flex-wrap:wrap}
+.cb-post-update span{color:var(--low);font-size:.87rem}
+.cb .cb-post-update button{padding:5px 12px;border-radius:20px;min-height:40px;background:var(--silk)}
+.cb .cb-post-update button.primary{background:#0d584b;color:white}
+.cb .cb-post-update button[hidden]{display:none}
+.cb .cb-release{display:flex;flex-wrap:wrap;gap:12px}
+.cb .cb-release p{flex:1;min-width:130px}
+.cb .cb-release button{align-self:center}
+.cb .mk-post:has(.cb-release) .cb-release{padding:12px;background:var(--foam);border-radius:15px}
+@media(max-width:740px){
+ .cb-chat .conversation{grid-template-columns:minmax(0,1fr)}
+ .cb-chat:not(.mail-active) .conversation>:last-child,.cb-chat.mail-active .conversation .mail-rail{display:none}
+ main:has(.cb-chat){padding:8px 8px calc(81px + env(safe-area-inset-bottom))}
+ .cb-chat .conversation .mail-panel{padding:11px;height:calc(100dvh - 170px - env(safe-area-inset-bottom));gap:4px}
+ .cb-chat .mail-back{display:block;font-size:.86rem}
+ .cb-chat .mail-head{gap:6px}
+ .cb-chat .mail-head h2{font-size:1.25rem}
+ .cb-chat .mail-head button{font-size:.84rem;padding:8px}
+ .cb-chat .mail-rail{min-height:calc(100dvh - 180px)}
+ .cb-chat .mail-list{max-height:none;overflow:visible}
+ .cb-chat .mail-head .mail-avatar{width:30px;height:30px;font-size:1rem}
+ .cb-chat .chat-compose{gap:5px}
+ .cb-chat .mail-quick button{font-size:.84rem;padding-inline:9px}
+ .mail-about .tag{font-size:.78rem}
+ .cb .cb-tabs{gap:12px;flex-wrap:wrap;row-gap:2px}
+ .cb .cb-tabs button{font-size:.9rem;min-height:40px;padding:7px 0}
+ .cb .cb-quick .cb-btn{font-size:.9rem}
+}
+@media(max-width:385px){
+ .cb-chat .mail-head .mail-avatar,.mail-about svg{display:none}
+ .cb-chat .chat-compose>button[type=submit]{padding-inline:10px}
+ .cb-chat .mail-quick button{padding-inline:6px}
+}
