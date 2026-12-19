@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>TURÂTH · Studio des fonds</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--ink:#11382f;--dim:#516b62;--paper:#faf8f2;--line:#dfded0;--gold:#805414;--leaf:#115746;--mint:#e9f1ea;--white:#fffefa}
+body{background:var(--paper);color:var(--ink);font:16px/1.53 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}
+main,header{width:min(1350px,94%);margin:auto}
+header,.row,.end,.summary,.route{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.end,header,.summary{justify-content:space-between}
+header{padding:21px 0}
+.brand{font:600 24px Georgia,serif;letter-spacing:1.2px;display:flex;align-items:center;gap:12px}
+.brand svg{color:#93682a}
+em{color:var(--dim);font-style:normal}
+strong,summary{font-weight:650}
+h1,h2,h3{font:400 27px/1.12 Georgia,serif;margin:0 0 12px;letter-spacing:-.4px}
+h1{font-size:clamp(34px,4.2vw,58px);letter-spacing:-1.6px}
+h3{font-size:21px}
+p{margin:8px 0}
+.splash{color:#fff7e2;background:radial-gradient(ellipse at 100% 115%,#276858,transparent 65%),#0b3832;padding:clamp(24px,4vw,48px);border-radius:24px;display:grid;grid-template-columns:1.45fr 1fr;gap:25px;align-items:center}
+.splash p{max-width:60ch;color:#e3ebe5}
+small,.small{font-size:13px;line-height:1.5;color:var(--dim)}
+.kicker{font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
+.splash .kicker{color:#f3d9a3}
+label{display:grid;font-size:14px;font-weight:600;gap:6px}
+input,select,textarea,button,.button{font:inherit;font-weight:450;border:1px solid #c8d0c6;background:var(--white);border-radius:12px;min-height:44px;padding:10px 12px;color:var(--ink);max-width:100%}
+input,select,textarea{width:100%;font-size:16px}
+textarea{resize:vertical;line-height:1.6}
+button,.button{font-size:14px;font-weight:630;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-align:center;gap:8px}
+button:hover,.button:hover{border-color:var(--ink);background:var(--mint);color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.primary{color:white;background:var(--leaf);border-color:var(--leaf)}
+.primary:hover{background:#0b4536;color:white}
+.splash .button{border:1px solid #769e8f;background:transparent;color:#fff9e9}
+.splash .button:first-child,.splash .button:hover{color:var(--ink);background:#f4d8a2;border-color:#f4d8a2}
+.splash .button{flex:auto}
+.button:focus-within,:focus-visible{outline:3px solid #b68333;outline-offset:3px}
+.button input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+#zone{border:1px dashed #7ba893;border-radius:20px;padding:22px;display:grid;gap:10px}
+#zone.over{background:#2d6558}
+#zone small{color:#d8e6e1}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);align-items:start;gap:22px;margin:22px 0}
+.card{background:var(--white);border:1px solid var(--line);border-radius:19px;padding:clamp(16px,2vw,24px)}
+.stack{display:grid;gap:14px}
+summary{cursor:pointer;padding:9px 0}
+details[open] summary{margin-bottom:8px}
+.check{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+input[type=checkbox]{min-height:19px;width:19px;height:19px;flex:none;accent-color:var(--leaf)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.stats div{border-inline-start:3px solid #228369;padding-left:13px}
+.stats div:nth-child(2){border-color:#a5793d}
+.stats div:nth-child(3){border-color:#547489}
+.stats strong{font:400 29px/1.2 Georgia,serif;display:block}
+#search{max-width:320px}
+#list{max-height:550px;overflow:auto;scrollbar-gutter:stable}
+.book{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:14px 3px}
+.book strong,.book small{display:block}
+.book strong{font:500 19px/1.3 Georgia,serif;margin:3px 0}
+.book button{background:transparent}
+.empty{padding:42px 25px;background:#f6f5ee;text-align:center;border-radius:15px}
+.empty p{max-width:52ch;margin:auto;color:var(--dim)}
+.errors{color:#84382a}
+.note{background:var(--mint);padding:15px;border-radius:12px}
+#result:empty,#err:empty{display:none}
+#alert{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:14px;padding:14px 22px;background:#0b3832;color:white;width:max-content;max-width:90%;z-index:5}
+#alert:empty{padding:0}
+dialog{background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(760px,94vw);max-height:88vh}
+dialog::backdrop{background:#082c25aa}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
+#progress{width:100%;accent-color:var(--leaf)}
+#progress[hidden]{display:none}
+@media(max-width:900px){.splash,.layout{grid-template-columns:1fr}.splash{gap:15px}.layout{margin-top:14px;gap:15px}.stats div{padding-left:6px}.stats strong{font-size:22px}}
+@media(max-width:530px){.grid{grid-template-columns:1fr}.book{gap:9px}.stats small{font-size:12px}.brand{font-size:20px}.splash,#zone{padding:17px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true" fill="none" stroke="currentColor"><path d="M0 -19L6 -6L19 0L6 6L0 19L-6 6L-19 0L-6 -6Z M-13 -13H-7L0 -9L7 -13H13V-7L9 0L13 7V13H7L0 9L-7 13H-13V7L-9 0L-13 -7Z"/><circle r="5"/></svg>TURÂTH <em lang="ar">تراث</em></div><small>Studio des fonds · 0.5.0 · Hors ligne</small></header>
+<main>
+<section class="splash">
+<div><div class="kicker">Préparation éditoriale</div><h1>Du dossier à la lecture</h1><p>Rassemble les textes, aligne leurs traductions et prépare des lots à ouvrir dans TURÂTH. Tes documents restent sur cet ordinateur.</p></div>
+<div id="zone"><div class="row"><label class="button">Choisir un dossier<input type="file" id="tree" webkitdirectory multiple></label><label class="button">Ajouter des fichiers<input type="file" id="files" multiple accept=".txt,.tsv,.md,.docx,.epub"></label></div><small>Ou dépose des fichiers ici · TXT, TSV, MD, DOCX et EPUB. Jusqu’à 1 000 fichiers sources et 150 Mio par sélection.</small></div>
+</section>
+<div class="layout">
+<aside class="card stack">
+<div><p class="kicker">01 · Classement</p><h2>Destination</h2><small>Les réglages s’appliquent aux prochains fichiers. Tu peux aussi modifier les œuvres sélectionnées.</small></div>
+<label>Dossier de départ<select id="preset"><option value="">Personnalisé</option></select></label>
+<div id="base" class="stack"></div>
+<label class="check"><input type="checkbox" id="folders" checked>Utiliser les noms des dossiers</label>
+<small>Pour un chemin Fonds / Auteur / Titre.txt, les deux derniers dossiers priment sur la destination. Vérifie chaque attribution.</small>
+<label>Découpage<select id="mode"><option value="line">Une ligne par passage</option><option value="para">Paragraphes</option><option value="plain">Texte seul</option></select></label>
+<details><summary>Sources, droits et crédits</summary><div id="more" class="stack"></div></details>
+<button id="apply">Appliquer les champs remplis</button>
+<details><summary>Associer un tableau de notices</summary>
+<div class="stack"><small>Charge le tableau avant les œuvres. La colonne fichier contient le chemin complet, le chemin sans le dossier racine ou un nom unique. Les cellules remplies priment sur les réglages ci-dessus.</small>
+<button id="model">Obtenir le modèle CSV</button><label>Tableau CSV ou TSV<input type="file" id="table" accept=".csv,.tsv,.txt"></label><small id="tableinfo"></small></div></details>
+</aside>
+<section class="stack">
+<div class="card stack">
+<div class="end"><p class="kicker">02 · Contrôle du lot</p><button id="empty">Vider la séance</button></div>
+<div class="stats" id="stats"></div>
+<progress id="progress" hidden></progress><div id="err" class="errors"></div>
+<div class="row"><input type="search" id="search" placeholder="Titre, auteur, fonds, extrait…" aria-label="Rechercher dans les œuvres"><label class="check"><input type="checkbox" id="attention">Fiches à compléter</label></div>
+<div class="row"><button id="all">Sélectionner la vue</button><button id="none">Désélectionner</button></div>
+<div id="list"></div></div>
+<div class="card stack"><div><p class="kicker">03 · Transfert privé</p><h2>Préparer les lots</h2>
+<p id="selection"></p><small>Seuls les titres, les notices et les transcriptions sélectionnés seront copiés dans les fichiers JSON. Les documents originaux restent séparés. Les lots sont en clair.</small></div>
+<label class="check"><input type="checkbox" id="consent">J’ai le droit de conserver ces contenus et je vérifierai les attributions.</label>
+<div class="row"><button class="primary" id="build">Préparer pour Android</button><button id="report">Bilan de contrôle</button></div>
+<div id="result" class="note"></div>
+</div>
+<details class="card"><summary>Comment aligner trois fichiers et les ouvrir sur Android</summary><p>Choisis ensemble <b>Titre.txt</b>, <b>Titre.ph.txt</b> pour la phonétique et <b>Titre.tr.txt</b> pour la traduction. Les fichiers associés sont facultatifs. Garde le même nombre de lignes, y compris les blancs.</p>
+<p>Dans un seul fichier, sépare les colonnes avec une barre verticale entourée d’espaces. Pour le TSV, utilise une tabulation. Précède un refrain de la lettre R, de deux-points et d’une espace.</p>
+<p>Copie chaque fichier JSON sur ton appareil. Ouvre <b>Fonds → Importer un lot</b>, choisis le fichier, puis vérifie l’aperçu. Chaque œuvre arrive en brouillon. Relis les sources et les droits avec les personnes compétentes.</p></details>
+</section></div>
+<footer>Traitement en mémoire, sans connexion ni sauvegarde automatique. Prépare et télécharge les lots avant de fermer cette page. Conserve les originaux séparément.</footer>
+</main>
+<dialog id="edit"><form id="form" class="stack"><div class="end"><h2>Revoir la fiche</h2><button type="button" id="cancel">Fermer</button></div><small id="filename"></small><div class="grid" id="editfields"></div><label>Transcription<textarea id="body" dir="auto" rows="8"></textarea></label><p class="errors" id="issue"></p><button class="primary" type="submit">Conserver les modifications</button></form></dialog>
+<div id="alert" role="status"></div>
+<script>@@SCRIPT@@</script>
+</body></html>
