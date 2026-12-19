@@ -178,7 +178,8 @@ const Fonds=(()=>{
     if(out.length>40||bytes>24*C.MiB)throw Error('Réduis le volume du lot puis réessaie.');
     stage=out;
     const ready=out.filter(x=>!x.duplicate).length;
-    dest.innerHTML=`<section class="f-panel"><h2>3 · Contrôler le lot</h2><p>${ready} disponible(s) · ${out.length-ready} doublon(s) · ${errors.length} erreur(s)</p>`+
+    const volume=out.filter(x=>!x.duplicate).reduce((n,x)=>n+(x.original?.file.size||0)+(x.media?MediaEdition.total(x.media):0)+new Blob([x.item.text]).size,0);
+    dest.innerHTML=`<section class="f-panel"><h2>3 · Contrôler le lot</h2><p>${ready} disponible(s) · ${out.length-ready} doublon(s) · ${errors.length} erreur(s)</p><small>Volume des œuvres disponibles · ${(volume/C.MiB).toLocaleString('fr-FR',{maximumFractionDigits:2})} Mio hors index.</small>`+
       errors.map(s=>`<p class="f-warn">${e(s)}</p>`).join('')+
       out.map(({item:d,duplicate,media},i)=>`<article class="f-checkitem">
         <label class="f-check"><input type="checkbox" data-include="${i}" ${duplicate?'disabled':'checked'}>${duplicate?'Déjà présent · ':''}${e(d.meta.author)} · ${e(d.meta.folder)}</label>
@@ -198,7 +199,13 @@ const Fonds=(()=>{
       if(!title)throw Error('Un titre est vide.');
       pairs.push({...C.record({...x.item,meta:{...x.item.meta,title}}),original:x.original,media:x.media});
     }
+    const enough=await navigator.storage?.estimate?.().catch(()=>null);
+    const size=pairs.reduce((n,x)=>n+(x.original?.file.size||0)+(x.media?MediaEdition.total(x.media):0)+new Blob([x.version.text]).size,0);
+    if(enough?.quota&&enough.quota-enough.usage<size)throw Error('Espace insuffisant. Il faut au moins '+Math.ceil(size/C.MiB)+' Mio pour ce lot.');
+    const savedEpoch=epoch;
+    saying('Enregistrement local · '+count(pairs.length,'œuvre')+'…');
     await DB.importBatch(pairs);
+    if(savedEpoch!==epoch)return;
     filter=initialFilter();offset=0;preset=-1;
     saying(count(pairs.length,'brouillon')+(pairs.length>1?' enregistrés.':' enregistré.'));
     location.hash=pairs.length===1?detailLink(pairs[0].book):'#fonds';
@@ -235,7 +242,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
     const b=work,key=[b.id,b.rev],from=[b.id,rev];
     const [prev,old,plan,cur,now,source,media]=await Promise.all([
       DB.get('versions',from),DB.get('reading',from),DB.get('practice',from),
-      DB.get('reading',key),DB.get('practice',key),DB.get('media',from),DB.get('media',key)
+      DB.get('reading',key),DB.get('practice',key),DB.raw('media',from),DB.raw('media',key)
     ]);
     if(b!==work)return;
     const items=Mentor.transfer(C.passages(prev.text,prev.mode),rows,old,plan?.records||{});
