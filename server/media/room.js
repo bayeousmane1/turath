@@ -36,6 +36,18 @@ const ListeningRoom=(()=>{
      return el;
    }finally{URL.revokeObjectURL(url)}
  }
+ async function prepare(file,kind,rows){
+   const v=await M.mediaFile(file,kind);
+   let pauses=[];
+   if(kind==='audio'){
+     v.duration=await duration(v.blob);
+     const analysis=v.duration<=1200000?await analyse(v.blob):null;
+     v.peaks=analysis?.peaks||[];
+     pauses=analysis?.pauses||[];
+     v.cues=S.propose(rows,v.duration,pauses);
+   }else{await imageOf(v.blob);v.regions=[]}
+   return {v,pauses};
+ }
  function create(root,{work,media,persist,saveFile,desktop=false,initial=0,onPosition=()=>{}}){
    const rows=C.passages(work.text,work.mode),n=rows.length;
    S.need(work.sum===media.sum,'Cette édition a changé.');
@@ -153,15 +165,9 @@ const ListeningRoom=(()=>{
      const seen=new Set(media[field].map(x=>x.digest));
      for(const [i,file] of files.entries()){
        message('Analyse locale · '+(i+1)+' / '+files.length);
-       const v=await M.mediaFile(file,kind);
+       const {v,pauses}=await prepare(file,kind,rows);
        S.need(!seen.has(v.digest),'Fichier déjà présent · '+v.name);seen.add(v.digest);
-       if(audioMode){
-         v.duration=await duration(v.blob);
-         const analysis=v.duration<=1200000?await analyse(v.blob):null;
-         v.peaks=analysis?.peaks||[];
-         v.cues=S.propose(rows,v.duration,analysis?.pauses);
-         silent.set(v.digest,analysis?.pauses||[]);
-       }else{await imageOf(v.blob);v.regions=[]}
+       if(audioMode)silent.set(v.digest,pauses);
        if(dead)return;
        additions.push(v);
      }
@@ -546,5 +552,5 @@ async function run(cmd){
    if(track())activate(0,false);else display();
    return {close,dirty:()=>dirty,pause};
  }
- return {create};
+ return {create,prepare};
 })();

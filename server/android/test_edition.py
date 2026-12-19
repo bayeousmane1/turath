@@ -1,7 +1,7 @@
 """Render the packaged Android pages in Chromium without accessing production."""
 from pathlib import Path
 import os, sys
-from test_fonds import check_fonds
+from test_fonds import check_fonds,check_collection
 from urllib.parse import urlparse
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media'))
 from check_browser import check_media
@@ -154,6 +154,7 @@ with sync_playwright() as pw:
         assert page.evaluate("copied.schemaVersion===1 && copied.works.length===0")
         check_fonds(page,entry,width,capture)
         check_media(page,width,dest)
+        if width in [393,800]:check_collection(page,entry,width,capture)
         page.goto(circle)
         expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
         capture(page,f'Cercle-{width}')

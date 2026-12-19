@@ -112,3 +112,17 @@ test('Migrate unique unchanged passages only, keeping current notes and recall',
   const current={marks:[2],at:0,notes:{2:'recent'}},active={2:{due:6}};
   assert.deepEqual(Mentor.merge(ok,prev,plan,current,active),{reading:current,plan:active});
 });
+const Concordance=require('./concordance.js');
+test('Concordance respects layers, word boundaries, Arabic marks, order and repeated examples',()=>{
+ const line={text:'النُّور الأَزْرق',translation:'du ciel bleu clair',phonetic:'essai'};
+ const search=(q,field='any',how='exact')=>Concordance.matcher(q,field,how,C)(line);
+ assert.deepEqual(search('النور الازرق'),['text']);
+ assert.deepEqual(search('ciel bleu','text'),[]);
+ assert.deepEqual(search('ciel bleu'),['translation']);
+ assert.deepEqual(search('bleu ciel'),[]);
+ assert.deepEqual(search('bleu ciel','any','words'),['translation']);
+ assert.deepEqual(search('ble'),[]);
+ assert.deepEqual(search('ble','any','contains'),['translation']);
+ assert.deepEqual(search('essai bleu'),[]);
+ assert.throws(()=>search(' ! '));
+});

@@ -52,7 +52,7 @@ const MediaEdition=(()=>{
     need(map?.schema==='turath-time-v1'&&map.sum===sum&&map.digest===track.digest&&Math.abs(map.duration-track.duration)<=100,'Ce minutage ne correspond pas au texte ou à la lecture choisie.');
     return S.check(map.cues,track.cues.length,track.duration);
   }
-  async function seal(work,media){
+  async function seal(work,media,textAllowed=false){
     const data=await C.prepare(work.meta,work.text,work.mode);
     need(data.sum===media.sum,'La transcription a changé. Vérifie les repères avant le transfert.');
     verifySize(media);
@@ -63,21 +63,21 @@ const MediaEdition=(()=>{
       need(await C.digest(await x.blob.arrayBuffer())===item.digest,'Fichier modifié · '+item.name);
       assets.push({...item,kind,bytes:x.blob.size});parts.push(x.blob);
     }
-    need(assets.length,'Associe au moins une lecture ou une page.');
+    need(assets.length||textAllowed,'Associe au moins une lecture ou une page.');
     const manifest={schema:1,meta:data.meta,text:data.text,mode:data.mode,sum:data.sum,assets};
     const bytes=new TextEncoder().encode(JSON.stringify(manifest));
     need(bytes.length<=12*C.MiB,'Le manifeste dépasse 12 Mio.');
     const prefix=magic+String(bytes.length).padStart(8,'0')+await C.digest(bytes);
     return new Blob([prefix,bytes,...parts],{type:'application/octet-stream'});
   }
-  async function open(blob){
+  async function open(blob,textAllowed=false){
     need(blob.size>80&&blob.size<=max+12*C.MiB+80,'Taille du paquet invalide.');
     const prefix=await blob.slice(0,80).text(),len=Number(prefix.slice(8,16));
     need(prefix.startsWith(magic)&&/^\d{8}$/.test(prefix.slice(8,16))&&len<=12*C.MiB&&len>0,'Ce fichier n’est pas une édition TURÂTH.');
     const bytes=await blob.slice(80,80+len).arrayBuffer();
     need(await C.digest(bytes)===prefix.slice(16),'La notice ou les repères ont changé depuis le transfert.');
     const m=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-    need(m?.schema===1&&Array.isArray(m.assets)&&m.assets.length&&m.assets.length<=68,'Structure incompatible.');
+    need(m?.schema===1&&Array.isArray(m.assets)&&(m.assets.length||textAllowed)&&m.assets.length<=68,'Structure incompatible.');
     const item=await C.prepare(m.meta,m.text,m.mode),media=empty(item.sum);
     need(item.sum===m.sum,'Empreinte du texte incorrecte.');
     let pos=80+len;
@@ -96,6 +96,56 @@ const MediaEdition=(()=>{
     verifySize(media);
     return {item,media};
   }
-  return {empty,mediaFile,verifySize,total,seal,open,timing,timings};
+  // The directory binds the order, offsets and each child's manifest checksum.
+  // Independent bounded editions allow incremental verification without unzipping.
+  const signature='TURSET1\n',setLimit=140*C.MiB;
+  async function collection(entries,tick=()=>{}){
+    need(entries.length>0&&entries.length<=40,'Choisis de 1 à 40 œuvres par collection multimédia.');
+    const children=[],directory=[],known=new Set();
+    let size=0,bytes=0;
+    for(const {work,media} of entries){
+      try{
+        const data=await C.prepare(work.meta,work.text,work.mode);
+        need(!known.has(data.key),'Cette même édition figure deux fois dans la sélection.');
+        known.add(data.key);
+        bytes+=new Blob([data.text]).size;
+        need(bytes<=24*C.MiB,'Réduis la sélection à 24 Mio de transcriptions.');
+        const part=await seal(data,media||empty(data.sum),true);
+        size+=part.size;
+        need(size<=setLimit,'Collection supérieure à 140 Mio. Réduis la sélection.');
+        directory.push([part.size,await part.slice(16,80).text()]);
+        children.push(part);tick(children.length);
+      }catch(err){throw Error(work.meta.title+' · '+err.message)}
+    }
+    const header=JSON.stringify(directory);
+    const result=new Blob([signature,String(header.length).padStart(8,'0'),await C.digest(header),header,...children],{type:'application/octet-stream'});
+    need(result.size<=setLimit,'Collection supérieure à 140 Mio. Réduis la sélection.');
+    return result;
+  }
+  async function receive(blob){
+    const pre=await blob.slice(0,80).text();
+    if(!pre.startsWith(signature))return [await open(blob)];
+    const n=Number(pre.slice(8,16));
+    need(blob.size<=setLimit&&/^\d{8}$/.test(pre.slice(8,16))&&n>0&&n<=4200,'Index multimédia illisible.');
+    const raw=await blob.slice(80,80+n).text();
+    need(await C.digest(raw)===pre.slice(16),'Index de collection altéré.');
+    const directory=JSON.parse(raw);
+    need(Array.isArray(directory)&&directory.length>0&&directory.length<=40,'Collection trop grande ou vide.');
+    const result=[],keys=new Set();
+    let pos=80+n,bytes=0;
+    for(const rec of directory){
+      need(Array.isArray(rec)&&rec.length===2&&Number.isSafeInteger(rec[0])&&rec[0]>80&&pos+rec[0]<=blob.size,'Édition incomplète.');
+      const child=blob.slice(pos,pos+rec[0]);pos+=rec[0];
+      need(await child.slice(16,80).text()===rec[1],'Ordre des éditions modifié.');
+      const {item,media}=await open(child,true);
+      bytes+=new Blob([item.text]).size;
+      need(!keys.has(item.key)&&bytes<=24*C.MiB,'Doublon ou trop de transcriptions dans la collection.');
+      keys.add(item.key);
+      result.push({item,media:media.tracks.length||media.folios.length?media:null});
+    }
+    need(pos===blob.size,'Fin de collection incorrecte.');
+    return result;
+  }
+  return {empty,mediaFile,verifySize,total,seal,open,timing,timings,collection,receive};
 })();
 if(typeof module!=='undefined')module.exports=MediaEdition;
