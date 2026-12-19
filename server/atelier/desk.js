@@ -43,6 +43,7 @@
  function render(){
    const box=$('list'),shown=visible();box.replaceChildren();
    const signatures=new Map();
+   const delta=inventory?Workbench.compareInventory(inventory,items).changes:null;
    for(const x of items)signatures.set(x.digest,1+(signatures.get(x.digest)||0));
    for(const x of shown){
      const wrap=node('div','','book'),tick=node('input'),body=node('div');
@@ -52,6 +53,7 @@
      const name=node('strong',x.meta.title);name.dir='auto';body.append(name);
      body.append(node('small',x.n+' passages · '+x.ph+' phonétiques · '+x.tr+' traductions'));
      const issues=problems(x);
+     if(delta)body.append(node('small',delta[items.indexOf(x)]));
      if(issues.length)body.append(node('small','À compléter · '+issues.join(', ')));
      if(signatures.get(x.digest)>1)body.append(node('small','Transcription identique dans un autre dossier ou fichier','errors'));
      wrap.append(tick,body,action('Revoir',()=>edit(x)));box.append(wrap);
@@ -81,7 +83,7 @@
    try{
      const d=await C.prepare(meta,text,x.mode);
      Object.assign(x,{meta:d.meta,text,digest:d.sum,n:d.count,tr:d.translated,ph:d.phonetic});
-     $('edit').close();invalidate();render();
+     $('edit').close();resetUndo();invalidate();render();
    }catch(err){$('issue').textContent=err.message}
  };
  $('cancel').onclick=()=>$('edit').close();
@@ -140,15 +142,141 @@
    const [f,a]=C.folders[ev.target.value]||['',''];
    $('base').querySelector('[name=folder]').value=f;$('base').querySelector('[name=author]').value=a;
  };
+let undo=null,inventory=null;
+ function resetUndo(){undo=null;$('undo').hidden=true}
+ function view(title){
+   $('detailtitle').textContent=title;
+   const body=$('detail');body.replaceChildren();
+   if(!$('review').open)$('review').showModal();
+   $('review').scrollTop=0;return body;
+ }
+ $('close').onclick=()=>$('review').close();
  $('apply').onclick=()=>{
    const selected=items.filter(x=>x.checked);
    if(!selected.length)return setMessage('Sélectionne les œuvres à modifier.');
    const filled=Object.entries(defaults()).filter(([,v])=>v);
    if(!filled.length)return setMessage('Remplis au moins un champ à appliquer.');
-   if(!confirm('Remplacer ces champs sur '+selected.length+' fiche(s) ?\n'+filled.map(([k])=>C.fields[k]).join(', ')))return;
-   for(const x of selected)Object.assign(x.meta,Object.fromEntries(filled));
-   invalidate();render();
+   const change=Workbench.prepareEdit(selected,Object.fromEntries(filled));
+   if(!change.preview.length)return setMessage('Aucun changement.');
+   const dest=view('Modifications sur '+change.preview.length+' fiche(s)');
+   const yes=action('Confirmer les changements',()=>{
+     change.apply();undo=change.undo;$('undo').hidden=false;
+     $('review').close();invalidate();render();
+   });
+   yes.className='primary';dest.append(yes);
+   for(const v of change.preview){
+     const d=node('details');d.append(node('summary',v.path));
+     for(const [k,a,b] of v.changes){const p=node('p',k+' · ');p.append(node('del',a),' → ',node('ins',b));d.append(p)}
+     dest.append(d);
+   }
  };
+ $('undo').onclick=()=>{if(undo){undo();resetUndo();invalidate();render();setMessage('Modification groupée annulée.')}};
+ $('savework').onclick=async()=>{
+   if(!items.length)return setMessage('Charge des documents à conserver.');
+   if(!confirm('Télécharger les notices, chemins et textes de cette séance en clair ? Conserve le fichier dans un emplacement privé.'))return;
+   busy(true);
+   try{download('TURATH-travail.json',await Workbench.session(items))}catch(err){setMessage(err.message)}finally{busy(false)}
+ };
+ $('openwork').onchange=async ev=>{
+   const f=ev.target.files[0];ev.target.value='';
+   if(!f||locked)return;
+   if(f.size>171*C.MiB)return setMessage('Séance trop volumineuse.');
+   if(items.length&&!confirm('Remplacer la séance actuelle par le fichier de travail ?'))return;
+   busy(true);
+   try{
+     const restored=await Workbench.restore(await f.text());
+     items.splice(0,items.length,...restored);errors.length=0;index.clear();inventory=null;
+     $('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
+     $('preset').value='';fields('base',common);fields('more',extra);resetUndo();invalidate();render();
+     setMessage('Séance rouverte. Vérifie la sélection avant le transfert.');
+   }catch(err){setMessage(err.message)}finally{busy(false)}
+ };
+ $('baseline').onchange=async ev=>{
+   const f=ev.target.files[0];ev.target.value='';
+   if(!f||locked)return;
+   if(!items.length)return setMessage('Charge d’abord les documents actuels.');
+   if(f.size>32*C.MiB)return setMessage('Bilan trop volumineux.');
+   busy(true);
+   try{
+     const prior=JSON.parse(await f.text()).fiches;
+     const {changes,absent}=Workbench.compareInventory(prior,items);
+     inventory=prior;
+     const dest=view('Comparaison avec le bilan précédent');
+     dest.append(node('p','Seuls les chemins de fichier identiques sont rapprochés. Un fichier manquant peut être absent de cette sélection ou avoir changé de nom.'));
+     const changed=changes.filter(s=>s!=='Identique').length;
+     dest.append(node('p',changed+' à examiner · '+(changes.length-changed)+' identiques · '+absent.length+' absents'));
+     dest.append(action('Sélectionner les nouveautés et modifications',()=>{
+       items.forEach((v,i)=>v.checked=changes[i]!=='Identique');invalidate();render();$('review').close();
+     }));
+     for(const [i,s] of changes.entries())if(s!=='Identique')dest.append(node('p',s+' · '+items[i].path));
+     for(const path of absent)dest.append(node('p','Absent de la sélection · '+path));
+     render();
+   }catch(err){setMessage(err.message)}finally{busy(false)}
+ };
+ const fullLine=v=>[v.refrain?'R:':'',v.text,v.phonetic,v.translation].filter(Boolean).join(' · ');
+ $('compare').onclick=()=>{
+   const selected=items.filter(x=>x.checked);
+   if(selected.length!==2)return setMessage('Choisis exactement deux transcriptions à comparer.');
+   const [one,two]=selected.map(x=>C.passages(x.text,x.mode));
+   const alignment=Workbench.collate(one,two),dest=view('Comparer deux éditions');
+   const onlyChanges=node('input');onlyChanges.type='checkbox';onlyChanges.checked=true;
+   const label=node('label','','check');label.append(onlyChanges,'Écarts uniquement');
+   const table=node('div','','stack'),nav=node('div','','row');
+   let offset=0;
+   function draw(){
+     table.replaceChildren();nav.replaceChildren();
+     const set=alignment.filter(r=>!onlyChanges.checked||r.status!=='Identique');
+     for(const r of set.slice(offset,offset+50)){
+       const card=node('article','','variant'),cols=node('div','','grid');
+       card.append(node('small',r.status+(r.anchor?' · point commun':' · rapprochement à contrôler')));
+       for(const [i,arr] of [[r.left,one],[r.right,two]]){
+         const p=node('p',i===null?'—':(i+1)+' · '+fullLine(arr[i]));p.dir='auto';cols.append(p);
+       }
+       card.append(cols);table.append(card);
+     }
+     nav.append(node('small',set.length+' ligne(s) · '+(set.length?offset+1:0)+' à '+Math.min(set.length,offset+50)));
+     if(offset)nav.append(action('Précédentes',()=>{offset-=50;draw()}));
+     if(offset+50<set.length)nav.append(action('Suivantes',()=>{offset+=50;draw()}));
+     $('review').scrollTop=0;
+   }
+   onlyChanges.onchange=()=>{offset=0;draw()};
+   dest.append(node('p','À gauche puis à droite · '+selected.map(x=>x.meta.title+' ('+x.path+')').join(' / ')),
+    node('small','Les lignes communes uniques servent de repères. Entre ces repères, la comparaison suit la position. Chaque rapprochement nécessite une relecture.'),label,nav,table);
+   draw();
+ };
+ $('booklet').onclick=()=>{
+   const selected=items.filter(x=>x.checked);
+   if(!selected.length)return setMessage('Choisis les œuvres du livret.');
+   if(selected.reduce((n,x)=>n+x.n,0)>2500)return setMessage('Limite de 2 500 passages par livret.');
+   const dest=view('Livret de travail');
+   const choice=node('select');choice.setAttribute('aria-label','Langues du livret');
+   for(const [k,v] of [['all','Original, phonétique et traduction'],['both','Original et traduction'],['text','Original seul'],['refs','Bibliographie uniquement']])choice.add(new Option(v,k));
+   const paper=node('div','','paper');
+   function fill(){
+     paper.replaceChildren(node('h1','TURÂTH'),node('p','Document de travail privé · attributions et droits à vérifier'));
+     if(choice.value!=='refs')for(const v of selected){
+       const m=v.meta,section=node('article','','printbook');section.append(node('h2',m.title),node('p',[m.author,m.folder,m.source,m.edition,m.credit].filter(Boolean).join(' · ')));
+       for(const [i,line] of C.passages(v.text,v.mode).entries()){
+         const part=node('div','','printline');
+         part.append(node('small',(i+1)+(line.refrain?' · Refrain':'')));
+         const text=node('p',line.text);text.dir='auto';text.className='source';part.append(text);
+         if(choice.value==='all'&&line.phonetic)part.append(node('em',line.phonetic));
+         if(choice.value!=='text'&&line.translation){const tr=node('p',line.translation);tr.dir='auto';part.append(tr)}
+         section.append(part);
+       }
+       paper.append(section);
+     }
+     paper.append(node('h2','Références'));
+     for(const ref of Workbench.bibliography(selected))paper.append(node('p',ref));
+   }
+   choice.onchange=fill;fill();
+   dest.append(choice,node('small','Vérifie les droits et choisis un emplacement privé avant d’imprimer ou de sauvegarder en PDF.'),
+     action('Imprimer le livret',()=>{
+       const copy=paper.cloneNode(true);copy.id='printcopy';document.body.append(copy);
+       try{window.print()}finally{copy.remove()}
+     }),paper);
+ };
+
  let debounce;
  $('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(render,240)};
  $('attention').onchange=render;
@@ -156,11 +284,13 @@
  $('none').onclick=()=>{for(const x of visible())x.checked=false;invalidate();render()};
  $('empty').onclick=()=>{
    if(!confirm('Vider les textes et notices en mémoire, y compris les changements non exportés ?'))return;
-   items.length=errors.length=0;index.clear();$('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
+   items.length=errors.length=0;index.clear();inventory=null;resetUndo();$('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
    $('preset').value='';fields('base',common);fields('more',extra);invalidate();render();
  };
  $('report').onclick=()=>{
-   const report=items.map(x=>({fichier:x.path,titre:x.meta.title,fonds:x.meta.folder,auteur:x.meta.author,passages:x.n,phonetiques:x.ph,traductions:x.tr,empreinte:x.digest,a_completer:problems(x),selection:x.checked}));
+   const report=Workbench.indexSummary(items).map((x,i)=>({...x,a_completer:problems(items[i]),selection:items[i].checked}));
+   if(!report.length)return setMessage('Charge des documents pour établir un bilan.');
+   if(!confirm('Le bilan contient les chemins, les notices et les empreintes des textes. Le conserver en clair dans un fichier privé ?'))return;
    download('TURATH-controle.json',JSON.stringify({fiches:report,avertissements:errors},null,2));
  };
  $('build').onclick=async()=>{
