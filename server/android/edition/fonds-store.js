@@ -4,9 +4,10 @@ const FondsStore=(()=>{
   async function connect(){
     if(db)return db;
     return new Promise((ok,fail)=>{
-      const req=indexedDB.open('turath-fonds-v1',3);
+      const req=indexedDB.open('turath-fonds-v1',4);
       req.onupgradeneeded=ev=>{
         const d=req.result;
+        if(ev.oldVersion<4)d.createObjectStore('binary');
         if(ev.oldVersion<3)d.createObjectStore('glossary');
         if(ev.oldVersion<2){
           d.createObjectStore('media');
@@ -31,25 +32,89 @@ const FondsStore=(()=>{
       const store=k=>tr.objectStore(k);
       let result,reason;
       tr.oncomplete=()=>ok(result?.result);
-      tr.onabort=()=>fail(Error(reason||({QuotaExceededError:'Espace insuffisant. Aucune modification enregistrée.',ConstraintError:'Cette édition existe déjà. Recharge le fonds.'}[tr.error?.name]||'Écriture annulée. Vérifie le stockage.')));
+      tr.onabort=()=>fail(Error(reason||({QuotaExceededError:'Espace insuffisant. Aucune modification enregistrée.',ConstraintError:'Cette édition existe déjà. Recharge le fonds.'}[tr.error?.name]||'Opération annulée · '+(tr.error?.name||'stockage indisponible')+'. Aucun changement enregistré.')));
       try{result=apply(store,msg=>{reason=msg;tr.abort()})}catch(err){reason=err.message;tr.abort()}
     });
   }
-  const get=(name,key)=>tx([name],'readonly',s=>s(name).get(key));
+  const raw=(name,key)=>tx([name],'readonly',s=>s(name).get(key));
+  const blockSize=48*1024;
+  const binaryRange=(id,rev)=>IDBKeyRange.bound([id,rev,0],[id,rev,Number.MAX_SAFE_INTEGER]);
+  // The Android picker can hand us a temporary content URI. Keep only copied
+  // bytes in IndexedDB. No File, object URL, or picker-backed Blob survives.
+  async function encode(media,rev){
+    const buffers=[],stored={sum:media.sum,storageRev:rev,tracks:[],folios:[]};
+    for(const key of ['tracks','folios'])for(const {blob,...info} of media[key]){
+      const data=await blob.arrayBuffer();
+      if(await FondsCore.digest(data)!==info.digest)throw Error('Fichier modifié. Choisis à nouveau ce média.');
+      buffers.push(data);
+      stored[key].push({...info,bytes:data.byteLength,type:blob.type});
+    }
+    return {buffers,stored};
+  }
+  function writeMedia(s,key,parts,serial){
+    const binary=s('binary');
+    binary.delete(binaryRange(...key));
+    let i=0;
+    for(const data of parts.buffers)for(let start=0;start<data.byteLength;start+=blockSize){
+      binary.add(data.slice(start,start+blockSize),[...key,i++]);
+    }
+    s('media').put({...parts.stored,serial},key);
+  }
+  async function readMedia(key){
+    const data=await tx(['media','binary'],'readonly',s=>{
+      const result={},r=s('media').get(key);
+      r.onsuccess=()=>{
+        const media=r.result;
+        if(!media?.storageRev){result.result={media};return}
+        const chunks=s('binary').getAll(binaryRange(key[0],media.storageRev));
+        chunks.onsuccess=()=>{result.result={media,blocks:chunks.result}};
+      };
+      return result;
+    });
+    if(!data?.blocks)return data?.media;
+    const {blocks,media}=data;
+    let pos=0;
+    for(const k of ['tracks','folios'])for(const v of media[k]){
+      const end=pos+Math.ceil(v.bytes/blockSize);
+      v.blob=new Blob(blocks.slice(pos,end),{type:v.type});
+      if(v.blob.size!==v.bytes||await FondsCore.digest(await v.blob.arrayBuffer())!==v.digest)
+        throw Error('Média local incomplet. Vérifie la copie d’origine.');
+      pos=end;delete v.type;delete v.bytes;
+    }
+    if(pos!==blocks.length)throw Error('Stockage multimédia incohérent.');
+    return media;
+  }
+  async function get(name,key){
+    if(name==='media')return readMedia(key);
+    const v=await raw(name,key);
+    if(name==='originals'&&v?.bytes)return {...v,file:new Blob([v.bytes],{type:v.type})};
+    return v;
+  }
   const all=(name,id)=>tx([name],'readonly',s=>s(name).getAll(id?IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]):undefined));
   const put=(name,key,value)=>tx([name],'readwrite',s=>s(name).put(value,key));
   const range=id=>IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]);
   function event({id,seq,at,rev,status,who,why}){return {id,seq,at,rev,status,who,why}}
-  const tables=['books','versions','events','originals','reading','media','practice','glossary'];
-  function importBatch(pairs){
+  const tables=['books','versions','events','originals','reading','media','practice','glossary','binary'];
+  async function importBatch(pairs){
     if(!pairs.length)throw Error('Sélectionne une œuvre.');
+    const encoded=[];
+    for(const {book,version,original,media} of pairs){
+      const parts=media?await encode(media,book.rev):null;
+      let copy=null;
+      if(original){
+        const bytes=await original.file.arrayBuffer();
+        if(await FondsCore.digest(bytes)!==original.digest)throw Error('Fichier source modifié avant la copie.');
+        copy={name:original.name,digest:original.digest,bytes,type:original.file.type};
+      }
+      encoded.push({book,version,copy,parts});
+    }
     return tx(tables,'readwrite',s=>{
-      for(const {book,version,original,media} of pairs){
+      for(const {book,version,copy,parts} of encoded){
         s('books').add(book);
         s('versions').add(version);
         s('events').add(event(book));
-        if(media)s('media').add({...media,serial:1},[book.id,book.rev]);
-        if(original)s('originals').add(original,book.id);
+        if(parts)writeMedia(s,[book.id,book.rev],parts,1);
+        if(copy)s('originals').add(copy,book.id);
       }
     });
   }
@@ -60,7 +125,7 @@ const FondsStore=(()=>{
         if(req.result?.seq!==before.seq)return abort('Cette fiche a changé. Recharge-la.');
         if(!after){
           for(const k of ['books','originals'])s(k).delete(before.id);
-          for(const k of ['versions','events','reading','media','practice','glossary'])s(k).delete(range(before.id));
+          for(const k of ['versions','events','reading','media','practice','glossary','binary'])s(k).delete(range(before.id));
           return;
         }
         s('books').put(after);
@@ -70,8 +135,9 @@ const FondsStore=(()=>{
     });
   }
   const forget=key=>tx(['templates'],'readwrite',s=>s('templates').delete(key));
-  function storeMedia(book,media,serial){
-    return tx(['books','media'],'readwrite',(s,abort)=>{
+  async function storeMedia(book,media,serial){
+    const parts=await encode(media,book.rev);
+    return tx(['books','media','binary'],'readwrite',(s,abort)=>{
       const key=[book.id,book.rev],b=s('books').get(book.id);
       b.onsuccess=()=>{
         if(!b.result||b.result.rev!==book.rev||b.result.sum!==media.sum||b.result.status==='withdrawn')
@@ -79,7 +145,7 @@ const FondsStore=(()=>{
         const old=s('media').get(key);
         old.onsuccess=()=>{
           if((old.result?.serial||0)!==serial)return abort('Les médias ont changé. Rouvre la fiche.');
-          s('media').put({...media,serial:serial+1},key);
+          writeMedia(s,key,parts,serial+1);
         };
       };
     });
@@ -123,5 +189,5 @@ const FondsStore=(()=>{
       };
     });
   }
-  return {glossary,get,all,put,importBatch,change,forget,storeMedia,recover};
+  return {glossary,raw,get,all,put,importBatch,change,forget,storeMedia,recover};
 })();

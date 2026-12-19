@@ -160,3 +160,45 @@ def check_collection(page,entry,width,capture):
     page.reload()
     expect(page.locator('#mr-num')).to_contain_text('2 / 3')
     print('PASS mixed multimedia collection, separate authors, saved cue and edition',width,flush=True)
+# A mobile file provider may revoke a URI after selection. The database must
+    # contain independent bounded byte blocks, not a handle to the picker.
+    def blocks():
+        return page.evaluate("""() => new Promise((ok,no)=>{
+          const open=indexedDB.open('turath-fonds-v1');
+          open.onerror=()=>no(open.error);
+          open.onsuccess=()=>{
+            const db=open.result,tr=db.transaction(['binary','media']);
+            const all=tr.objectStore('binary').getAll(),meta=tr.objectStore('media').getAll();
+            tr.oncomplete=()=>{
+              db.close();
+              ok([all.result.length,all.result.every(v=>v instanceof ArrayBuffer&&v.byteLength<=49152),
+                meta.result.every(v=>[...v.tracks,...v.folios].every(x=>!x.blob))]);
+            };
+          }
+        })""")
+    count,small,independent=blocks()
+    assert count>3 and small and independent
+    page.locator('#f-root a.t-inline').click()
+    page.locator('#f-root a[href*="fonds/m-"]').click()
+    page.locator('#f-edit [name=title]').fill('Support sonore corrigé')
+    page.locator('[data-f=revise]').click()
+    page.locator('[data-f=carry]').click()
+    page.locator('#wp-duplicate').check()
+    page.locator('[data-f=merge]').click()
+    expect(page.locator('#f-diff')).to_contain_text('Repères copiés')
+    page.locator('#f-root a[href*="fonds/a-"]').click()
+    expect(page.locator('#mr-num')).to_contain_text('2 / 3')
+    assert blocks()==[count,True,True]
+    page.locator('[data-m=save]').click()
+    expect(page.locator('#mr-notice')).to_contain_text('enregistrée')
+    updated=blocks()[0]
+    assert updated>count
+    page.locator('#f-root a.t-inline').click()
+    page.locator('#f-who').fill('Test')
+    page.locator('#f-why').fill('Fin de test')
+    page.locator('[data-f=decide][data-v=withdrawn]').click()
+    page.once('dialog',lambda dialog:dialog.accept())
+    page.locator('[data-f=purge]').click()
+    expect(page.locator('#f-query')).to_be_visible()
+    assert blocks()[0]<count
+    print('PASS storage blocks, version reuse, independent save and purge',width,flush=True)
