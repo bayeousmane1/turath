@@ -280,11 +280,11 @@ function staff(){
 }
 function navigation(){
  nav.hidden=false;
- const items=[['market','▣','Marché'],['discover','⌕','Annonces'],['directory','◎','Annuaire'],['messages','✉','Messages'],['listings','▤','Mes annonces'],['profile','○','Profil']];
+ const items=[['market','▣','Marché'],['discover','⌕','Annonces'],['directory','◎','Annuaire'],['messages','✉','Messages'],['profile','○','Profil']];
  if(staff())items.push(['admin','◇','Admin']);
  nav.replaceChildren(...items.map(([id,icon,label])=>{
-  const b=button(label,()=>show(id),route===id?'active':'');
-  b.prepend(h('span',{'aria-hidden':'true'},icon));
+  const b=button(label,()=>show(id),route===id||id==='discover'&&route==='listings'?'active':'');
+  b.prepend(iconLine(({market:'book',discover:'list',directory:'lens',messages:'talk',profile:'user',admin:'shield'})[id]));
   if(route===id)b.setAttribute('aria-current','page');
   return b;
  }));
@@ -326,7 +326,7 @@ function askReport(type,id){
 }
 async function discover(){
  const wrap=h('div',{},hero('ESPACE DES SAVANTS','À la rencontre du savoir.','Trouver une compétence, une recherche ou un enseignement. Chaque annonce publiée a été examinée par un administrateur.'));
- wrap.append(button('Marché du livre  ·  Acheter, vendre et partager',()=>show('market'),'primary'));
+ wrap.append(row(button('Mes annonces',()=>show('listings'),'primary'),button('Livres et discussions',()=>show('market'))));
  const results=h('div',{class:'grid'}),more=h('div',{class:'row'}),favoriteIds=new Set((await api.favorites()).map(x=>x.listing_id));
  let cursor=null,filters={},gen=0,savedMode=false;
  const renderItem=item=>{const fav=button(favoriteIds.has(item.id)?'♥ Enregistrée':'♡ Enregistrer',async()=>{if(favoriteIds.has(item.id)){await api.unfavorite(item.id);favoriteIds.delete(item.id);fav.textContent='♡ Enregistrer';if(savedMode)await display(true);}else{await api.favorite(item.id);favoriteIds.add(item.id);fav.textContent='♥ Enregistrée';}});return card(tag('Savant vérifié'),h('h3',{dir:'auto'},item.title),p(item.display_name||'Annonce enregistrée','muted'),h('p',{dir:'auto'},item.description),row(tag(categories[item.category]||item.category),tag(languages[item.language]||item.language),tag(modes[item.mode]||item.mode)),row(item.owner_id!==api.userId()?button('Contacter',()=>startChat(item.owner_id),'primary'):null,fav,button('Signaler',()=>askReport('listing',item.id))));};
@@ -660,7 +660,7 @@ function marketGallery(files,title){
  gallery.append(item,controls);if(files.length)paint();return gallery;
 }
 function iconLine(name){
- const d={book:'M12 6Q6 2 2 5V20Q6 17 12 20Q18 17 22 20V5Q18 2 12 6V20',talk:'M4 4H20Q22 4 22 6V16Q22 18 20 18H9L3 22V6Q3 4 4 4M8 9H17M8 13H14',mark:'M6 3H18V22L12 17L6 22Z',pen:'M4 16L17 3L21 7L8 20L3 21ZM14 6L18 10',lens:'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',list:'M3 5H21M3 12H15M3 19H18',share:'M12 16V3L7 8M12 3L17 8M5 11H3V21H21V11H19',clock:'M12 6V12L17 15M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12',check:'M4 12L9 17L20 6',heart:'M12 21L3 12C-2 4 7 0 12 6C17 0 26 4 21 12Z',star:'M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z'};
+ const d={user:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21C4 11 20 11 20 21',shield:'M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6ZM8 12L11 15L16 9',book:'M12 6Q6 2 2 5V20Q6 17 12 20Q18 17 22 20V5Q18 2 12 6V20',talk:'M4 4H20Q22 4 22 6V16Q22 18 20 18H9L3 22V6Q3 4 4 4M8 9H17M8 13H14',mark:'M6 3H18V22L12 17L6 22Z',pen:'M4 16L17 3L21 7L8 20L3 21ZM14 6L18 10',lens:'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',list:'M3 5H21M3 12H15M3 19H18',share:'M12 16V3L7 8M12 3L17 8M5 11H3V21H21V11H19',clock:'M12 6V12L17 15M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12',check:'M4 12L9 17L20 6',heart:'M12 21L3 12C-2 4 7 0 12 6C17 0 26 4 21 12Z',star:'M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z'};
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
  path.setAttribute('d',d[name]||d.star);svg.append(path);return svg;
@@ -703,8 +703,8 @@ async function market(){
   const book=kind==='book',question=kind==='question';
   const heading=question?'Poser une question':book?'Vendre un livre':'Partager un texte ou un média';
   const titleField=field('title',question?'Ta question':book?'Titre du livre':'Titre',{maxlength:140}),body=field('body',question?'Contexte de ta question':'Description ou extrait',{type:'textarea',maxlength:3000});
-  titleField.querySelector('input').placeholder=question?'Quel passage aimerais-tu éclaircir ?':book?'Titre et auteur':'Donne un titre à ton partage';
-  const theme=field('topic','Thème',{options:Object.fromEntries(['',...topics].map(t=>[t,t||'Sans thème']))});
+  titleField.querySelector('input').minLength=2;titleField.querySelector('input').placeholder=question?'Quel passage aimerais-tu éclaircir ?':book?'Titre et auteur':'Donne un titre à ton partage';
+  const theme=field('topic','Thème',{required:false,options:Object.fromEntries(['',...topics].map(t=>[t,t||'Sans thème']))});
   const preview=h('div'),net=field('net','Montant vendeur (FCFA)',{type:'number'}),stock=field('stock','Exemplaires',{type:'number',value:1}),quote=h('div',{class:'mk-price','aria-live':'polite'});
   for(const [el,max] of [[net,100000000],[stock,1000]]){const x=el.querySelector('input');x.min=1;x.max=max;x.step=1;}
   const quoteNow=()=>{
@@ -898,7 +898,7 @@ function discussion(x,id){
    return card(row(tag(buyer?'Achat':'Vente'),tag(marketState[x.state])),h('h2',{},x.title),p(x.display_name+' · '+new Date(x.changed).toLocaleDateString('fr-FR')),p(fcfa(x.net+x.margin)+' dont '+fcfa(x.margin)+' de marge'),actions,prompt);
  }
 function filters(){
-   const q=field('query','Rechercher',{required:false,value:query,maxlength:100}),which=field('topic','Thème',{options:Object.fromEntries(['',...topics].map(t=>[t,t||'Tous les thèmes'])),value:topic});
+   const q=field('query','Rechercher',{required:false,value:query,maxlength:100}),which=field('topic','Thème',{required:false,options:Object.fromEntries(['',...topics].map(t=>[t,t||'Tous les thèmes'])),value:topic});
    q.querySelector('input').placeholder='Titre, auteur, ville, thème…';
    const order=field('sort','Classer par',{options:{recent:'Plus récents',popular:'Plus discutés',...(mode==='books'?{price:'Prix croissant'}:{})},value:sort});
    const fields=h('details',{class:'cb-filters'},h('summary',{},topic||sort!=='recent'||onlyAvailable?'Filtres actifs':'Filtres'),row(which,order,mode==='books'?check('available','En stock',onlyAvailable):null),

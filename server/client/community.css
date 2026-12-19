@@ -242,3 +242,19 @@ main:has(.cb),main:has(.cb-chat){max-width:1180px;padding-top:22px;padding-inlin
  .cb .mk-price strong{color:#ffe0a6}
  .cb .cb-actions button,.cb .cb-by .mk-name,.cb .cb-tabs button,.cb-shelf button{color:#eaf7ed}
 }
+
+nav button{min-width:0;font-size:clamp(.72rem,1.9vw,.94rem);font-weight:550;padding:8px 2px;gap:4px}
+nav button.active{font-weight:750}
+nav button svg{height:21px;width:21px}
+.cb .cb-search>label>input{font-weight:400}
+.cb .cb-search input::placeholder{color:var(--low);opacity:1}
+.cb .cb-actions>button,.cb .cb-shelf button{font-weight:550}
+.cb .mk-name:hover,.cb .cb-link:hover{text-decoration:underline}
+.cb .cb-by p{font-size:.84rem}
+.cb .cb-by>div{flex:1}
+.cb .cb-by .mk-avatar{width:42px;height:42px}
+.cb .mk-gallery button{min-height:40px}
+@media(max-width:500px){
+ nav{padding-inline:3px;gap:0}
+ nav button{min-width:47px;font-size:.695rem;overflow-wrap:anywhere;letter-spacing:-.02em}
+}
