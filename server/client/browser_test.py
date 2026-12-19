@@ -89,6 +89,7 @@ def handle(route):
     elif path.endswith('/rpc/community_redeem_invite'):
         member=req.post_data_json['p_code']=='a'*64
         data=member
+    elif path.endswith('/scholar_listings'): data=[dict(listing,title='Annonce à examiner',status='submitted')]
     elif path.endswith('/rpc/search_scholar_listings'): data=[listing]
     elif path.endswith('/rpc/list_favorite_listings'): data=[listing] if favorites else []
     elif path.endswith('/listing_favorites'):
@@ -176,6 +177,9 @@ with sync_playwright() as p:
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
     page.get_by_role('button',name='♡ Enregistrer',exact=True).click()
     expect(page.get_by_role('button',name='♥ Enregistrée')).to_be_visible()
+    page.get_by_role('button',name='Mes annonces',exact=True).click()
+    expect(page.get_by_text('Annonce à examiner',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Annonces',exact=True).click()
     page.get_by_role('button',name='Mes favoris').click()
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
     expect(page.get_by_text('<img src=x onerror=alert(1)>')).to_be_visible()
@@ -262,6 +266,9 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Connexion',exact=True).click()
     expect(page.get_by_text('Premier partage',exact=True)).to_be_visible()
     expect(page.get_by_text('Prêt à mettre en ligne')).to_be_visible()
+    expect(page.get_by_text('Lecture et transmission',exact=True)).to_be_visible()
+    assert '[object HTML' not in page.locator('main').inner_text()
+    page.screenshot(path='previews/Cercle-fil-attente.png')
     page.get_by_role('button',name='Mettre en ligne',exact=True).click()
     assert not released
     page.get_by_role('button',name='Confirmer la publication').click()
@@ -310,6 +317,8 @@ with sync_playwright() as p:
     elevated=True
     page.get_by_role('button',name='Admin',exact=True).click()
     expect(page.get_by_role('heading',name='Fonds éditoriaux')).to_be_visible()
+    expect(page.get_by_text('Annonce à examiner',exact=True)).to_be_visible()
+    assert '[object HTML' not in page.locator('main').inner_text()
     page.get_by_text('Saisir une œuvre',exact=True).click()
     for label in ['Titre de l’œuvre','Fonds ou tradition','Auteur ou attribution','Langue de l’œuvre','Source ou cote','Édition, date et pages','Droits et preuve par support','Texte intégral']:
         page.get_by_label(label,exact=True).fill('Essai technique')

@@ -397,7 +397,7 @@ async function profilePage(){access=await api.access();const current=await api.p
  if(current){const blocked=await api.blocks();wrap.append(card(h('h2',{},'Comptes bloqués'),blocked.length?blocked.map(b=>row(p(b.blocked_id.slice(0,8)+'…','muted'),button('Débloquer',async()=>{await api.unblock(b.blocked_id);await show('profile');}))):empty('Aucun compte bloqué.')));}
  return wrap;}
 async function listings(){access=await api.access();const rows=await api.myListings(),reviews=new Map((await api.listingReviews()).map(r=>[r.listing_id,r]));const wrap=h('div',{},hero('CONTRIBUTIONS','Mes annonces.','Proposer un service de savoir. La publication nécessite une certification et une validation indépendante.'));if(access.verified)wrap.append(card(h('h2',{},'Nouvelle annonce'),form([field('title','Titre',{maxlength:160}),field('description','Description',{type:'textarea',maxlength:8000}),field('category','Domaine',{options:categories}),field('language','Langue',{options:languages}),field('mode','Modalité',{options:modes})],'Soumettre à validation',async d=>{await api.createListing({...d,status:'submitted'});message('Annonce soumise, non publiée.');await show('listings');})));else wrap.append(card(p('Tu dois obtenir un profil vérifié pour proposer une annonce.'),button('Demander une vérification',()=>show('profile'))));
- wrap.append(h('h2',{},'Mes contributions'),rows.length?rows.map(l=>card(tag(l.status==='submitted'&&reviews.has(l.id)?statuses[reviews.get(l.id).status]:statuses[l.status]||l.status),h('h3',{},l.title),p(l.description),reviews.has(l.id)?p(reviews.get(l.id).reason,'muted'):null,l.status!=='withdrawn'?button('Retirer',async()=>{if(confirm('Retirer définitivement cette annonce ?')){await api.withdraw(l.id);await show('listings');}},'danger'):null)):empty('Aucune annonce.'));return wrap;}
+ wrap.append(h('h2',{},'Mes contributions'),...(rows.length?rows.map(l=>card(tag(l.status==='submitted'&&reviews.has(l.id)?statuses[reviews.get(l.id).status]:statuses[l.status]||l.status),h('h3',{},l.title),p(l.description),reviews.has(l.id)?p(reviews.get(l.id).reason,'muted'):null,l.status!=='withdrawn'?button('Retirer',async()=>{if(confirm('Retirer définitivement cette annonce ?')){await api.withdraw(l.id);await show('listings');}},'danger'):null)):[empty('Aucune annonce.')]));return wrap;}
 /* Private session only. In-progress messages never enter browser storage. */
 const chatDrafts=new Map();
 async function messages(){
@@ -790,7 +790,7 @@ const ticket=seq;
  await Promise.all([loadInvites(),loadMembers(),loadAudit()]);
 }
  const queues=[...(access.can_review?[['scholars','Demandes de certification','user_id',['approved','rejected','revoked']],['listings','Annonces soumises','id',['approved','rejected','revoked']]]:[]),...(access.can_moderate?[['reports','Signalements','id',['in_review','resolved','dismissed']]]:[])];
- for(const [kind,title,key,states] of queues){const rows=await api.staffQueue(kind);wrap.append(h('h2',{},title),rows.length?rows.map(item=>card(h('h3',{},item.title||item.specialties||item.target_type),p(item.description||item.evidence||item.reason),p(item[key],'muted'),kind==='reports'&&item.target_type==='message'?button('Consulter uniquement le message signalé',async()=>{const rows=await api.reportEvidence(item.id);const box=card(h('h3',{},'Pièce signalée'),...rows.map(r=>h('div',{},h('p',{dir:'auto'},r.body),p(r.reference,'muted'),p(new Date(r.sent_at).toLocaleString('fr-FR'),'muted'))));main.append(box);box.scrollIntoView({block:'nearest'});}):null,form([field('status','Décision',{options:Object.fromEntries(states.map(s=>[s,statuses[s]||s]))}),field('reason','Justification',{type:'textarea',maxlength:2000})],'Enregistrer la décision',async d=>{await api.review(kind,item[key],d.status,d.reason);message('Décision enregistrée.');await show('admin');}))):empty('Aucun élément.'));}
+ for(const [kind,title,key,states] of queues){const rows=await api.staffQueue(kind);wrap.append(h('h2',{},title),...(rows.length?rows.map(item=>card(h('h3',{},item.title||item.specialties||item.target_type),p(item.description||item.evidence||item.reason),p(item[key],'muted'),kind==='reports'&&item.target_type==='message'?button('Consulter uniquement le message signalé',async()=>{const rows=await api.reportEvidence(item.id);const box=card(h('h3',{},'Pièce signalée'),...rows.map(r=>h('div',{},h('p',{dir:'auto'},r.body),p(r.reference,'muted'),p(new Date(r.sent_at).toLocaleString('fr-FR'),'muted'))));main.append(box);box.scrollIntoView({block:'nearest'});}):null,form([field('status','Décision',{options:Object.fromEntries(states.map(s=>[s,statuses[s]||s]))}),field('reason','Justification',{type:'textarea',maxlength:2000})],'Enregistrer la décision',async d=>{await api.review(kind,item[key],d.status,d.reason);message('Décision enregistrée.');await show('admin');}))):[empty('Aucun élément.')]));}
  return wrap;}
 const fcfa=n=>new Intl.NumberFormat('fr-FR').format(n)+' F CFA';
 const marketState={pending:'En relecture',offer:'Prix à confirmer',published:'En ligne',withdrawn:'Retirée',paused:'Suspendue',rejected:'Refusée',requested:'Demandée',accepted:'Acceptée',cancelled:'Annulée',delivered:'Remise à confirmer',completed:'Remise confirmée'};
@@ -849,7 +849,7 @@ async function market(){
  let baseline=null,busy=false;
  const snapshot=rows=>JSON.stringify(rows.map(x=>[x.id,x.last_reply,x.answers,x.stock,x.state]));
  const refreshFeed=async()=>{
-   if(!current(ticket)||mode==='new'||busy)return;
+   if(!current(ticket)||mode==='new')return;
    if([...panel.querySelectorAll('textarea,input[name=citation],input[name=reason]')].some(el=>el.value.trim())
      &&!confirm('Actualiser le fil effacera la réponse ou le signalement en cours. Continuer ?'))return;
    await load(mode,author,query,{sort,topic,onlyAvailable});
@@ -864,7 +864,7 @@ async function market(){
     const rows=await forum('feed',{mode,author:author||null,query,topic,offset:0,sort,available:onlyAvailable});
     if(!current(epoch))return;
     if(snapshot(rows)!==baseline){
-     if(baseline==='[]'&&mode==='feed'&&!query&&!topic&&!rules.pending&&!panel.querySelector('input[name=query]')?.value){
+     if(baseline==='[]'&&mode==='feed'&&!query&&!topic&&!rules.pending&&!panel.querySelector('details[open]')&&!panel.querySelector('input[name=query]')?.value){
        await load('feed');return;
      }
      updated.textContent='Du nouveau dans le fil';
@@ -1041,7 +1041,7 @@ function discussion(x,id){
     gallery.loadFiles=fetchPhoto;
     if(observer)observer.observe(gallery);else void fetchPhoto();
   }
-  box.append(x.net&&x.media?h('div',{class:'cb-product'},gallery,text):[text,gallery]);
+  if(x.net&&x.media)box.append(h('div',{class:'cb-product'},gallery,text));else box.append(text,gallery);
   if(x.comment)box.append(p(x.comment,'muted'));
   if(live){
    const like=button('',async()=>{await rpc('like',{id:x.id,on:!x.liked});x.likes+=x.liked?-1:1;x.liked=!x.liked;paint()});
@@ -1149,7 +1149,6 @@ function filters(){
    const op=mode==='orders'?rpc('orders',{offset}):['review','flags'].includes(mode)?rpc('feed',{mode,offset}):forum('feed',{mode,author:author||null,query,topic,offset,sort,available:onlyAvailable});
    const rows=await op;if(!current(id))return;
    if(!offset&&panel.contains(feedTools)){baseline=snapshot(rows);tick()}
-   pending.remove();
    if(!offset&&mode==='feed'&&!query&&!topic&&rules.pending){
      const pendingPosts=(await forum('feed',{mode:'mine',offset:0})).filter(x=>['pending','offer'].includes(x.state));
      if(!current(id))return;
@@ -1158,9 +1157,10 @@ function filters(){
         p('Aperçu privé. Seuls toi et la modération pouvez le voir avant la mise en ligne.','muted'));
        for(const entry of pendingPosts)own.append(publication(entry,id));
        list.append(own);
-       if(!rows.length)return;
+       if(!rows.length){pending.remove();return}
      }
    }
+   pending.remove();
    if(!offset&&!rows.length){
      const intro=empty(query||topic||onlyAvailable?'Aucun résultat avec ces filtres.':mode==='feed'?'La première discussion peut commencer.':mode==='following'?'Suis un auteur dans le fil pour retrouver ses publications ici.':'Aucun élément ici pour le moment.');
      if(mode==='feed'&&!query&&rules.pending)intro.replaceChildren(h('strong',{},'Tes publications sont encore en attente.'),p('Ouvre-les pour vérifier leur statut et les mettre en ligne.'),button('Voir mes publications',()=>load('mine'),'primary'));
