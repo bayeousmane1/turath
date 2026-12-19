@@ -31,6 +31,9 @@ for name in ['confirmation','recovery','magic_link']:
     location.parent.mkdir(exist_ok=True)
     shutil.copyfile(Path('templates')/(name+'.html'),location)
     assert '{{ .Token }}' in location.read_text()
+    # Test the built-in button flow too, solely inside disposable Mailpit.
+    if name=='magic_link':
+        location.write_text(location.read_text().replace('</body>','<a href="{{ .ConfirmationURL }}">Sign in</a></body>'))
     s+=f'\n[auth.email.template.{name}]\nsubject = "TURATH {name}"\ncontent_path = "./{location}"\n'
 config=tomllib.loads(s)
 assert config['auth']['email']['enable_confirmations'] is True
