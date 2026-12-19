@@ -20,6 +20,8 @@ Les carnets de wirds offrent un compteur par passage, la reprise, un suivi priv�
 
 Partage dans le Cercle
 
-Le Cercle des savants propose un annuaire volontaire, la messagerie et le marché du livre. Une adresse confirmée et une connexion sont nécessaires. Pour publier, choisis un profil visible et soumets tes extraits ou ton annonce à la modération. Pour un livre à vendre, le vendeur valide le prix proposé avec la marge TURÂTH. Le lecteur peut réserver un exemplaire et discuter de sa remise. Aucun paiement ne passe par l’application.
+Dans le Cercle des savants, pose une question, cite un ouvrage dans ta réponse, suis un auteur ou retrouve tes échanges privés. Tu peux aussi proposer un livre, écrire au vendeur et réserver un exemplaire.
+
+Il faut une connexion et une adresse confirmée pour accéder au Cercle. Pour publier, rends ton profil visible aux membres. Vérifie le prix proposé, marge comprise, avant de mettre un livre en ligne. L’équipe peut modérer les publications. Aucun paiement ne passe par l’application.
 
 La lecture du texte coranique et les exercices de mémoire fonctionnent hors ligne sans compte. Les services audio en ligne nécessitent une connexion.

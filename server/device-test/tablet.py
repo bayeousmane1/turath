@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 import pdf_fixture
 
-package='org.turath.app.awrad070'
+package='org.turath.app.awrad071'
 output=Path('device-screens')
 output.mkdir(exist_ok=True)
 def adb(*args):
@@ -93,6 +93,19 @@ def check_layouts():
     for size in ['960x1536','1280x800','393x852','800x1280']:
         shell('wm','size',size)
         time.sleep(2.5)
+        # API 35 may retain a stale accessibility tree when moving from
+        # landscape to a small portrait. Keep and inspect that frame too.
+        if not bounds('Lire le Coran',attempts=2):
+            active('MainActivity')
+            name='06-Resize-'+size
+            screenshot(name)
+            home_screens.append(output/(name+'.png'))
+            assert shell('getprop','ro.kernel.qemu')=='1'
+            shell('am','force-stop',package)
+            shell('am','start','-W','-n',package+'/org.turath.app.MainActivity')
+            active('MainActivity')
+            time.sleep(4)
+            print('Recheck accessibility on a fresh WebView at '+size,flush=True)
         home_snapshot('06-Accueil-'+size,size)
         active('MainActivity')
     print('PASS offline home visible at four display sizes',flush=True)
