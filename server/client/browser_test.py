@@ -282,6 +282,8 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Discussions',exact=True).click()
     page.get_by_label('Filtrer les conversations').fill('sâvant')
     page.get_by_role('button',name='Savant test').first.click()
+    expect(page.locator('.chat-compose textarea')).to_be_visible()
+    page.screenshot(path='previews/Cercle-fil-retour.png')
     expect(page.get_by_label('Message',exact=True)).to_have_value('Salam, cet ouvrage est-il encore disponible ?')
     for w in [360,960]:
         page.set_viewport_size(dict(width=w,height=850 if w==360 else 1150))

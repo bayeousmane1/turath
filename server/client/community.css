@@ -347,3 +347,18 @@ main:has(.cb-chat){padding-top:15px;padding-bottom:calc(87px + env(safe-area-ins
  .cb-chat .chat-compose>button[type=submit]{padding-inline:10px}
  .cb-chat .mail-quick button{padding-inline:6px}
 }
+
+.cb-private:not(:empty){margin-bottom:20px;max-width:760px}
+.cb-private .cb-awaiting>.muted{margin:0 6px 12px}
+.cb-private .mk-post{background:var(--silk);margin-bottom:0}
+.cb-private .mk-post .cb-by{display:none}
+.cb-private .cb-release{margin:8px 0}
+.cb-private .cb-release p{margin:0}
+.cb-private .mk-post .mk-body{margin:5px 0}
+.cb-private .mk-post .mk-price{margin:8px 0}
+@media(max-width:530px){
+ .cb-private .mk-post{padding:14px}
+ .cb-private .cb-awaiting{padding:9px}
+ .cb .cb-tabs button{font-size:.875rem;flex-shrink:0}
+ .cb .cb-tabs{gap:10px;justify-content:space-between}
+}

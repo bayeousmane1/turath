@@ -536,7 +536,7 @@ async function messages(){
   const subject=chatContext?.thread===selected.id?chatContext:previous.subject;
   if(subject)chatContext=null;
   const quick=h('div',{class:'mail-quick'}),about=h('div');
-  const compose=form([replyBox,about,quick,refBox,field('body','Message',{type:'textarea',value:previous.body||'',maxlength:8000})],'Envoyer',async(d,f)=>{
+  const compose=form([replyBox,about,quick,refBox,field('body','Message',{type:'textarea',maxlength:8000})],'Envoyer',async(d,f)=>{
     if(!valid())return;
     if(blockedSet.has(other(selected)))throw Error('Ce compte est bloqué.');
     if(!d.body.trim())throw Error('Écris un message avant de l’envoyer.');
@@ -558,6 +558,7 @@ async function messages(){
   });
   compose.classList.add('chat-compose');
   const input=compose.elements.body;
+  input.setAttribute('aria-label','Message');input.value=previous.body||'';
   let context=subject;
   function remember(){
    if(!valid())return;
@@ -876,8 +877,8 @@ async function market(){
  const title=h('h1',{},'Le Cercle'),quick=h('div',{class:'cb-quick'},
    glyph('talk','Poser une question',()=>compose('question')),glyph('pen','Partager',()=>compose('note')),glyph('book','Vendre un livre',()=>compose('book')));
  const head=h('div',{class:'cb-lead'},h('div',{},p('SAVOIRS ET LIBRAIRIE','eyebrow'),title),quick);
- const peek=h('div',{class:'cb-peek'});
- root.append(head,peek,bar,h('div',{class:'cb-layout'},panel,side));
+ const peek=h('div',{class:'cb-peek'}),privateArea=h('div',{class:'cb-private'});
+ root.append(head,peek,privateArea,bar,h('div',{class:'cb-layout'},panel,side));
  function tabsView(){
   bar.replaceChildren(...Object.entries(tabs).map(([k,v])=>{const b=button(v,()=>load(k),k===mode?'selected':'');if(mode===k)b.setAttribute('aria-current','page');return b}));
   const menu=(key,label,icon,n)=>glyph(icon,[h('span',{},label),n?tag(n):null],()=>load(key),key===mode?'selected':'');
@@ -895,7 +896,7 @@ async function market(){
    return card(h('h2',{},'Donner un nom à ta publication'),p('Enregistre un nom et coche la visibilité du profil. Les lecteurs pourront te répondre dans le Cercle.'),button('Régler mon profil',()=>show('profile'),'primary'));
  }
  function compose(kind){
-  mode='new';++ticket;observer?.disconnect();tabsView();panel.replaceChildren();window.scrollTo(0,0);
+  mode='new';++ticket;observer?.disconnect();privateArea.replaceChildren();tabsView();panel.replaceChildren();window.scrollTo(0,0);
   if(!profile?.directory_visible){panel.append(profileGate());return}
   const book=kind==='book',question=kind==='question';
   const heading=question?'Poser une question':book?'Vendre un livre':'Partager un texte ou un média';
@@ -1108,7 +1109,7 @@ function filters(){
  }
  async function load(next,owner='',search='',opts={}){
   if(visit!==seq)return;
-  baseline=null;updateButton.classList.remove('primary');updateButton.textContent='Actualiser le fil';updated.textContent='';
+  privateArea.replaceChildren();baseline=null;updateButton.classList.remove('primary');updateButton.textContent='Actualiser le fil';updated.textContent='';
   observer?.disconnect();
   mode=next;query=search;author=owner;sort=opts.sort||'recent';topic=opts.topic||'';onlyAvailable=!!opts.onlyAvailable;
   const id=++ticket;
@@ -1154,10 +1155,10 @@ function filters(){
      if(!current(id))return;
      if(pendingPosts.length){
        const own=h('details',{class:'cb-awaiting',open:true},h('summary',{},(pendingPosts.some(x=>x.state==='offer'||immediate(x.net))?'À toi de publier':'Tes envois en attente')+' · '+pendingPosts.length),
-        p('Aperçu privé. Seuls toi et la modération pouvez le voir avant la mise en ligne.','muted'));
+        p('Aperçu privé pour toi et la modération.','muted'));
        for(const entry of pendingPosts)own.append(publication(entry,id));
+       if(!rows.length){pending.remove();privateArea.append(own);return}
        list.append(own);
-       if(!rows.length){pending.remove();return}
      }
    }
    pending.remove();
