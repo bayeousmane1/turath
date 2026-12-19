@@ -126,3 +126,28 @@ test('Concordance respects layers, word boundaries, Arabic marks, order and repe
  assert.deepEqual(search('essai bleu'),[]);
  assert.throws(()=>search(' ! '));
 });
+test('20,000-line Direct probe, common joins, late references, refrains and unknowns',()=>{
+  for(const [lead,line,colour,tail,repeat] of [
+    ['point de départ','ligne','couleur','fin','refrain vert et bleu'],
+    ['بداية السطر','سطر','لون','نهاية','دائرة زرقاء في الوسط']
+  ]){
+    const rows=Array.from({length:20000},(_,i)=>({text:i%7?lead+' '+line+i+' '+colour+i+' '+tail:repeat}));
+    const locate=Mentor.locator(rows,C,'text');
+    for(let n=0;n<20;n++){
+      const k=7*(n*138+1)+2;
+      const a=locate(rows[k].text,0),b=locate(colour+k+' '+tail+' '+lead+' '+line+(k+1),k);
+      const r=locate(repeat,k),unknown=locate('x1 y2 z3',k);
+      assert.ok(a.auto&&a.list[0].i===k);
+      assert.ok(b.auto&&b.list[0].from===k&&b.list[0].i===k+1);
+      assert.ok(!r.auto&&r.list.length===5&&Math.abs(r.list[0].i-k)<=4);
+      assert.ok(!unknown.auto&&!unknown.list.length);
+    }
+  }
+});
+test('Direct can follow three short lines, but never invents text across a gap',()=>{
+  const locate=Mentor.locator([{text:'un deux'},{text:'trois'},{text:'quatre cinq'}],C,'text');
+  const r=locate('deux trois quatre',0);
+  assert.ok(r.auto&&r.list[0].from===0&&r.list[0].i===2);
+  assert.equal(Mentor.locator([{phonetic:'un deux'},{phonetic:''},{phonetic:'trois'}],C,'phonetic')('un deux trois',0).auto,false);
+  assert.equal(Mentor.locator([{text:'un deux trois un deux trois'}],C,'text')('un deux trois',0).auto,false);
+});

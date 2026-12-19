@@ -61,37 +61,49 @@ const Mentor=(()=>{
    }
    return {missing,extra};
  }
- // Index adjacent lines using a streaming rolling window. Only spans crossing a
- // boundary are added here. Single-line proposals still use the reader's index.
+ // A normalized stream finds full expressions before using the bounded
+ // approximate index. A blank layer breaks the stream at that passage.
  function locator(rows,core,layer){
-   const values=rows.map(r=>({text:r[layer]||''})),find=core.tracker(values),cross=new Map();
-   const words=values.map(r=>core.norm(r.text).split(' ').filter(Boolean));
-   for(let i=1;i<words.length;i++){
-     if(!words[i-1].length||!words[i].length)continue;
-     const key=words[i-1].at(-1)+' '+words[i][0];
-     if(!cross.has(key))cross.set(key,[]);
-     cross.get(key).push(i);
+   const parts=rows.map(r=>core.norm(r[layer]||''));
+   let stream=' ',approximate;
+   const starts=[];
+   for(const text of parts){starts.push(stream.length);stream+=text+' '}
+   function line(offset){
+     let a=0,b=starts.length;
+     while(a<b){
+       const mid=(a+b)>>>1;
+       if(starts[mid]<=offset)a=mid+1;else b=mid;
+     }
+     return a-1;
    }
    return (input,position)=>{
      const q=core.norm(input).split(' ').filter(Boolean).slice(-24);
-     const found=find(input).map(x=>({...x,from:x.i}));
-     let saturated=false;
-     if(q.length>=3&&new Set(q).size>=2){
-       const seen=new Set();
-       for(let j=1;j<q.length;j++){
-         const list=cross.get(q[j-1]+' '+q[j])||[];
-         if(list.length>600)saturated=true;
-         for(const i of list.slice(0,600)){
-           if(seen.has(i)||j>words[i-1].length||q.length-j>words[i].length)continue;
-           if(q.slice(0,j).join(' ')===words[i-1].slice(-j).join(' ')&&q.slice(j).join(' ')===words[i].slice(0,q.length-j).join(' ')){
-             found.push({i,from:i-1,score:1,exact:true});seen.add(i);
-           }
+     if(new Set(q).size<2||!rows.length)return {list:[],auto:false};
+     const phrase=q.join(' '),needle=' '+phrase+' ';
+     const distance=x=>Math.abs(x.i-position-1);
+     const order=(a,b)=>b.score-a.score||distance(a)-distance(b)||a.i-b.i;
+     const found=[];
+     let p=stream.indexOf(needle),count=0,previous=-1;
+     while(p!==-1){
+       count++;
+       const i=line(p+phrase.length);
+       if(i!==previous){
+         previous=i;
+         const match={i,from:line(p+1),score:1,exact:true};
+         if(found.length<5||order(match,found.at(-1))<0){
+           found.push(match);found.sort(order);
+           if(found.length>5)found.pop();
          }
+         // The remaining hits must be farther away. No unseen occurrence
+         // can make an already repeated expression eligible for auto-advance.
+         if(found.length===5&&i>position+1&&distance(match)>=distance(found.at(-1)))break;
        }
+       p=stream.indexOf(needle,p+1);
      }
-     found.sort((a,b)=>b.score-a.score||Math.abs(a.i-position-1)-Math.abs(b.i-position-1)||a.i-b.i);
-     const auto=!saturated&&core.certain(found,q.join(' '));
-     return {list:found.slice(0,5),auto};
+     if(found.length)return {list:found,auto:count===1&&core.certain(found,phrase)};
+     // Partial matches can be helpful, but must always be confirmed.
+     if(!approximate)approximate=core.tracker(parts.map(text=>({text})));
+     return {list:approximate(phrase).map(x=>({...x,from:x.i})).sort(order),auto:false};
    };
  }
  return {intervals,schedule,queue,transfer,merge,compare,locator};

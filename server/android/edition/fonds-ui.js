@@ -319,8 +319,10 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
       <h1 dir="auto">${e(work.meta.title)}</h1><p class="f-sub">${e(work.meta.author)} · v${work.rev} · ${C.states[work.status]}</p>`+
       (follow?`<div class="f-panel f-live"><strong>Suivi de l’œuvre · arabe expérimental</strong>
         <small>Le modèle vocal est conçu pour le Coran. Sur cette page, les propositions sont limitées à cette œuvre. Aucune certification. Audio et transcription du micro jamais enregistrés.</small>
-        ${row(btn('listen','Démarrer le micro','',true)+col('Avance',`<select id="f-auto"><option value="manual">Confirmer</option><option value="exact">Extrait exact et unique</option></select>`))}
+        ${row(btn('listen','Démarrer le micro','',true)+col('Avance',`<select id="f-auto"><option value="manual">Confirmer</option><option value="near">Passage voisin exact</option><option value="exact">Extrait exact et unique</option></select>`))}
         <p id="f-voice" role="status">Microphone inactif</p>
+        <div class="f-track-tools">${btn('hold','Figer le suivi','','','aria-pressed="false"')+btn('rewind','Annuler le saut','','','hidden')}</div>
+        <small id="f-direct-rule">Choisis un passage proposé pour avancer. Si le texte se répète, compare les lignes voisines.</small>
         <details><summary>Suivre par le texte</summary>
           ${col('Couche recherchée','<select id="f-match-layer"><option value="text">Original</option><option value="phonetic">Phonétique</option><option value="translation">Traduction</option></select>')}
           ${col('Quelques mots',`<input id="f-phrase" maxlength="320" dir="auto">`)+btn('match','Localiser')}</details>
@@ -374,6 +376,8 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
   function move(n){
     if(!Number.isInteger(n)||n<0||n>=rows.length)throw Error('Passage hors limites.');
     if($('#f-annotation').value!==(reading.notes[at]||'')){pause();throw Error('Enregistre ta note avant de changer de passage.')}
+    priorJump=null;
+    const rewind=$('[data-f=rewind]');if(rewind)rewind.hidden=true;
     at=n;reveal=false;renderVerse();saveReading().catch(err=>saying(err.message));
     if(n===rows.length-1)pause();
   }
@@ -391,13 +395,32 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
   function match(input,live=false){
     const layer=live?'text':$('#f-match-layer').value;
     if(lookup?.layer!==layer)lookup={layer,find:Mentor.locator(rows,C,layer)};
-    const {list,auto}=lookup.find(input,at),automatic=$('#f-auto').value==='exact'&&auto;
-    if(automatic)move(list[0].i);
-    $('#f-choices').innerHTML=list.length?`<small>${automatic?'Extrait localisé':'Propositions à confirmer'} · ${layer==='text'?'original':layer==='phonetic'?'phonétique':'traduction'}</small>`+
-      row(list.map(x=>btn('jump',e((x.from===x.i?'':(x.from+1)+' → ')+(x.i+1)+' · '+rows[x.i][layer].slice(0,55)),x.i)).join('')):
-      '<small>Aucun passage assez distinct. Essaie une phrase plus longue.</small>';
+    const {list,auto}=lookup.find(input,at),best=list[0],method=$('#f-auto').value;
+    const held=$('[data-f=hold]').getAttribute('aria-pressed')==='true';
+    const automatic=auto&&!held&&(method==='exact'||(method==='near'&&best.i===at+1));
+    if(automatic&&best.i!==at){
+      const start=at;move(best.i);priorJump=start;
+      const back=$('[data-f=rewind]');back.hidden=false;back.textContent='Revenir au n° '+(start+1);
+    }
+    const header=held?'Suivi figé · propositions':automatic?'Extrait localisé':'Propositions à confirmer';
+    const ambiguous=list.filter(x=>x.exact).length>1;
+    const describe=x=>{
+      const details=x.from===x.i?'':(x.from+1)+' → ';
+      const neighbour=ambiguous?(rows[x.i+1]?.[layer]||'').slice(0,44):'';
+      const first=details+(x.i+1)+' · '+rows[x.i][layer].slice(0,55);
+      return btn('jump','<bdi>'+e(first)+'</bdi>'+(neighbour?'<small>Suite · <bdi>'+e(neighbour)+'</bdi></small>':''),x.i);
+    };
+    $('#f-choices').innerHTML=list.length?`<small>${header} · ${layer==='text'?'original':layer==='phonetic'?'phonétique':'traduction'}</small>`+
+      row(list.map(describe).join('')):'<small>Aucun passage assez distinct. Essaie une phrase plus longue.</small>';
   }
-  let alarm;
+  function directRule(){
+    const held=$('[data-f=hold]').getAttribute('aria-pressed')==='true';
+    $('#f-direct-rule').textContent=held?'Le texte reste en place. Le bouton du micro contrôle l’écoute.':
+      ({manual:'Confirme chaque proposition. Pour un refrain, regarde la ligne suivante.',
+        near:'Seul le passage suivant avance automatiquement, sur un extrait exact et unique.',
+        exact:'Les extraits exacts et uniques autorisent un saut, même en arrière. Tu peux revenir au point précédent.'})[$('#f-auto').value];
+  }
+  let alarm,priorJump=null;
   function stopVoice(message='Microphone inactif'){
     const r=voice;voice=null;clearTimeout(alarm);
     if(r)try{r.abort()}catch{}
@@ -475,7 +498,7 @@ let pending=null;
     if(room){room.close();room=null}
     epoch++;scan++;pause();stopVoice();lock=false;
     const follow=following(p,id);
-    concordance=null;lookup=null;transferPlan=null;stage=[];work=null;current=null;rows=null;reading=null;reveal=false;
+    priorJump=null;concordance=null;lookup=null;transferPlan=null;stage=[];work=null;current=null;rows=null;reading=null;reveal=false;
     if(p!=='fonds'&&!follow){queued=null;pending=null;return}
     const seq=epoch;
     loadPage(id,seq,follow).catch(err=>{
@@ -576,6 +599,15 @@ let pending=null;
       }
       case 'room':pending={id:work.id,i:at};location.hash=routeOf('a',work.id);break;
       case 'follow':queued=work.id;pending={id:work.id,i:at};location.hash='#quran/live-intelligent';break;
+      case 'hold':{
+        const held=element.getAttribute('aria-pressed')!=='true';
+        element.setAttribute('aria-pressed',String(held));element.textContent=held?'Reprendre le suivi':'Figer le suivi';
+        $('#f-choices').replaceChildren();directRule();break;
+      }
+      case 'rewind':
+        if(priorJump!==null){
+          move(priorJump);$('#f-auto').value='manual';directRule();$('#f-choices').replaceChildren();
+        }break;
       case 'listen':listen();break;
       case 'match':match($('#f-phrase').value);break;
     }
@@ -601,6 +633,7 @@ let pending=null;
     }
     if(x.closest('#f-import'))invalidate();
     if(x.id==='f-preset'){preset=Number(x.value);fillTemplate(preset);$('[data-f=forget]').hidden=preset<C.folders.length}
+    if(x.id==='f-auto'){directRule();$('#f-choices').replaceChildren()}
     if(x.id==='f-speed'){timing=Number(x.value);pause()}
     if(x.id==='f-layer'){show=x.value;reveal=false;renderVerse()}
   });
