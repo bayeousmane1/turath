@@ -71,10 +71,17 @@ class HomePaintTest {
             int span = width == 800 ? 88 : 105;
             int end = width == 800 ? 1178 : 1460;
             for (int left : columns) {
-                int cover = darkRows(image, left, left + span, 690, 936);
-                int below = darkRows(image, left, left + span, 936, end);
-                System.out.printf(" cover=%d below=%d", cover, below);
-                ok &= cover >= 75 && below <= 10;
+                // The studio row and wrapping move the first cover vertically.
+                // Find its top by density and count everything outside a single
+                // cover, including fragments immediately above or below it.
+                int top = 730;
+                while (top < 900 && darkRows(image, left, left + span, top, top + 10) < 8) top++;
+                int bottom = top + (width == 800 ? 106 : 124);
+                int cover = darkRows(image, left, left + span, top, bottom);
+                int extra = darkRows(image, left, left + span, 690, top)
+                        + darkRows(image, left, left + span, bottom, end);
+                System.out.printf(" top=%d cover=%d extra=%d", top, cover, extra);
+                ok &= top < 900 && cover >= 75 && extra <= 10;
             }
         }
         System.out.println(ok ? " PASS" : " FAIL");
