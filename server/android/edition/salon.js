@@ -79,7 +79,7 @@ function patrimoine(id) {
     <p class="t-lead">${d.intro}</p><p>${d.text}</p>
     <h2>Piste de lecture</h2><p>${d.prompt}</p>
     <div class="t-source"><p class="t-kicker">Notice originale</p><p>${d.source}</p>
-      <a class="button primary" href="${d.url}" rel="noreferrer noopener">Voir la source en ligne ${icon('external',16)}</a>
+      <a class="button primary" href="#fonds">Ajouter mon exemplaire</a>
       <button id="t-save-guide" data-guide="${d.id}" aria-pressed="${pinned}">${icon('saved',16)}${pinned?'Retirer la notice':'Garder la notice'}</button>
     </div>${section('À découvrir ensuite')}${dossierCard(dossiers[(dossiers.indexOf(d)+1)%dossiers.length])}</article>`;
 }
@@ -102,6 +102,7 @@ function home(){
     <a class="t-live" href="#quran/live-intelligent"><span class="t-wave">${icon('live',30)}</span>
       <span><strong>Direct intelligent</strong><small>Suivre une récitation · micro local</small></span>
       <span class="t-launch">${icon('play',21)}</span></a>
+    <a class="rg-shortcut" href="#vertical"><span>${icon('play',18)} Régie verticale</span><small>Audio et sous-titres · 9:16</small></a>
     ${last?section('Ta lecture')+utility('learn/'+last.id,'library',last.title,last.author):''}
     ${section('Patrimoine',discreetLink('patrimoine','Tout voir'))}
     <div class="t-books">${dossiers.slice(0,2).map(dossierCard).join('')}</div>
@@ -240,7 +241,7 @@ function buildChrome(){
   $('#theme').className='t-square';
   $('#theme').insertAdjacentHTML('beforebegin',tools);
   const menu=$('#main-nav');
-  const extra=[['fonds','Les fonds'],['quran/live-intelligent','Direct intelligent'],['revision','Révision'],['patrimoine','Patrimoine'],['trouver','Rechercher']];
+  const extra=[['vertical','Régie verticale'],['fonds','Les fonds'],['quran/live-intelligent','Direct intelligent'],['revision','Révision'],['patrimoine','Patrimoine'],['trouver','Rechercher']];
   if(nativeEdition)extra.push(['/actions/circle','Cercle des savants'],['/actions/pdf','Ouvrir un PDF'],['/actions/audio','Fichier audio']);
   menu.firstElementChild.insertAdjacentHTML('afterend',extra.map(([target,label])=>`<a href="${href(target)}" data-nav="${target}"><span>${label}</span></a>`).join(''));
   const byPage={fonds:'archive',home:'home',trouver:'search',patrimoine:'star',discover:'compass',atlas:'compass',quran:'quran',library:'library',learn:'quran',practice:'practice',people:'circle',audio:'audio',notes:'notes',archives:'archive',favorites:'saved',revision:'loop','quran/live-intelligent':'live','/actions/circle':'circle','/actions/pdf':'pdf','/actions/audio':'audio'};
