@@ -97,3 +97,23 @@ test('Reject conflicting timestamps, keep individual credits and isolate media w
  assert.equal(only.tracks.length,1);assert.equal(media.tracks.length,2);
  assert.equal(Companions.subset(media,new Set()),null);
 });
+const Conductor=require('./conductor.js');
+test('A chorus does not consume solo turns and a cycle resets for a new work',()=>{
+ const first={lines:FondsCore.passages('a\nR: b\nc\nd\ne\nf'),start:0,end:5};
+ const next={lines:FondsCore.passages('a\nb\nc'),start:1,end:2};
+ assert.deepEqual(Conductor.plan([first,next],2,2).map(s=>s.voice),[1,0,1,2,2,1,1,1]);
+ assert.deepEqual(Conductor.plan([first],2,1,false).map(s=>s.voice),[1,2,1,2,1,2]);
+ assert.throws(()=>Conductor.plan([{...first,end:6}]));
+ assert.throws(()=>Conductor.plan([first],0));
+});
+test('Portable run sheets exclude text, map reordered works and reject other editions',async()=>{
+ const work=k=>({book:{meta:{title:'Private title '+k,author:'Example',source:'Shelf '+k},digest:k},lines:FondsCore.passages('Unpublished\\nDraft'.replace('\\n','\n')),start:0,end:1});
+ const list=[work('a'),work('b')],steps=Conductor.plan(list);
+ steps[1].voice=7;
+ const raw=await Conductor.references(list,steps,FondsCore);
+ assert.doesNotMatch(raw,/Private|Unpublished|Draft|Shelf/);
+ assert.deepEqual(await Conductor.restore(raw,list,FondsCore),steps);
+ assert.equal((await Conductor.restore(raw,list.slice().reverse(),FondsCore))[0].w,1);
+ await assert.rejects(Conductor.restore(raw,[work('x'),list[1]],FondsCore));
+ await assert.rejects(Conductor.restore(JSON.stringify({...JSON.parse(raw),steps:[[1,-1,2]]}),list,FondsCore));
+});
