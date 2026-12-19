@@ -2,6 +2,7 @@ package org.turath.app;
 
 import android.app.Activity;
 import android.net.Uri;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.webkit.*;
@@ -20,6 +21,31 @@ public final class CommunityActivity extends Activity {
         "/assets/community/index.html", "/assets/community/community.css", "/assets/community/community-api.mjs",
         "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs")));
     private WebView web;
+    private ValueCallback<Uri[]> media;
+    private static final String[] TYPES={"image/jpeg","image/png","image/webp","video/mp4","video/webm"};
+    private void finishMedia(Uri[] result){
+        ValueCallback<Uri[]> pending=media;media=null;
+        if(pending!=null)pending.onReceiveValue(result);
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=702||media==null)return;
+        if(result!=RESULT_OK||data==null||web==null||!ENTRY.equals(web.getUrl())){finishMedia(null);return;}
+        try{
+            android.content.ClipData items=data.getClipData();
+            int n=items==null?1:items.getItemCount();
+            if(n<1||n>4){finishMedia(null);return;}
+            Uri[] files=new Uri[n];
+            for(int i=0;i<n;i++){
+                Uri u=items==null?data.getData():items.getItemAt(i).getUri();
+                if(u==null||!"content".equals(u.getScheme())||u.getAuthority()==null||
+                    u.getAuthority().startsWith(getPackageName())||
+                    !java.util.Arrays.asList(TYPES).contains(getContentResolver().getType(u))){finishMedia(null);return;}
+                files[i]=u;
+            }
+            finishMedia(files);
+        }catch(RuntimeException ignored){finishMedia(null);}
+    }
     static boolean secureHost(Uri u,String host) {
         return "https".equals(u.getScheme()) && host.equals(u.getHost()) &&
                u.getPort()==-1 && u.getUserInfo()==null;
@@ -82,13 +108,22 @@ public final class CommunityActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient(){
             @Override public void onPermissionRequest(PermissionRequest r){r.deny();}
-            @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){cb.onReceiveValue(null);return true;}
+            @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){
+                if(media!=null||!ENTRY.equals(w.getUrl())||p.isCaptureEnabled()){cb.onReceiveValue(null);return true;}
+                media=cb;
+                Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,TYPES)
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+                try{startActivityForResult(intent,702);}catch(RuntimeException ignored){finishMedia(null);}
+                return true;
+            }
         });
         web.loadUrl(ENTRY);
     }
     @Override public void onPause(){if(web!=null)web.onPause();super.onPause();}
     @Override public void onResume(){super.onResume();if(web!=null)web.onResume();}
     @Override public void onDestroy(){
+        finishMedia(null);
         if(web!=null){web.stopLoading();web.loadUrl("about:blank");web.clearHistory();
             if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);
             web.destroy();web=null;}

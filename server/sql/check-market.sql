@@ -45,7 +45,7 @@ begin
  perform public.community_market('like',rec||'{"on":true}');
  perform public.community_market('like',rec||'{"on":true}');
  if public.community_market('feed')->0->>'likes' is distinct from '1' then raise exception 'like';end if;
- insert into public.community_blocks(blocker_id,blocked_id) values(u2,u1);
+ insert into public.community_blocks(blocked_id) values(u1);
  if public.community_market('feed')<>'[]' or public.community_market('media',rec)<>'[]' then raise exception 'blocked'; end if;
  delete from public.community_blocks where blocker_id=u2;
  perform public.community_market('reserve',rec);
