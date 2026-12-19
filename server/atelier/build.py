@@ -22,7 +22,7 @@ def modules(source):
 out=Path(sys.argv[2])
 out.mkdir(exist_ok=True,parents=True)
 script='\n'.join([*modules(Path(sys.argv[1])),(root/'server/android/edition/fonds-core.js').read_text(),
-                 *( (root/'server/media'/n).read_text() for n in ('score.js','edition.js','room.js') ),(src/'batch.js').read_text(),(src/'workbench.js').read_text(),(src/'desk.js').read_text()])
+                 *( (root/'server/media'/n).read_text() for n in ('score.js','edition.js','room.js') ),(src/'batch.js').read_text(),(src/'workbench.js').read_text(),(src/'companions.js').read_text(),(src/'assembly.js').read_text(),(src/'desk.js').read_text()])
 assert '</script' not in script.lower()
 digest=base64.b64encode(sha256(script.encode())).decode()
 page=(src/'frame.html').read_text().replace('@@CSS@@',(root/'server/media/room.css').read_text()).replace('@@HASH@@',digest).replace('@@SCRIPT@@',script)
