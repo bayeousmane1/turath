@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 import pdf_fixture
 
-package='org.turath.app.lecture048'
+package='org.turath.app.atelier050'
 output=Path('device-screens')
 output.mkdir(exist_ok=True)
 def adb(*args):
@@ -117,7 +117,7 @@ def direct_smoke():
     assert bounds('Exporter la dernière session')
     print('PASS native confirmation and cancellation before private JSON export',flush=True)
 
-def stage_pdf(fixture):
+def stage_fixture(fixture):
     # On a cold API 35 boot, the shell can connect before shared storage
     # is writable. Retry only the disposable fixture, never app operations.
     remote='/sdcard/Download/'+fixture.name
@@ -129,9 +129,9 @@ def stage_pdf(fixture):
         except subprocess.CalledProcessError:
             if attempt==11:raise
             time.sleep(2)
-    assert adb('exec-out','cat',remote)==fixture.read_bytes(),'Emulator PDF copy is incomplete'
+    assert adb('exec-out','cat',remote)==fixture.read_bytes(),'Emulator fixture copy is incomplete'
     shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+remote)
-    print('PASS PDF fixture copied and verified',flush=True)
+    print('PASS fixture copied and verified',fixture.name,flush=True)
 
 def pdf_smoke():
     tap('Choisir un fichier PDF')
@@ -158,12 +158,82 @@ def pdf_smoke():
     assert bounds('Page 1 / 2')
     print('PASS native PDF open, second page, zoom, rotation and page number',flush=True)
 
+def fonds_fixture():
+    # TURÂTH transfer, no published works, real authors or cloud accounts.
+    import hashlib
+    import json
+    def compact(value):
+        return json.dumps(value,ensure_ascii=False,separators=(',',':'))
+    items=[dict(meta=dict(title='Atelier mobile QA',author='Equipe QA',folder='Essais',lang='Français'),
+                mode='line',text='Bleu vert rouge\nUn deux trois')]
+    data=dict(schema='turath-fonds-v1',items=items,checksum=hashlib.sha256(compact(items).encode()).hexdigest())
+    file=Path('FONDS-ESSAI.json')
+    file.write_text(compact(data),encoding='utf-8')
+    stage_fixture(file)
+
+def visible_control(*labels):
+    for attempt in range(4):
+        root=window()
+        for label in labels:
+            for node in root.iter('node'):
+                if node.get('package')!=package:continue
+                title=(node.get('content-desc','')+' '+node.get('text','')).strip()
+                point=center(node)
+                if point and 100<point[1]<1140 and label.casefold() in title.casefold():
+                    return point
+        shell('input','swipe',600,1030,600,520,480)
+        time.sleep(1)
+    raise RuntimeError('No accessible control for '+labels[0])
+
+def choose(*labels):
+    shell('input','tap',*visible_control(*labels))
+    time.sleep(1)
+
+def fonds_smoke():
+    tap('Fonds')
+    assert bounds('Cheikh Ahmadou Bamba') and bounds('Baye Niass') and bounds('Ibn Arabi')
+    screenshot('07-Fonds')
+    tap('Importer un lot')
+    assert bounds('Destination commune')
+    screenshot('08-Import')
+    choose('Choose Files','Choose File','Choisir des fichiers','Choisir plusieurs fichiers','Parcourir')
+    point=bounds('FONDS-ESSAI',attempts=4,system=True)
+    if not point:
+        # Restrict the fallback to the emulator's Files application.
+        root=window()
+        packages={n.get('package','') for n in root.iter('node')}
+        assert any(p.endswith('documentsui') for p in packages),packages
+        shell('input','tap',42,65)
+        tap('Downloads',system=True)
+        point=bounds('FONDS-ESSAI',system=True)
+    assert point,'Transfer absent from DocumentsUI'
+    shell('input','tap',*point)
+    time.sleep(1.4)
+    if bounds('OPEN',attempts=1,system=True) and not bounds('Contenus',attempts=1):
+        tap('OPEN',system=True)
+    active('MainActivity')
+    choose('Préparer l’aperçu')
+    screenshot('09-Apercu')
+    choose('Enregistrer les brouillons')
+    assert bounds('Atelier mobile QA') and bounds('Brouillon')
+    screenshot('10-Dossier')
+    choose('Exporter cette fiche')
+    assert bounds('Exporter les œuvres')
+    tap('Annuler')
+    assert bounds('Atelier mobile QA')
+    choose('Lire')
+    assert bounds('Bleu vert rouge')
+    choose('Suivant')
+    assert bounds('Un deux trois')
+    screenshot('11-Lecture')
+    print('PASS native Android document picker, private JSON import, draft, export cancellation and passage navigation',flush=True)
+
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
 shell('input','keyevent','KEYCODE_WAKEUP')
 shell('wm','dismiss-keyguard')
 fixture=Path('TURATH-QA.pdf')
 pdf_fixture.write(fixture)
-stage_pdf(fixture)
+stage_fixture(fixture)
 shell('wm','size','800x1280')
 shell('wm','density','160')
 shell('svc','wifi','disable')
@@ -215,6 +285,8 @@ try:
     time.sleep(1)
     home_snapshot('05b-Retour')
     check_layouts()
+    fonds_fixture()
+    fonds_smoke()
 finally:
     with suppress(Exception):screenshot('Final')
     with suppress(Exception):shell('am','force-stop',package)

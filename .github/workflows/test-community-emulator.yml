@@ -40,7 +40,7 @@ jobs:
           echo "Android build $run" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: TURATH-Android-0.4.8-Lecture-preview
+          name: TURATH-Android-0.5.0-Atelier-preview
           run-id: ${{ steps.source.outputs.run }}
           github-token: ${{ github.token }}
           path: candidate

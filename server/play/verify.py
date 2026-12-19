@@ -15,7 +15,7 @@ if len(sys.argv)>2:
     ns='{http://schemas.android.com/apk/res/android}'
     manifest=ET.parse(sys.argv[2]).getroot()
     assert manifest.get('package')=='org.turath.app'
-    assert manifest.get(ns+'versionCode')=='48'
+    assert manifest.get(ns+'versionCode')=='50'
     assert manifest.find('uses-sdk').get(ns+'targetSdkVersion')=='36'
     application=manifest.find('application')
     assert application.get(ns+'debuggable','false')=='false'
