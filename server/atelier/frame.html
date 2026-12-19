@@ -128,6 +128,13 @@ main>.splash+details{margin-top:14px;padding-block:14px}
 #catalog-pages:empty{display:none}
 #catalog-pages{gap:7px}
 #catalog-pages button{padding-inline:10px}
+#steward{padding:16px;background:var(--mint);border-radius:16px;gap:12px}
+#steward .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#steward select{min-width:0;text-overflow:ellipsis}
+#shelf-summary{line-height:1.75}
+.shelf-dossier{padding-block:14px;border-bottom:1px solid var(--line)}
+.shelf-dossier h3{margin:8px 0}
+@media(max-width:620px){#steward .grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -160,7 +167,14 @@ main>.splash+details{margin-top:14px;padding-block:14px}
 <div class="end"><p class="kicker">02 · Contrôle du lot</p><button id="empty">Vider la séance</button></div>
 <div class="stats" id="stats"></div>
 <progress id="progress" hidden></progress><button id="stop-import" hidden>Arrêter après ce fichier</button><div id="err" class="errors"></div>
-<div class="row"><input type="search" id="search" placeholder="Titre, auteur, fonds, extrait…" aria-label="Rechercher dans les œuvres"><label class="check"><input type="checkbox" id="attention">Fiches à compléter</label></div>
+<section id="steward" class="stack" hidden>
+<div class="end"><strong>Suivi des fonds</strong><button id="shelf-report">Tableau par auteur</button></div>
+<div class="grid"><label>Dossier<select id="shelf-filter"><option value="">Tous les auteurs et fonds</option></select></label>
+<label>Travail à faire<select id="health"><option value="">Toutes les fiches</option></select></label></div>
+<small id="shelf-summary"></small>
+<div class="row"><button id="shelf-reset">Effacer les filtres</button><small id="view-total" role="status"></small></div>
+</section>
+<div class="row"><input type="search" id="search"  placeholder="Titre, auteur, fonds, extrait…" aria-label="Rechercher dans les œuvres"><label class="check"><input type="checkbox" id="attention">Fiches à compléter</label></div>
 <div class="row"><button id="all">Sélectionner la vue</button><button id="only">Garder seulement cette vue</button><button id="none">Désélectionner</button></div>
 <div id="catalog-pages" class="row"></div><div id="list"></div></div>
 <div class="card stack"><div><p class="kicker">03 · Transfert privé</p><h2>Préparer les lots</h2>

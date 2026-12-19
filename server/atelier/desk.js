@@ -50,7 +50,7 @@
    $('result').replaceChildren();$('consent').checked=false;
  }
  function visible(){
-   return items.filter(x=>(!$('attention').checked||problems(x).length)&&
+   return items.filter(x=>steward.matches(x)&&(!$('attention').checked||problems(x).length)&&
      (!$('search').value||C.hits(C.catalog(x.meta)+' '+x.text,$('search').value)));
  }
  function counters(){
@@ -62,7 +62,9 @@
    ].map(([n,k])=>{const el=node('div');el.append(node('strong',n.toLocaleString('fr-FR')),node('small',k));return el}));
  }
  function render(){
+   steward.rebuild();
    const box=$('list'),shown=visible();box.replaceChildren();
+   $('view-total').textContent=shown.length+' sur '+items.length+' dans cette vue';
    const signatures=new Map();
    const delta=inventory?Workbench.compareInventory(inventory,items).changes:null;
    for(const x of items)signatures.set(x.digest,1+(signatures.get(x.digest)||0));
@@ -81,6 +83,10 @@
      if(signatures.get(x.digest)>1)body.append(node('small','Transcription identique dans un autre dossier ou fichier','errors'));
      const attached=attachments.get(x);
      if(attached)body.append(node('small',attached.sum===x.digest?attached.tracks.length+' audio · '+attached.folios.length+' pages':'Médias de la version précédente'));
+     const report=steward.read(x);
+     if(report?.incomplete)body.append(node('small','Supports sans mentions complètes · '+report.incomplete,'errors'));
+     if(report?.estimated)body.append(node('small','Repères estimés à écouter · '+report.estimated));
+     if(report?.loose)body.append(node('small','Feuillets sans zone · '+report.loose));
      const tools=node('div','','booktools');
      tools.append(action('Revoir',()=>edit(x)),action('Médias',()=>openRoom(x)));
      wrap.append(tick,body,tools);box.append(wrap);
@@ -206,6 +212,7 @@ let undo=null,inventory=null;
  $('close').onclick=()=>{if(askClose())$('review').close()};
  $('review').addEventListener('cancel',e=>{if(!askClose())e.preventDefault()});
  $('review').addEventListener('close',()=>{if(!$('review').open){releaseRoom();$('detail').replaceChildren()}});
+ const steward=Steward.connect({items,attachments,problems,$,node,action,view,paged,refresh:()=>{first=0;render()}});
  Conductor.install({$,items,node,action,view,setMessage,download,C});
  const assembly=Assembly.install({$,items,errors,node,action,attachments,view,invalidate,render,download,setMessage});
  function openRoom(x){
@@ -272,7 +279,7 @@ let undo=null,inventory=null;
    busy(true);
    try{
      const restored=await Workbench.restore(await f.text());
-     first=0;items.splice(0,items.length,...restored);errors.length=0;index.clear();inventory=null;
+     steward.reset();first=0;items.splice(0,items.length,...restored);errors.length=0;index.clear();inventory=null;
      $('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
      $('preset').value='';fields('base',common);fields('more',extra);resetUndo();invalidate();render();
      setMessage('Séance rouverte. Vérifie la sélection avant le transfert.');
@@ -372,13 +379,13 @@ let undo=null,inventory=null;
  $('none').onclick=()=>{for(const x of visible())x.checked=false;invalidate();render()};
  $('empty').onclick=()=>{
    if(!confirm('Vider les textes, notices et médias en mémoire, y compris les changements non exportés ?'))return;
-   first=0;items.length=errors.length=0;index.clear();inventory=null;resetUndo();$('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
+   steward.reset();first=0;items.length=errors.length=0;index.clear();inventory=null;resetUndo();$('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
    $('preset').value='';fields('base',common);fields('more',extra);invalidate();render();
  };
  $('report').onclick=()=>{
-   const report=Workbench.indexSummary(items).map((x,i)=>({...x,a_completer:problems(items[i]),selection:items[i].checked}));
+   const report=Workbench.indexSummary(items).map((x,i)=>({...x,a_completer:problems(items[i]),selection:items[i].checked,supports:steward.read(items[i]).assets}));
    if(!report.length)return setMessage('Charge des documents pour établir un bilan.');
-   if(!confirm('Le bilan contient les chemins, les notices et les empreintes des textes. Le conserver en clair dans un fichier privé ?'))return;
+   if(!confirm('Le bilan contient les chemins, les notices, les empreintes et les mentions des médias. Le conserver en clair dans un fichier privé ?'))return;
    download('TURATH-controle.json',JSON.stringify({fiches:report,avertissements:errors},null,2));
  };
  $('build').onclick=async()=>{
