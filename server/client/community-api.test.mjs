@@ -118,3 +118,19 @@ test('Sign-in by email never creates an account, scoped link, no redirect, wrong
  await assert.rejects(api.signInCode('other@example.invalid',link),x=>x.code==='wrong_mailbox');
  assert.equal(calls.at(-1).path,'/auth/v1/logout');await assert.rejects(api.access());
 });
+
+test('Only a confirmed request to discard an unfinished TOTP can delete that exact factor',async()=>{
+ for(const status of ['verified','unverified']){
+  const {api,calls}=fixture(req=>req.path.endsWith('/user')?response({factors:[{id:c,status,factor_type:'totp'}]}):response({}));
+  await api.signIn('a@example.invalid','not-real');
+  await assert.rejects(api.discardPendingTotp(b));
+  if(status==='verified')await assert.rejects(api.discardPendingTotp(c));else await api.discardPendingTotp(c);
+  assert.deepEqual(calls.filter(r=>r.method==='DELETE').map(r=>r.path),status==='verified'?[]:['/auth/v1/factors/'+c]);
+ }
+});
+test('Helpful errors before sending short evidence or a short reason',async()=>{
+ const {api,calls}=fixture();
+ await assert.rejects(api.requestVerification('Études','Trop bref'),/10 caractères/);
+ await assert.rejects(api.report('message',t,'Spam'),/motif/);
+ assert.equal(calls.length,0);
+});

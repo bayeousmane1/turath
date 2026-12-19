@@ -1,4 +1,4 @@
-"""Integrate a dedicated community WebView into the 0.7.0 source after Android generation."""
+"""Integrate a dedicated community WebView into the 0.7.1 source after Android generation."""
 from pathlib import Path
 import shutil
 import sys
@@ -15,7 +15,7 @@ def replace(path,old,new):
     assert s.count(old)==1,(str(path),old)
     path.write_text(s.replace(old,new),encoding='utf-8')
 # Separate applicationId: never replace stable TURATH or its private local data.
-replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Écoute"')
+replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Cercle"')
 replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>\n<activity android:name=".CommunityActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>')
 shutil.copyfile(server/'android/CommunityActivity.java',java/'CommunityActivity.java')
 from edition.native_edition import install

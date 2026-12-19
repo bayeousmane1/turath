@@ -43,6 +43,18 @@ def handle(route):
     elif path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
     elif path.endswith('/rpc/community_access') and elevated:
         data={'role':'admin','aal':'aal2','can_review':True,'can_moderate':True,'verified':True,'member':True}
+    elif path.endswith('/rpc/community_forum'):
+        act=req.post_data_json['p_action']
+        if act=='rules': data=dict(basis_points=500,policy='instant',pending=1,mine=0,saved=0)
+        elif act=='feed': data=[dict(id=M,author=B,title='Page à feuilleter',body='<img src=x onerror=alert(1)>',stock=1,net=5000,margin=250,total=5250,state='published',display_name='Lecteur test',created=listing['created_at'],media=1,likes=0,answers=1)]
+        elif act=='answers': data=[dict(id=M,author=B,display_name='Lecteur test',body='Une réponse documentée',citation='Tome I',votes=2)]
+        elif act=='post':
+            assert req.post_data_json['p_data']['total']==5250
+            data={'state':'published','id':M}
+        else:data=True
+    elif path.endswith('/community_reports'):
+        assert len(req.post_data_json['reason'])>=5
+        data=[dict(id=M)]
     elif path.endswith('/rpc/community_market'):
         action=req.post_data_json['p_action']
         if action=='feed':
@@ -147,6 +159,8 @@ with sync_playwright() as p:
     assert not removals
     page.get_by_role('button',name='Retour au Cercle').click()
     page.get_by_role('button',name='Rejoindre avec mon e-mail confirmé').click()
+    expect(page.get_by_role('heading',name='Le Cercle',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Annonces',exact=True).click()
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
     page.get_by_role('button',name='♡ Enregistrer',exact=True).click()
     expect(page.get_by_role('button',name='♥ Enregistrée')).to_be_visible()
@@ -157,15 +171,34 @@ with sync_playwright() as p:
     assert page.get_by_role('button',name='Admin').count()==0
     page.get_by_role('button',name='Marché',exact=True).click()
     expect(page.get_by_text('Page à feuilleter')).to_be_visible()
-    assert page.locator('img').count()==0
-    page.get_by_role('button',name='Voir les médias').click()
     expect(page.locator('.mk-gallery img')).to_be_visible()
     page.get_by_role('button',name='J’aime').click()
-    expect(page.get_by_role('button',name='♥ Aimé · 1')).to_be_visible()
+    expect(page.get_by_role('button',name='Aimé · 1')).to_be_visible()
+    for width in [393,960]:
+        page.set_viewport_size(dict(width=width,height=1000))
+        page.emulate_media(color_scheme='dark' if width==960 else 'light')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        Path('previews').mkdir(exist_ok=True)
+        page.screenshot(path='previews/Cercle-fil-'+str(width)+'.png')
+    page.set_viewport_size(dict(width=393,height=852))
+    page.get_by_role('button',name='1 réponse',exact=True).click()
+    expect(page.get_by_text('Une réponse documentée')).to_be_visible()
+    page.locator(".cb-answer").get_by_role("button",name="Signaler",exact=True).click()
+    page.get_by_role('button',name='Annuler',exact=True).click()
+    page.get_by_role('button',name='1 réponse',exact=True).click()
+    expect(page.locator('.mk-gallery img')).to_have_count(1)
+    page.get_by_role('button',name='Suivre',exact=True).click()
+    expect(page.get_by_role('button',name='Abonné',exact=True)).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     page.get_by_role('button',name='Réserver').click()
     page.get_by_role('button',name='Confirmer la demande').click()
     expect(page.get_by_text('Aucun élément ici pour le moment.')).to_be_visible()
+    page.get_by_role('button',name='Profil',exact=True).click()
+    page.get_by_label('Domaines de compétence').fill('Patrimoine')
+    page.get_by_label('Références et éléments justificatifs').fill('Trop bref')
+    page.get_by_role('button',name='Envoyer ma demande',exact=True).click()
+    expect(page.get_by_text('Décris une référence vérifiable',exact=False)).to_be_visible()
+    assert not any(m=='POST' and url.endswith('/scholar_applications') for m,url in calls)
     page.get_by_role('button',name='Annuaire',exact=True).click()
     expect(page.get_by_role('heading',name='Savant test')).to_be_visible()
     page.get_by_label('Nom ou présentation').fill('indisponible')
@@ -185,6 +218,13 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Envoyer',exact=True).click()
     expect(page.get_by_role('log').get_by_text('Deuxième message',exact=True)).to_be_visible()
     assert len(messages)==2 and messages[-1]['reply_to']==messages[0]['id']
+    messages.append(dict(id='30000000-0000-4000-8000-000000000033',sender_id=B,body='Essai de réponse',thread_id=T,created_at='2026-12-15T12:09:10Z'))
+    page.get_by_role('button',name='Actualiser',exact=True).click()
+    page.get_by_role('log').get_by_role('button',name='Signaler').click()
+    expect(page.get_by_role('dialog')).to_have_count(1)
+    page.get_by_label('Précisions (facultatif)').fill('Spam')
+    page.get_by_role('button',name='Transmettre le signalement').click()
+    expect(page.get_by_role('dialog')).to_have_count(0)
     page.get_by_label('Rechercher dans cette conversation').fill('Volume 2')
     page.get_by_role('button',name='Chercher',exact=True).click()
     expect(page.get_by_role('heading',name='Résultats')).to_be_visible()
@@ -198,10 +238,18 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Déconnexion').click()
     expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     assert page.get_by_text('Bonjour, test de messagerie.').count()==0
+    profile['directory_visible']=True
     elevated=True
     page.get_by_label('Adresse e-mail').first.fill('admin@example.invalid')
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()
+    page.get_by_role('button',name='Vendre un livre',exact=True).click()
+    page.get_by_label('Titre du livre').fill('Ouvrage')
+    page.get_by_label('Description ou extrait').fill('Descriptif pour le test')
+    page.get_by_label('Montant vendeur').fill('5000')
+    page.get_by_label('J’ai le droit de diffuser').check()
+    page.get_by_role('button',name='Publier maintenant').click()
+    expect(page.get_by_text('Ta publication est en ligne.')).to_be_visible()
     page.get_by_role('button',name='Admin',exact=False).click()
     expect(page.get_by_role('heading',name='Fonds éditoriaux')).to_be_visible()
     page.get_by_text('Saisir une œuvre',exact=True).click()

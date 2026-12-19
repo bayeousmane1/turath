@@ -124,7 +124,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    await withVerification(email,code,'recovery',token=>raw('/auth/v1/user',{method:'PUT',body:{password},token}));
   },
   async signOut(){const old=session;session=null;epoch++;refreshFlight=null;if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
-  userId, market:(p_action,p_data={})=>rpc('community_market',{p_action,p_data}), access:()=>rpc('community_access'),
+  userId, forum:(p_action,p_data={})=>rpc('community_forum',{p_action,p_data}), market:(p_action,p_data={})=>rpc('community_market',{p_action,p_data}), access:()=>rpc('community_access'),
   createInvite:()=>rpc('community_create_invite'),
   adminMembers:(query='')=>rpc('community_admin_members',{p_query:String(query).slice(0,100),p_limit:50,p_offset:0}),
   adminInvites:()=>rpc('community_admin_invites'),
@@ -147,7 +147,11 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   createListing:async input=>one(await insert('scholar_listings',{title:input.title,description:input.description,category:input.category,language:input.language,mode:input.mode,status:input.status==='submitted'?'submitted':'draft'})),
   withdraw:async id=>one(await update('scholar_listings',{id:'eq.'+uuid(id)},{status:'withdrawn'})),
   application:async()=> (await select('scholar_applications',{user_id:'eq.'+userId(),limit:1}))[0]||null,
-  requestVerification:async(specialties,evidence)=>one(await insert('scholar_applications',{user_id:userId(),specialties,evidence})),
+  requestVerification:async(specialties,evidence)=>{
+   if(Array.from(specialties.trim()).length<2)throw Error('Indique ton domaine de compétence en deux caractères au moins.');
+   if(Array.from(evidence.trim()).length<10)throw Error('Décris une référence vérifiable en 10 caractères au moins. Ton texte a été conservé.');
+   return one(await insert('scholar_applications',{user_id:userId(),specialties:specialties.trim(),evidence:evidence.trim()}));
+  },
   threads:(archived=false,offset=0)=>rpc('list_my_threads',{p_archived:archived===true,p_limit:50,p_offset:Math.max(0,Math.min(10000,Number(offset)||0))}),
   async openThread(other){const ids=[userId(),uuid(other)].sort();if(ids[0]===ids[1])throw new Error('Conversation avec soi-même interdite');const q={member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1};const existing=await select('direct_threads',q);if(existing.length)return one(existing);try{return one(await insert('direct_threads',{member_low:ids[0],member_high:ids[1]}));}catch(e){if(e.status===409)return one(await select('direct_threads',q));throw e;}},
   messages:(threadId,cursor={})=>rpc('list_thread_messages',{p_thread:uuid(threadId),p_before:cursor.before?String(cursor.before):null,p_before_id:cursor.beforeId?uuid(cursor.beforeId):null,p_limit:50}),
@@ -160,7 +164,11 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   block:async other=>one(await insert('community_blocks',{blocked_id:uuid(other)})),
   unblock:other=>table('community_blocks',{method:'DELETE',query:{blocked_id:'eq.'+uuid(other)}}),
   blocks:()=>select('community_blocks',{limit:100}),
-  report:async(type,id,reason)=>one(await insert('community_reports',{target_type:type,target_id:uuid(id),reason})),
+  report:async(type,id,reason)=>{
+   const clean=reason.trim();
+   if(Array.from(clean).length<5)throw Error('Sélectionne un motif ou ajoute quelques mots sur le problème.');
+   return one(await insert('community_reports',{target_type:type,target_id:uuid(id),reason:clean}));
+  },
   reports:()=>select('community_reports',{reporter_id:'eq.'+userId(),order:'created_at.desc',limit:50}),
   async staffQueue(kind){const names={scholars:'scholar_applications',listings:'scholar_listings',reports:'community_reports'};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const access=await rpc('community_access');if(kind==='reports'?!access.can_moderate:!access.can_review)throw new Error('Accès administratif MFA requis');return select(names[kind],{order:'created_at.desc',limit:50,...(kind==='listings'?{status:'eq.submitted'}:{})});},
   async review(kind,id,status,reason){const names={scholars:['scholar_reviews','user_id'],listings:['listing_reviews','listing_id'],reports:['report_reviews','report_id']};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const [name,col]=names[kind];const q={[col]:'eq.'+uuid(id)};const existing=await select(name,{...q,limit:1});return one(existing.length?await update(name,q,{status,reason}):await insert(name,{[col]:uuid(id),status,reason}));},
@@ -196,6 +204,11 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    return editorial('decide_fonds',{p_id:uuid(id),p_version:version,p_state:state,p_reason:reason});
   },
   async mfaFactors(){const u=await authed('/auth/v1/user');return (u.factors||[]).filter(f=>f.factor_type==='totp').map(f=>({id:f.id,status:f.status,friendly_name:f.friendly_name}));},
+  async discardPendingTotp(factorId){
+   const f=(await this.mfaFactors()).find(x=>x.id===uuid(factorId));
+   if(!f||f.status!=='unverified')throw Error('Seul un essai non confirmé peut être annulé.');
+   return authed('/auth/v1/factors/'+f.id,{method:'DELETE'});
+  },
   async enrollTotp(){
    const existing=await this.mfaFactors();
    if(existing.some(f=>f.status==='verified'))throw new Error('Un authentificateur est déjà actif.');

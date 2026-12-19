@@ -27,6 +27,13 @@ jobs:
           python3 -m pip install playwright==1.52.0
           python3 -m playwright install --with-deps chromium
           python3 server/client/browser_test.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TURATH-Cercle-ecrans
+          path: previews/Cercle-fil-*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Package preview source
         run: |
           mkdir -p preview
