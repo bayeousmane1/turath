@@ -7,6 +7,63 @@ from playwright.sync_api import sync_playwright,expect
 entry=Path(sys.argv[1]).resolve().as_uri()
 out=Path('atelier-screens')
 out.mkdir(exist_ok=True)
+def check_assembly(page,width,out,folder):
+    from check_browser import wav_bytes
+    page.reload()
+    root=Path(folder)/'Dossier'
+    a=root/'Essais'/'A'
+    b=root/'Essais'/'B'
+    for d in [a,b]:d.mkdir(exist_ok=True,parents=True)
+    (a/'Titre.txt').write_text('un\ndeux\ntrois\n')
+    (b/'Titre.txt').write_text('autre texte\n')
+    (a/'Titre--A.wav').write_bytes(wav_bytes(6))
+    (a/'Titre--B.wav').write_bytes(wav_bytes(9))
+    (a/'Titre--A.lrc').write_text('[00:00.00]a\n[00:02.00]b\n[00:04.00]c\n')
+    (b/'Orphelin.mp3').write_bytes(b'invalid')
+    csv='fichier;crédits;source;droits\nEssais/A/Titre--A.wav;Essai A;Banc de test;Privé\n'
+    page.locator('#table').set_input_files(dict(name='droits.csv',mimeType='text/csv',buffer=csv.encode()))
+    expect(page.locator('#tableinfo')).to_contain_text('1 notices')
+    page.locator('#tree').set_input_files(root)
+    expect(page.locator('#detail')).to_contain_text('2 sur 2 médias')
+    expect(page.locator('#detail')).to_contain_text('Minutage joint')
+    expect(page.locator('#detail')).to_contain_text('Essai A')
+    page.locator('#detail summary').first.click()
+    for k,v in [('credit','Essai B'),('origin','Local'),('rights','Privé')]:
+        page.locator('#batch-audio-'+k).fill(v)
+    page.screenshot(path=out/f'Associations-{width}.png')
+    page.locator('#attach-selected').click()
+    expect(page.locator('#list')).to_contain_text('2 audio · 0 pages')
+    expect(page.locator('#err')).to_contain_text('Orphelin.mp3')
+    page.locator('#assemble').click()
+    expect(page.locator('#detail')).to_contain_text('2 œuvres · 2 médias inclus')
+    page.locator('#detail input[data-type=tracks]').nth(1).uncheck()
+    expect(page.locator('#detail')).to_contain_text('1 médias inclus · 1 exclus')
+    page.locator('#collection-consent').check()
+    page.screenshot(path=out/f'Transfert-{width}.png')
+    with page.expect_download() as save:
+        page.locator('#collection-download').click()
+    path=Path(folder)/'Livraison.turath'
+    save.value.save_as(path)
+    subprocess.run(['node','-e',"""
+      const fs=require('node:fs'),assert=require('node:assert/strict');
+      const C=global.FondsCore=require('./server/android/edition/fonds-core.js');
+      const S=global.Score=require('./server/media/score.js'),M=require('./server/media/edition.js');
+      M.receive(new Blob([fs.readFileSync(process.argv[1])])).then(records=>{
+        assert.equal(records.length,2);
+        const first=records.find(x=>x.item.meta.author==='A');
+        assert.equal(first.media.tracks.length,1);
+        assert.equal(first.media.tracks[0].credit,'Essai A');
+        assert.equal(first.media.tracks[0].cues[0][2],'file');
+        assert.equal(records.find(x=>x.item.meta.author==='B').media,null);
+      });
+    """,str(path)],check=True)
+    page.reload()
+    page.locator('#reopen').set_input_files(path)
+    expect(page.locator('.book')).to_have_count(2)
+    expect(page.locator('#list')).to_contain_text('1 audio · 0 pages')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    print('PASS folder, two authors, audio credits and cues, selective transfer, Android decoding and reopen',width,flush=True)
+
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     browser=pw.chromium.launch()
     for width,height in [(1366,920),(393,852)]:
@@ -90,6 +147,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
             print('PASS preview, undo, local session restore, inventory, collation, booklet and bibliography',flush=True)
         if width==393:
             check_media(page,width,out,True,folder)
+        check_assembly(page,width,out,folder)
         assert not errors,errors
         print('PASS offline desktop preparation and import into Android core',width,flush=True)
         page.close()

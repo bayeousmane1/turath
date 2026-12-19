@@ -67,3 +67,33 @@ test('Bibliography groups only identical references and preserves separate editi
  const a=await sample();
  assert.equal(Workbench.bibliography([a,a,{...a,meta:{...a.meta,edition:'V2'}}]).length,2);
 });
+const Companions=require('./companions.js');
+test('Match per author, preserve accents, prevent cross-folder ambiguity and sort folios',()=>{
+ const make=(key)=>({name:key.split('/').at(-1),webkitRelativePath:key});
+ const books=['Lot/A/Poème.txt','Lot/B/Poème.txt'].map(path=>({path}));
+ const files=['Lot/A/Poème--10.png','Lot/A/Poème--2.png','Lot/B/Poème--Essai.wav','Lot/B/Poème--Essai.srt',
+    'Lot/B/Poème--Séance.mp3','Lot/C/Poème.mp3','Lot/A/Poème--a.vtt'].map(make);
+ const table=Batch.table('fichier;crédits;source;droits\nB/Poème--Essai.wav;Lecteur;Local;Essai\n');
+ const r=Companions.match(files,books,table);
+ assert.equal(r.warnings.length,2);
+ assert.equal(r.matches.length,4);
+ assert.equal(r.matches[0].file.name,'Poème--2.png');
+ assert.equal(r.matches[2].work,books[1]);
+ assert.equal(r.matches[2].clock.name,'Poème--Essai.srt');
+ assert.equal(r.matches[2].fields.credit,'Lecteur');
+ assert.equal(r.used.size,1);
+ const conflict=Companions.match([files[0]],[...books,{path:'Lot/A/Poème.epub'}]);
+ assert.equal(conflict.matches.length,0);
+ const collision=Companions.match([files[0]],[...books,{path:'Lot/A/Poème--10.txt'}]);
+ assert.equal(collision.matches.length,0);
+});
+test('Reject conflicting timestamps, keep individual credits and isolate media without rights',()=>{
+ const books=[{path:'Un.txt'}],files=['Un.mp3','Un.wav','Un.vtt'].map(name=>({name}));
+ assert.equal(Companions.match(files,books).matches.length,0);
+ assert.equal(Companions.combine({credit:'A'},{credit:'B',rights:'Test'}).credit,'A');
+ assert.throws(()=>Companions.combine({date:'A'.repeat(70)},{}));
+ const media={tracks:[{name:'a'},{name:'b'}],folios:[{name:'c'}]};
+ const only=Companions.subset(media,new Set([media.tracks[0],media.folios[0]]));
+ assert.equal(only.tracks.length,1);assert.equal(media.tracks.length,2);
+ assert.equal(Companions.subset(media,new Set()),null);
+});

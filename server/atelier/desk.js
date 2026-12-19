@@ -103,7 +103,7 @@
    if(files.length>1000||files.reduce((n,f)=>n+f.size,0)>150*C.MiB)return setMessage('Choisis au maximum 1 000 fichiers et 150 Mio.');
    invalidate();busy(true);
    try{
-     const {jobs,errors:problems}=Batch.organize(files,$('folders').checked);
+     const {jobs,errors:problems}=Batch.organize(files.filter(f=>!Companions.kind(f)),$('folders').checked);
      errors.push(...problems);
      const used=new Set(),base=defaults(),names=new Map(),seen=new Set(items.map(x=>x.digest));
      for(const {file} of jobs)names.set(file.name,(names.get(file.name)||0)+1);
@@ -126,7 +126,10 @@
        $('progress').value=i+1;
        if(i%10===0)await new Promise(r=>setTimeout(r,0));
      }
-     for(const name of index.keys())if(!used.has(name))errors.push(name+' · notice sans fichier unique dans cette sélection');
+     const matched=Companions.match(files,items,index);
+     errors.push(...matched.warnings);
+     if(matched.matches.length)assembly.preview(matched.matches);
+     for(const name of index.keys())if(!used.has(name)&&!matched.used.has(name))errors.push(name+' · notice sans fichier unique dans cette sélection');
    }catch(err){setMessage(err.message)}finally{busy(false);render()}
  }
  for(const id of ['tree','files'])$(id).onchange=ev=>{ingest([...ev.target.files]);ev.target.value=''};
@@ -160,10 +163,11 @@ let undo=null,inventory=null;
  function releaseRoom(){
    if(room){room.close();room=null;$('detail').replaceChildren();render()}
  }
- function askClose(){return !room?.dirty()||confirm('Quitter la salle sans conserver les changements ?')}
+ function askClose(){if($('review').dataset.working==='yes')return false;return !room?.dirty()||confirm('Quitter la salle sans conserver les changements ?')}
  $('close').onclick=()=>{if(askClose())$('review').close()};
  $('review').addEventListener('cancel',e=>{if(!askClose())e.preventDefault()});
- $('review').addEventListener('close',releaseRoom);
+ $('review').addEventListener('close',()=>{if(!$('review').open){releaseRoom();$('detail').replaceChildren()}});
+ const assembly=Assembly.install({$,items,errors,node,action,attachments,view,invalidate,render,download,setMessage});
  function openRoom(x){
    const keep=attachments.get(x);
    if(keep&&keep.sum!==x.digest)return setMessage('Le texte a changé. Rétablis le texte lié ou ouvre une nouvelle fiche avant de recaler.');
@@ -176,9 +180,22 @@ let undo=null,inventory=null;
    if(!f||locked)return;
    busy(true);
    try{
-     const {item,media}=await MediaEdition.open(f);
-     const x={meta:item.meta,text:item.text,mode:item.mode,path:f.name,digest:item.sum,n:item.count,ph:item.phonetic,tr:item.translated,checked:true};
-     attachments.set(x,media);items.push(x);invalidate();render();openRoom(x);
+     const records=await MediaEdition.receive(f);
+     if(items.length+records.length>1000)throw Error('La séance dépasserait 1 000 œuvres.');
+     const bytes=[...items,...records.map(r=>r.item)].reduce((a,x)=>a+new Blob([x.text]).size,0);
+     if(bytes>150*C.MiB)throw Error('La séance dépasserait 150 Mio de transcriptions.');
+     const paths=new Set(items.map(x=>x.path)),last=[];
+     for(const {item,media} of records){
+       let path=f.name,i=1;
+       while(paths.has(path))path=f.name+'-'+(++i);
+       paths.add(path);
+       const x={meta:item.meta,text:item.text,mode:item.mode,path,digest:item.sum,n:item.count,ph:item.phonetic,tr:item.translated,checked:true};
+       if(media)attachments.set(x,media);
+       items.push(x);last.push(x);
+     }
+     invalidate();render();
+     if(last.length===1&&attachments.has(last[0]))openRoom(last[0]);
+     else setMessage(last.length+' œuvres ajoutées. Ouvre Médias pour les écouter.');
    }catch(err){setMessage(err.message)}finally{busy(false)}
  };
  $('apply').onclick=()=>{
@@ -313,7 +330,7 @@ let undo=null,inventory=null;
  $('all').onclick=()=>{for(const x of visible())x.checked=true;invalidate();render()};
  $('none').onclick=()=>{for(const x of visible())x.checked=false;invalidate();render()};
  $('empty').onclick=()=>{
-   if(!confirm('Vider les textes et notices en mémoire, y compris les changements non exportés ?'))return;
+   if(!confirm('Vider les textes, notices et médias en mémoire, y compris les changements non exportés ?'))return;
    items.length=errors.length=0;index.clear();inventory=null;resetUndo();$('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
    $('preset').value='';fields('base',common);fields('more',extra);invalidate();render();
  };

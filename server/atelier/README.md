@@ -32,3 +32,12 @@ python3 server/atelier/test.py dist/TURATH-Studio-0.6.0.html
 ```
 
 Le test ouvre le fichier avec le réseau désactivé. Il produit un lot, vérifie le contenu avec le module partagé du lecteur Android et contrôle l’interface de correction et de comparaison. Le test d’impression vérifie le contenu remis au dialogue du navigateur.
+## Une collection multimédia
+
+Range chaque transcription dans son dossier de fonds et d’auteur. À côté de **Titre.txt**, mets par exemple **Titre--A.wav**, **Titre--A.srt**, **Titre--B.mp3**, **Titre--01.jpg** et **Titre--02.jpg**. Deux œuvres de même nom dans deux dossiers distincts sont traitées séparément. Les noms de fichier ne servent jamais de preuve d’attribution. Les intitulés ambigus sont écartés. Un dépôt sans dossiers exige des noms distincts.
+
+- Renseigne une ligne par support dans le tableau de notices avec les colonnes fichier, crédits, source, droits et éventuellement édition pour la date. Les mentions communes aux voix ou aux pages complètent les champs vides dans la fenêtre de rapprochement. Les justificatifs restent sous ta responsabilité.
+- Vérifie les chemins proposés, décoche les associations incorrectes, puis choisis **Relier la sélection**. Les formats audio pris en charge dépendent du navigateur. Les sous-titres VTT, SRT et LRC fournissent les temps uniquement. Il faut un repère par passage. Les alertes restent consultables après traitement.
+- **Médias** ouvre l’écoute, le calage des temps, les crédits et les zones à tracer sur les feuillets. Les propositions issues de silences ou de la longueur des lignes sont à contrôler à l’oreille. **Conserver dans la séance** garde les changements en mémoire. Le JSON de séance ne contient aucun média.
+- **Composer une collection multimédia** accepte 1 à 40 œuvres et 140 Mio par transfert, dont 24 Mio de transcriptions. Coche les médias autorisés et vérifie aussi le droit de copier les textes. Les supports sans crédit, source ou autorisation renseignée restent exclus. L’exclusion conserve l’original dans la séance. Une œuvre peut voyager avec le texte seul.
+- Le fichier **.turath** contient les éléments sélectionnés en clair. Il se rouvre dans le Studio et dans **Fonds → Importer un lot** sur Android 0.6.0. Les médias d’une œuvre sont limités à 8 lectures, 60 feuillets et 128 Mio en tout. Une voix est limitée à 64 Mio et un feuillet à 12 Mio. Utilise plusieurs collections pour les grands dépôts.
