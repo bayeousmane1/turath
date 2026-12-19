@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 import pdf_fixture
 
-package='org.turath.app.atelier050'
+package='org.turath.app.ecoute060'
 output=Path('device-screens')
 output.mkdir(exist_ok=True)
 def adb(*args):
@@ -164,11 +164,26 @@ def fonds_fixture():
     import json
     def compact(value):
         return json.dumps(value,ensure_ascii=False,separators=(',',':'))
-    items=[dict(meta=dict(title='Atelier mobile QA',author='Equipe QA',folder='Essais',lang='Français'),
-                mode='line',text='Bleu vert rouge\nUn deux trois')]
-    data=dict(schema='turath-fonds-v1',items=items,checksum=hashlib.sha256(compact(items).encode()).hexdigest())
-    file=Path('FONDS-ESSAI.json')
-    file.write_text(compact(data),encoding='utf-8')
+    import array, io, math, wave
+    values=['Bleu vert rouge','Un deux trois']
+    rows=[dict(text=v,phonetic='',translation='',refrain=False) for v in values]
+    buf=io.BytesIO()
+    with wave.open(buf,'wb') as sound:
+        sound.setnchannels(1)
+        sound.setsampwidth(2)
+        sound.setframerate(16000)
+        sound.writeframes(array.array('h',(int(3800*math.sin(math.tau*f*i/16000))
+            for f in [330,392] for i in range(48000))).tobytes())
+    data=buf.getvalue()
+    asset=dict(kind='audio',name='essai.wav',bytes=len(data),digest=hashlib.sha256(data).hexdigest(),
+        credit='Équipe QA',origin='Tonalités de test',rights='Exercice de navigation',date='',
+        cues=[[0,3000,'manual'],[3000,6000,'manual']],duration=6000,peaks=[70]*120)
+    meta=dict(title='Atelier mobile QA',author='Equipe QA',folder='Essais',lang='Français')
+    manifest=dict(schema=1,sum=hashlib.sha256(compact(rows).encode()).hexdigest(),
+        meta=meta,mode='line',text='\n'.join(values),assets=[asset])
+    body=compact(manifest).encode()
+    file=Path('FONDS-ESSAI.turath')
+    file.write_bytes(b'TURATH1\n'+f'{len(body):08d}'.encode()+hashlib.sha256(body).hexdigest().encode()+body+data)
     stage_fixture(file)
 
 def visible_control(*labels):
@@ -226,7 +241,15 @@ def fonds_smoke():
     choose('Suivant')
     assert bounds('Un deux trois')
     screenshot('11-Lecture')
-    print('PASS native Android document picker, private JSON import, draft, export cancellation and passage navigation',flush=True)
+    print('PASS Android picker, multimedia import, draft, export cancellation and passage navigation',flush=True)
+    choose('Écouter ce passage')
+    assert bounds('Passage 2 / 2',attempts=5) and bounds('Repère manuel')
+    assert bounds('00:03') and bounds('00:06')
+    screenshot('12-Ecoute')
+    choose('Caler')
+    visible_control('Minutage du passage')
+    screenshot('13-Calage')
+    print('PASS native WebView opens the second audio cue and editor offline',flush=True)
 
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
 shell('input','keyevent','KEYCODE_WAKEUP')
