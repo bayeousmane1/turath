@@ -15,7 +15,7 @@ def run(sql):
     subprocess.run(['docker','exec','-i',db,'psql','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
                     input=sql,text=True,check=True)
 root=Path('../sql')
-migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds']
+migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds','market']
 run('begin;\n'+'\n'.join((root/('community-'+name+'.sql')).read_text() for name in migrations)+
     "\nnotify pgrst, 'reload schema';\ncommit;")
 print('PASS community schema from an empty local database',flush=True)
@@ -52,3 +52,5 @@ print('PASS moderator with MFA, concurrent withdrawal and rollback',flush=True)
 run((root/'check-fonds.sql').read_text())
 print('PASS private submissions, provenance, atomicity, MFA, independent review, withdrawal and audit',flush=True)
 print('PASS reviewer scope, independent decisions, later submissions, private evidence, MFA, audit, revocation and expiry',flush=True)
+run((root/'check-market.sql').read_text())
+print('PASS confirmed accounts, isolation, private media, moderation, margin, stock, receipt and suspension',flush=True)

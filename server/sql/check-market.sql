@@ -1,0 +1,70 @@
+begin;
+insert into auth.users(id,email_confirmed_at)
+select ('11111111-1234-4111-8111-00000000000'||i)::uuid,case when i<>4 then now() end from generate_series(1,5)i;
+insert into turath_private.staff_roles(user_id,role) values('11111111-1234-4111-8111-000000000003','admin');
+insert into turath_private.community_members(user_id,revoked_at) values ('11111111-1234-4111-8111-000000000005',now());
+do $$begin
+ if has_function_privilege('anon','public.community_market(text,jsonb)','execute') or
+ has_table_privilege('authenticated','turath_private.market_media','select') then raise exception 'incorrect grants'; end if;
+end$$;
+set local role authenticated;
+do $$
+declare u1 uuid:='11111111-1234-4111-8111-000000000001';u2 uuid:='11111111-1234-4111-8111-000000000002';
+ a jsonb:=jsonb_build_object('role','authenticated','sub',u1,'aal','aal1');
+ b jsonb:=a||jsonb_build_object('sub',u2);
+ c jsonb:=a||'{"sub":"11111111-1234-4111-8111-000000000003"}';
+ payload jsonb:='{"title":"Livre","body":"Texte privé","stock":1,"net":5000,"rights":true,"media":["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="]}';
+ rec jsonb; oid jsonb; v integer;
+begin
+ for v in 4..5 loop
+   perform set_config('request.jwt.claims',(a||jsonb_build_object('sub','11111111-1234-4111-8111-00000000000'||v))::text,true);
+   begin perform public.community_market('join');raise exception 'unconfirmed or suspended';exception when insufficient_privilege then null;end;
+ end loop;
+ perform set_config('request.jwt.claims',a::text,true);
+ perform public.community_market('join');
+ insert into public.community_profiles(user_id,display_name,directory_visible) values(u1,'Auteur',true);
+ begin perform public.community_market('post',payload||'{"media":["https://invalid.invalid/xx"]}');raise exception 'bad';exception when others then if sqlerrm<>'unsupported media' then raise; end if;end;
+ rec:=public.community_market('post',payload);
+ if jsonb_array_length(public.community_market('media',rec))<>1 then raise exception 'missing file'; end if;
+ begin perform public.community_market('approve',rec||'{"margin":250}');raise exception 'self';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claims',b::text,true);
+ perform public.community_market('join');
+ insert into public.community_profiles(user_id,display_name) values(u2,'Lecteur');
+ if public.community_market('feed')<>'[]' or public.community_market('media',rec)<>'[]' then raise exception 'leak'; end if;
+ perform set_config('request.jwt.claims',c::text,true);
+ begin perform public.community_market('approve',rec||'{"margin":250}');raise exception 'MFA';exception when insufficient_privilege then null;end;
+ c:=c||'{"aal":"aal2"}';
+ perform set_config('request.jwt.claims',c::text,true);
+ if jsonb_array_length(public.community_market('feed','{"mode":"review"}'))<>1 then raise exception 'missing queue';end if;
+ perform public.community_market('approve',rec||'{"margin":250}');
+ perform set_config('request.jwt.claims',a::text,true);
+ begin perform public.community_market('publish',rec||'{"total":5000}');raise exception 'wrong price';exception when insufficient_privilege then null;end;
+ rec:=rec||'{"total":5250}';
+ perform public.community_market('publish',rec);
+ perform set_config('request.jwt.claims',b::text,true);
+ perform public.community_market('like',rec||'{"on":true}');
+ perform public.community_market('like',rec||'{"on":true}');
+ if public.community_market('feed')->0->>'likes' is distinct from '1' then raise exception 'like';end if;
+ insert into public.community_blocks(blocker_id,blocked_id) values(u2,u1);
+ if public.community_market('feed')<>'[]' or public.community_market('media',rec)<>'[]' then raise exception 'blocked'; end if;
+ delete from public.community_blocks where blocker_id=u2;
+ perform public.community_market('reserve',rec);
+ begin perform public.community_market('reserve',rec);raise exception 'double';exception when insufficient_privilege then null;end;
+ oid:=rec||jsonb_build_object('order',public.community_market('orders')->0->>'id');
+ perform public.community_market('cancel',oid);
+ perform public.community_market('reserve',rec);
+ select rec||jsonb_build_object('order',e->>'id') into oid from jsonb_array_elements(public.community_market('orders')) e where e->>'state'='requested';
+ perform set_config('request.jwt.claims',a::text,true);
+ perform public.community_market('accept',oid);
+ perform public.community_market('deliver',oid);
+ begin perform public.community_market('complete',oid);raise exception 'seller receipt';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claims',b::text,true);
+ perform public.community_market('complete',oid);
+ perform public.community_market('report',rec||'{"reason":"litige"}');
+ perform set_config('request.jwt.claims',c::text,true);
+ if public.community_market('orders')<>'[]' or public.community_market('ledger')->>'margin' is distinct from '250' then raise exception 'ledger';end if;
+ if public.community_market('feed','{"mode":"flags"}')->0->'flags'->>0 is distinct from 'litige' then raise exception 'report';end if;
+ perform public.community_market('pause',rec);
+ if public.community_market('feed')<>'[]' then raise exception 'moderation';end if;
+end $$;
+rollback;
