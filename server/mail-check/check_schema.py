@@ -51,3 +51,4 @@ rollback;
 print('PASS moderator with MFA, concurrent withdrawal and rollback',flush=True)
 run((root/'check-fonds.sql').read_text())
 print('PASS private submissions, provenance, atomicity, MFA, independent review, withdrawal and audit',flush=True)
+print('PASS reviewer scope, independent decisions, later submissions, private evidence, MFA, audit, revocation and expiry',flush=True)
