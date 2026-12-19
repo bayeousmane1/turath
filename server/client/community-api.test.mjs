@@ -105,3 +105,16 @@ test('Editorial transfer needs recent elevated access and only sends public form
  await api.decideFonds(a,2,'changes','Return to author');
  assert.deepEqual(calls.at(-1).body,{p_id:a,p_version:2,p_state:'changes',p_reason:'Return to author'});
 });
+test('Sign-in by email never creates an account, scoped link, no redirect, wrong mailbox signed out',async()=>{
+ const email='one@example.invalid';
+ const {api,calls}=fixture(req=>response(req.path.endsWith('/verify')?{access_token:'access',refresh_token:'refresh',user:{id:a,email}}:{}));
+ await api.requestSignIn(email);assert.deepEqual(calls[0].body,{email,create_user:false});
+ await api.signInCode(email,'12345678');
+ assert.equal(api.userId(),a);assert.deepEqual(calls.at(-1).body,{type:'email',token:'12345678',email});
+ const token='x'.repeat(48),link=root+'/auth/v1/verify?token='+token+'&type=magiclink&redirect_to=https%3A%2F%2Fexample.invalid';
+ for(const bad of [link.replace('testproject','other'),link.replace('magiclink','recovery'),link+'&token=a',link.replace('https','http'),'123'])await assert.rejects(api.signInCode(email,bad));
+ assert.equal(calls.length,2);
+ await api.signInCode(email,link);assert.deepEqual(calls.at(-1).body,{type:'email',token_hash:token});
+ await assert.rejects(api.signInCode('other@example.invalid',link),x=>x.code==='wrong_mailbox');
+ assert.equal(calls.at(-1).path,'/auth/v1/logout');await assert.rejects(api.access());
+});
