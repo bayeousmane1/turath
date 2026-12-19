@@ -130,3 +130,18 @@ test('10,000 corrections, immutable preview, complete rollback and session integ
  assert.equal(Workbench.compareInventory(Workbench.indexSummary(books),reopened).changes.filter(v=>v==='Identique').length,10000);
  await assert.rejects(Workbench.session([...books,x]));
 });
+const Steward=require('./steward.js');
+test('Author dashboard separates homonyms, detects missing evidence and excludes binary data',()=>{
+ const books=['A','B'].map(folder=>({meta:{author:'Same',folder},n:4,ph:4,tr:0}));
+ const x={name:'A',blob:new Blob(['private']),digest:'d',credit:'QA',origin:'Test',rights:'',date:''};
+ const attachments=new Map([[books[0],{tracks:[{...x,cues:[[0,100,'estimate'],[100,200,'file']]}],folios:[{...x,regions:[]}]}]]);
+ const {groups,reports}=Steward.index(books,attachments,()=>[]);
+ assert.equal(groups.length,2);
+ assert.equal(groups[0].issues,1);assert.equal(groups[0].loose,1);
+ assert.equal(groups[0].estimated,1);assert.equal(groups[1].issues,0);
+ assert.equal(reports.get(books[0]).assets[0].octets,7);
+ assert.equal(reports.get(books[0]).flags.tr,true);
+ assert.equal(reports.get(books[1]).flags.ph,false);
+ assert.equal(reports.get(books[1]).flags.silent,true);
+ assert.equal('blob' in reports.get(books[0]).assets[0],false);
+});
