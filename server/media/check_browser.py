@@ -17,6 +17,11 @@ def upload(name,mime,data):
     return {'name':name,'mimeType':mime,'buffer':data}
 
 def check_media(page,width,out,desktop=False,folder=None):
+    def wait_ready(condition):
+        for _ in range(90):
+            if page.evaluate(condition):return
+            page.wait_for_timeout(80)
+        raise AssertionError((condition,page.locator('#mr-notice').inner_text(),page.locator('.mr audio').evaluate('el=>[el.currentTime,el.duration,el.error?.message]')))
     def act(key):return page.locator('.mr [data-m="'+key+'"]')
     def item(i):return page.locator('#mr-items button').nth(i)
     def capture(name):
@@ -37,17 +42,17 @@ def check_media(page,width,out,desktop=False,folder=None):
     item(1).click()
     credit('Voix B')
     act('listen').click()
-    page.wait_for_function('document.querySelector(".mr audio").readyState>=1')
+    wait_ready('document.querySelector(".mr audio").readyState>=1')
     assert page.locator('.mr audio').evaluate('el=>el.duration')==6
     capture('Ecoute')
     act('play').click()
-    page.wait_for_function('document.querySelector(".mr audio").currentTime>.08')
+    wait_ready('document.querySelector(".mr audio").currentTime>.08')
     act('play').click()
     assert page.locator('.mr audio').evaluate('el=>el.paused')
     act('next').click()
     expect(page.locator('#mr-num')).to_contain_text('2 / 3')
     page.locator('#mr-voice').select_option('1')
-    page.wait_for_function('document.querySelector(".mr audio").duration===9 && document.querySelector(".mr audio").currentTime>2.5')
+    wait_ready('document.querySelector(".mr audio").duration===9 && document.querySelector(".mr audio").currentTime>2.5')
     expect(page.locator('#mr-num')).to_contain_text('2 / 3')
     act('sync').click()
     page.locator('#mr-sync details summary').click()
@@ -77,7 +82,7 @@ def check_media(page,width,out,desktop=False,folder=None):
     expect(page.locator('#mr-items button')).to_have_count(3)
     credit('Source QA')
     act('page').click()
-    page.wait_for_function('document.getElementById("mr-image").width>300')
+    wait_ready('document.getElementById("mr-image").width>300')
     act('box').click()
     image=page.locator('#mr-image')
     image.scroll_into_view_if_needed()
