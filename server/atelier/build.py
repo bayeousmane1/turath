@@ -1,0 +1,32 @@
+"""Build a self-contained offline workstation using the same adapters as the reader."""
+from pathlib import Path
+import base64, hashlib, sys, zipfile
+
+src=Path(__file__).parent
+root=src.parents[1]
+def sha256(data):return hashlib.sha256(data).digest()
+def modules(source):
+    if source.suffix=='.zip':
+        assert sha256(source.read_bytes()).hex()=='c4f241804350a33ca90d584eb383192fa9d83ee52b29ccc7d43eeeb0de29cde8'
+        with zipfile.ZipFile(source) as bundle:
+            scripts=[bundle.read(n).decode('utf-8') for n in bundle.namelist() if n.endswith('.js') and '/' not in n]
+    elif source.suffix=='.apk':
+        with zipfile.ZipFile(source) as bundle:
+            scripts=[bundle.read('assets/www/index.html').decode('utf-8')]
+    else:raise ValueError('Expected source archive or built Android preview')
+    for name in ['Docx','Epub']:
+        start='const '+name+'=(()=>{'
+        finish='return {extractEntry,crc32,xmlText,text,LIMIT,OUTPUT};})();' if name=='Docx' else 'return {resolve,text};})();'
+        script=next(s for s in scripts if start in s and finish in s)
+        yield script[script.index(start):script.index(finish,script.index(start))+len(finish)]
+out=Path(sys.argv[2])
+out.mkdir(exist_ok=True,parents=True)
+script='\n'.join([*modules(Path(sys.argv[1])),(root/'server/android/edition/fonds-core.js').read_text(),
+                 (src/'batch.js').read_text(),(src/'desk.js').read_text()])
+assert '</script' not in script.lower()
+digest=base64.b64encode(sha256(script.encode())).decode()
+page=(src/'frame.html').read_text().replace('@@HASH@@',digest).replace('@@SCRIPT@@',script)
+assert '@@' not in page
+path=out/'TURATH-Studio-0.5.0.html'
+path.write_text(page)
+print(sha256(path.read_bytes()).hex(),path)
