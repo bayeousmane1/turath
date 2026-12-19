@@ -106,3 +106,24 @@ await viewer.unblock(api.userId());
 await api.market('withdraw',{id:item.id});
 await Promise.all([viewer.signOut(),api.signOut()]);
 console.log('PASS real buyer to seller chat, reply, blocking, withdrawal and sign out');
+
+// Exercise Supabase's own link format on another isolated mailbox.
+// Substitute only the test service origin mapped by the client above.
+// Never navigate to the link and never log message bodies or proofs.
+await delay(1600);
+await viewer.requestSignIn(recipient);
+await code('magic_link',recipient);
+const inbox=await mail('messages');
+const envelope=inbox.messages.find(m=>m.Subject==='TURATH magic_link'&&m.To.some(to=>to.Address===recipient));
+const html=(await mail('message/'+encodeURIComponent(envelope.ID))).HTML;
+const href=html.match(/<a href="([^"]+)">Sign in<\/a>/i)?.[1];
+assert(href,'Button absent from the local test message');
+const proofURL=new URL(href.replaceAll('&amp;','&'));
+assert.equal(proofURL.pathname,'/auth/v1/verify');
+assert.equal(proofURL.searchParams.get('type'),'magiclink');
+const pasted='https://localtest.supabase.co'+proofURL.pathname+proofURL.search;
+await viewer.signInCode(recipient,pasted);
+assert.equal((await viewer.access()).member,true);
+await viewer.signOut();
+await assert.rejects(viewer.signInCode(recipient,pasted));
+console.log('PASS native Supabase Sign in link from Mailpit, direct exchange without redirect and one use');
