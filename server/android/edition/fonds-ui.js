@@ -22,7 +22,8 @@ const Fonds=(()=>{
   const header=(name,sub)=>`<div class="f-top"><div><p class="t-kicker">Atelier privé · hors ligne</p><h1>${e(name)}</h1></div>
     ${link('#fonds','Tous les fonds')}</div><p class="f-sub">${e(sub)}</p>`;
   const detailLink=(b)=>routeOf('d',b.id);
-  const summary=b=>`<span class="f-stamp">${C.states[b.status]}</span> · v${b.rev} · ${b.count} passage(s)`;
+  const count=(n,label)=>n+' '+label+(n>1?'s':'');
+  const summary=b=>`<span class="f-stamp">${C.states[b.status]}</span> · v${b.rev} · ${count(b.count,'passage')}`;
   const titleOf=([f,a])=>a||f;
   const coord=([f,a])=>a?f:'Auteur à préciser';
   const shelves=()=>C.folders.concat(templates.map(t=>[t.folder,t.author]));
@@ -40,11 +41,11 @@ const Fonds=(()=>{
     const vals=(k,label)=>col(label,`<select data-f-filter="${k}">${option('','Tous')+choices([...new Set(books.map(b=>b.meta[k]).filter(Boolean))].sort().map(v=>[v,v]),filter[k])}</select>`);
     const shelvesList=shelves().map((pair,i)=>{
       const [f,a]=pair,n=total(b=>b.status!=='withdrawn'&&b.meta.folder===f&&(!a||b.meta.author===a));
-      return `<article class="f-shelf"><button type="button" data-f="shelf" data-v="${i}"><small>${e(coord(pair))}</small><strong>${e(titleOf(pair))}</strong><small>${n?n+' œuvre(s)':'Fonds vide'}</small></button>
+      return `<article class="f-shelf"><button type="button" data-f="shelf" data-v="${i}"><small>${e(coord(pair))}</small><strong>${e(titleOf(pair))}</strong><small>${n?count(n,'œuvre'):'Fonds vide'}</small></button>
         ${btn('add',icon('notes',18)+' Ajouter',i)}</article>`;
     }).join('');
     showPage(`<div class="f-banner"><div><p class="t-kicker">Administration locale</p><h1>Les fonds</h1>
-      <p>${available.length} œuvre(s) · ${available.reduce((a,b)=>a+b.count,0)} passages · ${total(b=>b.status==='submitted')} à relire</p></div>
+      <p>${count(available.length,'œuvre')} · ${available.reduce((a,b)=>a+b.count,0)} passages · ${total(b=>b.status==='submitted')} à relire</p></div>
       ${btn('add','Importer un lot',-1,true)}</div>
       <p class="f-sub">Les dossiers sont des repères de classement. Aucune attribution n’est certifiée. Tout reste sur cet appareil.</p>
       <div class="f-shelves">${shelvesList}</div>
@@ -80,7 +81,7 @@ const Fonds=(()=>{
   function results(){
     ++scan;
     const found=filtered().filter(b=>C.hits(C.catalog(b.meta),filter.q));
-    $('#f-results').innerHTML=`<p role="status">${found.length} fiche(s)</p>`+found.slice(offset,offset+24).map(b=>card(b)).join('')+
+    $('#f-results').innerHTML=`<p role="status">${count(found.length,'fiche')}</p>`+found.slice(offset,offset+24).map(b=>card(b)).join('')+
       (!found.length?'<p>Aucune fiche ici. Ajoute une œuvre ou change les filtres.</p>':'')+
       row((offset?btn('page','Précédent',-24):'')+(offset+24<found.length?btn('page','Suivant',24):''));
     transfer();
@@ -98,7 +99,7 @@ const Fonds=(()=>{
       if(i!==-1)out.push(card(b,{i,preview:[items[i].text,items[i].phonetic,items[i].translation].filter(Boolean).join(' · ').slice(0,200)}));
       if(out.length>=50)break;
     }
-    el.innerHTML='<p role="status">'+out.length+' œuvre(s) · premier passage trouvé par œuvre · limite de 50</p>'+out.join('');
+    el.innerHTML='<p role="status">'+count(out.length,'œuvre')+' · premier passage trouvé par œuvre · limite de 50</p>'+out.join('');
   }
   function fillTemplate(i){
     const t=i>=C.folders.length?templates[i-C.folders.length]:{};
@@ -175,7 +176,7 @@ const Fonds=(()=>{
       out.map(({item:d,duplicate},i)=>`<article class="f-checkitem">
         <label class="f-check"><input type="checkbox" data-include="${i}" ${duplicate?'disabled':'checked'}>${duplicate?'Déjà présent · ':''}${e(d.meta.author)} · ${e(d.meta.folder)}</label>
         ${col('Titre',`<input dir="auto" id="f-title-${i}" value="${e(d.meta.title)}" maxlength="350" ${duplicate?'disabled':''}>`)}
-        <small>${d.count} passage(s) · ${d.translated} traduction(s) · ${d.refrains} refrain(s)</small>
+        <small>${count(d.count,'passage')} · ${count(d.translated,'traduction')} · ${count(d.refrains,'refrain')}</small>
         <p dir="auto">${e(d.text.slice(0,145))}${d.text.length>145?'…':''}</p></article>`).join('')+
       (ready?btn('save','Enregistrer les brouillons','',true):'')+'</section>';
     anchor('#f-stage');
@@ -191,7 +192,7 @@ const Fonds=(()=>{
     }
     await DB.importBatch(pairs);
     filter=initialFilter();offset=0;preset=-1;
-    saying(pairs.length+' brouillon(s) enregistré(s).');
+    saying(count(pairs.length,'brouillon')+(pairs.length>1?' enregistrés.':' enregistré.'));
     location.hash=pairs.length===1?detailLink(pairs[0].book):'#fonds';
   }
 const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relecture',correction:'Demander des corrections',withdrawn:'Retirer',draft:'Réintégrer en brouillon'};
@@ -203,7 +204,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
       link(routeOf('l',b.id),'Lire',true)+link(routeOf('m',b.id),'Corriger')+btn('copy','Copier dans mes livres')+btn('export','Exporter cette fiche');
     showPage(header(m.title,[m.folder,m.author,m.lang].filter(Boolean).join(' · '))+`
       <div class="f-panel"><div>${summary(b)}</div>${row(tools)}
-        <p>${b.translated} traduction(s) · ${b.phonetic} phonétique(s) · ${b.refrains} refrain(s)</p>
+        <p>${count(b.translated,'traduction')} · ${count(b.phonetic,'phonétique')} · ${count(b.refrains,'refrain')}</p>
         <dl>${Object.entries(C.fields).filter(([k])=>m[k]&&!['title','folder','author','lang'].includes(k)).map(([k,label])=>`<dt>${label}</dt><dd dir="auto">${e(m[k])}</dd>`).join('')}</dl>
         <details><summary>Provenance et empreintes</summary><p>Identifiant · ${b.id}</p>
           ${original?`<p>Fichier source · ${e(original.name)} · ${original.file.size} octets</p><code>${original.digest}</code>${row(btn('integrity','Vérifier l’original'))}`:'<p>Lot reçu · fichier source absent.</p>'}
@@ -234,7 +235,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
     }
     $('#f-diff').innerHTML=`<h3>v${n} et v${work.rev}</h3>
       ${fieldChanges.map(k=>`<p>${C.fields[k]} · <del>${e(old.meta[k])}</del> → <ins>${e(work.meta[k])}</ins></p>`).join('')}
-      <p>${total} écart(s) par position · 20 premiers affichés</p>${changes.join('')}
+      <p>${count(total,'écart')} par position · 20 premiers affichés</p>${changes.join('')}
       ${work.status!=='withdrawn'?btn('restore','Restaurer v'+n+' en nouveau brouillon',n):''}`;
     anchor('#f-diff');
   }
@@ -457,7 +458,7 @@ let pending=null;
       }
       case 'purge':
         if(work.status==='withdrawn'&&confirm('Supprimer définitivement cette œuvre, ses sources, versions et repères sur cet appareil ?')){
-          await DB.change(work,null);location.hash='#fonds';
+          await DB.change(work,null);filter=initialFilter();offset=0;location.hash='#fonds';
         }break;
       case 'revise':{const f=values('#f-edit');await revise(f,f.body,f.mode);break}
       case 'restore':{const v=await DB.get('versions',[work.id,n]);await revise(v.meta,v.text,v.mode);break}

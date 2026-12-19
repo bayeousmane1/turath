@@ -18,6 +18,8 @@ messages=[]
 threads=[]
 favorites=[]
 member=False
+elevated=False
+submissions=[]
 archived=False
 profile={'user_id':A,'display_name':'Lecteur test','bio':'','languages':['fr'],'directory_visible':False}
 listing={'id':M,'owner_id':B,'title':'Manuscrits arabes','description':'<img src=x onerror=alert(1)>','category':'research','language':'fr','mode':'online','display_name':'Savant test','created_at':'2026-12-15T12:00:00Z'}
@@ -39,6 +41,15 @@ def handle(route):
         route.fulfill(status=400,headers=headers,body=json.dumps({'code':400,'error_code':'invalid_credentials'}))
         return
     elif path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
+    elif path.endswith('/rpc/community_access') and elevated:
+        data={'role':'admin','aal':'aal2','can_review':True,'can_moderate':True,'verified':True,'member':True}
+    elif path.endswith('/rpc/community_submit_fonds'):
+        submissions.extend(req.post_data_json['p_items'])
+        data=len(req.post_data_json['p_items'])
+    elif path.endswith('/rpc/community_fonds_queue'):
+        data=[dict(id=M,state='submitted',version=1,mine=True,**item['meta']) for item in submissions]
+    elif path.endswith('/rpc/community_fonds_detail'):
+        data=dict(item=submissions[0],state='submitted',version=1,mine=True)
     elif path.endswith('/rpc/community_access'): data={'role':'user','aal':'aal1','can_review':False,'can_moderate':False,'verified':False,'member':member}
     elif path.endswith('/rpc/community_redeem_invite'):
         member=req.post_data_json['p_code']=='a'*64
@@ -166,6 +177,28 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Déconnexion').click()
     expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     assert page.get_by_text('Bonjour, test de messagerie.').count()==0
+    elevated=True
+    page.get_by_label('Adresse e-mail').first.fill('admin@example.invalid')
+    page.get_by_label('Mot de passe').first.fill('not-real')
+    page.get_by_role('button',name='Connexion',exact=True).click()
+    page.get_by_role('button',name='Admin',exact=False).click()
+    expect(page.get_by_role('heading',name='Fonds éditoriaux')).to_be_visible()
+    page.get_by_text('Saisir une œuvre',exact=True).click()
+    for label in ['Titre de l’œuvre','Fonds ou tradition','Auteur ou attribution','Langue de l’œuvre','Source ou cote','Édition, date et pages','Droits et preuve par support','Texte intégral']:
+        page.get_by_label(label,exact=True).fill('Essai technique')
+    page.get_by_role('button',name='Vérifier cette œuvre').click()
+    submit=page.get_by_role('button',name='Envoyer à la relecture privée')
+    submit.click()
+    expect(page.get_by_text('Confirme les droits de partage',exact=False)).to_be_visible()
+    assert not submissions
+    page.get_by_label('Je peux partager',exact=False).check()
+    submit.click()
+    page.get_by_role('button',name='Ouvrir le dépôt').click()
+    expect(page.get_by_text('Une autre personne doit relire ton dépôt.')).to_be_visible()
+    assert len(submissions)==1 and submissions[0]['text']=='Essai technique'
+    assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
+    page.get_by_role('button',name='Déconnexion').click()
+    expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     assert not errors,errors
     browser.close()
 server.shutdown()
