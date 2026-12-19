@@ -30,6 +30,7 @@ def app(s):
       }
       const url=""")
     tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='fonds'||Fonds.following(p,id)?Fonds.render():p==='admin'?Fonds.invite()+admin():p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
+    tail=once(tail,"if(p==='quran')Quran.mounted(id)","if(p==='quran'&&!Fonds.following(p,id))Quran.mounted(id)")
     tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Fonds.mounted(p,id)}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")

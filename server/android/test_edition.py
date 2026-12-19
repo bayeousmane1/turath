@@ -58,7 +58,7 @@ with sync_playwright() as pw:
         page=browser.new_page(viewport={'width':width,'height':height},locale='fr-FR',service_workers='block',has_touch=True)
         page.set_default_timeout(6000)
         errors=[]
-        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.on('pageerror',lambda e: (errors.append(str(e)),print('Page error',str(e)[:320],flush=True)))
         page.on('console',lambda msg: print(msg.text[:240]) if msg.type=='error' else None)
         page.route('**/*',route)
         page.goto(entry)
