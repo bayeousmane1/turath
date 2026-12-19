@@ -16,6 +16,14 @@ def run(sql):
                     input=sql,text=True,check=True)
 root=Path('../sql')
 migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds','market','forum']
+# The restricted admin-only deployment and the delegated pilot are alternatives.
+# Validate the complete restricted configuration first, then roll it all back.
+core=[name for name in migrations if name!='fonds']+['admin-books']
+books_test=(root/'check-admin-books.sql').read_text()
+assert books_test.count('begin;')==1 and books_test.strip().endswith('rollback;')
+run('begin;\n'+'\n'.join((root/('community-'+name+'.sql')).read_text() for name in core)
+    +'\n'+books_test.replace('begin;','',1))
+print('PASS admin book imports, independent decisions, private withdrawal and MFA on the restricted schema',flush=True)
 run('begin;\n'+'\n'.join((root/('community-'+name+'.sql')).read_text() for name in migrations)+
     "\nnotify pgrst, 'reload schema';\ncommit;")
 print('PASS community schema from an empty local database',flush=True)
