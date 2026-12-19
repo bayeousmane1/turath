@@ -266,6 +266,16 @@ def fonds_smoke():
     assert bounds('00:03') and bounds('00:06')
     screenshot('14-Apres-redemarrage')
     print('PASS stored audio, manual timing and reading position after cold restart without the source file',flush=True)
+    tap('Fiche')
+    choose('Lire')
+    tap('Direct de l’œuvre')
+    assert bounds('Microphone inactif') and bounds('Figer le suivi')
+    tap('Figer le suivi')
+    assert bounds('Reprendre le suivi') and bounds('Microphone inactif')
+    screenshot('15-Suivi-fige')
+    tap('Reprendre le suivi')
+    assert bounds('Figer le suivi')
+    print('PASS native Direct hold and resume without enabling the microphone',flush=True)
 
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
 shell('input','keyevent','KEYCODE_WAKEUP')

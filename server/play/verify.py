@@ -34,6 +34,9 @@ with ZipFile(sys.argv[1]) as archive:
     assert b'const QuranPreview={};' in page
     assert b'TURSET1' in page and b'const Concordance=' in page and b'const ListeningRoom=' in page
     assert b"createObjectStore('binary')" in page
+    assert b'Figer le suivi' in page and b'Passage voisin exact' in page
+    assert 'Revenir au n°'.encode() in page
+    print('PASS Direct follow, local advance and return controls in the release bundle')
     print('PASS independent multimedia storage, concordance and listening room included')
     model=archive.read('base/assets/asr/model.int8.onnx')
     assert hashlib.sha256(model).hexdigest()=='88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0'
