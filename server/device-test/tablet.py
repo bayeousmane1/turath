@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 import pdf_fixture
 
-package='org.turath.app.ecoute060'
+package='org.turath.app.awrad070'
 output=Path('device-screens')
 output.mkdir(exist_ok=True)
 def adb(*args):
@@ -312,6 +312,17 @@ try:
     print('PASS native Circle entry and return',flush=True)
     time.sleep(.8)
     home_snapshot('02c-Retour')
+    tap('Wirds')
+    assert bounds('Bibliothèque privée') or bounds('Mes wirds')
+    screenshot('02d-Wirds')
+    shell('input','keyevent','KEYCODE_BACK')
+    assert bounds('Lire le Coran',attempts=5)
+    tap('Régie verticale')
+    assert bounds('Studio vertical') or bounds('Projeter')
+    screenshot('02e-Regie')
+    shell('input','keyevent','KEYCODE_BACK')
+    assert bounds('Lire le Coran',attempts=5)
+    print('PASS native access to offline litanies and vertical studio',flush=True)
     point=bounds('Direct intelligent') or (352,630)
     shell('input','tap',*point)
     time.sleep(2)

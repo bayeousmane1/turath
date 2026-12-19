@@ -15,7 +15,7 @@ if len(sys.argv)>2:
     ns='{http://schemas.android.com/apk/res/android}'
     manifest=ET.parse(sys.argv[2]).getroot()
     assert manifest.get('package')=='org.turath.app'
-    assert manifest.get(ns+'versionCode')=='60'
+    assert manifest.get(ns+'versionCode')=='70'
     assert manifest.find('uses-sdk').get(ns+'targetSdkVersion')=='36'
     application=manifest.find('application')
     assert application.get(ns+'debuggable','false')=='false'
@@ -38,6 +38,12 @@ with ZipFile(sys.argv[1]) as archive:
     assert 'Revenir au n°'.encode() in page
     print('PASS Direct follow, local advance and return controls in the release bundle')
     print('PASS independent multimedia storage, concordance and listening room included')
+    assert b'turath-regie-1' in page and b'window.open(' not in page and b'target="_blank"' not in page
+    assert b'community_market' in (dest/'community/community-api.mjs').read_bytes()
+    print('PASS vertical studio, internal navigation and marketplace entry included')
+    assert b'turath-wird-1' in page and b'const WirdSpace=' in page
+    assert b'data:image/png;base64,iVBORw0KGgo' not in page[page.index(b'const WirdSpace='):page.index(b'function library(',page.index(b'const WirdSpace='))]
+    print('PASS private reader present, no embedded personal pages in reader module')
     model=archive.read('base/assets/asr/model.int8.onnx')
     assert hashlib.sha256(model).hexdigest()=='88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0'
     print('PASS release layout, model and removal of preview layers')
