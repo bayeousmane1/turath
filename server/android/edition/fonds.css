@@ -80,3 +80,9 @@ body[data-space=direct] .f-track button[data-live=stop]{background:#8c382f}
 #f-root .fc-entry .f-actions{margin-top:13px}
 #f-root #f-filters summary{padding-block:12px;cursor:pointer}
 #f-root #f-results{scroll-margin-block-start:75px}
+#f-root .f-track-tools{display:flex;flex-flow:row wrap;gap:8px;margin-block:6px}
+#f-root .f-track-tools [aria-pressed="true"]{background:#ffde9e;color:#362308}
+#f-root #f-choices button{display:grid;justify-items:start;text-align:start;gap:3px;max-width:100%}
+#f-root #f-choices .f-actions{max-height:210px;overflow:auto;align-items:stretch}
+#f-root #f-direct-rule{display:block;margin-bottom:12px}
+#f-root #f-choices bdi{overflow-wrap:anywhere}
