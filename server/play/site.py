@@ -32,6 +32,8 @@ with ZipFile(app) as z:
                 if folder=='compte':body=body.replace('Cercle des savants</title>','Compte et données</title>')
             if name=='community.css':
                 body+='\n.to-library{font-size:30px;color:inherit;text-decoration:none;padding:0 10px}.brand{min-width:0}@media(max-width:440px){header .seal{display:none}}'
+            if name=='community-ui.mjs':
+                body=body.replace('\n \n','\n\n')
             if name=='community-ui.mjs' and folder=='compte':
                 assert body.endswith(';login();\n')
                 body=body[:-len("login();\n")]+"login('manage');\n"

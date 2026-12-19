@@ -15,7 +15,7 @@ if len(sys.argv)>2:
     ns='{http://schemas.android.com/apk/res/android}'
     manifest=ET.parse(sys.argv[2]).getroot()
     assert manifest.get('package')=='org.turath.app'
-    assert manifest.get(ns+'versionCode')=='71'
+    assert manifest.get(ns+'versionCode')=='72'
     assert manifest.find('uses-sdk').get(ns+'targetSdkVersion')=='36'
     application=manifest.find('application')
     assert application.get(ns+'debuggable','false')=='false'
@@ -39,7 +39,13 @@ with ZipFile(sys.argv[1]) as archive:
     print('PASS Direct follow, local advance and return controls in the release bundle')
     print('PASS independent multimedia storage, concordance and listening room included')
     assert b'turath-regie-1' in page and b'window.open(' not in page and b'target="_blank"' not in page
-    assert b'community_market' in (dest/'community/community-api.mjs').read_bytes()
+    client=(dest/'community/community-api.mjs').read_text()
+    ui=(dest/'community/community-ui.mjs').read_text()
+    assert all(feature in client for feature in ('community_market','community_forum','discardPendingTotp'))
+    assert all(feature in ui for feature in ('Annuler les essais inachevés','Confirmer la publication','Publier maintenant','Retenir cette réponse','Écrire au vendeur','chatDrafts.clear()'))
+    assert 'else box.append(text,gallery)' in ui
+    assert 'SYNTHETIC-DEMO-ONLY' not in ui and 'sb_secret_' not in client
+    print('PASS forum, private previews, messaging and pending factor recovery in the release build')
     print('PASS vertical studio, internal navigation and marketplace entry included')
     assert b'turath-wird-1' in page and b'const WirdSpace=' in page
     assert b'data:image/png;base64,iVBORw0KGgo' not in page[page.index(b'const WirdSpace='):page.index(b'function library(',page.index(b'const WirdSpace='))]

@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 import pdf_fixture
 
-package='org.turath.app.awrad071'
+package='org.turath.app.awrad072'
 output=Path('device-screens')
 output.mkdir(exist_ok=True)
 def adb(*args):
