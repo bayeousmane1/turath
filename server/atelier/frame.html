@@ -76,6 +76,22 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
 #progress[hidden]{display:none}
 @media(max-width:900px){.splash,.layout{grid-template-columns:1fr}.splash{gap:15px}.layout{margin-top:14px;gap:15px}.stats div{padding-left:6px}.stats strong{font-size:22px}}
 @media(max-width:530px){.grid{grid-template-columns:1fr}.book{gap:9px}.stats small{font-size:12px}.brand{font-size:20px}.splash,#zone{padding:17px}}
+
+[hidden],#printcopy{display:none!important}
+.variant{border-top:1px solid var(--line);padding:10px 0}
+#review{width:min(980px,94vw)}
+.paper{border:1px solid var(--line);padding:20px;white-space:pre-line}
+.printbook{padding-block:20px}
+.printline{border-top:1px solid var(--line);padding-block:13px;break-inside:avoid}
+.source{font:400 24px/1.8 Georgia,serif}
+@media print{
+ @page{margin:18mm}
+ body{background:white;color:black}
+ body>*,dialog[open],dialog::backdrop{display:none!important;background:transparent}
+ body>#printcopy{display:block!important;border:0;padding:0}
+ .printbook+.printbook{break-before:page}
+ .printbook h2,.printbook h2+p{break-after:avoid}
+}
 </style>
 </head>
 <body>
@@ -94,7 +110,7 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
 <small>Pour un chemin Fonds / Auteur / Titre.txt, les deux derniers dossiers priment sur la destination. Vérifie chaque attribution.</small>
 <label>Découpage<select id="mode"><option value="line">Une ligne par passage</option><option value="para">Paragraphes</option><option value="plain">Texte seul</option></select></label>
 <details><summary>Sources, droits et crédits</summary><div id="more" class="stack"></div></details>
-<button id="apply">Appliquer les champs remplis</button>
+<button id="apply">Prévisualiser la modification du lot</button><button id="undo" hidden>Annuler la modification groupée</button>
 <details><summary>Associer un tableau de notices</summary>
 <div class="stack"><small>Charge le tableau avant les œuvres. La colonne fichier contient le chemin complet, le chemin sans le dossier racine ou un nom unique. Les cellules remplies priment sur les réglages ci-dessus.</small>
 <button id="model">Obtenir le modèle CSV</button><label>Tableau CSV ou TSV<input type="file" id="table" accept=".csv,.tsv,.txt"></label><small id="tableinfo"></small></div></details>
@@ -113,6 +129,9 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
 <div class="row"><button class="primary" id="build">Préparer pour Android</button><button id="report">Bilan de contrôle</button></div>
 <div id="result" class="note"></div>
 </div>
+<div class="card stack"><div><p class="kicker">Outils de l’éditeur</p><h2>Séance et comparaison</h2><small>Le fichier de travail contient les transcriptions, les notices et la sélection. Il permet de les rouvrir dans le Studio. Garde une copie des documents sources.</small></div>
+<div class="row"><button id="savework">Enregistrer la séance</button><label class="button">Rouvrir une séance<input id="openwork" type="file" accept=".json"></label><label class="button">Comparer à un ancien bilan<input id="baseline" type="file" accept=".json"></label></div>
+<div class="row"><button id="compare">Comparer deux éditions</button><button id="booklet">Livret et bibliographie</button></div></div>
 <details class="card"><summary>Comment aligner trois fichiers et les ouvrir sur Android</summary><p>Choisis ensemble <b>Titre.txt</b>, <b>Titre.ph.txt</b> pour la phonétique et <b>Titre.tr.txt</b> pour la traduction. Les fichiers associés sont facultatifs. Garde le même nombre de lignes, y compris les blancs.</p>
 <p>Dans un seul fichier, sépare les colonnes avec une barre verticale entourée d’espaces. Pour le TSV, utilise une tabulation. Précède un refrain de la lettre R, de deux-points et d’une espace.</p>
 <p>Copie chaque fichier JSON sur ton appareil. Ouvre <b>Fonds → Importer un lot</b>, choisis le fichier, puis vérifie l’aperçu. Chaque œuvre arrive en brouillon. Relis les sources et les droits avec les personnes compétentes.</p></details>
@@ -120,6 +139,7 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
 <footer>Traitement en mémoire, sans connexion ni sauvegarde automatique. Prépare et télécharge les lots avant de fermer cette page. Conserve les originaux séparément.</footer>
 </main>
 <dialog id="edit"><form id="form" class="stack"><div class="end"><h2>Revoir la fiche</h2><button type="button" id="cancel">Fermer</button></div><small id="filename"></small><div class="grid" id="editfields"></div><label>Transcription<textarea id="body" dir="auto" rows="8"></textarea></label><p class="errors" id="issue"></p><button class="primary" type="submit">Conserver les modifications</button></form></dialog>
+<dialog id="review"><div class="end"><h2 id="detailtitle"></h2><button id="close">Fermer</button></div><div class="stack" id="detail"></div></dialog>
 <div id="alert" role="status"></div>
 <script>@@SCRIPT@@</script>
 </body></html>

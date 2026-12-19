@@ -35,3 +35,35 @@ test('Split by bytes before hit count',async()=>{
  assert.equal(lots.length,2);
  assert.ok(lots.every(s=>Buffer.byteLength(s)<=8388608));
 });
+const Workbench=Function('FondsCore',fs.readFileSync(__dirname+'/workbench.js','utf8')+'\nreturn Workbench')(FondsCore);
+const sample=async()=>({path:'essai.txt',text:'un\ndeux',mode:'line',meta:{title:'Essai',folder:'QA',author:'User'},checked:true,digest:await FondsCore.digest(JSON.stringify(FondsCore.passages('un\ndeux')))});
+test('Work files reopen incomplete notices, preserve selection and detect corruption',async()=>{
+ const x=await sample();x.checked=false;x.meta.author='';
+ const saved=await Workbench.session([x]);
+ const [v]=await Workbench.restore(saved);
+ assert.equal(v.meta.author,'');assert.equal(v.n,2);assert.equal(v.checked,false);assert.equal(v.digest,x.digest);
+ await assert.rejects(Workbench.restore(saved.replace('deux','trois')));
+});
+test('Inventory comparison distinguishes absent, identical, new, edited notice and changed text',async()=>{
+ const x=await sample();
+ const old=Workbench.indexSummary([x,{...x,path:'b'},{...x,path:'c'},{...x,path:'d'}]);
+ const curr=[x,{...x,path:'b',meta:{...x.meta,author:'Other'}},{...x,path:'c',digest:'x'},{...x,path:'new'}];
+ assert.deepEqual(Workbench.compareInventory(old,curr),{changes:['Identique','Notice à vérifier','Transcription modifiée','Nouveau fichier'],absent:['d']});
+});
+test('Mass edits have an exact dry run with reversible notices',async()=>{
+ const x=await sample(),y=await sample();y.meta.author='QA';
+ const edit=Workbench.prepareEdit([x,y],{author:'QA'});
+ assert.equal(x.meta.author,'User');assert.equal(edit.preview.length,1);
+ edit.apply();assert.equal(x.meta.author,'QA');
+ edit.undo();assert.equal(x.meta.author,'User');assert.equal(y.meta.author,'QA');
+});
+test('Collation tolerates an inserted passage and exposes diacritics and layered differences',()=>{
+ const a=FondsCore.passages('Alpha\nBêta\nGamma | a | b\nR: fin\nR: fin'),b=FondsCore.passages('Alpha\nAjout\nBeta\nGamma | a | c\nR: fin\nR: fin');
+ const pairs=Workbench.collate(a,b);
+ assert.deepEqual(pairs.map(r=>r.status),['Identique','Seulement à droite','Graphie différente','Couches différentes','Identique','Identique']);
+ assert.deepEqual(pairs.filter(r=>r.left!==null).map(r=>r.left),[0,1,2,3,4]);
+});
+test('Bibliography groups only identical references and preserves separate editions',async()=>{
+ const a=await sample();
+ assert.equal(Workbench.bibliography([a,a,{...a,meta:{...a.meta,edition:'V2'}}]).length,2);
+});
