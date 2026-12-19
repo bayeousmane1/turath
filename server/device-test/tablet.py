@@ -41,23 +41,26 @@ def launcher_wait(root):
     system=[n for n in root.iter('node') if n.get('package')=='android']
     if not any(n.get('text','').replace('’',"'").rstrip('.')=="Pixel Launcher isn't responding" for n in system):
         return None
-    for n in system:
-        if n.get('resource-id')=='android:id/aerr_wait' and n.get('enabled')=='true':
-            return center(n)
-    raise RuntimeError('Pixel Launcher dialog has no enabled system Wait action')
+    # Waiting can leave the AVD launcher stuck in a new ANR every few seconds.
+    # This file only runs on a throwaway emulator. Dismiss that process only.
+    for key in ('android:id/aerr_close','android:id/aerr_wait'):
+        for n in system:
+            if n.get('resource-id')==key and n.get('enabled')=='true' and center(n):
+                return key,center(n)
+    raise RuntimeError('No identified system action on Pixel Launcher dialog')
 
 def window():
-    for attempt in range(2):
-        # A failed dump must never reuse the previous window's coordinates.
+    for attempt in range(4):
         shell('rm','-f','/sdcard/window.xml')
         shell('uiautomator','dump','/sdcard/window.xml')
         root=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
-        point=launcher_wait(root)
-        if not point:return root
-        if attempt:raise RuntimeError('Pixel Launcher still obstructs the emulator')
-        print('Pixel Launcher dialog: selecting Wait and reading a fresh window',flush=True)
+        action=launcher_wait(root)
+        if not action:return root
+        key,point=action
+        print('Emulator Pixel Launcher dialog',key,flush=True)
         shell('input','tap',*point)
-        time.sleep(1)
+        time.sleep(1.5)
+    raise RuntimeError('Pixel Launcher still obstructs the emulator')
 
 def bounds(label,attempts=3,system=False):
     for _ in range(attempts):
@@ -298,9 +301,14 @@ try:
     assert not bounds('Mode hors connexion non activé',attempts=1)
     print('PASS cold launch using packaged content with Wi-Fi and mobile data off',flush=True)
     # Coordinates are for the fixed 800 dp portrait viewport when WebView exposes no child nodes.
-    point=bounds('Le Cercle') or (630,70)
-    shell('input','tap',*point)
-    active('CommunityActivity')
+    tap('Le Cercle')
+    try:
+        active('CommunityActivity')
+    except RuntimeError:
+        # Retry once from the same foreground screen in case of a transient overlay.
+        active('MainActivity')
+        tap('Le Cercle')
+        active('CommunityActivity')
     time.sleep(1.5)
     screenshot('02-Cercle')
     tap('Compte et données')
