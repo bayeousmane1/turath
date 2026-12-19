@@ -57,7 +57,11 @@ const Fonds=(()=>{
         <div class="f-cols">${vals('folder','Fonds')+vals('author','Attribution')+vals('lang','Langue')}
           ${col('Étape',`<select data-f-filter="status">${option('','Hors retraits')+choices(Object.entries(C.states),filter.status)}</select>`)}
         </div>
-        ${row(btn('scan','Chercher dans les textes')+btn('order',filter.order==='recent'?'Trier par titre':'Trier par date'))}
+        <details><summary>Options de recherche dans les passages</summary><div class="f-cols">
+          ${col('Couche','<select id="fc-layer"><option value="any">Toutes les couches</option><option value="text">Original</option><option value="phonetic">Phonétique</option><option value="translation">Traduction</option></select>')}
+          ${col('Correspondance','<select id="fc-method"><option value="contains">Fragments de mots</option><option value="exact">Expression exacte</option><option value="words">Mots entiers</option></select>')}
+        </div></details>
+        ${row(btn('scan','Chercher dans les textes')+btn('lexicon','Mon lexique')+btn('order',filter.order==='recent'?'Trier par titre':'Trier par date'))}
       </form>
       <div id="f-results"></div>
       <aside class="f-panel"><strong>Transfert privé</strong><p>Le lot contient les textes et notices sélectionnés. Les fichiers sources, validations et repères personnels restent ici. Les œuvres reçues retrouvent le statut de brouillon. 8 Mio par lot.</p>
@@ -82,27 +86,21 @@ const Fonds=(()=>{
       ${row(link(detailLink(b),'Fiche')+(b.status==='withdrawn'?'':(hit?btn('hit','Passage '+(hit.i+1),b.id+'@'+hit.i,true):link(routeOf('l',b.id),'Lire',true))+`<label class="f-check"><input type="checkbox" data-pick="${b.id}" ${chosen.has(b.id)?'checked':''}>Inclure</label>`))}</article>`;
   }
   function results(){
-    ++scan;
+    ++scan;concordance=null;
     const found=filtered().filter(b=>C.hits(C.catalog(b.meta),filter.q));
     $('#f-results').innerHTML=`<p role="status">${count(found.length,'fiche')}</p>`+found.slice(offset,offset+24).map(b=>card(b)).join('')+
       (!found.length?'<p>Aucune fiche ici. Ajoute une œuvre ou change les filtres.</p>':'')+
       row((offset?btn('page','Précédent',-24):'')+(offset+24<found.length?btn('page','Suivant',24):''));
     transfer();
   }
-  async function searchText(){
-    if(!C.norm(filter.q))throw Error('Indique quelques mots à retrouver.');
-    const seq=++scan,el=$('#f-results'),set=filtered(),out=[];
-    for(const [j,b] of set.entries()){
-      if(seq!==scan)return;
-      el.textContent='Recherche dans les œuvres · '+(j+1)+' / '+set.length;
-      const v=await DB.get('versions',[b.id,b.rev]);
-      if(seq!==scan)return;
-      const items=C.passages(v.text,v.mode);
-      const i=items.findIndex(p=>C.hits([p.text,p.phonetic,p.translation].join(' '),filter.q));
-      if(i!==-1)out.push(card(b,{i,preview:[items[i].text,items[i].phonetic,items[i].translation].filter(Boolean).join(' · ').slice(0,200)}));
-      if(out.length>=50)break;
-    }
-    el.innerHTML='<p role="status">'+count(out.length,'œuvre')+' · premier passage trouvé par œuvre · limite de 50</p>'+out.join('');
+  let concordance=null;
+  async function searchText(saved=false,all=false){
+    const seq=++scan,root=$('#f-results');
+    concordance=Concordance.create({C,DB,e,btn,link,routeOf,row,root,active:()=>seq===scan&&root.isConnected,
+      open:(b,i)=>{pending={id:b.id,i};location.hash=routeOf('a',b.id)}});
+    if(saved)await concordance.saved(books,all?'':filter.q.trim());
+    else await concordance.search(filtered(),filter.q,$('#fc-layer').value,$('#fc-method').value);
+    if(seq===scan)anchor('#f-results');
   }
   function fillTemplate(i){
     const t=i>=C.folders.length?templates[i-C.folders.length]:{};
@@ -120,7 +118,7 @@ const Fonds=(()=>{
         ${row(btn('template','Mémoriser ce modèle')+btn('forget','Oublier le modèle','','','hidden'))}
         <h2>2 · Contenus</h2>
         <div id="f-drop">${col('Choisir plusieurs fichiers',`<input type="file" id="f-files" multiple>`)}
-          <small>Édition .turath avec médias ou documents seuls. TXT, MD, TSV jusqu’à 4 Mio · DOCX, EPUB jusqu’à 1 Mio · lot JSON TURÂTH jusqu’à 8 Mio. 40 œuvres et 24 Mio par import.</small></div>
+          <small>Une collection .turath (40 œuvres, 140 Mio maximum) ou des documents seuls. TXT, MD, TSV jusqu’à 4 Mio · DOCX, EPUB jusqu’à 1 Mio · lot JSON TURÂTH jusqu’à 8 Mio. 40 œuvres et 24 Mio de texte par import.</small></div>
         <details id="f-paste"><summary>Coller ou écrire une œuvre</summary>
           ${entry('title')+col('Texte',`<textarea name="body" dir="auto" rows="6"></textarea>`)}</details>
         ${modeSelect()}<small>${info} Les lots JSON conservent leurs propres fiches.</small>
@@ -140,7 +138,7 @@ const Fonds=(()=>{
     const seq=epoch,f=values('#f-import'),files=[...$('#f-files').files];
     const total=files.reduce((n,x)=>n+x.size,0)+new Blob([f.body]).size;
     const enriched=files.some(x=>/\.turath$/i.test(x.name));
-    if(enriched&&(files.length!==1||f.body.trim()))throw Error('Choisis une seule édition multimédia à la fois.');
+    if(enriched&&(files.length!==1||f.body.trim()))throw Error('Choisis une seule collection multimédia à la fois.');
     if(!enriched&&(total>24*C.MiB||files.length>40))throw Error('Maximum 40 œuvres ou 24 Mio par import.');
     if(!total)throw Error('Choisis un fichier ou colle un texte.');
     const dest=$('#f-stage'),out=[],errors=[],seen=new Set(books.map(b=>b.key));
@@ -159,8 +157,8 @@ const Fonds=(()=>{
       try{
         const typed=f.body.trim()&&i===files.length-1,ext=file.name.split('.').pop().toLowerCase();
         if(ext==='turath'){
-          const {item,media}=await MediaEdition.open(file);
-          add(item,null,media);continue;
+          for(const {item,media} of await MediaEdition.receive(file))add(item,null,media);
+          continue;
         }
         if(!['txt','tsv','md','docx','epub','json'].includes(ext))throw Error('Format non accepté.');
         if(file.size>(ext==='json'?8:['docx','epub'].includes(ext)?1:4)*C.MiB)throw Error('Taille dépassée.');
@@ -470,14 +468,14 @@ let pending=null;
     if(room){room.close();room=null}
     epoch++;scan++;pause();stopVoice();lock=false;
     const follow=following(p,id);
-    lookup=null;transferPlan=null;stage=[];work=null;current=null;rows=null;reading=null;reveal=false;
+    concordance=null;lookup=null;transferPlan=null;stage=[];work=null;current=null;rows=null;reading=null;reveal=false;
     if(p!=='fonds'&&!follow){queued=null;pending=null;return}
     const seq=epoch;
     loadPage(id,seq,follow).catch(err=>{
       if(seq===epoch&&box())showPage(header('Atelier indisponible',err.message)+link('#home','Accueil'));
     });
   }
-  async function run(action,value){
+  async function run(action,value,element){
     const n=Number(value);
     switch(action){
       case 'shelf':{
@@ -488,6 +486,10 @@ let pending=null;
       case 'order':filter.order=filter.order==='recent'?'title':'recent';dashboard();anchor('#f-catalog');break;
       case 'page':offset+=n;results();anchor('#f-results');break;
       case 'scan':await searchText();break;
+      case 'lexicon':await searchText(true);break;
+      case 'c-close':offset=0;results();anchor('#f-catalog');break;
+      case 'c-page':case 'c-delete':case 'c-audio':case 'c-add':case 'c-all':
+        await concordance?.act(action,value,books,element);break;
       case 'clear':chosen.clear();results();break;
       case 'pack':await exportPack([...chosen]);break;
       case 'add':preset=n;location.hash='#fonds/ajout';break;
@@ -578,11 +580,12 @@ let pending=null;
     lock=true;
     const seq=epoch,form=$('#f-import'),busy=['preview','save'].includes(b.dataset.f);
     if(busy)form.inert=true;
-    try{await run(b.dataset.f,b.dataset.v)}catch(err){if(seq===epoch)saying(err.message)}
+    try{await run(b.dataset.f,b.dataset.v,b)}catch(err){if(seq===epoch)saying(err.message)}
     finally{if(seq===epoch)lock=false;if(busy)form.inert=false}
   });
   main.addEventListener('change',ev=>{
     const x=ev.target;if(!x.closest('#f-root'))return;
+    if(x.id==='fc-layer'||x.id==='fc-method')results();
     if(x.dataset.fFilter){filter[x.dataset.fFilter]=x.value;offset=0;results()}
     if(x.dataset.pick){
       if(x.checked&&chosen.size>=40){x.checked=false;saying('Limite de 40 œuvres par transfert.');return}

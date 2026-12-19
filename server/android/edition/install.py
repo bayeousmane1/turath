@@ -34,7 +34,7 @@ def app(s):
     tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Fonds.mounted(p,id)}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
-    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','fonds-store.js','mentor.js','practice-works.js','fonds-ui.js'))
+    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','fonds-store.js','mentor.js','concordance.js','practice-works.js','fonds-ui.js'))
     return (src/'art.js').read_text()+'\n'+head+modules+'\nfunction library('+tail
 
 def quran(s):

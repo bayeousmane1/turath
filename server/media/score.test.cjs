@@ -87,3 +87,18 @@ test('Bindings require an intact transcript, matching recording and documented m
  await assert.rejects(M.seal({...item,text:'modified'},media));
  v.rights='';await assert.rejects(M.seal(item,media));
 });
+test('Multi-work collections preserve plain text, folders and distinct voices in order',async()=>{
+ const {item,media}=await edition(),other=await C.prepare({title:'Deux',folder:'Autre',author:'Inconnu'},'A\nB','line');
+ const transfer=await M.collection([{work:item,media},{work:other}]);
+ const copies=await M.receive(transfer);
+ assert.equal(copies.length,2);
+ assert.equal(copies[1].item.meta.folder,'Autre');
+ assert.equal(copies[1].media,null);
+ assert.equal(copies[0].media.tracks[0].duration,4000);
+ assert.equal((await M.receive(await M.seal(item,media))).length,1);
+ await assert.rejects(M.collection([{work:item},{work:item}]));
+ await assert.rejects(M.collection(Array(41).fill({work:item})));
+ for(const broken of [new Blob([transfer,'!']),transfer.slice(0,-1),new Blob([transfer.slice(0,81),'X',transfer.slice(82)])]){
+   await assert.rejects(M.receive(broken));
+ }
+});

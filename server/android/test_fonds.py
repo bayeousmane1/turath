@@ -36,6 +36,14 @@ def check_fonds(page,entry,width,capture):
     expect(page.locator('.f-item')).to_have_count(0)
     act('scan').click()
     expect(page.locator('.f-item')).to_have_count(1)
+    act('c-add').click()
+    expect(act('c-add')).to_be_disabled()
+    act('lexicon').click()
+    expect(page.locator('.fc-entry')).to_have_count(1)
+    expect(page.locator('.fc-entry')).to_contain_text('Bleu vert rouge')
+    page.reload()
+    act('lexicon').click()
+    expect(page.locator('.fc-entry')).to_have_count(1)
     act('hit').click()
     expect(page.locator('#f-verse')).to_contain_text('Bleu vert rouge')
     act('mark').click()
@@ -93,6 +101,8 @@ def check_fonds(page,entry,width,capture):
     page.once('dialog',lambda dialog:dialog.accept())
     act('purge').click()
     expect(page.locator('.f-item')).to_have_count(1)
+    act('lexicon').click()
+    expect(page.locator('#f-results')).to_contain_text('0 passages')
     select('add','-1')
     page.locator('#f-files').set_input_files(doc('transfert.json',pack))
     act('preview').click()
@@ -116,3 +126,37 @@ def check_fonds(page,entry,width,capture):
     page.locator('#f-root a.t-inline').click()
     print('PASS recall, hint, comparison, schedule, safe revision transfer',width,flush=True)
     print('PASS private batch, catalogue, reading, live work, decisions, restore, withdrawal, transfer',width,flush=True)
+def check_collection(page,entry,width,capture):
+    import subprocess
+    from pathlib import Path
+    from check_browser import wav_bytes
+    raw=subprocess.run(['node','-e',"""
+      const fs=require('node:fs');
+      const C=global.FondsCore=require('./android/edition/fonds-core.js');
+      const S=global.Score=require('./media/score.js'),M=require('./media/edition.js');
+      (async()=>{
+        const work=await C.prepare({title:'Support sonore',author:'Alpha',folder:'Essais'},'un\\ndeux\\ntrois','line');
+        const other=await C.prepare({title:'Extrait sans son',author:'Beta',folder:'Documents'},'bleu\\nvert','line');
+        const track=await M.mediaFile(new File([fs.readFileSync(0)],'test.wav'),'audio');
+        const cues=[[0,2000,'file'],[2000,4000,'file'],[4000,6000,'file']];
+        const media={sum:work.sum,tracks:[{...track,duration:6000,peaks:[],cues,credit:'QA',origin:'Test',rights:'Test'}],folios:[]};
+        const file=await M.collection([{work,media},{work:other}]);
+        process.stdout.write(Buffer.from(await file.arrayBuffer()));
+      })();
+    """],input=wav_bytes(6),capture_output=True,check=True,cwd=Path(__file__).resolve().parents[1]).stdout
+    page.goto(entry+'#fonds/ajout')
+    page.locator('#f-files').set_input_files(dict(name='Lot.turath',mimeType='application/octet-stream',buffer=raw))
+    page.locator('[data-f=preview]').click()
+    expect(page.locator('#f-stage')).to_contain_text('2 disponible(s) · 0 doublon(s) · 0 erreur(s)')
+    expect(page.locator('#f-stage')).to_contain_text('1 lecture(s)')
+    capture(page,'Collection-'+str(width))
+    page.locator('[data-f=save]').click()
+    page.locator('#f-query').fill('Support sonore')
+    page.get_by_role('link',name='Support sonore',exact=True).click()
+    page.locator('#f-root a[href*="fonds/a-"]').click()
+    expect(page.locator('#mr-kind')).to_contain_text('Repère importé')
+    page.locator('[data-m=next]').click()
+    expect(page.locator('#mr-num')).to_contain_text('2 / 3')
+    page.reload()
+    expect(page.locator('#mr-num')).to_contain_text('2 / 3')
+    print('PASS mixed multimedia collection, separate authors, saved cue and edition',width,flush=True)

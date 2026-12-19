@@ -4,9 +4,10 @@ const FondsStore=(()=>{
   async function connect(){
     if(db)return db;
     return new Promise((ok,fail)=>{
-      const req=indexedDB.open('turath-fonds-v1',2);
+      const req=indexedDB.open('turath-fonds-v1',3);
       req.onupgradeneeded=ev=>{
         const d=req.result;
+        if(ev.oldVersion<3)d.createObjectStore('glossary');
         if(ev.oldVersion<2){
           d.createObjectStore('media');
           d.createObjectStore('practice');
@@ -39,7 +40,7 @@ const FondsStore=(()=>{
   const put=(name,key,value)=>tx([name],'readwrite',s=>s(name).put(value,key));
   const range=id=>IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]);
   function event({id,seq,at,rev,status,who,why}){return {id,seq,at,rev,status,who,why}}
-  const tables=['books','versions','events','originals','reading','media','practice'];
+  const tables=['books','versions','events','originals','reading','media','practice','glossary'];
   function importBatch(pairs){
     if(!pairs.length)throw Error('Sélectionne une œuvre.');
     return tx(tables,'readwrite',s=>{
@@ -59,7 +60,7 @@ const FondsStore=(()=>{
         if(req.result?.seq!==before.seq)return abort('Cette fiche a changé. Recharge-la.');
         if(!after){
           for(const k of ['books','originals'])s(k).delete(before.id);
-          for(const k of ['versions','events','reading','media','practice'])s(k).delete(range(before.id));
+          for(const k of ['versions','events','reading','media','practice','glossary'])s(k).delete(range(before.id));
           return;
         }
         s('books').put(after);
@@ -101,5 +102,26 @@ const FondsStore=(()=>{
       };
     });
   }
-  return {get,all,put,importBatch,change,forget,storeMedia,recover};
+  function glossary(book,rev,entry,day){
+    return tx(['books','glossary','practice'],'readwrite',(s,abort)=>{
+      const key=[book.id,rev],b=s('books').get(book.id),g=s('glossary').get(key),p=s('practice').get(key);
+      p.onsuccess=()=>{
+        if(b.result?.seq!==book.seq||b.result.status==='withdrawn')return abort('Le dossier a changé.');
+        let picks=g.result?.picks||[];
+        if(day===null)picks=picks.filter(x=>x.uid!==entry.uid);
+        else{
+          if(rev!==book.rev||entry.i<0||entry.i>=book.count)return abort('Cette version a changé.');
+          if(!picks.some(x=>x.i===entry.i&&FondsCore.norm(x.q)===FondsCore.norm(entry.q))){
+            if(picks.length>=2000)return abort('Limite de 2 000 exemples pour cette édition.');
+            picks.push(entry);
+          }
+          const records=Mentor.schedule(p.result?.records||{},entry.i,'add',day);
+          s('practice').put({id:book.id,rev,records},key);
+        }
+        if(picks.length)s('glossary').put({id:book.id,rev,picks},key);
+        else s('glossary').delete(key);
+      };
+    });
+  }
+  return {glossary,get,all,put,importBatch,change,forget,storeMedia,recover};
 })();

@@ -73,3 +73,10 @@ body[data-space=direct] .f-track button[data-live=stop]{background:#8c382f}
 #wp-session .t-reveal p{font-size:clamp(22px,4vw,36px);line-height:1.75}
 #wp-session textarea{min-height:135px}
 #f-root #wp-session button:focus-visible{outline:3px solid var(--gold)}
+#f-root .fc-entry{display:block}
+#f-root .fc-layer{border-inline-start:3px solid var(--line);margin:.7rem 0;padding:8px 13px;line-height:1.75}
+#f-root .fc-layer div:lang(ar),#f-root .fc-layer div[dir=auto]:dir(rtl){font-size:23px}
+#f-root .fc-found{border-color:#b38232;background:#b3823212}
+#f-root .fc-entry .f-actions{margin-top:13px}
+#f-root #f-filters summary{padding-block:12px;cursor:pointer}
+#f-root #f-results{scroll-margin-block-start:75px}
