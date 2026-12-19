@@ -73,6 +73,17 @@ function login(mode='signin',email='',info=''){
   const label=field('code','Code reçu par e-mail',{maxlength:8});
   const input=label.querySelector('input');
   input.inputMode='numeric';input.autocomplete='one-time-code';input.pattern='[0-9]{6,8}';
+  if(mode==='confirm'||mode==='reset'){
+   const toggle=button('Mon message contient un lien',()=>{
+    const link=input.type!=='password';input.type=link?'password':'text';
+    input.value='';input.inputMode=link?'url':'numeric';input.maxLength=link?2048:8;
+    input.pattern=link?'https://.+':'[0-9]{6,8}';input.autocomplete=link?'off':'one-time-code';
+    label.firstChild.textContent=link?'Adresse du bouton reçu par e-mail':'Code reçu par e-mail';
+    toggle.textContent=link?'Utiliser un code':'Mon message contient un lien';
+    input.focus();
+   },'auth-link');
+   return h('div',{},label,toggle);
+  }
   return label;
  };
  const status=h('p',{class:'auth-status',role:'status','aria-live':'polite'},info);status.hidden=!info;
@@ -153,7 +164,7 @@ function login(mode='signin',email='',info=''){
     resend('verify-login','Renvoyer le code de connexion'),switchTo('Retour à la connexion','signin')];
  }else if(mode==='signup'){
   title='Créer un compte';
-  description='Une invitation est nécessaire pour entrer dans le Cercle. Si tu as déjà un compte, connecte-toi avec ton mot de passe habituel.';
+  description='Une fois ton adresse confirmée, tu pourras rejoindre le Cercle. Si tu as déjà un compte, connecte-toi avec ton mot de passe habituel.';
   body=authForm([emailField(),passwordField(true)],'Créer mon compte',async d=>{
    const answer=await api.signUp(d.email,d.password);
    if(answer.signedIn)return finish(d.email);
@@ -189,19 +200,19 @@ function login(mode='signin',email='',info=''){
   links=[switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage')];
  }
  const managing=mode==='manage';
- const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · LE CERCLE':'TURÂTH · SUR INVITATION','eyebrow'),
+ const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · LE CERCLE':'TURÂTH · LIVRES ET ÉCHANGES','eyebrow'),
   h('h1',{},managing?'Compte et données':'Le Cercle des savants'),
-  p(managing?'Après connexion, confirme ta demande. L’équipe vérifie le compte, le profil, les publications, les favoris et les messages avant toute suppression.':'Retrouve les membres, partage tes références et poursuis tes échanges.'),
+  p(managing?'Après connexion, confirme ta demande. L’équipe vérifie le compte, le profil, les publications, les favoris et les messages avant toute suppression.':'Partage une page, découvre un ouvrage et discute en privé avec son auteur.'),
   h('div',{class:'arcade','aria-hidden':'true'},Array.from({length:5},()=>h('i'))));
  const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
-    p('Si ton e-mail contient seulement un lien de récupération, le modèle d’envoi doit être adapté par TURÂTH. Ne partage jamais ce lien ni ton code.')):null;
+    p('Si tu reçois un bouton, copie son adresse sans l’ouvrir et sélectionne « Mon message contient un lien ». Ne partage jamais ce lien ni ton code.')):null;
  main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),
   p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
  window.scrollTo(0,0);
 }
 async function enter(){access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route=profile?'discover':staff()?'admin':'profile';await show(route);}
-function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('PILOTE SUR INVITATION','Rejoindre le cercle.','Un compte confirmé ne suffit pas pour accéder à l’espace communautaire. Utilise un code à usage unique communiqué par un administrateur.'),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
+function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre le cercle.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(p('Publie seulement tes propres contenus ou des extraits autorisés. Respecte tes interlocuteurs et signale les abus. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
 async function leave(){stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 async function startChat(user){
  const ticket=seq;
@@ -258,7 +269,7 @@ function staff(){
 }
 function navigation(){
  nav.hidden=false;
- const items=[['discover','⌕','Annonces'],['directory','◎','Annuaire'],['messages','✉','Messages'],['listings','▤','Mes annonces'],['profile','○','Profil']];
+ const items=[['market','▣','Marché'],['discover','⌕','Annonces'],['directory','◎','Annuaire'],['messages','✉','Messages'],['listings','▤','Mes annonces'],['profile','○','Profil']];
  if(staff())items.push(['admin','◇','Admin']);
  nav.replaceChildren(...items.map(([id,icon,label])=>{
   const b=button(label,()=>show(id),route===id?'active':'');
@@ -272,11 +283,11 @@ async function show(next){
  stopPoll();
  if(!access?.member){invitation();return;}
  const id=++seq;route=next;
- if(!profile&&!(staff()&&next==='admin'))route='profile';
+ if(!profile&&!(staff()&&['admin','market'].includes(next)))route='profile';
  navigation();
  main.replaceChildren(p('Chargement…','muted'));
  try{
-  const node=await ({discover,profile:profilePage,listings,messages,admin,directory}[route]||discover)();
+  const node=await ({market,discover,profile:profilePage,listings,messages,admin,directory}[route]||discover)();
   if(seq===id){
    main.replaceChildren(node);
    window.scrollTo(0,0);
@@ -291,6 +302,7 @@ function choose(options){return {'':'Toutes',...options};}
 function askReport(type,id){const box=card(h('h3',{},'Signaler ce contenu'),type==='message'?p('Le message signalé et sa référence seront copiés dans un dossier accessible aux modérateurs. Le reste de la conversation demeure privé.','muted'):null,form([field('reason','Motif du signalement',{type:'textarea',maxlength:2000})],'Envoyer',async d=>{await api.report(type,id,d.reason);box.remove();message('Signalement transmis.');}),button('Annuler',()=>box.remove()));main.append(box);box.scrollIntoView({block:'nearest'});}
 async function discover(){
  const wrap=h('div',{},hero('ESPACE DES SAVANTS','À la rencontre du savoir.','Trouver une compétence, une recherche ou un enseignement. Chaque annonce publiée a été examinée par un administrateur.'));
+ wrap.append(button('Marché du livre  ·  Acheter, vendre et partager',()=>show('market'),'primary'));
  const results=h('div',{class:'grid'}),more=h('div',{class:'row'}),favoriteIds=new Set((await api.favorites()).map(x=>x.listing_id));
  let cursor=null,filters={},gen=0,savedMode=false;
  const renderItem=item=>{const fav=button(favoriteIds.has(item.id)?'♥ Enregistrée':'♡ Enregistrer',async()=>{if(favoriteIds.has(item.id)){await api.unfavorite(item.id);favoriteIds.delete(item.id);fav.textContent='♡ Enregistrer';if(savedMode)await display(true);}else{await api.favorite(item.id);favoriteIds.add(item.id);fav.textContent='♥ Enregistrée';}});return card(tag('Savant vérifié'),h('h3',{dir:'auto'},item.title),p(item.display_name||'Annonce enregistrée','muted'),h('p',{dir:'auto'},item.description),row(tag(categories[item.category]||item.category),tag(languages[item.language]||item.language),tag(modes[item.mode]||item.mode)),row(item.owner_id!==api.userId()?button('Contacter',()=>startChat(item.owner_id),'primary'):null,fav,button('Signaler',()=>askReport('listing',item.id))));};
@@ -536,4 +548,170 @@ async function admin(){access=await api.access();const wrap=h('div',{},hero('CON
  const queues=[...(access.can_review?[['scholars','Demandes de certification','user_id',['approved','rejected','revoked']],['listings','Annonces soumises','id',['approved','rejected','revoked']]]:[]),...(access.can_moderate?[['reports','Signalements','id',['in_review','resolved','dismissed']]]:[])];
  for(const [kind,title,key,states] of queues){const rows=await api.staffQueue(kind);wrap.append(h('h2',{},title),rows.length?rows.map(item=>card(h('h3',{},item.title||item.specialties||item.target_type),p(item.description||item.evidence||item.reason),p(item[key],'muted'),kind==='reports'&&item.target_type==='message'?button('Consulter uniquement le message signalé',async()=>{const rows=await api.reportEvidence(item.id);const box=card(h('h3',{},'Pièce signalée'),...rows.map(r=>h('div',{},h('p',{dir:'auto'},r.body),p(r.reference,'muted'),p(new Date(r.sent_at).toLocaleString('fr-FR'),'muted'))));main.append(box);box.scrollIntoView({block:'nearest'});}):null,form([field('status','Décision',{options:Object.fromEntries(states.map(s=>[s,statuses[s]||s]))}),field('reason','Justification',{type:'textarea',maxlength:2000})],'Enregistrer la décision',async d=>{await api.review(kind,item[key],d.status,d.reason);message('Décision enregistrée.');await show('admin');}))):empty('Aucun élément.'));}
  return wrap;}
+const fcfa=n=>new Intl.NumberFormat('fr-FR').format(n)+' F CFA';
+const marketState={pending:'En relecture',offer:'Prix à confirmer',published:'En ligne',withdrawn:'Retirée',paused:'Suspendue',rejected:'Refusée',requested:'Demandée',accepted:'Acceptée',cancelled:'Annulée',delivered:'Remise à confirmer',completed:'Remise confirmée'};
+async function marketFile(file){
+ const video=['video/mp4','video/webm'].includes(file.type);
+ if(!video&&!['image/png','image/webp','image/jpeg'].includes(file.type))throw Error('Choisis une image JPEG, PNG, WebP ou une vidéo MP4 ou WebM.');
+ if(!file.size||file.size>(video?2700000:12000000))throw Error('Fichier trop lourd. Réduis la vidéo à 2,7 Mo ou la photo à 12 Mo.');
+ const data=await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>no(Error('Lecture du fichier impossible.'));reader.readAsDataURL(file)});
+ if(video)return data;
+ const img=new Image();img.src=data;await img.decode();
+ const scale=Math.min(1,1560/Math.max(img.naturalWidth,img.naturalHeight));
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL('image/jpeg',.84);
+}
+function marketGallery(files,title){
+ const gallery=h('div',{class:'mk-gallery'}),item=h('div'),controls=row(),caption=p('','muted');
+ let at=0;
+ const paint=()=>{
+  const src=files[at];
+  if(!/^data:(image\/(jpeg|png|webp)|video\/(mp4|webm));base64,/.test(src))throw Error('Média non pris en charge.');
+  const video=src.startsWith('data:video');
+  const media=video?h('video',{src,controls:true,playsinline:true,preload:'metadata','aria-label':title}):h('img',{src,alt:title+' · '+(at+1)});
+  media.addEventListener('error',()=>{item.replaceChildren(p('Ce média est illisible sur ton appareil.'))});
+  item.replaceChildren(media);caption.textContent=(at+1)+' / '+files.length;
+  controls.replaceChildren(files.length>1?button('‹ Préc.',()=>{at=(at+files.length-1)%files.length;paint()}):nullSafe(),caption,
+    files.length>1?button('Suiv. ›',()=>{at=(at+1)%files.length;paint()}):nullSafe(),
+    video?nullSafe():button('Agrandir',()=>{
+     const d=h('dialog',{class:'mk-view'},button('Fermer',()=>d.close()),h('img',{src,alt:title}));
+     d.addEventListener('close',()=>d.remove(),{once:true});gallery.append(d);d.showModal();
+    }));
+ };
+ function nullSafe(){return document.createDocumentFragment()}
+ gallery.append(item,controls);if(files.length)paint();return gallery;
+}
+async function market(){
+ const visit=seq,uid=api.userId(),rpc=api.market;
+ access=await api.access();
+ const admin=access.can_review,root=h('div',{class:'mk'}),bar=h('div',{class:'mk-tabs'}),panel=h('div');
+ const tabs={feed:'À la une',books:'Livres',notes:'Partages',saved:'Ma sélection',mine:'Mes publications',orders:'Réservations'};
+ if(admin)Object.assign(tabs,{review:'À valider',flags:'Signalés',ledger:'Marges'});
+ let mode='feed',author='',query='',ticket=0;
+ root.append(h('section',{class:'mk-hero'},p('LE CERCLE   /   LIBRAIRIE','eyebrow'),h('h1',{},'Le marché du livre'),
+   p('Une page à partager, un livre à transmettre.'),row(button('＋ Publier',compose),button('Actualiser',()=>load(mode,author,query),'mk-ghost'))),bar,panel);
+ const current=id=>seq===visit&&ticket===id;
+ function tabsView(){
+  bar.replaceChildren(...Object.entries(tabs).map(([k,v])=>button(v,()=>load(k),mode===k?'primary':'')));
+ }
+ function compose(){
+  mode='new';++ticket;tabsView();panel.replaceChildren();
+  if(!profile?.directory_visible){
+   panel.append(card(h('h2',{},'Publier avec un nom visible'),p('Active la visibilité de ton profil dans l’annuaire pour permettre aux lecteurs de te répondre.'),button('Régler mon profil',()=>show('profile'),'primary')));return;
+  }
+  const type=field('kind','Que veux-tu publier ?',{options:{book:'Livre à vendre',note:'Message, extrait, photo ou vidéo'}}),preview=h('div'),cost=field('net','Montant que tu souhaites recevoir par livre (FCFA)',{type:'number'}),stock=field('stock','Exemplaires disponibles',{type:'number',value:1});
+  const price=h('div',{class:'mk-prices'},cost,stock,p('L’administration proposera une marge. Tu verras le prix final avant de le valider. Aucun paiement ici.','muted'));
+  for(const [el,max] of [[cost,100000000],[stock,1000]]){const x=el.querySelector('input');x.min=1;x.max=max;x.step=1;}
+  type.querySelector('select').onchange=e=>{price.hidden=e.target.value==='note';for(const el of price.querySelectorAll('input'))el.disabled=price.hidden};
+  const upload=h('input',{type:'file',multiple:true,accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm'});
+  let media=[],reading=false,version=0;
+  upload.onchange=async()=>{
+   const batch=++version,files=Array.from(upload.files);media=[];reading=true;preview.replaceChildren(p('Préparation…'));
+   try{
+    if(files.length>4)throw Error('Quatre pièces maximum.');
+    const ready=[];for(const f of files)ready.push(await marketFile(f));
+    if(JSON.stringify(ready).length>3750000)throw Error('Réduis les pièces jointes à 2,7 Mo au total.');
+    if(version!==batch)return;
+    media=ready;preview.replaceChildren(marketGallery(media,'Aperçu'));
+   }catch(e){if(version===batch){upload.value='';preview.replaceChildren(p(e.message))}}
+   finally{if(version===batch)reading=false}
+  };
+  const editor=form([type,field('title','Titre',{maxlength:140}),field('body','Message ou description',{type:'textarea',maxlength:3000}),
+    field('locality','Ville ou modalités de remise (facultatif)',{required:false,maxlength:100}),price,
+    h('label',{},'Couverture, pages ou vidéo',upload),p('Jusqu’à quatre pièces, 2,7 Mo au total après compression. Évite les coordonnées personnelles et vérifie les métadonnées des vidéos.','muted'),preview,
+    check('rights','J’ai le droit de diffuser ces contenus et j’accepte leur examen avant publication.')],
+    'Envoyer en relecture',async d=>{
+      if(!d.rights||reading||d.title.trim().length<2||d.body.trim().length<2)throw Error('Vérifie le titre, le message, les pièces et ton autorisation.');
+      await rpc('post',{title:d.title,body:d.body,locality:d.locality,rights:true,net:d.kind==='book'?Number(d.net):0,stock:Number(d.stock||0),media});
+      if(seq===visit){message('Publication envoyée en relecture.');await load('mine')}
+    });
+  panel.append(card(h('h2',{},'Nouvelle publication'),editor,button('Retour au fil',()=>load('feed'))));
+ }
+ function promptInside(slot,title,info,confirm,fn){
+  slot.replaceChildren(card(h('strong',{},title),p(info),row(button(confirm,fn,'primary'),button('Retour',()=>slot.replaceChildren()))));
+  slot.scrollIntoView({block:'nearest'});
+ }
+ function publication(x,id){
+  const me=x.author===uid,mine=mode==='mine',live=x.state==='published',action=h('div'),gallery=h('div');
+  const act=async(k,d={},dest=mode)=>{
+   if(!current(id))return;
+   await rpc(k,{id:x.id,...d});
+   if(current(id))await load(dest,author,dest===mode?query:'');
+  };
+  const title=h('h2',{dir:'auto'},x.title),name=button(x.display_name,()=>load('author',x.author),'mk-name');
+  const note=h('p',{dir:'auto',class:'mk-body'},x.body);
+  const stats=row(tag(x.scholar?'Savant vérifié':x.net?'Vendeur':'Membre'),!live||mine?tag(marketState[x.state]):null,p(new Date(x.created).toLocaleDateString('fr-FR'),'muted'));
+  const box=h('article',{class:'card mk-post'},row(h('span',{class:'mk-avatar','aria-hidden':'true'},Array.from(x.display_name)[0]),name),stats,title,note,
+    x.locality?p(x.locality,'muted'):null,gallery);
+  if(x.media){
+    const showMedia=button('Voir les médias ('+x.media+')',async()=>{
+     const files=await rpc('media',{id:x.id});
+     if(!current(id))return;
+     if(!files.length)throw Error('Pièces indisponibles.');
+     gallery.replaceChildren(marketGallery(files,x.title),button('Masquer',()=>gallery.replaceChildren(showMedia)));
+    });gallery.append(showMedia);
+  }
+  if(x.net)box.append(h('div',{class:'mk-price'},h('strong',{},fcfa(x.total)),p(x.state==='pending'?'Prix vendeur proposé':fcfa(x.net)+' vendeur + '+fcfa(x.margin)+' de marge TURÂTH'),p(x.stock?x.stock+' disponible'+(x.stock>1?'s':''):'Indisponible')));
+  if(x.comment)box.append(p(x.comment,'muted'));
+  if(live){
+   const like=button('',async()=>{await rpc('like',{id:x.id,on:!x.liked});x.likes+=x.liked?-1:1;x.liked=!x.liked;paint()});
+   const save=button('',async()=>{await rpc('save',{id:x.id,on:!x.saved});x.saved=!x.saved;paint();if(mode==='saved'&&!x.saved)box.remove()});
+   const paint=()=>{like.textContent=(x.liked?'♥ Aimé · ':'♡ J’aime · ')+x.likes;save.textContent=x.saved?'Retirer de ma sélection':'＋ Garder';for(const [el,on] of [[like,x.liked],[save,x.saved]])el.setAttribute('aria-pressed',String(on))};
+   paint();box.append(row(like,save));
+   if(!me)box.append(row(button(x.net?'Écrire au vendeur':'Écrire à l’auteur',()=>startChat(x.author),'primary'),
+    x.net&&x.stock?button('Réserver',()=>promptInside(action,'Demander un exemplaire',fcfa(x.total)+' au total. Aucun paiement en ligne. Organise la remise dans la messagerie.','Confirmer la demande',()=>act('reserve',{total:x.total},'orders'))):null),
+    h('details',{},h('summary',{},'Sécurité et signalement'),form([field('reason','Motif du signalement',{maxlength:300})],'Signaler au Cercle',async d=>{await act('report',d);message('Signalement transmis.')}),button('Bloquer ce membre',async()=>{await api.block(x.author);await load('feed')},'danger')));
+  }
+  if(me&&x.state==='offer')box.append(button('Publier à '+fcfa(x.total),()=>act('publish',{total:x.total}),'primary'));
+  if(me&&!['withdrawn','rejected'].includes(x.state))box.append(button('Retirer ma publication',()=>promptInside(action,'Retrait du fil','Les réservations en cours resteront dans ton historique.','Confirmer le retrait',()=>act('withdraw')),'danger'));
+  if(mode==='flags'&&admin)box.append(p(x.flags.join(' · ')),form([field('reason','Motif de suspension',{maxlength:300})],'Suspendre la publication',d=>act('pause',d)));
+  if(mode==='review'&&admin&&!me){
+    const margin=field('margin','Marge de TURÂTH en FCFA',{type:'number',value:'0'}),amount=p('Prix final · '+fcfa(x.net));
+    const input=margin.querySelector('input');input.min=0;input.max=x.net;input.oninput=()=>amount.textContent='Prix final · '+fcfa(x.net+Number(input.value));
+    box.append(form(x.net?[margin,amount]:[],x.net?'Proposer ce prix':'Valider la publication',d=>act('approve',{margin:Number(d.margin||0)})),
+     h('details',{},h('summary',{},'Refuser'),form([field('reason','Motif du refus',{maxlength:300})],'Confirmer le refus',d=>act('reject',d))));
+  }
+  box.append(action);return box;
+ }
+ function reservation(x,id){
+   const buyer=x.buyer===uid,actions=row(),prompt=h('div');
+   function add(label,key,info){
+    actions.append(button(label,()=>promptInside(prompt,label,info,'Confirmer',async()=>{
+     if(!current(id))return;
+     await rpc(key,{id:x.post,order:x.id});if(current(id))await load('orders');
+    })));
+   }
+   if(x.contact)actions.append(button('Écrire',()=>startChat(x.peer),'primary'));
+   if(!buyer&&x.state==='requested')add('Accepter','accept','Confirme la disponibilité de cet exemplaire.');
+   if(!buyer&&x.state==='accepted')add('Déclarer la remise','deliver','Le lecteur devra confirmer la réception.');
+   if(buyer&&x.state==='delivered')add('Confirmer la réception','complete','Confirme seulement si tu as reçu le livre. Aucun débit ne sera effectué.');
+   if(['requested','accepted'].includes(x.state))add('Annuler','cancel','Cet exemplaire redeviendra disponible.');
+   return card(row(tag(buyer?'Achat':'Vente'),tag(marketState[x.state])),h('h2',{},x.title),p(x.display_name+' · '+new Date(x.changed).toLocaleDateString('fr-FR')),p(fcfa(x.net+x.margin)+' dont '+fcfa(x.margin)+' de marge'),actions,prompt);
+ }
+ async function load(next,owner='',search=''){
+  if(visit!==seq)return;
+  mode=next;query=search;author=owner;const id=++ticket;tabsView();
+  const list=h('div',{class:'mk-grid'}),tail=row(),pending=p('Chargement…','muted');
+  panel.replaceChildren();
+  if(mode==='ledger'){
+    const totals=await rpc('ledger');
+    if(current(id))panel.append(card(h('h2',{},'Marges sur les remises confirmées'),p(totals.count+' exemplaire(s) · '+fcfa(totals.net)+' pour les vendeurs'),h('h2',{},fcfa(totals.margin)),p('Montant théorique. Aucun encaissement ni virement dans cette version.')));return;
+  }
+  if(mode!=='orders')panel.append(form([field('query','Titre, ville, auteur ou mot-clé',{required:false,value:query,maxlength:100})],'Rechercher',d=>load(next,owner,d.query)));
+  else panel.append(p('Une réservation permet de convenir de la remise. Ne communique jamais ton code de connexion.'));
+  panel.append(list,tail,pending);
+  async function more(offset){
+   const rows=mode==='orders'?await rpc('orders',{offset}):await rpc('feed',{mode,author:author||null,query,offset});
+   if(!current(id))return;
+   pending.remove();
+   if(!offset&&!rows.length)list.append(empty(query?'Aucun résultat pour cette recherche.':mode==='feed'?'Aucune publication pour le moment. Partage une page ou propose un livre.':'Aucun élément ici pour le moment.'));
+   for(const x of rows)list.append(mode==='orders'?reservation(x,id):publication(x,id));
+   tail.replaceChildren();if(rows.length===12)tail.append(button('Voir la suite',()=>more(offset+12)));
+  }
+  try{await more(0)}catch(e){if(current(id))pending.textContent='Chargement impossible. Actualise le marché.'}
+ }
+ await load('feed');return root;
+}
 configure();

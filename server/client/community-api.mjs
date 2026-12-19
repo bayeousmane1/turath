@@ -63,11 +63,22 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  const update=(name,query,body)=>table(name,{method:'PATCH',query,body,prefer:'return=representation'});
  const userId=()=>uuid(session?.user?.id||'');
  const one=rows=>{if(!Array.isArray(rows)||rows.length!==1)throw new Error('Opération non autorisée ou ressource absente');return rows[0];};
+ function projectLink(v,purpose){
+    let u;try{u=new URL(v)}catch{throw new ApiError(400,'bad_login_link')}
+    const token=u.searchParams.get('token');
+    if(u.origin!==root.origin||u.username||u.password||u.pathname!=='/auth/v1/verify'||u.hash||
+       u.searchParams.getAll('token').length!==1||u.searchParams.getAll('type').length!==1||
+       u.searchParams.get('type')!==purpose||!/^[a-zA-Z0-9_-]{32,160}$/.test(token||''))throw new ApiError(400,'bad_login_link');
+    return token;
+ }
  async function withVerification(email,code,type,action){
-  if(!/^\d{6,8}$/.test(String(code)))throw new ApiError(400,'otp_expired');
-  const data=await raw('/auth/v1/verify',{method:'POST',body:{email,token:String(code),type}});
+  const proof=String(code).trim(),link=proof.startsWith('https://');
+  if(!link&&!/^\d{6,8}$/.test(proof))throw new ApiError(400,'otp_expired');
+  const body=link?{token_hash:projectLink(proof,type==='email'?'signup':'recovery'),type}:{email,token:proof,type};
+  const data=await raw('/auth/v1/verify',{method:'POST',body});
   if(!data?.access_token)throw new ApiError(400,'missing_session');
   try{
+   if(link&&data.user?.email?.toLowerCase()!==email.trim().toLowerCase())throw new ApiError(400,'wrong_mailbox');
    if(action)await action(data.access_token);
   }finally{
    // Do not turn a completed password update into a false failure on a logout timeout.
@@ -85,11 +96,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(/^[0-9]{6,8}$/.test(v))body={type:'email',email:address,token:v};
    else{
     // Exchange a genuine project link directly with Auth. Never follow its redirect.
-    let u;try{u=new URL(v)}catch{throw new ApiError(400,'bad_login_link')}
-    const token=u.searchParams.get('token');
-    if(u.origin!==root.origin||u.username||u.password||u.pathname!=='/auth/v1/verify'||u.hash||
-       u.searchParams.getAll('token').length!==1||u.searchParams.getAll('type').length!==1||
-       u.searchParams.get('type')!=='magiclink'||!/^[a-zA-Z0-9_-]{32,160}$/.test(token||''))throw new ApiError(400,'bad_login_link');
+    const token=projectLink(v,'magiclink');
     body={type:'email',token_hash:token};
    }
    const gen=++epoch;session=null;refreshFlight=null;
@@ -117,7 +124,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    await withVerification(email,code,'recovery',token=>raw('/auth/v1/user',{method:'PUT',body:{password},token}));
   },
   async signOut(){const old=session;session=null;epoch++;refreshFlight=null;if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
-  userId, access:()=>rpc('community_access'),
+  userId, market:(p_action,p_data={})=>rpc('community_market',{p_action,p_data}), access:()=>rpc('community_access'),
   createInvite:()=>rpc('community_create_invite'),
   adminMembers:(query='')=>rpc('community_admin_members',{p_query:String(query).slice(0,100),p_limit:50,p_offset:0}),
   adminInvites:()=>rpc('community_admin_invites'),

@@ -43,6 +43,17 @@ def handle(route):
     elif path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
     elif path.endswith('/rpc/community_access') and elevated:
         data={'role':'admin','aal':'aal2','can_review':True,'can_moderate':True,'verified':True,'member':True}
+    elif path.endswith('/rpc/community_market'):
+        action=req.post_data_json['p_action']
+        if action=='feed':
+            data=[dict(id=M,author=B,title='Page à feuilleter',body='<img src=x onerror=alert(1)>',stock=1,net=5000,margin=250,total=5250,state='published',display_name='Savant test',created=listing['created_at'],media=1,likes=0)]
+        elif action=='media':
+            data=['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=']
+        elif action=='orders': data=[]
+        elif action=='join':
+            member=True
+            data=True
+        else: data=True
     elif path.endswith('/rpc/community_submit_fonds'):
         submissions.extend(req.post_data_json['p_items'])
         data=len(req.post_data_json['p_items'])
@@ -135,8 +146,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading',name='Faire une demande')).to_be_visible()
     assert not removals
     page.get_by_role('button',name='Retour au Cercle').click()
-    page.get_by_label('Code d’invitation').fill('a'*64)
-    page.get_by_role('button',name='Activer mon accès').click()
+    page.get_by_role('button',name='Rejoindre avec mon e-mail confirmé').click()
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
     page.get_by_role('button',name='♡ Enregistrer',exact=True).click()
     expect(page.get_by_role('button',name='♥ Enregistrée')).to_be_visible()
@@ -145,6 +155,17 @@ with sync_playwright() as p:
     expect(page.get_by_text('<img src=x onerror=alert(1)>')).to_be_visible()
     assert page.locator('img').count()==0
     assert page.get_by_role('button',name='Admin').count()==0
+    page.get_by_role('button',name='Marché',exact=True).click()
+    expect(page.get_by_text('Page à feuilleter')).to_be_visible()
+    assert page.locator('img').count()==0
+    page.get_by_role('button',name='Voir les médias').click()
+    expect(page.locator('.mk-gallery img')).to_be_visible()
+    page.get_by_role('button',name='J’aime').click()
+    expect(page.get_by_role('button',name='♥ Aimé · 1')).to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    page.get_by_role('button',name='Réserver').click()
+    page.get_by_role('button',name='Confirmer la demande').click()
+    expect(page.get_by_text('Aucun élément ici pour le moment.')).to_be_visible()
     page.get_by_role('button',name='Annuaire',exact=True).click()
     expect(page.get_by_role('heading',name='Savant test')).to_be_visible()
     page.get_by_label('Nom ou présentation').fill('indisponible')
