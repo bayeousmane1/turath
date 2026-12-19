@@ -289,6 +289,8 @@ with sync_playwright() as p:
         page.set_viewport_size(dict(width=w,height=850 if w==360 else 1150))
         expect(page.get_by_label('Message',exact=True)).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        expect(page.locator('#notice')).to_be_hidden()
+        assert page.locator('nav').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         page.screenshot(path='previews/Cercle-fil-chat-'+str(w)+'.png')
     page.get_by_role('button',name='Envoyer',exact=True).click()
     expect(page.get_by_role('log').get_by_text('Salam, cet ouvrage est-il encore disponible ?')).to_be_visible()

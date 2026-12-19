@@ -362,3 +362,15 @@ main:has(.cb-chat){padding-top:15px;padding-bottom:calc(87px + env(safe-area-ins
  .cb .cb-tabs button{font-size:.875rem;flex-shrink:0}
  .cb .cb-tabs{gap:10px;justify-content:space-between}
 }
+
+html{scroll-padding-block:82px 104px}
+#notice{pointer-events:none;max-width:min(480px,95vw);width:max-content;margin:0}
+body:has(.cb-chat) #notice{bottom:auto;top:76px}
+.mail-rail input::placeholder{color:var(--low);opacity:1}
+@media(max-width:500px){
+ nav{padding-inline:1px}
+ nav button{flex:1 0 auto;min-width:44px;overflow-wrap:normal;white-space:nowrap;letter-spacing:-.03em;padding-inline:1px;font-size:.71rem}
+}
+@media(max-width:348px){
+ nav:has(button:nth-child(6)) button{font-size:.655rem;letter-spacing:-.045em}
+}

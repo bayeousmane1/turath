@@ -291,7 +291,7 @@ function navigation(){
  account.replaceChildren(button('Déconnexion',leave));
 }
 async function show(next){
- stopPoll();
+ stopPoll();if(route!==next){clearTimeout(noticeTimer);notice.replaceChildren()}
  if(!access?.member){invitation();return;}
  const id=++seq;route=next;
  if(!profile&&next!=='market'&&!(staff()&&next==='admin'))route='profile';
@@ -392,8 +392,8 @@ function intakePanel(){
 }
 async function profilePage(){access=await api.access();const current=await api.profile(),review=await api.scholarReview(),application=await api.application().catch(e=>{if(e.status===403)return null;throw e;});const wrap=h('div',{},hero('MON COMPTE','Ton identité, ton choix.','Ton profil est privé par défaut. La visibilité dans l’annuaire est facultative.'));
  wrap.append(card(h('h2',{},'Compte et données'),button('Suivre ou demander une suppression',manageData)));
- wrap.append(card(h('h2',{},'Profil personnel'),form([field('name','Nom affiché',{value:current?.display_name||'',maxlength:100}),field('bio','Présentation',{value:current?.bio||'',type:'textarea',maxlength:2000,required:false}),field('languages','Langues (séparées par des virgules)',{value:current?.languages?.join(', ')||'',required:false,maxlength:100}),check('visible','Rendre mon profil visible aux comptes connectés',current?.directory_visible)],'Enregistrer',async d=>{profile=await api.saveProfile({display_name:d.name,bio:d.bio,languages:d.languages.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8),directory_visible:d.visible==='on'});message('Profil enregistré.');await show('market');})));
- if(current)wrap.append(card(h('h2',{},'Vérification scientifique'),access.verified?tag('Profil vérifié'):application?p(review?'Décision : '+(statuses[review.status]||review.status)+' — '+review.reason:'Demande enregistrée, en attente de décision.'):form([field('specialties','Domaines de compétence',{type:'textarea',maxlength:1000}),field('evidence','Références et éléments justificatifs (10 caractères minimum)',{type:'textarea',maxlength:8000}),p('Indique un ouvrage, un établissement ou une référence vérifiable. Aucun justificatif n’est nécessaire pour vendre un livre ou poser une question.','muted')],'Envoyer ma demande',async d=>{await api.requestVerification(d.specialties,d.evidence);message('Demande transmise.');await show('profile');}),p('Le statut vérifié est une décision de l’équipe, pas une garantie d’autorité religieuse.','muted')));
+ wrap.append(card(h('h2',{},'Profil personnel'),form([field('name','Nom affiché',{value:current?.display_name||'',maxlength:100}),field('bio','Présentation',{value:current?.bio||'',type:'textarea',maxlength:2000,required:false}),field('languages','Langues (séparées par des virgules)',{value:current?.languages?.join(', ')||'',required:false,maxlength:100}),check('visible','Rendre mon profil visible aux comptes connectés',current?.directory_visible)],'Enregistrer',async d=>{profile=await api.saveProfile({display_name:d.name,bio:d.bio,languages:d.languages.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8),directory_visible:d.visible==='on'});await show('market');message('Profil enregistré.');})));
+ if(current)wrap.append(card(h('h2',{},'Vérification scientifique'),access.verified?tag('Profil vérifié'):application?p(review?'Décision : '+(statuses[review.status]||review.status)+' — '+review.reason:'Demande enregistrée, en attente de décision.'):form([field('specialties','Domaines de compétence',{type:'textarea',maxlength:1000}),field('evidence','Références et éléments justificatifs (10 caractères minimum)',{type:'textarea',maxlength:8000}),p('Indique un ouvrage, un établissement ou une référence vérifiable. Aucun justificatif n’est nécessaire pour vendre un livre ou poser une question.','muted')],'Envoyer ma demande',async d=>{await api.requestVerification(d.specialties,d.evidence);await show('profile');message('Demande transmise.');}),p('Le statut vérifié est une décision de l’équipe, pas une garantie d’autorité religieuse.','muted')));
  if(current){const blocked=await api.blocks();wrap.append(card(h('h2',{},'Comptes bloqués'),blocked.length?blocked.map(b=>row(p(b.blocked_id.slice(0,8)+'…','muted'),button('Débloquer',async()=>{await api.unblock(b.blocked_id);await show('profile');}))):empty('Aucun compte bloqué.')));}
  return wrap;}
 async function listings(){access=await api.access();const rows=await api.myListings(),reviews=new Map((await api.listingReviews()).map(r=>[r.listing_id,r]));const wrap=h('div',{},hero('CONTRIBUTIONS','Mes annonces.','Proposer un service de savoir. La publication nécessite une certification et une validation indépendante.'));if(access.verified)wrap.append(card(h('h2',{},'Nouvelle annonce'),form([field('title','Titre',{maxlength:160}),field('description','Description',{type:'textarea',maxlength:8000}),field('category','Domaine',{options:categories}),field('language','Langue',{options:languages}),field('mode','Modalité',{options:modes})],'Soumettre à validation',async d=>{await api.createListing({...d,status:'submitted'});message('Annonce soumise, non publiée.');await show('listings');})));else wrap.append(card(p('Tu dois obtenir un profil vérifié pour proposer une annonce.'),button('Demander une vérification',()=>show('profile'))));
@@ -532,9 +532,12 @@ async function messages(){
     status.textContent='Mis à jour à '+time(new Date());
   };
   const ref=field('reference','Référence bibliographique (facultative)',{value:previous.reference||'',required:false,maxlength:1500});
-  const refBox=h('details',{class:'mail-ref',open:!!previous.reference},h('summary',{},'Joindre une référence'),ref);
-  const subject=chatContext?.thread===selected.id?chatContext:previous.subject;
-  if(subject)chatContext=null;
+  const refBox=h('details',{class:'mail-ref',open:!!previous.reference&&previous.reference!==previous.subject?.label},h('summary',{},'Joindre une référence'),ref);
+  const incoming=chatContext?.thread===selected.id?chatContext:null;
+  const keepDraft=!!(incoming&&previous.body?.trim()&&incoming.title!==previous.subject?.title);
+  const subject=keepDraft?previous.subject:incoming||previous.subject;
+  if(incoming)chatContext=null;
+  if(keepDraft)message('Ton brouillon a été conservé. Vérifie sa référence avant l’envoi.');
   const quick=h('div',{class:'mail-quick'}),about=h('div');
   const compose=form([replyBox,about,quick,refBox,field('body','Message',{type:'textarea',maxlength:8000})],'Envoyer',async(d,f)=>{
     if(!valid())return;
@@ -568,7 +571,6 @@ async function messages(){
   }
   function forgetSubject(){
    context=null;quick.replaceChildren();about.replaceChildren();
-   if(compose.elements.reference.value===subject?.label)compose.elements.reference.value='';
    remember();
   }
   if(context){
@@ -1064,7 +1066,7 @@ function discussion(x,id){
     if(!profile?.directory_visible)box.append(profileGate());
     else if(immediate(x.net)){
       const total=costOf(x.net);
-      box.append(h('div',{class:'cb-release'},p(x.net?'Prix final de '+fcfa(total)+' dont '+fcfa(total-x.net)+' de marge.':'Ce partage est encore visible uniquement par toi et la modération.'),
+      box.append(h('div',{class:'cb-release'},p(x.net?'Prix final de '+fcfa(total)+' dont '+fcfa(total-x.net)+' de marge.':'Vérifie ton texte et tes médias avant de publier.'),
        button('Mettre en ligne',()=>promptInside(action,'Publier dans le Cercle',x.net?'Confirme le prix lecteur de '+fcfa(total)+'.':'Les membres verront ton texte et ses médias.','Confirmer la publication',async()=>{
         await forum('release',{id:x.id,total});if(current(id)){message('Ta publication est en ligne.');await load('feed')}
        }),'primary')));
