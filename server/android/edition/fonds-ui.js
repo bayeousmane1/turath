@@ -28,6 +28,7 @@ const Fonds=(()=>{
   const coord=([f,a])=>a?f:'Auteur à préciser';
   const shelves=()=>C.folders.concat(templates.map(t=>[t.folder,t.author]));
   const initialFilter=()=>({q:'',author:'',folder:'',status:'',lang:'',order:'recent'});
+  let room=null;
   let books=[],templates=[],filter=initialFilter(),chosen=new Set(),offset=0,work=null,current=null,stage=[],preset=-1,epoch=0,reading,rows,at=0;
   let lock=false,queued=null,voice=null,turn=null,scan=0,timing=6,show='both',size=1,reveal=false,lookup;
   const saying=message=>{const target=$('#f-msg');if(target)target.textContent=message;notice(message)};
@@ -117,7 +118,7 @@ const Fonds=(()=>{
         ${row(btn('template','Mémoriser ce modèle')+btn('forget','Oublier le modèle','','','hidden'))}
         <h2>2 · Contenus</h2>
         <div id="f-drop">${col('Choisir plusieurs fichiers',`<input type="file" id="f-files" multiple>`)}
-          <small>TXT, MD, TSV jusqu’à 4 Mio · DOCX, EPUB jusqu’à 1 Mio · lot JSON TURÂTH jusqu’à 8 Mio. 40 œuvres et 24 Mio par import.</small></div>
+          <small>Édition .turath avec médias ou documents seuls. TXT, MD, TSV jusqu’à 4 Mio · DOCX, EPUB jusqu’à 1 Mio · lot JSON TURÂTH jusqu’à 8 Mio. 40 œuvres et 24 Mio par import.</small></div>
         <details id="f-paste"><summary>Coller ou écrire une œuvre</summary>
           ${entry('title')+col('Texte',`<textarea name="body" dir="auto" rows="6"></textarea>`)}</details>
         ${modeSelect()}<small>${info} Les lots JSON conservent leurs propres fiches.</small>
@@ -136,15 +137,17 @@ const Fonds=(()=>{
   async function preview(){
     const seq=epoch,f=values('#f-import'),files=[...$('#f-files').files];
     const total=files.reduce((n,x)=>n+x.size,0)+new Blob([f.body]).size;
-    if(total>24*C.MiB||files.length>40)throw Error('Maximum 40 œuvres ou 24 Mio par import.');
+    const enriched=files.some(x=>/\.turath$/i.test(x.name));
+    if(enriched&&(files.length!==1||f.body.trim()))throw Error('Choisis une seule édition multimédia à la fois.');
+    if(!enriched&&(total>24*C.MiB||files.length>40))throw Error('Maximum 40 œuvres ou 24 Mio par import.');
     if(!total)throw Error('Choisis un fichier ou colle un texte.');
     const dest=$('#f-stage'),out=[],errors=[],seen=new Set(books.map(b=>b.key));
     let bytes=0;
-    function add(item,original){
+    function add(item,original,media=null){
       bytes+=new Blob([item.text]).size;
       if(out.length>=40||bytes>24*C.MiB)throw Error('Lot trop volumineux une fois décompressé.');
       const duplicate=seen.has(item.key);
-      out.push({item,original,duplicate});
+      out.push({item,original,duplicate,media});
       seen.add(item.key);
     }
     if(f.body.trim())files.push(new File([f.body],'saisie.txt',{type:'text/plain'}));
@@ -153,6 +156,10 @@ const Fonds=(()=>{
       dest.textContent='Préparation · '+(i+1)+' / '+files.length;
       try{
         const typed=f.body.trim()&&i===files.length-1,ext=file.name.split('.').pop().toLowerCase();
+        if(ext==='turath'){
+          const {item,media}=await MediaEdition.open(file);
+          add(item,null,media);continue;
+        }
         if(!['txt','tsv','md','docx','epub','json'].includes(ext))throw Error('Format non accepté.');
         if(file.size>(ext==='json'?8:['docx','epub'].includes(ext)?1:4)*C.MiB)throw Error('Taille dépassée.');
         const bytes=new Uint8Array(await file.arrayBuffer());
@@ -173,10 +180,11 @@ const Fonds=(()=>{
     const ready=out.filter(x=>!x.duplicate).length;
     dest.innerHTML=`<section class="f-panel"><h2>3 · Contrôler le lot</h2><p>${ready} disponible(s) · ${out.length-ready} doublon(s) · ${errors.length} erreur(s)</p>`+
       errors.map(s=>`<p class="f-warn">${e(s)}</p>`).join('')+
-      out.map(({item:d,duplicate},i)=>`<article class="f-checkitem">
+      out.map(({item:d,duplicate,media},i)=>`<article class="f-checkitem">
         <label class="f-check"><input type="checkbox" data-include="${i}" ${duplicate?'disabled':'checked'}>${duplicate?'Déjà présent · ':''}${e(d.meta.author)} · ${e(d.meta.folder)}</label>
         ${col('Titre',`<input dir="auto" id="f-title-${i}" value="${e(d.meta.title)}" maxlength="350" ${duplicate?'disabled':''}>`)}
         <small>${count(d.count,'passage')} · ${count(d.translated,'traduction')} · ${count(d.refrains,'refrain')}</small>
+        ${media?'<strong>'+media.tracks.length+' lecture(s) · '+media.folios.length+' feuillet(s)</strong>':''}
         <p dir="auto">${e(d.text.slice(0,145))}${d.text.length>145?'…':''}</p></article>`).join('')+
       (ready?btn('save','Enregistrer les brouillons','',true):'')+'</section>';
     anchor('#f-stage');
@@ -188,7 +196,7 @@ const Fonds=(()=>{
       if(!x||x.duplicate)throw Error('Refais l’aperçu du lot.');
       const title=$('#f-title-'+i).value.trim();
       if(!title)throw Error('Un titre est vide.');
-      pairs.push({...C.record({...x.item,meta:{...x.item.meta,title}}),original:x.original});
+      pairs.push({...C.record({...x.item,meta:{...x.item.meta,title}}),original:x.original,media:x.media});
     }
     await DB.importBatch(pairs);
     filter=initialFilter();offset=0;preset=-1;
@@ -201,7 +209,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
     const [events,original]=await Promise.all([DB.all('events',b.id),DB.get('originals',b.id)]);
     if(seq!==epoch)return;
     const tools=b.status==='withdrawn'?btn('purge','Effacer définitivement'):
-      link(routeOf('l',b.id),'Lire',true)+link(routeOf('m',b.id),'Corriger')+btn('copy','Copier dans mes livres')+btn('export','Exporter cette fiche');
+      link(routeOf('l',b.id),'Lire',true)+link(routeOf('a',b.id),'Écoute et feuillets',true)+link(routeOf('m',b.id),'Corriger')+btn('copy','Copier dans mes livres')+btn('export','Exporter cette fiche');
     showPage(header(m.title,[m.folder,m.author,m.lang].filter(Boolean).join(' · '))+`
       <div class="f-panel"><div>${summary(b)}</div>${row(tools)}
         <p>${count(b.translated,'traduction')} · ${count(b.phonetic,'phonétique')} · ${count(b.refrains,'refrain')}</p>
@@ -290,6 +298,7 @@ const decision={submitted:'Soumettre à relecture',reviewed:'Consigner la relect
           <div id="f-choices"></div>
         </div>`:'')+`<div class="f-panel f-read">
         <div id="f-verse"></div>
+        ${follow?'':row(btn('room',icon('audio',17)+' Écouter ce passage'))}
         <div class="f-controls">${btn('move','Précédent',-1)+btn('mark','Marquer')+btn('move','Suivant',1,true)}</div>
         ${row(col('Affichage',`<select id="f-layer">${choices([['both','Toutes les lignes'],['original','Original seul'],['translation','Traduction'],['test','Rappel actif']],show)}</select>`)+btn('size','A−',-.15)+btn('size','A+',.15))}
         <div id="f-notezone"></div>
@@ -392,7 +401,7 @@ let pending=null;
     if(!id)return dashboard();
     if(id==='ajout')return importer();
     const idKey=id.slice(2),b=books.find(x=>x.id===idKey);
-    if(!b||!['d-','l-','m-'].includes(id.slice(0,2)))throw Error('Fiche introuvable.');
+    if(!b||!['d-','l-','m-','a-','r-'].includes(id.slice(0,2)))throw Error('Fiche introuvable.');
     const [v,savedPosition]=await Promise.all([DB.get('versions',[b.id,b.rev]),DB.get('reading',[b.id,b.rev])]);
     if(seq!==epoch)return;
     work=b;current=v;rows=C.passages(v.text,v.mode);
@@ -401,9 +410,28 @@ let pending=null;
     reading=savedPosition||{marks:[],notes:{},at:0};
     at=pending?.id===b.id?pending.i:reading.at;
     pending=null;
+    if(id[0]==='a'){
+      const loaded=await DB.get('media',[b.id,b.rev]);
+      if(seq!==epoch)return;
+      let serial=loaded?.serial||0;
+      showPage(`<div class="f-top"><a class="t-inline" href="${detailLink(b)}">${icon('back',17)} Fiche</a>
+        <span>v${b.rev} · ${C.states[b.status]}</span></div><div id="f-room"></div>
+        <p class="f-sub">Enregistre les modifications avant de quitter. Les médias restent liés à cette version. Le transfert JSON des fonds contient uniquement la notice et le texte.</p>`);
+      room=ListeningRoom.create($('#f-room'),{
+        work:v,media:loaded||MediaEdition.empty(b.sum),initial:at,
+        persist:async value=>{await DB.storeMedia(b,value,serial);serial++},
+        saveFile:(name,data,type)=>{
+          if(nativeEdition&&!window.TurathSave)throw Error('Enregistrement Android indisponible.');
+          download(name,data,type);
+        },
+        onPosition:i=>{at=i}
+      });
+      return;
+    }
     readerPage(follow);
   }
   function mounted(p,id){
+    if(room){room.close();room=null}
     epoch++;scan++;pause();stopVoice();lock=false;
     const follow=following(p,id);
     lookup=null;stage=[];work=null;current=null;rows=null;reading=null;reveal=false;
@@ -486,6 +514,7 @@ let pending=null;
         $('#f-citation').innerHTML=col('Citation privée à copier',`<textarea dir="auto" rows="6" readonly>${e(cite)}</textarea>`);
         $('#f-citation textarea').select();break;
       }
+      case 'room':pending={id:work.id,i:at};location.hash=routeOf('a',work.id);break;
       case 'follow':queued=work.id;pending={id:work.id,i:at};location.hash='#quran/live-intelligent';break;
       case 'listen':listen();break;
       case 'match':match($('#f-phrase').value);break;
@@ -529,6 +558,12 @@ let pending=null;
   });
   window.addEventListener('pagehide',()=>{pause();stopVoice()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();stopVoice()}});
+  document.addEventListener('click',ev=>{
+    const a=ev.target.closest('a[href]');
+    if(room?.dirty()&&a&&a.href!==location.href&&!confirm('Quitter sans enregistrer les changements de cette édition ?')){
+      ev.preventDefault();ev.stopPropagation();
+    }
+  },true);
   const render=()=>'<section id="f-root" class="t-page" aria-label="Fonds privés"><p role="status">Ouverture des fonds…</p></section>';
   const invite=()=>utility('fonds','archive','Les fonds','Importer par auteur et tradition · relire une édition');
   return {mounted,following,render,invite};

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>TURÂTH · Studio des fonds</title>
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -92,10 +92,15 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
  .printbook+.printbook{break-before:page}
  .printbook h2,.printbook h2+p{break-after:avoid}
 }
+@@CSS@@
+#review:has(.mr){width:min(1050px,97vw);max-height:96vh;padding:clamp(12px,2.4vw,25px)}
+#review:has(.mr)>.end{position:sticky;top:0;z-index:2;background:var(--white);padding:6px 0}
+#review:has(.mr)>.end h2{font-size:21px;margin:0}
+.book .booktools{display:grid;gap:6px}
 </style>
 </head>
 <body>
-<header><div class="brand"><svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true" fill="none" stroke="currentColor"><path d="M0 -19L6 -6L19 0L6 6L0 19L-6 6L-19 0L-6 -6Z M-13 -13H-7L0 -9L7 -13H13V-7L9 0L13 7V13H7L0 9L-7 13H-13V7L-9 0L-13 -7Z"/><circle r="5"/></svg>TURÂTH <em lang="ar">تراث</em></div><small>Studio des fonds · 0.5.0 · Hors ligne</small></header>
+<header><div class="brand"><svg width="36" height="36" viewBox="-20 -20 40 40" aria-hidden="true" fill="none" stroke="currentColor"><path d="M0 -19L6 -6L19 0L6 6L0 19L-6 6L-19 0L-6 -6Z M-13 -13H-7L0 -9L7 -13H13V-7L9 0L13 7V13H7L0 9L-7 13H-13V7L-9 0L-13 -7Z"/><circle r="5"/></svg>TURÂTH <em lang="ar">تراث</em></div><small>Studio des fonds · 0.6.0 · Hors ligne</small></header>
 <main>
 <section class="splash">
 <div><div class="kicker">Préparation éditoriale</div><h1>Du dossier à la lecture</h1><p>Rassemble les textes, aligne leurs traductions et prépare des lots à ouvrir dans TURÂTH. Tes documents restent sur cet ordinateur.</p></div>
@@ -130,6 +135,8 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
 <div id="result" class="note"></div>
 </div>
 <div class="card stack"><div><p class="kicker">Outils de l’éditeur</p><h2>Séance et comparaison</h2><small>Le fichier de travail contient les transcriptions, les notices et la sélection. Il permet de les rouvrir dans le Studio. Garde une copie des documents sources.</small></div>
+<div class="row"><label class="button">Rouvrir une édition .turath<input type="file" id="reopen" accept=".turath"></label></div>
+<p class="small">Dans une fiche, ouvre « Médias » pour associer les lectures et feuillets, puis télécharge l’édition .turath. Les lots JSON et fichiers de séance n’incluent aucun média.</p>
 <div class="row"><button id="savework">Enregistrer la séance</button><label class="button">Rouvrir une séance<input id="openwork" type="file" accept=".json"></label><label class="button">Comparer à un ancien bilan<input id="baseline" type="file" accept=".json"></label></div>
 <div class="row"><button id="compare">Comparer deux éditions</button><button id="booklet">Livret et bibliographie</button></div></div>
 <details class="card"><summary>Comment aligner trois fichiers et les ouvrir sur Android</summary><p>Choisis ensemble <b>Titre.txt</b>, <b>Titre.ph.txt</b> pour la phonétique et <b>Titre.tr.txt</b> pour la traduction. Les fichiers associés sont facultatifs. Garde le même nombre de lignes, y compris les blancs.</p>

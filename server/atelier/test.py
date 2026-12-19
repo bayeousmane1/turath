@@ -1,6 +1,8 @@
 """Exercise file:// in a fresh offline browser and verify the exported JSON using the Android core."""
 from pathlib import Path
 import tempfile, json, subprocess, sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media'))
+from check_browser import check_media
 from playwright.sync_api import sync_playwright,expect
 entry=Path(sys.argv[1]).resolve().as_uri()
 out=Path('atelier-screens')
@@ -86,6 +88,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
             expect(page.locator('.printline')).to_have_count(0)
             page.locator('#close').click()
             print('PASS preview, undo, local session restore, inventory, collation, booklet and bibliography',flush=True)
+        if width==393:
+            check_media(page,width,out,True,folder)
         assert not errors,errors
         print('PASS offline desktop preparation and import into Android core',width,flush=True)
         page.close()

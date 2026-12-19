@@ -1,6 +1,6 @@
-# Studio des fonds · 0.5.0
+# Studio des fonds · 0.6.0
 
-Ouvrir **TURATH-Studio-0.5.0.html** dans un navigateur récent sur ordinateur. Le fichier fonctionne hors connexion, sans serveur ni compte. Les sélections sont traitées dans la mémoire de l’onglet. Les téléchargements sont en clair. Conserver les sources, les notices et les documents de travail dans un espace privé autorisé.
+Ouvrir **TURATH-Studio-0.6.0.html** dans un navigateur récent sur ordinateur. Le fichier fonctionne hors connexion, sans serveur ni compte. Les sélections sont traitées dans la mémoire de l’onglet. Les téléchargements sont en clair. Conserver les sources, les notices et les documents de travail dans un espace privé autorisé.
 
 ## Préparer une collection
 
@@ -28,7 +28,7 @@ Ouvrir **TURATH-Studio-0.5.0.html** dans un navigateur récent sur ordinateur. L
 ```sh
 node --test server/atelier/batch.test.cjs
 python3 server/atelier/build.py TURATH-source-0.4.1.zip dist
-python3 server/atelier/test.py dist/TURATH-Studio-0.5.0.html
+python3 server/atelier/test.py dist/TURATH-Studio-0.6.0.html
 ```
 
 Le test ouvre le fichier avec le réseau désactivé. Il produit un lot, vérifie le contenu avec le module partagé du lecteur Android et contrôle l’interface de correction et de comparaison. Le test d’impression vérifie le contenu remis au dialogue du navigateur.

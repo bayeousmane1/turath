@@ -4,6 +4,8 @@
  const node=(name,text='',cls='')=>{
    const el=document.createElement(name);el.textContent=text;if(cls)el.className=cls;return el;
  };
+ const attachments=new WeakMap();
+ let room=null;
  const items=[],errors=[],common=['folder','author','lang','genre'],extra=['source','edition','rights','credit','notes'];
  let index=new Map(),active=-1,timer,locked=false;
  const setMessage=t=>{clearTimeout(timer);$('alert').textContent=t;timer=setTimeout(()=>$('alert').textContent='',7000)};
@@ -56,7 +58,11 @@
      if(delta)body.append(node('small',delta[items.indexOf(x)]));
      if(issues.length)body.append(node('small','À compléter · '+issues.join(', ')));
      if(signatures.get(x.digest)>1)body.append(node('small','Transcription identique dans un autre dossier ou fichier','errors'));
-     wrap.append(tick,body,action('Revoir',()=>edit(x)));box.append(wrap);
+     const attached=attachments.get(x);
+     if(attached)body.append(node('small',attached.sum===x.digest?attached.tracks.length+' audio · '+attached.folios.length+' pages':'Médias de la version précédente'));
+     const tools=node('div','','booktools');
+     tools.append(action('Revoir',()=>edit(x)),action('Médias',()=>openRoom(x)));
+     wrap.append(tick,body,tools);box.append(wrap);
    }
    if(!shown.length){
      const empty=node('div','','empty');
@@ -82,6 +88,7 @@
    const x=items[active],meta=readFields('#editfields input'),text=$('body').value;
    try{
      const d=await C.prepare(meta,text,x.mode);
+     if(attachments.has(x)&&x.digest!==d.sum)throw Error('Une édition multimédia est liée à ce texte. Utilise une autre fiche pour modifier les passages.');
      Object.assign(x,{meta:d.meta,text,digest:d.sum,n:d.count,tr:d.translated,ph:d.phonetic});
      $('edit').close();resetUndo();invalidate();render();
    }catch(err){$('issue').textContent=err.message}
@@ -150,7 +157,30 @@ let undo=null,inventory=null;
    if(!$('review').open)$('review').showModal();
    $('review').scrollTop=0;return body;
  }
- $('close').onclick=()=>$('review').close();
+ function releaseRoom(){
+   if(room){room.close();room=null;$('detail').replaceChildren();render()}
+ }
+ function askClose(){return !room?.dirty()||confirm('Quitter la salle sans conserver les changements ?')}
+ $('close').onclick=()=>{if(askClose())$('review').close()};
+ $('review').addEventListener('cancel',e=>{if(!askClose())e.preventDefault()});
+ $('review').addEventListener('close',releaseRoom);
+ function openRoom(x){
+   const keep=attachments.get(x);
+   if(keep&&keep.sum!==x.digest)return setMessage('Le texte a changé. Rétablis le texte lié ou ouvre une nouvelle fiche avant de recaler.');
+   const dest=view('Lectures et feuillets');
+   room=ListeningRoom.create(dest,{work:{...x,sum:x.digest},media:structuredClone(keep||MediaEdition.empty(x.digest)),
+    persist:async media=>{attachments.set(x,media)},saveFile:download,desktop:true});
+ }
+ $('reopen').onchange=async ev=>{
+   const f=ev.target.files[0];ev.target.value='';
+   if(!f||locked)return;
+   busy(true);
+   try{
+     const {item,media}=await MediaEdition.open(f);
+     const x={meta:item.meta,text:item.text,mode:item.mode,path:f.name,digest:item.sum,n:item.count,ph:item.phonetic,tr:item.translated,checked:true};
+     attachments.set(x,media);items.push(x);invalidate();render();openRoom(x);
+   }catch(err){setMessage(err.message)}finally{busy(false)}
+ };
  $('apply').onclick=()=>{
    const selected=items.filter(x=>x.checked);
    if(!selected.length)return setMessage('Sélectionne les œuvres à modifier.');
