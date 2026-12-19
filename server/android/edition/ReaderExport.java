@@ -41,8 +41,8 @@ final class ReaderExport {
             boolean session=route.equals("quran/live")||route.equals("quran/live-intelligent");
             boolean fonds=route.equals("fonds")||route.matches("fonds/d-[0-9a-f-]{36}");
             boolean score=route.matches("fonds/a-[0-9a-f-]{36}");
-            boolean wird=route.equals("wirds");
-            if(!session&&!fonds&&!score&&!wird&&!route.equals("settings"))return;
+            boolean wird=route.equals("wirds"),vertical=route.equals("vertical");
+            if(!session&&!fonds&&!score&&!wird&&!vertical&&!route.equals("settings"))return;
             String json=event.getData();
             if(json==null||json.length()>LIMIT){message("Ce fichier dépasse la limite de 8 Mio.");return;}
             busy=true;
@@ -51,7 +51,11 @@ final class ReaderExport {
                 try{
                     if(data.length>LIMIT)throw new IllegalArgumentException();
                     JSONObject obj=new JSONObject(json);
-                    if(wird){
+                    if(vertical){
+                        if(!"turath-regie-1".equals(obj.getString("schema"))||
+                           obj.getJSONArray("cues").length()<1||obj.getJSONArray("cues").length()>20000)
+                           throw new IllegalArgumentException();
+                    }else if(wird){
                         if(!"turath-wird-1".equals(obj.getString("schema"))||
                            obj.getJSONArray("entries").length()<1||obj.getJSONArray("entries").length()>12||
                            !obj.getString("checksum").matches("[a-f0-9]{64}"))throw new IllegalArgumentException();
@@ -80,21 +84,21 @@ final class ReaderExport {
                     }
                     pending=data;
                     new AlertDialog.Builder(host)
-                      .setTitle(wird?"Exporter le carnet de wirds ?":score?"Exporter le minutage ?":fonds?"Exporter les œuvres ?":session?"Exporter la séance ?":"Exporter la bibliothèque ?")
-                      .setMessage((wird?"Les passages, leurs sources et les feuillets joints seront copiés, sans le suivi des séances. ":score?"Seuls les temps et les empreintes des fichiers seront copiés. ":fonds?"Les notices et textes choisis seront copiés, sans fichiers sources ni repères privés. ":session?"Les références et les horaires de la séance seront copiés, sans audio. ":
+                      .setTitle(vertical?"Exporter les sous-titres ?":wird?"Exporter le carnet de wirds ?":score?"Exporter le minutage ?":fonds?"Exporter les œuvres ?":session?"Exporter la séance ?":"Exporter la bibliothèque ?")
+                      .setMessage((vertical?"Les textes, leurs temps et la source audio choisie seront copiés. ":wird?"Les passages, leurs sources et les feuillets joints seront copiés, sans le suivi des séances. ":score?"Seuls les temps et les empreintes des fichiers seront copiés. ":fonds?"Les notices et textes choisis seront copiés, sans fichiers sources ni repères privés. ":session?"Les références et les horaires de la séance seront copiés, sans audio. ":
                        "Les textes et leur historique seront copiés. Cette sauvegarde ne contient ni PDF ni audio. ")+
                        "Le fichier JSON ne sera pas chiffré. Choisis un emplacement privé.")
-                      .setPositiveButton("Choisir où enregistrer",(dialog,which)->pick(session,fonds,score,wird))
+                      .setPositiveButton("Choisir où enregistrer",(dialog,which)->pick(session,fonds,score,wird,vertical))
                       .setNegativeButton("Annuler",(dialog,which)->discard())
                       .setOnCancelListener(dialog->discard()).show();
                 });
             });
           });
     }
-    private void pick(boolean session,boolean fonds,boolean score,boolean wird){
+    private void pick(boolean session,boolean fonds,boolean score,boolean wird,boolean vertical){
         Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE,wird?"TURATH-wirds.json":score?"TURATH-reperes.json":fonds?"TURATH-fonds.json":session?"TURATH-seance.json":"TURATH-bibliotheque.json");
+        intent.putExtra(Intent.EXTRA_TITLE,vertical?"TURATH-regie.json":wird?"TURATH-wirds.json":score?"TURATH-reperes.json":fonds?"TURATH-fonds.json":session?"TURATH-seance.json":"TURATH-bibliotheque.json");
         try{host.startActivityForResult(intent,REQUEST);}
         catch(android.content.ActivityNotFoundException ex){discard();message("Sélecteur de documents indisponible.");}
     }

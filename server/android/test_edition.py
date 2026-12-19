@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, sys
 from wird.check_wird import check_wird
+from regie.check_regie import check_regie
 from test_fonds import check_fonds,check_collection
 from urllib.parse import urlparse
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media'))
@@ -73,6 +74,7 @@ with sync_playwright() as pw:
         for action in ['pdf','audio','circle']:
             assert page.locator(f'a[href="/actions/{action}"]').count()
         check_wird(page,entry,width,capture)
+        check_regie(page,entry,width,capture)
         page.goto(entry+'#home')
         expect(page.locator('.daily-hero')).to_be_visible()
         page.locator('main .t-live').click()
@@ -148,7 +150,7 @@ with sync_playwright() as pw:
         expect(page.locator('[data-drill=resume]')).to_have_count(0)
         page.goto(entry+'#patrimoine')
         page.locator('a[href="#patrimoine/yoonu"]').click()
-        expect(page.locator('.t-source a')).to_have_attribute('href','https://sites.bu.edu/nehajami/the-four-languages/wolof/wolof-manuscripts/yoonu-murid/')
+        expect(page.locator('.t-source a')).to_have_attribute('href','#fonds')
         page.locator('#t-save-guide').click()
         page.goto(entry+'#patrimoine/signets')
         expect(page.locator('main .t-book')).to_have_count(1)
