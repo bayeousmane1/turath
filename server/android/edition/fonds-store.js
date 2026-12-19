@@ -83,5 +83,23 @@ const FondsStore=(()=>{
       };
     });
   }
-  return {get,all,put,importBatch,change,forget,storeMedia};
+  function recover(book,selection,oldRev,expected,carryMedia){
+    return tx(['books','reading','practice','media'],'readwrite',(s,abort)=>{
+      const key=[book.id,book.rev],src=[book.id,oldRev];
+      const b=s('books').get(book.id),r=s('reading').get(key),p=s('practice').get(key);
+      const old=s('reading').get(src),schedule=s('practice').get(src),media=s('media').get(src),current=s('media').get(key);
+      current.onsuccess=()=>{
+        if(b.result?.seq!==book.seq||JSON.stringify([r.result,p.result])!==expected)
+          return abort('Une fiche a changé. Recharge les repères.');
+        const merged=Mentor.merge(selection,old.result,schedule.result?.records||{},r.result,p.result?.records);
+        s('reading').put({...merged.reading,rev:book.rev},key);
+        s('practice').put({id:book.id,rev:book.rev,records:merged.plan},key);
+        if(carryMedia){
+          if(!media.result||media.result.sum!==book.sum||current.result)return abort('Les médias ne correspondent plus à cette version.');
+          s('media').add({...media.result,serial:1},key);
+        }
+      };
+    });
+  }
+  return {get,all,put,importBatch,change,forget,storeMedia,recover};
 })();

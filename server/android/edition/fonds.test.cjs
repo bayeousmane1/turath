@@ -63,3 +63,52 @@ test('20,000 passages, accents, limited candidate display',()=>{
   assert.equal(lookup('repere numero 19999')[0].i,19999);
   assert.ok(lookup('repere numero').length<=5);
 });
+const Mentor=require('./mentor.js');
+test('A direct match can straddle two lines, with confirmation on repeated text',()=>{
+  const rows=C.passages('un deux trois\nbleu vert rouge\nun deux trois','line');
+  const match=Mentor.locator(rows,C,'text');
+  const both=match('deux trois bleu vert',0);
+  assert.equal(both.auto,true);
+  assert.equal(both.list[0].i,1);
+  assert.equal(both.list[0].from,0);
+  assert.equal(match('un deux trois',1).auto,false);
+  assert.equal(match('trois bleu',1).auto,false);
+  const two=Mentor.locator([...rows,rows[1]],C,'text')('deux trois bleu vert',0);
+  assert.equal(two.auto,false);
+  const tr=Mentor.locator([{translation:'fleur sur la'},{translation:'table en bois'}],C,'translation');
+  assert.equal(tr('sur la table',1).auto,true);
+});
+test('Active recall calendar advances, retries, resets and keeps no typed text',()=>{
+  let state=Mentor.schedule({},0,'add',10);
+  const start=state;
+  for(const [d,until] of [[10,11],[11,14],[14,21],[21,35],[35,65],[65,125],[125,245],[245,365]]){
+    state=Mentor.schedule(state,0,'known',d);
+    assert.deepEqual(Mentor.queue(state,until-1),[]);
+    assert.deepEqual(Mentor.queue(state,until),[0]);
+  }
+  assert.equal(start[0].level,0);
+  state=Mentor.schedule(state,1,'again',365);
+  assert.deepEqual(Mentor.queue(state,365),[1,0]);
+  assert.deepEqual(state[1],{due:365,level:0,times:1,misses:1});
+  assert.equal(Mentor.schedule(state,0,'slow',365)[0].due,366);
+  assert.deepEqual(Mentor.queue(Mentor.schedule(state,0,'drop',365),365),[1]);
+  assert.throws(()=>Mentor.schedule(state,0,'invalid',365));
+});
+test('Comparison respects word order, repetitions, diacritics and limits',()=>{
+  assert.deepEqual(Mentor.compare('Été été ici','ete la ici',C.norm),{missing:['ete'],extra:['la']});
+  assert.deepEqual(Mentor.compare('بَاب أَزْرَق','باب ازرق',C.norm),{missing:[],extra:[]});
+  assert.throws(()=>Mentor.compare('a '.repeat(241),'',C.norm));
+});
+test('Migrate unique unchanged passages only, keeping current notes and recall',()=>{
+  const prev={marks:[0,1,2],at:1,notes:{1:'note'}},plan={1:{due:2}};
+  const v1=C.passages('A\nB\nA\nC','line'),v2=C.passages('A\nC\nB\nC','line');
+  v2[2].phonetic='change';
+  const review=Mentor.transfer(v1,v2,prev,{...plan,3:{due:8}});
+  assert.deepEqual(review.map(x=>x.target),[null,2,null,null]);
+  assert.equal(review[1].changed,true);
+  assert.throws(()=>Mentor.merge(review,prev,plan,null,null));
+  const ok=[review[1]];
+  assert.deepEqual(Mentor.merge(ok,prev,plan,null,null),{reading:{marks:[2],at:2,notes:{2:'note'}},plan:{2:{due:2}}});
+  const current={marks:[2],at:0,notes:{2:'recent'}},active={2:{due:6}};
+  assert.deepEqual(Mentor.merge(ok,prev,plan,current,active),{reading:current,plan:active});
+});

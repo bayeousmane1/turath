@@ -67,3 +67,9 @@
 .live-shell .f-track:empty{display:none}
 body[data-space=direct] .live-shell.live-active:not(.live-prayer) .f-track{position:sticky;top:6px;z-index:6;border:1px solid #498475;background:#103d37;border-radius:16px;padding:6px}
 body[data-space=direct] .f-track button[data-live=stop]{background:#8c382f}
+
+#f-root .wp-scroll{max-height:380px;display:grid;overflow-y:auto;gap:8px}
+#f-root #wp-session progress{width:100%;accent-color:var(--accent)}
+#wp-session .t-reveal p{font-size:clamp(22px,4vw,36px);line-height:1.75}
+#wp-session textarea{min-height:135px}
+#f-root #wp-session button:focus-visible{outline:3px solid var(--gold)}
