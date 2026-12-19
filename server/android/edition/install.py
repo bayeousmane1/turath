@@ -29,11 +29,11 @@ def app(s):
         window.TurathSave.postMessage(data);return;
       }
       const url=""")
-    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
-    tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id)}")
+    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='fonds'||Fonds.following(p,id)?Fonds.render():p==='admin'?Fonds.invite()+admin():p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
+    tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Fonds.mounted(p,id)}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
-    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js'))
+    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js','fonds-core.js','fonds-store.js','fonds-ui.js'))
     return (src/'art.js').read_text()+'\n'+head+modules+'\nfunction library('+tail
 
 def quran(s):
@@ -54,7 +54,7 @@ def direct(s):
     s=s[:a]+"""<section class="live-intro">
       <p class="live-eyebrow">${intelligent?'Sur cet appareil':'Recherche continue'}</p>
       <h1>${intelligent?'Direct intelligent':'Écoute continue'}</h1>
-      <p>Récite à ton rythme. Compare le passage proposé avec le texte du Coran.</p>
+      <p>Pour le Coran, compare le passage proposé au texte. <a href="#fonds">Suivre une autre œuvre</a></p>
       <p class="q-note">${intelligent?'Reconnaissance expérimentale. Le bruit peut modifier le résultat. <a href="#quran/live">Mode classique</a>':'<a href="#quran/live-intelligent">Passer au Direct intelligent</a>'}</p>
     </section>"""+s[b:]
     s=once(s,"LIVE · SUIVI INTELLIGENT","TURÂTH · DIRECT")
@@ -66,5 +66,5 @@ def direct(s):
 edit('app.js',app)
 edit('quran.js',quran)
 edit('live.js',lambda s:controls(direct(s)))
-edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text())
+edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'fonds.css').read_text())
 print('Installed app navigation, reading room, guided revision and Direct edition.')

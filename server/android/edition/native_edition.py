@@ -8,10 +8,10 @@ def install(app):
     gradle=app/'build.gradle'
     s=gradle.read_text()
     assert s.count("applicationId 'org.turath.app'")==1
-    assert "versionCode 48; versionName '0.4.8'" in s
+    assert "versionCode 50; versionName '0.5.0'" in s
     s=s.replace('compileSdk 35','compileSdk 36').replace('targetSdk 35','targetSdk 36')
-    s=s.replace(" compileOptions {"," buildTypes { debug { applicationIdSuffix '.lecture048'; versionNameSuffix '-preview' } }\n compileOptions {")
-    assert s.count("applicationIdSuffix '.lecture048'")==1
+    s=s.replace(" compileOptions {"," buildTypes { debug { applicationIdSuffix '.atelier050'; versionNameSuffix '-preview' } }\n compileOptions {")
+    assert s.count("applicationIdSuffix '.atelier050'")==1
     assert 'compileSdk 36' in s and 'targetSdk 36' in s
     gradle.write_text(s)
 

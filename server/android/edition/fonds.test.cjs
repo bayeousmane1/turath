@@ -1,0 +1,65 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const C=require('./fonds-core.js');
+const meta={folder:'Essais',author:'Équipe QA',title:'Exemple technique',edition:'V1',rights:'Maquette',lang:'Français',source:'Fichier de test'};
+const data=()=>C.prepare(meta,'Un deux trois\nQuatre cinq six','line');
+test('Alternative spellings find the appropriate folders',()=>{
+  for(const [i,q] of [[0,'mouride'],[1,'tidjan'],[2,'niass'],[3,'qadriyya'],[4,'ghazali'],[5,'arabi']]){
+    const [folder,author]=C.folders[i];assert.ok(C.hits(C.catalog({folder,author}),q));
+  }
+  assert.equal(C.folders[3][1],'');
+});
+test('Three layers, Arabic, UTF-8 BOM, blank lines, refrain',()=>{
+  const r=C.passages('\uFEFFR: أزرق | az | bleu\r\n\r\nVert |  | Green');
+  assert.equal(r.length,2);assert.equal(r[0].refrain,true);assert.equal(r[1].phonetic,'');
+  assert.ok(C.hits('أَزْرَق','ازرق'));
+  assert.equal(C.passages('un\ndeux\n\ntrois','para').length,2);
+  assert.equal(C.passages('a\tb\tc','tsv')[0].translation,'c');
+  assert.equal(C.passages('R: x | y','plain')[0].text,'R: x | y');
+});
+test('Malformed and oversized imports rejected without truncation',async()=>{
+  for(const s of ['','\0x','R:  | b | c','x | y | z | t','a\n'.repeat(20001),'z'.repeat(10001)])assert.throws(()=>C.passages(s));
+  await assert.rejects(C.prepare({...meta,author:''},'x','line'));
+  await assert.rejects(C.prepare({...meta,folder:''},'x','line'));
+});
+test('Same transcription in distinct editions is retained',async()=>{
+  const a=await data(),b=await C.prepare(meta,a.text.replace('\n','\r\n'),'line');
+  assert.equal(a.key,b.key);assert.notEqual(a.key,(await C.prepare({...meta,edition:'V2'},a.text,'line')).key);
+  assert.notEqual(a.key,(await C.prepare(meta,a.text+'!','line')).key);
+});
+test('No direct approval, incomplete evidence, silent correction or reuse after withdrawal',async()=>{
+  const b=C.record(await data()).book;
+  assert.throws(()=>C.transition(b,'reviewed','Test','No'));
+  assert.throws(()=>C.transition({...b,translated:1},'submitted'));
+  assert.throws(()=>C.transition({...b,meta:{...meta,source:''}},'submitted'));
+  const r=C.transition(b,'submitted');
+  assert.throws(()=>C.transition(r,'reviewed'));
+  const ok=C.transition(r,'reviewed','Test','Contrôle');
+  const gone=C.transition(ok,'withdrawn','Test','Retrait');
+  assert.throws(()=>C.record({},gone));
+  assert.equal(C.transition(gone,'draft').status,'draft');
+  const revised=C.record(await data(),ok).book;
+  assert.equal(revised.rev,2);assert.equal(revised.status,'draft');assert.equal(revised.id,ok.id);assert.equal(revised.who,'');
+});
+test('Transfers stripped of decisions, original media, local IDs and notes',async()=>{
+  const v=C.record(await data()).version;
+  const raw=await C.pack([{...v,original:'private',who:'private',status:'reviewed',marks:['private']}]);
+  assert.ok(!raw.includes('private')&&!raw.includes('reviewed')&&!raw.includes(v.id));
+  const [a]=await C.unpack(raw);
+  assert.equal(a.key,v.key);assert.equal(C.record(a).book.status,'draft');
+  await assert.rejects(C.unpack(raw.replace('trois','dix')));
+  await assert.rejects(C.unpack('{"schema":"other"}'));
+  await assert.rejects(C.pack(Array(41).fill(v)));
+});
+test('A repeated refrain never moves the reader automatically',()=>{
+  const find=C.tracker(C.passages('un deux trois\nbleu vert rouge\nun deux trois\nquatre cinq six'));
+  for(const q of ['un deux trois','un deux','bleu vert orange','bleu','rien'])assert.equal(C.certain(find(q),q),false);
+  assert.equal(C.certain(find('bleu vert rouge'),'bleu vert rouge'),true);
+  assert.equal(find('bleu vert rouge')[0].i,1);
+});
+test('20,000 passages, accents, limited candidate display',()=>{
+  const rows=C.passages(Array.from({length:20000},(_,i)=>'repère numéro '+i).join('\n'));
+  const lookup=C.tracker(rows);
+  assert.equal(lookup('repere numero 19999')[0].i,19999);
+  assert.ok(lookup('repere numero').length<=5);
+});

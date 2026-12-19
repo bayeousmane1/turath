@@ -19,11 +19,20 @@ def meter(java):
     path.write_text(s)
 
 def controls(s):
-    s=once(s,'return {init,markup,mounted,leave,nativeClass,prayerWindow};',"""
-    function lastKeys(){
-      return !active&&stopped&&session?session.snapshot().events.map(item=>item.key):[];
-    }
-    return {init,markup,mounted,leave,nativeClass,prayerWindow,lastKeys};""")
+    tracking=(Path(__file__).parent/'tracking.js').read_text()
+    s=once(s,'return {init,markup,mounted,leave,nativeClass,prayerWindow};',tracking+
+        'return {init,markup,mounted,leave,nativeClass,prayerWindow,lastKeys};')
+    s=once(s,'<section id="live-feed"', '<div id="t-track" class="f-track"></div><section id="live-feed"')
+    s=once(s,'paintRaw();let html=prayerMode?', 'paintRaw();paintTrack(s,last);let html=prayerMode?')
+    s=once(s,"case 'toggle':await start();break;", """case 'flag':{
+        const key=btn.dataset.key;
+        if(!session.snapshot().events.some(row=>row.key===key))return;
+        if(flagged.has(key))flagged.delete(key);else flagged.add(key);
+        paint();break;
+      }
+      case 'toggle':await start();break;""")
+    # Render the full previous cards only on stop. During live input, keep the current one.
+    s=once(s,'s.events.length>1?`<details class="live-settings"', '!active&&s.events.length>1?`<details class="live-settings"')
     s=once(s,'replaceMarkup(box,html);if(prayerMode)',"""
       if(!active&&stopped&&!quiet&&!prayerMode&&s.events.length){
         const total=new Set(s.events.map(item=>item.key)).size;

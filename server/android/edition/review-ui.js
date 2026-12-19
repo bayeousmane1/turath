@@ -42,10 +42,12 @@ function planSection(){
     </details></div>`;
 }
 function reviewScreen(source){
+  const onlyFlags=source==='marques';
+  if(onlyFlags)source='direct';
   const corpus=Quran.reading().corpus,rows=scheduled();
-  const keys=source==='direct'?ReviewPlan.distinct(QuranLive.lastKeys(),k=>!!corpus.byKey(k)):
+  const keys=source==='direct'?ReviewPlan.distinct(QuranLive.lastKeys(onlyFlags),k=>!!corpus.byKey(k)):
     ReviewPlan.keys(rows||[],ReviewPlan.day(),source==='liste');
-  const heading=source==='direct'?'Après le Direct':source==='jour'?'Aujourd’hui':'Mes révisions';
+  const heading=onlyFlags?'Mes repères du Direct':source==='direct'?'Après le Direct':source==='jour'?'Aujourd’hui':'Mes révisions';
   if(!keys.length)return `<section class="t-page t-drill"><h1>${heading}</h1>
     <p>${source==='direct'?'Aucune référence disponible. La session temporaire est effacée à la fermeture de l’application.':'Aucun verset à revoir ici.'}</p>
     ${discreetLink('revision','Choisir un passage')}</section>`;
