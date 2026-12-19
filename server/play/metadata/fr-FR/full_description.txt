@@ -10,10 +10,16 @@ Quand tu lances l’écoute, le modèle embarqué propose des références à pa
 
 Explore le patrimoine ouest-africain
 
-Découvre les écrits en arabe et en wolofal, les textes de la tradition mouride à Touba et les manuscrits de Tombouctou. Chaque notice donne une piste de lecture et renvoie à la collection qui conserve le document. Ces liens s’ouvrent en ligne.
+Découvre les écrits en arabe et en wolofal, les textes de la tradition mouride à Touba et les manuscrits de Tombouctou. Chaque notice indique la provenance du document. Ajoute ton exemplaire pour le lire dans TURÂTH.
 
-Garde tes propres textes à portée de main
+Prépare tes lectures
 
-Ouvre un PDF, agrandis une page, retrouve un numéro de feuillet ou écoute un fichier audio de ton appareil. La lecture du texte coranique et les exercices de mémoire fonctionnent hors ligne, sans compte.
+Ouvre un PDF, agrandis un feuillet ou écoute un fichier de ton appareil. La régie verticale associe l’audio à un minutage que tu peux importer ou créer pendant l’écoute. Elle prépare un écran pour la projection.
 
-Le Cercle des savants propose un annuaire volontaire, des annonces et des échanges individuels. L’accès à cet espace pilote nécessite une connexion, un compte et une invitation. Les services audio en ligne nécessitent également une connexion.
+Les carnets de wirds offrent un compteur par passage, la reprise, un suivi privé et un mode de lecture libre. Importe les livrets que tu es autorisé à conserver. Les aides à la lecture ne remplacent pas la transmission par ton guide.
+
+Partage dans le Cercle
+
+Le Cercle des savants propose un annuaire volontaire, la messagerie et le marché du livre. Une adresse confirmée et une connexion sont nécessaires. Pour publier, choisis un profil visible et soumets tes extraits ou ton annonce à la modération. Pour un livre à vendre, le vendeur valide le prix proposé avec la marge TURÂTH. Le lecteur peut réserver un exemplaire et discuter de sa remise. Aucun paiement ne passe par l’application.
+
+La lecture du texte coranique et les exercices de mémoire fonctionnent hors ligne sans compte. Les services audio en ligne nécessitent une connexion.
