@@ -18,7 +18,7 @@ def check_regie(page,entry,width,capture):
     expect(rg.locator('.rg-word')).to_have_text('المكتبة')
     media=rg.locator('audio')
     rg.locator('#rg-audio').set_input_files({'name':'lecture.wav','mimeType':'audio/wav','buffer':stream.getvalue()})
-    page.wait_for_function("document.querySelector('#rg audio').readyState>0")
+    expect(media).to_have_js_property('duration',6)
     capture(page,f'Regie-{width}')
     rg.locator('[data-rg=next]').click()
     expect(rg.locator('.rg-word')).to_have_text('الكتاب')
