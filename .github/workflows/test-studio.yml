@@ -4,6 +4,7 @@ on:
   push:
     branches: [feat/community-cloud-client]
     paths:
+      - 'server/media/**'
       - '.github/workflows/test-studio.yml'
       - 'server/atelier/**'
       - 'server/android/edition/fonds-core.js'
@@ -22,13 +23,13 @@ jobs:
           node-version: '22'
       - name: Préparer les lots et contrôler les volumes
         run: |
-          node --test server/atelier/batch.test.cjs
+          node --test server/atelier/batch.test.cjs server/media/score.test.cjs
           python3 server/atelier/build.py TURATH-source-0.4.1.zip dist
       - name: Tester le Studio en mode hors ligne
         run: |
           python3 -m pip install playwright==1.52.0
           python3 -m playwright install --with-deps chromium
-          python3 server/atelier/test.py dist/TURATH-Studio-0.5.0.html
+          python3 server/atelier/test.py dist/TURATH-Studio-0.6.0.html
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

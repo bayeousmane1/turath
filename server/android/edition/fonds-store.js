@@ -4,9 +4,14 @@ const FondsStore=(()=>{
   async function connect(){
     if(db)return db;
     return new Promise((ok,fail)=>{
-      const req=indexedDB.open('turath-fonds-v1',1);
-      req.onupgradeneeded=()=>{
+      const req=indexedDB.open('turath-fonds-v1',2);
+      req.onupgradeneeded=ev=>{
         const d=req.result;
+        if(ev.oldVersion<2){
+          d.createObjectStore('media');
+          d.createObjectStore('practice');
+        }
+        if(ev.oldVersion!==0)return;
         d.createObjectStore('books',{keyPath:'id'}).createIndex('identity','key',{unique:true});
         d.createObjectStore('versions',{keyPath:['id','rev']});
         d.createObjectStore('events',{keyPath:['id','seq']});
@@ -34,14 +39,15 @@ const FondsStore=(()=>{
   const put=(name,key,value)=>tx([name],'readwrite',s=>s(name).put(value,key));
   const range=id=>IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]);
   function event({id,seq,at,rev,status,who,why}){return {id,seq,at,rev,status,who,why}}
-  const tables=['books','versions','events','originals','reading'];
+  const tables=['books','versions','events','originals','reading','media','practice'];
   function importBatch(pairs){
     if(!pairs.length)throw Error('Sélectionne une œuvre.');
     return tx(tables,'readwrite',s=>{
-      for(const {book,version,original} of pairs){
+      for(const {book,version,original,media} of pairs){
         s('books').add(book);
         s('versions').add(version);
         s('events').add(event(book));
+        if(media)s('media').add({...media,serial:1},[book.id,book.rev]);
         if(original)s('originals').add(original,book.id);
       }
     });
@@ -53,7 +59,7 @@ const FondsStore=(()=>{
         if(req.result?.seq!==before.seq)return abort('Cette fiche a changé. Recharge-la.');
         if(!after){
           for(const k of ['books','originals'])s(k).delete(before.id);
-          for(const k of ['versions','events','reading'])s(k).delete(range(before.id));
+          for(const k of ['versions','events','reading','media','practice'])s(k).delete(range(before.id));
           return;
         }
         s('books').put(after);
@@ -63,5 +69,19 @@ const FondsStore=(()=>{
     });
   }
   const forget=key=>tx(['templates'],'readwrite',s=>s('templates').delete(key));
-  return {get,all,put,importBatch,change,forget};
+  function storeMedia(book,media,serial){
+    return tx(['books','media'],'readwrite',(s,abort)=>{
+      const key=[book.id,book.rev],b=s('books').get(book.id);
+      b.onsuccess=()=>{
+        if(!b.result||b.result.rev!==book.rev||b.result.sum!==media.sum||b.result.status==='withdrawn')
+          return abort('Cette version a changé ou a été retirée.');
+        const old=s('media').get(key);
+        old.onsuccess=()=>{
+          if((old.result?.serial||0)!==serial)return abort('Les médias ont changé. Rouvre la fiche.');
+          s('media').put({...media,serial:serial+1},key);
+        };
+      };
+    });
+  }
+  return {get,all,put,importBatch,change,forget,storeMedia};
 })();

@@ -34,7 +34,7 @@ def app(s):
     tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Fonds.mounted(p,id)}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
-    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js','fonds-core.js','fonds-store.js','fonds-ui.js'))
+    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','fonds-store.js','fonds-ui.js'))
     return (src/'art.js').read_text()+'\n'+head+modules+'\nfunction library('+tail
 
 def quran(s):
@@ -67,5 +67,5 @@ def direct(s):
 edit('app.js',app)
 edit('quran.js',quran)
 edit('live.js',lambda s:controls(direct(s)))
-edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'fonds.css').read_text())
+edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'fonds.css').read_text()+'\n'+(src/'../../media/room.css').read_text())
 print('Installed app navigation, reading room, guided revision and Direct edition.')

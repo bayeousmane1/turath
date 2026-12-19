@@ -3,6 +3,8 @@ from pathlib import Path
 import os, sys
 from test_fonds import check_fonds
 from urllib.parse import urlparse
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media'))
+from check_browser import check_media
 from playwright.sync_api import sync_playwright, expect
 root=Path(sys.argv[1]).resolve()
 dest=Path(sys.argv[2]).resolve()
@@ -151,6 +153,7 @@ with sync_playwright() as pw:
         page.locator('button[data-action=backup]').click()
         assert page.evaluate("copied.schemaVersion===1 && copied.works.length===0")
         check_fonds(page,entry,width,capture)
+        check_media(page,width,dest)
         page.goto(circle)
         expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
         capture(page,f'Cercle-{width}')

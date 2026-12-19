@@ -40,7 +40,8 @@ final class ReaderExport {
             String route=url.substring(PAGE.length());
             boolean session=route.equals("quran/live")||route.equals("quran/live-intelligent");
             boolean fonds=route.equals("fonds")||route.matches("fonds/d-[0-9a-f-]{36}");
-            if(!session&&!fonds&&!route.equals("settings"))return;
+            boolean score=route.matches("fonds/a-[0-9a-f-]{36}");
+            if(!session&&!fonds&&!score&&!route.equals("settings"))return;
             String json=event.getData();
             if(json==null||json.length()>LIMIT){message("Ce fichier dépasse la limite de 8 Mio.");return;}
             busy=true;
@@ -52,6 +53,11 @@ final class ReaderExport {
                     if(session){
                         if(!"turath-live-session-v1".equals(obj.getString("schema"))||
                            obj.getJSONArray("events").length()>1500)throw new IllegalArgumentException();
+                    }else if(score){
+                        if(!"turath-time-v1".equals(obj.getString("schema"))||
+                           obj.getJSONArray("cues").length()<1||obj.getJSONArray("cues").length()>20000||
+                           !obj.getString("digest").matches("[a-f0-9]{64}")||
+                           !obj.getString("sum").matches("[a-f0-9]{64}"))throw new IllegalArgumentException();
                     }else if(fonds){
                         if(!"turath-fonds-v1".equals(obj.getString("schema"))||
                            obj.getJSONArray("items").length()<1||obj.getJSONArray("items").length()>40||
@@ -69,21 +75,21 @@ final class ReaderExport {
                     }
                     pending=data;
                     new AlertDialog.Builder(host)
-                      .setTitle(fonds?"Exporter les œuvres ?":session?"Exporter la séance ?":"Exporter la bibliothèque ?")
-                      .setMessage((fonds?"Les notices et textes choisis seront copiés, sans fichiers sources ni repères privés. ":session?"Les références et les horaires de la séance seront copiés, sans audio. ":
+                      .setTitle(score?"Exporter le minutage ?":fonds?"Exporter les œuvres ?":session?"Exporter la séance ?":"Exporter la bibliothèque ?")
+                      .setMessage((score?"Seuls les temps et les empreintes des fichiers seront copiés. ":fonds?"Les notices et textes choisis seront copiés, sans fichiers sources ni repères privés. ":session?"Les références et les horaires de la séance seront copiés, sans audio. ":
                        "Les textes et leur historique seront copiés. Cette sauvegarde ne contient ni PDF ni audio. ")+
                        "Le fichier JSON ne sera pas chiffré. Choisis un emplacement privé.")
-                      .setPositiveButton("Choisir où enregistrer",(dialog,which)->pick(session,fonds))
+                      .setPositiveButton("Choisir où enregistrer",(dialog,which)->pick(session,fonds,score))
                       .setNegativeButton("Annuler",(dialog,which)->discard())
                       .setOnCancelListener(dialog->discard()).show();
                 });
             });
           });
     }
-    private void pick(boolean session,boolean fonds){
+    private void pick(boolean session,boolean fonds,boolean score){
         Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE,fonds?"TURATH-fonds.json":session?"TURATH-seance.json":"TURATH-bibliotheque.json");
+        intent.putExtra(Intent.EXTRA_TITLE,score?"TURATH-reperes.json":fonds?"TURATH-fonds.json":session?"TURATH-seance.json":"TURATH-bibliotheque.json");
         try{host.startActivityForResult(intent,REQUEST);}
         catch(android.content.ActivityNotFoundException ex){discard();message("Sélecteur de documents indisponible.");}
     }

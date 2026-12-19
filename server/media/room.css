@@ -1,0 +1,68 @@
+/* Listening, manual cue editor and linked pages. This sheet is shared with the offline desktop. */
+.mr{--paper:var(--panel,#fffefa);--mr-ink:var(--text,#123730);--mr-dim:var(--muted,#506960);--mr-line:var(--line,#deded0);--mr-active:var(--soft,#e9f1ea);color:var(--mr-ink);display:grid;gap:14px;max-width:100%;margin:auto;padding-bottom:24px;overflow-wrap:anywhere;font:15px/1.5 system-ui,sans-serif}
+.mr *, .mr *:before{box-sizing:border-box;min-width:0}
+.mr [hidden]{display:none!important}
+.mr p,.mr h2,.mr h3{margin:0}
+.mr small,.mr-info,.mr p#mr-caption{color:var(--mr-dim);font-size:13px;line-height:1.55}
+.mr h2,.mr h3{font:500 27px/1.2 Georgia,serif}
+.mr .mr-intro h2{font-size:clamp(25px,4.2vw,38px);margin:5px 0}
+.mr-row,.mr-intro,.mr-info,.mr-transport{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mr-intro,.mr-info,.mr-between{justify-content:space-between}
+.mr-intro>div{flex:1 1 190px}
+.mr-k{font-size:11px;letter-spacing:1.3px;font-weight:720;color:var(--gold,#82571f);text-transform:uppercase}
+.mr label{display:grid;gap:6px;color:inherit;font:580 14px/1.45 system-ui,sans-serif}
+.mr label input,.mr label select{width:100%;margin:0;min-height:44px;background:var(--bg,#faf8f2);color:inherit;border:1px solid var(--mr-line);border-radius:11px;font:400 16px/1.4 system-ui,sans-serif;padding:9px}
+.mr input,.mr select{max-width:100%}
+.mr .mr-file{position:relative;cursor:pointer;background:#115847;border-radius:12px;padding:12px 16px;color:#fffbef;justify-content:center;text-align:center}
+.mr-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.mr-file:focus-within{outline:2px solid #ad883d;outline-offset:3px}
+.mr .mr-check{display:flex;align-items:center}
+.mr .mr-check input{width:20px;min-height:22px;accent-color:#196453}
+.mr button,#f-root .mr button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border:1px solid var(--mr-line);background:var(--paper);color:var(--mr-ink);border-radius:13px;min-height:44px;cursor:pointer;line-height:1.3;letter-spacing:0;font:600 14px/1.3 system-ui,sans-serif}
+.mr button:disabled{opacity:.5;cursor:default}
+.mr button:hover,#f-root .mr button:hover{border-color:#6d998f}
+.mr button.mr-solid,#f-root .mr button.mr-solid,.mr .mr-tabs button[aria-pressed=true],#f-root .mr .mr-tabs button[aria-pressed=true]{background:#105547;color:#fff9e9;border-color:#105547}
+.mr button[aria-pressed=true],#f-root .mr button[aria-pressed=true]{background:var(--mr-active);border-color:#a4bcaf}
+.mr .mr-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:var(--mr-active);border-radius:16px}
+.mr .mr-tabs button,#f-root .mr .mr-tabs button{font-size:14px;padding-inline:5px;border-color:transparent;background:transparent}
+.mr-info{gap:4px;line-height:1.25}
+#mr-notice{color:var(--gold,#79531c);font-weight:690}
+.mr-board,.mr-add>div,.mr-text,#mr-assets,#mr-fields,.mr-transfer,#mr-sync,#mr-folio,.mr-nav{display:grid;gap:14px;align-content:start}
+.mr-deck{background:radial-gradient(ellipse at 92% 10%,#245f53 0,transparent 58%),#0a3731;color:#f8f2df;padding:clamp(14px,3vw,24px);border-radius:22px}
+.mr-deck .mr-row{flex-wrap:nowrap}
+.mr-fill{flex:1}
+.mr .mr-deck label{font-size:12px;color:#c0dcd2}
+.mr .mr-deck select{background:#ffffff0d;color:#fff9eb;border-color:#ffffff30}
+.mr-deck option{color:#10372e;background:#fffefa}
+.mr-deck #mr-rate{max-width:98px}
+#mr-wave{display:block;width:100%;height:66px;margin:12px 0 0;cursor:pointer}
+#mr-seek{display:block;cursor:pointer;width:100%;accent-color:#e9c384;margin:0;padding:0;min-height:26px;background:transparent;border:0}
+.mr-deck .mr-between{font-size:13px;font-variant-numeric:tabular-nums;color:#c2dcd3}
+.mr-transport{justify-content:center;margin-top:8px;gap:12px}
+.mr .mr-transport button,#f-root .mr .mr-transport button{background:transparent;color:#fff8df;border:1px solid #6f9187;border-radius:30px;font-weight:600}
+.mr .mr-transport button.mr-main,#f-root .mr .mr-transport button.mr-main{background:#f1d49a;color:#0b3731;border-color:#f1d49a;min-width:118px;font-weight:720;min-height:50px}
+.mr-text,.mr-add>div,#mr-sync,#mr-fields,.mr-transfer,.mr-noaudio,#mr-practice,#mr-folio,.mr-nav{border:1px solid var(--mr-line);border-radius:18px;padding:clamp(14px,2.4vw,25px);background:var(--paper)}
+.mr-pair,.mr-add,.mr-columns.mr-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.mr-columns{display:grid;gap:12px}
+.mr-text .mr-row strong{font-weight:620}
+#mr-words{text-align:center;display:grid;gap:11px;white-space:pre-line;font-size:18px;line-height:1.55}
+#mr-words .mr-original{font:500 clamp(23px,3.8vw,33px)/1.5 Georgia,serif}
+#mr-words .mr-original[lang=ar]{font:400 clamp(29px,4.5vw,43px)/1.9 "Noto Naskh Arabic",serif}
+#mr-words em{font-size:16px;color:var(--mr-dim);font-style:italic}
+.mr #mr-items{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr))}
+.mr #mr-items button,#f-root .mr #mr-items button{display:grid;gap:4px;text-align:start;justify-content:stretch;justify-items:start;padding:14px}
+#mr-items span{color:var(--mr-dim);font-size:12px}
+#mr-items strong{font-size:17px}
+.mr summary{cursor:pointer;min-height:44px;display:list-item;padding-block:10px;font-weight:600}
+.mr details[open]>*{margin-bottom:10px}
+.mr details[open]>:last-child{margin-bottom:0}
+.mr #mr-practice{padding-block:7px}
+.mr #mr-list{max-height:350px;overflow-y:auto;display:grid;gap:6px}
+.mr #mr-list button,#f-root .mr #mr-list button{display:grid;grid-template-columns:35px 1fr auto;justify-content:stretch;text-align:start;align-items:center;gap:8px;width:100%}
+#mr-list b{font-size:16px;font-weight:500;line-height:1.65}
+#mr-jump{max-width:82px}
+#mr-image{display:block;width:auto;max-width:100%;max-height:70vh;margin:auto;touch-action:pan-y;cursor:pointer}
+#mr-image.mr-drawing{touch-action:none;cursor:crosshair;outline:2px solid #bd9144}
+#mr-view{background:#ece8dd;overflow:hidden;border-radius:8px}
+#mr-hash{word-break:break-all}
+@media(max-width:720px){.mr-add,.mr-columns.mr-split{grid-template-columns:1fr}.mr{gap:11px}.mr-board{gap:11px}#mr-wave{height:45px;margin-top:9px}.mr .mr-tabs button,#f-root .mr .mr-tabs button{font-size:13px;padding:10px 1px}.mr .mr-deck label{font-size:12px}.mr-transport{gap:7px}.mr .mr-transport button,#f-root .mr .mr-transport button{padding-inline:11px}.mr .mr-transport button.mr-main,#f-root .mr .mr-transport button.mr-main{min-width:98px}.mr-nav .mr-fill{flex-basis:100%}.mr-pair{gap:9px}.mr-deck .mr-row{gap:8px}.mr-intro>div{flex-basis:155px}.mr-deck .mr-fill{overflow:hidden}}
