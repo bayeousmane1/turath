@@ -40,7 +40,7 @@ jobs:
           echo "Android build $run" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: TURATH-0.5.0-AAB-unsigned-internal
+          name: TURATH-0.6.0-AAB-unsigned-internal
           run-id: ${{ steps.source.outputs.run }}
           github-token: ${{ github.token }}
           path: candidate
@@ -53,6 +53,9 @@ jobs:
           java -jar bundletool.jar validate --bundle=candidate/app-release.aab
           java -jar bundletool.jar dump manifest --bundle=candidate/app-release.aab --module=base > manifest.xml
           python3 server/play/verify.py candidate/app-release.aab manifest.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Parcourir les pages extraites du bundle sans contacter le serveur public
         run: |
           python3 -m pip install playwright==1.52.0
