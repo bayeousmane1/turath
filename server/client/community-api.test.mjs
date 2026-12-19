@@ -86,3 +86,22 @@ test('review queue requires elevated access and withdrawal cannot succeed on an 
  await assert.rejects(api.cancelRemoval(),/non autorisée/);
  assert.equal(await api.myRemoval(),null);
 });
+test('Editorial transfer needs recent elevated access and only sends public form fields',async()=>{
+ const sample={text:'Unit test',mode:'line',meta:{title:'QA',author:'QA',lang:'en',folder:'QA',source:'QA',edition:'V1',rights:'QA',localOnly:'private'},status:'reviewed',marks:['private']};
+ let allowed=false;
+ const {api,calls}=fixture(req=>req.path.endsWith('community_access')?response({can_review:true,aal:allowed?'aal2':'aal1'}):response(1));
+ await api.signIn('a@example.invalid','not-real');
+ await assert.rejects(api.submitFonds([sample]));
+ assert.equal(calls.some(c=>c.path.endsWith('submit_fonds')),false);
+ allowed=true;
+ await assert.rejects(api.submitFonds([{...sample,meta:{}}]));
+ await assert.rejects(api.submitFonds(Array(41).fill(sample)));
+ assert.equal(await api.submitFonds([sample]),1);
+ const payload=calls.at(-1).body;
+ assert.deepEqual(Object.keys(payload.p_items[0]),['text','mode','meta']);
+ assert.ok(!JSON.stringify(payload).includes('private'));
+ await assert.rejects(api.decideFonds(a,1,'published','no'));
+ await assert.rejects(api.decideFonds(a,1,'changes',''));
+ await api.decideFonds(a,2,'changes','Return to author');
+ assert.deepEqual(calls.at(-1).body,{p_id:a,p_version:2,p_state:'changes',p_reason:'Return to author'});
+});

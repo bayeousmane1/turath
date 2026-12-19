@@ -5,7 +5,6 @@ from playwright.sync_api import expect
 def check_fonds(page,entry,width,capture):
     def act(key):return page.locator('#f-root [data-f="'+key+'"]').first
     def select(key,value):page.locator('#f-root [data-f="'+key+'"][data-v="'+value+'"]').click()
-    def go(suffix):page.goto(entry+'#fonds'+suffix)
     page.goto(entry+'#home')
     page.locator('main .f-access').click()
     expect(page.locator('.f-shelf')).to_have_count(6)
@@ -78,7 +77,7 @@ def check_fonds(page,entry,width,capture):
     act('diff').click()
     expect(page.locator('#f-diff')).to_contain_text('Dernier passage')
     act('restore').click()
-    expect(page.locator('#f-root')).to_contain_text('v3 · 3 passage(s)')
+    expect(page.locator('#f-root')).to_contain_text('v3 · 3 passages')
     page.evaluate("window.TurathSave={postMessage:s=>window.bundle=JSON.parse(s)}")
     act('export').click()
     page.wait_for_function('window.bundle?.schema==="turath-fonds-v1"')
@@ -94,6 +93,6 @@ def check_fonds(page,entry,width,capture):
     page.locator('#f-files').set_input_files(doc('transfert.json',pack))
     act('preview').click()
     act('save').click()
-    expect(page.locator('#f-root')).to_contain_text('v1 · 3 passage(s)')
+    expect(page.locator('#f-root')).to_contain_text('v1 · 3 passages')
     expect(page.locator('#f-root .f-stamp')).to_contain_text('Brouillon')
     print('PASS private batch, catalogue, reading, live work, decisions, restore, withdrawal, transfer',width,flush=True)

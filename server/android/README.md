@@ -6,6 +6,17 @@ Le flux GitHub Actions `build-community-android.yml` produit deux fichiers disti
 
 Le fichier AAB de distribution conserve `org.turath.app`, le code 50 et la cible Android 36. Il n’est pas signé. Il exclut les couches de prévisualisation marquées non commerciales dans le générateur. Cela ne règle pas les droits des autres éléments. Le modèle vocal est embarqué pour arm64-v8a et x86_64. Le contrôle ELF vérifie l’alignement de chaque bibliothèque sur 16 Kio.
 
+## Atelier des fonds
+
+Depuis l’accueil, ouvrir **Fonds**, puis **Ajouter** dans le dossier voulu ou **Importer un lot** pour une nouvelle destination. Le nom du dossier est une aide à la saisie. Vérifier l’auteur, le titre, la langue, la cote, l’édition, les bénéficiaires des droits et les crédits avant la relecture. Le passage par une fiche privée ne certifie aucune attribution.
+
+- Le sélecteur accepte TXT, MD et TSV de 4 Mio, DOCX et EPUB de 1 Mio, paquets de 8 Mio. Un import regroupe au plus 40 œuvres et 24 Mio. Les fichiers d’origine sont gardés sur cet appareil, sauf pour la réception d’un paquet de transcriptions.
+- Pour chaque passage, saisir le texte original, la phonétique et la traduction séparés par des barres verticales entourées d’espaces. Le mode texte seul garde les séparateurs littéraux. Un préfixe R suivi de deux-points et d’une espace indique un refrain.
+- Les notices, leurs versions et les sources sont stockées dans une base IndexedDB distincte. La capacité dépend du stockage de l’appareil. L’export des livres personnels ne sauvegarde pas les fonds. Les transferts manuels contiennent les notices, y compris les réserves éditoriales, et les transcriptions actuelles. Ils ne contiennent ni fichier original, ni décision, ni note personnelle. Garder les sources séparément.
+- Dans une fiche, ouvrir **Lire** puis **Direct de l’œuvre**. Le modèle coranique expérimental ne connaît pas toutes les langues et formes poétiques. Vérifier les suggestions. La confirmation manuelle est initiale. En mode automatique, une correspondance exacte de trois mots distincts ou plus doit être unique. Un refrain ambigu reste à confirmer.
+- Le lecteur coranique propose de marquer des références pendant l’écoute et de les reprendre après l’arrêt. Cette sélection temporaire ne conserve ni enregistrement ni transcription.
+- Le Cercle est séparé du lecteur. Son module éditorial dépend d’une migration testée en base éphémère. Aucun envoi automatique ni déploiement de la base réelle.
+
 ## Recette sur appareil
 
 1. Au premier lancement, vérifier l’accueil en portrait et paysage. Rechercher `٢:٢٥٥`, lire le passage et revenir à la dernière lecture.
@@ -19,7 +30,7 @@ Le fichier AAB de distribution conserve `org.turath.app`, le code 50 et la cible
 ## Contrôles de livraison
 
 - `build-community-android.yml` applique les adaptations à l’archive vérifiée avant de recalculer la politique de sécurité. Il exécute les tests de base, le navigateur, les tests du client, la compilation Gradle et les contrôles d’archives. Les tests de voix dans Chromium injectent une transcription et un niveau sonore.
-- `test-community-emulator.yml` installe un APK issu d’une compilation réussie sur un émulateur propre. Vérifier l’empreinte de l’APK dans le journal. Ce parcours n’accorde pas le micro.
+- `test-community-emulator.yml` installe un APK issu d’une compilation réussie sur un émulateur propre. Vérifier l’empreinte de l’APK dans le journal. Il commence sans permission, puis vérifie le démarrage et l’arrêt du modèle sur un émulateur silencieux.
 - `TURATH-Web-Compte-0.5.0` contient les cinq fichiers à héberger ensemble sur une origine HTTPS dédiée, avec le type JavaScript pour `.mjs`. La page s’ouvre sur la demande de suppression. Aucun hébergement automatique. Prévoir des en-têtes contre l’intégration dans un cadre et la mise en cache des données privées.
 
 ## Avant une diffusion Play

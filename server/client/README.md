@@ -16,3 +16,9 @@ Pour une instance de test vide, les migrations de [server/sql](../sql) se lisent
 - `python3 browser_test.py` exerce le navigateur avec Playwright et une API simulée.
 - `community-preview.yml` exécute aussi un cycle de création, confirmation, récupération et reconnexion sur une instance Supabase et une boîte SMTP temporaires.
 - `check-account-requests.sql` s’exécute dans une transaction annulée sur des identités de test distinctes. Ne jamais l’exécuter sur des comptes réels.
+
+## Dépôts éditoriaux privés
+
+La console du pilote ouvre les fonds sous **Admin** après la vérification en deux étapes. La migration `community-fonds.sql` vient après `community-account-requests.sql`. Les tests la chargent uniquement dans une instance éphémère. Le serveur configuré pour le pilote ne la reçoit pas automatiquement.
+
+Le navigateur accepte un lot JSON de l’Atelier ou une saisie. Dans le Cercle Android isolé, coller le JSON ou saisir un texte. Aucun accès du Cercle à la bibliothèque privée. Le dépôt ne commence qu’après l’aperçu, la déclaration des droits et la confirmation d’envoi. La file accepte les rôles admin et super_admin avec une session AAL2. Le déposant peut retirer le dossier. Seul un autre administrateur peut demander des corrections ou consigner une relecture. Le retrait maintient une trace privée, sans diffusion. Définir les règles de conservation et de purge avant tout déploiement.

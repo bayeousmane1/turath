@@ -381,6 +381,104 @@ async function messages(){
  if(seq===viewId)chatPoll=setInterval(()=>{if(wrap.isConnected)void refresh();},10000);
  return wrap;
 }
+/* Private studio. User action is required at both preview and submission.
+   The Android Circle WebView deliberately has no file or local collection access. */
+function editorialPanel(){
+ const labels={submitted:'À relire',reviewed:'Relu',changes:'Corrections demandées',withdrawn:'Retiré'};
+ const panel=card(h('h2',{},'Fonds éditoriaux'),p('Espace privé de relecture entre administrateurs. Les dépôts restent hors du catalogue public.','muted'));
+ const preview=h('div',{class:'stack'}),results=h('div',{class:'stack'}),receipt=h('p',{role:'status'});
+ const native=location.hostname==='community.turath.invalid';
+ const json=field('json','Coller le lot JSON de l’Atelier',{type:'textarea',required:false,maxlength:8388608});
+ const picker=h('input',{type:'file',accept:'application/json,.json'});
+ const direct=h('details',{},h('summary',{},'Saisir une œuvre'),p('Une ligne par passage. Sépare original, phonétique et traduction avec une barre verticale entourée d’espaces.'));
+ const formFields={title:'Titre de l’œuvre',folder:'Fonds ou tradition',author:'Auteur ou attribution',lang:'Langue de l’œuvre',source:'Source ou cote',edition:'Édition, date et pages',rights:'Droits et preuve par support',credit:'Crédits des traductions et transcriptions'};
+ let version=0,skip=0,query='',listing=0;
+ function clear(){version++;preview.replaceChildren();receipt.textContent=''}
+ function showPreview(items){
+   const missing=items.filter(item=>!item?.text?.trim()||!['line','para','tsv','plain'].includes(item.mode)||
+     Object.keys(formFields).some(k=>k!=='credit'&&!item.meta?.[k]?.trim()));
+   if(missing.length)throw Error('Complète les sources, droits et métadonnées de chaque œuvre avant le dépôt.');
+   const ticket=version,ok=check('rights_confirmed','Je peux partager ces textes et leurs notices avec les administrateurs.');
+   const send=button('Envoyer à la relecture privée',async()=>{
+     if(ticket!==version||!panel.isConnected)return;
+     if(!ok.querySelector('input').checked)throw Error('Confirme les droits de partage avant le dépôt.');
+     const count=await api.submitFonds(items);
+     if(!panel.isConnected)return;
+     if(ticket===version){
+       picker.value='';json.querySelector('textarea').value='';direct.querySelector('form').reset();
+       preview.replaceChildren();version++;
+     }
+     receipt.textContent=count+' œuvre(s) en attente de relecture.';
+     skip=0;query='';filter.querySelector('input').value='';
+     try{await list()}catch{message('Dépôt effectué. Actualise la file pour le retrouver.')}
+   },'primary');
+   preview.replaceChildren(h('h3',{},'Aperçu du dépôt'),...items.map(({meta,text})=>h('details',{},
+     h('summary',{},meta.title+' · '+meta.author+' · '+meta.folder),p(meta.source+' · '+meta.edition),p(meta.rights),
+     h('p',{dir:'auto'},text.slice(0,480)))),ok,send);
+   preview.scrollIntoView({block:'center'});
+ }
+ direct.append(form([...Object.entries(formFields).map(([k,label])=>field(k,label,{maxlength:['source','rights'].includes(k)?2000:350,required:k!=='credit'})),field('text','Texte intégral',{type:'textarea',maxlength:4194304})],'Vérifier cette œuvre',async d=>{
+   clear();
+   const {text,...meta}=d;
+   if(text.includes(' | ')&&!meta.credit.trim())throw Error('Ajoute les crédits des autres couches du texte.');
+   showPreview([{text,meta,mode:'line'}]);
+ }));
+ const batch=h('details',{},h('summary',{},'Charger un lot TURÂTH'),p('Un seul fichier de l’Atelier, 40 œuvres et 8 Mio maximum. Les sources et les droits doivent être renseignés dans chaque notice.'),
+   native?null:h('label',{},'Lot JSON à ouvrir',picker),json,button('Vérifier le lot',async()=>{
+     clear();const ticket=version;
+     const file=picker.files?.[0],value=json.querySelector('textarea').value.trim();
+     if(file&&value)throw Error('Choisis le fichier ou le texte collé.');
+     if(file?.size>8388608)throw Error('Limite de 8 Mio par lot.');
+     const raw=file?await file.text():value;
+     const items=await parseEditorialPack(raw);
+     if(ticket===version&&panel.isConnected)showPreview(items);
+   }));
+ batch.addEventListener('input',clear);direct.addEventListener('input',clear);
+ const filter=form([field('q','Rechercher un dépôt par titre, fonds, auteur ou cote',{maxlength:160,required:false})],'Afficher les dépôts',async d=>{skip=0;query=d.q;await list()});
+ async function openSubmission(id,body){
+   const data=await api.fondsDetail(id);
+   if(!data||!body.isConnected)return;
+   const {item,state,mine}=data;
+   const render=h('div',{class:'stack'});
+   for(const [k,v] of Object.entries(item.meta))if(v)render.append(p((formFields[k]||({notes:'Variantes',genre:'Genre',alt:'Autre titre'})[k]||k)+' · '+v));
+   const excerpt=h('textarea',{dir:'auto',rows:12,readonly:true,'aria-label':'Transcription déposée'});excerpt.value=item.text;
+   render.append(excerpt,p(data.reason||'Aucune décision consignée.'));
+   if(state!=='withdrawn'){
+     const options=state==='submitted'&&!mine?{changes:'Demander des corrections',reviewed:'Consigner la relecture',withdrawn:'Retirer'}:{withdrawn:'Retirer'};
+     if(mine)render.append(p('Une autre personne doit relire ton dépôt.'));
+     render.append(form([field('state','Décision',{options}),field('reason','Justification',{type:'textarea',maxlength:1000})],'Confirmer la décision',async d=>{
+       await api.decideFonds(id,data.version,d.state,d.reason);
+       receipt.textContent='Décision consignée. Aucun texte publié.';
+       await list();
+     }));
+   }
+   render.append(button('Fermer la fiche',()=>body.replaceChildren()));
+   body.replaceChildren(render);
+ }
+ async function list(){
+   const ticket=++listing,items=await api.fondsQueue(query,skip);
+   if(ticket!==listing||!panel.isConnected)return;
+   const cards=items.map(b=>{
+     const body=h('div',{});
+     return card(h('h3',{},b.title),p(b.folder+' · '+b.author),tag(labels[b.state]),button('Ouvrir le dépôt',()=>openSubmission(b.id,body)),body);
+   });
+   results.replaceChildren(...(cards.length?cards:[empty('Aucun dépôt ici.')]),row(
+     skip?button('Dépôts précédents',()=>{skip-=25;return list()}):null,
+     items.length===25?button('Dépôts suivants',()=>{skip+=25;return list()}):null));
+ }
+ panel.append(batch,direct,preview,receipt,filter,results);
+ return panel;
+}
+async function parseEditorialPack(raw){
+ if(!raw||new Blob([raw]).size>8388608)throw Error('Fichier absent ou supérieur à 8 Mio.');
+ let doc;
+ try{doc=JSON.parse(raw)}catch{throw Error('Format JSON illisible.')}
+ if(doc?.schema!=='turath-fonds-v1'||!Array.isArray(doc.items)||doc.items.length<1||doc.items.length>40)throw Error('Format du lot incompatible.');
+ const sha=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(doc.items)));
+ if(Array.from(new Uint8Array(sha),n=>n.toString(16).padStart(2,'0')).join('')!==doc.checksum)throw Error('Empreinte du lot incorrecte.');
+ return doc.items;
+}
+
 async function admin(){access=await api.access();const wrap=h('div',{},hero('CONSOLE PRIVÉE','Administration.','Chaque décision est enregistrée côté serveur. Les conversations privées ne sont pas consultables ici.'));
  if(access.role==='user'){wrap.append(empty('Accès réservé.'));return wrap;}
  if(!access.can_review&&!access.can_moderate){
@@ -405,7 +503,7 @@ async function admin(){access=await api.access();const wrap=h('div',{},hero('CON
   wrap.append(mfa);return wrap;
  }
  if(access.can_review){
- wrap.append(intakePanel());
+ wrap.append(editorialPanel(),intakePanel());
  const inviteOut=h('div',{}),inviteList=h('div',{class:'stack'}),memberList=h('div',{class:'stack'}),auditList=h('div',{class:'stack'});
  const date=x=>x?new Date(x).toLocaleString('fr-FR'):'—';
  async function loadInvites(){const rows=await api.adminInvites();inviteList.replaceChildren(...(rows.length?rows.map(i=>card(tag(i.claimed_at?'Utilisée':i.revoked_at?'Révoquée':new Date(i.expires_at)<new Date()?'Expirée':'Disponible'),p('Expire : '+date(i.expires_at),'muted'),!i.claimed_at&&!i.revoked_at&&new Date(i.expires_at)>new Date()?button('Révoquer',async()=>{if(confirm('Révoquer cette invitation ?')){await api.revokeInvite(i.id);await loadInvites();await loadAudit();}},'danger'):null)):[empty('Aucune invitation créée.')]));}
