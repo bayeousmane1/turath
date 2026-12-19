@@ -22,6 +22,8 @@ def set_value(section,name,value):
     assert n==1
     s=s[:a]+replacement+s[b:]
 set_value('auth.email','enable_confirmations','true')
+set_value('auth.mfa.totp','enroll_enabled','true')
+set_value('auth.mfa.totp','verify_enabled','true')
 set_value('auth.email','max_frequency','"1s"')
 set_value('auth.rate_limit','email_sent','10')
 for section in ['studio','analytics','edge_runtime','storage','realtime']:

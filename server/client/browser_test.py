@@ -41,6 +41,10 @@ def handle(route):
         route.fulfill(status=400,headers=headers,body=json.dumps({'code':400,'error_code':'invalid_credentials'}))
         return
     elif path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
+    elif path.endswith('/rpc/community_access') and elevated=='staff':
+        data={'role':'admin','aal':'aal1','can_review':False,'can_moderate':False,'verified':False,'member':True}
+    elif path=='/auth/v1/user' and req.method=='GET':data={'factors':[]}
+    elif path=='/auth/v1/factors':data=dict(id=T,totp=dict(qr_code='<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"></svg>',secret='SYNTHETIC-DEMO-ONLY'))
     elif path.endswith('/rpc/community_access') and elevated:
         data={'role':'admin','aal':'aal2','can_review':True,'can_moderate':True,'verified':True,'member':True}
     elif path.endswith('/rpc/community_forum'):
@@ -52,7 +56,7 @@ def handle(route):
             assert req.post_data_json['p_data']['total']==5250
             data={'state':'published','id':M}
         else:data=True
-    elif path.endswith('/community_reports'):
+    elif path.endswith('/community_reports') and req.method=='POST':
         assert len(req.post_data_json['reason'])>=5
         data=[dict(id=M)]
     elif path.endswith('/rpc/community_market'):
@@ -240,7 +244,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     assert page.get_by_text('Bonjour, test de messagerie.').count()==0
     profile['directory_visible']=True
-    elevated=True
+    elevated='staff'
     page.get_by_label('Adresse e-mail').first.fill('admin@example.invalid')
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()
@@ -253,6 +257,19 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Publier maintenant').click()
     expect(page.get_by_text('Ta publication est en ligne.')).to_be_visible()
     page.get_by_role('button',name='Admin',exact=False).click()
+    expect(page.get_by_role('heading',name='Protéger l’administration')).to_be_visible()
+    page.get_by_role('button',name='Créer une nouvelle association').click()
+    expect(page.get_by_role('button',name='Afficher le QR code privé')).to_be_visible()
+    assert page.get_by_text('SYNTHETIC-DEMO-ONLY').count()==0
+    page.get_by_role('button',name='Afficher le QR code privé').click()
+    expect(page.locator('.mfa-qr')).to_have_js_property('complete',True)
+    assert page.locator('.mfa-qr').evaluate('e=>e.naturalWidth')>0
+    page.get_by_role('button',name='Masquer maintenant').click()
+    assert page.locator('.mfa-qr').count()==0
+    page.get_by_role('button',name='Retour au fil').click()
+    expect(page.get_by_role('heading',name='Le Cercle',exact=True)).to_be_visible()
+    elevated=True
+    page.get_by_role('button',name='Admin',exact=True).click()
     expect(page.get_by_role('heading',name='Fonds éditoriaux')).to_be_visible()
     page.get_by_text('Saisir une œuvre',exact=True).click()
     for label in ['Titre de l’œuvre','Fonds ou tradition','Auteur ou attribution','Langue de l’œuvre','Source ou cote','Édition, date et pages','Droits et preuve par support','Texte intégral']:

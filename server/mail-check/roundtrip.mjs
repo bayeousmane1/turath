@@ -49,6 +49,13 @@ const confirmation=await code('confirmation');
 console.log('PASS captured registration via isolated SMTP');
 await api.confirmEmail(email,confirmation);
 await api.signIn(email,old);
+if((await api.mfaFactors()).length===0){
+ const draft=await api.enrollTotp();
+ if(!draft.id||!draft.totp?.qr_code)throw Error('Missing isolated QR response');
+ await api.discardPendingTotp(draft.id);
+ if((await api.mfaFactors()).length)throw Error('Unconfirmed enrollment was not removed');
+ console.log('PASS isolated Auth enrollment and cancellation without activating a factor');
+}
 await api.signOut();
 console.log('PASS verified registration and signed in with password');
 await delay(1500);

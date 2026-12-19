@@ -595,7 +595,9 @@ const ticket=seq;
        await api.discardPendingTotp(f.id);clearTimeout(timer);if(seq===ticket)await show('admin');
       });
       const reveal=button('Afficher le QR code privé',()=>{
-       const qr=f.totp.qr_code;
+       const raw=String(f.totp.qr_code||'').trim();
+       // The REST response may contain raw SVG. Never insert it into the DOM as markup.
+       const qr=/^(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(raw)?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw):raw;
        if(!/^data:image\/(?:svg\+xml|png)[;,]/.test(qr||''))throw Error('Utilise la saisie manuelle.');
        reveal.replaceWith(h('img',{src:qr,alt:'QR code privé à scanner',class:'mfa-qr'}));
       });
@@ -950,6 +952,17 @@ function filters(){
    const op=mode==='orders'?rpc('orders',{offset}):['review','flags'].includes(mode)?rpc('feed',{mode,offset}):forum('feed',{mode,author:author||null,query,topic,offset,sort,available:onlyAvailable});
    const rows=await op;if(!current(id))return;
    pending.remove();
+   if(!offset&&mode==='feed'&&!query&&!topic&&rules.pending){
+     const pendingPosts=(await forum('feed',{mode:'mine',offset:0})).filter(x=>['pending','offer'].includes(x.state));
+     if(!current(id))return;
+     if(pendingPosts.length){
+       const own=h('details',{class:'cb-awaiting',open:!rows.length},h('summary',{},'À toi de publier · '+pendingPosts.length),
+        p('Aperçu privé de tes envois. Vérifie le contenu et confirme la mise en ligne.','muted'));
+       for(const entry of pendingPosts)own.append(publication(entry,id));
+       list.append(own);
+       if(!rows.length)return;
+     }
+   }
    if(!offset&&!rows.length){
      const intro=empty(query||topic||onlyAvailable?'Aucun résultat avec ces filtres.':mode==='feed'?'La première discussion peut commencer.':mode==='following'?'Suis un auteur dans le fil pour retrouver ses publications ici.':'Aucun élément ici pour le moment.');
      if(mode==='feed'&&!query&&rules.pending)intro.replaceChildren(h('strong',{},'Tes publications sont encore en attente.'),p('Ouvre-les pour vérifier leur statut et les mettre en ligne.'),button('Voir mes publications',()=>load('mine'),'primary'));

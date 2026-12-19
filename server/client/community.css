@@ -258,3 +258,7 @@ nav button svg{height:21px;width:21px}
  nav{padding-inline:3px;gap:0}
  nav button{min-width:47px;font-size:.695rem;overflow-wrap:anywhere;letter-spacing:-.02em}
 }
+
+.cb-awaiting{background:var(--foam);border-radius:18px;padding:12px}
+.cb-awaiting>summary{font-size:1rem;font-weight:650;color:var(--accent);cursor:pointer;padding:7px}
+.cb-awaiting>.mk-post+.mk-post{margin-top:14px}
