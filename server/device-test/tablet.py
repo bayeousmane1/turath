@@ -230,6 +230,7 @@ def fonds_smoke():
     choose('Préparer l’aperçu')
     screenshot('09-Apercu')
     choose('Enregistrer les brouillons')
+    assert bounds('Écoute et feuillets',attempts=6),'Draft did not commit to local storage'
     assert bounds('Atelier mobile QA') and bounds('Brouillon')
     screenshot('10-Dossier')
     choose('Exporter cette fiche')
@@ -244,12 +245,27 @@ def fonds_smoke():
     print('PASS Android picker, multimedia import, draft, export cancellation and passage navigation',flush=True)
     choose('Écouter ce passage')
     assert bounds('Passage 2 / 2',attempts=5) and bounds('Repère manuel')
-    assert bounds('00:03') and bounds('00:06')
     screenshot('12-Ecoute')
+    assert bounds('00:03') and bounds('00:06'),'Missing current or total time'
     choose('Caler')
     visible_control('Minutage du passage')
     screenshot('13-Calage')
     print('PASS native WebView opens the second audio cue and editor offline',flush=True)
+    # Discard only the synthetic file we created in this disposable emulator.
+    assert shell('getprop','ro.kernel.qemu')=='1'
+    shell('am','force-stop',package)
+    shell('rm','-f','/sdcard/Download/FONDS-ESSAI.turath')
+    shell('am','start','-W','-n',package+'/org.turath.app.MainActivity')
+    active('MainActivity')
+    assert bounds('Lire le Coran',attempts=6),'Home missing after restart'
+    tap('Fonds')
+    assert bounds('Cheikh Ahmadou Bamba')
+    choose('Atelier mobile QA')
+    choose('Écoute et feuillets')
+    assert bounds('Passage 2 / 2',attempts=5) and bounds('Repère manuel')
+    assert bounds('00:03') and bounds('00:06')
+    screenshot('14-Apres-redemarrage')
+    print('PASS stored audio, manual timing and reading position after cold restart without the source file',flush=True)
 
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
 shell('input','keyevent','KEYCODE_WAKEUP')
