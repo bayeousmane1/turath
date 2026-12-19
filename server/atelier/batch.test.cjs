@@ -145,3 +145,39 @@ test('Author dashboard separates homonyms, detects missing evidence and excludes
  assert.equal(reports.get(books[1]).flags.silent,true);
  assert.equal('blob' in reports.get(books[0]).assets[0],false);
 });
+test('Identical filenames across all six starting folders keep their text, timing and credit',async()=>{
+ // Technical markers only. A path is a proposed destination, never proof of authorship.
+ const docs=[],media=[],expected=new Map();
+ let csv='fichier;credits;source;droits\nTest--A.wav;Ambigu;Ambigu;Ambigu\n';
+ for(const [i,[folder,author]] of FondsCore.folders.entries()){
+   const path=folder+'/'+(author||'Attribution à préciser')+'/';
+   expected.set('Collection/'+path+'Test.txt',i);
+   for(const [name,value] of [['Test.txt','QA'],['Test.ph.txt','PH'],['Test.tr.txt','TR'],
+       ['Test--A.wav','WAV'],['Test--A.vtt','VTT'],['Test--01.png','PNG']]){
+     const f=new File([value+i],name);
+     f.webkitRelativePath='Collection/'+path+name;
+     (Companions.kind(f)?media:docs).push(f);
+   }
+   csv+=path+'Test--A.wav;Voix '+i+';Cote '+i+';Test '+i+'\n';
+ }
+ const {jobs,errors}=Batch.organize(docs.reverse(),true);
+ assert.deepEqual(errors,[]);assert.equal(jobs.length,6);
+ const books=await Promise.all(jobs.map(job=>Batch.load(job,'line')));
+ const {matches,warnings,used}=Companions.match(media,books,Batch.table(csv));
+ assert.deepEqual(warnings,[]);assert.equal(matches.length,12);assert.equal(used.size,6);
+ for(const book of books){
+   const i=expected.get(book.path);
+   assert.ok(Number.isInteger(i));
+   const [folder,author]=FondsCore.folders[i];
+   assert.equal(book.meta.folder,folder);assert.equal(book.meta.author,author||'Attribution à préciser');
+   assert.equal(book.text,'QA'+i+' | PH'+i+' | TR'+i);
+   const pair=matches.filter(m=>m.work===book);
+   assert.equal(pair.length,2);
+   const voice=pair.find(x=>x.kind==='audio');
+   assert.equal(await voice.file.text(),'WAV'+i);
+   assert.equal(await voice.clock.text(),'VTT'+i);
+   assert.equal(voice.fields.credit,'Voix '+i);
+   assert.equal(voice.fields.origin,'Cote '+i);assert.equal(voice.fields.rights,'Test '+i);
+   assert.equal(await pair.find(x=>x.kind==='page').file.text(),'PNG'+i);
+ }
+});
