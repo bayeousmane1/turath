@@ -167,6 +167,7 @@ let undo=null,inventory=null;
  $('close').onclick=()=>{if(askClose())$('review').close()};
  $('review').addEventListener('cancel',e=>{if(!askClose())e.preventDefault()});
  $('review').addEventListener('close',()=>{if(!$('review').open){releaseRoom();$('detail').replaceChildren()}});
+ Conductor.install({$,items,node,action,view,setMessage,download,C});
  const assembly=Assembly.install({$,items,errors,node,action,attachments,view,invalidate,render,download,setMessage});
  function openRoom(x){
    const keep=attachments.get(x);

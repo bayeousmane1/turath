@@ -64,6 +64,47 @@ def check_assembly(page,width,out,folder):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
     print('PASS folder, two authors, audio credits and cues, selective transfer, Android decoding and reopen',width,flush=True)
 
+def check_conductor(page,width,out,folder):
+    page.locator('#conduct').click()
+    expect(page.locator('.reg-tag')).to_contain_text('1 / 4')
+    page.locator('#reg-speaker').select_option('5')
+    expect(page.locator('.reg-tag')).to_contain_text('Voix E')
+    with page.expect_download() as save:
+        page.locator('#reg-save').click()
+    sheet=Path(folder)/'refs.json'
+    save.value.save_as(sheet)
+    data=json.loads(sheet.read_bytes())
+    assert len(data['steps'])==4 and data['steps'][0][2]==5
+    assert 'Titre' not in sheet.read_text()
+    page.locator('#reg-speaker').select_option('3')
+    page.locator('#reg-load').set_input_files(sheet)
+    expect(page.locator('.reg-tag')).to_contain_text('Voix E')
+    page.screenshot(path=out/f'Conducteur-{width}.png')
+    with page.context.expect_page(timeout=8000) as popup:
+        page.locator('#reg-project').click()
+    stage=popup.value
+    expect(stage.locator('body')).to_have_text('')
+    assert stage.evaluate('window.opener===null')
+    page.locator('#reg-black').click()
+    expect(stage.locator('header')).to_contain_text('Voix E')
+    assert stage.locator('input,button,form,script,textarea,select').count()==0
+    assert 'Banc de test' not in stage.locator('body').inner_text()
+    before=stage.locator('body').inner_text()
+    stage.keyboard.press('PageDown')
+    expect(page.locator('.reg-tag')).to_contain_text('2 / 4')
+    assert stage.locator('body').inner_text()!=before
+    stage.screenshot(path=out/f'Projection-{width}.png')
+    stage.keyboard.press('b')
+    expect(stage.locator('body')).to_have_text('')
+    stage.keyboard.press('b')
+    expect(stage.locator('header')).to_be_visible()
+    page.evaluate("window.print=()=>window.printable=document.querySelectorAll('#printcopy .printline').length")
+    page.locator('#reg-print').click()
+    assert page.evaluate("window.printable===4 && !document.getElementById('printcopy')")
+    with stage.expect_event('close',timeout=7000):
+        page.locator('#close').click()
+    print('PASS private conductor, role override, references, blank projection, keyboard and shutdown',width,flush=True)
+
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     browser=pw.chromium.launch()
     for width,height in [(1366,920),(393,852)]:
@@ -148,6 +189,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
         if width==393:
             check_media(page,width,out,True,folder)
         check_assembly(page,width,out,folder)
+        check_conductor(page,width,out,folder)
         assert not errors,errors
         print('PASS offline desktop preparation and import into Android core',width,flush=True)
         page.close()

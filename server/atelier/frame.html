@@ -106,6 +106,20 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
 #detail summary{cursor:pointer;min-height:36px}
 #review[open]>.end{position:sticky;top:0;background:var(--white);z-index:3;padding:6px 0}
 #review[open]>.end h2{margin:0}
+.reg-range,.reg-tools{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:12px}
+.reg-range{grid-template-columns:1fr 85px 85px 100px;padding-block:12px;border-top:1px solid var(--line);align-items:center}
+.reg-stage{background:#0b3832;color:#fff9e9;text-align:center;padding:clamp(14px,3vw,34px);border-radius:19px}
+.reg-tag,.reg-ahead{font-size:14px;color:#f5d496}
+.reg-ahead{color:#d1e8de;margin-top:22px}
+.reg-main{font:400 clamp(26px,3.8vw,46px)/1.62 Georgia,serif;white-space:pre-line}
+.reg-small{font:400 clamp(17px,2.1vw,25px)/1.5 system-ui;white-space:pre-line}
+.reg-stage .reg-small{color:#daece1}
+.reg-stage p[lang="ar"]{font-family:serif;line-height:1.9}
+#detail input[type="range"]{padding:0;accent-color:var(--leaf);cursor:pointer}
+#detail .errors:empty{display:none}
+#detail .grid{margin-block:14px}
+@media(max-width:620px){.reg-range{grid-template-columns:1fr 1fr}.reg-range strong{grid-column:span 2}.reg-tools{grid-template-columns:1fr}}
+@media print{.reg-main{font-size:18pt}.reg-small{font-size:12pt}}
 </style>
 </head>
 <body>
@@ -151,7 +165,7 @@ footer{padding:7px 0 35px;color:var(--dim);font-size:14px}
 <div class="row"><label class="button">Rouvrir un fichier .turath<input type="file" id="reopen" accept=".turath"></label></div>
 <p class="small">Dans une fiche, ouvre « Médias » pour associer les lectures et feuillets, puis télécharge l’édition .turath. Les lots JSON et fichiers de séance n’incluent aucun média.</p>
 <div class="row"><button id="savework">Enregistrer la séance</button><label class="button">Rouvrir une séance<input id="openwork" type="file" accept=".json"></label><label class="button">Comparer à un ancien bilan<input id="baseline" type="file" accept=".json"></label></div>
-<div class="row"><button id="compare">Comparer deux éditions</button><button id="booklet">Livret et bibliographie</button></div></div>
+<div class="row"><button id="conduct">Lecture collective</button><button id="compare">Comparer deux éditions</button><button id="booklet">Livret et bibliographie</button></div></div>
 <details class="card"><summary>Comment aligner trois fichiers et les ouvrir sur Android</summary><p>Choisis ensemble <b>Titre.txt</b>, <b>Titre.ph.txt</b> pour la phonétique et <b>Titre.tr.txt</b> pour la traduction. Les fichiers associés sont facultatifs. Garde le même nombre de lignes, y compris les blancs.</p>
 <p>Dans un seul fichier, sépare les colonnes avec une barre verticale entourée d’espaces. Pour le TSV, utilise une tabulation. Précède un refrain de la lettre R, de deux-points et d’une espace.</p>
 <p>Copie chaque fichier JSON sur ton appareil. Ouvre <b>Fonds → Importer un lot</b>, choisis le fichier, puis vérifie l’aperçu. Chaque œuvre arrive en brouillon. Relis les sources et les droits avec les personnes compétentes.</p></details>
