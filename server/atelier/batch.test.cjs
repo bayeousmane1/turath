@@ -117,3 +117,16 @@ test('Portable run sheets exclude text, map reordered works and reject other edi
  await assert.rejects(Conductor.restore(raw,[work('x'),list[1]],FondsCore));
  await assert.rejects(Conductor.restore(JSON.stringify({...JSON.parse(raw),steps:[[1,-1,2]]}),list,FondsCore));
 });
+test('10,000 corrections, immutable preview, complete rollback and session integrity',async()=>{
+ const x=await sample();
+ const books=Array.from({length:10000},(_,i)=>({...x,path:'D/'+i+'.txt',meta:{...x.meta,author:'Team '+i}}));
+ const edit=Workbench.prepareEdit(books,{genre:'Classement',lang:'Arabe'});
+ assert.equal(edit.preview.length,10000);
+ assert.equal(books[9999].meta.genre,undefined);
+ edit.apply();assert.ok(books.every(v=>v.meta.lang==='Arabe'&&v.meta.genre==='Classement'));
+ edit.undo();assert.ok(books.every((v,i)=>!v.meta.lang&&!v.meta.genre&&v.meta.author==='Team '+i));
+ const reopened=await Workbench.restore(await Workbench.session(books));
+ assert.equal(reopened.length,10000);
+ assert.equal(Workbench.compareInventory(Workbench.indexSummary(books),reopened).changes.filter(v=>v==='Identique').length,10000);
+ await assert.rejects(Workbench.session([...books,x]));
+});

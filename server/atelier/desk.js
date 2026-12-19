@@ -7,7 +7,26 @@
  const attachments=new WeakMap();
  let room=null;
  const items=[],errors=[],common=['folder','author','lang','genre'],extra=['source','edition','rights','credit','notes'];
- let index=new Map(),active=-1,timer,locked=false;
+ let index=new Map(),active=-1,timer,locked=false,first=0,stopping=false;
+ const pageSize=50;
+ function pages(dest,n,from,go){
+   dest.replaceChildren();
+   if(n<=pageSize)return;
+   dest.append(node('small',(from+1)+' à '+Math.min(from+pageSize,n)+' sur '+n));
+   const control=(name,at)=>{const a=action(name,()=>go(at));a.disabled=at===from;dest.append(a)};
+   const last=Math.floor((n-1)/pageSize)*pageSize;
+   control('Début',0);control('Précédent',Math.max(0,from-pageSize));
+   control('Suivant',Math.min(last,from+pageSize));control('Fin',last);
+ }
+ function paged(dest,values,make){
+   let offset=0;
+   const nav=node('div','','row'),list=node('div');
+   function fill(){
+     pages(nav,values.length,offset,n=>{offset=n;fill();nav.scrollIntoView({block:'center'})});
+     list.replaceChildren(...values.slice(offset,offset+pageSize).map(make));
+   }
+   fill();dest.append(nav,list);
+ }
  const setMessage=t=>{clearTimeout(timer);$('alert').textContent=t;timer=setTimeout(()=>$('alert').textContent='',7000)};
  const action=(title,fn)=>{const b=node('button',title);b.type='button';b.onclick=fn;return b};
  function download(name,data,type='application/json'){
@@ -47,7 +66,9 @@
    const signatures=new Map();
    const delta=inventory?Workbench.compareInventory(inventory,items).changes:null;
    for(const x of items)signatures.set(x.digest,1+(signatures.get(x.digest)||0));
-   for(const x of shown){
+   if(first>=shown.length)first=0;
+   pages($('catalog-pages'),shown.length,first,n=>{first=n;render();box.scrollTop=0});
+   for(const x of shown.slice(first,first+pageSize)){
      const wrap=node('div','','book'),tick=node('input'),body=node('div');
      tick.type='checkbox';tick.checked=x.checked;tick.setAttribute('aria-label','Inclure '+x.meta.title);
      tick.onchange=()=>{x.checked=tick.checked;invalidate();counters()};
@@ -73,7 +94,7 @@
    const err=$('err');err.replaceChildren();
    if(errors.length){
      const d=node('details');d.append(node('summary',errors.length+' avertissement(s) à consulter'));
-     for(const msg of errors)d.append(node('p',msg));
+     paged(d,errors,msg=>node('p',msg));
      err.append(d);
    }
    counters();
@@ -100,17 +121,26 @@
  }
  async function ingest(files){
    if(locked||!files.length)return;
-   if(files.length>1000||files.reduce((n,f)=>n+f.size,0)>150*C.MiB)return setMessage('Choisis au maximum 1 000 fichiers et 150 Mio.');
-   invalidate();busy(true);
+   if(files.length>10000||files.reduce((n,f)=>n+f.size,0)>150*C.MiB)return setMessage('Choisis au maximum 10 000 fichiers et 150 Mio.');
+   invalidate();busy(true);stopping=false;
+   const stop=$('stop-import');
+   stop.hidden=false;stop.disabled=false;stop.onclick=()=>{stopping=true;stop.disabled=true};
+   const resume=$('resume-import').checked;
+   const before=new Map(items.map(x=>[x.path,x]));
+   let skipped=0;
+   const pendingReview=new Set();
    try{
      const {jobs,errors:problems}=Batch.organize(files.filter(f=>!Companions.kind(f)),$('folders').checked);
      errors.push(...problems);
      const used=new Set(),base=defaults(),names=new Map(),seen=new Set(items.map(x=>x.digest));
      for(const {file} of jobs)names.set(file.name,(names.get(file.name)||0)+1);
      let bytes=items.reduce((n,x)=>n+new Blob([x.text]).size,0);
-     if(items.length+jobs.length>1000)throw Error('Prépare et vide les lots actuels avant d’ajouter ces documents.');
+     if(items.length+jobs.filter(x=>!resume||!before.has(x.key)).length>10000)throw Error('Limite de 10 000 œuvres par séance.');
      $('progress').value=0;$('progress').max=jobs.length||1;
      for(const [i,job] of jobs.entries()){
+       if(stopping)break;
+       $('progress').value=i+1;
+       if(i%20===0)await new Promise(r=>setTimeout(r,0));
        try{
          const {key,file}=job;
          const relative=key.split('/').slice(1).join('/');
@@ -119,18 +149,27 @@
          const attrs=Object.fromEntries(Object.entries(index.get(ref)||{}).filter(([,v])=>v));
          job.meta=C.clean({...base,...job.meta,...attrs});
          const x=await Batch.load(job,$('mode').value);
+         if(resume&&before.has(key)){
+           if(before.get(key).digest===x.digest)skipped++;
+           else{
+             pendingReview.add(key);
+             errors.push(key+' · texte différent, fiche conservée. Compare les versions dans une nouvelle séance.');
+           }
+           continue;
+         }
          bytes+=new Blob([x.text]).size;
          if(bytes>150*C.MiB){errors.push('Volume de texte maximal atteint. Les fichiers à partir de '+key+' restent à traiter.');break}
          x.checked=!seen.has(x.digest);seen.add(x.digest);items.push(x);
        }catch(err){errors.push(job.key+' · '+err.message)}
-       $('progress').value=i+1;
-       if(i%10===0)await new Promise(r=>setTimeout(r,0));
+
      }
-     const matched=Companions.match(files,items,index);
+     if(stopping){setMessage('Import arrêté. Enregistre la séance, puis reprends le dossier avec la reprise cochée.');return}
+     if(skipped)setMessage(skipped+' fichiers identiques déjà présents. Leurs notices et corrections sont conservées.');
+     const matched=Companions.match(files,items.filter(x=>!pendingReview.has(x.path)),index);
      errors.push(...matched.warnings);
      if(matched.matches.length)assembly.preview(matched.matches);
      for(const name of index.keys())if(!used.has(name)&&!matched.used.has(name))errors.push(name+' · notice sans fichier unique dans cette sélection');
-   }catch(err){setMessage(err.message)}finally{busy(false);render()}
+   }catch(err){setMessage(err.message)}finally{stop.hidden=true;busy(false);first=0;render()}
  }
  for(const id of ['tree','files'])$(id).onchange=ev=>{ingest([...ev.target.files]);ev.target.value=''};
  $('zone').ondragover=ev=>{ev.preventDefault();$('zone').classList.add('over')};
@@ -182,7 +221,7 @@ let undo=null,inventory=null;
    busy(true);
    try{
      const records=await MediaEdition.receive(f);
-     if(items.length+records.length>1000)throw Error('La séance dépasserait 1 000 œuvres.');
+     if(items.length+records.length>10000)throw Error('La séance dépasserait 10 000 œuvres.');
      const bytes=[...items,...records.map(r=>r.item)].reduce((a,x)=>a+new Blob([x.text]).size,0);
      if(bytes>150*C.MiB)throw Error('La séance dépasserait 150 Mio de transcriptions.');
      const paths=new Set(items.map(x=>x.path)),last=[];
@@ -212,11 +251,11 @@ let undo=null,inventory=null;
      $('review').close();invalidate();render();
    });
    yes.className='primary';dest.append(yes);
-   for(const v of change.preview){
+   paged(dest,change.preview,v=>{
      const d=node('details');d.append(node('summary',v.path));
      for(const [k,a,b] of v.changes){const p=node('p',k+' · ');p.append(node('del',a),' → ',node('ins',b));d.append(p)}
-     dest.append(d);
-   }
+     return d;
+   });
  };
  $('undo').onclick=()=>{if(undo){undo();resetUndo();invalidate();render();setMessage('Modification groupée annulée.')}};
  $('savework').onclick=async()=>{
@@ -233,7 +272,7 @@ let undo=null,inventory=null;
    busy(true);
    try{
      const restored=await Workbench.restore(await f.text());
-     items.splice(0,items.length,...restored);errors.length=0;index.clear();inventory=null;
+     first=0;items.splice(0,items.length,...restored);errors.length=0;index.clear();inventory=null;
      $('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
      $('preset').value='';fields('base',common);fields('more',extra);resetUndo();invalidate();render();
      setMessage('Séance rouverte. Vérifie la sélection avant le transfert.');
@@ -256,8 +295,8 @@ let undo=null,inventory=null;
      dest.append(action('Sélectionner les nouveautés et modifications',()=>{
        items.forEach((v,i)=>v.checked=changes[i]!=='Identique');invalidate();render();$('review').close();
      }));
-     for(const [i,s] of changes.entries())if(s!=='Identique')dest.append(node('p',s+' · '+items[i].path));
-     for(const path of absent)dest.append(node('p','Absent de la sélection · '+path));
+     const lines=changes.flatMap((s,i)=>s==='Identique'?[]:[s+' · '+items[i].path]).concat(absent.map(p=>'Absent de la sélection · '+p));
+     paged(dest,lines,msg=>node('p',msg));
      render();
    }catch(err){setMessage(err.message)}finally{busy(false)}
  };
@@ -326,13 +365,14 @@ let undo=null,inventory=null;
  };
 
  let debounce;
- $('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(render,240)};
- $('attention').onchange=render;
+ $('search').oninput=()=>{first=0;clearTimeout(debounce);debounce=setTimeout(render,240)};
+ $('attention').onchange=()=>{first=0;render()};
+ $('only').onclick=()=>{const set=new Set(visible());for(const x of items)x.checked=set.has(x);invalidate();render()};
  $('all').onclick=()=>{for(const x of visible())x.checked=true;invalidate();render()};
  $('none').onclick=()=>{for(const x of visible())x.checked=false;invalidate();render()};
  $('empty').onclick=()=>{
    if(!confirm('Vider les textes, notices et médias en mémoire, y compris les changements non exportés ?'))return;
-   items.length=errors.length=0;index.clear();inventory=null;resetUndo();$('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
+   first=0;items.length=errors.length=0;index.clear();inventory=null;resetUndo();$('table').value='';$('tableinfo').textContent='';$('search').value='';$('attention').checked=false;
    $('preset').value='';fields('base',common);fields('more',extra);invalidate();render();
  };
  $('report').onclick=()=>{

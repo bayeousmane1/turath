@@ -37,7 +37,7 @@ def check_assembly(page,width,out,folder):
     page.locator('#assemble').click()
     expect(page.locator('#detail')).to_contain_text('2 œuvres · 2 médias inclus')
     page.locator('#detail input[data-type=tracks]').nth(1).uncheck()
-    expect(page.locator('#detail')).to_contain_text('1 médias inclus · 1 exclus')
+    expect(page.locator('#detail')).to_contain_text('1 média inclus · 1 exclus')
     page.locator('#collection-consent').check()
     page.screenshot(path=out/f'Transfert-{width}.png')
     with page.expect_download() as save:
@@ -104,6 +104,48 @@ def check_conductor(page,width,out,folder):
     with stage.expect_event('close',timeout=7000):
         page.locator('#close').click()
     print('PASS private conductor, role override, references, blank projection, keyboard and shutdown',width,flush=True)
+
+def check_volume(page,out,folder):
+    import hashlib,time
+    page.reload()
+    def source(name,t):return dict(name=name,mimeType='text/plain',buffer=t.encode())
+    page.locator('#files').set_input_files([source('A.txt','une'),source('B.txt','deux')])
+    expect(page.locator('.book')).to_have_count(2)
+    page.locator('#resume-import').check()
+    page.locator('#files').set_input_files([source('A.txt','une'),source('B.txt','modifié'),source('C.txt','trois')])
+    expect(page.locator('.book')).to_have_count(3)
+    expect(page.locator('#err')).to_contain_text('texte différent')
+    page.reload()
+    data=[dict(path=f'QA/{i:05}.txt',meta=dict(folder='Essais',author=f'Groupe {i%40}',title=f'Fiche {i:05}'),
+           text=f'Essai {i}',mode='line',checked=True) for i in range(10000)]
+    compact=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':')).encode()
+    path=Path(folder)/'10000.json'
+    path.write_bytes(compact(dict(schema='turath-studio-1',data=data,checksum=hashlib.sha256(compact(data)).hexdigest())))
+    started=time.monotonic()
+    page.locator('#openwork').set_input_files(path)
+    expect(page.locator('#selection')).to_contain_text('10000 sur 10000',timeout=120000)
+    assert page.locator('.book').count()==50
+    page.locator('#catalog-pages').get_by_role('button',name='Fin',exact=True).click()
+    expect(page.locator('.book').last).to_contain_text('Fiche 09999')
+    page.locator('#base [name=author]').fill('Lot vérifié')
+    page.locator('#apply').click()
+    expect(page.locator('#detailtitle')).to_contain_text('10000')
+    expect(page.locator('#detail details')).to_have_count(50)
+    page.locator('#detail').get_by_role('button',name='Fin',exact=True).click()
+    page.locator('#detail summary').last.click()
+    expect(page.locator('#detail details').last).to_contain_text('09999.txt')
+    page.screenshot(path=out/'Controle-10000.png')
+    page.get_by_role('button',name='Confirmer les changements').click()
+    expect(page.locator('.book').last).to_contain_text('Lot vérifié')
+    page.locator('#undo').click()
+    expect(page.locator('.book').last).to_contain_text('Groupe 39')
+    page.locator('#catalog-pages').get_by_role('button',name='Début',exact=True).click()
+    expect(page.locator('.book').first).to_contain_text('Groupe 0')
+    page.locator('#search').fill('09999')
+    expect(page.locator('.book')).to_have_count(1)
+    page.locator('#only').click()
+    expect(page.locator('#selection')).to_contain_text('1 sur 10000')
+    print('PASS resume, changed path, 10000 test records, preview, update, undo and isolate selection in',round(time.monotonic()-started,1),'s',flush=True)
 
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
     browser=pw.chromium.launch()
@@ -190,6 +232,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder:
             check_media(page,width,out,True,folder)
         check_assembly(page,width,out,folder)
         check_conductor(page,width,out,folder)
+        if width==1366:check_volume(page,out,folder)
         assert not errors,errors
         print('PASS offline desktop preparation and import into Android core',width,flush=True)
         page.close()

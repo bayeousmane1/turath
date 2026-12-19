@@ -7,7 +7,7 @@ const Workbench=(()=>{
      passages:x.n,phonetiques:x.ph,traductions:x.tr,empreinte:x.digest,notice:C.clean(x.meta)}));
  }
  function compareInventory(previous,items){
-   if(!Array.isArray(previous)||previous.length>1000)throw Error('Inventaire invalide.');
+   if(!Array.isArray(previous)||previous.length>10000)throw Error('Inventaire invalide.');
    const old=new Map(),remaining=new Set();
    for(const v of previous){
      if(!v||typeof v.fichier!=='string'||!v.fichier||old.has(v.fichier)||!/^[a-f0-9]{64}$/.test(v.empreinte))throw Error('Chemin répété ou empreinte absente du bilan précédent.');
@@ -24,13 +24,13 @@ const Workbench=(()=>{
  }
  async function session(items){
    const data=items.map(x=>({meta:C.clean(x.meta),mode:x.mode,text:x.text,path:x.path,checked:!!x.checked}));
-   if(data.length>1000||new Blob([JSON.stringify(data)]).size>170*C.MiB)throw Error('Séance trop volumineuse pour un seul fichier.');
+   if(data.length>10000||new Blob([JSON.stringify(data)]).size>170*C.MiB)throw Error('Séance trop volumineuse pour un seul fichier.');
    const checksum=await C.digest(JSON.stringify(data));
    return JSON.stringify({schema:'turath-studio-1',data,checksum});
  }
  async function restore(raw){
    const {schema,data,checksum}=JSON.parse(raw);
-   if(schema!=='turath-studio-1'||!Array.isArray(data)||data.length>1000||
+   if(schema!=='turath-studio-1'||!Array.isArray(data)||data.length>10000||
       await C.digest(JSON.stringify(data))!==checksum)throw Error('Fichier de travail absent ou altéré.');
    const items=[];let total=0;
    for(const row of data){

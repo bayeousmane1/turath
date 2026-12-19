@@ -16,7 +16,7 @@ Ouvrir **TURATH-Studio-0.6.0.html** dans un navigateur récent sur ordinateur. L
 
 ## Limites du pilote
 
-- Jusqu’à 1 000 fichiers par sélection et 150 Mio de sources. Au maximum 1 000 œuvres et 150 Mio de transcriptions en mémoire. La capacité effective dépend de la mémoire disponible. Une sélection plus petite est préférable sur mobile.
+- Jusqu’à 10 000 fichiers par sélection et 150 Mio de sources. Au maximum 10 000 œuvres et 150 Mio de transcriptions en mémoire. La capacité effective dépend de la mémoire disponible. Une sélection plus petite est préférable sur mobile.
 - Par document, au maximum 4 Mio de texte, 16 Mio pour un DOCX et 1 Mio pour un EPUB. Le lecteur Android ouvre les DOCX bruts jusqu’à 1 Mio. Pour les fichiers plus grands, extraire et contrôler la transcription dans le Studio.
 - Jusqu’à 20 000 passages par texte. Jusqu’à 40 œuvres et 8 Mio par paquet Android, 2 500 passages par livret.
 - Le contrôle d’intégrité ne certifie ni l’auteur, ni le détenteur des droits, ni l’origine d’un paquet. Le contrôle par une personne compétente reste nécessaire. Aucune transmission réseau ni publication depuis le Studio.
@@ -46,3 +46,9 @@ Range chaque transcription dans son dossier de fonds et d’auteur. À côté de
 Sélectionner de 1 à 40 œuvres et cliquer sur **Lecture collective**. Déplier le premier volet. Ajuster l’ordre, la plage de chaque œuvre, le nombre de voix et la taille des tours. Dans la limite de 2 500 passages par conducteur, les refrains peuvent être confiés à l’ensemble sans consommer le tour d’un soliste. Choisir **Recalculer la distribution** puis affiner les rôles passage par passage. Le conducteur est imprimable. Son fichier de références ne contient que les empreintes des éditions, les numéros de passages et de voix. Sélectionner les mêmes éditions pour le rouvrir.
 
 **Ouvrir l’écran public** crée une seconde fenêtre masquée sur le même ordinateur. La déplacer sur le projecteur et choisir **Afficher au public**. Les flèches et les touches de changement de page pilotent la lecture. La touche B masque ou réaffiche le passage. Le défilement à intervalle fixe s’arrête au dernier passage. Le public ne reçoit que le rôle, le titre, le numéro du passage et les couches choisies. Les notifications du système et le partage d’écran restent sous le contrôle de l’opérateur. Un deuxième appareil distant n’est pas synchronisé.
+
+## Grands catalogues
+
+Le catalogue, les alertes et les modifications sont présentés par tranches de 50. La modification groupée porte sur toutes les fiches cochées, même si elles ne sont pas sur la page en cours. **Garder seulement cette vue** isole les résultats du filtre. La dernière modification groupée peut être annulée. Les tests de 10 000 notices utilisent des textes courts et ne constituent pas une mesure de capacité pour des manuscrits lourds.
+
+Pour interrompre un import, choisir **Arrêter après ce fichier** puis **Enregistrer la séance**. À la reprise, rouvrir le fichier de travail, recharger le tableau de notices et cocher **Reprendre un dossier déjà commencé**. Choisir le même dossier. Le Studio compare chemin et empreinte de la transcription, garde les corrections des fiches existantes et signale les divergences au même chemin. Il faut relier à nouveau les médias absents de la séance JSON. Pour conserver leur calage, télécharger les collections .turath avant de quitter. Une fermeture brutale sans sauvegarde peut perdre les dernières modifications.

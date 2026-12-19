@@ -79,7 +79,7 @@ const Assembly=(()=>{
      const tally=()=>{
        const active=picks.filter(x=>x.box.checked);
        const bytes=active.reduce((a,x)=>a+x.v.blob.size,0)+selected.reduce((a,x)=>a+new Blob([x.text]).size,0);
-       message.textContent=selected.length+' œuvres · '+active.length+' médias inclus · '+(picks.length-active.length)+' exclus · environ '+(bytes/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Mio';
+       message.textContent=selected.length+(selected.length>1?' œuvres · ':' œuvre · ')+active.length+(active.length>1?' médias inclus · ':' média inclus · ')+(picks.length-active.length)+' exclus · environ '+(bytes/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Mio';
        consent.box.checked=false;
      };
      const controls=node('div','','row');
