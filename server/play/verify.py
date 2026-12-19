@@ -30,7 +30,11 @@ with ZipFile(sys.argv[1]) as archive:
         f=dest/name
         f.parent.mkdir(exist_ok=True,parents=True)
         f.write_bytes(archive.read('base/assets/'+name))
-    assert b'const QuranPreview={};' in (dest/'www/index.html').read_bytes()
+    page=(dest/'www/index.html').read_bytes()
+    assert b'const QuranPreview={};' in page
+    assert b'TURSET1' in page and b'const Concordance=' in page and b'const ListeningRoom=' in page
+    assert b"createObjectStore('binary')" in page
+    print('PASS independent multimedia storage, concordance and listening room included')
     model=archive.read('base/assets/asr/model.int8.onnx')
     assert hashlib.sha256(model).hexdigest()=='88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0'
     print('PASS release layout, model and removal of preview layers')
