@@ -12,25 +12,28 @@ assert(typeof key==='string'&&key.length>15,'No local publishable key');
 const email=`lecture-${randomBytes(8).toString('hex')}@example.com`;
 const pwd=()=>randomBytes(18).toString('hex')+'!aA9';
 const old=pwd(),next=pwd();
-const api=createCommunityApi('https://localtest.supabase.co','sb_publishable_isolated',{
+const client=()=>createCommunityApi('https://localtest.supabase.co','sb_publishable_isolated',{
  fetcher:(url,opts)=>{
   const u=new URL(url);
   assert(u.origin==='https://localtest.supabase.co'&&(
    u.pathname.startsWith('/auth/v1/')||u.pathname==='/rest/v1/rpc/community_access'||
-   u.pathname==='/rest/v1/account_removal_requests'));
+   ['/rest/v1/account_removal_requests','/rest/v1/rpc/community_market','/rest/v1/community_profiles',
+    '/rest/v1/direct_threads','/rest/v1/direct_messages','/rest/v1/rpc/list_thread_messages',
+    '/rest/v1/community_blocks','/rest/v1/thread_preferences'].includes(u.pathname)));
   const dest='http://127.0.0.1:54321'+u.pathname+u.search;
   return fetch(dest,{...opts,headers:{...opts.headers,apikey:key},redirect:'error'});
  }
 });
+const api=client();
 async function mail(path){
  const r=await fetch('http://127.0.0.1:54324/api/v1/'+path,{redirect:'error',signal:AbortSignal.timeout(3000)});
  assert(r.ok,'Local Mailpit unavailable ('+r.status+')');
  return r.json();
 }
-async function code(type){
+async function code(type,recipient=email){
  for(let attempt=0;attempt<30;attempt++){
   const inbox=await mail('messages');
-  const message=inbox.messages.find(m=>m.Subject==='TURATH '+type&&m.To.some(to=>to.Address===email));
+  const message=inbox.messages.find(m=>m.Subject==='TURATH '+type&&m.To.some(to=>to.Address===recipient));
   if(message){
    const data=await mail('message/'+encodeURIComponent(message.ID));
    const token=data.HTML.match(/<strong[^>]*>\s*(\d{6,8})\s*<\/strong>/i);
@@ -73,3 +76,33 @@ assert.equal(await api.myRemoval(),null);
 console.log('PASS authenticated REST request, retry and withdrawal without a community invitation');
 await api.signOut();
 console.log('PASS updated password, signed in and closed the session');
+
+// Real Auth and PostgREST for two isolated users, never a production mail service.
+const viewer=client(),recipient='buyer-'+randomBytes(8).toString('hex')+'@example.com',pw=pwd();
+await viewer.signUp(recipient,pw);
+await viewer.confirmEmail(recipient,await code('confirmation',recipient));
+await viewer.signIn(recipient,pw);
+await api.signIn(email,next);
+for(const [user,name] of [[api,'Vendeur test'],[viewer,'Lecteur test']]){
+ assert.equal(await user.market('join'),true);
+ assert.equal((await user.access()).member,true);
+ const profile=await user.saveProfile({display_name:name,directory_visible:true});
+ assert.equal(profile.display_name,name);
+}
+const item=await api.market('post',{net:3000,stock:1,title:'Exemple',body:'Essai isolé',rights:true});
+assert.equal((await api.market('feed',{mode:'mine'}))[0].id,item.id);
+assert.deepEqual(await viewer.market('feed'),[]);
+await assert.rejects(viewer.market('approve',{id:item.id,margin:300}));
+console.log('PASS real PostgREST user enrolment, profiles, publication and separation before approval');
+const thread=await viewer.openThread(api.userId());
+await viewer.setThreadPrefs(thread.id,{archived:false});
+const first=await viewer.send(thread.id,'Ce livre est-il disponible ?');
+assert.equal((await api.messages(thread.id))[0].id,first.id);
+const answer=await api.send(thread.id,'Oui, un exemplaire.',undefined,{replyTo:first.id});
+assert.equal((await viewer.messages(thread.id))[0].id,answer.id);
+await viewer.block(api.userId());
+await assert.rejects(api.send(thread.id,'Bloqué'));
+await viewer.unblock(api.userId());
+await api.market('withdraw',{id:item.id});
+await Promise.all([viewer.signOut(),api.signOut()]);
+console.log('PASS real buyer to seller chat, reply, blocking, withdrawal and sign out');
