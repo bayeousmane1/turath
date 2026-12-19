@@ -23,6 +23,9 @@ function stopPoll(){if(chatPoll!==null){clearInterval(chatPoll);chatPoll=null;}}
 function configure(){stopPoll();seq++;nav.hidden=true;account.replaceChildren();main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key);login();}),p('N’utilise jamais une clé secrète ou service_role. La configuration et les sessions restent en mémoire, sans stockage persistant.','muted'))));}
 function authError(e,mode){
  const messages={
+  bad_login_link:'Utilise le code reçu ou le lien de connexion original du Cercle. Les liens de récupération et les liens redirigés ne conviennent pas.',
+  wrong_mailbox:'Vérifie que le message correspond à cette adresse. La session a été fermée.',
+  otp_disabled:'La connexion par code est indisponible sur ce serveur. Utilise ton mot de passe.',
   invalid_credentials:'Adresse ou mot de passe incorrect. Vérifie le mot de passe de ton compte TURÂTH ou utilise « Mot de passe oublié ? ».',
   email_not_confirmed:'Adresse à confirmer. Ouvre « Confirmer mon e-mail » pour saisir un code ou en demander un autre.',
   email_address_not_authorized:'L’expéditeur ne peut pas écrire à cette adresse. Le service d’envoi doit être configuré par TURÂTH.',
@@ -108,6 +111,7 @@ function login(mode='signin',email='',info=''){
   const wait=Math.ceil(((mailWait.get(cooldown(type,address))||0)-Date.now())/1000);
   if(wait>0){tell(`Attends encore ${wait} s avant une autre demande.`);return;}
   if(type==='confirm')await api.resendConfirmation(address);
+  else if(type==='verify-login')await api.requestSignIn(address);
   else await api.requestRecovery(address);
   sent(type,address);
   if(seq===visit)login(type,address,generic+' Utilise le dernier code reçu pour cette adresse.');
@@ -130,6 +134,23 @@ function login(mode='signin',email='',info=''){
    await api.signIn(d.email,d.password);await manageData();
   });
   links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Retour à la connexion','signin')];
+ }else if(mode==='send-login'){
+  title='Recevoir un code de connexion';
+  description='Pour un compte déjà créé. Nous demanderons un seul e-mail de connexion, sans changer ton mot de passe.';
+  body=authForm([emailField()],'Envoyer mon code de connexion',d=>request('verify-login',d.email));
+  links=[switchTo('J’ai déjà le message','verify-login'),switchTo('Retour à la connexion','signin')];
+ }else if(mode==='verify-login'||mode==='verify-link'){
+  const byLink=mode==='verify-link';
+  title=byLink?'Utiliser le lien reçu':'Saisir le code de connexion';
+  description=byLink?'Si tu as reçu un bouton de connexion, copie son adresse sans l’ouvrir. Colle-la seulement ici. Le Cercle ne suit aucune redirection.':'Saisis les chiffres du dernier e-mail de connexion. Garde ce code pour toi.';
+  const proof=byLink?field('code','Lien de connexion',{type:'password',maxlength:2048}):codeField();
+  if(byLink)proof.querySelector('input').autocomplete='off';
+  body=authForm([emailField(),proof],'Entrer dans le Cercle',async d=>{
+   proof.querySelector('input').value='';
+   await api.signInCode(d.email,d.code);await finish(d.email);
+  });
+  links=[switchTo(byLink?'Saisir un code':'Mon message contient un lien',byLink?'verify-login':'verify-link'),
+    resend('verify-login','Renvoyer le code de connexion'),switchTo('Retour à la connexion','signin')];
  }else if(mode==='signup'){
   title='Créer un compte';
   description='Une invitation est nécessaire pour entrer dans le Cercle. Si tu as déjà un compte, connecte-toi avec ton mot de passe habituel.';
@@ -137,7 +158,7 @@ function login(mode='signin',email='',info=''){
    const answer=await api.signUp(d.email,d.password);
    if(answer.signedIn)return finish(d.email);
    sent('confirm',d.email);
-   login('confirm',d.email,generic+' Une nouvelle inscription ne modifie pas un compte existant.');
+   login('confirm',d.email,generic+' Adresse déjà confirmée ? Choisis la connexion par code, sans refaire l’inscription.');
   });
   links=[switchTo('J’ai déjà un compte','signin'),switchTo('J’ai reçu un code','confirm')];
  }else if(mode==='confirm'){
@@ -146,7 +167,7 @@ function login(mode='signin',email='',info=''){
   body=authForm([emailField(),codeField()],'Vérifier mon code',async d=>{
    await api.confirmEmail(d.email,d.code);login('signin',d.email,'Adresse confirmée. Connecte-toi.');
   });
-  links=[resend('confirm','Renvoyer le code'),switchTo('Retour à la connexion','signin')];
+  links=[switchTo('Compte existant · recevoir un code de connexion','send-login'),resend('confirm','Renvoyer le code'),switchTo('Retour à la connexion','signin')];
  }else if(mode==='recover'){
   title='Mot de passe oublié';
   description='Saisis l’adresse utilisée dans TURÂTH. Si un compte est associé, tu pourras recevoir un code de récupération.';
@@ -165,7 +186,7 @@ function login(mode='signin',email='',info=''){
   body=authForm([emailField(),passwordField()],'Connexion',async d=>{
    await api.signIn(d.email,d.password);await finish(d.email);
   });
-  links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage')];
+  links=[switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage')];
  }
  const managing=mode==='manage';
  const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · LE CERCLE':'TURÂTH · SUR INVITATION','eyebrow'),

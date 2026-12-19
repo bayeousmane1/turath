@@ -26,7 +26,7 @@ set_value('auth.email','max_frequency','"1s"')
 set_value('auth.rate_limit','email_sent','10')
 for section in ['studio','analytics','edge_runtime','storage','realtime']:
     set_value(section,'enabled','false')
-for name in ['confirmation','recovery']:
+for name in ['confirmation','recovery','magic_link']:
     location=Path('supabase/templates')/(name+'.html')
     location.parent.mkdir(exist_ok=True)
     shutil.copyfile(Path('templates')/(name+'.html'),location)

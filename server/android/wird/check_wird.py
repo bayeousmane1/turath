@@ -64,7 +64,7 @@ def check_wird(page,entry,width,capture):
     expect(q('.wr-session.complete')).to_have_count(1)
     click('begin','pm');click('prep','3')
     expect(q('.wr-count strong')).to_have_text('0')
-    click('focus');click('night')
+    click('night');click('focus')
     photo('Nuit')
     click('leave');click('tab','log');click('view','past')
     expect(q('[data-w=history]')).to_have_count(1)

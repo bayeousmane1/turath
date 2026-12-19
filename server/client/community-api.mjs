@@ -76,6 +76,30 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  }
  return Object.freeze({
   async signIn(email,password){const gen=++epoch;session=null;refreshFlight=null;setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'password'},body:{email,password}}),gen);return {id:userId()};},
+  async requestSignIn(email){
+   await raw('/auth/v1/otp',{method:'POST',body:{email:email.trim(),create_user:false}});
+  },
+  async signInCode(email,code){
+   const address=email.trim(),v=String(code).trim();
+   let body;
+   if(/^[0-9]{6,8}$/.test(v))body={type:'email',email:address,token:v};
+   else{
+    // Exchange a genuine project link directly with Auth. Never follow its redirect.
+    let u;try{u=new URL(v)}catch{throw new ApiError(400,'bad_login_link')}
+    const token=u.searchParams.get('token');
+    if(u.origin!==root.origin||u.username||u.password||u.pathname!=='/auth/v1/verify'||u.hash||
+       u.searchParams.getAll('token').length!==1||u.searchParams.getAll('type').length!==1||
+       u.searchParams.get('type')!=='magiclink'||!/^[a-zA-Z0-9_-]{32,160}$/.test(token||''))throw new ApiError(400,'bad_login_link');
+    body={type:'email',token_hash:token};
+   }
+   const gen=++epoch;session=null;refreshFlight=null;
+   const data=await raw('/auth/v1/verify',{method:'POST',body});
+   if(!data?.user?.email||data.user.email.toLowerCase()!==address.toLowerCase()){
+    if(data?.access_token)try{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token})}catch{}
+    throw new ApiError(400,'wrong_mailbox');
+   }
+   setSession(data,gen);return {id:userId()};
+  },
   async signUp(email,password){
    const gen=++epoch;
    session=null;refreshFlight=null;
