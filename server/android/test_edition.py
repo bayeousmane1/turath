@@ -1,6 +1,7 @@
 """Render the packaged Android pages in Chromium without accessing production."""
 from pathlib import Path
 import os, sys
+from test_fonds import check_fonds
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 root=Path(sys.argv[1]).resolve()
@@ -85,7 +86,10 @@ with sync_playwright() as pw:
         expect(page.locator('#voice-level')).to_have_attribute('value','7')
         page.evaluate("deliver({event:'result',text:'لا تاخذه سنه ولا نوم له ما في السموت',final:true,windowId:1,boundary:'silence'})")
         expect(page.locator('.live-verse').first).to_contain_text('2:255')
+        page.locator('[data-live=flag]').click()
+        expect(page.locator('[data-live=flag]')).to_have_attribute('aria-pressed','true')
         page.locator('#live-mic').click()
+        expect(page.locator('a[href="#revision/marques"]')).to_be_visible()
         expect(page.locator('#voice-level')).to_be_hidden()
         expect(page.locator('.t-recap')).to_be_visible()
         expect(page.get_by_role('link',name='Réviser ce passage').first).to_have_attribute('href','#revision/2:255')
@@ -146,6 +150,7 @@ with sync_playwright() as pw:
         page.evaluate("window.TurathSave={postMessage:s=>window.copied=JSON.parse(s)}")
         page.locator('button[data-action=backup]').click()
         assert page.evaluate("copied.schemaVersion===1 && copied.works.length===0")
+        check_fonds(page,entry,width,capture)
         page.goto(circle)
         expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
         capture(page,f'Cercle-{width}')

@@ -1,10 +1,10 @@
-# TURÂTH Lecture · version de travail 0.4.8
+# TURÂTH Atelier · version de travail 0.5.0
 
 ## Installation
 
-Le flux GitHub Actions `build-community-android.yml` produit deux fichiers distincts. L’APK de test `org.turath.app.lecture048` s’installe à côté de l’application précédente. Garde celle-ci pour conserver sa bibliothèque. La nouvelle collection commence vide. Il n’y a ni transfert automatique, ni promesse de compatibilité de la signature de test entre deux exécutions.
+Le flux GitHub Actions `build-community-android.yml` produit deux fichiers distincts. L’APK de test `org.turath.app.atelier050` s’installe à côté de l’application précédente. Garde celle-ci pour conserver sa bibliothèque. La nouvelle collection commence vide. Il n’y a ni transfert automatique, ni promesse de compatibilité de la signature de test entre deux exécutions.
 
-Le fichier AAB de distribution conserve `org.turath.app`, le code 48 et la cible Android 36. Il n’est pas signé. Il exclut les couches de prévisualisation marquées non commerciales dans le générateur. Cela ne règle pas les droits des autres éléments. Le modèle vocal est embarqué pour arm64-v8a et x86_64. Le contrôle ELF vérifie l’alignement de chaque bibliothèque sur 16 Kio.
+Le fichier AAB de distribution conserve `org.turath.app`, le code 50 et la cible Android 36. Il n’est pas signé. Il exclut les couches de prévisualisation marquées non commerciales dans le générateur. Cela ne règle pas les droits des autres éléments. Le modèle vocal est embarqué pour arm64-v8a et x86_64. Le contrôle ELF vérifie l’alignement de chaque bibliothèque sur 16 Kio.
 
 ## Recette sur appareil
 
@@ -20,7 +20,7 @@ Le fichier AAB de distribution conserve `org.turath.app`, le code 48 et la cible
 
 - `build-community-android.yml` applique les adaptations à l’archive vérifiée avant de recalculer la politique de sécurité. Il exécute les tests de base, le navigateur, les tests du client, la compilation Gradle et les contrôles d’archives. Les tests de voix dans Chromium injectent une transcription et un niveau sonore.
 - `test-community-emulator.yml` installe un APK issu d’une compilation réussie sur un émulateur propre. Vérifier l’empreinte de l’APK dans le journal. Ce parcours n’accorde pas le micro.
-- `TURATH-Web-Compte-0.4.8` contient les cinq fichiers à héberger ensemble sur une origine HTTPS dédiée, avec le type JavaScript pour `.mjs`. La page s’ouvre sur la demande de suppression. Aucun hébergement automatique. Prévoir des en-têtes contre l’intégration dans un cadre et la mise en cache des données privées.
+- `TURATH-Web-Compte-0.5.0` contient les cinq fichiers à héberger ensemble sur une origine HTTPS dédiée, avec le type JavaScript pour `.mjs`. La page s’ouvre sur la demande de suppression. Aucun hébergement automatique. Prévoir des en-têtes contre l’intégration dans un cadre et la mise en cache des données privées.
 
 ## Avant une diffusion Play
 

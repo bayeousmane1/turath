@@ -45,7 +45,8 @@ const locations=[
   ['quran/study','compass','Étudier','Par thèmes et références'],
   ['quran/voice','live','Identifier','Retrouver un verset'],
   ['admin','notes','Atelier','Importer une œuvre'],
-  ['audio','audio','Audio','Écouter sur cet appareil']
+  ['audio','audio','Audio','Écouter sur cet appareil'],
+  ['fonds','archive','Les fonds','Atelier par auteur et tradition']
 ];
 const href=target=>target.startsWith('/')?target:'#'+target;
 const utility=(target,pic,label,sub='')=>`<a class="t-entry" href="${e(href(target))}"><span class="t-disc">${icon(pic)}</span><span><strong>${e(label)}</strong>${sub?`<small>${e(sub)}</small>`:''}</span>${icon('arrow',17)}</a>`;
@@ -89,7 +90,7 @@ function home(){
   const quick=[...short,locations[7]];
   const date=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
   return `<section class="t-home">
-    <div class="t-day"><time>${e(date)}</time><a href="#trouver">${icon('search',18)} Rechercher</a></div>
+    <div class="t-day"><time>${e(date)}</time><a class="f-access" href="#fonds">${icon('archive',17)} Fonds</a><a href="#trouver" aria-label="Rechercher">${icon('search',18)} Rechercher</a></div>
     <section class="daily-hero t-hero">${skyline('touba')}
       <div class="t-copy"><p class="t-kicker">${started?'Reprendre le Coran':'Le Saint Coran'}</p>
         <h1>${e(s.name)}</h1>
@@ -138,7 +139,7 @@ function searchAll(){
 const drillKey='turath-revision-1';
 let drill=null,queryDelay;
 function revision(reference){
-  if(['direct','jour','liste'].includes(reference))return reviewScreen(reference);
+  if(['direct','marques','jour','liste'].includes(reference))return reviewScreen(reference);
   const {corpus,current:last}=Quran.reading();
   const current=corpus.byKey(reference)||last;
   const options=corpus.data.surahs.map(s=>`<option value="${s.id}" ${s.id===current.s?'selected':''}>${s.id}. ${e(s.name)} · ${s.ar}</option>`).join('');
@@ -239,10 +240,10 @@ function buildChrome(){
   $('#theme').className='t-square';
   $('#theme').insertAdjacentHTML('beforebegin',tools);
   const menu=$('#main-nav');
-  const extra=[['quran/live-intelligent','Direct intelligent'],['revision','Révision'],['patrimoine','Patrimoine'],['trouver','Rechercher']];
+  const extra=[['fonds','Les fonds'],['quran/live-intelligent','Direct intelligent'],['revision','Révision'],['patrimoine','Patrimoine'],['trouver','Rechercher']];
   if(nativeEdition)extra.push(['/actions/circle','Cercle des savants'],['/actions/pdf','Ouvrir un PDF'],['/actions/audio','Fichier audio']);
   menu.firstElementChild.insertAdjacentHTML('afterend',extra.map(([target,label])=>`<a href="${href(target)}" data-nav="${target}"><span>${label}</span></a>`).join(''));
-  const byPage={home:'home',trouver:'search',patrimoine:'star',discover:'compass',atlas:'compass',quran:'quran',library:'library',learn:'quran',practice:'practice',people:'circle',audio:'audio',notes:'notes',archives:'archive',favorites:'saved',revision:'loop','quran/live-intelligent':'live','/actions/circle':'circle','/actions/pdf':'pdf','/actions/audio':'audio'};
+  const byPage={fonds:'archive',home:'home',trouver:'search',patrimoine:'star',discover:'compass',atlas:'compass',quran:'quran',library:'library',learn:'quran',practice:'practice',people:'circle',audio:'audio',notes:'notes',archives:'archive',favorites:'saved',revision:'loop','quran/live-intelligent':'live','/actions/circle':'circle','/actions/pdf':'pdf','/actions/audio':'audio'};
   for(const a of menu.children){
     const target=a.dataset.nav;
     const label=a.querySelector('span').textContent;
