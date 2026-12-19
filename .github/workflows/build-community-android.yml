@@ -1,4 +1,4 @@
-name: TURATH 0.6.0 - Ecoute, Direct et Cercle
+name: TURATH 0.7.0 - Wirds, Ecoute, Direct et Cercle
 on:
   workflow_dispatch:
   push:
@@ -46,11 +46,11 @@ jobs:
               p.write_text(s.replace(old,new),encoding='utf-8')
           replace('NativeQuranVoice.java','if(!"start".equals(action)||!obj.optBoolean("local",false)||!onLive())return;','if(!"start".equals(action)||!obj.optBoolean("local",false))return;\n                if(!onLive()){send(reply,"error","Page non autorisée pour le microphone local.",false);return;}')
           replace('NativeQuranVoice.java','private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&java.util.Arrays.asList("quran/live","quran/voice").contains(Uri.parse(u).getFragment());}','static boolean allowedRoute(String fragment){return java.util.Arrays.asList("quran/live","quran/voice","quran/live-intelligent").contains(fragment);}\n    private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());}')
-          replace('android-project.py',"versionCode 41; versionName '0.4.1'","versionCode 60; versionName '0.6.0'")
-          replace('sw.js',"PREFIX+'0.4.1'","PREFIX+'0.6.0'")
-          replace('infrastructure.test.cjs','turath-shell-0.4.1','turath-shell-0.6.0')
-          replace('template.html','ÉDITION 0.4.1','ÉDITION 0.6.0')
-          replace('template.html','V0.4.1','V0.6.0')
+          replace('android-project.py',"versionCode 41; versionName '0.4.1'","versionCode 70; versionName '0.7.0'")
+          replace('sw.js',"PREFIX+'0.4.1'","PREFIX+'0.7.0'")
+          replace('infrastructure.test.cjs','turath-shell-0.4.1','turath-shell-0.7.0')
+          replace('template.html','ÉDITION 0.4.1','ÉDITION 0.7.0')
+          replace('template.html','V0.4.1','V0.7.0')
           source=Path('NativeQuranVoice.java').read_text(encoding='utf-8')
           method=re.search(r'static boolean allowedRoute\(String fragment\)\{[^}]+\}',source).group()
           assert '&&allowedRoute(Uri.parse(u).getFragment())' in source
@@ -118,7 +118,7 @@ jobs:
           python3 quran-extract.py
           sha256sum -c /tmp/quran-sha256
           python3 ../server/android/edition/install.py .
-          TZ=Europe/Paris node --test ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs
+          TZ=Europe/Paris node --test ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs
           node build.cjs
           node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
       - uses: actions/setup-python@v5
@@ -157,14 +157,14 @@ jobs:
         run: python3 server/android/test_edition.py turath-v041/android-build/app/src/main/assets previews account-site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: TURATH-Web-Compte-0.6.0
+          name: TURATH-Web-Compte-0.7.0
           path: account-site/
           if-no-files-found: error
           retention-days: 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: TURATH-Ecrans-0.6.0
+          name: TURATH-Ecrans-0.7.0
           path: previews/*.png
           if-no-files-found: warn
           retention-days: 10
@@ -201,7 +201,7 @@ jobs:
           sha256sum "${apks[0]}"
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-Android-0.6.0-Ecoute-preview
+          name: TURATH-Android-0.7.0-Wirds-preview
           path: turath-v041/android-build/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Préparer le bundle sans couches réservées à la préversion
@@ -221,7 +221,7 @@ jobs:
           sha256sum "$bundle"
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-0.6.0-AAB-unsigned-internal
+          name: TURATH-0.7.0-AAB-unsigned-internal
           path: turath-v041/android-build/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 7

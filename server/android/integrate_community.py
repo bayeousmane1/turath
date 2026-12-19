@@ -1,4 +1,4 @@
-"""Integrate a dedicated community WebView into the 0.6.0 source after Android generation."""
+"""Integrate a dedicated community WebView into the 0.7.0 source after Android generation."""
 from pathlib import Path
 import shutil
 import sys

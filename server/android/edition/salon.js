@@ -90,7 +90,7 @@ function home(){
   const quick=[...short,locations[7]];
   const date=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
   return `<section class="t-home">
-    <div class="t-day"><time>${e(date)}</time><a class="f-access" href="#fonds">${icon('archive',17)} Fonds</a><a href="#trouver" aria-label="Rechercher">${icon('search',18)} Rechercher</a></div>
+    <div class="t-day"><time>${e(date)}</time><a class="w-access" href="#wirds"><span aria-hidden="true">✧</span> Wirds</a><a class="f-access" href="#fonds">${icon('archive',17)} Fonds</a><a href="#trouver" aria-label="Rechercher">${icon('search',18)} Rechercher</a></div>
     <section class="daily-hero t-hero">${skyline('touba')}
       <div class="t-copy"><p class="t-kicker">${started?'Reprendre le Coran':'Le Saint Coran'}</p>
         <h1>${e(s.name)}</h1>
