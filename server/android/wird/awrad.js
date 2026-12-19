@@ -1,0 +1,510 @@
+/* A self-contained, no-network practice reader. All imported strings are plain text. */
+const WirdSpace=(()=>{
+ 'use strict';
+ const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:true,night:false,touch:false,awake:false,skip:false});
+ const e=s=>String(s??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+ const ic=(key,size=21)=>{
+   const paths={back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
+   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
+ };
+ function art(kind='dawn'){
+   const moon=kind==='night';
+   const inside=kind==='water'?'<path d="M75 41C64 57 50 72 50 86a25 25 0 0 0 50 0c0-14-14-29-25-45M58 87q2 13 14 15M38 116q37 12 74 0M27 123q48 19 96 0" fill="none" stroke="#fddc97" stroke-width="2.4"/>':
+   kind==='qibla'?'<circle cx="75" cy="90" r="37" fill="none" stroke="#fce4b5"/><path d="m75 41 13 56-13-7-13 7z" fill="#ffdc99"/><path d="m75 136-13-39 13-7 13 7z" fill="#81b3a5"/><path d="M31 90h12m64 0h12" stroke="#ffe0a2"/>':
+   kind==='intent'?'<path d="M75 123Q26 83 49 67Q62 55 75 73Q88 55 101 67Q124 83 75 123Z" fill="none" stroke="#ffe6aa" stroke-width="2.6"/><path d="M75 52V38M44 57l-9-9m71 9 9-9" stroke="#fadc97" stroke-width="2"/>':
+   `<circle cx="73" cy="75" r="28" fill="#f2bc60" opacity=".17"/><circle cx="73" cy="75" r="20" fill="#ffdea1"/>${moon?'<circle cx="81" cy="68" r="19" fill="#173f44"/>':''}<path d="M11 132Q45 74 84 100T150 90V168H0Z" fill="#538b77"/><path d="M0 111Q37 131 68 108T150 107V170H0Z" fill="#296657"/><path d="M0 125Q39 105 93 131T160 112V170H0Z" fill="#0c423c"/><g fill="#093731"><path d="M38 137v-22h-3v-4h3V79h-2v-3h3l3-12 3 12h3v3h-2v32h3v4h-3v24m51 5V96h-2v-4h3l3-14 3 14h3v4h-2v46M53 142v-21h40v21m-39-21c0-15 15-15 19-25 4 10 19 10 19 25z"/><path stroke="#07382f" d="M73 105V89m-31-9V59m59 36V71"/></g><g stroke="#fdda8e" stroke-width="2"><path d="M61 127v5m8-5v5m8-5v5m8-5v5M41 84v6m59 11v5"/></g>`;
+   return `<svg aria-hidden="true" class="wr-art" viewBox="0 0 150 168"><defs><clipPath id="wr-arch"><path d="M14 163V69Q14 36 51 24Q65 19 75 6Q85 19 99 24Q136 36 136 69V163Z"/></clipPath></defs><g clip-path="url(#wr-arch)"><rect width="150" height="168" fill="${moon?'#173f44':'#346d5c'}"/>${Array.from({length:27},(_,i)=>`<circle cx="${i*31%130+10}" cy="${i*17%84+18}" r="${i%4===0?1.1:.6}" fill="#ffdc9b"/>`).join('')}${inside}</g><g stroke="#f8d69c" fill="none"><path d="M14 163V69Q14 36 51 24Q65 19 75 6Q85 19 99 24Q136 36 136 69V163"/><path opacity=".5" stroke-dasharray="2 3" d="M8 163V69Q8 32 48 18Q62 13 75 0Q88 13 102 18Q142 32 142 69V163"/></g></svg>`;
+ }
+ const btn=(act,html,arg='',cls='',label='',dis=false)=>`<button type="button" class="wr-b ${cls}" data-w="${act}" data-v="${e(arg)}"${label?' aria-label="'+e(label)+'"':''}${dis?' disabled':''}>${html}</button>`;
+ const title=(k,h)=>`<div class="wr-tag">${e(k)}</div><h2>${e(h)}</h2>`;
+ const format=(day,opts={weekday:'long',day:'numeric',month:'long'})=>C.local(day).toLocaleDateString('fr-FR',opts);
+ const fmtHour=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+ const timeLabel=d=>d===C.iso()?'Aujourd’hui':format(d,{day:'numeric',month:'short'});
+ const options=(set,cur)=>Object.entries(set).map(([v,n])=>`<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`).join('');
+ let root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
+ const $=s=>root.querySelector(s),book=id=>books.find(b=>b.id===id),selected=()=>book(mem.selected)||books[0];
+ function load(){
+   try{
+     cached=localStorage.getItem(storeKey)||'';
+     if(cached){const x=JSON.parse(cached);C.need(x.version===1&&x.entries&&x.profile);mem={...blank(),...x}}
+     else mem=blank();
+     persistent=true;
+   }catch{persistent=false}
+ }
+ function save(){
+   if(!persistent)return;
+   try{
+     if((localStorage.getItem(storeKey)||'')!==cached){load();throw Error('Une autre fenêtre a modifié ton carnet. Rouvre la séance.')}
+     const raw=JSON.stringify({...mem,entries:mem.track?mem.entries:{}});
+     localStorage.setItem(storeKey,raw);cached=raw;
+   }catch(err){
+     if(err.message.startsWith('Une autre')){sel=null;tab='home';paint();throw err}
+     persistent=false;
+     if(root?.isConnected){const note=$('.wr-store');if(note)note.textContent='Sauvegarde indisponible. Garde cette fenêtre ouverte.'}
+   }
+ }
+ function storage(){
+   if(db)return Promise.resolve(db);
+   return new Promise((ok,fail)=>{
+     const req=indexedDB.open('turath-awrad-1',1);
+     req.onupgradeneeded=()=>req.result.createObjectStore('books',{keyPath:'id'});
+     req.onerror=req.onblocked=()=>fail(Error('Stockage local indisponible.'));
+     req.onsuccess=()=>{db=req.result;db.onversionchange=()=>{db.close();db=null};ok(db)};
+   });
+ }
+ async function transaction(mode,fn){
+   const store=await storage();
+   return new Promise((ok,fail)=>{
+     const t=store.transaction('books',mode),result=fn(t.objectStore('books'));
+     t.oncomplete=()=>ok(result?.result);
+     t.onerror=t.onabort=()=>fail(Error('La copie locale a échoué. Vérifie la place libre.'));
+   });
+ }
+ async function mount(container,embedded=null){
+   release();const gen=++token;
+   if(!container){root=null;return}
+   root=container;standalone=!!embedded;load();day=C.iso();notice='';sel=stage=draft=preview=editSource=null;search='';logOffset=0;
+   root.innerHTML='<div class="wr-splash">Ouverture de tes wirds…</div>';
+   const local=embedded?await C.unpack(embedded):[];
+   let added=[];
+   try{added=await transaction('readonly',s=>s.getAll());available=true}catch{available=false}
+   if(gen!==token||!container.isConnected)return;
+   books=[...local.map(b=>({...b,bundled:true})),...added.filter(b=>!local.some(x=>x.id===b.id)),...L.archive];
+   tab=book(mem.selected)||local.length?'home':'shelf';
+   if(!book(mem.selected)&&local.length)activate(local[0]);
+   root.onclick=ev=>{
+     const b=ev.target.closest('button[data-w]');
+     if(!b||b.disabled)return;
+     ev.preventDefault();ev.stopPropagation();
+     run(b.dataset.w,b.dataset.v).catch(error=>alertUser(error.message));
+   };
+   root.onchange=ev=>{
+     const f=ev.target;
+     if(f.id==='wr-import'&&f.files?.[0]){const file=f.files[0];f.value='';importFile(file).catch(x=>alertUser(x.message))}
+     if(f.id==='wr-calendar'&&C.date(f.value)&&f.value<=C.iso()){day=f.value;go('home')}
+   };
+   root.oninput=ev=>{
+     if(ev.target.id==='wr-search'){search=ev.target.value;$('#wr-items').innerHTML=libraryList()}
+   };
+   paint();
+ }
+ const today=()=>C.iso();
+ const mode=(b,d=day)=>mem.profile[b.id]?.filter(x=>x.since<=d).at(-1)?.mode||b.modes[0];
+ const schedule=(b,d=day)=>C.slots(mode(b,d),d);
+ function activate(b,m=mode(b,today())){
+   C.need(b&&b.modes.includes(m));
+   mem.selected=b.id;
+   const a=mem.profile[b.id]||=[];
+   if(!a.length||a.at(-1).mode!==m){
+     if(a.at(-1)?.since===today())a.pop();
+     a.push({since:today(),mode:m});
+   }
+   save();
+ }
+ function release(){
+   if(lock){lock.release().catch(()=>{});lock=null}
+ }
+ async function keep(){
+   if(lock||!mem.awake||tab!=='read'||!root?.isConnected||document.hidden)return;
+   try{
+     const hold=await navigator.wakeLock.request('screen');
+     if(tab!=='read'||!mem.awake||!root?.isConnected||lock){await hold.release();return}
+     lock=hold;hold.addEventListener('release',()=>{if(lock===hold)lock=null});
+   }catch{mem.awake=false;save();alertUser('Écran actif indisponible sur cet appareil.')}
+ }
+ const navs=[['home','home','Aujourd’hui'],['shelf','shelf','Wirds'],['log','log','Suivi'],['edit','add','Atelier']];
+ function nav(){return '<nav class="wr-nav" aria-label="Wirds">'+navs.map(([to,icon,label])=>btn('tab',ic(icon)+'<span>'+label+'</span>',to,tab===to?'is':'')).join('')+'</nav>'}
+ const back=(to,label)=>btn('back',ic('back',18)+e(label),to,'plain');
+ const message=()=>`<div class="wr-store" role="status">${persistent?'':'Sauvegarde sur cet appareil indisponible. Garde cette fenêtre ouverte.'}</div><div class="wr-error" role="alert"></div>`;
+ function alertUser(s){const x=root?.querySelector('.wr-error');if(x){x.textContent=s;x.scrollIntoView({block:'nearest'})}}
+ const toolbar=()=>`<div class="wr-top">${standalone?btn('tab','<span class="wr-logo">✧　TURÂTH</span>','home','plain'):'<a href="#home" class="wr-b plain">'+ic('back',18)+' TURÂTH</a>'}<span>الأوراد</span>${btn('night',ic(mem.night?'sun':'moon'),'','round',mem.night?'Mode jour':'Mode nuit')}${btn('settings',ic('tune'),'','round','Réglages des wirds')}</div>`;
+ function badge(b){
+   const n=b.steps.length;
+   return b.id==='ibn'?'14 lectures':b.id==='ghazali'?'11 périodes':n+' passages';
+ }
+ function bookRow(b){
+   const has=!!mem.profile[b.id];
+   return btn('info',`<span class="wr-emblem">${has?ic('book'):'✧'}</span><span class="wr-flex"><b>${e(b.title)}</b><small>${e(badge(b))} · ${e(C.modes[mode(b,today())])}</small></span>${ic('right',17)}`,b.id,'entry');
+ }
+ function libraryList(){
+   const norm=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'');
+   const groups=new Map();
+   for(const b of books.filter(b=>norm([b.group,b.title,b.source].join(' ')).includes(norm(search.trim())))){
+     if(!groups.has(b.group))groups.set(b.group,[]);groups.get(b.group).push(b);
+   }
+   const fay=norm('Tijaniyya · Baye Niass · Médina Baye · Fayda').includes(norm(search.trim()));
+   return [...groups].map(([key,arr])=>`<h3>${e(key)}</h3><div class="wr-block">${arr.map(bookRow).join('')}</div>`).join('')+(fay?`<h3>Tijaniyya · Baye Niass</h3><div class="wr-block wr-copy"><b>Carnet de la Fayda</b><p>Ajoute la transmission de ton guide. Les repères de la Zawiya ci-dessus ne sont pas présentés comme une édition propre à Médina Baye.</p>${btn('baye','Préparer mon carnet','','line')}</div>`:'')+(!groups.size&&!fay?'<p>Aucun titre pour cette recherche.</p>':'');
+ }
+ function importer(){return `<label class="wr-b main wr-file">${ic('upload',18)} Importer un carnet<input id="wr-import" type="file" accept=".json,application/json" aria-label="Importer un carnet JSON"></label>`}
+ function shelf(){
+   return `<div class="wr-hero">${art(mem.night?'night':'dawn')}<div><div class="wr-tag">Bibliothèque privée</div><h1>Mes wirds</h1><p>Une lecture à ton rythme, même hors connexion.</p></div></div>
+     <div class="wr-import">${importer()}<small>${standalone?'Carnet TURÂTH au format JSON.':'Pour le Wird Makhuz de Cheikh Ahmadou Bamba, choisis le carnet privé des trois versions.'}</small></div>
+     <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Wird, auteur ou voie" value="${e(search)}">
+     <div id="wr-items">${libraryList()}</div>
+     <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
+ }
+ function about(b){
+   return `${back('shelf','Tous les wirds')}<div class="wr-hero">${art()}<div><div class="wr-tag">${e(b.group)}</div><h1>${e(b.title)}</h1><p>${badge(b)}</p></div></div>
+     <p>${e(b.about)}</p><div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p><p>${e(b.time)}</p><small>${e(b.source)}</small>${b.url?`<p class="wr-url">${e(b.url)}</p>`:''}</div>
+     ${b.steps.some(s=>s.warn)?'<p class="wr-note">Certaines lignes appellent une vérification. La page source accompagne chaque note.</p>':''}
+     <h3>Mon rythme</h3><div class="wr-stack">${b.modes.map(m=>btn('use',ic(m==='pair'?'sun':'book',19)+e(C.modes[m]),m,m===mode(b,today())?'main':'line')).join('')}</div>
+     <h3>Explorer le texte</h3>${btn('preview','Lire sans compter','','line')} ${b.private?btn('copy','Dupliquer dans l’atelier','','line'):''} ${b.private?btn('export','Exporter ce wird',b.id,'line'):''}
+     <p class="wr-foot">Le choix du rythme commence aujourd’hui. Les journées précédentes conservent leurs repères.</p>
+     ${b.private&&!b.bundled?btn('remove','Retirer ce carnet','','danger'):''}`;
+ }
+function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
+ function calendar(b,d){
+   const start=C.monday(d);
+   return '<div class="wr-week">'+Array.from({length:7},(_,i)=>{
+     const w=C.add(start,i),parts=schedule(b,w);
+     const dots=parts.map(z=>{const s=entry(b,w,z);return '<i class="'+(s?.done?'ok':s?'half':'')+'"></i>'}).join('');
+     return btn('date',`<small>${format(w,{weekday:'short'}).slice(0,3)}</small><b>${C.local(w).getDate()}</b><span>${dots}</span>`,w,w===d?'chosen':'',format(w)+' · '+parts.filter(z=>entry(b,w,z)?.done).length+' sur '+parts.length,w>today());
+   }).join('')+'</div>';
+ }
+ function card(b,d,z){
+   const r=entry(b,d,z),done=!!r?.done;
+   const text=done?'Terminée à '+fmtHour(r.done):r?'Reprendre · passage '+(r.at+1):d<today()?'Ouvrir cette date':'Commencer';
+   return btn('begin',`<span class="wr-symbol">${ic(done?'done':['pm','isha','night','sunset'].includes(z)?'moon':'sun',24)}</span><span class="wr-flex"><b>${e(C.slotNames[z])}</b><small>${e(text)}</small></span>${ic('right')}`,z,'wr-session '+(done?'complete':''));
+ }
+ function home(){
+   if(!book(mem.selected))return shelf();
+   const b=selected(),all=schedule(b),complete=all.filter(z=>entry(b,day,z)?.done).length;
+   const prevItems=Object.keys(mem.entries).filter(k=>k.startsWith(b.id+':'+day+':')&&!all.includes(k.split(':')[2])).map(k=>k.split(':')[2]);
+   const nextFri=C.add(day,(5-C.local(day).getDay()+7)%7);
+   return `<div class="wr-date">${btn('moveDay',ic('prev'),'-1','plain','Jour précédent')}<label>${e(format(day))}<input type="date" id="wr-calendar" aria-label="Choisir le jour" value="${day}" max="${today()}"></label>${btn('moveDay',ic('next'),'1','plain','Jour suivant',day>=today())}</div>
+    <div class="wr-hero">${art(mem.night||new Date().getHours()>=18?'night':'dawn')}<div><div class="wr-tag">${e(b.group)}</div><h1>${e(b.title)}</h1>${btn('tab','Changer de wird '+ic('right',15),'shelf','ghost')}</div></div>
+    <div class="wr-line"><h3>${e(timeLabel(day))}</h3><span>${all.length?complete+' / '+all.length:'Hors programme'}</span></div>
+    ${all.length?`<div class="wr-meter">${all.map(z=>'<span class="'+(entry(b,day,z)?.done?'ok':'')+'"></span>').join('')}</div>`:''}
+    <div class="wr-cards">${all.map(z=>card(b,day,z)).join('')||'<div class="wr-copy wr-block">Prochaine ḥaḍra · '+e(format(nextFri))+'.</div>'}</div>
+    ${prevItems.length?'<h3>Rythme précédent</h3>'+prevItems.map(z=>card(b,day,z)).join(''):''}
+    ${day!==today()?btn('date','Revenir à aujourd’hui',today(),'line'):''}
+    <div class="wr-line"><h3>Ma semaine</h3>${btn('tab','Mon suivi '+ic('right',15),'log','plain')}</div>
+    ${calendar(b,day)}
+    <div class="wr-line"><h3>Mon recueil</h3></div>
+    <div class="wr-block wr-copy"><b>${badge(b)}</b><p>${e(b.time||b.about||b.source)}</p><div class="wr-line">${btn('info',ic('book',18)+' Repères et source',b.id,'plain')}${btn('browse','Lire',b.id,'line')}</div></div>
+    ${mem.track?'':'<p class="wr-note">Suivi désactivé. Les nouvelles séances restent dans cette fenêtre uniquement.</p>'}
+    ${books.some(x=>x.group===b.group&&x.id!==b.id)?'<h3>Dans le même fonds</h3><div class="wr-block">'+books.filter(x=>x.group===b.group&&x.id!==b.id).map(bookRow).join('')+'</div>':''}`;
+ }
+ function journal(){
+   if(!book(mem.selected))return '<h1>Mon suivi</h1><p>Choisis un wird pour ouvrir son carnet.</p>'+btn('tab','Voir les wirds','shelf','main');
+   const b=selected(),now=today(),end=C.add(now,-logOffset*28),start=C.add(end,-27);
+   const attempts=C.days(b.id,mem.profile,mem.entries,start,end);
+   const open=attempts.filter(x=>x.day<now&&!x.entry?.done).reverse();
+   const past=Object.entries(mem.entries).filter(([k,v])=>k.startsWith(b.id+':')&&k.split(':')[1]>=start&&k.split(':')[1]<=end&&v.done).sort((a,b)=>b[1].done-a[1].done);
+   const list=view==='past'?past.map(([k,v])=>({day:k.split(':')[1],slot:k.split(':')[2],entry:v})):open;
+   return `${title('Mon suivi',b.title)}<div class="wr-date">${btn('logpage',ic('prev'),'1','plain','Période précédente')}<b>${format(start,{day:'numeric',month:'short'})} – ${format(end,{day:'numeric',month:'short',year:'numeric'})}</b>${btn('logpage',ic('next'),'-1','plain','Période suivante',!logOffset)}</div>
+     <div class="wr-block wr-copy"><b>${past.length} séance(s) terminée(s)</b><p>${mem.track?'Seules les dates depuis le choix du rythme sont proposées. À toi de décider des reprises selon tes indications.':'Suivi temporaire. Aucune séance ne sera conservée.'}</p>
+       <div class="wr-switch">${btn('view','À reprendre · '+open.length,'open',view!=='past'?'is':'')}${btn('view','Terminées · '+past.length,'past',view==='past'?'is':'')}</div></div>
+     <div class="wr-block">${list.map(x=>btn('history',`${ic(x.entry?.done?'done':'log',17)}<span class="wr-flex"><b>${format(x.day)}</b><small>${C.slotNames[x.slot]}${x.entry?.done?' · notée le '+new Date(x.entry.done).toLocaleDateString('fr-FR')+' à '+fmtHour(x.entry.done):x.entry?' · en cours':''}</small></span>${ic('right',17)}`,x.day+':'+x.slot,'entry')).join('')||'<p class="wr-copy">Aucune séance dans cette vue.</p>'}</div>
+    <p class="wr-foot">La date choisie reste celle de ta séance, même si tu la termines après minuit. Les horaires sont des repères personnels.</p>
+    ${btn('tab','Choisir un autre wird','shelf','line')}`;
+ }
+ function newSession(b,slot,target){
+   const k=C.key(b.id,day,slot),s=mem.entries[k],steps=L.steps(b,day,slot,s?.target??target);
+   C.need(!s||C.check(s,steps),'Cette version est différente. Retrouve la précédente.');
+   sel={b,k,slot,steps,s:s||{...C.create(steps),target},day};
+   focus=false;prep=0;
+   if(s?.done)go('finish');else if(s||mem.skip)go('read');else go('prepare');
+ }
+ function preparation(){
+   const data=[['water','Se préparer','Prends le temps de te purifier selon les indications que tu as reçues. Installe-toi dans un endroit calme.'],['qibla','S’orienter','Si ta pratique le prévoit et que tu le peux, tourne-toi vers la qibla. Laisse de côté les distractions.'],['intent','Poser son intention','Recueille-toi et formule ton intention de te rapprocher d’Allah. Suis les conseils de ton guide pour entrer dans le wird.']][prep];
+   return `${back('home','Ma journée')}<div class="wr-prepare"><div class="wr-tag">${e(sel.b.title)} · ${prep+1} / 3</div>${art(data[0])}<h1>${data[1]}</h1><p>${data[2]}</p><div class="wr-dots">${[0,1,2].map(n=>btn('prep','',n,n===prep?'is':'','Préparation '+(n+1))).join('')}</div>
+    ${btn('prep',prep===2?'Ouvrir ma séance':'Continuer',prep+1,'main wide')}${btn('prep','Aller directement au texte',3,'plain wide')}</div>
+    <p class="wr-foot">Vérifie auprès de ton guide les conditions et l’autorisation requises. Tu peux toujours consulter un texte sans lancer de suivi.</p>`;
+ }
+ function folio(b,s){
+   return `<div class="wr-folio" aria-label="Extrait du feuillet"><img alt="Page ${s.page} du recueil" src="${b.pages[s.page-1]}"></div>${btn('page',ic('book',17)+' Page '+s.page+' · Agrandir',s.page,'plain wide')}`;
+ }
+ function page(b,s){
+   const p=pageNumber;
+   return `<div class="wr-line">${btn('return',ic('back',17)+' Lecture','','plain')}<b>${p} / ${b.pages.length}</b>${btn('zoom','−',-50,'round','Réduire',zoom<=100)}${btn('zoom','+',50,'round','Agrandir',zoom>=350)}</div>
+    <div class="wr-paper"><div class="wr-sheet"><img alt="Feuillet ${p}" src="${b.pages[p-1]}">${p===s.page?'<div class="wr-mark"></div>':''}</div></div>
+    <div class="wr-line">${btn('sheet',ic('prev')+' Page',-1,'line','Page précédente',p===1)}${btn('sheet','Page '+ic('next'),1,'line','Page suivante',p>=b.pages.length)}</div><p class="wr-foot">${e(b.source)}</p>`;
+ }
+ function controls(s){
+   const modes=[['both','Lecture'],['ar','Arabe'],['ph','Phonétique'],['src','Original']];
+   const keys=modes.filter(([k])=>k==='both'||k==='ar'&&s.ar&&s.ph||k==='ph'&&s.ph||k==='src'&&s.page);
+   const cur=keys.some(([k])=>k===mem.layer)?mem.layer:'both';
+   return `<div class="wr-font">${keys.length>1?`<select aria-label="Affichage du passage" id="wr-layer">${options(Object.fromEntries(keys),cur)}</select>`:'<span class="wr-flex"></span>'}${btn('size','A−',-1,'line','Réduire les caractères',mem.scale===0)}${btn('size','A+',1,'line','Agrandir les caractères',mem.scale===4)}${btn('night',ic(mem.night?'sun':'moon',18),'','round','Changer de thème')}</div>`;
+ }
+ function reader(){
+   const {b,steps,s,slot,day:d,free}=sel,i=s.at,t=steps[i],j=i+1,v=s.counts[i],full=v===t.n,stats=C.summary(s,steps),blocked=t.warn&&!s.seen.includes(i);
+   const src=mem.layer==='src'&&t.page,ph=mem.layer==='ph'&&t.ph;
+   const next=stats.all?'Vérifier la séance':j===steps.length?'Premier passage à finir':'Passage suivant';
+   return `<div class="wr-reader ${focus?'wr-focus':''} wr-scale-${mem.scale}"><div class="wr-rhead">
+    ${btn('leave',ic(free?'back':'pause'),'', 'round',free?'Quitter la lecture':'Mettre en pause')}
+    <div class="wr-flex"><b>${e(b.title)}</b><small>${free?'Lecture libre':e(C.slotNames[slot])+' · '+e(timeLabel(d))}</small></div>
+    ${btn('list',ic('list',19)+' '+j+'/'+steps.length,'','line','Sommaire des passages')}</div>
+    <div class="wr-track" aria-hidden="true">${steps.map((x,k)=>`<i class="${k===i?'here':!free&&s.counts[k]===x.n?'ok':''}"></i>`).join('')}</div>
+    <div class="wr-flow" tabindex="0">
+      ${!focus?controls(t):''}
+      <article class="wr-text">
+      <div class="wr-caption"><span>${e(t.name)}</span><span>× ${t.n}</span></div>
+      ${t.warn?`<div class="wr-note"><b>Points à vérifier</b><p>${e(t.warn)}</p>${t.page?btn('page','Voir le feuillet',t.page,'line'):''}${!free&&blocked?btn('ack','J’ai lu la note','','main'):''}</div>`:''}
+      ${t.note?`<p class="wr-guidance">${e(t.note)}</p>`:''}
+      ${t.external?'<small class="wr-external">À lire sur ton support</small>':''}
+      ${!src&&!ph&&t.ar?`<p class="wr-ar" lang="ar" dir="rtl">${e(t.ar)}</p>`:''}
+      ${!src&&t.ph&&(mem.layer!=='ar'||!t.ar)?`<p class="wr-ph" dir="auto">${e(t.ph)}</p>`:''}
+      ${src||(!t.ar&&!t.ph&&t.page)?folio(b,t):t.page?btn('page',ic('book',16)+' Vérifier · p. '+t.page,t.page,'plain wide'):''}
+      ${t.page&&!t.ph&&!src&&mem.layer==='ph'?'<small>Transcription indisponible sur ce passage.</small>':''}
+      </article>
+    </div>
+    <div class="wr-base">
+    ${free?`<div class="wr-line">${btn('goto',ic('prev')+' Précédent',i-1,'line','',i===0)}${btn('goto','Suivant '+ic('next'),i+1,'main','',j===steps.length)}</div>`:
+    `<div class="wr-counter">
+       ${btn('minus',ic('minus',24),'','wr-dec','Retirer une répétition',!v||blocked)}
+       ${btn('count',`<span class="wr-count" aria-live="polite"><strong>${v}</strong> / ${t.n}</span><small>${blocked?'Lire la note':full?'Passage compté':t.external||t.n===1?'J’ai lu':'Compter'}</small>`,'','wr-hit '+(full?'ok':''),'Compter une lecture',blocked||full)}
+       ${btn('correct',ic('edit',22),'','wr-dec','Ajuster le compteur',blocked)}
+     </div>
+     <div class="wr-beads" aria-hidden="true">${Array.from({length:Math.min(t.n,25)},(_,k)=>'<i class="'+(k<Math.floor(v*Math.min(t.n,25)/t.n)?'ok':'')+'"></i>').join('')}</div>
+     <div class="wr-line">${btn('goto',ic('prev'),i-1,'plain','Passage précédent',!i)}${btn('focus',focus?'Tout afficher':'Épuré','','plain') }
+       ${btn('next',full?next+' '+ic('next',16):'Suivant '+ic('next',16),'',full?'main':'line','',!full)}
+     </div>`}
+    </div></div>`;
+ }
+function contents(){
+   const {steps,s,free}=sel;
+   return `${btn('return',ic('back')+' Revenir au texte','','plain')}${title(sel.b.title,'Passages')}
+   <div class="wr-block">${steps.map((t,i)=>btn('goto',`<span class="wr-emblem">${!free&&s.counts[i]===t.n?ic('done'):i+1}</span><span class="wr-flex"><b>${e(t.name)}</b><small>${t.page?'p. '+t.page+' · ':''}${t.warn?'à vérifier · ':''}${free?'× '+t.n:s.counts[i]+' / '+t.n}</small></span>${ic('right')}`,i,'entry '+(s.at===i?'current':''))).join('')}</div>`;
+ }
+ const setting=(k,h,p)=>btn('toggle',`<span class="wr-flex"><b>${e(h)}</b><small>${e(p)}</small></span><strong>${mem[k]?'Oui':'Non'}</strong>`,k,'entry '+(mem[k]?'current':''));
+ function settings(){
+   return `${back(previous,'Retour')}${title('Sur cet appareil','Mes préférences')}<div class="wr-block">
+    ${setting('night','Lecture de nuit','Fond sombre et texte ivoire.')}
+    ${setting('skip','Entrer directement','Ouvrir la première formule sans les trois repères de préparation.')}
+    ${setting('touch','Retour tactile','Une vibration légère si ton appareil le permet.')}
+    ${navigator.wakeLock?setting('awake','Écran allumé','Uniquement pendant la lecture, si le système l’autorise.'):''}
+    ${setting('track','Suivi local','Conserver les compteurs, les jours choisis et les heures de fin sur cet appareil.')}
+    </div><p>Le suivi reste privé. Aucun enregistrement du microphone, aucune publication. La désactivation du suivi efface son historique après confirmation. Les textes sont conservés.</p>
+    <p>Sur clavier, utilise la barre d’espace pour compter, la flèche gauche pour revenir et la flèche droite pour avancer après le dernier compte.</p>
+    ${btn('erase','Effacer mon suivi','','danger')}`;
+ }
+ function editor(){
+   const x=draft||{};
+   return `${title('Atelier des wirds','Créer un carnet')}<p>Utilise un texte que tu peux conserver. Les carnets restent privés. Indique la version et la personne auprès de qui la vérifier.</p>
+     <div class="wr-block wr-copy wr-stack">
+      <label>Titre<input id="wr-title" maxlength="100" value="${e(x.title)}" placeholder="Nom du wird et version"></label>
+      <label>Fonds ou transmission<input id="wr-group" list="wr-groups" maxlength="110" value="${e(x.group)}" placeholder="Choisir ou écrire un fonds"></label>
+      <datalist id="wr-groups">${L.groups.map(g=>'<option value="'+e(g)+'"></option>').join('')}</datalist>
+      <label>Source ou cote<input id="wr-source" maxlength="400" value="${e(x.source)}"></label>
+      <label>Rythme<select id="wr-mode">${options(Object.fromEntries(Object.entries(C.modes).filter(([k])=>k!=='week')),x.mode||'pair')}</select></label>
+      <label>Indication d’horaire <small>Facultative</small><input id="wr-time" maxlength="850" value="${e(x.time)}"></label>
+      <label>Un passage par ligne <small>Nombre | Intitulé | Texte | Phonétique facultative</small><textarea dir="auto" rows="8" id="wr-lines" placeholder="1 | Ouverture | Texte à lire&#10;3 | Suite | Texte | Phonétique">${e(x.lines)}</textarea></label>
+      <small>Copie tes lignes depuis un tableau séparé par des tabulations ou des barres verticales. Jusqu’à 200 passages. Un changement crée une nouvelle édition.</small>
+      ${x.clone?'<div class="wr-note">Copie texte seule. Les fac-similés, les alertes et le suivi ne sont pas repris. Vérifie chaque ligne avant de la conserver.</div>':''}
+      ${btn('draft','Vérifier le carnet','','main wide')}
+     </div><h3>Recevoir un carnet</h3>${importer()}<p class="wr-foot">Fichier JSON de 8 Mio maximum. Les carnets exportés ne contiennent aucune donnée de séance.</p>`;
+ }
+ function confirmImport(){
+   return `${back(stage.from,'Retour')}${title('Aperçu privé',stage.list.length>1?'Vérifier les carnets':'Vérifier le carnet')}
+    ${stage.list.map(b=>`<div class="wr-block wr-copy"><b>${e(b.title)}</b><p>${e(b.group)} · ${badge(b)} · ${b.pages.length} p.</p>
+    <small>${e(b.source)}</small>${book(b.id)?'<p>Déjà présent · conservé tel quel</p>':''}
+    <details><summary>Passages et nombres</summary>${b.steps.map((t,i)=>`<div class="wr-inspect"><b>${i+1}. ${e(t.name)} · × ${t.n}</b>${t.warn?'<p>'+e(t.warn)+'</p>':''}<p dir="auto">${e(t.ar)}</p><p dir="auto">${e(t.ph)}</p></div>`).join('')}</details></div>`).join('')}
+    <p>Aucune édition ne sera remplacée. Vérifie les indications avec ton exemplaire.</p>
+    ${btn('install',stage.list.every(b=>book(b.id))?'Ouvrir le carnet':'Enregistrer et ouvrir','','main wide')}${btn('exportStage','Sauvegarder le fichier JSON','','plain wide')}`;
+ }
+ function render(){
+   const b=book(infoId);
+   switch(tab){
+   case 'shelf':return shelf();
+   case 'info':return about(b);
+   case 'home':return home();
+   case 'edit':return editor();
+   case 'log':return journal();
+   case 'settings':return settings();
+   case 'list':return contents();
+   case 'import':return confirmImport();
+   case 'page':return page(sel.b,sel.steps[sel.s.at]);
+   case 'prepare':return preparation();
+   case 'read':return reader();
+   case 'target':return `${back('home','Ma journée')}${title('Ḥaḍra du vendredi','Quel cadre ?')}<p>Indique ce que tu as reçu pour cette séance. Ce choix sera conservé avec le compteur.</p>
+     <h3>En groupe</h3>${btn('target','800 lectures',800,'line')} ${btn('target','1 000 lectures',1000,'line')}<h3>Individuel</h3><label>De 1 200 à 1 600 selon les indications reçues<input inputmode="numeric" id="wr-target" type="number" min="1200" max="1600"></label>${btn('target','Continuer','','main wide')}`;
+   case 'adjust':return `${btn('return',ic('back')+' Revenir','','plain')}${title('Correction',sel.steps[sel.s.at].name)}<p>Indique uniquement les lectures déjà effectuées, par exemple avec un chapelet.</p>
+       <label>Nombre déjà lu sur ${sel.steps[sel.s.at].n}<input inputmode="numeric" id="wr-adjust" type="number" min="0" max="${sel.steps[sel.s.at].n}" value="${sel.s.counts[sel.s.at]}"></label>${btn('apply','Appliquer la correction','','main wide')}`;
+   case 'review':case 'finish':{
+     const s=sel.s,stats=C.summary(s,sel.steps),done=!!s.done;
+     return `<div class="wr-prepare">${art(done?'night':'intent')}<div class="wr-tag">${e(sel.b.title)} · ${e(C.slotNames[sel.slot])}</div>
+      <h1>${done?'Séance terminée':'Terminer la séance ?'}</h1>
+      <p>${e(format(sel.day))}${done?' · notée à '+fmtHour(s.done):''}</p>
+      <div class="wr-block wr-copy"><b>${stats.done} / ${stats.total} passages parcourus</b><p>${done?(mem.track&&persistent?'Ta séance est conservée sur cet appareil.':'Le suivi de cette séance est temporaire.'):'Vérifie ton parcours avant de le noter dans ton carnet.'}</p></div>
+      ${done?btn('tab','Revenir à ma journée','home','main wide')+btn('reopen','Rouvrir pour corriger','','plain wide'):btn('finish','Confirmer la fin','','main wide')+btn('list','Revoir les passages','','plain wide')}</div>`;
+   }
+   default:return shelf();
+   }
+ }
+ function paint(keepScroll=false){
+   if(!root?.isConnected)return;
+   const offset=keepScroll?$('.wr-flow')?.scrollTop||0:0,was=keepScroll?$('.wr-body')?.scrollTop||0:0;
+   const read=tab==='read',main=['home','log','shelf','edit'].includes(tab);
+   root.className='wr'+(mem.night?' night':'')+(read?' reading':'');
+   root.innerHTML=`<div class="wr-frame">${read?'':toolbar()}${message()}<div class="wr-body">${render()}</div>${main?nav():''}</div>`;
+   $('.wr-body').scrollTop=was;
+   if(read){
+     $('.wr-flow').scrollTop=offset;
+     const s=sel.steps[sel.s.at],f=$('.wr-folio');
+     if(f){
+       f.style.aspectRatio='1 / '+((s.bottom-s.top)/10000*1.4145);
+       f.firstElementChild.style.transform='translateY(-'+s.top/100+'%)';
+     }
+     if($('#wr-layer'))$('#wr-layer').onchange=ev=>{mem.layer=ev.target.value;save();paint()};
+     keep();
+   }else release();
+   if(tab==='page'){
+     const p=$('.wr-sheet'),m=$('.wr-mark');
+     p.style.width=zoom+'%';
+     if(m){
+       const s=sel.steps[sel.s.at];
+       m.style.top=s.top/100+'%';m.style.height=(s.bottom-s.top)/100+'%';
+       requestAnimationFrame(()=>{if(m.isConnected)$('.wr-paper').scrollTop=Math.max(0,m.offsetTop-40)});
+     }
+   }
+   if(notice){alertUser(notice);notice=''}
+ }
+ function go(k){tab=k;paint()}
+ async function importFile(file){
+   const gen=token;
+   C.need(file.size<=8*1024*1024,'Ce fichier dépasse 8 Mio.');
+   const list=await C.unpack(await file.text());
+   if(gen!==token||!root?.isConnected)return;
+   stage={list,from:tab};go('import');
+ }
+ function record(action,v){
+   const s=C.change(sel.s,sel.steps,action,v);
+   sel.s=s;
+   if(!sel.free){mem.entries[sel.k]=s;save()}
+ }
+ async function exportRecords(entries){
+   const raw=JSON.stringify(await C.pack(entries));
+   if(!standalone&&window.TurathSave){window.TurathSave.postMessage(raw);return}
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+   a.href=url;a.download='TURATH-wirds.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
+ }
+ function collect(){
+   const value=k=>$('#wr-'+k).value.trim();
+   draft={title:value('title'),group:value('group'),source:value('source'),mode:value('mode'),time:value('time'),lines:value('lines'),clone:draft?.clone};
+ }
+ function stepCount(action){
+   const before=sel.s,idx=before.at;
+   if(action==='inc'&&before.counts[idx]>=sel.steps[idx].n)return;
+   record(action);
+   const v=sel.s.counts[idx],n=sel.steps[idx].n;
+   if(mem.touch&&action==='inc')try{navigator.vibrate?.(v===n?[25,50,35]:12)}catch{}
+   if(v===n||before.counts[idx]===n){paint(true);return}
+   $('.wr-count strong').textContent=v;$('[data-w=minus]').disabled=!v;
+   const beads=$('.wr-beads').children;
+   for(let j=0;j<beads.length;j++)beads[j].classList.toggle('ok',j<Math.floor(v*beads.length/n));
+ }
+ let changing=false;
+ async function run(a,v){
+   if(changing||!root?.isConnected)return;
+   if(tab==='edit')collect();
+   if(a==='tab'||a==='back'){
+     if(a==='tab'&&v==='home')day=today();
+     if(v==='shelf')search='';
+     if(v==='log'){view='open';logOffset=0}
+     if(v==='home'&&!book(mem.selected))return go('shelf');
+     return go(v);
+   }
+   const b=selected();
+   switch(a){
+   case 'night':mem.night=!mem.night;save();paint(true);break;
+   case 'settings':if(tab==='settings')return go(previous);previous=tab;go('settings');break;
+   case 'toggle':
+     if(v==='track'&&mem.track){if(!confirm('Désactiver le suivi et effacer tous les compteurs et les dates enregistrés ? Les carnets resteront disponibles.'))return;mem.entries={};mem.profile={};if(book(mem.selected))activate(b)}
+     mem[v]=!mem[v];save();paint(true);break;
+   case 'erase':
+     if(confirm('Effacer les séances, les dates et les compteurs de tous les wirds sur cet appareil ?')){
+       mem.profile={};mem.entries={};sel=null;if(book(mem.selected))activate(b);save();go('home')
+     }break;
+   case 'date':day=v;go('home');break;
+   case 'moveDay':day=C.add(day,+v);go('home');break;
+   case 'history':{const [d,z]=v.split(':');day=d;return run('begin',z)}
+   case 'logpage':logOffset+=+v;paint();break;
+   case 'view':view=v;paint();break;
+   case 'info':infoId=v;go('info');break;
+   case 'baye':draft={group:L.groups[2]};go('edit');break;
+   case 'copy':{
+     const x=book(infoId);
+     C.need(!x.steps.some(t=>t.warn||!t.ar),'Pour préserver les réserves de cette édition, crée une nouvelle transcription depuis la source.');
+     draft={title:x.title+' · copie',group:x.group,source:x.source,mode:x.modes[0],time:x.time,lines:x.steps.map(t=>[t.n,t.name,t.ar,t.ph].join(' | ')).join('\n'),clone:true};go('edit');break;
+   }
+   case 'draft':{
+     const x={...draft,modes:[draft.mode],steps:C.parse(draft.lines.replace(/\t/g,'|'))};
+     stage={list:await C.unpack(JSON.stringify(await C.pack([x]))),from:'edit'};go('import');break;
+   }
+   case 'install':{
+     const added=stage.list.filter(x=>!book(x.id)),chosen=stage.list[0];changing=true;
+     try{
+       if(added.length){C.need(available,'Stockage indisponible. Sauvegarde le fichier JSON pour le rouvrir dans une autre fenêtre.');
+         await transaction('readwrite',s=>{for(const x of added)s.put(x)});
+         books.unshift(...added);
+       }
+       activate(chosen);stage=draft=null;day=today();go('home');
+     }finally{changing=false}
+     break;
+   }
+   case 'export':await exportRecords([book(v)]);break;
+   case 'exportStage':await exportRecords(stage.list);break;
+   case 'remove':{
+     const x=book(infoId);
+     if(!x.private||x.bundled||!confirm('Retirer cette édition et ses séances de cet appareil ? Conserve le fichier d’origine.'))return;
+     await transaction('readwrite',s=>s.delete(x.id));
+     books=books.filter(y=>y.id!==x.id);delete mem.profile[x.id];
+     for(const k of Object.keys(mem.entries))if(k.startsWith(x.id+':'))delete mem.entries[k];
+     if(mem.selected===x.id)mem.selected='';save();go('shelf');break;
+   }
+   case 'use':day=today();activate(book(infoId),v);go('home');break;
+   case 'preview':case 'browse':{
+     const x=book(a==='preview'?infoId:v);
+     const steps=x.choices?x.steps.map(t=>t.variable?{...t,n:1,note:'Nombre à choisir selon ta transmission en ouvrant la séance.',external:true}:t):x.steps;
+     sel={b:x,steps,s:C.create(steps),free:true,day};returnTab=tab;focus=false;go('read');break;
+   }
+   case 'begin':
+     if(b.choices&&!entry(b,day,v)){preview=v;return go('target')}
+     newSession(b,v);break;
+   case 'target':{
+     const n=+(v||$('#wr-target').value);
+     C.need(v||n>=1200&&n<=1600,'Indique un nombre individuel entre 1 200 et 1 600.');newSession(b,preview,n);break;
+   }
+   case 'prep':prep=+v;if(prep>=3)go('read');else paint();break;
+   case 'leave':if(!sel.free){mem.entries[sel.k]=sel.s;save()}go(sel.free?returnTab:'home');break;
+   case 'ack':record('ack');paint();break;
+   case 'size':mem.scale=Math.max(0,Math.min(4,mem.scale+(+v)));save();paint(true);break;
+   case 'focus':focus=!focus;paint(true);break;
+   case 'page':zoom=100;pageNumber=+v;go('page');break;
+   case 'sheet':pageNumber+=+v;zoom=100;paint();break;
+   case 'zoom':zoom+=+v;paint();break;
+   case 'list':go('list');break;
+   case 'goto':record('goto',+v);go('read');break;
+   case 'return':go('read');break;
+   case 'count':stepCount('inc');break;
+   case 'minus':stepCount('dec');break;
+   case 'correct':go('adjust');break;
+   case 'apply':{
+     const x=$('#wr-adjust').value;
+     C.need(/^\d+$/.test(x),'Indique un nombre entier positif ou nul.');
+     record('adjust',+x);go('read');break;
+   }
+   case 'next':{
+     const x=C.summary(sel.s,sel.steps);
+     if(x.all)return go('review');
+     if(sel.s.at===sel.steps.length-1)record('goto',x.first);else record('next');
+     paint();break;
+   }
+   case 'finish':record('finish');go('finish');break;
+   case 'reopen':if(confirm('Rouvrir cette séance pour la corriger ?')){record('reopen');go('read')}break;
+   }
+ }
+ if(typeof document!=='undefined'){
+   document.addEventListener('keydown',ev=>{
+     if(!root?.isConnected||tab!=='read'||ev.altKey||ev.ctrlKey||ev.metaKey||ev.repeat||ev.target.closest('input,textarea,select,button,a'))return;
+     const cmd=({' ':'count',ArrowRight:sel.free?'goto:last-of-type':'next',ArrowLeft:'goto',Escape:'leave'})[ev.key];
+     if(!cmd)return;
+     const b=cmd.startsWith('goto')?$(`[data-w="goto"][data-v="${sel.s.at+(ev.key==='ArrowRight'?1:-1)}"]`):$(`[data-w="${cmd}"]`);
+     if(b&&!b.disabled){ev.preventDefault();b.click()}
+   });
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else if(root?.isConnected){keep();if(tab==='home'&&day!==today())paint()}});
+   window.addEventListener('pagehide',release);
+ }
+ return {mount,slot:()=>'<section id="wird-space" class="wr" aria-label="Mes wirds"></section>'};
+})();

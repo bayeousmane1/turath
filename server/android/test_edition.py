@@ -1,6 +1,7 @@
 """Render the packaged Android pages in Chromium without accessing production."""
 from pathlib import Path
 import os, sys
+from wird.check_wird import check_wird
 from test_fonds import check_fonds,check_collection
 from urllib.parse import urlparse
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media'))
@@ -71,6 +72,9 @@ with sync_playwright() as pw:
         expect(page.locator('main')).not_to_contain_text('Démonstration fictive')
         for action in ['pdf','audio','circle']:
             assert page.locator(f'a[href="/actions/{action}"]').count()
+        check_wird(page,entry,width,capture)
+        page.goto(entry+'#home')
+        expect(page.locator('.daily-hero')).to_be_visible()
         page.locator('main .t-live').click()
         expect(page.locator('#live-mic')).to_be_visible()
         capture(page,f'Direct-{width}')

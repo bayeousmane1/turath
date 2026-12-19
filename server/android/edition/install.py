@@ -29,12 +29,12 @@ def app(s):
         window.TurathSave.postMessage(data);return;
       }
       const url=""")
-    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='fonds'||Fonds.following(p,id)?Fonds.render():p==='admin'?Fonds.invite()+admin():p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
+    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='wirds'?WirdSpace.slot():p==='fonds'||Fonds.following(p,id)?Fonds.render():p==='admin'?Fonds.invite()+admin():p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
     tail=once(tail,"if(p==='quran')Quran.mounted(id)","if(p==='quran'&&!Fonds.following(p,id))Quran.mounted(id)")
-    tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Fonds.mounted(p,id)}")
+    tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Fonds.mounted(p,id);WirdSpace.mount(document.getElementById('wird-space')).catch(err=>{const box=document.getElementById('wird-space');if(box)box.textContent=err.message})}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
-    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','fonds-store.js','mentor.js','concordance.js','practice-works.js','fonds-ui.js'))
+    modules='\n'.join((src/name).read_text() for name in ('review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','fonds-store.js','mentor.js','concordance.js','practice-works.js','fonds-ui.js','../wird/engine.js','../wird/library.js','../wird/awrad.js'))
     return (src/'art.js').read_text()+'\n'+head+modules+'\nfunction library('+tail
 
 def quran(s):
@@ -65,7 +65,8 @@ def direct(s):
     return s
 
 edit('app.js',app)
+edit(next(f.name for f in root.glob('*.js') if '<h1>Mon espace de pratique</h1>' in f.read_text()),lambda s:once(s,'<h1>Mon espace de pratique</h1>', '<h1>Mon espace de pratique</h1><a class="t-go" href="#wirds">Mes wirds</a>'))
 edit('quran.js',quran)
 edit('live.js',lambda s:controls(direct(s)))
-edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'fonds.css').read_text()+'\n'+(src/'../../media/room.css').read_text())
+edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'fonds.css').read_text()+'\n'+(src/'../../media/room.css').read_text()+'\n'+(src/'../wird/awrad.css').read_text())
 print('Installed app navigation, reading room, guided revision and Direct edition.')
