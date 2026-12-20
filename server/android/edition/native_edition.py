@@ -26,6 +26,25 @@ def install(app):
         ('    @Override protected void onActivityResult(','''    // The Cercle hands back the merged wird progress after a sync the reader started.
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
         if(s!=null&&s.length()<900000&&web!=null)web.evaluateJavascript("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")",null);}
+    // Wirds: the reader may count with the volume keys. The page answers whether it counted;
+    // otherwise the key keeps its usual role. Only on the local wird space.
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e){
+        int k=e.getKeyCode();
+        if((k==android.view.KeyEvent.KEYCODE_VOLUME_UP||k==android.view.KeyEvent.KEYCODE_VOLUME_DOWN)&&web!=null&&web.getUrl()!=null){
+            Uri page=Uri.parse(web.getUrl());String f=page.getFragment();
+            if(local(page)&&f!=null&&(f.equals("wirds")||f.startsWith("wirds/"))){
+                if(e.getAction()==android.view.KeyEvent.ACTION_DOWN){
+                    final int dir=k==android.view.KeyEvent.KEYCODE_VOLUME_UP?android.media.AudioManager.ADJUST_RAISE:android.media.AudioManager.ADJUST_LOWER;
+                    web.evaluateJavascript("window.turathVolumeKey?turathVolumeKey("+(e.getRepeatCount()>0)+"):false",r->{
+                        if(!"true".equals(r)){android.media.AudioManager a=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);
+                            if(a!=null)a.adjustSuggestedStreamVolume(dir,android.media.AudioManager.USE_DEFAULT_STREAM_TYPE,android.media.AudioManager.FLAG_SHOW_UI);}
+                    });
+                }
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
     @Override protected void onActivityResult(''')
     ]:
         assert source.count(before)==1,before

@@ -1,7 +1,7 @@
 /* A self-contained, no-network practice reader. All imported strings are plain text. */
 const WirdSpace=(()=>{
  'use strict';
- const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:false,touch:false,awake:false,skip:true});
+ const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:false,touch:false,awake:false,volume:false,skip:true});
  const e=s=>String(s??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
  const ic=(key,size=21)=>{
    const paths={back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',sync:'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 3.5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20.5v-5h5',reset:'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',vibrate:'M8 3.5h8v17H8z M4 8v8M20 8v8',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
@@ -323,6 +323,7 @@ function contents(){
     ${btn('choose-open',`<span class="wr-flex"><b>Mode de suivi</b><small>${({read:'Lire seulement',device:'Suivre sur cet appareil',account:'Suivre sur tous mes appareils'})[followed()]}</small></span>${ic('right',17)}`,'','entry')}
     ${setting('skip','Entrer directement','Sans les trois écrans de préparation avant la séance.')}
     ${setting('touch','Retour tactile','Une vibration légère si ton appareil le permet.')}
+    ${location.origin==='https://appassets.androidplatform.net'?setting('volume','Compter avec les touches de volume','Android · pendant la lecture, chaque appui compte une répétition. Désactivé, les touches règlent le son.'):''}
     ${navigator.wakeLock?setting('awake','Écran allumé','Uniquement pendant la lecture, si le système l’autorise.'):''}
     </div>
     ${mem.track?`<div class="wr-block wr-copy"><label>Objectif de régularité <small>Facultatif · désactivé par défaut</small><select id="wr-goal">${options({0:'Aucun objectif',1:'1 jour par semaine',2:'2 jours par semaine',3:'3 jours par semaine',4:'4 jours par semaine',5:'5 jours par semaine',6:'6 jours par semaine',7:'Chaque jour'},String(mem.goal))}</select></label></div>`:''}<p>Le suivi reste privé. Aucun enregistrement du microphone, aucune publication. Le passage en lecture seule efface l’historique de cet appareil après confirmation. Les textes sont conservés.</p>
@@ -391,6 +392,13 @@ function contents(){
    for(let k=0;k<10;k++){const m=(lo+hi)/2;set(m);if(flow.scrollHeight<=flow.clientHeight+1&&text.scrollWidth<=text.clientWidth+2)lo=m;else hi=m}
    set(Math.floor(lo));
  }
+ // Appelé par l’application Android pour une touche de volume. Vrai si la touche a compté.
+ window.turathVolumeKey=repeat=>{
+   if(!mem.volume||tab!=='read'||!root?.isConnected)return false;
+   const hit=root.querySelector('[data-w="count"]');
+   if(!repeat&&hit&&!hit.disabled)hit.click();
+   return true;
+ };
  function paint(keepScroll=false){
    if(!root?.isConnected)return;
    const offset=keepScroll?$('.wr-flow')?.scrollTop||0:0,was=keepScroll?$('.wr-body')?.scrollTop||0:0;

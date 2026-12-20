@@ -58,6 +58,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Écran Direct repensé : grand bouton d'écoute, pastille « en direct » avec minuteur, bandeau d'écoute en bas (onde selon le niveau du micro, sourate et verset, arrêt), verset reconnu mis en avant, versets suivants grisés et marqués « non reconnus ».
 - Mode Prière en plein écran : la taille du texte s'ajuste pour que le verset tienne entier et se lise de loin, téléphone ou tablette posés au sol ; écran maintenu allumé.
 - Wirds : « Plein écran » pour le zikr, texte au maximum et grand compteur ou chapelet.
+- Wirds sur Android : option « Compter avec les touches de volume » (désactivée par défaut) ; sinon les touches règlent le son comme d'habitude.
 
 ### Ateliers
 - Critique des textes, provenance et droits, préservation et archives orales (voir `docs/TURATH-100.md`).
