@@ -4,6 +4,7 @@ import os, sys
 from wird.check_wird import check_wird
 from regie.check_regie import check_regie
 from test_fonds import check_fonds,check_collection
+from ateliers.check_ateliers import check_ateliers
 from urllib.parse import urlparse
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media'))
 from check_browser import check_media
@@ -161,6 +162,7 @@ with sync_playwright() as pw:
         check_fonds(page,entry,width,capture)
         check_media(page,width,dest)
         if width in [393,800]:check_collection(page,entry,width,capture)
+        check_ateliers(page,entry,width,capture,full=width in (393,800))
         page.goto(circle)
         expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
         capture(page,f'Cercle-{width}')

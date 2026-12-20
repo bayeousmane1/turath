@@ -1,0 +1,240 @@
+/* Heritage workshop cores. Synthetic texts only: no religious attribution is asserted here. */
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+global.Critique=require('./critique-core.js');
+const C=global.Critique;
+const Tei=require('./tei-core.js');
+const Iiif=require('./iiif-core.js');
+const K=require('./kit.js');
+
+const A=['ابتداء القول في وصف الصباح','وجاء النور على السهل والوادي','والطير غنى فوق غصن البان','قصيدة السفر في طلب العلم','والختام سلام على السامعين'];
+const B=['ابتداءُ القولِ في وصفِ الصباحِ','وجاء النور على السهل والوادي','قصيدة السفر في طلب العلم','والطير غنى فوق غصن البان','والختام تحية على السامعين','بيت زائد في نسخة الشاهد الثاني'];
+const W3=['ابتداء القول في وصف الصباح','وجاء النور على الوادي والسهل','والطير غنى فوق غصن البان','قصيدة السفر في طلب العلم'];
+const sample=()=>C.collate([{siglum:'A',passages:A},{siglum:'B',passages:B},{siglum:'C',passages:W3}]);
+
+test('normalisation levels keep or drop vowels and alternations',()=>{
+  assert.equal(C.norm('القولِ','normal'),'القول');
+  assert.equal(C.norm('القولِ','strict'),'القولِ');
+  assert.equal(C.norm('مدرسة','loose'),C.norm('مدرسه','loose'));
+  assert.notEqual(C.norm('مدرسة','normal'),C.norm('مدرسه','normal'));
+  assert.equal(C.norm('أحمد إلى','normal'),'احمد الي');
+  assert.deepEqual(C.tokens('Le  chat, noir').map(t=>[t.s,t.at]),[['Le',0],['chat',4],['noir',10]]);
+});
+
+test('collation classifies identical, variant, moved, absent and added passages',()=>{
+  const col=sample();
+  assert.equal(col.schema,'turath-collation-1');
+  assert.deepEqual(col.stats[1],{same:3,variant:1,lacuna:0,moved:1,added:1});
+  assert.deepEqual(col.stats[2],{same:3,variant:1,lacuna:1,moved:0,added:0});
+  const added=col.rows.filter(r=>r.base===null);
+  assert.equal(added.length,1);
+  assert.equal(added[0].cells[0].w,1);
+  // Vowelled copy B agrees with A at the default level.
+  assert.equal(col.rows.find(r=>r.base===0).agree,true);
+  assert.throws(()=>C.collate([{siglum:'A',passages:A}]),/2 à 6/);
+  assert.throws(()=>C.collate(Array.from({length:7},(_,i)=>({siglum:C.sigla(i),passages:A}))),/2 à 6/);
+});
+
+test('apparatus lines name inversions, omissions, moves and additions',()=>{
+  const lines=C.apparatus(sample()).map(C.line);
+  assert.ok(lines.includes('السهل والوادي ] A, B — inv. الوادي والسهل C'),lines.join('\n'));
+  assert.ok(lines.includes('§ ] A, C — passage déplacé après le passage 2 B'),lines.join('\n'));
+  assert.ok(lines.includes('سلام ] A — تحية B'),lines.join('\n'));
+  assert.ok(lines.includes('§ ] A, B — om. le passage C'),lines.join('\n'));
+  assert.ok(lines.includes('+ ] passage ajouté B'),lines.join('\n'));
+  const parts=C.lineParts(C.apparatus(sample())[0]);
+  assert.ok(parts.every(p=>['text','sig','sep','label','mark'].includes(p.t)));
+});
+
+test('a single moved word is a transposition and the edited text follows the chosen witness',()=>{
+  const col=C.collate([{siglum:'A',passages:['le chat noir dort ici']},{siglum:'B',passages:['le noir chat dort ici']}]);
+  const entries=C.apparatus(col);
+  const tr=entries.find(e=>e.kind==='tr');
+  assert.ok(tr,JSON.stringify(entries));
+  assert.match(C.line(tr),/^chat \] A — transp\. chat après noir B$/);
+  const out=C.edited(col,entries,{[tr.id]:{pick:0}});
+  assert.equal(out.passages[0].text,'le noir chat dort ici');
+  assert.deepEqual(out.conflicts,[]);
+});
+
+test('editorial choices replace, omit, insert and report overlaps',()=>{
+  const col=C.collate([{siglum:'A',passages:['un deux trois quatre']},{siglum:'B',passages:['un deux cinq quatre six']},{siglum:'C',passages:['un trois quatre']}]);
+  const E=C.apparatus(col);
+  const sub=E.find(e=>e.kind==='sub'),add=E.find(e=>e.kind==='add'),om=E.find(e=>e.kind==='om');
+  assert.ok(sub&&add&&om,JSON.stringify(E.map(C.line)));
+  let out=C.edited(col,E,{[sub.id]:{pick:0},[add.id]:{pick:0}});
+  assert.equal(out.passages[0].text,'un deux cinq quatre six');
+  out=C.edited(col,E,{[om.id]:{pick:0}});
+  assert.equal(out.passages[0].text,'un trois quatre');
+  out=C.edited(col,E,{[sub.id]:{pick:'custom',text:'sept'}});
+  assert.equal(out.passages[0].text,'un deux sept quatre');
+  // Base kept when no choice: untouched text, not chosen.
+  assert.deepEqual(C.edited(col,E,{}).passages[0],{row:'b0',text:'un deux trois quatre',chosen:false});
+  const lac=C.collate([{siglum:'A',passages:['un','deux']},{siglum:'B',passages:['un']}]);
+  const LE=C.apparatus(lac),vo=LE.find(e=>e.kind==='verse-om');
+  assert.equal(C.edited(lac,LE,{[vo.id]:{pick:0}}).passages[1].omitted,true);
+});
+
+test('restitution keeps visible characters apart from proposals',()=>{
+  const r=C.restitution('والطير [...4] فوق ⟨الغصن⟩ و[النور?] ⟦السهل⟧ [[حذف]] {زيادة}');
+  assert.deepEqual(r.counts,{gap:1,unclear:1,supplied:2,del:2});
+  assert.equal(r.visible.includes('الغصن'),false);
+  assert.equal(r.reading.includes('الغصن'),true);
+  assert.equal(r.reading.includes('السهل'),false);
+  assert.equal(r.visible.includes('السهل'),true);
+  assert.deepEqual(r.errors,[]);
+  assert.equal(C.restitution('[...]').segments[0].n,0);
+  assert.equal(C.restitution('[…12]').segments[0].n,12);
+  assert.match(C.restitution('texte ⟨sans fin').errors[0].msg,/sans fermeture/);
+  assert.match(C.restitution('texte ] seul').errors[0].msg,/sans ouverture/);
+  assert.match(C.restitution('[a ⟨b⟩?]').errors[0].msg,/imbriqués/);
+  const html=C.restitutionHtml('<img src=x onerror=alert(1)> ⟨<b>⟩',K.esc);
+  assert.equal(html.includes('<img'),false);
+  assert.equal(html.includes('<b>'),false);
+  const hits=C.findInLayer(['والطير ⟨الغصن⟩','وجاء النور'],'الغصن','visible');
+  assert.equal(hits.length,0);
+  assert.equal(C.findInLayer(['والطير ⟨الغصن⟩','وجاء النور'],'الغصن','reading').length,1);
+});
+
+test('two hands: divergences are listed and only arbitrated ones change the text',()=>{
+  const a=['وجاء النور على السهل','والطير غنى فوق الغصن','سطر خاص بالأولى'];
+  const b=['وجاء الضياء على السهل','والطير غنى فوق الغصن'];
+  const list=C.divergences(a,b);
+  assert.equal(list.length,2);
+  assert.equal(list[0].aText,'النور');
+  assert.equal(list[0].bText,'الضياء');
+  assert.equal(list[1].op,'line-a');
+  let res=C.reconcile(a,list,{});
+  assert.equal(res.open.length,2);
+  assert.equal(res.text[0],'وجاء النور على السهل');
+  res=C.reconcile(a,list,{[list[0].id]:{pick:'b'},[list[1].id]:{pick:'b'}});
+  assert.deepEqual(res.open,[]);
+  assert.deepEqual(res.text,['وجاء الضياء على السهل','والطير غنى فوق الغصن']);
+  res=C.reconcile(a,list,{[list[0].id]:{pick:'c',text:'السنا'}});
+  assert.equal(res.text[0],'وجاء السنا على السهل');
+});
+
+test('incipit inquiry ranks close beginnings and never returns unrelated texts',()=>{
+  const cands=[{title:'Essai 1',text:'قصيدة السفر في طلب العلم والمعرفة\nسطر ثان'},{title:'Essai 2',text:'وجاء النور على السهل والوادي'},{title:'Essai 3',text:'Texte latin sans rapport aucun'}];
+  const hits=C.inquire('قصيده السفر في طلب العلوم',cands);
+  assert.equal(hits[0].title,'Essai 1');
+  assert.ok(hits[0].score>.5);
+  assert.equal(hits.some(h=>h.title==='Essai 3'),false);
+  assert.throws(()=>C.inquire('ab',cands),/quelques mots/);
+});
+
+const TEI_SAMPLE=`<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><titleStmt><title>Texte d’essai &amp; test</title><author>Auteur d’essai</author></titleStmt>
+<publicationStmt><p>Essai</p></publicationStmt><sourceDesc><bibl>Fichier synthétique</bibl><listWit><witness xml:id="A">Copie A</witness><witness xml:id="B">Copie B</witness></listWit></sourceDesc></fileDesc></teiHeader>
+<text xml:lang="ar"><body><lg><l xml:id="v1" n="1">وجاء <app><lem wit="#A">النور</lem><rdg wit="#B">الضياء</rdg></app> على السهل<note type="translation">La lumière vint</note></l>
+<l xml:id="v2" n="2">والطير <gap reason="illegible" quantity="4" unit="chars"/> فوق <supplied>الغصن</supplied> <unclear>البان</unclear> <del>زائد</del><note>Marge abîmée &lt;b&gt;</note></l></lg></body></text></TEI>`;
+
+test('TEI import keeps identifiers, apparatus, notes and restitution signs',()=>{
+  const w=Tei.importTei(TEI_SAMPLE);
+  assert.equal(w.meta.title,'Texte d’essai & test');
+  assert.equal(w.meta.author,'Auteur d’essai');
+  assert.deepEqual(w.witnesses.map(x=>x.id),['A','B']);
+  assert.deepEqual(w.passages.map(p=>p.id),['v1','v2']);
+  const [p1,p2]=w.passages;
+  assert.equal(p1.apps.length,1);
+  assert.deepEqual(p1.apps[0].readings,[{wit:['B'],text:'الضياء'}]);
+  assert.equal(p1.text.slice(p1.apps[0].at,p1.apps[0].at+p1.apps[0].len),'النور');
+  assert.equal(p1.translation,'La lumière vint');
+  assert.match(p2.text,/\[…4\]/);
+  assert.match(p2.text,/⟨الغصن⟩/);
+  assert.match(p2.text,/\[البان\?\]/);
+  assert.match(p2.text,/⟦زائد⟧/);
+  assert.equal(p2.notes[0].text,'Marge abîmée <b>');
+});
+
+test('TEI export and re-import give the same edition',()=>{
+  const w=Tei.importTei(TEI_SAMPLE);
+  const xml=Tei.exportTei(w);
+  assert.match(xml,/<rdg wit="#B">الضياء<\/rdg>/);
+  assert.match(xml,/<gap reason="illegible" quantity="4" unit="chars"\/>/);
+  assert.match(xml,/Marge abîmée &lt;b&gt;/);
+  assert.equal(xml.includes('<b>'),false);
+  const again=Tei.importTei(xml);
+  assert.equal(Tei.signature(again),Tei.signature(w));
+});
+
+test('TEI reader refuses DTDs, entities, broken trees and other roots',()=>{
+  assert.throws(()=>Tei.importTei('<!DOCTYPE TEI [<!ENTITY x SYSTEM "file:///etc/passwd">]><TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><p>&x;</p></body></text></TEI>'),/DTD|DOCTYPE/i);
+  assert.throws(()=>Tei.importTei('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><p>&nbsp;</p></body></text></TEI>'),/entité|entity/i);
+  assert.throws(()=>Tei.importTei('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body><p>a</l></body></text></TEI>'),/ligne|balise/i);
+  assert.throws(()=>Tei.importTei('<html><body><p>a</p></body></html>'),/TEI/);
+  assert.throws(()=>Tei.importTei('<TEI xmlns="http://www.tei-c.org/ns/1.0">'+'<p>'.repeat(300)+'x'+'</p>'.repeat(300)+'</TEI>'),/profond|imbrication|depth/i);
+});
+
+test('a collation becomes a TEI edition with witness references',()=>{
+  const col=sample(),E=C.apparatus(col);
+  const w=Tei.fromCollation(col,E,{title:'Collation d’essai',author:'Attribution à préciser'});
+  assert.deepEqual(w.witnesses.map(x=>x.id),['A','B','C']);
+  const xml=Tei.exportTei(w);
+  assert.match(xml,/<app><lem wit="#A #B">سلام<\/lem><rdg wit="#B">تحية<\/rdg><\/app>|<app><lem wit="#A">سلام<\/lem><rdg wit="#B">تحية<\/rdg><\/app>/);
+  assert.match(xml,/passage ajouté|Passage ajouté/);
+  assert.doesNotThrow(()=>Tei.importTei(xml));
+});
+
+const MANIFEST=n=>JSON.stringify({'@context':'http://iiif.io/api/presentation/3/context.json',id:'https://example.org/iiif/essai/manifest',type:'Manifest',label:{fr:['Manuscrit d’essai'],en:['Test manuscript']},
+  items:Array.from({length:n},(_,i)=>({id:'https://example.org/iiif/essai/canvas/f'+(i+1),type:'Canvas',label:{none:['f. '+(i+1)+'r']},width:2000,height:3000,
+    items:[{id:'https://example.org/p/'+i,type:'AnnotationPage',items:[{id:'https://example.org/a/'+i,type:'Annotation',motivation:'painting',body:{id:'https://example.org/img/'+i+'.jpg',type:'Image'},target:'https://example.org/iiif/essai/canvas/f'+(i+1)}]}]}))});
+
+test('IIIF manifests: version 3 and 2, folios found by label, suffix or identifier',()=>{
+  const m=Iiif.parse(MANIFEST(12));
+  assert.equal(m.version,3);
+  assert.equal(m.label,'Manuscrit d’essai');
+  assert.equal(m.canvases.length,12);
+  assert.equal(Iiif.folio(m,'f. 7r').id,'https://example.org/iiif/essai/canvas/f7');
+  assert.equal(Iiif.folio(m,'7R')?.id,'https://example.org/iiif/essai/canvas/f7');
+  assert.equal(Iiif.folio(m,'f12').label,'f. 12r');
+  assert.equal(Iiif.folio(m,'f. 99r'),null);
+  const v2=Iiif.parse(JSON.stringify({'@context':'http://iiif.io/api/presentation/2/context.json','@id':'https://example.org/v2/manifest','@type':'sc:Manifest',label:'Essai v2',
+    sequences:[{canvases:[{'@id':'https://example.org/v2/c1',label:'1r',width:100,height:200,images:[{resource:{'@id':'https://example.org/v2/i1.jpg'}}]}]}]}));
+  assert.equal(v2.version,2);
+  assert.equal(v2.canvases[0].label,'1r');
+});
+
+test('IIIF reader refuses insecure, duplicated or foreign documents',()=>{
+  assert.throws(()=>Iiif.parse(MANIFEST(2).replace('https://example.org/iiif/essai/manifest','http://example.org/m')),/HTTPS/);
+  assert.throws(()=>Iiif.parse(MANIFEST(2).replaceAll('canvas/f2','canvas/f1')),/même identifiant/);
+  assert.throws(()=>Iiif.parse('{"type":"Collection"}'),/manifeste/);
+  assert.throws(()=>Iiif.parse('not json'),/JSON/);
+});
+
+test('IIIF annotations stay inside the page and round-trip without images',()=>{
+  const m=Iiif.parse(MANIFEST(3));
+  const c=m.canvases[1].id;
+  const a=Iiif.annotation(m,{canvas:c,xywh:{x:100,y:200,w:800,h:300},text:'Titre rubriqué',passage:'v1'});
+  assert.deepEqual(a.xywh,[100,200,800,300]);
+  assert.throws(()=>Iiif.annotation(m,{canvas:c,xywh:{x:1900,y:0,w:200,h:10},text:'trop large'}),/dépasse/);
+  assert.throws(()=>Iiif.annotation(m,{canvas:c,xywh:{x:0,y:0,w:0,h:10},text:'vide'}),/invalide/);
+  assert.throws(()=>Iiif.annotation(m,{canvas:'https://example.org/autre',text:'x'}),/inconnue/);
+  const page=Iiif.exportPage(m,[a]);
+  const raw=JSON.stringify(page);
+  assert.equal(raw.includes('.jpg'),false);
+  assert.equal(page.items[0].target.selector.value,'xywh=100,200,800,300');
+  const back=Iiif.importPage(m,raw);
+  assert.deepEqual(back.map(x=>[x.canvas,x.xywh,x.text]),[[c,[100,200,800,300],'Titre rubriqué']]);
+});
+
+test('kit: file names match the Android allow-list and envelopes carry a SHA-256',async()=>{
+  const java=/^TURATH-[A-Za-z0-9._-]{1,96}\.(json|xml|csv|tsv|txt|md|bib|ris|vtt|html)$/;
+  for(const base of ['Collation d’essai','../../etc/passwd','قصيدة','a'.repeat(300),'','x..y']){
+    const name=K.fileName(base,'xml');
+    assert.match(name,java,name);
+    assert.equal(name.includes('..'),false,name);
+  }
+  const env=await K.envelope('Essai','xml','<TEI/>');
+  assert.equal(env.schema,'turath-atelier-file-1');
+  assert.equal(env.mime,'application/xml');
+  assert.equal(env.sha256,crypto.createHash('sha256').update('<TEI/>').digest('hex'));
+  await assert.rejects(K.envelope('Essai','exe','x'),/non autorisé/);
+  await assert.rejects(K.envelope('Essai','txt',''),/vide/);
+  assert.throws(()=>K.text('x'.repeat(11),10,{label:'Titre'}),/dépasse/);
+  assert.throws(()=>K.text('',10,{required:true,label:'Titre'}),/obligatoire/);
+  assert.equal(K.csv([['a,b','c"d'],['é','']]),'"a,b","c""d"\né,\n');
+  assert.equal(K.plural(0,'variante'),'0 variante');
+  assert.equal(K.plural(2,'variante'),'2 variantes');
+});

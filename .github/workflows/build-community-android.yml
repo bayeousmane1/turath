@@ -2,7 +2,7 @@ name: TURATH 0.8.0 - Wirds, Ecoute, Direct et Cercle
 on:
   workflow_dispatch:
   push:
-    branches: [feat/community-cloud-client]
+    branches: [feat/community-cloud-client, atelier-0.9]
     paths:
       - 'server/media/**'
       - .github/workflows/build-community-android.yml
@@ -118,7 +118,8 @@ jobs:
           python3 quran-extract.py
           sha256sum -c /tmp/quran-sha256
           python3 ../server/android/edition/install.py .
-          TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs
+          python3 ../server/android/ateliers/install.py .
+          TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs ../server/android/ateliers/ateliers.test.cjs
           node build.cjs
           node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
       - uses: actions/setup-python@v5
