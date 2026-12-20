@@ -1,0 +1,62 @@
+# Le Cercle ouvert : mise en service
+
+Quatre réglages, tous gratuits, à faire une seule fois. Aucun ne demande de PC : le navigateur de la tablette suffit.
+
+## 1. Publication immédiate et lecture sans compte
+
+Dans Supabase, ouvre **SQL Editor**, colle le contenu de `server/sql/community-open.sql` puis lance **Run**.
+
+Effets :
+
+- les publications paraissent tout de suite. Le signalement après coup et la modération restent actifs ;
+- les publications créées à partir de ce moment sont lisibles sans compte. Seul le nom affiché de l'auteur apparaît ;
+- les publications plus anciennes restent réservées aux membres connectés, sauf si leur auteur les ouvre ;
+- chaque auteur peut réserver ses nouvelles publications aux membres : *Espace › Lecture sans compte*.
+
+Le fichier se termine par une requête facultative, laissée en commentaire. Elle sert à publier les envois restés « en attente de relecture ». Lis ces envois avant de la lancer.
+
+Pour revenir en arrière, lance `server/sql/community-open-revert.sql`. Aucune publication n'est supprimée.
+
+## 2. Retour de connexion vers l'application
+
+Dans Supabase, ouvre **Authentication › URL Configuration › Redirect URLs** et ajoute :
+
+```
+org.turath.cercle://auth
+```
+
+## 3. Google
+
+1. Ouvre <https://console.cloud.google.com>, crée un projet (gratuit), puis ouvre **APIs et services › Écran de consentement OAuth**. Choisis *Externe*, nomme l'application TURÂTH et ajoute ton adresse de contact.
+2. Ouvre **Identifiants › Créer des identifiants › ID client OAuth** et choisis le type *Application Web*.
+3. Dans **URI de redirection autorisés**, ajoute `https://fsktclgccjayztlmorwy.supabase.co/auth/v1/callback`.
+4. Copie l'**ID client** et le **code secret**.
+5. Dans Supabase, ouvre **Authentication › Sign In / Providers › Google**. Active le fournisseur, colle l'ID et le secret, puis enregistre.
+
+## 4. Facebook
+
+1. Ouvre <https://developers.facebook.com>, crée une application de type *Consommateur*, puis ajoute le produit **Facebook Login**.
+2. Dans **Paramètres de Facebook Login › URI de redirection OAuth valides**, ajoute `https://fsktclgccjayztlmorwy.supabase.co/auth/v1/callback`.
+3. Dans **Paramètres › Général**, copie l'ID de l'application et la clé secrète. Ajoute l'URL de la politique de confidentialité, puis passe l'application en mode *Live* pour que tout le monde puisse se connecter.
+4. Dans Supabase, ouvre **Authentication › Sign In / Providers › Facebook**, colle les deux valeurs et enregistre.
+
+Tant qu'un fournisseur n'est pas activé, son bouton renvoie une erreur du serveur. La connexion par e-mail reste disponible.
+
+## Ce que fait l'application
+
+- **Sans compte**, on lit le fil, les questions, les livres et les partages ouverts. Toucher *J'aime*, *Répondre*, *Contacter*, *Enregistrer* ou *Publier* propose Google, Facebook ou l'e-mail. Après la connexion, l'application revient à la même publication.
+- **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé du Cercle sur cet appareil. *Déconnexion* l'efface.
+- La connexion Google ou Facebook s'ouvre dans le navigateur du téléphone : Google refuse les connexions faites dans une vue intégrée. Le retour se fait par `org.turath.cercle://auth`, avec une vérification PKCE.
+- La **synchronisation des wirds** se lance uniquement depuis l'écran Wirds, avec le mode *Suivre sur tous mes appareils*. Elle se confirme d'un toucher dans le Cercle. Seuls les compteurs, les dates et les rythmes sont envoyés.
+
+## Administration et double authentification
+
+Les actions d'administration (validation, retrait, règles) exigent une double authentification. Il ne s'agit pas d'un code à connaître, mais d'une application gratuite à installer :
+
+1. Installe **Google Authenticator** ou **Microsoft Authenticator** sur la tablette ou sur un téléphone.
+2. Dans le Cercle, ouvre **Espace › Admin**. Un QR code s'affiche. Scanne-le avec l'application, ou saisis la clé affichée en dessous.
+3. Saisis le code à 6 chiffres affiché par l'application.
+
+Si un essai précédent est resté inachevé, touche **Annuler les essais inachevés**, puis recommence. Garde l'application d'authentification : elle donne un nouveau code à chaque connexion à l'administration.
+
+Avec la publication immédiate, la double authentification n'intervient plus pour publier. Elle ne sert plus qu'aux actions de modération.

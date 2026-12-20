@@ -16,7 +16,7 @@ def replace(path,old,new):
     path.write_text(s.replace(old,new),encoding='utf-8')
 # Separate applicationId: never replace stable TURATH or its private local data.
 replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Cercle"')
-replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>\n<activity android:name=".CommunityActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>')
+replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>\n<activity android:name=".CommunityActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="org.turath.cercle" android:host="auth"/></intent-filter></activity>')
 shutil.copyfile(server/'android/CommunityActivity.java',java/'CommunityActivity.java')
 from edition.native_edition import install
 install(app)
@@ -34,7 +34,7 @@ replace(ui,"button('Changer de serveur',configure)","null")
 s=ui.read_text();assert s.endswith('configure();\n')
 s,n=re.subn(r'^function configure\(\).*\n','',s,flags=re.M)
 assert n==1 and s.count('configure()')==1
-ui.write_text(s[:-len('configure();\n')]+'api=createCommunityApi(config.url,config.key);login();\n')
+ui.write_text(s[:-len('configure();\n')]+'api=createCommunityApi(config.url,config.key,{onSession:keepSession});start();\n')
 assert 'NativeQuranVoice' not in (java/'CommunityActivity.java').read_text()
 assert 'addJavascriptInterface' not in (java/'CommunityActivity.java').read_text()
 assert 'setDomain(ORIGIN)' in (java/'CommunityActivity.java').read_text()

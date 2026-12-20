@@ -134,3 +134,41 @@ test('Helpful errors before sending short evidence or a short reason',async()=>{
  await assert.rejects(api.report('message',t,'Spam'),/motif/);
  assert.equal(calls.length,0);
 });
+
+test('wird sync keeps the newest session, joins rhythms and drops anything the server refuses',async()=>{
+ const {mergeWird}=await import('./community-api.mjs');
+ const e=(changed,extra={})=>({at:0,counts:[1,0],seen:[],done:0,changed,...extra});
+ const local={selected:'lazim',profile:{lazim:[{since:'2026-01-02',mode:'pair'}]},entries:{'lazim:2026-01-02:am':e(20),'lazim:2026-01-03:am':e(5,{note:'texte privé'})}};
+ const remote={selected:'wazifa',profile:{lazim:[{since:'2026-01-01',mode:'once'},{since:'2026-01-02',mode:'once'}],bad:[{since:'2026-01-01',mode:'pair'}]},entries:{'lazim:2026-01-02:am':e(10,{done:9}),'lazim:2026-01-04:pm':e(7),'zzz:2026-01-01:am':e(99),'lazim:2026-01-05:am':{at:5,counts:[1],seen:[],done:0,changed:1}}};
+ const m=mergeWird(local,remote);
+ assert.equal(m.selected,'lazim');
+ assert.deepEqual(m.profile,{lazim:[{mode:'once',since:'2026-01-01'},{mode:'pair',since:'2026-01-02'}]});
+ assert.deepEqual(Object.keys(m.entries).sort(),['lazim:2026-01-02:am','lazim:2026-01-03:am','lazim:2026-01-04:pm']);
+ assert.equal(m.entries['lazim:2026-01-02:am'].changed,20);
+ assert.equal(JSON.stringify(m).includes('texte privé'),false);
+ assert.deepEqual(mergeWird({selected:'',profile:{},entries:{}},{selected:'x',profile:{},entries:{}}),{selected:'',profile:{},entries:{}});
+});
+test('guest reading sends no token, kept sessions resume and OAuth uses PKCE',async()=>{
+ const seen=[];let kept='unset';
+ const fetcher=async(url,opts)=>{seen.push({url,opts});const u=new URL(url);
+  const body=u.pathname==='/rest/v1/rpc/community_guest'?[{id:'10000000-0000-4000-8000-000000000001',title:'T'}]:
+   u.pathname==='/auth/v1/token'?{access_token:'a',refresh_token:'r2',expires_in:3600,user:{id:'10000000-0000-4000-8000-000000000001'}}:{};
+  return new Response(JSON.stringify(body),{status:200});};
+ const api=createCommunityApi('https://demo.supabase.co','sb_publishable_test',{fetcher,onSession:s=>kept=s?.refresh??null});
+ const rows=await api.guest({kind:'questions',query:'x'});
+ assert.equal(rows.length,1);assert.equal(seen[0].opts.headers.Authorization,undefined);
+ assert.deepEqual(JSON.parse(seen[0].opts.body),{p_before:null,p_cursor:null,p_kind:'questions',p_query:'x'});
+ await assert.rejects(api.guest({kind:'admin'}));
+ await api.resume('refresh-token-1');assert.equal(kept,'r2');assert.equal(api.signedIn(),true);
+ assert.equal(new URL(seen.at(-1).url).searchParams.get('grant_type'),'refresh_token');
+ await assert.rejects(api.resume('bad token!'));
+ const {url,verifier}=await api.oauthStart('google','org.turath.cercle://auth');
+ const u=new URL(url);assert.equal(u.pathname,'/auth/v1/authorize');assert.equal(u.searchParams.get('provider'),'google');
+ assert.equal(u.searchParams.get('code_challenge_method'),'s256');assert.notEqual(u.searchParams.get('code_challenge'),verifier);
+ await assert.rejects(api.oauthStart('github','org.turath.cercle://auth'));
+ await assert.rejects(api.oauthStart('google','javascript:alert(1)'));
+ await api.oauthFinish('code-123456',verifier);
+ const last=seen.at(-1);assert.equal(new URL(last.url).searchParams.get('grant_type'),'pkce');
+ assert.deepEqual(JSON.parse(last.opts.body),{auth_code:'code-123456',code_verifier:verifier});
+ await api.signOut();assert.equal(kept,null);
+});

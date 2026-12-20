@@ -22,7 +22,11 @@ def install(app):
         ('private WebView web;', 'private WebView web; private final ReaderExport libraryExport=new ReaderExport(this);'),
         ('quranVoice.install();','quranVoice.install();libraryExport.install(web);'),
         ('super.onActivityResult(req,result,data);','super.onActivityResult(req,result,data);if(libraryExport.result(req,result,data))return;'),
-        ('protected void onDestroy(){','protected void onDestroy(){libraryExport.close();')
+        ('protected void onDestroy(){','protected void onDestroy(){libraryExport.close();'),
+        ('    @Override protected void onActivityResult(','''    // The Cercle hands back the merged wird progress after a sync the reader started.
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
+        if(s!=null&&s.length()<900000&&web!=null)web.evaluateJavascript("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")",null);}
+    @Override protected void onActivityResult(')
     ]:
         assert source.count(before)==1,before
         source=source.replace(before,after)
@@ -36,6 +40,11 @@ def install(app):
                         && v.getUrl()!=null && local(Uri.parse(v.getUrl()))) {
                     final String prefix="https://"+ORIGIN+"/actions/";
                     final String url=u.toString();
+                    if (url.startsWith(prefix+"wird-sync?")) {
+                        String snapshot=u.getQueryParameter("s");
+                        if(snapshot!=null&&snapshot.length()<900000)startActivity(new Intent(MainActivity.this,CommunityActivity.class).putExtra("wird",snapshot));
+                        return true;
+                    }
                     if (url.equals(prefix+"circle") || url.equals(prefix+"pdf") || url.equals(prefix+"audio")) {
                         if(quranVoice!=null)quranVoice.stop();
                         if(url.equals(prefix+"circle"))startActivity(new Intent(MainActivity.this,CommunityActivity.class));

@@ -1,4 +1,4 @@
-import {createCommunityApi} from './community-api.mjs';
+import {createCommunityApi,mergeWird} from './community-api.mjs';
 const main=document.getElementById('main'),nav=document.getElementById('nav'),account=document.getElementById('account'),notice=document.getElementById('notice');
 let api=null,access=null,profile=null,route='discover',activeThread=null,seq=0,noticeTimer,chatPoll=null,archivedThreads=false;
 const categories={teaching:'Enseignement',consultation:'Consultation',translation:'Traduction',research:'Recherche',manuscripts:'Manuscrits',events:'Événements',other:'Autre'};
@@ -29,7 +29,7 @@ function check(name,label,checked=false){return h('label',{class:'check'},h('inp
 function form(fields,label,fn){const f=h('form',{},fields,h('button',{type:'submit',class:'primary'},label));f.addEventListener('submit',async e=>{e.preventDefault();const btn=f.querySelector('button[type=submit]');if(btn.disabled)return;btn.disabled=true;f.querySelector('.inline-error')?.remove();try{await fn(Object.fromEntries(new FormData(f)),f);}catch(err){const issue=h('p',{class:'inline-error',role:'alert'},explain(err));btn.before(issue);issue.scrollIntoView({block:'nearest'});}finally{btn.disabled=false;}});return f;}
 function hero(k,t,d){return h('section',{class:'hero'},p(k,'eyebrow'),h('h1',{},t),p(d));}
 function stopPoll(){if(eventTick!==null){clearInterval(eventTick);eventTick=null;}if(chatPoll!==null){clearInterval(chatPoll);chatPoll=null;}}
-function configure(){stopPoll();seq++;nav.hidden=true;account.replaceChildren();main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key);login();}),p('N’utilise jamais une clé secrète ou service_role. La configuration et les sessions restent en mémoire, sans stockage persistant.','muted'))));}
+function configure(){stopPoll();seq++;nav.hidden=true;account.replaceChildren();main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key,{onSession:keepSession});await start();}),p('N’utilise jamais une clé secrète ou service_role. La configuration reste en mémoire. La session n’est gardée que si tu choisis « Rester connecté ».','muted'))));}
 function authError(e,mode){
  const messages={
   bad_login_link:'Utilise le code reçu ou le lien de connexion original du Cercle. Les liens de récupération et les liens redirigés ne conviennent pas.',
@@ -180,6 +180,7 @@ function login(mode='signin',email='',info=''){
    sent('confirm',d.email);
    login('confirm',d.email,generic+' Adresse déjà confirmée ? Choisis la connexion par code, sans refaire l’inscription.');
   });
+  body=h('div',{},providers(),body);
   links=[switchTo('J’ai déjà un compte','signin'),switchTo('J’ai reçu un code','confirm')];
  }else if(mode==='confirm'){
   title='Confirmer mon e-mail';
@@ -206,6 +207,7 @@ function login(mode='signin',email='',info=''){
   body=authForm([emailField(),passwordField()],'Connexion',async d=>{
    await api.signIn(d.email,d.password);await finish(d.email);
   });
+  body=h('div',{},providers(),body,keepBox());
   links=[switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage')];
  }
  const managing=mode==='manage';
@@ -217,12 +219,170 @@ function login(mode='signin',email='',info=''){
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
     p('Si tu reçois un bouton, copie son adresse sans l’ouvrir et sélectionne « Mon message contient un lien ». Ne partage jamais ce lien ni ton code.')):null;
  main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),
+  button('Lire le Cercle sans compte',()=>guest(),'auth-link guest-back'),
   p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
  window.scrollTo(0,0);
 }
-async function enter(){chatDrafts.clear();localPosts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';await show(route);}
+// ---- Reading without an account, kept sessions, Google/Facebook and wird sync ----
+const KEEP='turath.cercle.keep',REMEMBER='turath.cercle.remember',PKCE='turath.cercle.pkce';
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}};
+const remember=()=>store.get(REMEMBER)!=='0';
+function keepSession(s){if(s&&remember())store.set(KEEP,s.refresh);else store.set(KEEP,null);}
+const onAndroid=()=>location.hostname==='community.turath.invalid';
+let pendingIntent=null,pendingWird=null,starting=false;
+function keepBox(){
+ return h('label',{class:'check keep-signed'},h('input',{type:'checkbox',name:'keep',checked:remember(),on:{change:e=>{store.set(REMEMBER,e.target.checked?'1':'0');if(!e.target.checked)store.set(KEEP,null)}}}),'Rester connecté sur cet appareil');
+}
+async function oauth(provider){
+ const back=onAndroid()?'org.turath.cercle://auth':location.origin+location.pathname;
+ const {url,verifier}=await api.oauthStart(provider,back);
+ store.set(PKCE,JSON.stringify({verifier,intent:pendingIntent,wird:pendingWird,at:Date.now()}));
+ location.href=url;
+}
+function providers(){
+ return h('div',{class:'oauth'},
+  button([h('span',{class:'oauth-mark g','aria-hidden':'true'},'G'),'Continuer avec Google'],()=>oauth('google'),'oauth-btn'),
+  button([h('span',{class:'oauth-mark f','aria-hidden':'true'},'f'),'Continuer avec Facebook'],()=>oauth('facebook'),'oauth-btn'),
+  h('p',{class:'oauth-or'},h('span',{},'ou avec ton e-mail')));
+}
+// Called by the Android activity, or by start() on the web, with the query of the return address.
+async function oauthReturn(query){
+ const q=new URLSearchParams(query),saved=(()=>{try{return JSON.parse(store.get(PKCE)||'null')}catch{return null}})();
+ store.set(PKCE,null);
+ if(q.get('error')||!q.get('code')){guest();message(q.get('error')==='access_denied'?'Connexion annulée.':'Connexion impossible. Réessaie ou utilise ton e-mail.');return}
+ if(!saved?.verifier||Date.now()-saved.at>15*60000){guest();message('Connexion expirée. Recommence depuis le Cercle.');return}
+ pendingIntent=saved.intent||null;if(saved.wird&&!pendingWird)pendingWird=saved.wird;
+ main.replaceChildren(p('Connexion en cours…','muted'));
+ try{await api.oauthFinish(q.get('code'),saved.verifier);await enter();}
+ catch(e){guest();message(explain(e));}
+}
+window.turathOAuth=raw=>{void oauthReturn(String(raw||''))};
+function signInSheet(why){
+ const body=h('div',{class:'signin-sheet'},p(why||'Lis librement. Pour aimer, répondre, enregistrer ou contacter un auteur, connecte-toi. Tu reviendras ensuite à la même publication.'),
+  providers(),
+  button('Se connecter avec mon e-mail',()=>{closeSheets();login()},'primary'),
+  button('Créer un compte',()=>{closeSheets();login('signup')}),
+  keepBox());
+ return sheet('Rejoindre la conversation',body,'signin');
+}
+function ask(intent,why){pendingIntent=intent;signInSheet(why);}
+async function resumeIntent(x){
+ if(!x)return;
+ if(x.action==='publish')return newPostMenu();
+ if(x.post)return visitMarket('one','','',{post:x.post,thread:x.action==='reply'});
+}
+function guest(kind='feed',query=''){
+ stopPoll();closeSheets();const visit=++seq;route='guest';access=null;profile=null;
+ nav.hidden=false;nav.classList.add('app-nav');
+ const tabs=[['feed','home','Fil'],['questions','reply','Questions'],['books','library','Livres'],['notes','pen','Partages'],['new','add','Publier']];
+ nav.replaceChildren(...tabs.map(([id,ic,label])=>{
+  const b=button([h('span',{class:'tab-icon'},iconLine(ic)),h('span',{},label)],()=>id==='new'?ask({action:'publish'},'Connecte-toi pour publier une question, un partage ou un livre. Ta publication paraît tout de suite.'):guest(id,''));
+  b.dataset.tab=id;if(id===kind){b.classList.add('active');b.setAttribute('aria-current','page')}return b;
+ }));
+ account.replaceChildren(button('TURÂTH',()=>guest(),'wordmark'),button('Se connecter',()=>{pendingIntent=null;signInSheet()},'primary guest-signin'));
+ const list=h('div',{class:'guest-list','aria-live':'polite'}),more=button('Voir plus',()=>load(true),'guest-more');more.hidden=true;
+ const input=h('input',{type:'search',name:'q',value:query,placeholder:'Rechercher une question, un livre, un auteur',maxlength:100,'aria-label':'Rechercher dans le Cercle'});
+ const find=h('form',{class:'guest-search',role:'search'},input,button(iconLine('lens'),()=>{},'icon-tap'));
+ find.addEventListener('submit',e=>{e.preventDefault();guest(kind,input.value.trim())});
+ find.lastChild.type='submit';find.lastChild.setAttribute('aria-label','Rechercher');
+ const intro={feed:'Questions, partages et livres de la communauté, en lecture libre.',questions:'Les questions posées au Cercle et leurs réponses.',books:'Livres proposés par les membres.',notes:'Pages, extraits et notes partagés.'}[kind];
+ main.replaceChildren(h('div',{class:'guest cb'},h('section',{class:'guest-hero'},p('LE CERCLE · LECTURE LIBRE','eyebrow'),h('h1',{},{feed:'Le fil du Cercle',questions:'Questions',books:'Livres',notes:'Partages'}[kind]),p(intro),find),list,more,
+  p('Seules les publications que leurs auteurs ont ouvertes à tous apparaissent ici. Connecte-toi pour voir tout le Cercle.','muted guest-foot')));
+ let last=null;
+ async function load(next=false){
+  more.disabled=true;
+  if(!next)list.replaceChildren(p('Chargement…','muted'));
+  try{
+   const rows=await api.guest({kind,query,before:next?last.created:null,cursor:next?last.id:null});
+   if(visit!==seq)return;
+   if(!next)list.replaceChildren();
+   list.append(...rows.map(guestCard));
+   if(!list.children.length)list.append(card(p(query?'Aucune publication ouverte ne correspond à cette recherche.':'Aucune publication ouverte pour l’instant.'),button('Se connecter pour voir tout le Cercle',()=>signInSheet(),'primary')));
+   last=rows.at(-1)||last;more.hidden=rows.length<16;
+  }catch(e){if(visit===seq)list.replaceChildren(card(p(explain(e)),button('Réessayer',()=>load())))}
+  finally{more.disabled=false}
+ }
+ void load();
+}
+function guestCard(x){
+ const long=x.body&&x.body.length>360;
+ const body=h('p',{class:'guest-body'+(long?' clamp':''),dir:'auto'},x.body||'');
+ const kind=x.question?'Question':x.total!==null&&x.total!==undefined?'Livre':'Partage';
+ return h('article',{class:'card guest-card'},
+  h('div',{class:'guest-meta'},mono(x.display_name),h('div',{},h('strong',{},x.display_name),h('small',{},[x.topic,ago(x.created)].filter(Boolean).join(' · '))),tag(kind)),
+  h('h2',{dir:'auto'},x.title),body,
+  long?h('button',{type:'button',class:'auth-link',on:{click:e=>{body.classList.remove('clamp');e.currentTarget.remove()}}},'Lire la suite'):null,
+  kind==='Livre'?p(fcfa(x.total)+(x.available?' · disponible':' · épuisé'),'guest-price'):null,
+  h('div',{class:'guest-actions'},
+   button([iconLine('heart'),'J’aime'],()=>ask({post:x.id,action:'open'},'Connecte-toi pour aimer cette publication.')),
+   button([iconLine('reply'),x.question?'Répondre':'Commenter'],()=>ask({post:x.id,action:'reply'},'Connecte-toi pour répondre. Tu reviendras directement à cette discussion.')),
+   button([iconLine('talk'),'Contacter'],()=>ask({post:x.id,action:'open'},'Connecte-toi pour écrire à '+x.display_name+'.')),
+   button([iconLine('mark'),'Enregistrer'],()=>ask({post:x.id,action:'open'},'Connecte-toi pour enregistrer cette publication.'))));
+}
+window.turathWird=raw=>{
+ if(typeof raw!=='string'||raw.length>900000)return;
+ pendingWird=raw;
+ if(starting)return;
+ if(api?.signedIn())void wirdSync();
+ else signInSheet('Connecte-toi pour synchroniser tes wirds entre tes appareils. Ta progression est envoyée uniquement à ton compte.');
+};
+async function wirdSync(confirmed=false){
+ const raw=pendingWird;pendingWird=null;if(!raw)return false;
+ stopPoll();closeSheets();++seq;route='wird';
+ if(!confirmed){
+  // Nothing is sent before this tap, even if another app opened this screen.
+  let count=0;try{count=Object.values(JSON.parse(raw).entries||{}).filter(x=>x?.done).length}catch{}
+  main.replaceChildren(h('div',{class:'narrow'},hero('MES WIRDS','Synchroniser ta progression ?',count+' séance'+(count>1?'s':'')+' terminée'+(count>1?'s':'')+' sur cet appareil.'),
+   card(p('Les compteurs, les dates et les rythmes de cet appareil seront fusionnés avec ceux de ton compte. Les textes ne sont jamais envoyés.'),
+    button('Synchroniser maintenant',()=>{pendingWird=raw;return wirdSync(true)},'primary'),button('Annuler',()=>show('market')))));
+  return true;
+ }
+ main.replaceChildren(p('Synchronisation de tes wirds…','muted'));
+ try{
+  const local=JSON.parse(raw);let merged=null,revision=0;
+  for(let i=0;i<3&&!merged;i++){
+   const server=await api.personal('get'),next=mergeWird(local,server?.snapshot||{selected:'',profile:{},entries:{}});
+   const r=await api.personal('save',{revision:server?.revision||0,snapshot:next});
+   if(!r?.conflict){merged=next;revision=r.revision}
+  }
+  if(!merged)throw new Error('Un autre appareil synchronise en même temps. Réessaie.');
+  const done=Object.values(merged.entries).filter(x=>x.done).length;
+  const back=h('a',{class:'button primary',href:'/actions/wird-done?s='+encodeURIComponent(JSON.stringify(merged))},'Revenir à mes wirds');
+  main.replaceChildren(h('div',{class:'narrow'},hero('MES WIRDS','Synchronisation terminée.',done+' séance'+(done>1?'s':'')+' terminée'+(done>1?'s':'')+' sur ton compte.'),
+   card(p(onAndroid()?'Rapporte maintenant cette progression dans tes wirds sur cet appareil.':'La synchronisation se termine dans l’application Android TURÂTH.'),onAndroid()?back:null,
+    button('Effacer la copie de mon compte',async()=>{
+     if(!confirm('Effacer la progression enregistrée sur ton compte ? Tes appareils gardent leur propre copie.'))return;
+     const r=await api.personal('erase',{revision});if(r?.conflict)throw new Error('Copie modifiée entre-temps. Recharge.');
+     message('Copie du compte effacée.');
+    }),
+    p('Seuls les compteurs, les dates et les rythmes sont envoyés. Jamais les textes, les feuillets ni les notes.','muted'))));
+  return true;
+ }catch(e){
+  main.replaceChildren(card(p(explain(e)),button('Réessayer',()=>{pendingWird=raw;return wirdSync(true)})));
+  return true;
+ }
+}
+async function start(){
+ starting=true;
+ try{
+  if(!onAndroid()){
+   const q=new URLSearchParams(location.search);
+   if(q.has('code')||q.has('error')){history.replaceState(null,'',location.pathname);starting=false;return oauthReturn(q.toString())}
+  }
+  const kept=store.get(KEEP);
+  if(kept){
+   main.replaceChildren(p('Reconnexion…','muted'));
+   try{await api.resume(kept);starting=false;await enter();return}
+   catch(e){if(!(e?.status>=400&&e?.status<500))message('Hors connexion. Ta session reste enregistrée.')}
+  }
+  starting=false;
+  guest();
+  if(pendingWird)signInSheet('Connecte-toi pour synchroniser tes wirds entre tes appareils. Ta progression est envoyée uniquement à ton compte.');
+ }finally{starting=false}
+}
+async function enter(){chatDrafts.clear();localPosts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';if(pendingWird&&await wirdSync())return;await show(route);const intent=pendingIntent;pendingIntent=null;if(intent)await resumeIntent(intent);}
 function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre le cercle.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(p('Publie seulement tes propres contenus ou des extraits autorisés. Respecte tes interlocuteurs et signale les abus. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
-async function leave(){surface=agenda=null;chatDrafts.clear();localPosts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
+async function leave(){surface=agenda=null;chatDrafts.clear();localPosts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 let chatContext=null;
 async function startChat(user,post=null){
  if(!profile){await show('profile');message('Choisis un nom avant d’écrire.');return}
@@ -320,6 +480,14 @@ function mono(name){
  const value=(name||'M').trim(),letters=value.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toLocaleUpperCase();
  return h('span',{class:'avatar tone'+(value.codePointAt(0)%5),'aria-hidden':'true'},letters);
 }
+async function publicReading(){
+ let open;
+ try{open=await api.personal('author-public',{})}catch(e){if(e?.status===400||e?.code==='PGRST202'||e?.status===404)throw new Error('Option disponible après la mise à jour « Cercle ouvert » du serveur.');throw e}
+ const next=!open;
+ if(!confirm(open?'Tes nouvelles publications sont lisibles sans compte. Les réserver aux membres connectés ?':'Tes nouvelles publications sont réservées aux membres connectés. Les rendre lisibles par tous ?'))return;
+ await api.personal('author-public',{open:next});
+ message(next?'Tes nouvelles publications sont lisibles sans compte.':'Tes nouvelles publications sont réservées aux membres.');
+}
 function accountMenu(){
  const hasAdmin=staff(),tools=access?.can_review;
  sheet('Mon espace',[
@@ -328,6 +496,7 @@ function accountMenu(){
    opt('mark','Enregistrés',()=>visitMarket('saved')),opt('book','Réservations',()=>visitMarket('orders')),
    opt('network','Annuaire',()=>show('directory')),opt('list','Annonces',()=>show('discover'),'Cours, traduction, recherche et services'),
    opt('reply','Réponses reçues',()=>visitMarket('activity')),opt('clock','Sans réponse',()=>visitMarket('unanswered')),
+   opt('lens','Lecture sans compte',publicReading,'Tes nouvelles publications, lisibles par tous'),
    hasAdmin?opt('shield','Admin',()=>show('admin')):null,
    tools?[opt('check','À valider',()=>visitMarket('review')),opt('shield','Signalements',()=>visitMarket('flags')),opt('star','Marges et règles',()=>visitMarket('ledger'))]:null,
    document.querySelector('.to-library')?h('a',{href:'../',class:'sheet-option'},iconLine('back'),h('strong',{},'Revenir à TURÂTH')):null,

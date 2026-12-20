@@ -4,12 +4,39 @@ export class ApiError extends Error {
  constructor(status,code){super('Requête refusée ('+status+')');this.status=status;this.code=code;}
 }
 export function uuid(value){if(!UUID.test(value))throw new Error('Identifiant invalide');return value.toLowerCase();}
-export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.now}={}){
+// Merge two wird progress snapshots. The most recently changed session wins, rhythms are joined by date.
+// Only the fields the server accepts are kept: no text, page or note ever travels.
+export function mergeWird(local,remote){
+ const ID=/^(p-[a-f0-9]{32}|lazim|wazifa|hadra|dailyq|tawhibat|ghazali|ibn)$/,KEY=/^(p-[a-f0-9]{32}|lazim|wazifa|hadra|dailyq|tawhibat|ghazali|ibn):\d{4}-\d\d-\d\d:(am|pm|daily|noon|sunset|isha|fri|day|night)$/;
+ const MODES=['pair','once','week','friday','combined','midday'],int=n=>Number.isSafeInteger(n)&&n>=0;
+ const clean=v=>{
+  if(!v||!Array.isArray(v.counts)||!Array.isArray(v.seen)||!int(v.at)||!int(v.done)||!int(v.changed)||!v.counts.length||v.counts.length>1000||v.at>=v.counts.length||!v.counts.concat(v.seen).every(n=>int(n)&&n<1000000))return null;
+  const out={at:v.at,counts:v.counts.slice(),seen:v.seen.slice(),done:v.done,changed:v.changed};
+  if(int(v.target)&&v.target<1000000)out.target=v.target;return out;
+ };
+ const entries={};
+ for(const side of [remote,local])for(const [k,v] of Object.entries(side?.entries||{})){
+  const c=KEY.test(k)&&clean(v);if(!c)continue;
+  if(!entries[k]||c.changed>=entries[k].changed)entries[k]=c;
+ }
+ const profile={};
+ for(const side of [remote,local])for(const [id,list] of Object.entries(side?.profile||{})){
+  if(!ID.test(id)||!Array.isArray(list))continue;
+  const m=new Map((profile[id]||[]).map(x=>[x.since,x]));
+  for(const x of list)if(x&&/^\d{4}-\d\d-\d\d$/.test(x.since)&&MODES.includes(x.mode))m.set(x.since,{mode:x.mode,since:x.since});
+  profile[id]=[...m.values()].sort((a,b)=>a.since<b.since?-1:1);
+ }
+ const pick=v=>typeof v==='string'&&ID.test(v)?v:'';
+ return {selected:pick(local?.selected)||pick(remote?.selected),profile,entries};
+}
+export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.now,onSession=null}={}){
  const root=new URL(url);
  if(root.protocol!=='https:'||!/^([a-z0-9]+)\.supabase\.co$/.test(root.hostname)||root.port||root.username||root.password||root.pathname!=='/'||root.search||root.hash)throw new Error('URL Supabase invalide');
  if(typeof key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw new Error('Clé publiable requise. Jamais de clé secrète.');
  let session=null, refreshFlight=null, epoch=0;
- const setSession=(data,generation)=>{if(generation!==epoch)throw new Error('Session terminée');if(!data?.access_token||!data?.refresh_token)throw new Error('Session absente');session={access:data.access_token,refresh:data.refresh_token,expires:Number(data.expires_at||Math.floor(now()/1000)+Number(data.expires_in||3600)),user:data.user||session?.user};};
+ // Only the refresh token leaves memory, and only through the caller's choice to stay signed in.
+ const notify=()=>{try{onSession?.(session?{refresh:session.refresh}:null)}catch{}};
+ const setSession=(data,generation)=>{if(generation!==epoch)throw new Error('Session terminée');if(!data?.access_token||!data?.refresh_token)throw new Error('Session absente');session={access:data.access_token,refresh:data.refresh_token,expires:Number(data.expires_at||Math.floor(now()/1000)+Number(data.expires_in||3600)),user:data.user||session?.user};notify();};
  async function raw(path,{method='GET',query={},body,token,prefer}={}){
   const u=new URL(path,root);for(const [k,v] of Object.entries(query))if(v!==undefined&&v!==null)u.searchParams.set(k,String(v));
   const headers={apikey:key,Accept:'application/json'};
@@ -33,7 +60,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   if(!session)throw new Error('Connecte-toi');
   if(refreshFlight)return refreshFlight;
   const gen=epoch, rt=session.refresh;
-  const task=(async()=>{try{const data=await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:rt}});setSession(data,gen);}catch(e){if(gen===epoch){session=null;epoch++;}throw e;}})();
+  const task=(async()=>{try{const data=await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:rt}});setSession(data,gen);}catch(e){if(gen===epoch&&e?.status>=400&&e?.status<500){session=null;epoch++;notify();}throw e;}})();
   refreshFlight=task;
   try{await task;}finally{if(refreshFlight===task)refreshFlight=null;}
  }
@@ -123,7 +150,41 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(typeof password!=='string'||password.length<12)throw new Error('12 caractères minimum');
    await withVerification(email,code,'recovery',token=>raw('/auth/v1/user',{method:'PUT',body:{password},token}));
   },
-  async signOut(){const old=session;session=null;epoch++;refreshFlight=null;if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
+  async signOut(){const old=session;session=null;epoch++;refreshFlight=null;notify();if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
+  signedIn:()=>!!session,
+  // Restore a kept session on this device. A rejected token is forgotten.
+  async resume(refreshToken){
+   if(typeof refreshToken!=='string'||!/^[A-Za-z0-9_-]{8,512}$/.test(refreshToken))throw new ApiError(400,'missing_session');
+   const gen=++epoch;session=null;refreshFlight=null;
+   try{setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:refreshToken}}),gen)}
+   catch(e){if(e?.status>=400&&e?.status<500)notify();throw e}
+   return {id:userId()};
+  },
+  // Google, Facebook… through Supabase Auth with PKCE. The verifier never leaves this device.
+  async oauthStart(provider,redirectTo){
+   if(!['google','facebook','apple'].includes(provider))throw new Error('Fournisseur inconnu');
+   const r=new URL(redirectTo);if(!['https:','org.turath.cercle:'].includes(r.protocol))throw new Error('Retour de connexion invalide');
+   const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   const verifier=b64(globalThis.crypto.getRandomValues(new Uint8Array(32)));
+   const challenge=b64(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+   const u=new URL('/auth/v1/authorize',root);
+   u.searchParams.set('provider',provider);u.searchParams.set('redirect_to',redirectTo);
+   u.searchParams.set('code_challenge',challenge);u.searchParams.set('code_challenge_method','s256');
+   return {url:u.href,verifier};
+  },
+  async oauthFinish(code,verifier){
+   if(!/^[A-Za-z0-9._~-]{8,512}$/.test(String(code))||!/^[A-Za-z0-9_-]{43,128}$/.test(String(verifier)))throw new ApiError(400,'bad_oauth_code');
+   const gen=++epoch;session=null;refreshFlight=null;
+   setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'pkce'},body:{auth_code:code,code_verifier:verifier}}),gen);
+   return {id:userId()};
+  },
+  // Public reading. No token: the server returns only what is open to everyone.
+  async guest({kind='feed',query='',before=null,cursor=null}={}){
+   if(!['feed','questions','books','notes'].includes(kind))throw new Error('Fil inconnu');
+   const rows=await raw('/rest/v1/rpc/community_guest',{method:'POST',body:{p_before:before,p_cursor:cursor===null?null:uuid(cursor),p_kind:kind,p_query:String(query).slice(0,100)}});
+   return Array.isArray(rows)?rows:[];
+  },
+  personal:(p_action,p_data={})=>rpc('community_personal',{p_action,p_data}),
   userId, forum:(p_action,p_data={})=>rpc('community_forum',{p_action,p_data}), market:(p_action,p_data={})=>rpc('community_market',{p_action,p_data}), access:()=>rpc('community_access'),
   createInvite:()=>rpc('community_create_invite'),
   adminMembers:(query='')=>rpc('community_admin_members',{p_query:String(query).slice(0,100),p_limit:50,p_offset:0}),

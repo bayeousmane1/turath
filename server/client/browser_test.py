@@ -46,6 +46,9 @@ def handle(route):
     elif path=='/auth/v1/token': data={'access_token':'mock-token','refresh_token':'mock-refresh','expires_in':3600,'user':{'id':A}}
     elif path.endswith('/rpc/community_access') and elevated=='staff':
         data={'role':'admin','aal':'aal1','can_review':False,'can_moderate':False,'verified':False,'member':True}
+    elif path.endswith('/rpc/community_guest'):
+        assert 'authorization' not in {k.lower() for k in req.headers}
+        data=[dict(id=T,title='Question ouverte',body='Qui a copié ce manuscrit ?',topic='Manuscrits',question=True,created=listing['created_at'],display_name='Savant test',total=None,available=None)]
     elif path=='/auth/v1/user' and req.method=='GET':data={'factors':[]}
     elif path=='/auth/v1/factors':data=dict(id=T,totp=dict(qr_code='<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"></svg>',secret='SYNTHETIC-DEMO-ONLY'))
     elif path.endswith('/rpc/community_access') and elevated:
@@ -147,6 +150,17 @@ with sync_playwright() as p:
     page.get_by_label('Clé publiable sb_publishable_…').fill('sb_publishable_mock')
     page.get_by_role('button',name='Continuer').click()
     Path('previews').mkdir(exist_ok=True)
+    # Reading needs no account. Acting asks for one and offers Google, Facebook or e-mail.
+    expect(page.get_by_role('heading',name='Question ouverte')).to_be_visible()
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-public.png')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.get_by_role('button',name='Répondre').click()
+    expect(page.get_by_role('heading',name='Rejoindre la conversation')).to_be_visible()
+    expect(page.get_by_role('button',name='Continuer avec Google')).to_be_visible()
+    page.screenshot(animations='disabled',path='previews/Cercle-connexion-demandee.png')
+    page.get_by_role('button',name='Fermer').click()
+    page.locator('.guest-signin').click()
+    page.get_by_role('button',name='Se connecter avec mon e-mail').click()
     page.screenshot(animations='disabled',path='previews/Cercle-fil-connexion.png')
     assert page.get_by_label('Adresse e-mail').count()==1
     page.get_by_label('Adresse e-mail').fill('test@example.invalid')
@@ -324,9 +338,13 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Archivées',exact=True).click()
     expect(page.get_by_role('button',name='Savant test')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
+    assert page.evaluate("sessionStorage.length===0 && Object.keys(localStorage).every(k=>k.startsWith('turath.cercle.'))")
     page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Déconnexion').click()
+    expect(page.get_by_role('heading',name='Le fil du Cercle')).to_be_visible()
+    assert page.evaluate("localStorage.getItem('turath.cercle.keep')===null")
+    page.locator('.guest-signin').click()
+    page.get_by_role('button',name='Se connecter avec mon e-mail').click()
     expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     assert page.get_by_text('Bonjour, test de messagerie.').count()==0
     profile['directory_visible']=True
@@ -368,7 +386,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Envoyer',exact=True).click()
     expect(page.get_by_role('log').get_by_text('Salam, cet ouvrage est-il encore disponible ?')).to_be_visible()
     assert len(messages)==4 and messages[-1]['reference']=='À propos de « Page à feuilleter »'
-    assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
+    assert page.evaluate("sessionStorage.length===0 && Object.keys(localStorage).every(k=>k.startsWith('turath.cercle.'))")
     page.get_by_role('button',name='Fil',exact=True).click()
     page.set_viewport_size(dict(width=393,height=852))
     page.get_by_role('button',name='Publier',exact=True).click()
@@ -429,10 +447,10 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Ouvrir le dépôt').click()
     expect(page.get_by_text('Une autre personne doit relire ton dépôt.')).to_be_visible()
     assert len(submissions)==1 and submissions[0]['text']=='Essai technique'
-    assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
+    assert page.evaluate("sessionStorage.length===0 && Object.keys(localStorage).every(k=>k.startsWith('turath.cercle.'))")
     page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Déconnexion').click()
-    expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
+    expect(page.get_by_role('heading',name='Le fil du Cercle')).to_be_visible()
     assert not errors,errors
     browser.close()
 server.shutdown()

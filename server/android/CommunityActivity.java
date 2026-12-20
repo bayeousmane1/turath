@@ -21,6 +21,40 @@ public final class CommunityActivity extends Activity {
         "/assets/community/index.html", "/assets/community/community.css", "/assets/community/community-api.mjs",
         "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs")));
     private WebView web;
+    private String pendingScript; private boolean loaded;
+    static final String RETURN_SCHEME = "org.turath.cercle";
+    /** Google or Facebook sign-in opens in the browser, only for this project and this return address. */
+    static boolean oauthStart(Uri u) {
+        if(!secureHost(u,API) || !"/auth/v1/authorize".equals(u.getEncodedPath())) return false;
+        String provider=u.getQueryParameter("provider");
+        return ("google".equals(provider)||"facebook".equals(provider)) &&
+            (RETURN_SCHEME+"://auth").equals(u.getQueryParameter("redirect_to")) &&
+            "s256".equals(u.getQueryParameter("code_challenge_method"));
+    }
+    static boolean wirdDone(Uri u) {
+        if(!secureHost(u,ORIGIN) || !"/actions/wird-done".equals(u.getEncodedPath())) return false;
+        String s=u.getQueryParameter("s");
+        return s!=null && s.length()<900000;
+    }
+    private void receive(Intent i) {
+        if(i==null)return;
+        Uri data=i.getData();
+        if(Intent.ACTION_VIEW.equals(i.getAction()) && data!=null && RETURN_SCHEME.equals(data.getScheme()) && "auth".equals(data.getHost())) {
+            String q=data.getEncodedQuery();
+            if(q==null || q.length()>4096 || !q.matches("[A-Za-z0-9._~%&=+-]*")) q="error=invalid_request";
+            pendingScript="window.turathOAuth&&turathOAuth("+org.json.JSONObject.quote(q)+")";
+        } else {
+            String wird=i.getStringExtra("wird");
+            if(wird!=null && wird.length()<900000) pendingScript="window.turathWird&&turathWird("+org.json.JSONObject.quote(wird)+")";
+        }
+        deliver();
+    }
+    private void deliver() {
+        if(!loaded || web==null || pendingScript==null) return;
+        String script=pendingScript;pendingScript=null;
+        web.evaluateJavascript(script,null);
+    }
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);receive(i);}
     private ValueCallback<Uri[]> media;
     private static final String[] TYPES={"image/jpeg","image/png","image/webp","video/mp4","video/webm"};
     private void finishMedia(Uri[] result){
@@ -79,7 +113,7 @@ public final class CommunityActivity extends Activity {
         root.addView(close,new LinearLayout.LayoutParams(-1,-2));
         web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
         WebSettings settings=web.getSettings();
-        settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(false);
+        settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -101,7 +135,23 @@ public final class CommunityActivity extends Activity {
                 return apiRequest(u,r.getMethod(),r.isForMainFrame())?null:denied();
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
-                return !r.isForMainFrame()||!ENTRY.equals(r.getUrl().toString());
+                Uri u=r.getUrl();
+                if(r.isForMainFrame() && oauthStart(u)) {
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,u).addCategory(Intent.CATEGORY_BROWSABLE));}
+                    catch(RuntimeException ignored){Toast.makeText(CommunityActivity.this,"Aucun navigateur disponible",Toast.LENGTH_SHORT).show();}
+                    return true;
+                }
+                if(r.isForMainFrame() && r.hasGesture() && wirdDone(u)) {
+                    Intent back=new Intent(CommunityActivity.this,MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra("wird",u.getQueryParameter("s"));
+                    startActivity(back);finish();
+                    return true;
+                }
+                return !r.isForMainFrame()||!ENTRY.equals(u.toString());
+            }
+            @Override public void onPageFinished(WebView v,String url){
+                loaded=ENTRY.equals(url);deliver();
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
             @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){finish();return true;}
@@ -118,6 +168,7 @@ public final class CommunityActivity extends Activity {
                 return true;
             }
         });
+        loaded=false;receive(getIntent());
         web.loadUrl(ENTRY);
     }
     @Override public void onPause(){if(web!=null)web.onPause();super.onPause();}
