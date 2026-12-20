@@ -25,8 +25,9 @@ jobs:
       - name: Browser mobile recipe (mock API, no production network)
         run: |
           python3 -m pip install playwright==1.52.0
-          python3 -m playwright install --with-deps chromium
+          python3 -m playwright install --with-deps chromium webkit
           python3 server/client/browser_test.py
+          TURATH_BROWSER=webkit python3 server/client/browser_test.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

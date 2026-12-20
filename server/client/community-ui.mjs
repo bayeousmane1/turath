@@ -28,7 +28,7 @@ function field(name,label,{type='text',value='',options,maxlength,required=true}
 function check(name,label,checked=false){return h('label',{class:'check'},h('input',{type:'checkbox',name,checked}),label);}
 function form(fields,label,fn){const f=h('form',{},fields,h('button',{type:'submit',class:'primary'},label));f.addEventListener('submit',async e=>{e.preventDefault();const btn=f.querySelector('button[type=submit]');if(btn.disabled)return;btn.disabled=true;f.querySelector('.inline-error')?.remove();try{await fn(Object.fromEntries(new FormData(f)),f);}catch(err){const issue=h('p',{class:'inline-error',role:'alert'},explain(err));btn.before(issue);issue.scrollIntoView({block:'nearest'});}finally{btn.disabled=false;}});return f;}
 function hero(k,t,d){return h('section',{class:'hero'},p(k,'eyebrow'),h('h1',{},t),p(d));}
-function stopPoll(){if(chatPoll!==null){clearInterval(chatPoll);chatPoll=null;}}
+function stopPoll(){if(eventTick!==null){clearInterval(eventTick);eventTick=null;}if(chatPoll!==null){clearInterval(chatPoll);chatPoll=null;}}
 function configure(){stopPoll();seq++;nav.hidden=true;account.replaceChildren();main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key);login();}),p('N’utilise jamais une clé secrète ou service_role. La configuration et les sessions restent en mémoire, sans stockage persistant.','muted'))));}
 function authError(e,mode){
  const messages={
@@ -212,7 +212,7 @@ function login(mode='signin',email='',info=''){
  const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · LE CERCLE':'TURÂTH · LIVRES ET ÉCHANGES','eyebrow'),
   h('h1',{},managing?'Compte et données':'Le Cercle des savants'),
   p(managing?'Après connexion, confirme ta demande. L’équipe vérifie le compte, le profil, les publications, les favoris et les messages avant toute suppression.':'Partage une page, découvre un ouvrage et discute en privé avec son auteur.'),
-  h('div',{class:'arcade','aria-hidden':'true'},Array.from({length:5},()=>h('i'))));
+  h('div',{class:'city-art','aria-hidden':'true'},h('i',{class:'sun'}),h('i',{class:'hill'}),Array.from({length:7},(_,i)=>h('i',{class:'tower t'+i})),h('i',{class:'dune'})));
  const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
     p('Si tu reçois un bouton, copie son adresse sans l’ouvrir et sélectionne « Mon message contient un lien ». Ne partage jamais ce lien ni ton code.')):null;
@@ -222,7 +222,7 @@ function login(mode='signin',email='',info=''){
 }
 async function enter(){chatDrafts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';await show(route);}
 function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre le cercle.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(p('Publie seulement tes propres contenus ou des extraits autorisés. Respecte tes interlocuteurs et signale les abus. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
-async function leave(){chatDrafts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
+async function leave(){surface=agenda=null;chatDrafts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 let chatContext=null;
 async function startChat(user,post=null){
  if(!profile){await show('profile');message('Choisis un nom avant d’écrire.');return}
@@ -278,19 +278,139 @@ async function directory(){
 function staff(){
  return !!access&&['super_admin','admin','moderator'].includes(access.role);
 }
-function navigation(){
- nav.hidden=false;
- const items=[['market','▣','Marché'],['discover','⌕','Annonces'],['directory','◎','Annuaire'],['messages','✉','Messages'],['profile','○','Profil']];
- if(staff())items.push(['admin','◇','Admin']);
- nav.replaceChildren(...items.map(([id,icon,label])=>{
-  const b=button(label,()=>show(id),route===id||id==='discover'&&route==='listings'?'active':'');
-  b.prepend(iconLine(({market:'book',discover:'list',directory:'lens',messages:'talk',profile:'user',admin:'shield'})[id]));
-  if(route===id)b.setAttribute('aria-current','page');
-  return b;
- }));
- account.replaceChildren(button('Déconnexion',leave));
+let surface=null,agenda=null,eventTick=null;
+const specialPaths={
+ home:'M3 10 12 3 21 10V20H15V14H9V20H3Z',
+ library:'M4 4v16M8 5v15M12 3v17M16 5l5 14M3 8h6M3 17h6',
+ add:'M12 5V19M5 12H19',
+ bell:'M4 17H20L18 14V10C18 2 6 2 6 10V14ZM10 20Q12 23 14 20M12 3V2',
+ more:'M5 12h.07m6.93 0h.07m6.93 0h.07',
+ close:'M6 6 18 18M6 18 18 6',
+ back:'M19 12H5M12 5 5 12 12 19',send:'M21 3 3 10 10 13 14 21ZM10 13 21 3',
+ tune:'M3 7H8M12 7H21M3 17H13M17 17H21M12 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+ network:'M13 8A4 4 0 1 1 5 8A4 4 0 0 1 13 8ZM2 21C2 12 16 12 16 21M16 5C20 5 21 11 16 12M18 15Q22 16 22 21',
+ logout:'M14 4H4V20H14M11 12H21M17 8 21 12 17 16',
+ refresh:'M20 6V12H14M20 12A8 8 0 1 0 18 18',right:'M9 6 15 12 9 18',
+ photo:'M3 4H21V20H3ZM3 17L9 11L13 15L16 12L21 17M16 8h.1',
+ reply:'M20 11C20 5 14 4 11 4C6 4 3 7 3 11Q3 15 7 17L6 21L11 18Q20 18 20 11Z',
+ sign:'M12 2 21 7 21 16 12 22 3 16 3 7ZM3 7 21 16M3 16 21 7M12 2V22',
+ list:'M4 6H5M9 6H20M4 12H5M9 12H20M4 18H5M9 18H20',
+ grid:'M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z',
+ copy:'M9 9H20V21H9ZM5 16H4V3H15V5',
+ sort:'M8 4V20M4 16L8 20L12 16M13 5H21M13 10H19M15 15H17'
+};
+function iconButton(kind,label,fn,cls=''){
+ const el=button(iconLine(kind),fn,'icon-tap '+cls);el.setAttribute('aria-label',label);el.title=label;return el;
 }
+function sheet(label,body,cls=''){
+ const close=()=>{d.close();d.remove()};
+ const d=h('dialog',{class:'mobile-sheet '+cls,'aria-label':label},h('div',{class:'sheet-line'}),
+   h('div',{class:'sheet-head'},h('h2',{},label),iconButton('close','Fermer',close)),
+   h('div',{class:'sheet-inner'},body));
+ d.addEventListener('close',()=>d.remove(),{once:true});
+ d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)close()});
+ main.append(d);d.showModal();return d;
+}
+function closeSheets(){for(const d of main.querySelectorAll('dialog.mobile-sheet')){d.close();d.remove()}}
+function opt(kind,label,fn,sub='',cls=''){
+ const item=button([iconLine(kind),h('span',{},h('strong',{},label),sub?h('small',{},sub):null),iconLine('right')],async()=>{closeSheets();await fn()},'sheet-option '+cls);item.setAttribute('aria-label',label);return item;
+}
+function mono(name){
+ const value=(name||'M').trim(),letters=value.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toLocaleUpperCase();
+ return h('span',{class:'avatar tone'+(value.codePointAt(0)%5),'aria-hidden':'true'},letters);
+}
+function accountMenu(){
+ const hasAdmin=staff(),tools=access?.can_review;
+ sheet('Mon espace',[
+   h('div',{class:'my-id'},mono(profile?.display_name),h('div',{},h('strong',{},profile?.display_name||'Mon compte'),p(profile?.directory_visible?'Profil visible dans le Cercle':'Profil privé','muted'))),
+   opt('user','Profil',()=>show('profile')),opt('pen','Mes publications',()=>visitMarket('mine')),
+   opt('mark','Enregistrés',()=>visitMarket('saved')),opt('book','Réservations',()=>visitMarket('orders')),
+   opt('network','Annuaire',()=>show('directory')),opt('list','Annonces',()=>show('discover'),'Cours, traduction, recherche et services'),
+   opt('reply','Réponses reçues',()=>visitMarket('activity')),opt('clock','Sans réponse',()=>visitMarket('unanswered')),
+   hasAdmin?opt('shield','Admin',()=>show('admin')):null,
+   tools?[opt('check','À valider',()=>visitMarket('review')),opt('shield','Signalements',()=>visitMarket('flags')),opt('star','Marges et règles',()=>visitMarket('ledger'))]:null,
+   document.querySelector('.to-library')?h('a',{href:'../',class:'sheet-option'},iconLine('back'),h('strong',{},'Revenir à TURÂTH')):null,
+   opt('logout','Déconnexion',leave,'','is-logout')
+ ],'space-dialog');
+}
+function newPostMenu(){
+ sheet('Publier',[
+   opt('talk','Poser une question',()=>visitMarket('new','question'),'Demande une explication ou une source.'),
+   opt('photo','Partager',()=>visitMarket('new','note'),'Texte, extrait, photo ou vidéo.'),
+   opt('book','Vendre un livre',()=>visitMarket('new','book'),'Présente ton livre, son prix et sa disponibilité.')
+ ],'publish-dialog');
+}
+async function visitMarket(mode='feed',kind='',owner='',options={}){
+ closeSheets();
+ if(route==='market'&&surface?.visit===seq)return surface.open(mode,kind,owner,options);
+ agenda={mode,kind,owner,options};await show('market');
+}
+function searchMenu(){
+ const q=field('query','Recherche',{type:'search',required:false,maxlength:100,value:surface?.state?.().query||''});
+ q.querySelector('input').placeholder='Livre, auteur, ville ou expression';
+ const content=h('div',{},form([q],'Rechercher',async d=>visitMarket('feed','','',{query:d.query})),
+   h('h3',{},'Parcourir par thème'),h('div',{class:'menu-themes'},subjects.map(t=>button(t,()=>visitMarket('feed','','',{topic:t})))),
+   opt('network','Trouver un membre',()=>show('directory')),opt('list','Explorer les services',()=>show('discover')));
+ sheet('Recherche',content);q.querySelector('input').focus()
+}
+const subjects=['Coran','Soufisme','Mouridiyya','Tijaniyya','Qadiriyya','Al-Ghazali','Ibn Arabi','Histoire','Langues','Manuscrits','Autre'];
+function ago(iso){
+ if(!iso)return 'Récent';
+ const n=Math.floor((Date.now()-new Date(iso).getTime())/60000);
+ if(n<1)return 'À l’instant';
+ if(n<60)return n+' min';
+ if(n<1440)return Math.floor(n/60)+' h';
+ if(n<10080)return Math.floor(n/1440)+' j';
+ return new Date(iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+}
+async function alerts(){
+ const view=seq,node=h('div',{},p('Chargement…','muted'));
+ const d=sheet('Activité',node);
+ const data=await Promise.allSettled([api.threads(false),api.forum('feed',{mode:'activity'}),api.market('orders',{}),api.forum('rules')]);
+ if(!d.isConnected||view!==seq)return;
+ const [threads,replies,reservations,summary]=data.map(x=>x.value||[]);
+ const cards=[];
+ if(summary.pending)cards.push(opt('pen','Tes envois',()=>visitMarket('mine'),summary.pending+' à vérifier'));
+ for(const t of threads.filter(x=>x.unread>0))cards.push(opt('talk',t.peer_name||'Conversation',()=>{activeThread=t.id;archivedThreads=false;return show('messages')},t.unread+' non lu'+(t.unread>1?'s':'')+' · '+ago(t.last_at)));
+ for(const x of replies)cards.push(opt('reply',x.title,()=>visitMarket('one','','',{post:x.id,thread:true}),x.answers+' réponse'+(x.answers>1?'s':'')+' · '+ago(x.last_reply)));
+ for(const x of reservations.filter(x=>!['cancelled','completed'].includes(x.state)))cards.push(opt('book',x.title,()=>visitMarket('orders'),marketState[x.state]+' · '+ago(x.changed)));
+ node.replaceChildren(...(cards.length?cards:[empty('Pas de nouvelle réponse ou de réservation en cours.')]),data.some(t=>t.status==='rejected')?p('Une rubrique est momentanément indisponible.','muted'):nullNode(),opt('refresh','Actualiser l’activité',alerts));
+}
+function nullNode(){return document.createDocumentFragment()}
+function paintNav(which){
+ const key=route==='market'?(which==='books'?'books':which==='new'?'new':'feed'):route==='messages'?'messages':'space';
+ for(const item of nav.querySelectorAll('[data-tab]')){
+   item.classList.toggle('active',item.dataset.tab===key);
+   if(item.dataset.tab===key)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
+ }
+}
+function navigation(){
+ nav.hidden=false;nav.classList.add('app-nav');const view=seq;
+ const tabs=[['feed','home','Fil',()=>visitMarket()],['books','library','Livres',()=>visitMarket('books')],['new','add','Publier',newPostMenu],
+  ['messages','talk','Messages',()=>{activeThread=null;archivedThreads=false;return show('messages')}],['space','user','Espace',accountMenu]];
+ const unread=h('span',{class:'unread-pill',hidden:true});
+ nav.replaceChildren(...tabs.map(([id,ic,label,fn])=>{
+   const b=button([h('span',{class:'tab-icon'},iconLine(ic),id==='messages'?unread:null),h('span',{},label)],fn);
+   b.dataset.tab=id;return b;
+ }));
+ paintNav('feed');
+ const current=profile?.display_name||'Mon compte';
+ const me=button(mono(current),accountMenu,'member-menu');me.setAttribute('aria-label','Mon espace');
+ const brand=button('TURÂTH',()=>visitMarket(),'wordmark');
+ account.replaceChildren(me,brand,iconButton('lens','Rechercher',searchMenu),iconButton('bell','Activité',alerts));
+ async function count(){
+   if(!profile||view!==seq||document.hidden||route==='messages')return;
+   try{
+    const rows=await api.threads(false);if(view!==seq)return;
+    const n=rows.reduce((s,t)=>s+Number(t.unread||0),0);
+    unread.hidden=!n;unread.textContent=n>99?'99+':String(n);
+   }catch{}
+ }
+ void count();if(eventTick)clearInterval(eventTick);eventTick=setInterval(count,45000);
+}
+
 async function show(next){
+ closeSheets();if(next!=='market'){surface=agenda=null;}
  stopPoll();if(route!==next){clearTimeout(noticeTimer);notice.replaceChildren()}
  if(!access?.member){invitation();return;}
  const id=++seq;route=next;
@@ -828,13 +948,20 @@ function marketGallery(files,title){
     }));
  };
  function nullSafe(){return document.createDocumentFragment()}
+ let origin;
+ item.addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null},{passive:true});
+ item.addEventListener('touchend',e=>{
+   const end=e.changedTouches[0];if(!origin||!end||files.length<2||item.querySelector('video'))return;
+   const dx=end.clientX-origin.clientX,dy=end.clientY-origin.clientY;origin=null;
+   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){at=(at+(dx<0?1:-1)+files.length)%files.length;paint()}
+ },{passive:true});
  gallery.append(item,controls);if(files.length)paint();return gallery;
 }
 function iconLine(name){
  const d={user:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21C4 11 20 11 20 21',shield:'M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6ZM8 12L11 15L16 9',book:'M12 6Q6 2 2 5V20Q6 17 12 20Q18 17 22 20V5Q18 2 12 6V20',talk:'M4 4H20Q22 4 22 6V16Q22 18 20 18H9L3 22V6Q3 4 4 4M8 9H17M8 13H14',mark:'M6 3H18V22L12 17L6 22Z',pen:'M4 16L17 3L21 7L8 20L3 21ZM14 6L18 10',lens:'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',list:'M3 5H21M3 12H15M3 19H18',share:'M12 16V3L7 8M12 3L17 8M5 11H3V21H21V11H19',clock:'M12 6V12L17 15M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12',check:'M4 12L9 17L20 6',heart:'M12 21L3 12C-2 4 7 0 12 6C17 0 26 4 21 12Z',star:'M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z'};
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
- path.setAttribute('d',d[name]||d.star);svg.append(path);return svg;
+ if(name==='more')svg.setAttribute('stroke-width',4);path.setAttribute('d',specialPaths[name]||d[name]||d.star);svg.append(path);return svg;
 }
 const glyph=(i,label,fn,cls='')=>button([iconLine(i),label],fn,'cb-btn '+cls);
 async function market(){
@@ -842,20 +969,20 @@ async function market(){
  access=await api.access();
  const admin=access.can_review,root=h('div',{class:'mk cb'}),bar=h('div',{class:'cb-tabs'}),panel=h('div',{class:'cb-panel'}),side=h('aside',{class:'cb-aside'});
  const topics=['Coran','Soufisme','Mouridiyya','Tijaniyya','Qadiriyya','Al-Ghazali','Ibn Arabi','Histoire','Langues','Manuscrits','Autre'];
- const tabs={feed:'À la une',questions:'Questions',books:'Livres',notes:'Partages',following:'Abonnements'};
+ const tabs={feed:'Récents',following:'Abonnements',questions:'Questions'};
  let mode='feed',author='',query='',ticket=0,sort='recent',onlyAvailable=false,topic='',rules=await forum('rules'),observer;
  const current=id=>seq===visit&&ticket===id;
  const costOf=n=>n+Math.round(n*rules.basis_points/10000);
  const immediate=n=>rules.policy==='instant'||(!n&&rules.policy==='notes');
  
  const feedTools=h('div',{class:'cb-post-update'}),updated=h('span',{'aria-live':'polite'});
- let baseline=null,busy=false;
+ let baseline=null,busy=false,focused=null;
  const snapshot=rows=>JSON.stringify(rows.map(x=>[x.id,x.last_reply,x.answers,x.stock,x.state]));
  const refreshFeed=async()=>{
    if(!current(ticket)||mode==='new')return;
    if([...panel.querySelectorAll('textarea,input[name=citation],input[name=reason]')].some(el=>el.value.trim())
      &&!confirm('Actualiser le fil effacera la réponse ou le signalement en cours. Continuer ?'))return;
-   await load(mode,author,query,{sort,topic,onlyAvailable});
+   await load(mode,author,query,{sort,topic,onlyAvailable,post:focused});
  };
  const updateButton=button('Actualiser le fil',refreshFeed);
  const tick=()=>{updated.textContent='Fil à jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
@@ -876,24 +1003,37 @@ async function market(){
    }catch{if(current(epoch))updated.textContent='Actualisation en attente.'}
    finally{busy=false}
  }
- const title=h('h1',{},'Le Cercle'),quick=h('div',{class:'cb-quick'},
-   glyph('talk','Poser une question',()=>compose('question')),glyph('pen','Partager',()=>compose('note')),glyph('book','Vendre un livre',()=>compose('book')));
- const head=h('div',{class:'cb-lead'},h('div',{},p('SAVOIRS ET LIBRAIRIE','eyebrow'),title),quick);
- const peek=h('div',{class:'cb-peek'}),privateArea=h('div',{class:'cb-private'});
- root.append(head,peek,privateArea,bar,h('div',{class:'cb-layout'},panel,side));
+ const title=h('h1',{class:'sr-only'},'Le Cercle'),privateArea=h('div',{class:'cb-private'});
+ const labels={orders:'Réservations',mine:'Mes publications',saved:'Enregistrés',unanswered:'Sans réponse',activity:'Réponses reçues',review:'À valider',flags:'Signalements',author:'Du même auteur',ledger:'Marges et règles',one:'Discussion',notes:'Partages',new:'Publier'};
+ const strip=h('div',{class:'applied'});
+ root.append(title,bar,strip,privateArea,h('div',{class:'cb-layout'},panel,side));
+ let grid=true;
  function tabsView(){
-  bar.replaceChildren(...Object.entries(tabs).map(([k,v])=>{const b=button(v,()=>load(k),k===mode?'selected':'');if(mode===k)b.setAttribute('aria-current','page');return b}));
+  root.dataset.view=mode;paintNav(mode);
+  const items=[];
+  if(mode==='books'){
+    const view=iconButton(grid?'list':'grid',grid?'Vue en liste':'Vue en grille',()=>{grid=!grid;return refreshFeed()});
+    items.push(h('h2',{},'Librairie'),view);
+  }else if(labels[mode]){
+    items.push(iconButton('back','Retour au fil',()=>load('feed')),h('h2',{},labels[mode]));
+  }else{
+    for(const [k,v] of Object.entries(tabs)){
+     const b=button(v,k===mode?refreshFeed:()=>load(k),k===mode?'selected':'');if(mode===k)b.setAttribute('aria-current','page');items.push(b);
+    }
+  }
+  if(!['orders','new','ledger','one','review','flags'].includes(mode))items.push(iconButton('tune','Filtrer',()=>sheet('Rechercher et filtrer',filters(),'filter-dialog')));
+  bar.replaceChildren(...items);strip.replaceChildren();
+  if(!['new','one'].includes(mode)&&(query||topic||onlyAvailable||sort!=='recent')){
+   const desc=[query?'« '+query+' »':'',topic,onlyAvailable?'En stock':'',sort==='price'?'Prix croissant':sort==='popular'?'Populaires':''].filter(Boolean).join(' · ');
+   strip.append(p(desc),iconButton('close','Tout effacer',()=>load(mode,author)));
+  }
   const menu=(key,label,icon,n)=>glyph(icon,[h('span',{},label),n?tag(n):null],()=>load(key),key===mode?'selected':'');
-  const accountLinks=()=>[menu('mine','Mes publications','pen',rules.pending||rules.mine),menu('activity','Réponses reçues','talk'),menu('saved','Ma sélection','mark',rules.saved),menu('orders','Réservations','book'),menu('unanswered','Sans réponse','clock')];
+  const accountLinks=()=>[menu('mine','Mes publications','pen',rules.pending||rules.mine),menu('activity','Réponses reçues','talk'),menu('saved','Enregistrés','mark',rules.saved),menu('orders','Réservations','book'),menu('unanswered','Sans réponse','clock')];
   const adminItems=()=>admin?[menu('review','À valider','check'),menu('flags','Signalements','list'),menu('ledger','Marges et règles','star')]:[];
   side.replaceChildren(h('section',{class:'cb-shelf'},h('h3',{},profile?.display_name||'Mon espace'),...accountLinks(),...adminItems()),
     h('section',{class:'cb-shelf cb-topics'},h('h3',{},'Explorer par thème'),...topics.slice(0,-1).map(t=>button(t,()=>load('feed','','',{topic:t}),topic===t?'selected':''))));
-  const list=h('details',{class:'cb-more'},h('summary',{},'Mon espace'),h('div',{},...accountLinks(),...adminItems()));
-  peek.replaceChildren(list);
-  if(rules.pending)peek.append(button(rules.pending+' en attente',()=>load('mine'),'cb-pending'));
-  else peek.append(button('Mes publications',()=>load('mine'),'cb-short'));
-  if(!profile)peek.append(button('Créer mon profil',()=>show('profile'),'primary'));
  }
+
  function profileGate(){
    return card(h('h2',{},'Donner un nom à ta publication'),p('Enregistre un nom et coche la visibilité du profil. Les lecteurs pourront te répondre dans le Cercle.'),button('Régler mon profil',()=>show('profile'),'primary'));
  }
@@ -939,7 +1079,8 @@ async function market(){
       const result=await forum('post',{kind,topic:d.topic,title:d.title,body:d.body,locality:d.locality||'',rights:true,net:price,total:costOf(price),stock:book?Number(d.stock):0,media});
       if(seq===visit){message(result.state==='published'?'Ta publication est en ligne.':'En attente de validation.');await load(result.state==='published'?'feed':'mine')}
     });
-  panel.append(card(row(h('h2',{},heading),button('Fermer',()=>load('feed'))),editor));
+  const editorBox=card(h('h2',{},heading),editor);
+  editorBox.classList.add('creator');panel.append(editorBox);
  }
  function promptInside(slot,title,info,confirm,fn){
   slot.replaceChildren(card(h('strong',{},title),p(info),row(button(confirm,fn,'primary'),button('Retour',()=>slot.replaceChildren()))));
@@ -964,7 +1105,7 @@ function discussion(x,id){
           message('Réponse publiée.');await refresh();
         }));
        }else box.append(profileGate());
-       thread.append(box,replyList,later);
+       thread.append(replyList,later,box);
      }
      await refresh();
    }
@@ -995,73 +1136,143 @@ function discussion(x,id){
    }
    return {thread,toggle};
  }
- function publication(x,id){
-  const me=x.author===uid,mine=mode==='mine',live=x.state==='published',action=h('div'),gallery=h('div',{class:'cb-visual'});
-  const act=async(k,d={},dest=mode)=>{
-   if(!current(id))return;
-   await rpc(k,{id:x.id,...d});
-   if(current(id))await load(dest,author,dest===mode?query:'',{sort,topic,onlyAvailable});
-  };
-  const title=h('h2',{dir:'auto'},x.title),name=button(x.display_name,()=>load('author',x.author),'mk-name');
-  const note=h('p',{dir:'auto',class:'mk-body'},x.body);
-  const initials=x.display_name.trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toLocaleUpperCase();
-  const when=new Date(x.created).toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  const by=h('div',{class:'cb-by'},h('span',{class:'mk-avatar','aria-hidden':'true'},initials),
-    h('div',{},name,p((x.scholar?'Savant vérifié':x.net?'Vendeur':'Membre')+' · '+when,'muted')));
-  if(!me&&live&&profile){
-   const follow=button('',async()=>{
+ function jacket(x){
+  const stamp=document.querySelector('.seal svg')?.cloneNode(true);
+  const tone=Array.from(x.title).reduce((a,c)=>a+c.codePointAt(0),0)%4;
+  const words=Array.from(x.title).slice(0,49).join('').replace(/[\s,.«:–—-]+\S*$/,'').trim();
+  return h('div',{class:'jacket-stage','aria-label':'Illustration typographique, couverture non fournie',role:'img'},
+    h('div',{class:'jacket cover'+tone,'aria-hidden':'true'},stamp,h('b',{dir:'auto'},(words||x.title).slice(0,49)),h('i',{})));
+ }
+ function picture(x,id,small=false){
+   if(!x.media)return x.net?jacket(x):null;
+   const gallery=h('div',{class:'cb-visual cb-loading'});
+   const fetchPhoto=async()=>{
+    if(!current(id)||gallery.dataset.loading)return;
+    gallery.dataset.loading='1';
+    try{
+     const files=await rpc('media',{id:x.id});
+     if(!current(id))return;
+     if(!files.length)throw Error('Pièces indisponibles.');
+     const preview=files[0];
+     if(small&&/^data:image\/(jpeg|png|webp);base64,/.test(preview)){
+       const img=h('img',{src:preview,alt:'',decoding:'async'});
+       img.onerror=()=>gallery.replaceChildren(jacket(x));
+       gallery.replaceChildren(img);
+     }else if(small)gallery.replaceChildren(jacket(x),h('span',{class:'video-pill'},'Vidéo'));
+     else gallery.replaceChildren(marketGallery(files,x.title));
+     gallery.classList.remove('cb-loading');
+    }catch{delete gallery.dataset.loading;gallery.replaceChildren(small?jacket(x):button('Réessayer l’affichage',fetchPhoto))}
+   };
+   gallery.append(small?p('…'):button('Voir les médias ('+x.media+')',fetchPhoto));gallery.loadFiles=fetchPhoto;
+   if(observer)observer.observe(gallery);else void fetchPhoto();
+   return gallery;
+ }
+ function tile(x,id){
+   const fav=iconButton('mark','Garder',async()=>{
+    await rpc('save',{id:x.id,on:!x.saved});x.saved=!x.saved;paint();
+   },'tile-save');
+   const paint=()=>{fav.setAttribute('aria-pressed',String(!!x.saved));fav.setAttribute('aria-label',x.saved?'Retirer des enregistrements':'Garder')};
+   paint();
+   const open=button([picture(x,id,true),h('strong',{},fcfa(x.total)),h('b',{class:'limited',dir:'auto'},x.title),h('small',{},x.stock?(x.locality||x.display_name):'Indisponible')],()=>{
+    const detail=sheet('Détails du livre',publication(x,id,true),'book-sheet cb mk');
+    detail.addEventListener('close',paint,{once:true});
+   },'tile-link');
+   open.setAttribute('aria-label',x.title+' · '+fcfa(x.total));
+   return h('article',{class:'tile'},open,fav);
+ }
+ function publication(x,id,expanded=false){
+   const me=x.author===uid,mine=mode==='mine',live=x.state==='published',action=h('div',{class:'cb-prompt'}),book=!!x.net;
+   const act=async(k,d={},dest=mode)=>{
+    if(!current(id))return;
+    await rpc(k,{id:x.id,...d});
+    if(current(id))await load(dest,author,dest===mode?query:'',{sort,topic,onlyAvailable,post:focused});
+   };
+   const name=button(x.display_name,()=>load('author',x.author),'mk-name');
+   const kind=x.scholar?'Savant vérifié':book?'Vendeur':x.question?'Question':'Partage';
+   const by=h('div',{class:'cb-by'},mono(x.display_name),h('div',{class:'cb-bio'},name,
+     p(kind+' · '+ago(x.created),'muted')));
+   if(!me&&live&&profile){
+    const follow=button('',async()=>{
      await forum('follow',{author:x.author,on:!x.followed});x.followed=!x.followed;
      if(mode==='following'&&!x.followed){await load(mode);return}
-     for(const btn of panel.querySelectorAll('.cb-follow'))if(btn.dataset.author===x.author)btn.reflect(x.followed);
-   },'cb-follow');
-   follow.dataset.author=x.author;
-   follow.reflect=on=>{x.followed=on;follow.textContent=on?'Abonné':'Suivre';follow.setAttribute('aria-pressed',String(!!on))};
-   follow.reflect(x.followed);by.append(follow);
-  }
-  const genre=x.question?'Question':x.net?'Livre à vendre':'Partage';
-  const tags=row(tag(genre),x.topic?button(x.topic,()=>load('feed','','',{topic:x.topic}),'cb-topic'):null,
-   !live||mine?tag(me&&x.state==='pending'&&immediate(x.net)?'Prêt à mettre en ligne':marketState[x.state]):null,x.accepted?tag('Réponse retenue'):null);
-  const box=h('article',{class:'card mk-post'+(x.net?' cb-book':'')},by,tags);
-  const text=h('div',{class:'cb-text'},title,note);
-  if(x.body.length>420){
-   let full=false;note.textContent=Array.from(x.body).slice(0,380).join('')+'…';
-   const expand=button('Lire la suite',()=>{full=!full;note.textContent=full?x.body:Array.from(x.body).slice(0,380).join('')+'…';expand.textContent=full?'Réduire':'Lire la suite'},'cb-link');
-   text.append(expand);
-  }
-  if(x.net)text.append(h('div',{class:'mk-price'},h('strong',{},fcfa(x.total)),p(x.state==='pending'?'Prix vendeur proposé':fcfa(x.net)+' vendeur + '+fcfa(x.margin)+' de marge TURÂTH'),p((x.stock?x.stock+' disponible'+(x.stock>1?'s':''):'Indisponible')+(x.locality?' · '+x.locality:''))));
-  if(x.media){
-    const fetchPhoto=async()=>{
-      if(!current(id)||gallery.dataset.loading)return;
-      gallery.dataset.loading='1';
-      try{
-       const files=await rpc('media',{id:x.id});
-       if(!current(id))return;
-       if(!files.length)throw Error('Pièces indisponibles.');
-       gallery.replaceChildren(marketGallery(files,x.title));gallery.classList.remove('cb-loading');
-      }catch{delete gallery.dataset.loading;gallery.replaceChildren(button('Réessayer l’affichage',fetchPhoto))}
+     for(const btn of main.querySelectorAll('.cb-follow'))if(btn.dataset.author===x.author)btn.reflect(x.followed);
+    },'cb-follow');
+    follow.dataset.author=x.author;
+    follow.reflect=on=>{x.followed=on;follow.textContent=on?'Abonné':'Suivre';follow.setAttribute('aria-pressed',String(!!on))};
+    follow.reflect(x.followed);by.append(follow);
+   }
+   const box=h('article',{class:'card mk-post'+(book?' cb-book':'')+(expanded?' reading':'')},by);
+   const withdraw=()=>promptInside(action,'Retrait du fil','Les réservations en cours resteront dans ton historique.','Confirmer le retrait',()=>act('withdraw'));
+   const chat=()=>startChat(x.author,x);
+   const security=()=>sheet('Signaler cette publication',form([field('reason','Motif du signalement',{maxlength:300})],'Signaler au Cercle',async d=>{
+     if(d.reason.trim().length<2)throw Error('Précise le motif en deux caractères au moins.');
+     await act('report',d,'feed');message('Signalement transmis.');
+   }));
+   if(live)by.append(iconButton('more','Options de publication',()=>{
+    const menu=sheet('Publication',[
+     opt('user','Publications de '+x.display_name,()=>load('author',x.author)),
+     !me?opt('talk',book?'Écrire au vendeur':'Écrire à l’auteur',chat):null,
+     opt('copy','Copier le titre',async()=>{await navigator.clipboard.writeText(x.title);message('Titre copié.')}),
+     !me?opt('shield','Signaler au Cercle',security):null,
+     !me?opt('shield','Bloquer ce membre',()=>sheet('Bloquer ce membre',[p('Vos échanges seront interrompus.'),button('Confirmer le blocage',async()=>{await api.block(x.author);await load('feed')},'danger')])):null,
+     me?button('Retirer ma publication',()=>{menu.close();withdraw()},'danger'):null
+    ]);
+   },'post-more'));
+   if(!live||mine)box.append(tag(me&&x.state==='pending'&&immediate(x.net)?'Prêt à mettre en ligne':marketState[x.state]));
+   const gallery=picture(x,id),heading=h('h2',{dir:'auto'},x.title),body=h('p',{dir:'auto',class:'mk-body'},x.body);
+   const topicLink=x.topic?button(x.topic,()=>load('feed','','',{topic:x.topic}),'cb-topic'):null;
+   if(book){
+    const info=h('div',{class:'book-info'},topicLink||h('small',{},'Livre à vendre'));
+    const price=h('strong',{class:'buyer-price'},fcfa(x.total));
+    const stock=h('span',{class:x.stock?'is-stock':'sold'},x.stock?x.stock+' disponible'+(x.stock>1?'s':''):'Indisponible');
+    const details=h('section',{class:'book-copy'},body,
+     x.locality?p(x.locality):null,p(x.state==='pending'?'Prix vendeur proposé':fcfa(x.net)+' vendeur + '+fcfa(x.margin)+' de marge TURÂTH','muted'),
+     !x.media?p('Illustration typographique · Couverture non fournie.','muted'):null);
+    if(expanded){
+     if(gallery)box.append(gallery);
+     info.append(heading,price,stock);box.append(info);
+    }else{
+     const expand=button([heading,h('span',{},'Voir la fiche')],()=>{
+      const open=details.hidden;details.hidden=!open;box.classList.toggle('open-copy',open);
+      expand.setAttribute('aria-expanded',String(open));expand.lastChild.textContent=open?'Réduire':'Voir la fiche';
+     },'book-expand');
+     expand.setAttribute('aria-expanded','false');
+     details.hidden=true;
+     info.append(expand,price,stock);
+     box.append(h('div',{class:'book-line'},gallery,info));
+    }
+    box.append(details);
+    if(live&&!me){
+     box.append(h('div',{class:'deal-row'},glyph('talk','Écrire au vendeur',chat,'primary'),
+      x.stock?button('Réserver',()=>promptInside(action,'Demander un exemplaire',fcfa(x.total)+' au total. Aucun paiement en ligne. Organise la remise dans la messagerie.','Confirmer la demande',()=>act('reserve',{total:x.total},'orders'))):null));
+    }
+   }else{
+    const text=h('div',{class:'cb-text'},heading,body);
+    if(x.body.length>170||x.body.split('\n').length>4){
+     let full=false;
+     body.classList.add('limited');
+     const expand=button('Lire la suite',()=>{full=!full;body.classList.toggle('limited',!full);expand.textContent=full?'Réduire':'Lire la suite';expand.setAttribute('aria-expanded',String(full))},'cb-link');
+     text.append(expand);
+    }
+    box.append(text);
+    if(topicLink||x.accepted)box.append(row(topicLink,x.accepted?tag('Réponse retenue'):null));
+    if(gallery)box.append(gallery);
+   }
+   if(x.comment)box.append(p(x.comment,'muted'));
+   if(live){
+    const like=button('',async()=>{await rpc('like',{id:x.id,on:!x.liked});x.likes+=x.liked?-1:1;x.liked=!x.liked;paint()});
+    const save=button('',async()=>{await rpc('save',{id:x.id,on:!x.saved});x.saved=!x.saved;paint();if(mode==='saved'&&!x.saved){box.remove();if(!panel.querySelector('article'))await load('saved')}});
+    const paint=()=>{
+     like.replaceChildren(iconLine('heart'),(x.liked?'Aimé · ':'J’aime · ')+x.likes);
+     save.replaceChildren(iconLine('mark'));save.setAttribute('aria-label',x.saved?'Retirer des enregistrements':'Garder');save.title=save.getAttribute('aria-label');
+     for(const [el,on] of [[like,x.liked],[save,x.saved]])el.setAttribute('aria-pressed',String(!!on));
     };
-    gallery.classList.add('cb-loading');gallery.append(button('Voir les médias ('+x.media+')',fetchPhoto));
-    gallery.loadFiles=fetchPhoto;
-    if(observer)observer.observe(gallery);else void fetchPhoto();
-  }
-  if(x.net&&x.media)box.append(h('div',{class:'cb-product'},gallery,text));else box.append(text,gallery);
-  if(x.comment)box.append(p(x.comment,'muted'));
-  if(live){
-   const like=button('',async()=>{await rpc('like',{id:x.id,on:!x.liked});x.likes+=x.liked?-1:1;x.liked=!x.liked;paint()});
-   const save=button('',async()=>{await rpc('save',{id:x.id,on:!x.saved});x.saved=!x.saved;paint();if(mode==='saved'&&!x.saved)box.remove()});
-   const paint=()=>{
-    like.replaceChildren(iconLine('heart'),(x.liked?'Aimé · ':'J’aime · ')+x.likes);
-    save.replaceChildren(iconLine('mark'),x.saved?'Gardé':'Garder');
-    for(const [el,on] of [[like,x.liked],[save,x.saved]])el.setAttribute('aria-pressed',String(!!on));
-   };
-   paint();
-   const d=discussion(x,id);
-   const actions=h('div',{class:'cb-actions'},like,d.toggle,save);
-   box.append(actions,d.thread);
-   if(!me)box.append(row(button(x.net?'Écrire au vendeur':'Écrire à l’auteur',()=>startChat(x.author,x),'primary'),
-    x.net&&x.stock?button('Réserver',()=>promptInside(action,'Demander un exemplaire',fcfa(x.total)+' au total. Aucun paiement en ligne. Organise la remise dans la messagerie.','Confirmer la demande',()=>act('reserve',{total:x.total},'orders'))):null),
-    h('details',{},h('summary',{},'Sécurité et signalement'),form([field('reason','Motif du signalement',{maxlength:300})],'Signaler au Cercle',async d=>{if(d.reason.trim().length<2)throw Error('Précise le motif en deux caractères au moins.');await act('report',d);message('Signalement transmis.')}),button('Bloquer ce membre',async()=>{await api.block(x.author);await load('feed')},'danger')));
-  }
+    paint();
+    const d=discussion(x,id);
+    const actions=h('div',{class:'cb-actions'},like,d.toggle,!book&&!me?iconButton('send','Écrire à l’auteur',chat):null,save);
+    box.append(actions,d.thread);
+   }
+
   if(me&&x.state==='pending'){
     if(!profile?.directory_visible)box.append(profileGate());
     else if(immediate(x.net)){
@@ -1073,7 +1284,7 @@ function discussion(x,id){
     }else box.append(p('En attente d’un autre responsable. Tu retrouveras la décision ici.'));
   }
   if(me&&x.state==='offer')box.append(button('Publier à '+fcfa(x.total),()=>act('publish',{total:x.total}),'primary'));
-  if(me&&!['withdrawn','rejected'].includes(x.state))box.append(button('Retirer ma publication',()=>promptInside(action,'Retrait du fil','Les réservations en cours resteront dans ton historique.','Confirmer le retrait',()=>act('withdraw')),'danger'));
+  if(me&&(!live||mine)&&!['withdrawn','rejected'].includes(x.state))box.append(button('Retirer ma publication',withdraw,'danger'));
   if(mode==='flags'&&admin)box.append(p(x.flags.join(' · ')),form([field('reason','Motif de suspension',{maxlength:300})],'Suspendre la publication',d=>act('pause',d)));
   if(mode==='review'&&admin&&!me){
     const margin=field('margin','Marge de TURÂTH en FCFA',{type:'number',value:'0'}),amount=p('Prix final · '+fcfa(x.net));
@@ -1102,27 +1313,22 @@ function filters(){
    const q=field('query','Rechercher',{required:false,value:query,maxlength:100}),which=field('topic','Thème',{required:false,options:Object.fromEntries(['',...topics].map(t=>[t,t||'Tous les thèmes'])),value:topic});
    q.querySelector('input').placeholder='Titre, auteur, ville, thème…';
    const order=field('sort','Classer par',{options:{recent:'Plus récents',popular:'Plus discutés',...(mode==='books'?{price:'Prix croissant'}:{})},value:sort});
-   const fields=h('details',{class:'cb-filters'},h('summary',{},topic||sort!=='recent'||onlyAvailable?'Filtres actifs':'Filtres'),row(which,order,mode==='books'?check('available','En stock',onlyAvailable):null),
-      button('Tout effacer',()=>load(mode,author)));
-   const f=form([q,fields],'Rechercher',d=>load(mode,author,d.query,{sort:d.sort,topic:d.topic,onlyAvailable:!!d.available}));
-   f.className='cb-search';f.querySelector('button[type=submit]').setAttribute('aria-label','Rechercher dans le fil');
-   f.querySelector('button[type=submit]').replaceChildren(iconLine('lens'));
-   return f;
+   return h('div',{},form([q,which,order,mode==='books'?check('available','En stock',onlyAvailable):null],'Afficher les résultats',d=>load(mode,author,d.query,{sort:d.sort,topic:d.topic,onlyAvailable:!!d.available})),
+     opt('refresh','Actualiser le fil',refreshFeed),opt('close','Tout effacer',()=>load(mode,author)),opt('pen','Partages',()=>load('notes')),opt('talk','Sans réponse',()=>load('unanswered')));
  }
  async function load(next,owner='',search='',opts={}){
   if(visit!==seq)return;
-  privateArea.replaceChildren();baseline=null;updateButton.classList.remove('primary');updateButton.textContent='Actualiser le fil';updated.textContent='';
+  closeSheets();focused=opts.post||null;privateArea.replaceChildren();baseline=null;updateButton.classList.remove('primary');updateButton.textContent='Actualiser le fil';updated.textContent='';
   observer?.disconnect();
   mode=next;query=search;author=owner;sort=opts.sort||'recent';topic=opts.topic||'';onlyAvailable=!!opts.onlyAvailable;
   const id=++ticket;
   if('IntersectionObserver' in window)observer=new IntersectionObserver((records,o)=>{
     for(const entry of records)if(entry.isIntersecting){o.unobserve(entry.target);void entry.target.loadFiles()}
   },{rootMargin:'180px'});
-  const list=h('div',{class:'mk-grid'}),tail=row(),pending=p('Chargement…','muted');
+  const list=h('div',{class:'mk-grid'+(mode==='books'&&grid?' bookstore':'')}),tail=row(),pending=p('Chargement…','muted');
   panel.replaceChildren();
   tabsView();if(root.isConnected)window.scrollTo(0,0);
-  const names={orders:'Réservations',mine:'Mes publications',saved:'Ma sélection',unanswered:'Questions sans réponse',activity:'Réponses reçues',review:'À valider',flags:'Signalements',author:'Du même auteur'};
-  if(names[next])panel.append(h('h2',{},names[next]));
+
   if(mode==='ledger'){
     const totals=await rpc('ledger');
     if(!current(id))return;
@@ -1146,10 +1352,10 @@ function filters(){
     panel.append(h('h3',{},'Publications signalées'));
   }
   if(mode==='orders')panel.append(p('Organise la remise en messagerie. Aucun prélèvement dans le Cercle.'));
-  else if(!['flags','review'].includes(mode))panel.append(filters(),feedTools);
+  else if(!['flags','review','one'].includes(mode))panel.append(feedTools);
   panel.append(list,tail,pending);
   async function more(offset){
-   const op=mode==='orders'?rpc('orders',{offset}):['review','flags'].includes(mode)?rpc('feed',{mode,offset}):forum('feed',{mode,author:author||null,query,topic,offset,sort,available:onlyAvailable});
+   const op=mode==='orders'?rpc('orders',{offset}):['review','flags'].includes(mode)?rpc('feed',{mode,offset}):forum('feed',{mode,id:focused,author:author||null,query,topic,offset,sort,available:onlyAvailable});
    const rows=await op;if(!current(id))return;
    if(!offset&&panel.contains(feedTools)){baseline=snapshot(rows);tick()}
    if(!offset&&mode==='feed'&&!query&&!topic&&rules.pending){
@@ -1170,13 +1376,17 @@ function filters(){
      else if(mode==='feed'&&!query)intro.append(button('Poser la première question',()=>compose('question'),'primary'));
      list.append(intro);
    }
-   for(const x of rows)list.append(mode==='orders'?reservation(x,id):publication(x,id));
+   for(const x of rows)list.append(mode==='orders'?reservation(x,id):mode==='books'&&grid?tile(x,id):publication(x,id));
+   if(mode==='one'&&opts.thread)list.querySelector('.cb-actions button:nth-child(2)')?.click();
    tail.replaceChildren();if(rows.length===12)tail.append(button('Voir la suite',()=>more(offset+12)));
   }
   try{await more(0)}catch(e){if(current(id))pending.replaceChildren(explain(e),' ',button('Réessayer',()=>load(mode,author,query)))}
   if(current(id))forum('rules').then(r=>{if(current(id)){rules=r;tabsView()}}).catch(()=>{});
  }
- await load('feed');
+ if(visit!==seq)return root;
+ surface={visit,open:async (m,kind,owner,opts)=>m==='new'?compose(kind):load(m,owner,opts.query||'',opts),state:()=>({query,topic,sort})};
+ const req=agenda;agenda=null;
+ if(req)await surface.open(req.mode,req.kind,req.owner,req.options);else await load('feed');
  if(visit===seq)chatPoll=setInterval(()=>void peekFeed(),30000);
  return root;
 }

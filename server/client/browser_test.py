@@ -3,7 +3,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from urllib.parse import urlparse
-import json
+import json, os
 from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).parent
 A = '10000000-0000-4000-8000-000000000001'
@@ -21,6 +21,7 @@ member=False
 elevated=False
 submissions=[]
 released=[]
+demo=False
 show_pending=False
 archived=False
 profile={'user_id':A,'display_name':'Lecteur test','bio':'','languages':['fr'],'directory_visible':False}
@@ -58,6 +59,12 @@ def handle(route):
             assert req.post_data_json['p_data']==dict(id=T,total=0)
             released.append(T)
             data={'state':'published','id':T}
+        elif act=='feed' and demo:
+            book=dict(id=M,author=B,title='Les chemins de la transmission du savoir et les bibliothèques familiales du Sénégal, édition bilingue annotée et illustrée',body='Cet ouvrage propose un parcours à travers les manuscrits, leurs annotations et les ateliers de copie. Édition bilingue accompagnée de photographies et de commentaires. Envoi possible dans toute la région.',stock=5,net=5000,margin=250,total=5250,state='published',display_name='Aminata Dia',created=listing['created_at'],media=0,likes=12,answers=3,topic='Manuscrits',locality='Dakar')
+            second=dict(book,id=T,title='L’art de lire un manuscrit',display_name='Librairie du Sahel',stock=1,net=7000,margin=350,total=7350,topic='Histoire')
+            note=dict(book,id=T,title='Par où commencer la lecture ?',body='Quel texte en édition bilingue conseilleriez-vous à quelqu’un qui commence à lire en arabe ? Je cherche un livre avec des notes qui expliquent le contexte de chaque passage et des exemples de lecture à voix haute.',display_name='Idrissa Ba',stock=0,net=0,total=0,margin=0,question=True,topic='Langues')
+            args=req.post_data_json['p_data']
+            data={'books':[book,second],'activity':[note],'questions':[note],'one':[note]}.get(args['mode'],[book,note])
         elif act=='feed': data=[dict(id=M,author=B,title='Page à feuilleter',body='<img src=x onerror=alert(1)>',stock=1,net=5000,margin=250,total=5250,state='published',display_name='Lecteur test',created=listing['created_at'],media=1,likes=0,answers=1)]
         elif act=='answers': data=[dict(id=M,author=B,display_name='Lecteur test',body='Une réponse documentée',citation='Tome I',votes=2)]
         elif act=='post':
@@ -128,8 +135,9 @@ def handle(route):
         return
     route.fulfill(status=200,headers=headers,body=json.dumps(data))
 with sync_playwright() as p:
-    browser=p.chromium.launch()
+    browser=getattr(p,os.environ.get('TURATH_BROWSER','chromium')).launch()
     page=browser.new_page(viewport={'width':393,'height':852})
+    page.set_default_timeout(7500)
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.route('https://testproject.supabase.co/**',handle)
@@ -137,6 +145,8 @@ with sync_playwright() as p:
     page.get_by_label('URL du projet Supabase').fill('https://testproject.supabase.co')
     page.get_by_label('Clé publiable sb_publishable_…').fill('sb_publishable_mock')
     page.get_by_role('button',name='Continuer').click()
+    Path('previews').mkdir(exist_ok=True)
+    page.screenshot(path='previews/Cercle-fil-connexion.png')
     assert page.get_by_label('Adresse e-mail').count()==1
     page.get_by_label('Adresse e-mail').fill('test@example.invalid')
     page.get_by_label('Mot de passe').fill('wrong-password')
@@ -173,19 +183,21 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Retour au Cercle').click()
     page.get_by_role('button',name='Rejoindre avec mon e-mail confirmé').click()
     expect(page.get_by_role('heading',name='Le Cercle',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Annonces',exact=True).click()
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
     page.get_by_role('button',name='♡ Enregistrer',exact=True).click()
     expect(page.get_by_role('button',name='♥ Enregistrée')).to_be_visible()
     page.get_by_role('button',name='Mes annonces',exact=True).click()
     expect(page.get_by_text('Annonce à examiner',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Annonces',exact=True).click()
     page.get_by_role('button',name='Mes favoris').click()
     expect(page.get_by_text('Manuscrits arabes')).to_be_visible()
     expect(page.get_by_text('<img src=x onerror=alert(1)>')).to_be_visible()
     assert page.locator('img').count()==0
     assert page.get_by_role('button',name='Admin').count()==0
-    page.get_by_role('button',name='Marché',exact=True).click()
+    page.get_by_role('button',name='Fil',exact=True).click()
     expect(page.get_by_text('Page à feuilleter')).to_be_visible()
     expect(page.locator('.mk-gallery img')).to_be_visible()
     page.get_by_role('button',name='J’aime').click()
@@ -207,15 +219,60 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Suivre',exact=True).click()
     expect(page.get_by_role('button',name='Abonné',exact=True)).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    demo=True
+    page.emulate_media(color_scheme='light')
+    page.get_by_role('button',name='Fil',exact=True).click()
+    expect(page.locator('.book-line').first.get_by_text('Voir la fiche')).to_be_visible()
+    for w,h in [(320,520),(390,500),(393,852),(768,1024),(1280,800)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.evaluate('window.scrollTo(0,0)')
+        post=page.locator('.mk-post').first
+        assert post.bounding_box()['y']<=121,post.bounding_box()
+        rect=post.locator('.deal-row').bounding_box()
+        assert rect['y']+rect['height']<h-60,rect
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        print('PASS feed layout',w,h,post.bounding_box()['y'],rect['y']+rect['height'])
+        page.screenshot(path='previews/Cercle-fil-mobile-'+str(w)+'.png')
+    page.set_viewport_size(dict(width=390,height=600))
+    page.get_by_text('Voir la fiche',exact=True).first.click()
+    expect(page.get_by_text('Cet ouvrage propose',exact=False)).to_be_visible()
+    page.get_by_role('button',name='Livres',exact=True).click()
+    expect(page.locator('.tile')).to_have_count(2)
+    page.screenshot(path='previews/Cercle-fil-shop.png')
+    page.locator('.tile-link').first.click()
+    expect(page.get_by_role('dialog').get_by_text('Cet ouvrage propose',exact=False)).to_be_visible()
+    page.screenshot(path='previews/Cercle-fil-detail.png')
+    page.get_by_role('button',name='Fermer',exact=True).click()
+    page.get_by_role('button',name='Vue en liste').click()
+    expect(page.locator('.book-line')).to_have_count(2)
+    page.get_by_role('button',name='Filtrer',exact=True).click()
+    page.get_by_label('En stock',exact=True).check()
+    page.get_by_role('button',name='Afficher les résultats').click()
+    expect(page.locator('.applied').get_by_text('En stock',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Rechercher',exact=True).click()
+    page.get_by_role('dialog').get_by_role('button',name='Manuscrits',exact=True).click()
+    expect(page.locator('.applied').get_by_text('Manuscrits',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Activité',exact=True).click()
+    page.get_by_role('dialog').get_by_role('button',name='Par où commencer',exact=False).click()
+    expect(page.locator('.cb-answer')).to_have_count(1)
+    page.get_by_role('button',name='Publier',exact=True).click()
+    expect(page.get_by_role('button',name='Partager',exact=True)).to_be_visible()
+    page.screenshot(path='previews/Cercle-fil-publier.png')
+    page.get_by_role('button',name='Fermer',exact=True).click()
+    demo=False
+    page.get_by_role('button',name='Fil',exact=True).click()
+    page.set_viewport_size(dict(width=393,height=852))
     page.get_by_role('button',name='Réserver').click()
     page.get_by_role('button',name='Confirmer la demande').click()
     expect(page.get_by_text('Aucun élément ici pour le moment.')).to_be_visible()
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Profil',exact=True).click()
     page.get_by_label('Domaines de compétence').fill('Patrimoine')
     page.get_by_label('Références et éléments justificatifs').fill('Trop bref')
     page.get_by_role('button',name='Envoyer ma demande',exact=True).click()
     expect(page.get_by_text('Décris une référence vérifiable',exact=False)).to_be_visible()
     assert not any(m=='POST' and url.endswith('/scholar_applications') for m,url in calls)
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Annuaire',exact=True).click()
     expect(page.get_by_role('heading',name='Savant test')).to_be_visible()
     page.get_by_label('Nom ou présentation').fill('indisponible')
@@ -255,6 +312,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('button',name='Savant test')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Déconnexion').click()
     expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     assert page.get_by_text('Bonjour, test de messagerie.').count()==0
@@ -274,6 +332,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Confirmer la publication').click()
     expect(page.get_by_text('Page à feuilleter',exact=True)).to_be_visible()
     assert released==[T]
+    page.get_by_role('button',name='Filtrer',exact=True).click()
     page.get_by_role('button',name='Actualiser le fil',exact=True).click()
     page.get_by_role('button',name='Écrire au vendeur',exact=True).click()
     page.get_by_role('button',name='Disponibilité',exact=True).click()
@@ -296,8 +355,9 @@ with sync_playwright() as p:
     expect(page.get_by_role('log').get_by_text('Salam, cet ouvrage est-il encore disponible ?')).to_be_visible()
     assert len(messages)==4 and messages[-1]['reference']=='À propos de « Page à feuilleter »'
     assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
-    page.get_by_role('button',name='Marché',exact=True).click()
+    page.get_by_role('button',name='Fil',exact=True).click()
     page.set_viewport_size(dict(width=393,height=852))
+    page.get_by_role('button',name='Publier',exact=True).click()
     page.get_by_role('button',name='Vendre un livre',exact=True).click()
     page.get_by_label('Titre du livre').fill('Ouvrage')
     page.get_by_label('Description ou extrait').fill('Descriptif pour le test')
@@ -306,6 +366,7 @@ with sync_playwright() as p:
     assert page.locator('.cb-panel form').evaluate('e=>e.checkValidity()')
     page.get_by_role('button',name='Publier maintenant').click()
     expect(page.get_by_text('Ta publication est en ligne.')).to_be_visible()
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Admin',exact=False).click()
     expect(page.get_by_role('heading',name='Protéger l’administration')).to_be_visible()
     page.get_by_role('button',name='Créer une nouvelle association').click()
@@ -319,6 +380,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Retour au fil').click()
     expect(page.get_by_role('heading',name='Le Cercle',exact=True)).to_be_visible()
     elevated=True
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Admin',exact=True).click()
     expect(page.get_by_role('heading',name='Fonds éditoriaux')).to_be_visible()
     expect(page.get_by_text('Annonce à examiner',exact=True)).to_be_visible()
@@ -337,6 +399,7 @@ with sync_playwright() as p:
     expect(page.get_by_text('Une autre personne doit relire ton dépôt.')).to_be_visible()
     assert len(submissions)==1 and submissions[0]['text']=='Essai technique'
     assert page.evaluate('localStorage.length===0 && sessionStorage.length===0')
+    page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Déconnexion').click()
     expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     assert not errors,errors
