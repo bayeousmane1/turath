@@ -85,6 +85,14 @@ const AtKit=(()=>{
       el.removeAttribute('data-css');
     }
   }
-  return {esc,sha256,hex,uid,text,bytes,plural,day,stamp,isoDay,fileName,envelope,save,readText,csv,btn,field,area,select,filePick,empty,chip,form,paint,MIME};
+  // Plain names for record kinds and data fields; each workshop group adds its own.
+  const KINDS={attribution:'Attributions',collation:'Collations',restitution:'Restitutions',edition:'Éditions critiques',temoin:'Témoins','deux-mains':'Deux mains',
+    iiif:'Fac-similés IIIF',objet:'Objets',lieu:'Lieux',personne:'Personnes',frise:'Frises',droit:'Droits',don:'Dons','paquet-emis':'Paquets émis'};
+  const FIELDS={name:'Nom',alt:'Autres noms',kind:'Nature',country:'Pays',region:'Région',lat:'Latitude',lon:'Longitude',note:'Note',notes:'Notes',
+    sensitive:'Sensible',mask:'Masquage',title:'Titre',dates:'Dates',places:'Lieux',roles:'Rôles',variants:'Variantes',events:'Étapes',when:'Date',
+    who:'Qui',type:'Type',source:'Source',status:'Statut',text:'Texte',author:'Auteur',license:'Licence',reason:'Motif'};
+  const kindLabel=k=>KINDS[k]||k;
+  const fieldPath=at=>(at||[]).map(s=>s.id!==undefined?'élément '+String(s.id).slice(0,8):typeof s.k==='number'?'n° '+(s.k+1):FIELDS[s.k]||s.k).join(' › ')||'Fiche entière';
+  return {esc,sha256,hex,uid,text,bytes,plural,day,stamp,isoDay,fileName,envelope,save,readText,csv,btn,field,area,select,filePick,empty,chip,form,paint,MIME,KINDS,FIELDS,kindLabel,fieldPath};
 })();
 if(typeof module!=='undefined')module.exports=AtKit;

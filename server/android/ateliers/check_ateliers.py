@@ -393,6 +393,272 @@ def check_donations(page, entry, capture):
     assert 'Reçu de don documentaire' in html and name.endswith('.html')
 
 
+PASS = 'cheval agrafe lune tisane'
+BACKUP = {}
+
+
+def files_of(texts):
+    return [{'name': n, 'mimeType': 'application/json', 'buffer': t.encode('utf-8')} for n, t in texts]
+
+
+# The application keeps its modules private. Tests read the stored state through IndexedDB itself,
+# one short transaction per call, without opening a database the application did not create.
+ASK = """const ask = (name, store, mode, act) => new Promise((ok, fail) => {
+  const o = indexedDB.open(name);
+  o.onerror = () => fail(o.error);
+  o.onsuccess = () => { const d = o.result, t = d.transaction(store, mode), r = act(t.objectStore(store));
+    t.oncomplete = () => { d.close(); ok(r && 'result' in r ? r.result : undefined) };
+    t.onabort = () => { d.close(); fail(t.error) } } });"""
+
+
+def idb(page, body, arg=None):
+    return page.evaluate('async (arg) => { ' + ASK + '\n' + body + ' }', arg)
+
+
+def record(page, kind, rid):
+    return idb(page, "return (await ask('turath-ateliers-v1', 'records', 'readonly', s => s.get(arg))) || null", [kind, rid])
+
+
+def check_backup(page, entry, capture):
+    page.goto(entry + '#ateliers/sauvegarde')
+    form = page.locator('#at-bk')
+    expect(form.locator('input[name="db"][value="turath-fonds-v1"]')).to_be_checked()
+    form.locator('input[name="seal"]').check()
+    form.locator('input[name="pass"]').fill(PASS)
+    form.locator('input[name="pass2"]').fill(PASS + ' x')
+    page.get_by_role('button', name='Préparer la sauvegarde').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('diffèrent')
+    form.locator('input[name="pass2"]').fill(PASS)
+    page.get_by_role('button', name='Préparer la sauvegarde').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Sauvegarde prête', timeout=30000)
+    items = page.locator('#at-root .at-review li')
+    name, summary = download_text(page, lambda: items.filter(has_text='Sommaire').get_by_role('button', name='Enregistrer').click())
+    assert name.endswith('-sommaire.json'), name
+    info = json.loads(summary)
+    assert info['schema'] == 'turath-backup-1' and info['sealed']['cipher'] == 'AES-256-GCM' and 'inventory' not in summary, summary[:300]
+    files = [(name, summary)]
+    count = len(info['volumes'])
+    for i in range(1, count + 1):
+        row = items.filter(has_text=f'Volume {i} sur {count}')
+        vname, text = download_text(page, lambda: row.get_by_role('button', name='Enregistrer').click())
+        assert f'-volume-{i:02d}-sur-{count:02d}' in vname and len(text.encode()) <= 5.2 * 1024 * 1024
+        assert 'Texte d’essai TEI' not in text, 'a sealed volume must not show its content'
+        expect(row.locator('.at-chip')).to_have_text('Enregistré')
+        files.append((vname, text))
+    capture(page, 'Ateliers-sauvegarde')
+    BACKUP['files'] = files
+    # Simulate the loss of one object record, then bring it back from the sealed backup.
+    lost = idb(page, """const l = await ask('turath-ateliers-v1', 'records', 'readonly', s => s.index('kind').getAll('objet'));
+        await ask('turath-ateliers-v1', 'records', 'readwrite', s => s.delete(['objet', l[0].id])); return l[0].id""")
+    page.locator('#at-bk-files').set_input_files(files_of(files))
+    expect(page.locator('#at-bk-restore .at-chip')).to_have_text('Complète')
+    page.locator('#at-bk-restore input[name="bkpass"]').fill('phrase de passe fausse')
+    page.get_by_role('button', name='Comparer les inventaires').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('incorrecte', timeout=20000)
+    page.locator('#at-bk-restore input[name="bkpass"]').fill(PASS)
+    page.get_by_role('button', name='Comparer les inventaires').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('différences', timeout=20000)
+    expect(page.locator('#at-bk-compare tr[data-store="turath-ateliers-v1/records"]')).to_contain_text('différent')
+    page.locator('#at-bk-restore input[name="bkpass"]').fill(PASS)
+    page.get_by_role('button', name='Préparer la restauration').click()
+    plan = page.locator('#at-bk-plan tr[data-store="turath-ateliers-v1/records"]')
+    expect(plan.locator('td').nth(2)).to_have_text('1', timeout=20000)
+    page.get_by_role('button', name='Restaurer la sélection').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('fiche restaurée', timeout=20000)
+    expect(page.locator('#at-bk-compare tr[data-store="turath-ateliers-v1/records"]')).to_contain_text('identique')
+    assert record(page, 'objet', lost), 'the lost record must be back'
+    capture(page, 'Ateliers-restauration')
+
+
+def work_value(page, sel, title):
+    return page.locator(sel + ' option', has_text=title).first.get_attribute('value')
+
+
+def books(page):
+    return idb(page, "return (await ask('turath-fonds-v1', 'books', 'readonly', s => s.getAll())).map(b => [b.meta.title, b.status])")
+
+
+def check_vault(page, entry, capture):
+    page.goto(entry + '#ateliers/coffre')
+    page.locator('#at-vault-new input[name="pass"]').fill(PASS)
+    page.locator('#at-vault-new input[name="pass2"]').fill(PASS)
+    page.get_by_role('button', name='Créer le coffre').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Coffre créé')
+    seal = page.locator('#at-seal')
+    seal.locator('select[name="work"]').select_option(work_value(page, '#at-seal select[name="work"]', 'Texte d’essai TEI'))
+    seal.locator('input[name="label"]').fill('Dossier d’essai')
+    seal.locator('input[name="pass"]').fill('mauvaise phrase de passe')
+    page.get_by_role('button', name='Chiffrer, vérifier puis retirer des fonds').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('incorrecte')
+    seal.locator('input[name="pass"]').fill(PASS)
+    page.get_by_role('button', name='Chiffrer, vérifier puis retirer des fonds').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Œuvre scellée')
+    assert not any(t == 'Texte d’essai TEI' for t, _ in books(page))
+    expect(page.locator('#at-sealed')).to_contain_text('Dossier d’essai')
+    page.locator('#at-sealed input[name="vpass"]').fill(PASS)
+    page.get_by_role('button', name='Tester la récupération').click()
+    expect(page.locator('#at-vault-test')).to_contain_text('1 dossier déchiffré et vérifié')
+    capture(page, 'Ateliers-coffre')
+    name, vault = download_text(page, lambda: page.get_by_role('button', name='Exporter le coffre (JSON chiffré)').click())
+    assert 'turath-coffre-export-1' in vault and 'Texte d’essai TEI' not in vault
+    name, kit = download_text(page, lambda: page.get_by_role('button', name='Exporter l’outil de récupération (HTML)').click())
+    assert 'Récupération du coffre TURÂTH' in kit and name.endswith('.html')
+    assert "default-src 'none'" in kit and "connect-src 'none'" in kit, 'the recovery page must pin its code and reach no network'
+    # The standalone recovery page decrypts the export without the application.
+    other = page.context.browser.new_page()
+    other.route('https://recuperation.test/', lambda r: r.fulfill(body=kit, content_type='text/html; charset=utf-8'))
+    other.goto('https://recuperation.test/')
+    other.locator('#file').set_input_files({'name': 'coffre.json', 'mimeType': 'application/json', 'buffer': vault.encode('utf-8')})
+    other.locator('#pass').fill(PASS)
+    other.locator('#go').click()
+    expect(other.locator('#out a', has_text='texte-')).to_have_count(1, timeout=20000)
+    other.close()
+    page.locator('#at-sealed input[name="vpass"]').fill(PASS)
+    page.get_by_role('button', name='Rouvrir dans les fonds').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('réintégrée')
+    assert any(t == 'Texte d’essai TEI' for t, _ in books(page))
+
+
+def check_packages(page, entry, capture):
+    page.goto(entry + '#ateliers/paquets')
+    page.locator('#at-id input[name="name"]').fill('Émetteur d’essai')
+    page.locator('#at-id input[name="pass"]').fill(PASS)
+    page.locator('#at-id input[name="pass2"]').fill(PASS)
+    page.get_by_role('button', name='Créer les clés').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Clés créées', timeout=20000)
+    fingerprint = page.locator('#at-root .at-dl code').inner_text()
+    assert re.fullmatch(r'([0-9A-F]{4} ){7}[0-9A-F]{4}', fingerprint), fingerprint
+    name, card = download_text(page, lambda: page.get_by_role('button', name='Exporter ma carte d’émetteur').click())
+    assert '"d"' not in card and json.loads(card)['fingerprint'] == fingerprint
+
+    def compose(title, work=None, withdraw=None):
+        form = page.locator('#at-pkg')
+        form.locator('input[name="title"]').fill(title)
+        if work:
+            form.locator('label.at-check', has_text=work).locator('input[name="w"]').check()
+        if withdraw:
+            form.locator('label.at-check', has_text=withdraw).locator('input[name="wd"]').check()
+            form.locator('input[name="reason"]').fill('Erreur de transcription d’essai')
+        form.locator('input[name="pass"]').fill(PASS)
+        text = download_text(page, lambda: page.get_by_role('button', name='Signer et enregistrer le paquet').click())[1]
+        expect(page.locator('#at-root .at-msg')).to_contain_text('signé')
+        return text
+
+    def receive(text):
+        upload(page, 'pkg', 'paquet.json', text, 'application/json')
+
+    first = compose('Collection d’essai', work='Texte d’essai TEI')
+    receive(first)
+    expect(page.locator('#at-recv')).to_contain_text('Signature valide')
+    expect(page.locator('#at-recv')).to_contain_text('reconnu')
+    capture(page, 'Ateliers-paquets')
+    page.get_by_role('button', name='Intégrer dans les fonds').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('déjà présente rattachée')
+    receive(first.replace('Texte d’essai TEI', 'Texte d’essai TEX'))
+    expect(page.locator('#at-recv')).to_contain_text('Signature refusée')
+    second = compose('Retrait d’essai', withdraw='Texte d’essai TEI')
+    receive(second)
+    expect(page.locator('#at-recv')).to_contain_text('Retraits à appliquer')
+    page.get_by_role('button', name='Intégrer dans les fonds').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('1 retrait appliqué')
+    assert ('Texte d’essai TEI', 'withdrawn') in [tuple(x) for x in books(page)]
+    page.locator('#at-trust li', has_text='Émetteur d’essai').get_by_role('button', name='Révoquer').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Émetteur révoqué')
+    receive(first)
+    expect(page.locator('#at-recv')).to_contain_text('révoqué')
+    expect(page.locator('#at-recv')).to_contain_text('Rien n’a été intégré')
+    upload(page, 'card-in', 'carte.json', card, 'application/json')
+    expect(page.locator('#at-card-check')).to_contain_text(fingerprint)
+    page.get_by_role('button', name='Reconnaître cet émetteur').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Coche la case')
+    page.locator('#at-card-check input[name="compared"]').check()
+    page.get_by_role('button', name='Reconnaître cet émetteur').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Émetteur reconnu')
+
+
+def check_merge(page, entry, capture):
+    page.goto(entry + '#ateliers/fusion')
+    name, sent = download_text(page, lambda: page.get_by_role('button', name='Préparer l’envoi').click())
+    data = json.loads(sent)
+    place = next(r for r in data['records'] if r['kind'] == 'lieu' and r['title'] == 'Bibliothèque d’essai')
+    other = 'd' + 'f' * 12
+    theirs = dict(place, data=dict(place['data'], note='Note de l’autre appareil'), vv=dict(place['vv'], **{other: 1}), by=other)
+    fresh = dict(place, id='essai-nouveau-0001', title='Lieu venu d’ailleurs', data=dict(place['data'], name='Lieu venu d’ailleurs'), vv={other: 1}, by=other)
+    incoming = json.dumps({'schema': 'turath-sync-1', 'device': other, 'created': '2026-12-20T10:00:00Z', 'records': [theirs, fresh]})
+    # Meanwhile the same place is edited on this device, through the atlas form.
+    page.goto(entry + '#ateliers/atlas')
+    page.locator('#at-root .at-item', has_text='Bibliothèque d’essai').get_by_role('button', name='Modifier').click()
+    form = page.locator('#at-place')
+    form.locator('[name="region"]').fill('Région modifiée ici')
+    form.locator('[name="note"]').fill('Note de cet appareil')
+    page.get_by_role('button', name='Enregistrer le lieu').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Lieu enregistré')
+    page.goto(entry + '#ateliers/fusion')
+    upload(page, 'sync', 'synchro.json', incoming, 'application/json')
+    expect(page.locator('#at-sync-in .at-chip', has_text='Conflit')).to_have_count(1)
+    expect(page.locator('#at-sync-in .at-chip', has_text='Nouvelle')).to_have_count(1)
+    expect(page.locator('#at-sync-in')).to_contain_text('Fusion à trois voies')
+    capture(page, 'Ateliers-fusion')
+    page.locator('#at-sync-plan input[type="radio"][value="theirs"]').first.check()
+    page.get_by_role('button', name='Appliquer la fusion').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('1 variante conservée')
+    merged = record(page, 'lieu', place['id'])['data']
+    assert merged['note'] == 'Note de l’autre appareil' and merged['region'] == 'Région modifiée ici', merged
+    assert record(page, 'lieu', 'essai-nouveau-0001'), 'the new place must be added'
+    expect(page.locator('#at-root .at-review li', has_text='reçue de')).to_have_count(1)
+    page.get_by_role('button', name='Clore la comparaison').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Comparaison close')
+
+
+def check_integrity(page, entry, capture):
+    page.goto(entry + '#ateliers/integrite')
+    page.get_by_role('button', name='Contrôler maintenant').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Aucune anomalie', timeout=30000)
+    title = page.evaluate("""async () => new Promise((ok, fail) => { const r = indexedDB.open('turath-fonds-v1');
+        r.onsuccess = () => { const d = r.result, t = d.transaction('versions', 'readwrite'), s = t.objectStore('versions'), c = s.openCursor();
+          c.onsuccess = () => { const v = c.result.value; v.text = v.text + '\\nligne ajoutée hors application'; c.result.update(v); t.oncomplete = () => { d.close(); ok(v.meta.title) } } };
+        r.onerror = () => fail(r.error) })""")
+    page.get_by_role('button', name='Contrôler maintenant').click()
+    issue = page.locator('#at-root .at-review li.at-bad', has_text=title)
+    expect(issue).to_contain_text('altéré', timeout=30000)
+    capture(page, 'Ateliers-integrite')
+    issue.get_by_role('button', name='Restaurer une copie saine').click()
+    page.locator('#at-int-files').set_input_files(files_of(BACKUP['files']))
+    expect(page.locator('#at-int-fix .at-chip')).to_have_text('Complète')
+    page.locator('#at-int-fix input[name="bkpass"]').fill(PASS)
+    page.get_by_role('button', name='Vérifier et restaurer cet élément').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Copie saine vérifiée et restaurée', timeout=30000)
+    expect(page.locator('#at-root p.at-ok')).to_contain_text('Aucune anomalie')
+    page.locator('#at-int-plan select[name="every"]').select_option('7')
+    page.get_by_role('button', name='Enregistrer', exact=True).click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Contrôle programmé')
+
+
+def check_capacity(page, entry, capture):
+    page.goto(entry + '#ateliers/capacite')
+    page.locator('#at-cap select[name="n"]').select_option('10000')
+    page.get_by_role('button', name='Lancer l’essai').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Essai terminé', timeout=120000)
+    expect(page.locator('#at-root .at-dl')).to_contain_text('Recherche actuelle des fonds')
+    capture(page, 'Ateliers-capacite')
+    name, body = download_text(page, lambda: page.get_by_role('button', name='Publier le dernier rapport (JSON)').click())
+    report = json.loads(body)
+    assert report['schema'] == 'turath-capacite-1' and report['n'] == 10000 and report['storage']['writeMs'] > 0, body[:400]
+    assert not page.evaluate("async () => (await indexedDB.databases()).some(d => d.name === 'turath-capacite-essai')")
+
+
+def check_drill(page, entry, capture):
+    page.goto(entry + '#ateliers/reprise')
+    page.get_by_role('button', name='Lancer l’exercice').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Exercice réussi', timeout=60000)
+    expect(page.locator('#at-root .at-review li.at-bad')).to_have_count(0)
+    expect(page.locator('#at-root .at-review')).to_contain_text('Œuvres retirées restées retirées')
+    capture(page, 'Ateliers-reprise')
+    name, md = download_text(page, lambda: page.get_by_role('button', name='Exporter le rapport (Markdown)').click())
+    assert 'Réussi · Inventaires identiques' in md, md
+    assert not page.evaluate("async () => (await indexedDB.databases()).some(d => d.name.startsWith('turath-reprise-'))")
+
+
 def check_ateliers(page, entry, width, capture, full=None):
     check_hub(page, entry, width, capture)
     if full is None:
@@ -410,7 +676,8 @@ def check_ateliers(page, entry, width, capture, full=None):
 STEPS = (check_collation, check_restitution, check_tei, check_two_hands, check_incipit, check_iiif,
          check_atlas, check_names, check_chain, check_frise, check_rights, check_attributions, check_donations)
 # Later workshop groups append their own checks here.
-EXTRA = []
+EXTRA = [('check_backup', check_backup), ('check_vault', check_vault), ('check_packages', check_packages), ('check_merge', check_merge),
+         ('check_integrity', check_integrity), ('check_capacity', check_capacity), ('check_drill', check_drill)]
 
 if __name__ == '__main__':
     from urllib.parse import urlparse

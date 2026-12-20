@@ -50,7 +50,7 @@
 .at-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .at-row>.at-row{justify-content:flex-end}
 .at-end{align-self:end;justify-content:flex-start}
-.at-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.at-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .at-cols4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .at-item{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
 .at-item>div:first-child{display:grid;gap:3px;flex:1 1 260px}
@@ -155,6 +155,12 @@ mark.at-w-tr{background:#d3e1f0;color:inherit;border-radius:4px;padding:0 2px}
 .at-review li small{display:block}
 .at-review .at-bad{border-inline-start:3px solid #b5432f;padding-inline-start:8px}
 .at-review .at-soon{border-inline-start:3px solid #c99a3e;padding-inline-start:8px}
+.at-verdicts{list-style:none;padding-inline-start:0}
+.at-verdicts span[aria-hidden]{display:inline-block;width:1.4em;font-weight:700;color:#1d5e36}
+.at-verdicts .at-bad span[aria-hidden]{color:#8b2a1f}
+#at-root .at-chip{white-space:nowrap}
+#at-root .at-panel{scroll-margin-top:84px}
+#at-root .at-inv td small code{font-size:11px}
 .at-juxta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
 .at-opinion{border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px;background:var(--bg);align-content:start}
 .at-opinion header{display:grid;gap:2px}
@@ -189,7 +195,17 @@ mark.at-w-tr{background:#d3e1f0;color:inherit;border-radius:4px;padding:0 2px}
 :is(html[data-theme=emerald],html[data-theme=lapis]) #at-root .at-r-warn{background:#e6c78414}
 :is(html[data-theme=emerald],html[data-theme=lapis]) #at-root .at-ok{color:#bdeccb}
 :is(html[data-theme=emerald],html[data-theme=lapis]) #at-root .at-bad-text{color:#f6bdb2}
+:is(html[data-theme=emerald],html[data-theme=lapis]) #at-root .at-verdicts span[aria-hidden]{color:#bdeccb}
+:is(html[data-theme=emerald],html[data-theme=lapis]) #at-root .at-verdicts .at-bad span[aria-hidden]{color:#f6bdb2}
 :is(html[data-theme=emerald],html[data-theme=lapis]) #at-root .at-pt circle,:is(html[data-theme=emerald],html[data-theme=lapis]) #at-root .at-bar{fill:var(--accent)}
+/* Preservation */
+#at-root code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+#at-root pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:8px 10px;border-radius:10px;margin:6px 0 0}
+div.at-ok,p.at-ok{background:#eef7f0;border-radius:12px;padding:10px 14px;margin:0}
+div.at-ok p,div.at-warn p{margin:4px 0}
+div.at-warn{padding-inline-start:14px}
+#at-root .at-file input[type=file][multiple]{max-width:100%}
+:is(html[data-theme=emerald],html[data-theme=lapis]) #at-root :is(div.at-ok,p.at-ok){background:#2f8f5a2e}
 @media (max-width:720px){
   .at-cards,.at-cols{grid-template-columns:1fr}
   .at-cols4{grid-template-columns:repeat(2,minmax(0,1fr))}

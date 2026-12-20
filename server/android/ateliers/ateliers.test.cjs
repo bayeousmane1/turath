@@ -363,3 +363,208 @@ test('timeline layout separates overlapping items into rows',()=>{
   assert.ok(L.ticks.length>=4);
   assert.ok(L.bars.every(b=>b.x1>b.x0));
 });
+
+/* ---------- Preservation ---------- */
+const Pz=require('./preserve-core.js');
+const bytesOf=n=>{const u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=(i*31+7)&255;return u};
+
+test('faithful encoding keeps dates, binaries, maps, undefined and long texts',async()=>{
+  const m=Pz.memory();
+  const buf=bytesOf(1000).buffer;
+  const value={d:new Date(Date.UTC(2024,0,2)),ab:buf,again:buf,f:new Float32Array([1.5,-2]),u:undefined,n:NaN,z:-0,big:12345678901234567890n,
+    map:new Map([['a',1],[2,{b:true}]]),set:new Set(['x','y']),long:'ن'.repeat(Pz.LONG+5),tag:{$t:'pas un type'},blob:new Blob(['texte d’essai'],{type:'text/plain'}),
+    list:[1,'deux',null,{trois:3}]};
+  Object.defineProperty(value,'__proto__',{value:{p:1},enumerable:true,writable:true,configurable:true});
+  const encoded=await Pz.encode(value,m.sink);
+  const back=Pz.decode(JSON.parse(JSON.stringify(encoded)),m.part);
+  assert.equal(back.d.getTime(),value.d.getTime());
+  assert.deepEqual(new Uint8Array(back.ab),new Uint8Array(buf));
+  assert.deepEqual([...back.f],[1.5,-2]);
+  assert.ok('u' in back&&back.u===undefined);
+  assert.ok(Number.isNaN(back.n)&&Object.is(back.z,-0)&&back.big===value.big);
+  assert.deepEqual([...back.map],[['a',1],[2,{b:true}]]);
+  assert.deepEqual([...back.set],['x','y']);
+  assert.equal(back.long,value.long);
+  assert.deepEqual(back.tag,{$t:'pas un type'});
+  assert.equal(await back.blob.text(),'texte d’essai');
+  assert.deepEqual(back.list,value.list);
+  assert.equal(Object.getPrototypeOf(back),Object.prototype,'a "__proto__" key must never change the prototype');
+  assert.deepEqual(back.__proto__,{p:1});
+  // Same bytes are kept once; the encoded form names parts by content, so two devices agree on it.
+  assert.equal([...m.parts.values()].filter(p=>p.kind==='binaire').length,2);
+  assert.equal(await Pz.rowHash('k',encoded),await Pz.rowHash('k',await Pz.encode(value,Pz.memory().sink)));
+  await assert.rejects(()=>Pz.encode({f(){}}.f,m.sink),/non sauvegardable/);
+});
+
+async function smallBackup(key=null,kdf=null){
+  const set='essai-'+crypto.randomUUID().slice(0,8);
+  const v=Pz.volumes({set,key,budget:200*1024,chunk:48*1024});
+  const rows=[];
+  for(let i=0;i<300;i++){const value=await Pz.encode({id:i,titre:'Fiche d’essai '+i,corps:'texte '.repeat(60)},v.part);rows.push([i,value]);await v.row('base-essai','fiches',null,value)}
+  const big=await Pz.encode({fichier:bytesOf(400*1024).buffer},v.part);
+  await v.row('base-essai','fichiers','f1',big);
+  const out=await v.finish();
+  const texts=await Promise.all(out.volumes.map(x=>x.blob.text()));
+  const manifest={inventory:[{db:'base-essai',store:'fiches',count:300,digest:'x'}]};
+  const sum=await Pz.summary({set,volumes:out.volumes,manifest,key,kdf});
+  return {set,out,texts,sum,rows};
+}
+
+test('backup volumes stay bounded, are matched by fingerprint and detect any loss',async()=>{
+  const {out,texts,sum}=await smallBackup();
+  assert.ok(out.volumes.length>=4,'several volumes expected');
+  for(const t of texts)assert.ok(Pz.utf8len(t)<=200*1024+1024,'volume over budget: '+Pz.utf8len(t));
+  const s=Pz.readSummary(sum);
+  const {manifest,key}=await Pz.manifestOf(s);
+  assert.equal(manifest.inventory[0].count,300);
+  const shuffled=[...texts].reverse();
+  const got=await Pz.openVolumes(s,shuffled,key);
+  assert.equal(got.rows.length,301);
+  const file=got.rows.find(r=>r[2]==='f1');
+  const back=Pz.decode(file[3],got.part);
+  assert.deepEqual(new Uint8Array(back.fichier),bytesOf(400*1024));
+  await assert.rejects(()=>Pz.openVolumes(s,texts.slice(1),key),/Volume manquant : 1/);
+  const altered=texts.map((t,i)=>i===2?t.slice(0,120)+(t[120]==='7'?'8':'7')+t.slice(121):t);
+  await assert.rejects(()=>Pz.openVolumes(s,altered,key),/manquant : 3\. 1 fichier/);
+  assert.throws(()=>Pz.readSummary('{"schema":"autre"}'),/pas un sommaire/);
+});
+
+test('sealed backups need the passphrase and bind each volume to its place',async()=>{
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const key=await Pz.deriveKey('quatre mots pour un essai',salt,10000);
+  const {texts,sum}=await smallBackup(key,{iterations:10000,salt:Pz.b64(salt)});
+  assert.ok(!texts[0].includes('Fiche d’essai'),'sealed volume must not show its content');
+  const s=Pz.readSummary(sum);
+  assert.ok(!JSON.stringify(s).includes('inventory'));
+  await assert.rejects(()=>Pz.manifestOf(s),/phrase de passe/);
+  await assert.rejects(()=>Pz.manifestOf(s,'mauvaise phrase de passe'),/incorrecte/);
+  const open=await Pz.manifestOf(s,'quatre mots pour un essai');
+  assert.equal(open.manifest.inventory[0].count,300);
+  const got=await Pz.openVolumes(s,texts,open.key);
+  assert.equal(got.rows.length,301);
+  // A volume relabelled with another index fails authentication.
+  const v1=JSON.parse(texts[0]),v2=JSON.parse(texts[1]);
+  const swapped={...v1,index:2};
+  const s2={...s,volumes:s.volumes.map(v=>v.index===2?{...v,sha256:require('node:crypto').createHash('sha256').update(JSON.stringify(swapped)).digest('hex')}:v)};
+  await assert.rejects(()=>Pz.openVolumes(s2,[texts[0],JSON.stringify(swapped),...texts.slice(2)],open.key),/incorrecte ou données altérées/);
+  assert.ok(v2.sealed==='AES-256-GCM');
+});
+
+test('inventories and restore plans never overwrite silently',()=>{
+  const cmp=Pz.compareInventories([{db:'a',store:'s',count:2,digest:'x'},{db:'a',store:'t',count:1,digest:'y'}],[{db:'a',store:'s',count:2,digest:'x'},{db:'a',store:'u',count:1,digest:'z'}]);
+  assert.deepEqual(cmp.map(c=>c.store+':'+c.state),['s:identique','t:absent de cet appareil','u:absent de la sauvegarde']);
+  const p=Pz.plan([{id:'1',hash:'a'},{id:'2',hash:'b'},{id:'3',hash:'c'}],[{id:'1',hash:'a'},{id:'2',hash:'B'},{id:'4',hash:'d'}]);
+  assert.deepEqual([p.add.map(r=>r.id),p.same,p.conflict.map(r=>r.id),p.localOnly],[['3'],1,['2'],1]);
+  assert.deepEqual(Pz.keyOf({kind:'k',id:'i',a:{b:2}},['kind','id']),['k','i']);
+  assert.equal(Pz.keyOf({a:{b:2}},'a.b'),2);
+});
+
+test('sealed bundles round-trip exactly and refuse a wrong key',async()=>{
+  const m=Pz.memory();
+  const rows=[['books','id1',await Pz.encode({id:'id1',titre:'Essai'},m.sink)],['originals','id1',await Pz.encode({bytes:bytesOf(5000).buffer},m.sink)]];
+  const k1=await Pz.deriveKey('une phrase de passe assez longue',new Uint8Array(16),10000);
+  const k2=await Pz.deriveKey('une autre phrase de passe longue',new Uint8Array(16),10000);
+  const box=await Pz.sealBundle(k1,'id1',rows,m.parts);
+  assert.ok(!box.data.includes('Essai'));
+  const back=await Pz.openBundle(k1,'id1',box);
+  assert.deepEqual(new Uint8Array(Pz.decode(back.rows[1][2],back.part).bytes),bytesOf(5000));
+  await assert.rejects(()=>Pz.openBundle(k2,'id1',box),/incorrecte/);
+  await assert.rejects(()=>Pz.openBundle(k1,'id2',box),/incorrecte/);
+  assert.equal(Pz.strength('court').ok,false);
+  assert.equal(Pz.strength('aaaaaaaaaaaaaaaaaaaaaaa').ok,false);
+  assert.equal(Pz.strength('cheval agrafe lune tisane').ok,true);
+  assert.equal(Pz.strength('Kx9!vT2#qL7p').ok,true);
+});
+
+test('signed packages identify their issuer and reject any alteration',async()=>{
+  const me=await Pz.identity('Émetteur d’essai','phrase de passe de l’émetteur',10000);
+  assert.match(me.fingerprint,/^([0-9A-F]{4} ){7}[0-9A-F]{4}$/);
+  assert.ok(!JSON.stringify(me).includes('"d"'),'no clear private key');
+  await assert.rejects(()=>Pz.unlock(me,'mauvaise phrase'),/incorrecte/);
+  const priv=await Pz.unlock(me,'phrase de passe de l’émetteur');
+  const items=[{id:'item-0001-essai',meta:{title:'Texte d’essai',author:'Auteur d’essai'},mode:'line',text:'ligne un\nligne deux'}];
+  const file=await Pz.makePackage(me,priv,{title:'Collection d’essai',seq:3,items,withdrawals:[{id:'item-0000-essai',reason:'Erreur de transcription signalée'}]});
+  const trusted=[{fingerprint:me.fingerprint,status:'confiance'}];
+  const ok=await Pz.checkPackage(file,trusted);
+  assert.equal(ok.valid,true);assert.equal(ok.trusted,true);assert.equal(ok.status,'confiance');
+  const unknown=await Pz.checkPackage(file,[]);
+  assert.equal(unknown.valid,true);assert.equal(unknown.trusted,false);assert.equal(unknown.status,'inconnu');
+  const revoked=await Pz.checkPackage(file,[{fingerprint:me.fingerprint,status:'revoque'}]);
+  assert.equal(revoked.trusted,false);assert.equal(revoked.status,'revoque');
+  const tampered=file.replace('ligne deux','ligne modifiée');
+  const bad=await Pz.checkPackage(tampered,trusted);
+  assert.equal(bad.valid,false);assert.match(bad.reason,/Signature invalide/);
+  // An impostor with the same name has another fingerprint.
+  const other=await Pz.identity('Émetteur d’essai','autre phrase de passe longue',10000);
+  const fake=await Pz.makePackage(other,await Pz.unlock(other,'autre phrase de passe longue'),{title:'Copie',seq:4,items});
+  const f=await Pz.checkPackage(fake,trusted);
+  assert.equal(f.valid,true);assert.equal(f.trusted,false);assert.notEqual(f.fingerprint,me.fingerprint);
+  // Cards carry the public key only, and their fingerprint is checked.
+  const c=await Pz.readCard(JSON.parse(JSON.stringify(Pz.card(me))));
+  assert.equal(c.fingerprint,me.fingerprint);
+  await assert.rejects(()=>Pz.readCard({...Pz.card(me),fingerprint:other.fingerprint}),/incohérente/);
+});
+
+test('withdrawals reconcile and an older package cannot bring a withdrawn work back',()=>{
+  const reg={lastSeq:5,items:{a:{sha256:'1',bookId:'b1'},b:{sha256:'2',bookId:'b2'},c:{sha256:'3',bookId:'b3',withdrawn:true}}};
+  const p={seq:6,items:[{id:'a',sha256:'1'},{id:'b',sha256:'9'},{id:'d',sha256:'4'}],withdrawals:[{id:'a',reason:'r'},{id:'z',reason:'inconnu'}]};
+  const r=Pz.reconcile(p,reg);
+  assert.deepEqual([r.add.map(x=>x.id),r.update.map(x=>x.item.id),r.same.length,r.withdraw.map(x=>x.id),r.stale],[['d'],['b'],0,['a'],false]);
+  const old=Pz.reconcile({seq:4,items:[{id:'c',sha256:'3'}],withdrawals:[]},reg);
+  assert.equal(old.stale,true);assert.deepEqual(old.blocked.map(x=>x.id),['c']);
+  const again=Pz.reconcile({seq:7,items:[{id:'c',sha256:'3'}],withdrawals:[]},reg);
+  assert.deepEqual(again.update.map(x=>x.item.id),['c'],'a newer package may publish it again');
+});
+
+test('three-way merge keeps both variants of a real conflict',()=>{
+  const base={titre:'Essai',notes:'a',lieux:[{id:1,nom:'Un'},{id:2,nom:'Deux'}],compte:1};
+  const mine={titre:'Essai révisé',notes:'a',lieux:[{id:1,nom:'Un'},{id:2,nom:'Deux bis'},{id:3,nom:'Trois'}],compte:2};
+  const theirs={titre:'Essai',notes:'b',lieux:[{id:1,nom:'Un'},{id:4,nom:'Quatre'}],compte:3};
+  const m=Pz.merge(base,mine,theirs);
+  assert.equal(m.value.titre,'Essai révisé');
+  assert.equal(m.value.notes,'b');
+  assert.deepEqual(m.value.lieux.map(l=>l.id),[1,2,3,4]);
+  assert.deepEqual(m.conflicts.map(c=>c.path).sort(),['compte','lieux[2]']);
+  const del=m.conflicts.find(c=>c.path==='lieux[2]');
+  assert.equal(del.deleted,'theirs');
+  const cc=m.conflicts.find(c=>c.path==='compte');
+  assert.deepEqual([cc.base,cc.mine,cc.theirs],[1,2,3]);
+  assert.equal(Pz.setAt(m.value,cc.at,cc.theirs).compte,3);
+  assert.deepEqual(Pz.setAt(m.value,del.at,undefined).lieux.map(l=>l.id),[1,3,4]);
+  // Without a common ancestor nothing present on one side is dropped.
+  const n=Pz.merge(undefined,{a:1,b:2},{a:1,c:3});
+  assert.deepEqual([n.value,n.conflicts.length],[{a:1,b:2,c:3},0]);
+  assert.equal(Pz.merge(undefined,{a:1},{a:2}).conflicts.length,1);
+});
+
+test('synchronisation plans classify records by version vector',()=>{
+  assert.equal(Pz.vvCompare({a:1},{a:2}),'before');
+  assert.equal(Pz.vvCompare({a:2,b:1},{a:1,b:1}),'after');
+  assert.equal(Pz.vvCompare({a:2},{b:1}),'concurrent');
+  assert.deepEqual(Pz.vvMax({a:2,b:1},{b:3,c:1}),{a:2,b:3,c:1});
+  const local=[{kind:'x',id:'1',vv:{dA:1},data:{v:1}},{kind:'x',id:'2',vv:{dA:2},data:{v:2}},{kind:'x',id:'3',vv:{dA:1},data:{t:'a',n:1}},{kind:'x',id:'4',vv:{dA:3},data:{v:4}},{kind:'x',id:'6',vv:{dA:1},data:{v:6}}];
+  const inc={records:[{kind:'x',id:'1',vv:{dA:1,dB:1},data:{v:10}},{kind:'x',id:'2',vv:{dA:1},data:{v:1}},{kind:'x',id:'3',vv:{dA:1,dB:1},data:{t:'a',n:2}},{kind:'x',id:'5',vv:{dB:1},data:{}},{kind:'x',id:'6',vv:{dA:1},data:{v:6}}]};
+  local[2].vv={dA:2};local[2].data={t:'b',n:1};
+  const bases=new Map([['x\u00003',{vv:{dA:1},data:{t:'a',n:1}}]]);
+  const plan=Pz.syncPlan(inc,local,bases);
+  assert.deepEqual(plan.map(p=>p.state),['avance','en-retard','conflit','nouveau','identique']);
+  const c=plan[2];
+  assert.equal(c.withBase,true);
+  assert.deepEqual([c.merged,c.conflicts.length],[{t:'b',n:2},0]);
+  const f=Pz.syncFile('d0123456789ab',[{kind:'x',id:'1',vv:{},data:{}},{kind:'identite',id:'k',vv:{},data:{}},{kind:'blob',id:'b',vv:{},data:{}}]);
+  assert.equal(f.count,1,'private keys and internal records never travel');
+  const named=Pz.readSync(Pz.syncFile('d0123456789ab',[{kind:'x',id:'1',vv:{},data:{}}],null,'  Tablette   du bureau  ').text);
+  assert.equal(named.label,'Tablette du bureau','the device name is trimmed and travels with the records');
+  assert.equal(Pz.readSync(f.text).label,'','an unnamed device stays unnamed');
+  assert.throws(()=>Pz.readSync(JSON.stringify({schema:'turath-sync-1',device:'d0123456789ab',records:[{kind:'identite',id:'k',vv:{},data:{}}]})),/invalide/);
+});
+
+test('schedules and synthetic capacity catalogue are deterministic',()=>{
+  assert.deepEqual(Pz.due({every:7,last:0},7*86400000),{due:true,next:7*86400000});
+  assert.equal(Pz.due({every:30,last:Date.now()}).due,false);
+  const a=Pz.synth(1000,3),b=Pz.synth(1000,3);
+  assert.deepEqual(a[999],b[999]);
+  assert.match(a[5].title,/^Œuvre d’essai 000005 /);
+  const s=Pz.stats([5,1,3,2,4]);
+  assert.deepEqual([s.n,s.p50,s.max,s.mean],[5,3,5,3]);
+});
