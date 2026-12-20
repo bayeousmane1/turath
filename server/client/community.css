@@ -772,7 +772,7 @@ main:has(>.people-space){padding:0 0 calc(74px + env(safe-area-inset-bottom));ma
  dialog.book-sheet .mk-post>.jacket-stage .jacket b{font-size:.5rem}
 }
 /* Public reading: the feed is open, actions ask for an account and come back to the same post. */
-.guest{max-width:720px;margin:auto}
+.guest{max-width:720px;margin:auto;padding:0 max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
 .guest-hero{padding:4px 2px 14px}.guest-hero h1{font-size:clamp(28px,5vw,40px);margin:4px 0 6px}.guest-hero p{color:#566a5f}
 .guest-search{display:flex;gap:8px;margin-top:12px}.guest-search input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--white)}
 .guest-list{display:grid;gap:12px}
@@ -786,7 +786,7 @@ main:has(>.people-space){padding:0 0 calc(74px + env(safe-area-inset-bottom));ma
 .guest-actions button:hover{background:#ecefe4}
 .guest-more{display:block;margin:16px auto}
 .guest-foot{text-align:center;font-size:13px;margin-top:18px}
-.guest-signin{min-height:38px;padding:7px 14px}
+#account:has(.wordmark) button.guest-signin{min-height:38px;height:auto;width:auto;min-width:max-content;padding:7px 14px;flex:none;white-space:nowrap}
 .guest-back{display:block;margin:14px auto 0}
 .oauth{display:grid;gap:8px;margin:4px 0 14px}
 .oauth-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;border-color:#c9cbbd}

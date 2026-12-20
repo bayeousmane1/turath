@@ -10,7 +10,7 @@ const p=(s,cls)=>h('p',{class:cls},s),card=(...c)=>h('section',{class:'card'},c)
 const empty=s=>h('div',{class:'empty'},s);
 function message(text){notice.textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.textContent='',6500);}
 function explain(e){
- if(!e?.status)return e?.message||'Connexion interrompue. Réessaie.';
+ if(!e?.status)return e?.name==='TypeError'?'Connexion indisponible. Vérifie le réseau puis réessaie.':e?.message||'Connexion interrompue. Réessaie.';
  const errors={'40001':'Le tarif vient de changer. Actualise les conditions et vérifie le nouveau prix.',
  '23505':'Déjà enregistré. Actualise la page pour voir le résultat.',
  '23514':'Vérifie la longueur du texte, le prix ou la quantité. Ta saisie est conservée.',
@@ -287,7 +287,7 @@ function guest(kind='feed',query=''){
  find.lastChild.type='submit';find.lastChild.setAttribute('aria-label','Rechercher');
  const intro={feed:'Questions, partages et livres de la communauté, en lecture libre.',questions:'Les questions posées au Cercle et leurs réponses.',books:'Livres proposés par les membres.',notes:'Pages, extraits et notes partagés.'}[kind];
  main.replaceChildren(h('div',{class:'guest cb'},h('section',{class:'guest-hero'},p('LE CERCLE · LECTURE LIBRE','eyebrow'),h('h1',{},{feed:'Le fil du Cercle',questions:'Questions',books:'Livres',notes:'Partages'}[kind]),p(intro),find),list,more,
-  p('Seules les publications que leurs auteurs ont ouvertes à tous apparaissent ici. Connecte-toi pour voir tout le Cercle.','muted guest-foot')));
+  p('Tout le monde peut lire. Connecte-toi pour aimer, répondre, publier ou écrire à un membre.','muted guest-foot')));
  let last=null;
  async function load(next=false){
   more.disabled=true;
