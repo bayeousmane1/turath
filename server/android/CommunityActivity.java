@@ -141,6 +141,12 @@ public final class CommunityActivity extends Activity {
                     catch(RuntimeException ignored){Toast.makeText(CommunityActivity.this,"Aucun navigateur disponible",Toast.LENGTH_SHORT).show();}
                     return true;
                 }
+                // Adding the administrator's authenticator: hand the otpauth link to the authenticator app.
+                if(r.isForMainFrame() && r.hasGesture() && "otpauth".equals(u.getScheme()) && "totp".equals(u.getHost())) {
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,u));}
+                    catch(RuntimeException ignored){Toast.makeText(CommunityActivity.this,"Aucune application d'authentification trouvée",Toast.LENGTH_LONG).show();}
+                    return true;
+                }
                 if(r.isForMainFrame() && r.hasGesture() && wirdDone(u)) {
                     Intent back=new Intent(CommunityActivity.this,MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)

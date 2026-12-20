@@ -1224,12 +1224,19 @@ const ticket=seq;
        reveal.replaceWith(h('img',{src:qr,alt:'QR code privé à scanner',class:'mfa-qr'}));
       });
       const manual=button('Afficher la clé de saisie manuelle',()=>{
-       manual.replaceWith(h('pre',{class:'mfa-secret'},f.totp.secret));
+       manual.replaceWith(h('div',{class:'mfa-manual'},h('pre',{class:'mfa-secret'},f.totp.secret),
+        button('Copier la clé',async()=>{await navigator.clipboard.writeText(f.totp.secret);message('Clé copiée. Colle-la dans ton authentificateur.')}),
+        h('ol',{class:'mfa-steps'},h('li',{},'Dans ton authentificateur, touche « + » puis « Saisir une clé de configuration ».'),
+         h('li',{},'Nom du compte : TURÂTH. Clé : colle la clé copiée. Type : basé sur l’heure.'),
+         h('li',{},'Reviens ici et saisis le code à 6 chiffres affiché pour TURÂTH.'))));
       });
+      // On Android, the authenticator can take the account directly from an otpauth link.
+      const uri=String(f.totp.uri||'');
+      const direct=/^otpauth:\/\/totp\//.test(uri)&&onAndroid()?h('a',{class:'button primary',href:uri},'Ajouter dans mon authentificateur'):null;
       setup.append(p('Ouvre ton authentificateur et ajoute TURÂTH. Choisis une seule des méthodes ci-dessous.'),
-       row(reveal,manual),p('Les informations seront masquées après deux minutes.'),
+       ...(direct?[direct]:[]),row(reveal,manual),p('Les informations seront masquées après dix minutes.'),
        button('Masquer maintenant',hide),verify(f.id),cancel);
-      timer=setTimeout(()=>{if(seq===ticket)hide()},120000);
+      timer=setTimeout(()=>{if(seq===ticket)hide()},600000);
      },'primary'));
    }
   }

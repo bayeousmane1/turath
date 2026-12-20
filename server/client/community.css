@@ -815,3 +815,5 @@ label.button.wird-file{display:inline-flex;align-items:center;justify-content:ce
 .wird-admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .wird-first{margin:10px 0;padding:12px 14px;border-inline-start:3px solid var(--honey);font-size:1.35rem;line-height:1.9;font-family:"Amiri","Noto Naskh Arabic",serif}
 .wird-model{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem;max-height:340px;overflow:auto}
+.mfa-manual{display:grid;gap:10px;margin:8px 0}
+.mfa-steps{margin:0;padding-inline-start:20px;display:grid;gap:4px}
