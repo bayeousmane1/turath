@@ -17,7 +17,7 @@ const client=()=>createCommunityApi('https://localtest.supabase.co','sb_publisha
   const u=new URL(url);
   assert(u.origin==='https://localtest.supabase.co'&&(
    u.pathname.startsWith('/auth/v1/')||u.pathname==='/rest/v1/rpc/community_access'||
-   ['/rest/v1/account_removal_requests','/rest/v1/rpc/community_market','/rest/v1/community_profiles',
+   ['/rest/v1/account_removal_requests','/rest/v1/rpc/community_forum','/rest/v1/rpc/community_market','/rest/v1/community_profiles',
     '/rest/v1/direct_threads','/rest/v1/direct_messages','/rest/v1/rpc/list_thread_messages',
     '/rest/v1/community_blocks','/rest/v1/thread_preferences'].includes(u.pathname)));
   const dest='http://127.0.0.1:54321'+u.pathname+u.search;
@@ -101,6 +101,44 @@ assert.equal((await api.market('feed',{mode:'mine'}))[0].id,item.id);
 assert.deepEqual(await viewer.market('feed'),[]);
 await assert.rejects(viewer.market('approve',{id:item.id,margin:300}));
 console.log('PASS real PostgREST user enrolment, profiles, publication and separation before approval');
+// Cross-check the browser journeys over real local Auth and PostgREST.
+const rules=await api.forum('rules');
+assert.equal(rules.policy,'instant');
+assert.equal(rules.basis_points,0);
+const dot='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const draft={kind:'book',title:'Atelier des manuscrits',topic:'Histoire',body:'Exemple pour la librairie',net:5250,stock:1,total:5250,rights:true,media:[dot]};
+const book=await api.forum('post',draft);
+assert.equal(book.state,'published');
+const otherBook=await api.forum('post',{...draft,net:2500,total:2500,title:'Deuxième volume',media:[]});
+const offers=await viewer.forum('feed',{mode:'books',sort:'price',topic:'Histoire',available:true});
+assert.deepEqual(offers.map(x=>x.id),[otherBook.id,book.id]);
+const one=id=>viewer.forum('feed',{mode:'one',id});
+const picks=await Promise.all(offers.map(x=>one(x.id)));
+assert.deepEqual(picks.map(r=>r[0].total),[2500,5250]);
+assert.deepEqual(await viewer.market('media',{id:book.id}),[dot]);
+for(const action of ['like','save'])await viewer.market(action,{id:book.id,on:true});
+await viewer.forum('follow',{author:api.userId(),on:true});
+assert.equal((await viewer.forum('feed',{mode:'following'})).length,2);
+assert.equal((await viewer.forum('feed',{mode:'saved'}))[0].likes,1);
+const q=await viewer.forum('post',{kind:'question',title:'Quelle édition ?',body:'Quelle traduction est utilisée ?',net:0,total:0,stock:0,rights:true});
+const response=await api.forum('answer',{id:q.id,body:'Une édition bilingue.',citation:'Volume I, p. 12'});
+assert.equal((await viewer.forum('feed',{mode:'activity'}))[0].id,q.id);
+for(const action of ['vote','choose'])await viewer.forum(action,{id:q.id,answer:response.answer,on:true});
+const rows=await viewer.forum('answers',{id:q.id});
+assert.equal(rows[0].votes,1);assert.equal(rows[0].chosen,true);
+console.log('PASS member feed, photos, price comparison, subscriptions, likes, saves, answers, activity and votes');
+const orderReq={id:book.id,total:draft.total};
+await viewer.market('reserve',orderReq);
+assert.equal((await one(book.id))[0].stock,0);
+await assert.rejects(viewer.market('reserve',orderReq));
+const orders=await viewer.market('orders');
+assert.equal(orders[0].post,book.id);
+const step={id:book.id,order:orders[0].id};
+await api.market('accept',step);
+await api.market('deliver',step);
+await viewer.market('complete',step);
+assert.equal((await api.market('orders'))[0].state,'completed');
+console.log('PASS reservation, stock exclusion, handover and buyer confirmation without any payment provider');
 const thread=await viewer.openThread(api.userId());
 await viewer.setThreadPrefs(thread.id,{archived:false});
 const first=await viewer.send(thread.id,'Ce livre est-il disponible ?');
@@ -109,7 +147,13 @@ const answer=await api.send(thread.id,'Oui, un exemplaire.',undefined,{replyTo:f
 assert.equal((await viewer.messages(thread.id))[0].id,answer.id);
 await viewer.block(api.userId());
 await assert.rejects(api.send(thread.id,'Bloqué'));
+assert.deepEqual(await one(book.id),[]);
+assert.deepEqual(await viewer.market('media',{id:book.id}),[]);
 await viewer.unblock(api.userId());
+await api.market('withdraw',{id:book.id});
+await api.market('withdraw',{id:otherBook.id});
+await viewer.market('withdraw',{id:q.id});
+assert.deepEqual(await one(book.id),[]);
 await api.market('withdraw',{id:item.id});
 await Promise.all([viewer.signOut(),api.signOut()]);
 console.log('PASS real buyer to seller chat, reply, blocking, withdrawal and sign out');
