@@ -178,6 +178,15 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'pkce'},body:{auth_code:code,code_verifier:verifier}}),gen);
    return {id:userId()};
   },
+  // Ask members to answer a published question. Members only.
+  async ask(action,data={}){
+   if(!['inbox','candidates','ask','dismiss'].includes(action))throw new Error('Action inconnue');
+   const p_data={};
+   if(action!=='inbox')p_data.post=uuid(data.post);
+   if(action==='ask')p_data.target=uuid(data.target);
+   if(action==='candidates')p_data.query=String(data.query??'').trim().slice(0,100);
+   return rpc('community_ask',{p_action:action,p_data});
+  },
   // Seller reviews. Reading is public; leaving or removing one needs a completed purchase.
   async reviews(action,data={}){
    if(!['seller','mine','leave','remove'].includes(action))throw new Error('Action inconnue');

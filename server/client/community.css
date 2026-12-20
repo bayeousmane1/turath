@@ -803,3 +803,7 @@ a.button.primary{background:var(--green);color:#fff;border-color:var(--green)}
 button.mk-rating-link{min-height:32px;padding:4px 10px;border-radius:16px;background:#fff7e3;border-color:#ead7a6;color:#6b4e12;font-weight:650;font-size:.88rem}
 .mk-stars{color:#b8862b;letter-spacing:1px;font-size:1rem}
 .mk-rating-sum{font-size:1.05rem}.mk-rating-sum strong{font-size:1.6rem;color:var(--green)}
+/* Ask a member to answer */
+.ask-list{display:grid;gap:8px;margin-top:10px}
+.ask-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ask-row p{margin:0;font-size:.82rem}.ask-row button{min-height:38px;padding:6px 14px}

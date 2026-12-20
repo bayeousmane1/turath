@@ -12,6 +12,8 @@ T = '20000000-0000-4000-8000-000000000001'
 M = '30000000-0000-4000-8000-000000000001'
 O = '40000000-0000-4000-8000-000000000001'
 reviews_left=[]
+asks=[]
+C3='50000000-0000-4000-8000-000000000003'
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=ROOT))
 Thread(target=server.serve_forever, daemon=True).start()
 calls=[]
@@ -92,6 +94,16 @@ def handle(route):
             member=True
             data=True
         else: data=True
+    elif path.endswith('/rpc/community_ask'):
+        action=req.post_data_json['p_action'];d=req.post_data_json['p_data']
+        if action=='inbox':
+            data=[dict(post=A,title='Par où commencer la lecture ?',asker_name='Savant test',created=listing['created_at'],answered=False)]
+        elif action=='candidates':
+            assert d['post']==A,d
+            data=[dict(user_id=C3,display_name='Lecteur 3',scholar=True,followed=False,asked=False)]
+        elif action=='ask':
+            asks.append(d);data={'ok':True}
+        else: data={'ok':True}
     elif path.endswith('/rpc/community_reviews'):
         action=req.post_data_json['p_action'];d=req.post_data_json['p_data']
         if action=='seller':
@@ -293,8 +305,16 @@ with sync_playwright() as p:
     page.get_by_role('dialog').get_by_role('button',name='Manuscrits',exact=True).click()
     expect(page.locator('.applied').get_by_text('Manuscrits',exact=True)).to_be_visible()
     page.get_by_role('button',name='Activité',exact=True).click()
-    page.get_by_role('dialog').get_by_role('button',name='Par où commencer',exact=False).click()
+    expect(page.get_by_role('dialog').get_by_text('Savant test te demande de répondre')).to_be_visible()
+    page.get_by_role('dialog').get_by_role('button',name='Par où commencer',exact=False).first.click()
     expect(page.locator('.cb-answer')).to_have_count(1)
+    page.locator('.ask-answer').first.click()
+    page.get_by_role('dialog').get_by_role('button',name='Demander',exact=True).click()
+    expect(page.get_by_text('Demande envoyée à Lecteur 3.')).to_be_visible()
+    expect(page.get_by_role('dialog').get_by_role('button',name='Demandé',exact=True)).to_be_disabled()
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-demander.png')
+    assert asks==[{'post':A,'target':C3}],asks
+    page.get_by_role('button',name='Fermer',exact=True).click()
     page.get_by_role('button',name='Publier',exact=True).click()
     expect(page.get_by_role('button',name='Partager',exact=True)).to_be_visible()
     page.screenshot(animations='disabled',path='previews/Cercle-fil-publier.png')

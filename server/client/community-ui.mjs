@@ -487,6 +487,31 @@ function sellerRating(seller,name){
  }).catch(()=>line.replaceChildren());
  return line;
 }
+// Ask up to five members to answer a question; they see it in their Activité.
+function askSheet(x){
+ const list=h('div',{class:'ask-list'},p('Chargement…','muted'));
+ const search=h('input',{type:'search',placeholder:'Nom d’un membre',maxlength:100,'aria-label':'Chercher un membre'});
+ const why=e=>e?.code==='P0001'?'Limite atteinte : 5 personnes par question et 30 demandes par jour.':e?.status===403?'Ce membre ne peut pas recevoir de demande.':explain(e);
+ let ticket=0;
+ const paint=async()=>{
+  const mine=++ticket;
+  try{
+   const rows=await api.ask('candidates',{post:x.id,query:search.value});
+   if(mine!==ticket)return;
+   list.replaceChildren(...(rows.length?rows.map(m=>{
+    const b=button(m.asked?'Demandé':'Demander',async()=>{
+     try{await api.ask('ask',{post:x.id,target:m.user_id});const done=button('Demandé',()=>{});done.disabled=true;b.replaceWith(done);message('Demande envoyée à '+m.display_name+'.');}
+     catch(e){message(why(e))}
+    },m.asked?'':'primary');
+    b.disabled=!!m.asked;
+    return h('div',{class:'ask-row'},mono(m.display_name),h('div',{},h('strong',{},m.display_name),p([m.scholar?'Savant vérifié':'',m.followed?'Abonnement':''].filter(Boolean).join(' · ')||'Membre','muted')),b);
+   }):[empty('Aucun membre à proposer pour cette recherche.')]));
+  }catch(e){if(mine===ticket)list.replaceChildren(p(why(e),'inline-error'))}
+ };
+ let timer;search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(paint,250)});
+ sheet('Demander une réponse',[p('Invite jusqu’à 5 personnes à répondre à « '+x.title+' ». Elles le verront dans leur Activité.','muted'),search,list],'cb');
+ paint();
+}
 async function reviewSheet(order,seller){
  const mine=(await api.reviews('mine').catch(()=>({})))[order]||null;
  const fields=[field('stars','Ta note',{options:{5:starText(5)+' Excellent',4:starText(4)+' Très bien',3:starText(3)+' Correct',2:starText(2)+' Décevant',1:starText(1)+' Mauvais'},value:String(mine?.stars||5)}),
@@ -564,9 +589,12 @@ async function alerts(){
  const view=seq,node=h('div',{},p('Chargement…','muted'));
  const d=sheet('Activité',node);
  const data=await Promise.allSettled([api.threads(false),api.forum('feed',{mode:'activity'}),api.market('orders',{}),api.forum('rules')]);
+ // Requests to answer are optional: an older server without them must not mark the panel as failing.
+ const asked=access?.member?await api.ask('inbox').catch(()=>[]):[];
  if(!d.isConnected||view!==seq)return;
  const [threads,replies,reservations,summary]=data.map(x=>x.value||[]);
  const cards=[];
+ for(const r of asked.filter(r=>!r.answered))cards.push(opt('network',r.asker_name+' te demande de répondre',()=>visitMarket('one','','',{post:r.post,thread:true}),r.title+' · '+ago(r.created)));
  if(summary.pending)cards.push(opt('pen','Tes envois',()=>visitMarket('mine'),summary.pending+' à vérifier'));
  for(const t of threads.filter(x=>x.unread>0))cards.push(opt('talk',t.peer_name||'Conversation',()=>{activeThread=t.id;archivedThreads=false;return show('messages')},t.unread+' non lu'+(t.unread>1?'s':'')+' · '+ago(t.last_at)));
  for(const x of replies)cards.push(opt('reply',x.title,()=>visitMarket('one','','',{post:x.id,thread:true}),x.answers+' réponse'+(x.answers>1?'s':'')+' · '+ago(x.last_reply)));
@@ -1599,7 +1627,7 @@ function discussion(x,id){
     };
     paint();
     const d=discussion(x,id);
-    const actions=h('div',{class:'cb-actions'},like,d.toggle,!book&&!me?iconButton('send','Écrire à l’auteur',chat):null,save);
+    const actions=h('div',{class:'cb-actions'},like,d.toggle,x.question&&live&&access?.member?iconButton('network','Demander une réponse',()=>askSheet(x),'ask-answer'):null,!book&&!me?iconButton('send','Écrire à l’auteur',chat):null,save);
     box.append(actions,d.thread);
    }
 

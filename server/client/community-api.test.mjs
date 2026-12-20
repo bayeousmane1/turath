@@ -188,3 +188,9 @@ test('seller reviews are public to read, need a completed purchase to write, and
  await assert.rejects(api.reviews('leave',{order,stars:4}),/Connecte-toi/);
  assert.equal(seen.length,1);
 });
+test('asking a member to answer checks identifiers before sending',async()=>{
+ const api=createCommunityApi('https://demo.supabase.co','sb_publishable_test',{fetcher:async()=>new Response('[]',{status:200})});
+ await assert.rejects(api.ask('spam',{}));
+ await assert.rejects(api.ask('ask',{post:'10000000-0000-4000-8000-000000000001',target:'x'}),/Identifiant/);
+ await assert.rejects(api.ask('inbox'),/Connecte-toi/);
+});

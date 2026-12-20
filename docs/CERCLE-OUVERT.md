@@ -21,6 +21,10 @@ Pour revenir en arrière, lance `server/sql/community-open-revert.sql`. Aucune p
 
 Toujours dans **SQL Editor**, colle `server/sql/community-reviews.sql` puis **Run**. Les acheteurs dont la remise est confirmée pourront noter le vendeur (1 à 5 étoiles, commentaire facultatif). La note moyenne s'affiche dans la fiche de chaque livre, y compris pour les visiteurs sans compte, qui ne voient que l'initiale des auteurs d'avis. Pour revenir en arrière : `server/sql/community-reviews-revert.sql` (efface aussi les avis).
 
+### Demander une réponse
+
+Colle `server/sql/community-ask.sql` dans **SQL Editor** puis **Run**. Sous chaque question, le bouton « Demander une réponse » permet d'inviter jusqu'à 5 membres (abonnements, savants vérifiés, annuaire). La personne invitée le voit dans son **Activité**. Les blocages sont respectés ; limite de 30 demandes par jour. Annulation : `server/sql/community-ask-revert.sql`.
+
 ## 2. Retour de connexion vers l'application
 
 Dans Supabase, ouvre **Authentication › URL Configuration › Redirect URLs** et ajoute :
