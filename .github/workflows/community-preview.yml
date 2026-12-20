@@ -79,3 +79,19 @@ jobs:
         run: |
           if [ -f supabase/config.toml ]; then supabase stop --no-backup; fi
           rm -f "$RUNNER_TEMP/turath-local-status" "$RUNNER_TEMP/turath-local-setup"
+  provider_status:
+    name: Published sign-in methods (read-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Read public login settings only
+        run: |
+          node --input-type=module <<'JS'
+          import {config} from './server/android/community-config.mjs';
+          if(config.url!=='https://fsktclgccjayztlmorwy.supabase.co'||!config.key.startsWith('sb_publishable_'))throw Error('Configuration');
+          const result=await fetch(config.url+'/auth/v1/settings',{headers:{apikey:config.key},redirect:'error',signal:AbortSignal.timeout(12000)});
+          if(!result.ok)throw Error('Settings HTTP '+result.status);
+          const {external}=await result.json();
+          for(const k of ['google','facebook','apple','email'])console.log(k,external?.[k]===true?'enabled':'not enabled');
+          JS

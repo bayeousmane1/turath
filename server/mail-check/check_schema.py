@@ -15,7 +15,7 @@ def run(sql):
     subprocess.run(['docker','exec','-i',db,'psql','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
                     input=sql,text=True,check=True)
 root=Path('../sql')
-migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds','market','forum']
+migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds','market','forum','practice']
 # The restricted admin-only deployment and the delegated pilot are alternatives.
 # Validate the complete restricted configuration first, then roll it all back.
 core=[name for name in migrations if name!='fonds']+['admin-books']
@@ -65,3 +65,5 @@ print('PASS confirmed accounts, isolation, private media, moderation, margin, st
 
 run((root/'check-forum.sql').read_text())
 print('PASS public answers, blocking, follow feed, moderation, automatic margin and price confirmation',flush=True)
+run((root/'check-practice.sql').read_text())
+print('PASS opt-in, anonymous projection, revocation, progress isolation, stale devices and erasure',flush=True)
