@@ -18,13 +18,15 @@ def catalogue():
     """A published catalogue as the Android activity hands it over: synthetic texts only."""
     send=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
     def pack(rows):return dict(schema='turath-wird-1',entries=rows,checksum=hashlib.sha256(send(rows).encode()).hexdigest())
+    # As stored by Postgres jsonb: keys sorted by length then name, which breaks the export checksum.
+    def jsonb(x):return {k:jsonb(x[k]) for k in sorted(x,key=lambda k:(len(k),k))} if isinstance(x,dict) else [jsonb(v) for v in x] if isinstance(x,list) else x
     step=lambda name,n:dict(name=name,n=n,ar='سطر تجريبي',ph='satr tajribi',tr='Ligne d’essai')
     row=lambda title,group,steps:dict(title=title,group=group,source='Banc de test',modes=['once'],steps=steps)
     a='00000000-0000-4000-8000-00000000000a';b='00000000-0000-4000-8000-00000000000b'
     return send(dict(list=[dict(id=a,voie='Voie Alpha',title='Essai du matin',summary='Deux versions de démonstration.',position=1,versions=2),
                            dict(id=b,voie='Voie Beta',title='Essai du soir',summary='Une version.',position=1,versions=1)],
-                     packs=[dict(id=a,pack=pack([row('Courte','Voie Alpha',[step('Essai A',3)]),row('Longue','Voie Alpha',[step('Essai A',3),step('Essai B',1)])])),
-                            dict(id=b,pack=pack([row('Essai du soir','Voie Beta',[step('Essai C',2)])]))]))
+                     packs=[dict(id=a,pack=jsonb(pack([row('Courte','Voie Alpha',[step('Essai A',3)]),row('Longue','Voie Alpha',[step('Essai A',3),step('Essai B',1)])]))),
+                            dict(id=b,pack=jsonb(pack([row('Essai du soir','Voie Beta',[step('Essai C',2)])])))]))
 
 def check_wird(page,entry,width,capture):
     root=page.locator('#wird-space')

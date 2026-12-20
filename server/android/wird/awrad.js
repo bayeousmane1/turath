@@ -689,7 +689,10 @@ function contents(){
      const meta=x.list.find(l=>l&&l.id===item?.id);
      if(!meta||typeof meta.voie!=='string'||typeof meta.title!=='string'){skipped++;continue}
      try{
-       const list=await C.unpack(JSON.stringify(item.pack));
+       // The database stores the carnet as jsonb, which reorders keys: the export checksum no longer applies.
+       // The content is checked passage by passage instead, as for any carnet.
+       const entries=item.pack?.entries;C.need(item.pack?.schema==='turath-wird-1'&&Array.isArray(entries));
+       const list=await C.unpack(JSON.stringify({schema:'turath-wird-1',entries,checksum:await C.digest(JSON.stringify(entries))}));
        for(const [i,b] of list.entries()){
          // A stable identifier per published wird and version, so a corrected file keeps the reader's rhythm and history.
          const id='p-'+(await C.digest('catalogue:'+meta.id+':'+i)).slice(0,32);
