@@ -44,6 +44,29 @@ with sync_playwright() as pw:
     # A short touch viewport with a simulated member. Real connections stay blocked.
     import base64,json
     from urllib.parse import urlparse
+    assert not errors,errors
+    assert not requests,requests
+    ctx.close()
+    # Separate the session from the offline reader and never supply the real
+    # endpoint or key to a test that submits the synthetic credentials.
+    ctx=browser.new_context(viewport={'width':390,'height':500},has_touch=True,is_mobile=True,locale='fr-FR',service_workers='block')
+    page=ctx.new_page()
+    page.set_default_timeout(10000)
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    fixture='https://testproject.supabase.co'
+    calls=[]
+    def isolate(r):
+        url=r.request.url
+        if url==entry+'cercle/':
+            html=(root/'cercle/index.html').read_text().replace('https://fsktclgccjayztlmorwy.supabase.co',fixture)
+            assert fixture in html
+            return r.fulfill(content_type='text/html; charset=utf-8',body=html)
+        if url==entry+'cercle/community-config.mjs':
+            return r.fulfill(content_type='application/javascript',body='export const config={url:"https://testproject.supabase.co",key:"sb_publishable_mock"};')
+        if url.startswith(fixture+'/'):return offline(r)
+        if url.startswith(entry):return r.continue_()
+        requests.append(urlparse(url).path);return r.abort()
+    ctx.route('**/*',isolate)
     page.goto(entry+'cercle/')
     expect(page.locator('link[rel=manifest]')).to_have_attribute('href','./manifest.webmanifest')
     expect(page.locator('meta[name=apple-mobile-web-app-capable]')).to_have_attribute('content','yes')
@@ -60,6 +83,7 @@ with sync_playwright() as pw:
                  'access-control-allow-headers':'apikey,authorization,content-type,prefer','content-type':'application/json'}
         if r.request.method=='OPTIONS':
             return r.fulfill(status=204,headers=headers)
+        calls.append(path)
         data=[]
         if path=='token':
             data=dict(access_token='temporary',refresh_token='temporary',expires_in=3600,user=dict(id=who))
@@ -79,12 +103,14 @@ with sync_playwright() as pw:
         elif path!='list_my_threads':
             requests.append(path);return r.abort()
         return r.fulfill(status=200,headers=headers,body=json.dumps(data))
-    page.route('https://*.supabase.co/**',offline)
-    page.set_viewport_size(dict(width=390,height=500))
+    expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
     page.get_by_label('Adresse e-mail').first.fill('reader@example.invalid')
     page.get_by_label('Mot de passe').first.fill('isolated-test')
     page.get_by_role('button',name='Connexion',exact=True).tap()
-    expect(page.get_by_text('Lire et transmettre',exact=True)).to_be_visible()
+    try:expect(page.get_by_text('Lire et transmettre',exact=True)).to_be_visible()
+    except Exception:
+        print(engine.name,calls,errors,requests,page.locator('#main').inner_text()[:250],flush=True);raise
+    assert 'token' in calls and 'community_forum' in calls
     photo=page.locator('.mk-gallery img').first
     expect(photo).to_be_visible()
     page.wait_for_function("document.querySelector('.mk-gallery img')?.naturalWidth===512")
