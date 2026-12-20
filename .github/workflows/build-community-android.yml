@@ -150,7 +150,7 @@ jobs:
       - name: Intégrer le Cercle avec origine WebView isolée
         run: |
           python3 server/android/integrate_community.py turath-v041
-          node --test server/client/community-api.test.mjs
+          node --test server/client/community-api.test.mjs server/client/wird-file.test.mjs
           python3 server/android/test_packaged_community.py turath-v041/android-build/app/src/main/assets/community
       - name: Préparer la page autonome de gestion du compte
         run: python3 server/android/prepare_account_page.py turath-v041/android-build/app/src/main/assets/community account-site

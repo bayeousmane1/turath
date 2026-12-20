@@ -21,7 +21,7 @@ const WirdSpace=(()=>{
  const fmtHour=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  const timeLabel=d=>d===C.iso()?'Aujourd’hui':format(d,{day:'numeric',month:'short'});
  const options=(set,cur)=>Object.entries(set).map(([v,n])=>`<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`).join('');
- let root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
+ let voie='',fetching=0,root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
  const $=s=>root.querySelector(s),book=id=>books.find(b=>b.id===id),selected=()=>book(mem.selected)||books[0];
  function load(){
    try{
@@ -69,7 +69,7 @@ const WirdSpace=(()=>{
    let added=[];
    try{added=await transaction('readonly',s=>s.getAll());available=true}catch{available=false}
    if(gen!==token||!container.isConnected)return;
-   books=[...local.map(b=>({...b,bundled:true})),...added.filter(b=>!local.some(x=>x.id===b.id)),...L.archive];
+   books=[...local.map(b=>({...b,bundled:true})),...added.filter(b=>!local.some(x=>x.id===b.id))];voie='';
    tab=!mem.chosen?'choose':book(mem.selected)||local.length?'home':'shelf';
    if(!book(mem.selected)&&local.length)activate(local[0]);
    root.onclick=ev=>{
@@ -131,8 +131,8 @@ const WirdSpace=(()=>{
  }
  const short=t=>t.includes('·')?t.split('·').pop().trim():t;
  function versions(b){
-   const list=books.filter(x=>x.group===b.group);
-   if(list.length<2||list.length>6)return '';
+   const list=b.catalog?books.filter(x=>x.catalog===b.catalog):books.filter(x=>!x.catalog&&x.group===b.group);
+   if(list.length<2||list.length>12)return '';
    return `<div class="wr-tabs" role="group" aria-label="Versions de ${e(b.group)}">${list.map(x=>`<button type="button" class="wr-b${x.id===b.id?' is':''}" data-w="version" data-v="${e(x.id)}" aria-pressed="${x.id===b.id}">${e(short(x.title))}</button>`).join('')}</div>`;
  }
  function regularity(){
@@ -144,43 +144,68 @@ const WirdSpace=(()=>{
  }
  function syncCard(){
    if(!mem.track||!mem.sync)return '';
-   const android=/\.invalid$/.test(location.hostname);
+   const android=location.hostname==='appassets.androidplatform.net';
    return `<div class="wr-block wr-copy wr-sync"><div class="wr-line"><b>${ic('sync',18)} Synchronisation</b><span>${mem.synced?'Dernière : '+e(new Date(mem.synced).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))+' à '+fmtHour(mem.synced):'Jamais synchronisé'}</span></div>
     ${android?btn('sync','Synchroniser maintenant','','line wide'):'<small>La synchronisation passe par l’application Android TURÂTH. Ici, ta progression reste dans ce navigateur.</small>'}</div>`;
  }
  function badge(b){
    const n=b.steps.length;
-   return b.id==='ibn'?'14 lectures':b.id==='ghazali'?'11 périodes':n+' passages';
+   return n+' passage'+(n>1?'s':'');
  }
- function bookRow(b){
-   const has=!!mem.profile[b.id];
-   return btn('info',`<span class="wr-emblem">${has?ic('book'):'✧'}</span><span class="wr-flex"><b>${e(b.title)}</b><small>${e(badge(b))} · ${e(C.modes[mode(b,today())])}</small></span>${ic('right',17)}`,b.id,'entry');
+ const android=()=>location.hostname==='appassets.androidplatform.net';
+ const norm=s=>String(s||'').toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'');
+ const ago=t=>{if(!t)return 'jamais';const d=Math.round((Date.now()-t)/864e5);return d<1?'aujourd’hui':d<2?'hier':'il y a '+d+' jours'};
+ // A catalogue wird and its versions show as one card; private carnets keep their own card.
+ function families(list){
+   const m=new Map();
+   for(const b of list){const k=b.catalog||b.id;if(!m.has(k))m.set(k,[]);m.get(k).push(b)}
+   return [...m.values()].sort((a,b)=>(a[0].position??999)-(b[0].position??999)||(a[0].wird||a[0].title).localeCompare(b[0].wird||b[0].title,'fr'));
+ }
+ function wirdCard(list){
+   const b=list.find(x=>x.id===mem.selected)||list[0],mine=list.some(x=>x.id===mem.selected&&mem.chosen);
+   const steps=Math.max(...list.map(x=>x.steps.length)),rhythms=[...new Set(list.flatMap(x=>x.modes))].filter(m=>m!=='week').slice(0,2);
+   return `<button type="button" class="wr-wcard${mine?' is':''}" data-w="info" data-v="${e(b.id)}">
+     <span class="wr-wtop">${rhythms.map(m=>'<i>'+e(C.modes[m])+'</i>').join('')}${mine?'<i class="me">Ton wird</i>':''}</span>
+     <b>${e(b.wird||b.title)}</b>${b.summary||b.about?`<span class="wr-wsum">${e(b.summary||b.about)}</span>`:''}
+     <span class="wr-wfoot"><span>${steps} passage${steps>1?'s':''}${list.length>1?' · '+list.length+' versions':''}</span><span class="wr-go">Ouvrir ${ic('right',15)}</span></span></button>`;
  }
  function libraryList(){
-   const norm=s=>s.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'');
+   const q=norm(search.trim()),pool=books.filter(b=>(!voie||(b.voie||b.group)===voie)&&norm([b.voie,b.group,b.wird,b.title,b.summary,b.source].join(' ')).includes(q));
    const groups=new Map();
-   for(const b of books.filter(b=>norm([b.group,b.title,b.source].join(' ')).includes(norm(search.trim())))){
-     if(!groups.has(b.group))groups.set(b.group,[]);groups.get(b.group).push(b);
-   }
-   const fay=norm('Tijaniyya · Baye Niass · Médina Baye · Fayda').includes(norm(search.trim()));
-   return [...groups].map(([key,arr])=>`<h3>${e(key)}</h3><div class="wr-block">${arr.map(bookRow).join('')}</div>`).join('')+(fay?`<h3>Tijaniyya · Baye Niass</h3><div class="wr-block wr-copy"><b>Carnet de la Fayda</b><p>Ajoute la transmission de ton guide. Les repères de la Zawiya ci-dessus ne sont pas présentés comme une édition propre à Médina Baye.</p>${btn('baye','Préparer mon carnet','','line')}</div>`:'')+(!groups.size&&!fay?'<p>Aucun titre pour cette recherche.</p>':'');
+   for(const b of pool.filter(b=>b.catalog)){const k=b.voie||b.group;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b)}
+   const own=pool.filter(b=>!b.catalog);
+   const seal=k=>e([...k.trim()][0]?.toLocaleUpperCase('fr')||'✧');
+   return [...groups].map(([k,arr])=>{const fam=families(arr);return `<section class="wr-voie"><header><span class="wr-seal" data-l="${seal(k)}" aria-hidden="true"></span><div><h2>${e(k)}</h2><small>${fam.length} wird${fam.length>1?'s':''}</small></div></header><div class="wr-grid">${fam.map(wirdCard).join('')}</div></section>`}).join('')
+     +(own.length?`<section class="wr-voie own"><header><span class="wr-seal">${ic('book',18)}</span><div><h2>Mes carnets</h2><small>Importés sur cet appareil</small></div></header><div class="wr-grid">${families(own).map(wirdCard).join('')}</div></section>`:'')
+     +(!groups.size&&!own.length&&books.length?'<p class="wr-copy">Aucun wird pour cette recherche.</p>':'');
  }
- function importer(){return `<label class="wr-b main wr-file">${ic('upload',18)} Importer un carnet<input id="wr-import" type="file" accept=".json,application/json" aria-label="Importer un carnet JSON"></label>`}
+ function importer(){return `<label class="wr-b line wr-file">${ic('upload',18)} Importer un carnet<input id="wr-import" type="file" accept=".json,application/json" aria-label="Importer un carnet JSON"></label>`}
+ function refresh(){
+   if(!android())return '<small class="wr-cat-note">Le catalogue se reçoit dans l’application Android TURÂTH.</small>';
+   return btn('catalog',fetching?'<span class="wr-spin" aria-hidden="true"></span> Réception…':ic('sync',18)+(mem.catalogAt?' Mettre à jour':' Recevoir le catalogue'),'',fetching?'gold':'gold',fetching?'Réception du catalogue en cours':'',!!fetching);
+ }
  function shelf(){
-   return `<div class="wr-hero">${art(mem.night?'night':'dawn')}<div><div class="wr-tag">Bibliothèque privée</div><h1>Mes wirds</h1><p>Une lecture à ton rythme, même hors connexion.</p></div></div>
-     <div class="wr-import">${importer()}<small>${standalone?'Carnet TURÂTH au format JSON.':'Pour le Wird Makhuz de Cheikh Ahmadou Bamba, choisis le carnet privé des trois versions.'}</small></div>
-     <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Wird, auteur ou voie" value="${e(search)}">
+   const cat=books.filter(b=>b.catalog),voies=[...new Set(cat.map(b=>b.voie||b.group))],count=families(cat).length;
+   if(!books.length)return `<div class="wr-cat-empty">${art(mem.night?'night':'dawn')}<div class="wr-tag">Catalogue TURÂTH</div><h1>Les wirds de ta voie</h1>
+     <p>L’équipe TURÂTH publie les wirds voie par voie. Reçois le catalogue une fois : ensuite, tout reste sur ton appareil, même hors connexion.</p>${refresh()}</div>
+     <div class="wr-import">${importer()}<small>Tu peux aussi ouvrir un carnet TURÂTH reçu en privé.</small></div>
+     <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
+   return `<div class="wr-hero wr-cat">${art(mem.night?'night':'dawn')}<div><div class="wr-tag">Catalogue TURÂTH</div><h1>Les wirds</h1>
+     <p>${count} wird${count>1?'s':''} · ${voies.length} voie${voies.length>1?'s':''}${mem.catalogAt?' · mis à jour '+ago(mem.catalogAt):''}</p>${refresh()}</div></div>
+     ${voies.length>1?`<div class="wr-chips" role="group" aria-label="Voies">${['',...voies].map(v=>`<button type="button" class="wr-chip${voie===v?' is':''}" data-w="voie" data-v="${e(v)}" aria-pressed="${voie===v}">${e(v||'Toutes les voies')}</button>`).join('')}</div>`:''}
+     <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Rechercher un wird, une voie, un passage" value="${e(search)}">
      <div id="wr-items">${libraryList()}</div>
+     <div class="wr-import">${importer()}<small>Carnet TURÂTH reçu en privé (JSON).</small></div>
      <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
  }
  function about(b){
-   return `${back('shelf','Tous les wirds')}<div class="wr-hero">${art()}<div><div class="wr-tag">${e(b.group)}</div><h1>${e(b.title)}</h1><p>${badge(b)}</p></div></div>
-     <p>${e(b.about)}</p><div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p><p>${e(b.time)}</p><small>${e(b.source)}</small>${b.url?`<p class="wr-url">${e(b.url)}</p>`:''}</div>
+   return `${back('shelf','Tous les wirds')}<div class="wr-hero">${art()}<div><div class="wr-tag">${e(b.group)}</div><h1>${e(b.wird||b.title)}</h1><p>${b.wird&&b.wird!==b.title?e(b.title)+' · ':''}${badge(b)}</p></div></div>
+     ${versions(b)}<p>${e(b.about)}</p><div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p><p>${e(b.time)}</p><small>${e(b.source)}</small>${b.url?`<p class="wr-url">${e(b.url)}</p>`:''}</div>
      ${b.steps.some(s=>s.warn)?'<p class="wr-note">Certaines lignes appellent une vérification. La page source accompagne chaque note.</p>':''}
      <h3>Mon rythme</h3><div class="wr-stack">${b.modes.map(m=>btn('use',ic(m==='pair'?'sun':'book',19)+e(C.modes[m]),m,m===mode(b,today())?'main':'line')).join('')}</div>
      <h3>Explorer le texte</h3>${btn('preview','Lire sans compter','','line')} ${b.private?btn('copy','Dupliquer dans l’atelier','','line'):''} ${b.private?btn('export','Exporter ce wird',b.id,'line'):''}
      <p class="wr-foot">Le choix du rythme commence aujourd’hui. Les journées précédentes conservent leurs repères.</p>
-     ${b.private&&!b.bundled?btn('remove','Retirer ce carnet','','danger'):''}`;
+     ${b.private&&!b.bundled&&!b.catalog?btn('remove','Retirer ce carnet','','danger'):''}`;
  }
 function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
  function calendar(b,d){
@@ -519,6 +544,15 @@ function contents(){
    case 'logpage':logOffset+=+v;paint();break;
    case 'view':view=v;paint();break;
    case 'info':infoId=v;go('info');break;
+   case 'voie':voie=v;$('#wr-items').innerHTML=libraryList();root.querySelectorAll('.wr-chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('is',on);c.setAttribute('aria-pressed',on)});break;
+   case 'catalog':{
+     // The Android app fetches the published catalogue after this tap; nothing about the reader is sent.
+     C.need(android(),'Le catalogue se reçoit dans l’application Android TURÂTH.');
+     const ticket=fetching=Date.now();paint();
+     setTimeout(()=>{if(fetching===ticket){fetching=0;notice='Le catalogue ne répond pas. Vérifie la connexion puis réessaie.';paint()}},60000);
+     location.href='/actions/wird-catalog';
+     break;
+   }
    case 'baye':draft={group:L.groups[2]};go('edit');break;
    case 'copy':{
      const x=book(infoId);
@@ -617,6 +651,34 @@ function contents(){
    if(root?.isConnected){sel=null;tab=book(mem.selected)?'home':'shelf';paint()}
    return true;
  }
- if(typeof window!=='undefined')window.turathWirdReceive=receive;
+ async function catalogue(raw){
+   fetching=0;
+   if(typeof raw!=='string'){notice='Catalogue indisponible. Vérifie la connexion puis réessaie.';if(root?.isConnected)paint();return false}
+   let x;try{x=JSON.parse(raw)}catch{x=null}
+   if(!x||!Array.isArray(x.list)||!Array.isArray(x.packs)){notice='Réponse du catalogue illisible.';if(root?.isConnected)paint();return false}
+   const next=[];let skipped=0;
+   for(const item of x.packs){
+     const meta=x.list.find(l=>l&&l.id===item?.id);
+     if(!meta||typeof meta.voie!=='string'||typeof meta.title!=='string'){skipped++;continue}
+     try{
+       const list=await C.unpack(JSON.stringify(item.pack));
+       for(const [i,b] of list.entries()){
+         // A stable identifier per published wird and version, so a corrected file keeps the reader's rhythm and history.
+         const id='p-'+(await C.digest('catalogue:'+meta.id+':'+i)).slice(0,32);
+         next.push({...b,id,private:false,catalog:meta.id,voie:meta.voie.slice(0,80),wird:meta.title.slice(0,120),summary:String(meta.summary||'').slice(0,400),position:+meta.position||0,changed:meta.changed});
+       }
+     }catch{skipped++}
+   }
+   C.need(available,'Stockage local indisponible.');
+   const old=books.filter(b=>b.catalog).map(b=>b.id);
+   await transaction('readwrite',s=>{for(const id of old)s.delete(id);for(const b of next)s.put(b)});
+   books=[...books.filter(b=>!b.catalog),...next];
+   load();mem.catalogAt=Date.now();save();
+   const n=families(next).length;
+   notice=n?'Catalogue à jour · '+n+' wird'+(n>1?'s':'')+(skipped?' · '+skipped+' ignoré(s)':'')+'.':'Le catalogue ne contient encore aucun wird.';
+   if(root?.isConnected){if(!book(mem.selected))tab='shelf';paint()}
+   return true;
+ }
+ if(typeof window!=='undefined'){window.turathWirdReceive=receive;window.turathWirdCatalog=raw=>{catalogue(raw).catch(x=>{notice=x.message;if(root?.isConnected)paint()})}}
  return {mount,receive,slot:()=>'<section id="wird-space" class="wr" aria-label="Mes wirds"></section>'};
 })();

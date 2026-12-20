@@ -21,7 +21,7 @@ shutil.copyfile(server/'android/CommunityActivity.java',java/'CommunityActivity.
 from edition.native_edition import install
 install(app)
 dest=src/'assets/community';dest.mkdir(parents=True,exist_ok=True)
-for n in ('index.html','community.css','community-api.mjs','community-ui.mjs'):
+for n in ('index.html','community.css','community-api.mjs','community-ui.mjs','wird-file.mjs'):
     shutil.copyfile(server/'client'/n,dest/n)
 shutil.copyfile(server/'android/community-config.mjs',dest/'community-config.mjs')
 config=(dest/'community-config.mjs').read_text()

@@ -1,0 +1,81 @@
+# Publier un wird dans TURÂTH
+
+Les wirds affichés dans l’onglet **Wirds** de l’application viennent du catalogue que l’administration publie depuis le Cercle. Chaque lecteur reçoit ce catalogue en touchant **Recevoir le catalogue** (ou **Mettre à jour**) dans ses Wirds. Ensuite, tout reste sur son appareil, même hors connexion.
+
+## Avant la première publication
+
+Dans Supabase → SQL Editor, exécute une fois `server/sql/community-wird-catalog.sql`. Le script `server/sql/check-installed.sql` doit alors afficher « oui » à la ligne 13.
+
+## Publier
+
+1. Ouvre le Cercle, puis **Espace → Admin** (code à six chiffres de ton authentificateur).
+2. Dans **Wirds publiés**, touche **Joindre un fichier de wird** et choisis le fichier.
+3. Vérifie l’aperçu : voie, titre, nombre de versions et de passages, premier passage.
+4. Laisse cochée la case « Publier tout de suite », ou décoche-la pour garder un brouillon, puis touche **Enregistrer**.
+
+Pour corriger un wird déjà publié, utilise **Remplacer le fichier** sur sa carte. Les lecteurs gardent leur rythme et leur historique : l’identifiant du wird ne change pas.
+
+## Deux formats acceptés
+
+- **Carnet TURÂTH (.json)**, exporté depuis l’atelier de l’onglet Wirds. Il garde ses feuillets (pages scannées).
+- **Fichier texte (.txt ou .tsv)**, à écrire dans n’importe quel éditeur ou à exporter d’un tableur.
+
+## Le fichier texte
+
+```
+# Les lignes qui commencent par # ou // sont ignorées.
+Voie : Nom de la voie
+Titre : Nom du wird
+Résumé : Une ou deux phrases affichées dans le catalogue.
+Ordre : 1
+Rythme : Matin et soir
+Moment : Indication de moment telle qu'elle figure dans la source.
+Source : Recueil, édition, page.
+
+## Version : Version courante
+# Nombre | Intitulé | Texte arabe | Phonétique | Traduction
+3 | Premier passage | نص تجريبي | nass tajrîbî | Texte d'essai
+> Note facultative affichée sous ce passage.
+1 | Deuxième passage | نص آخر | nass âkhar |
+```
+
+Le même modèle s’affiche dans le Cercle avec **Voir le modèle de fichier**, et **Copier le modèle** le copie.
+
+### En-tête
+
+| Clé | Obligatoire | Rôle |
+|---|---|---|
+| `Voie` | oui | Regroupe les wirds dans le catalogue (80 caractères au plus). |
+| `Titre` | oui | Nom du wird (120 caractères au plus). |
+| `Résumé` | non | Texte de la carte du catalogue (400 caractères au plus). |
+| `Ordre` | non | Position dans la voie, de 0 à 999 ; les plus petits d’abord. |
+| `Rythme` | non | Voir ci-dessous. Par défaut : « Une séance ». |
+| `Moment`, `Source`, `Présentation`, `Transmission` | non | Repères affichés sur la fiche du wird. |
+
+`Voie`, `Titre`, `Résumé` et `Ordre` se placent avant la première version. `Rythme`, `Moment`, `Source`, `Présentation` et `Transmission` peuvent aussi être répétés dans une version pour la préciser.
+
+### Rythmes
+
+Écris un ou plusieurs rythmes, séparés par `;` : `Matin et soir`, `Une séance`, `Vendredi`, `En complément` (Zuhr, Maghrib, Icha), `Après Zuhr`. Le lecteur choisit ensuite le sien parmi ceux proposés.
+
+### Versions
+
+Chaque ligne `## Version : Nom` commence une version (par exemple « Al Xafiif », « Al Kaamil »). Sans version, le fichier forme un seul wird. Douze versions au plus, 200 passages au plus par version.
+
+### Passages
+
+Une ligne par passage, cellules séparées par `|` (ou par des tabulations pour un export de tableur) :
+
+`Nombre | Intitulé | Texte arabe | Phonétique | Traduction`
+
+- **Nombre** : de 1 à 10 000 répétitions.
+- **Texte arabe** ou **Phonétique** : au moins l’un des deux.
+- **Traduction** : facultative.
+- Une ligne qui commence par `>` ajoute une note sous le passage précédent ; `!` ajoute un point à vérifier.
+- Une ligne d’en-tête de tableur commençant par `Nombre` est ignorée.
+
+En cas d’erreur, rien n’est publié et le Cercle indique le numéro de la ligne à corriger.
+
+## Ce que l’application ne fait pas
+
+Le catalogue présente des textes et des repères. Il ne délivre aucune autorisation de pratique, n’attribue aucune note et ne compte aucune série de jours. Les objectifs de régularité restent facultatifs et désactivés par défaut.

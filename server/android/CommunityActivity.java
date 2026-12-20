@@ -161,8 +161,11 @@ public final class CommunityActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){
                 if(media!=null||!ENTRY.equals(w.getUrl())||p.isCaptureEnabled()){cb.onReceiveValue(null);return true;}
                 media=cb;
+                // A wird file for the catalogue is plain text or JSON; providers often report it as octet-stream.
+                String[] accept=p.getAcceptTypes();
+                boolean wird=accept!=null&&java.util.Arrays.asList(accept).contains("text/plain");
                 Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,TYPES)
+                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,wird?new String[]{"text/plain","application/json","text/tab-separated-values","application/octet-stream"}:TYPES)
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
                 try{startActivityForResult(intent,702);}catch(RuntimeException ignored){finishMedia(null);}
                 return true;

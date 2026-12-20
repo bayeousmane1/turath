@@ -50,6 +50,8 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Corrections : bouton « Se connecter » lisible, marges sur téléphone, erreurs réseau en français.
 
 ### Wirds
+- Catalogue publié par l'administration : chaque wird est publié depuis le Cercle (Espace → Admin → Wirds publiés) en joignant un carnet TURÂTH ou un fichier texte (format dans `docs/WIRDS-FORMAT.md`). Les lecteurs le reçoivent en un geste dans l'onglet Wirds et le gardent hors connexion. Les wirds intégrés d'office ne sont plus affichés.
+- Nouvel onglet Wirds : une section par voie, filtres par voie, cartes de wirds avec rythmes, versions et nombre de passages.
 - Choix au premier lancement : lecture seule (rien n'est gardé), suivi sur l'appareil, ou synchronisation par le compte du Cercle.
 - Chapelet (krouss) ou compteur, vibration, remise à zéro confirmée, objectif hebdomadaire facultatif et désactivé par défaut.
 - Onglets de versions d'un même wird, onglets d'affichage Les deux / Arabe / Phonétique / Traduction / Feuillet ; traduction facultative dans les carnets (5ᵉ colonne à l'import).

@@ -14,6 +14,18 @@ def example():
     send=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':')).encode()
     return send(dict(schema='turath-wird-1',entries=rows,checksum=hashlib.sha256(send(rows)).hexdigest()))
 
+def catalogue():
+    """A published catalogue as the Android activity hands it over: synthetic texts only."""
+    send=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
+    def pack(rows):return dict(schema='turath-wird-1',entries=rows,checksum=hashlib.sha256(send(rows).encode()).hexdigest())
+    step=lambda name,n:dict(name=name,n=n,ar='سطر تجريبي',ph='satr tajribi',tr='Ligne d’essai')
+    row=lambda title,group,steps:dict(title=title,group=group,source='Banc de test',modes=['once'],steps=steps)
+    a='00000000-0000-4000-8000-00000000000a';b='00000000-0000-4000-8000-00000000000b'
+    return send(dict(list=[dict(id=a,voie='Voie Alpha',title='Essai du matin',summary='Deux versions de démonstration.',position=1,versions=2),
+                           dict(id=b,voie='Voie Beta',title='Essai du soir',summary='Une version.',position=1,versions=1)],
+                     packs=[dict(id=a,pack=pack([row('Courte','Voie Alpha',[step('Essai A',3)]),row('Longue','Voie Alpha',[step('Essai A',3),step('Essai B',1)])])),
+                            dict(id=b,pack=pack([row('Essai du soir','Voie Beta',[step('Essai C',2)])]))]))
+
 def check_wird(page,entry,width,capture):
     root=page.locator('#wird-space')
     q=root.locator
@@ -29,7 +41,17 @@ def check_wird(page,entry,width,capture):
         click('choose','read')
         expect(q('#wr-import')).to_have_count(1)
         photo('Carnets')
-        click('info','dailyq')
+        page.evaluate('raw=>turathWirdCatalog(raw)',catalogue())
+        expect(q('.wr-voie')).to_have_count(2)
+        expect(q('.wr-wcard')).to_have_count(2)
+        expect(q('[data-w="catalog"]')).to_have_text('Mettre à jour')
+        photo('Catalogue')
+        click('voie','Voie Beta')
+        expect(q('.wr-wcard')).to_have_count(1)
+        click('voie','')
+        q('.wr-wcard').first.click()
+        expect(q('.wr-tabs button')).to_have_count(2)
+        photo('Fiche')
         click('use','once')
         expect(q('[data-w="tab"][data-v="log"]')).to_have_count(0)
         click('begin','daily')

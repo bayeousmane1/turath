@@ -23,7 +23,42 @@ def install(app):
         ('quranVoice.install();','quranVoice.install();libraryExport.install(web);'),
         ('super.onActivityResult(req,result,data);','super.onActivityResult(req,result,data);if(libraryExport.result(req,result,data))return;'),
         ('protected void onDestroy(){','protected void onDestroy(){libraryExport.close();'),
-        ('    @Override protected void onActivityResult(','''    // The Cercle hands back the merged wird progress after a sync the reader started.
+        ('    @Override protected void onActivityResult(','''    // Wirds: after a tap in the reader, fetch the catalogue the administration publishes.
+    // Read-only call with the public key; nothing about the reader is sent.
+    private volatile boolean wirdFetching=false;
+    private void wirdCatalog(){
+        if(wirdFetching)return;wirdFetching=true;
+        new Thread(()->{
+            String js;
+            try{
+                org.json.JSONArray list=new org.json.JSONArray(wirdCall("{\\"p_action\\":\\"list\\"}"));
+                org.json.JSONArray packs=new org.json.JSONArray();
+                for(int i=0;i<list.length();i+=40){
+                    org.json.JSONArray ids=new org.json.JSONArray();
+                    for(int j=i;j<Math.min(list.length(),i+40);j++)ids.put(list.getJSONObject(j).getString("id"));
+                    org.json.JSONObject body=new org.json.JSONObject().put("p_action","get").put("p_data",new org.json.JSONObject().put("ids",ids));
+                    org.json.JSONArray got=new org.json.JSONArray(wirdCall(body.toString()));
+                    for(int j=0;j<got.length();j++)packs.put(got.get(j));
+                }
+                js="window.turathWirdCatalog&&turathWirdCatalog("+org.json.JSONObject.quote(new org.json.JSONObject().put("list",list).put("packs",packs).toString())+")";
+            }catch(Exception e){js="window.turathWirdCatalog&&turathWirdCatalog(null)";}
+            final String run=js;
+            runOnUiThread(()->{wirdFetching=false;if(web!=null)web.evaluateJavascript(run,null);});
+        }).start();
+    }
+    private String wirdCall(String body) throws Exception{
+        java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(WIRD_URL+"/rest/v1/rpc/community_wirds").openConnection();
+        try{
+            c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestMethod("POST");c.setDoOutput(true);c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("apikey",WIRD_KEY);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");
+            try(java.io.OutputStream o=c.getOutputStream()){o.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+            if(c.getResponseCode()!=200)throw new java.io.IOException("HTTP "+c.getResponseCode());
+            java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[16384];int n;
+            try(java.io.InputStream in=c.getInputStream()){while((n=in.read(buf))>0){b.write(buf,0,n);if(b.size()>40*1024*1024)throw new java.io.IOException("too large");}}
+            return b.toString("UTF-8");
+        }finally{c.disconnect();}
+    }
+    // The Cercle hands back the merged wird progress after a sync the reader started.
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
         if(s!=null&&s.length()<900000&&web!=null)web.evaluateJavascript("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")",null);}
     // Wirds: the reader may count with the volume keys. The page answers whether it counted;
@@ -59,6 +94,7 @@ def install(app):
                         && v.getUrl()!=null && local(Uri.parse(v.getUrl()))) {
                     final String prefix="https://"+ORIGIN+"/actions/";
                     final String url=u.toString();
+                    if (url.equals(prefix+"wird-catalog")) { wirdCatalog(); return true; }
                     if (url.startsWith(prefix+"wird-sync?")) {
                         String snapshot=u.getQueryParameter("s");
                         if(snapshot!=null&&snapshot.length()<900000)startActivity(new Intent(MainActivity.this,CommunityActivity.class).putExtra("wird",snapshot));
@@ -88,6 +124,15 @@ def install(app):
         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},32);
         ''')
+    # The catalogue endpoint and its public key come from the Cercle configuration; never a secret key.
+    import re,json as _json
+    conf=(Path(__file__).resolve().parents[1]/'community-config.mjs').read_text()
+    assert 'sb_secret_' not in conf and 'service_role' not in conf
+    cfg=_json.loads(re.search(r'Object\.freeze\((\{.*?\})\)',conf).group(1))
+    assert re.fullmatch(r'https://[a-z0-9]+\.supabase\.co',cfg['url']) and cfg['key'].startswith('sb_publishable_')
+    marker='private volatile boolean wirdFetching=false;'
+    assert source.count(marker)==1
+    source=source.replace(marker,marker+'\n    private static final String WIRD_URL='+_json.dumps(cfg['url'])+',WIRD_KEY='+_json.dumps(cfg['key'])+';')
     activity.write_text(source)
     pdf=java/'PdfActivity.java'
     pdf_source=pdf.read_text()

@@ -7,7 +7,7 @@ assets=Path(sys.argv[1]).resolve()
 source=Path(__file__).resolve().parents[1]/'client/browser_test.py'
 with tempfile.TemporaryDirectory() as td:
     dest=Path(td)
-    for n in ('index.html','community.css','community-api.mjs','community-ui.mjs','community-config.mjs'):
+    for n in ('index.html','community.css','community-api.mjs','community-ui.mjs','community-config.mjs','wird-file.mjs'):
         shutil.copyfile(assets/n,dest/n)
     s=source.read_text().replace('testproject.supabase.co','fsktclgccjayztlmorwy.supabase.co')
     lines=s.splitlines()

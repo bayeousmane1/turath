@@ -1018,6 +1018,57 @@ async function messages(){
 
 /* Private studio. User action is required at both preview and submission.
    The Android Circle WebView deliberately has no file or local collection access. */
+// Administrators publish the wirds every reader receives, from a TURÂTH carnet or the plain text format.
+function wirdPanel(){
+ const list=h('div',{class:'stack'}),preview=h('div',{}),date=x=>x?new Date(x).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'—';
+ let reader=null;
+ const tool=async()=>reader||(reader=await import('./wird-file.mjs'));
+ const read=file=>new Promise((ok,ko)=>{
+  if(!file)return ko(Error('Choisis un fichier.'));
+  if(file.size>8*1024*1024)return ko(Error('Le fichier dépasse 8 Mio.'));
+  const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>ko(Error('Lecture du fichier impossible.'));r.readAsText(file,'utf-8');
+ });
+ const picker=(label,fn)=>{
+  const input=h('input',{type:'file',accept:'.txt,.tsv,.json,text/plain,application/json,text/tab-separated-values',hidden:true});
+  input.addEventListener('change',async()=>{const f=input.files?.[0];input.value='';if(!f)return;try{await fn(f)}catch(e){message(explain(e))}});
+  return h('label',{class:'button wird-file'},label,input);
+ };
+ const summary=w=>p(w.versions+' version'+(w.versions>1?'s':'')+' · '+w.passages+' passage'+(w.passages>1?'s':''),'muted');
+ async function load(){
+  const rows=await api.wirds('list');
+  const groups=new Map();for(const w of rows){if(!groups.has(w.voie))groups.set(w.voie,[]);groups.get(w.voie).push(w)}
+  list.replaceChildren(...(rows.length?[...groups].flatMap(([voie,items])=>[h('h3',{},voie),...items.map(w=>card(
+   h('div',{class:'wird-admin-head'},h('strong',{dir:'auto'},w.title),tag(w.published?'Publié':'Brouillon')),
+   w.summary?p(w.summary):null,
+   p((w.versions||1)+' version'+((w.versions||1)>1?'s':'')+' · ordre '+w.position+' · '+Math.ceil((w.size||0)/1024)+' Kio · modifié le '+date(w.changed),'muted'),
+   row(picker('Remplacer le fichier',async f=>{
+     const x=await (await tool()).readWirdFile(await read(f),f.name);
+     if(!confirm('Remplacer « '+w.title+' » par ce fichier ? '+x.versions+' version(s), '+x.passages+' passage(s).'))return;
+     await api.wirds('save',{id:w.id,voie:x.voie,title:x.title,summary:x.summary,position:x.position||w.position,published:w.published,pack:x.pack});
+     message('Wird remplacé.');await load();
+    }),
+    button(w.published?'Repasser en brouillon':'Publier',async()=>{await api.wirds('publish',{id:w.id,published:!w.published});message(w.published?'Wird retiré du catalogue.':'Wird publié.');await load()}),
+    button('Supprimer',async()=>{if(!confirm('Supprimer définitivement « '+w.title+' » du catalogue ? Les lecteurs le gardent jusqu’à leur prochaine mise à jour.'))return;await api.wirds('remove',{id:w.id});message('Wird supprimé.');await load()},'danger'))))]):[empty('Aucun wird publié pour l’instant.')]));
+ }
+ const add=picker('Joindre un fichier de wird',async f=>{
+  const x=await (await tool()).readWirdFile(await read(f),f.name);
+  const first=x.pack.entries[0]?.steps?.[0];
+  const publish=check('published','Publier tout de suite dans le catalogue',true);
+  preview.replaceChildren(card(p('APERÇU AVANT PUBLICATION','eyebrow'),h('h3',{dir:'auto'},x.title),p(x.voie,'muted'),x.summary?p(x.summary):null,summary(x),
+   first?h('blockquote',{class:'wird-first',dir:'auto'},first.ar||first.ph):null,
+   row(button('Enregistrer',async()=>{
+     const published=publish.querySelector('input').checked;
+     await api.wirds('save',{voie:x.voie,title:x.title,summary:x.summary,position:x.position,published,pack:x.pack});
+     preview.replaceChildren();message(published?'Wird publié. Les lecteurs le reçoivent à leur prochaine mise à jour.':'Brouillon enregistré.');await load();
+    },'primary'),button('Annuler',()=>preview.replaceChildren())),publish));
+ });
+ const model=h('pre',{class:'wird-model',hidden:true});
+ return card(h('h2',{},'Wirds publiés'),
+  p('Joins un fichier par wird : un carnet exporté par TURÂTH (.json) ou un fichier texte (.txt, .tsv) au format du modèle. Chaque lecteur reçoit le catalogue en appuyant sur « Mettre à jour » dans ses Wirds.','muted'),
+  row(add,button('Voir le modèle de fichier',async()=>{model.textContent=(await tool()).MODEL;model.hidden=!model.hidden}),
+   button('Copier le modèle',async()=>{await navigator.clipboard.writeText((await tool()).MODEL);message('Modèle copié.')})),
+  model,preview,button('Afficher le catalogue',load),list);
+}
 function editorialPanel(){
  const labels={submitted:'À relire',reviewed:'Relu',changes:'Corrections demandées',withdrawn:'Retiré'};
  const panel=card(h('h2',{},'Fonds éditoriaux'),p('Espace privé de relecture entre administrateurs. Les dépôts restent hors du catalogue public.','muted'));
@@ -1185,7 +1236,7 @@ const ticket=seq;
   wrap.append(mfa);return wrap;
  }
  if(access.can_review){
- wrap.append(editorialPanel(),intakePanel());
+ wrap.append(wirdPanel(),editorialPanel(),intakePanel());
  const inviteOut=h('div',{}),inviteList=h('div',{class:'stack'}),memberList=h('div',{class:'stack'}),auditList=h('div',{class:'stack'});
  const date=x=>x?new Date(x).toLocaleString('fr-FR'):'—';
  async function loadInvites(){const rows=await api.adminInvites();inviteList.replaceChildren(...(rows.length?rows.map(i=>card(tag(i.claimed_at?'Utilisée':i.revoked_at?'Révoquée':new Date(i.expires_at)<new Date()?'Expirée':'Disponible'),p('Expire : '+date(i.expires_at),'muted'),!i.claimed_at&&!i.revoked_at&&new Date(i.expires_at)>new Date()?button('Révoquer',async()=>{if(confirm('Révoquer cette invitation ?')){await api.revokeInvite(i.id);await loadInvites();await loadAudit();}},'danger'):null)):[empty('Aucune invitation créée.')]));}

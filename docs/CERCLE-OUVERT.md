@@ -27,6 +27,10 @@ Toujours dans **SQL Editor**, colle `server/sql/community-reviews.sql` puis **Ru
 
 Colle `server/sql/community-ask.sql` dans **SQL Editor** puis **Run**. Sous chaque question, le bouton « Demander une réponse » permet d'inviter jusqu'à 5 membres (abonnements, savants vérifiés, annuaire). La personne invitée le voit dans son **Activité**. Les blocages sont respectés ; limite de 30 demandes par jour. Annulation : `server/sql/community-ask-revert.sql`.
 
+### Wirds publiés
+
+Colle `server/sql/community-wird-catalog.sql` dans **SQL Editor** puis **Run**. Le catalogue des wirds devient lisible par tous (sans compte) et seule l'administration, avec son code à six chiffres, peut publier, remplacer ou retirer un wird. Format des fichiers : `docs/WIRDS-FORMAT.md`. Pour revenir en arrière : `server/sql/community-wird-catalog-revert.sql`.
+
 ## 2. Retour de connexion vers l'application
 
 Dans Supabase, ouvre **Authentication › URL Configuration › Redirect URLs** et ajoute :

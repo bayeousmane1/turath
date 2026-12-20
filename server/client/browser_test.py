@@ -25,6 +25,7 @@ member=False
 elevated=False
 submissions=[]
 released=[]
+wird_saves=[]
 demo=False
 show_pending=False
 archived=False
@@ -57,6 +58,13 @@ def handle(route):
     elif path=='/auth/v1/factors':data=dict(id=T,totp=dict(qr_code='<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"></svg>',secret='SYNTHETIC-DEMO-ONLY'))
     elif path.endswith('/rpc/community_access') and elevated:
         data={'role':'admin','aal':'aal2','can_review':True,'can_moderate':True,'verified':True,'member':True}
+    elif path.endswith('/rpc/community_wirds'):
+        act=req.post_data_json['p_action']
+        if act=='save':
+            wird_saves.append(req.post_data_json['p_data']);data={'id':T}
+        elif act=='list':
+            data=[dict(id=T,voie=w['voie'],title=w['title'],summary=w['summary'],position=w['position'],changed=listing['created_at'],published=w['published'],versions=1,size=900) for w in wird_saves]
+        else: data=[]
     elif path.endswith('/rpc/community_forum'):
         act=req.post_data_json['p_action']
         if act=='rules': data=dict(basis_points=500,policy='instant',pending=int(show_pending and not released),mine=0,saved=0)
@@ -486,6 +494,21 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Admin',exact=True).click()
     expect(page.get_by_role('heading',name='Fonds éditoriaux')).to_be_visible()
+    # Publishing a wird from the plain text format: synthetic text only.
+    expect(page.get_by_role('heading',name='Wirds publiés')).to_be_visible()
+    page.get_by_role('button',name='Voir le modèle de fichier').click()
+    expect(page.locator('.wird-model')).to_contain_text('Nombre | Intitulé | Texte arabe')
+    wird_file='Voie : Voie test\nTitre : Essai publié\nRésumé : Démonstration.\nOrdre : 2\n3 | Essai A | سطر | satr | Ligne\n'
+    page.locator('.wird-file input').first.set_input_files({'name':'essai.txt','mimeType':'text/plain','buffer':wird_file.encode()})
+    expect(page.get_by_text('APERÇU AVANT PUBLICATION')).to_be_visible()
+    expect(page.locator('.wird-first')).to_have_text('سطر')
+    page.get_by_role('button',name='Enregistrer',exact=True).click()
+    expect(page.get_by_text('Essai publié',exact=True)).to_be_visible()
+    assert len(wird_saves)==1 and wird_saves[0]['voie']=='Voie test' and wird_saves[0]['position']==2 and wird_saves[0]['published'] is True
+    assert wird_saves[0]['pack']['schema']=='turath-wird-1' and wird_saves[0]['pack']['entries'][0]['steps'][0]['n']==3
+    page.locator('.wird-file input').first.set_input_files({'name':'faux.txt','mimeType':'text/plain','buffer':'Titre : sans voie\n1 | a | b\n'.encode()})
+    expect(page.locator('#notice')).to_contain_text('Voie manquant')
+    assert len(wird_saves)==1
     expect(page.get_by_text('Annonce à examiner',exact=True)).to_be_visible()
     assert '[object HTML' not in page.locator('main').inner_text()
     page.get_by_text('Saisir une œuvre',exact=True).click()

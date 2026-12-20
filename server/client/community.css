@@ -810,3 +810,8 @@ button.mk-rating-link{min-height:32px;padding:4px 10px;border-radius:16px;backgr
 /* Search alerts */
 .applied button.alert-add{min-height:34px;padding:4px 12px;border-radius:17px;font-size:.85rem;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .alert-row .icon,.alert-row svg{width:22px;height:22px;color:var(--gold)}
+/* Wirds publiés (administration) */
+label.button.wird-file{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 15px;border-radius:10px;font-weight:650;border:1px solid var(--line);cursor:pointer}
+.wird-admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wird-first{margin:10px 0;padding:12px 14px;border-inline-start:3px solid var(--honey);font-size:1.35rem;line-height:1.9;font-family:"Amiri","Noto Naskh Arabic",serif}
+.wird-model{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem;max-height:340px;overflow:auto}
