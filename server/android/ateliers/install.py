@@ -8,9 +8,9 @@ root = Path(sys.argv[1]).resolve()
 
 # Order matters: pure cores, shared kit and store, the hub, then every tool registering itself.
 MODULES = [
-    'kit.js', 'critique-core.js', 'tei-core.js', 'iiif-core.js', 'provenance-core.js', 'preserve-core.js',
+    'kit.js', 'critique-core.js', 'tei-core.js', 'iiif-core.js', 'provenance-core.js', 'preserve-core.js', 'oral-core.js',
     'store.js', 'preserve-idb.js', 'hub.js',
-    'critique-ui.js', 'provenance-ui.js', 'preserve-ui.js',
+    'critique-ui.js', 'provenance-ui.js', 'preserve-ui.js', 'oral-ui.js',
 ]
 
 

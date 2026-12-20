@@ -568,3 +568,147 @@ test('schedules and synthetic capacity catalogue are deterministic',()=>{
   const s=Pz.stats([5,1,3,2,4]);
   assert.deepEqual([s.n,s.p50,s.max,s.mean],[5,3,5,3]);
 });
+
+// ---- Oral archives ----
+const Or=require('./oral-core.js');
+// Synthetic PCM: a 440 Hz tone with quiet gaps at known places. No speech, no content.
+function wav({seconds=180,rate=8000,gaps=[[58,62],[118,122]],channels=1}={}){
+  const n=seconds*rate,data=Buffer.alloc(n*2*channels);
+  for(let i=0;i<n;i++){
+    const t=i/rate,quiet=gaps.some(([a,b])=>t>=a&&t<b);
+    const v=quiet?Math.sin(2*Math.PI*50*t)*0.002:Math.sin(2*Math.PI*440*t)*0.4*(0.6+0.4*Math.sin(2*Math.PI*0.5*t));
+    for(let c=0;c<channels;c++)data.writeInt16LE(Math.round(v*32767),(i*channels+c)*2);
+  }
+  const h=Buffer.alloc(44);
+  h.write('RIFF',0);h.writeUInt32LE(36+data.length,4);h.write('WAVE',8);h.write('fmt ',12);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(channels,22);
+  h.writeUInt32LE(rate,24);h.writeUInt32LE(rate*2*channels,28);h.writeUInt16LE(2*channels,32);h.writeUInt16LE(16,34);h.write('data',36);h.writeUInt32LE(data.length,40);
+  return new Uint8Array(Buffer.concat([h,data]));
+}
+
+test('time notation reads and writes the forms people type',()=>{
+  assert.equal(Or.clock(3723.5,{ms:true}),'1:02:03.500');
+  assert.equal(Or.clock(65),'1:05');
+  assert.deepEqual(['1:02:03,5','62:03','75','0:07.25','1:99','abc',''].map(Or.parseTime),[3723.5,3723,75,7.25,null,null,null]);
+  assert.equal(Or.vttTime(3723.5),'01:02:03.500');
+});
+
+test('consent history decides listening and sharing, and a withdrawal needs a reason',()=>{
+  const p=Or.person({name:'Participant d’essai A',alias:'Voix 1',roles:['enseignant'],languages:['wo','fr']});
+  assert.equal(Or.consentOf(p).status,'attente');
+  assert.ok(Or.allows(p,'ecoute'),'pending consent still lets the archivist work');
+  assert.ok(!Or.allows(p,'communaute'));
+  assert.throws(()=>Or.consentEntry({status:'accorde',scopes:[],form:'ecrit'}),/usage/);
+  assert.throws(()=>Or.consentEntry({status:'accorde',scopes:['ecoute']}),/recueilli/);
+  p.consents.push(Or.consentEntry({status:'accorde',scopes:['ecoute','communaute','autre'],form:'ecrit'},{now:new Date('2026-01-01')}));
+  assert.deepEqual(Or.consentOf(p).scopes,['ecoute','communaute']);
+  assert.ok(Or.allows(p,'communaute')&&!Or.allows(p,'publication'));
+  assert.throws(()=>Or.consentEntry({status:'retire',form:'oral'}),/motif/);
+  p.consents.push(Or.consentEntry({status:'retire',form:'oral',reason:'Demande de la personne'}));
+  assert.ok(!Or.allows(p,'ecoute'));
+  assert.equal(p.consents.length,2,'history is kept');
+  assert.equal(Or.displayName(p,'communaute'),'Voix 1');
+  assert.equal(Or.displayName({name:'Nom civil'},'publication',3),'Intervenant 3');
+});
+
+test('segments, overlaps, masks and exports respect each person',()=>{
+  const ok={name:'Participant A',alias:'Voix A',consents:[{status:'accorde',scopes:['ecoute','communaute']}]};
+  const gone={name:'Participant B',consents:[{status:'retire',scopes:[]}]};
+  const wait={name:'Participant C',consents:[]};
+  const people=new Map([['a',ok],['b',gone],['c',wait]]);
+  const segs=[
+    Or.segment({id:'1',start:'0:05',end:'0:20',speaker:'a',lang:'wo',text:'Phrase d’essai <un>'},180),
+    Or.segment({id:'2',start:'0:18',end:'0:30',speaker:'b',lang:'fr',text:'Texte retiré'},180),
+    Or.segment({id:'3',start:'0:30',end:'0:40',speaker:'c',lang:'ar',text:'Texte en attente'},180),
+    Or.segment({id:'4',start:'0:35',end:'0:45',speaker:'c',lang:'ar',text:'Recouvrement'},180),
+  ];
+  assert.throws(()=>Or.segment({start:'0:10',end:'0:05'},180),/suivre/);
+  assert.throws(()=>Or.segment({start:'2:59',end:'3:20'},180),/dépasse/);
+  const ov=Or.overlaps(segs);
+  assert.deepEqual(ov.map(o=>[o.a,o.b,o.same]),[['1','2',false],['3','4',true]]);
+  assert.deepEqual(Or.masks(segs,people),[{start:18,end:30}]);
+  assert.equal(Or.skip(20,Or.masks(segs,people)),30);
+  assert.equal(Or.skip(31,Or.masks(segs,people)),null);
+  assert.deepEqual(Or.visible(segs,people,'ecoute').map(s=>s.id),['1','3','4']);
+  assert.deepEqual(Or.visible(segs,people,'communaute').map(s=>s.id),['1']);
+  const vtt=Or.exportVtt({title:'Leçon d’essai'},segs,people,'communaute');
+  assert.match(vtt,/^WEBVTT/);
+  assert.match(vtt,/<v Voix A><lang wo>Phrase d’essai &lt;un&gt;<\/lang><\/v>/);
+  assert.ok(!vtt.includes('Texte retiré')&&!vtt.includes('Texte en attente')&&!vtt.includes('Participant'),'no withdrawn or pending text and no civil name in a shared file');
+  const md=Or.exportMarkdown({title:'Leçon',duration:180},segs,people,'ecoute',[{id:'x',start:0,title:'Ouverture'},{id:'y',start:32,title:'Suite'}]);
+  assert.match(md,/## Ouverture \(0:00\)[\s\S]*Participant A[\s\S]*## Suite \(0:32\)[\s\S]*Recouvrement/);
+  assert.ok(!md.includes('Texte retiré'));
+  const cov=Or.coverage(segs,people);
+  assert.deepEqual(cov.languages.map(l=>[l.lang,l.seconds]),[['wo',15],['ar',15],['fr',12]]);
+  assert.equal(cov.covered,40);
+});
+
+test('chapters partition the recording and snap to pauses',()=>{
+  const list=Or.proposeChapters(3600,600,[{at:610,length:2},{at:1150,length:1},{at:1330,length:3}]);
+  assert.deepEqual(list.map(c=>[c.start,c.source]),[[0,'debut'],[610,'pause'],[1150,'pause'],[1800,'duree'],[2400,'duree'],[3000,'duree']]);
+  assert.throws(()=>Or.proposeChapters(0,600),/Durée/);
+  const ch=[{id:'a',start:0},{id:'b',start:600}];
+  assert.equal(Or.splitAt(ch,300,1200),300);
+  assert.throws(()=>Or.splitAt(ch,602,1200),/limite/);
+  assert.equal(Or.moveStart(ch,'b',650,1200),650);
+  assert.throws(()=>Or.moveStart(ch,'a',10,1200),/premier/);
+  assert.deepEqual(Or.chapterRanges(ch,1200).map(c=>[c.start,c.end]),[[0,600],[600,1200]]);
+  assert.match(Or.exportChaptersVtt({title:'Séance',duration:1200},[{id:'a',start:0,title:'Début'},{id:'b',start:600}]),/00:10:00\.000 --> 00:20:00\.000\nChapitre 2/);
+});
+
+test('WAV files are read slice by slice and their pauses found',()=>{
+  const bytes=wav();
+  const info=Or.wavInfo(bytes.subarray(0,4096));
+  assert.deepEqual([info.format,info.channels,info.rate,info.bits,info.offset,Math.round(info.duration)],[1,1,8000,16,44,180]);
+  assert.equal(Or.wavInfo(new Uint8Array(64)),null);
+  const frames=800,win=frames*info.align,levels=[];
+  for(let at=0;at<info.bytes;at+=win*37)levels.push(...Or.rms(bytes.subarray(info.offset+at,info.offset+Math.min(info.bytes,at+win*37)),info,frames,2));
+  assert.equal(levels.length,1800);
+  const found=Or.pauses(levels,0.1);
+  assert.deepEqual(found.map(p=>Math.round(p.at)),[60,120]);
+  assert.ok(found.every(p=>p.length>=3.5));
+  const stereo=wav({seconds:4,gaps:[],channels:2});
+  assert.equal(Or.wavInfo(stereo).channels,2);
+  assert.ok(Or.rms(stereo.subarray(44),Or.wavInfo(stereo),8000).every(x=>x>0.1));
+  assert.deepEqual(Or.pauses(new Array(50).fill(0.3),0.1),[],'a steady signal has no pause');
+});
+
+test('treatments are versions with undo and redo; blind tests are scored honestly',()=>{
+  assert.equal(Or.describe({}),'Aucun traitement');
+  assert.equal(Or.describe({highpass:'80',hum:'50',harmonics:'3',lowpass:'6000',gain:'3'}),'Passe-haut 80 Hz · réjection 50 Hz et 2 harmoniques · passe-bas 6 kHz · gain +3 dB');
+  assert.deepEqual(Or.treatment({highpass:'75',compress:'énorme'}),Or.NEUTRAL,'values outside the allowed lists are ignored');
+  assert.throws(()=>Or.pushVersion(null,{}),/rien/);
+  let h=Or.pushVersion(null,{highpass:80});
+  h=Or.pushVersion(h,{highpass:80,hum:50});
+  assert.throws(()=>Or.pushVersion(h,{highpass:80,hum:50}),/déjà/);
+  assert.equal(h.current,2);
+  h=Or.undo(h);assert.deepEqual([h.current,h.versions.length,Or.active(h).hum],[1,2,0]);
+  h=Or.undo(Or.undo(h));assert.equal(h.current,0);assert.deepEqual(Or.active(h),Or.NEUTRAL);
+  h=Or.redo(h);assert.equal(Or.active(h).highpass,80);
+  assert.equal(Or.chance(8,8),1/256);
+  assert.ok(Math.abs(Or.chance(7,8)-9/256)<1e-12);
+  assert.equal(Or.chance(0,8),1);
+  assert.match(Or.verdict(8,8).text,/perçue/);
+  assert.match(Or.verdict(5,8).text,/Pas de différence/);
+  assert.match(Or.verdict(3,4).text,/Trop peu/);
+  const order=Or.abxOrder(1000,(()=>{let s=7;return ()=>(s=(s*48271)%2147483647)/2147483647})());
+  const a=order.filter(x=>x==='A').length;
+  assert.ok(a>430&&a<570,'both answers are drawn');
+});
+
+test('field inventory states consents, restrictions and equipment',()=>{
+  assert.equal(Or.nextCode(['T-2026-001','T-2026-002'],2026),'T-2026-003');
+  assert.throws(()=>Or.fieldItem({title:'',code:'T-1'}),/titre/);
+  assert.throws(()=>Or.fieldItem({title:'Essai',code:'T 1'}),/Cote/);
+  const item=Or.fieldItem({title:'Collecte d’essai',code:'T-2026-001',date:'2026-02-01',languages:['wo','xx'],participants:['a','b'],embargo:'2099-01-01',community:true});
+  assert.deepEqual(item.languages,['wo']);
+  const people=new Map([['a',{consents:[{status:'accorde',scopes:['ecoute']}]}],['b',{consents:[]}]]);
+  const s=Or.fieldStatus(item,people,new Date('2026-03-01'));
+  assert.deepEqual([s.consent,s.missing,s.restricted,s.embargo],['incomplet',1,true,'2099-01-01']);
+  people.set('b',{consents:[{status:'retire'}]});
+  assert.equal(Or.fieldStatus(item,people).consent,'retrait');
+  assert.equal(Or.fieldStatus({...item,participants:[]},people).consent,'aucun');
+  assert.throws(()=>Or.loan({item:'Enregistreur',owner:'Association',due:'demain'}),/AAAA/);
+  const l=Or.loan({item:'Enregistreur',owner:'Association d’essai',due:'2026-03-03'});
+  assert.deepEqual(['2026-02-01','2026-03-02','2026-03-10'].map(d=>Or.loanState(l,new Date(d+'T12:00:00Z'))),['en-cours','bientot','en-retard']);
+  assert.equal(Or.loanState({...l,returned:'2026-03-04'},new Date('2026-04-01')),'rendu');
+});

@@ -98,6 +98,45 @@ const AtStore=(()=>{
     return {buffer:buf,type:got.meta.type,digest:got.meta.digest};
   }
   const removeBlob=id=>tx(['blobs','records'],'readwrite',s=>{s('blobs').delete(IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]));s('records').delete(['blob',id])});
+  // Long recordings stay one Blob, read from disk when played, never copied. Their fingerprint is the
+  // SHA-256 of the SHA-256 of each 8 MiB slice, so checking hours of sound never needs it all in memory.
+  const SLICE=8*1024*1024;
+  async function slices(blob,tick){
+    const out=[];
+    for(let at=0;at<blob.size;at+=SLICE){out.push(await AtKit.sha256(await blob.slice(at,at+SLICE).arrayBuffer()));tick?.(Math.min(at+SLICE,blob.size),blob.size)}
+    return out;
+  }
+  async function putMedia(id,blob,{name='',tick=null}={}){
+    const list=await slices(blob,tick);
+    const data={size:blob.size,type:blob.type||'',digest:await AtKit.sha256(list.join('')),chunks:1,media:true,slice:SLICE,slices:list,name:String(name).slice(0,200)};
+    return tx(['blobs','records'],'readwrite',(s,box)=>{
+      s('blobs').delete(IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]));
+      s('blobs').put(blob,[id,0]);
+      s('records').put({kind:'blob',id,rev:1,at:Date.now(),by:device||'',vv:{},title:'',data});box.value=data;
+    });
+  }
+  async function getMedia(id){
+    return tx(['blobs','records'],'readonly',(s,box)=>{
+      const m=s('records').get(['blob',id]);
+      m.onsuccess=()=>{
+        if(!m.result?.data?.media){box.value=null;return}
+        const r=s('blobs').get([id,0]);
+        r.onsuccess=()=>{box.value=r.result instanceof Blob?{blob:r.result,meta:m.result.data}:null};
+      };
+    });
+  }
+  // Integrity of any workshop file, media included, slice by slice.
+  async function checkBlob(id,tick){
+    const meta=await get('blob',id);
+    if(!meta)throw Error('Fichier absent.');
+    if(!meta.data.media){await getBlob(id);return true}
+    const got=await getMedia(id);
+    if(!got||got.blob.size!==meta.data.size)throw Error('Enregistrement absent ou tronqué. Réimporte le fichier d’origine.');
+    const list=await slices(got.blob,tick);
+    const bad=list.findIndex((h,i)=>h!==meta.data.slices[i]);
+    if(bad>=0||await AtKit.sha256(list.join(''))!==meta.data.digest)throw Error('Enregistrement altéré vers '+Math.round(Math.max(0,bad)*SLICE/1048576)+' Mio. Réimporte le fichier d’origine.');
+    return true;
+  }
   // Whole store, for backup, reconciliation and integrity checks.
   const everything=()=>tx(['records'],'readonly',(s,box)=>{const r=s('records').getAll();r.onsuccess=()=>{box.value=r.result.filter(x=>x.kind!=='blob')}});
   // Apply reconciled records in one transaction. Each must still match the revision it was based on.
@@ -114,5 +153,5 @@ const AtStore=(()=>{
       }
     });
   }
-  return {connect,deviceId,list,get,save,remove,meta,putBlob,getBlob,removeBlob,everything,apply};
+  return {connect,deviceId,list,get,save,remove,meta,putBlob,getBlob,removeBlob,putMedia,getMedia,checkBlob,everything,apply};
 })();

@@ -623,7 +623,7 @@ ${'<scr'+'ipt>'}${js}${'</scr'+'ipt>'}</html>`;
         }
       }
     }
-    for(const r of await S.list('blob')){out.blobs++;try{await S.getBlob(r.id)}catch(err){out.issues.push({kind:'blob',title:'Fichier d’atelier',key:r.id,msg:err.message})}}
+    for(const r of await S.list('blob')){out.blobs++;try{await S.checkBlob(r.id)}catch(err){out.issues.push({kind:'blob',title:'Fichier d’atelier',key:r.id,msg:err.message})}}
     return out;
   }
   async function scheduledAudit(){
@@ -820,6 +820,10 @@ ${'<scr'+'ipt>'}${js}${'</scr'+'ipt>'}</html>`;
       out.push({label:'Clés privées toujours chiffrées',ok:ids.every(r=>!JSON.stringify(r.data).includes('"d":')&&r.data.wrapped?.data),detail:K.plural(ids.length,'identité')});
       const da=a.filter(r=>r.kind==='don'&&r.data.embargo).length,db=b.filter(r=>r.kind==='don'&&r.data.embargo).length;
       out.push({label:'Embargos des dons conservés',ok:da===db,detail:db+' / '+da});
+      // A withdrawn testimony must stay withdrawn after any restoration.
+      const gone=list=>list.filter(r=>r.kind==='intervenant'&&(r.data.consents||[]).at(-1)?.status==='retire').map(r=>r.id).sort().join();
+      const wa2=gone(a),wb2=gone(b);
+      if(a.some(r=>r.kind==='intervenant'))out.push({label:'Retraits de témoignage maintenus',ok:wa2===wb2,detail:K.plural(wa2?wa2.split(',').length:0,'retrait')});
     }
     return out;
   }

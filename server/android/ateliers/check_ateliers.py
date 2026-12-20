@@ -441,7 +441,9 @@ def check_backup(page, entry, capture):
     for i in range(1, count + 1):
         row = items.filter(has_text=f'Volume {i} sur {count}')
         vname, text = download_text(page, lambda: row.get_by_role('button', name='Enregistrer').click())
-        assert f'-volume-{i:02d}-sur-{count:02d}' in vname and len(text.encode()) <= 5.2 * 1024 * 1024
+        # A sealed volume holds at most 4 MiB of rows, then grows by a third in Base64: far below the 8 MiB Android export.
+        assert f'-volume-{i:02d}-sur-{count:02d}' in vname, vname
+        assert len(text.encode()) <= 4 * 1024 * 1024 * 4 / 3 + 4096, (vname, len(text.encode()))
         assert 'Texte d’essai TEI' not in text, 'a sealed volume must not show its content'
         expect(row.locator('.at-chip')).to_have_text('Enregistré')
         files.append((vname, text))
@@ -659,6 +661,229 @@ def check_drill(page, entry, capture):
     assert not page.evaluate("async () => (await indexedDB.databases()).some(d => d.name.startsWith('turath-reprise-'))")
 
 
+def synth_wav(seconds=180, rate=8000, gaps=((58, 62), (118, 122))):
+    """A tone with two quiet gaps at known places: no speech, no content."""
+    import array, math
+    pcm = array.array('h')
+    for i in range(seconds * rate):
+        t = i / rate
+        quiet = any(a <= t < b for a, b in gaps)
+        v = math.sin(2 * math.pi * 50 * t) * 0.002 if quiet else math.sin(2 * math.pi * 440 * t) * 0.4 * (0.6 + 0.4 * math.sin(math.pi * t))
+        pcm.append(int(round(v * 32767)))
+    data = pcm.tobytes()
+    import struct
+    head = b'RIFF' + struct.pack('<I', 36 + len(data)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, rate, rate * 2, 2, 16) + b'data' + struct.pack('<I', len(data))
+    return head + data
+
+
+ORAL = {}
+
+
+def msg(page):
+    return page.locator('#at-root .at-msg')
+
+
+def audio_time(page, t=None):
+    if t is not None:
+        page.evaluate('t => { document.querySelector("#at-audio").currentTime = t }', t)
+    return page.evaluate('document.querySelector("#at-audio").currentTime')
+
+
+def wait_audio(page):
+    for _ in range(200):
+        if page.evaluate('(() => { const a = document.querySelector("#at-audio"); return !!a && a.readyState >= 1 && a.duration > 0 })()'):
+            return
+        page.wait_for_timeout(50)
+    raise AssertionError('the recording never became playable')
+
+
+def check_field(page, entry, capture):
+    page.goto(entry + '#ateliers/terrain')
+    form = page.locator('#at-person-form')
+    form.locator('input[name="name"]').fill('Participant d’essai A')
+    form.locator('input[name="alias"]').fill('Voix A')
+    form.locator('input[name="contact"]').fill('contact-essai@example.invalid')
+    form.locator('input[name="roles"][value="enseignant"]').check()
+    form.locator('input[name="plang"][value="wo"]').check()
+    form.locator('select[name="status"]').select_option('accorde')
+    form.locator('input[name="scopes"][value="ecoute"]').check()
+    form.locator('input[name="scopes"][value="communaute"]').check()
+    page.get_by_role('button', name='Enregistrer l’intervenant').click()
+    expect(msg(page)).to_contain_text('recueilli')
+    form.locator('select[name="form"]').select_option('ecrit')
+    page.get_by_role('button', name='Enregistrer l’intervenant').click()
+    expect(msg(page)).to_contain_text('consentement : accordé')
+    form.locator('input[name="name"]').fill('Participant d’essai B')
+    page.get_by_role('button', name='Enregistrer l’intervenant').click()
+    expect(msg(page)).to_contain_text('consentement : en attente')
+    field = page.locator('#at-field')
+    expect(field.locator('input[name="code"]')).to_have_value(re.compile(r'T-\d{4}-001'))
+    field.locator('input[name="title"]').fill('Collecte d’essai')
+    field.locator('input[name="languages"][value="wo"]').check()
+    field.locator('input[name="languages"][value="fr"]').check()
+    field.locator('label.at-check', has_text='Participant d’essai A').locator('input').check()
+    field.locator('label.at-check', has_text='Participant d’essai B').locator('input').check()
+    field.locator('input[name="community"]').check()
+    page.locator('#at-field input[data-at-file="pick"]').set_input_files({'name': 'collecte-essai.wav', 'mimeType': 'audio/wav', 'buffer': synth_wav()})
+    expect(msg(page)).to_contain_text('Fichier prêt')
+    expect(page.locator('#at-field')).to_contain_text('collecte-essai.wav')
+    page.get_by_role('button', name='Enregistrer', exact=True).click()
+    expect(msg(page)).to_contain_text('avec son fichier audio', timeout=30000)
+    item = page.locator('#at-inventory .at-item', has_text='Collecte d’essai')
+    expect(item).to_contain_text('3:00')
+    expect(item).to_contain_text('1 accord en attente')
+    expect(item).to_contain_text('Communauté d’origine')
+    ORAL['id'] = item.get_attribute('data-rec')
+    loans = page.locator('#at-loan-form')
+    loans.locator('input[name="item"]').fill('Enregistreur d’essai')
+    loans.locator('input[name="owner"]').fill('Association d’essai')
+    loans.locator('input[name="due"]').fill('2026-01-05')
+    page.get_by_role('button', name='Ajouter le matériel').click()
+    expect(page.locator('#at-loans li', has_text='Enregistreur d’essai')).to_contain_text('En retard')
+    expect(page.locator('#at-root .at-panel').first).to_contain_text('1 en retard')
+    capture(page, 'Ateliers-terrain')
+    page.locator('#at-loans li', has_text='Enregistreur d’essai').get_by_role('button', name='Marquer rendu').click()
+    expect(page.locator('#at-loans li', has_text='Enregistreur d’essai')).to_contain_text('Rendu')
+    name, body = download_text(page, lambda: page.get_by_role('button', name='Exporter l’inventaire (CSV)').click())
+    assert 'Collecte d’essai' in body and 'example.invalid' not in body and 'Participant d’essai' not in body, body
+    name, body = download_text(page, lambda: page.get_by_role('button', name='Exporter l’inventaire (JSON)').click())
+    data = json.loads(body)
+    assert data['items'][0]['file']['size'] > 2_000_000 and 'example.invalid' not in body, body[:300]
+
+
+def check_lesson(page, entry, capture):
+    page.goto(entry + '#ateliers/terrain')
+    page.locator('#at-inventory .at-item', has_text='Collecte d’essai').get_by_role('button', name='Segmenter').click()
+    expect(page).to_have_url(re.compile('#ateliers/lecon\\.'))
+    wait_audio(page)
+    seg = page.locator('#at-seg')
+
+    def add(start, end, who, lang, text=''):
+        if start is not None:
+            seg.locator('input[name="start"]').fill(start)
+        seg.locator('input[name="end"]').fill(end)
+        seg.locator('select[name="speaker"]').select_option(label=who)
+        seg.locator('select[name="lang"]').select_option(lang)
+        if text:
+            seg.locator('textarea[name="text"]').fill(text)
+        page.get_by_role('button', name='Ajouter le segment').click()
+        expect(msg(page)).to_contain_text('Segment ajouté')
+
+    add('0:05', '0:20', 'Participant d’essai A', 'wo', 'Phrase d’essai un')
+    expect(seg.locator('input[name="start"]')).to_have_value('0:20.000')
+    add(None, '0:35', 'Participant d’essai B', 'fr', 'Phrase d’essai deux')
+    add('0:30', '0:40', 'Participant d’essai A', 'wo', 'Phrase d’essai trois')
+    audio_time(page, 50)
+    page.get_by_role('button', name='Début = position de lecture').click()
+    expect(seg.locator('input[name="start"]')).to_have_value('0:50.000')
+    add(None, '0:55', 'Participant d’essai A', 'ar', 'Phrase d’essai quatre')
+    expect(page.locator('#at-segs li')).to_have_count(4)
+    expect(page.locator('#at-segs')).to_contain_text('Deux voix en même temps de 0:30.000 à 0:35.000')
+    expect(page.locator('#at-root')).to_contain_text('Wolof · 0:25')
+    # Filtering the list must keep the segment being typed.
+    seg.locator('input[name="end"]').fill('1:10')
+    seg.locator('textarea[name="text"]').fill('Brouillon d’essai')
+    page.locator('#at-seg-filter select[name="fl"]').select_option('wo')
+    expect(page.locator('#at-segs li')).to_have_count(2)
+    expect(seg.locator('input[name="end"]')).to_have_value('1:10')
+    expect(seg.locator('textarea[name="text"]')).to_have_value('Brouillon d’essai')
+    page.locator('#at-seg-filter select[name="fl"]').select_option('')
+    expect(page.locator('#at-segs li')).to_have_count(4)
+    capture(page, 'Ateliers-lecon')
+    name, vtt = download_text(page, lambda: page.get_by_role('button', name='Sous-titres (WebVTT)').click())
+    assert name.endswith('-communaute.vtt') and '<v Voix A><lang wo>Phrase d’essai un</lang></v>' in vtt, vtt
+    assert 'Phrase d’essai deux' not in vtt and 'Participant' not in vtt, 'pending consent and civil names stay out of a shared file'
+    page.locator('#at-consents li', has_text='Participant d’essai A').get_by_role('button', name='Retirer son témoignage').click()
+    page.get_by_role('button', name='Confirmer le retrait').click()
+    expect(msg(page)).to_contain_text('motif')
+    page.locator('#at-decision input[name="reason"]').fill('Demande d’essai')
+    page.get_by_role('button', name='Confirmer le retrait').click()
+    expect(msg(page)).to_contain_text('3 segments masqués')
+    expect(page.locator('#at-segs li.at-masked')).to_have_count(3)
+    expect(page.locator('#at-segs')).not_to_contain_text('Phrase d’essai un')
+    expect(page.locator('#at-segs').get_by_role('button', name='Supprimer')).to_have_count(1)
+    audio_time(page, 6)
+    for _ in range(60):
+        if audio_time(page) >= 19.9:
+            break
+        page.wait_for_timeout(50)
+    assert audio_time(page) >= 19.9, 'a withdrawn voice must be skipped'
+    capture(page, 'Ateliers-retrait')
+    page.locator('#at-export select[name="scope"]').select_option('ecoute')
+    name, md = download_text(page, lambda: page.get_by_role('button', name='Transcription (Markdown)').click())
+    assert 'Phrase d’essai deux' in md and 'Phrase d’essai un' not in md and 'Phrase d’essai quatre' not in md, md
+    page.locator('#at-export select[name="scope"]').select_option('publication')
+    page.get_by_role('button', name='Tableau (CSV)').click()
+    expect(msg(page)).to_contain_text('réservé à la communauté')
+
+
+def check_chapters(page, entry, capture):
+    page.goto(entry + '#ateliers/chapitres.' + ORAL['id'])
+    wait_audio(page)
+    page.locator('#at-propose select[name="every"]').select_option('60')
+    page.get_by_role('button', name='Proposer').click()
+    expect(page.locator('#at-propose')).to_contain_text('3 chapitres proposés · 2 limites calées sur une pause', timeout=30000)
+    expect(page.locator('#at-propose')).to_contain_text('1:00 · pause')
+    page.get_by_role('button', name='Adopter ce découpage').click()
+    expect(msg(page)).to_contain_text('3 chapitres créés')
+    audio_time(page, 90)
+    page.get_by_role('button', name='Nouveau chapitre à la position de lecture').click()
+    expect(msg(page)).to_contain_text('Nouveau chapitre à 1:30')
+    expect(page.locator('#at-chapters li')).to_have_count(4)
+    page.locator('#at-chapters li').first.get_by_role('button', name='Modifier').click()
+    edit = page.locator('#at-chap-edit')
+    edit.locator('input[name="title"]').fill('Ouverture d’essai')
+    edit.locator('input[name="checked"]').check()
+    page.get_by_role('button', name='Enregistrer le chapitre').click()
+    expect(page.locator('#at-chapters li').first).to_contain_text('Vérifié')
+    capture(page, 'Ateliers-chapitres')
+    page.locator('#at-chapters li', has_text='1:00 → 1:30').get_by_role('button', name='Fusionner avec le suivant').click()
+    expect(page.locator('#at-chapters li')).to_have_count(3)
+    name, vtt = download_text(page, lambda: page.get_by_role('button', name='Chapitres (WebVTT)').click())
+    assert 'Ouverture d’essai' in vtt and '00:01:00.000 --> 00:02:00.000' in vtt, vtt
+
+
+def check_listening(page, entry, capture):
+    page.goto(entry + '#ateliers/ecoute.' + ORAL['id'])
+    wait_audio(page)
+    treat = page.locator('#at-treat')
+    treat.locator('select[name="highpass"]').select_option('80')
+    treat.locator('select[name="hum"]').select_option('50')
+    page.get_by_role('button', name='Enregistrer comme version').click()
+    expect(msg(page)).to_contain_text('Version 1 enregistrée')
+    page.locator('#at-treat select[name="lowpass"]').select_option('6000')
+    page.get_by_role('button', name='Enregistrer comme version').click()
+    expect(msg(page)).to_contain_text('Version 2 enregistrée')
+    page.get_by_role('button', name='Annuler le dernier traitement').click()
+    expect(msg(page)).to_contain_text('Retour à la version 1')
+    expect(page.locator('#at-versions li')).to_have_count(3)
+    expect(page.locator('#at-versions li.at-current')).to_contain_text('Version 1')
+    page.get_by_role('button', name='Rétablir').click()
+    expect(page.locator('#at-versions li.at-current')).to_contain_text('Version 2')
+    # Switching what is heard keeps a setting being chosen.
+    treat.locator('select[name="compress"]').select_option('leger')
+    page.get_by_role('button', name='Version traitée').click()
+    expect(page.get_by_role('button', name='Version traitée')).to_have_attribute('aria-pressed', 'true')
+    expect(treat.locator('select[name="compress"]')).to_have_value('leger')
+    treat.locator('select[name="compress"]').select_option('non')
+    page.locator('#at-abx-form select[name="len"]').select_option('10')
+    page.get_by_role('button', name='Commencer le test').click()
+    for i in range(8):
+        expect(page.locator('#at-abx')).to_contain_text(f'Essai {i + 1} sur 8')
+        if i == 0:
+            # A blind test cannot be spoiled by the direct A/B switch.
+            expect(page.locator('#at-monitor button')).to_have_count(0)
+            capture(page, 'Ateliers-ecoute')
+        page.get_by_role('button', name='Écouter X').click()
+        page.get_by_role('button', name='X est A').click()
+    expect(page.locator('#at-abx')).to_contain_text('bonnes réponses sur 8')
+    expect(page.get_by_role('button', name='Original')).to_have_attribute('aria-pressed', 'true')
+    expect(page.locator('#at-abx summary')).to_contain_text('1 test enregistré')
+    name, body = download_text(page, lambda: page.get_by_role('button', name='Exporter les réglages (JSON)').click())
+    data = json.loads(body)
+    assert data['schema'] == 'turath-traitements-1' and len(data['versions']) == 2 and data['current'] == 2, body
+
+
 def check_ateliers(page, entry, width, capture, full=None):
     check_hub(page, entry, width, capture)
     if full is None:
@@ -676,7 +901,8 @@ def check_ateliers(page, entry, width, capture, full=None):
 STEPS = (check_collation, check_restitution, check_tei, check_two_hands, check_incipit, check_iiif,
          check_atlas, check_names, check_chain, check_frise, check_rights, check_attributions, check_donations)
 # Later workshop groups append their own checks here.
-EXTRA = [('check_backup', check_backup), ('check_vault', check_vault), ('check_packages', check_packages), ('check_merge', check_merge),
+EXTRA = [('check_field', check_field), ('check_lesson', check_lesson), ('check_chapters', check_chapters), ('check_listening', check_listening),
+         ('check_backup', check_backup), ('check_vault', check_vault), ('check_packages', check_packages), ('check_merge', check_merge),
          ('check_integrity', check_integrity), ('check_capacity', check_capacity), ('check_drill', check_drill)]
 
 if __name__ == '__main__':
