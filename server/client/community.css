@@ -649,3 +649,78 @@ nav#nav.app-nav button span:not(.unread-pill){font-size:inherit;line-height:inhe
  .mobile-sheet[open]{animation:arrive .16s ease-out}
  @keyframes arrive{from{transform:translateY(12px);opacity:.2}to{transform:none;opacity:1}}
 }
+/* Editorial drafts, comparison and private discussion */
+.cb .tile button.compare-one{width:100%;margin-top:7px;min-height:39px;background:var(--silk);border:1px solid var(--line);font-size:.84rem;padding:6px;display:flex;align-items:center;justify-content:center;gap:4px}
+.cb .tile button.compare-one[aria-pressed=true]{background:var(--foam);color:var(--accent)}
+.cb .compare-one svg{width:16px}
+.cb .compare-open:not([hidden]){display:block;position:fixed;z-index:4;bottom:calc(68px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:24px;padding:10px 24px;color:white!important;background:var(--stroke);border:none;box-shadow:0 6px 21px #0f271b33}
+.cb .compare-open:not([hidden])~.cb-layout{padding-bottom:54px}
+.compare-entry{padding:10px 0 15px;border-bottom:1px solid var(--line)}
+.compare-entry div:first-child{display:flex;align-items:center;gap:10px}
+.compare-entry div:first-child>strong{font:740 1.18rem system-ui;letter-spacing:-.03em}
+.compare-entry .icon-tap{margin-left:auto}
+.compare-entry p{margin:2px 0}
+.compare-entry h3{margin:3px 0 7px;font:650 1rem/1.26 system-ui}
+.compare-entry button.primary{font-size:.9rem;min-height:38px;padding:8px 11px;margin-top:8px}
+.compare-list>button{margin:15px 0 0;width:100%}
+.cb .creator .draft-note{font-size:.82rem;color:var(--low);line-height:1.35;margin:-10px 0 18px}
+.cb .creator .draft-tools{display:flex;align-items:center;gap:12px}
+.cb .creator .draft-tools button:first-child{background:var(--foam);border-color:transparent;font-weight:650;flex:1}
+.cb .creator .draft-tools button:last-child{border:none;background:none;color:var(--low)!important}
+.cb .media-order{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cb .media-item{position:relative;min-width:0}
+.cb .media-item img,.cb .media-item video{width:100%;max-height:160px;aspect-ratio:1.2;object-fit:cover;border-radius:12px}
+.cb .media-item .icon-tap{position:absolute;top:3px;right:4px;box-shadow:0 2px 6px #0001;background:var(--silk);width:35px;min-width:35px;min-height:35px;height:35px}
+.cb .media-item .make-first{width:100%;font-size:.8rem;padding:6px 4px;min-height:38px}
+.cb .media-item .make-first:disabled{opacity:1;background:var(--foam);cursor:default}
+.cb .post-sample .jacket-stage{min-height:185px;margin:10px 0}
+.cb .post-sample .jacket{padding-left:6px}
+.cb .post-sample h2{margin:10px 0;font:700 1.16rem/1.25 system-ui}
+.cb .post-sample p{margin-top:5px}
+.cb-chat .mail-head button.icon-tap,.cb-chat .mail-head .mail-tools summary{min-width:39px;width:39px;min-height:42px;height:42px;border:none;display:inline-flex;align-items:center;justify-content:center;background:transparent;list-style:none;padding:0;color:var(--ink);cursor:pointer}
+.cb-chat .mail-tools summary::-webkit-details-marker{display:none}
+.cb-chat .mail-tools{position:static}
+.cb-chat .mail-head{position:relative;min-width:0;gap:4px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.cb-chat .mail-head h2{margin:0 0 0 5px}
+.cb-chat .mail-head .avatar{width:34px;height:34px;font-size:.82rem}
+.cb-chat .mail-head .mail-back{display:none!important}
+.cb-chat .mail-head .mail-tools[open]{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:1 0 100%;min-width:0;gap:5px}
+.cb-chat .mail-head .mail-tools[open]>*:not(summary){flex-basis:100%}
+.cb-chat .mail-tools[open] summary{align-self:flex-end;background:var(--foam);border-radius:12px}
+.cb-chat .mail-head:has(.mail-tools[open]){flex-wrap:wrap}
+.cb-chat .mail-head .mail-tools[open] p{font-size:.86rem;margin:0}
+.cb-chat .mail-bar{display:block;border:none}
+.cb-chat .mail-bar:not(:has(.mail-find-panel:not([hidden]))){display:none}
+.cb-chat .mail-find-panel{background:var(--silk);overflow-y:auto;max-height:36dvh}
+.cb-chat .chat-compose>label textarea{resize:none;min-height:44px!important;height:auto!important;line-height:21px;border-radius:19px;padding:10px 13px;background:var(--ground);border-color:transparent;color:var(--ink)}
+.cb-chat .chat-compose>button[type=submit]{padding:0;display:grid;place-items:center;min-height:44px;height:44px;width:44px;border-radius:50%;margin:0;background:var(--stroke)}
+.cb-chat .chat-compose>button[type=submit] svg{width:21px;height:21px;transform:translateX(-1px)}
+.cb-chat .chat-compose{grid-template-columns:minmax(0,1fr) 44px;gap:5px}
+.cb-chat .mail-quick:empty,.cb-chat .chat-compose>div:empty{display:none}
+.cb-chat .mail-date{margin:6px 0}
+.cb-chat .mail-ref summary{list-style:none;font-size:.82rem;padding-left:4px}
+.cb-chat .mail-ref summary:before{content:"+ ";font-size:1.06rem}
+.cb-chat .mail-ref[open] summary:before{content:"− "}
+.cb-chat .mail-ref summary::-webkit-details-marker{display:none}
+.cb-chat .mail-quick button{font-size:.8rem;background:var(--foam);color:var(--accent);border:none}
+@media(max-width:719px){
+ body:has(.cb-chat.mail-active)>header{display:none}
+ main:has(>.cb-chat.mail-active){padding:env(safe-area-inset-top) 0 0}
+ .cb-chat .conversation .mail-panel{height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:4px 11px 6px}
+ .cb-chat .mail-head .mail-back{display:inline-flex!important;margin-left:-6px}
+ .cb-chat .mail-head .mail-tools{margin-right:-4px}
+ .cb-chat .chatlist .bubble.mine{background:var(--foam)}
+ .cb-chat .chatlist .bubble:not(.mine){background:var(--ground);border:none}
+ .cb-chat .chatlist .message-meta button{min-height:29px;font-size:.78rem}
+ .cb-chat .mail-head h2{font-size:.98rem}
+ .cb-chat .mail-head:has(.mail-tools[open]){padding-bottom:3px}
+ .cb-chat .mail-head .mail-tools[open]{max-height:40dvh;overflow-y:auto}
+ .cb-chat .chat-compose{flex-shrink:0}
+}
+@media(max-height:570px) and (max-width:719px){
+ .cb-chat .mail-about{display:flex}
+ .cb-chat .mail-quick:not(:has(:focus)):not(:empty){display:flex;gap:3px;flex-wrap:nowrap;overflow-x:auto}
+ .cb-chat .chat-compose:focus-within .mail-quick:not(:has(:focus)):not(:empty){display:none}
+ .cb-chat .mail-ref summary{min-height:28px;padding-block:2px}
+ .cb-chat .chatlist{min-height:79px}
+}

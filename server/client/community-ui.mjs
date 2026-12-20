@@ -220,9 +220,9 @@ function login(mode='signin',email='',info=''){
   p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
  window.scrollTo(0,0);
 }
-async function enter(){chatDrafts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';await show(route);}
+async function enter(){chatDrafts.clear();localPosts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';await show(route);}
 function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre le cercle.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(p('Publie seulement tes propres contenus ou des extraits autorisés. Respecte tes interlocuteurs et signale les abus. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
-async function leave(){surface=agenda=null;chatDrafts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
+async function leave(){surface=agenda=null;chatDrafts.clear();localPosts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();login();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 let chatContext=null;
 async function startChat(user,post=null){
  if(!profile){await show('profile');message('Choisis un nom avant d’écrire.');return}
@@ -334,7 +334,11 @@ function accountMenu(){
  ],'space-dialog');
 }
 function newPostMenu(){
- sheet('Publier',[
+ const drafts=['question','note','book'].map(kind=>{
+   const d=localPosts.get(api.userId()+'-'+kind);if(!d)return null;
+   return opt('pen','Reprendre le brouillon',()=>visitMarket('new',kind),d.values.title||({question:'Question',note:'Partage',book:'Livre'})[kind]);
+ });
+ sheet('Publier',[drafts,
    opt('talk','Poser une question',()=>visitMarket('new','question'),'Demande une explication ou une source.'),
    opt('photo','Partager',()=>visitMarket('new','note'),'Texte, extrait, photo ou vidéo.'),
    opt('book','Vendre un livre',()=>visitMarket('new','book'),'Présente ton livre, son prix et sa disponibilité.')
@@ -519,7 +523,7 @@ async function profilePage(){access=await api.access();const current=await api.p
 async function listings(){access=await api.access();const rows=await api.myListings(),reviews=new Map((await api.listingReviews()).map(r=>[r.listing_id,r]));const wrap=h('div',{},hero('CONTRIBUTIONS','Mes annonces.','Proposer un service de savoir. La publication nécessite une certification et une validation indépendante.'));if(access.verified)wrap.append(card(h('h2',{},'Nouvelle annonce'),form([field('title','Titre',{maxlength:160}),field('description','Description',{type:'textarea',maxlength:8000}),field('category','Domaine',{options:categories}),field('language','Langue',{options:languages}),field('mode','Modalité',{options:modes})],'Soumettre à validation',async d=>{await api.createListing({...d,status:'submitted'});message('Annonce soumise, non publiée.');await show('listings');})));else wrap.append(card(p('Tu dois obtenir un profil vérifié pour proposer une annonce.'),button('Demander une vérification',()=>show('profile'))));
  wrap.append(h('h2',{},'Mes contributions'),...(rows.length?rows.map(l=>card(tag(l.status==='submitted'&&reviews.has(l.id)?statuses[reviews.get(l.id).status]:statuses[l.status]||l.status),h('h3',{},l.title),p(l.description),reviews.has(l.id)?p(reviews.get(l.id).reason,'muted'):null,l.status!=='withdrawn'?button('Retirer',async()=>{if(confirm('Retirer définitivement cette annonce ?')){await api.withdraw(l.id);await show('listings');}},'danger'):null)):[empty('Aucune annonce.')]));return wrap;}
 /* Private session only. In-progress messages never enter browser storage. */
-const chatDrafts=new Map();
+const chatDrafts=new Map(),localPosts=new Map();
 async function messages(){
  const viewId=seq,uid=api.userId(),store=api,archive=archivedThreads;
  const wrap=h('div',{class:'cb-chat'});
@@ -566,7 +570,7 @@ async function messages(){
    refreshBusy=true;
    try{
     const currentAccess=await store.access();if(!valid())return;
-    if(!currentAccess.member){chatDrafts.clear();chatContext=null;access=currentAccess;profile=null;activeThread=null;invitation();return}
+    if(!currentAccess.member){chatDrafts.clear();localPosts.clear();chatContext=null;access=currentAccess;profile=null;activeThread=null;invitation();return}
     const list=await store.threads(archive);if(!valid())return;
     threads=pageCount===1?list:combine(list,threads);
     if(pageCount===1)hasMore=list.length===50;
@@ -575,7 +579,7 @@ async function messages(){
    }catch(e){if(force&&valid())message('Actualisation indisponible.')}
    finally{refreshBusy=false}
  }
- const reload=()=>button('Actualiser',()=>refresh(true),'mail-reload');
+ const reload=()=>selected?iconButton('refresh','Actualiser',()=>refresh(true),'mail-reload'):glyph('refresh','Actualiser',()=>refresh(true),'mail-reload');
  if(!selected)sidebar.append(reload());
  if(selected){
   wrap.classList.add('mail-active');
@@ -672,7 +676,7 @@ async function messages(){
       if(chatDrafts.get(selected.id)===snapshot)chatDrafts.delete(selected.id);
       if(!valid())return;
       pending=null;reply=null;replyBox.replaceChildren();quick.replaceChildren();about.replaceChildren();
-      f.reset();f.elements.body.value='';f.elements.reference.value='';refBox.open=false;context=null;
+      f.reset();f.elements.body.value='';f.elements.body.rows=1;f.elements.reference.value='';refBox.open=false;context=null;
       chat.scrollTop=chat.scrollHeight;renderThreads();
     }finally{
      sendBusy=false;for(const x of controls)x.disabled=false;
@@ -681,6 +685,8 @@ async function messages(){
   });
   compose.classList.add('chat-compose');
   const input=compose.elements.body;
+  const send=compose.querySelector('button[type=submit]');
+  send.setAttribute('aria-label','Envoyer');send.replaceChildren(iconLine('send'));
   input.setAttribute('aria-label','Message');input.value=previous.body||'';
   let context=subject;
   function remember(){
@@ -702,20 +708,23 @@ async function messages(){
     const replies=context.book?[['Disponibilité','Salam, cet ouvrage est-il encore disponible ?'],['Édition','De quelle édition s’agit-il ?'],['Livraison','Quelles sont les possibilités de livraison ?']]:[['Source','Salam, pourrais-tu préciser la référence de ce passage ?'],['Remercier','Merci pour ce partage.']];
     for(const [text,body] of replies)quick.append(button(text,()=>{
       if(input.value.trim()){input.focus();message('Termine ton brouillon ou efface-le avant de choisir une suggestion.');return}
-      input.value=body;remember();input.focus();
+      input.value=body;remember();input.focus();fit();
     }));
     remember();
   }
   if(reply)selectReply(reply,false);
   compose.addEventListener('input',remember);
-  input.rows=2;input.placeholder='Ton message…';
+  input.rows=1;input.placeholder='Ton message…';
+  const fit=()=>{input.rows=1;input.rows=Math.max(1,Math.min(4,Math.ceil((input.scrollHeight-18)/21)))};
+  input.addEventListener('input',fit);requestAnimationFrame(fit);
   input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();compose.requestSubmit()}});
   const searchForm=form([field('query','Rechercher dans cette conversation',{maxlength:200})],'Chercher',async d=>{
     const rows=await store.searchMessages(selected.id,d.query);if(!valid())return;
-    searchOut.replaceChildren(h('h3',{},'Résultats'),...(rows.length?rows.map(m=>card(h('p',{dir:'auto'},m.body),p(m.reference,'muted'),p(new Date(m.created_at).toLocaleString('fr-FR'),'muted'))):[empty('Aucun résultat.')]),button('Fermer la recherche',()=>{searchOut.replaceChildren();find.open=false}));
+    searchOut.replaceChildren(h('h3',{},'Résultats'),...(rows.length?rows.map(m=>card(h('p',{dir:'auto'},m.body),p(m.reference,'muted'),p(new Date(m.created_at).toLocaleString('fr-FR'),'muted'))):[empty('Aucun résultat.')]),button('Fermer la recherche',()=>{searchOut.replaceChildren();finder.hidden=true}));
   });
-  const find=h('details',{class:'mail-find'},h('summary',{},'Rechercher'),searchForm,searchOut);
-  const tools=h('details',{class:'mail-tools'},h('summary',{},'Options'),row(
+  const find=iconButton('lens','Rechercher',()=>{tools.open=false;finder.hidden=!finder.hidden;if(!finder.hidden)searchForm.elements.query.focus()},'mail-find');
+  const finder=h('div',{class:'mail-find-panel',hidden:true},searchForm,searchOut);
+  const tools=h('details',{class:'mail-tools'},h('summary',{'aria-label':'Options'},iconLine('more')),row(
     button(archive?'Désarchiver':'Archiver',async()=>{await store.setThreadPrefs(selected.id,{archived:!archive});activeThread=null;await show('messages')}),
     button(blockedSet.has(other(selected))?'Débloquer':'Bloquer',async()=>{
       const id=other(selected);
@@ -723,9 +732,10 @@ async function messages(){
       else if(confirm('Bloquer les nouveaux messages de ce compte ?')){await store.block(id);chatDrafts.delete(selected.id);message('Compte bloqué.')}
       await show('messages');
     },'danger')),status,p('Échange privé sans chiffrement de bout en bout. Les brouillons restent en mémoire jusqu’à la déconnexion ou la fermeture de la page.','muted'));
-  panel=card(h('div',{class:'mail-head'},button('Discussions',()=>{activeThread=null;return show('messages')},'mail-back'),
-    h('span',{class:'mail-avatar','aria-hidden':'true'},initials(selected)),h('h2',{},name(selected)),reload()),
-    h('div',{class:'mail-bar'},find,tools),olderButton,chat,latestButton,compose);
+  tools.addEventListener('toggle',()=>{if(tools.open)finder.hidden=true});
+  panel=card(h('div',{class:'mail-head'},iconButton('back','Discussions',()=>{activeThread=null;return show('messages')},'mail-back'),
+    mono(name(selected)),h('h2',{},name(selected)),reload(),find,tools),
+    h('div',{class:'mail-bar'},finder),olderButton,chat,latestButton,compose);
   panel.classList.add('mail-panel');
   await refreshMessages();
  }
@@ -1006,10 +1016,52 @@ async function market(){
  const title=h('h1',{class:'sr-only'},'Le Cercle'),privateArea=h('div',{class:'cb-private'});
  const labels={orders:'Réservations',mine:'Mes publications',saved:'Enregistrés',unanswered:'Sans réponse',activity:'Réponses reçues',review:'À valider',flags:'Signalements',author:'Du même auteur',ledger:'Marges et règles',one:'Discussion',notes:'Partages',new:'Publier'};
  const strip=h('div',{class:'applied'});
- root.append(title,bar,strip,privateArea,h('div',{class:'cb-layout'},panel,side));
+const selectedBooks=new Set();
+ const counter=button('',compare,'compare-open');
+ function updateCompare(){
+   counter.hidden=selectedBooks.size<1||mode!=='books';
+   counter.textContent='Comparer ('+selectedBooks.size+')';
+   for(const b of panel.querySelectorAll('.compare-one')){
+     const selected=selectedBooks.has(b.dataset.book);
+     b.setAttribute('aria-pressed',String(selected));b.replaceChildren(iconLine(selected?'check':'add'),selected?'Sélectionné':'Comparer');
+   }
+ }
+ function picker(x){
+  const btn=button([iconLine(selectedBooks.has(x.id)?'check':'add'),selectedBooks.has(x.id)?'Sélectionné':'Comparer'],()=>{
+   if(selectedBooks.has(x.id))selectedBooks.delete(x.id);
+   else if(selectedBooks.size>=3){message('Compare jusqu’à trois livres à la fois.');return}
+   else selectedBooks.add(x.id);
+   updateCompare();
+  },'compare-one');
+  btn.dataset.book=x.id;btn.setAttribute('aria-pressed',String(selectedBooks.has(x.id)));return btn;
+ }
+ async function compare(){
+  if(!selectedBooks.size)return;
+  const key=ticket;
+  const data=await Promise.all([...selectedBooks].map(async id=>(await forum('feed',{mode:'one',id}))[0]));
+  if(!current(key))return;
+  const list=h('div',{class:'compare-list'});
+  const render=()=>{
+   const entries=data.filter(x=>x&&x.net&&selectedBooks.has(x.id)).sort((a,b)=>a.total-b.total);
+   list.replaceChildren(...entries.map((x,i)=>{
+    const info=h('div',{class:'compare-entry'},
+     h('div',{},h('strong',{},fcfa(x.total)),i&&x.total!==entries[0].total?tag('+'+fcfa(x.total-entries[0].total)):null,iconButton('close','Retirer de la comparaison',()=>{selectedBooks.delete(x.id);render();updateCompare()})),
+     h('h3',{dir:'auto'},x.title),p(x.display_name+' · '+(x.stock?x.stock+' en stock':'Épuisé')),
+     x.locality?p(x.locality):null,p(fcfa(x.margin)+' de marge incluse','muted'),
+     button('Ouvrir la fiche',()=>sheet('Détails du livre',publication(x,key,true),'book-sheet cb mk'),'primary'));
+    return info;
+   }));
+   if(entries.length<selectedBooks.size)list.append(p('Une offre n’est plus disponible.'));
+   if(entries.length<2)list.append(p('Sélectionne deux ou trois livres dans la grille pour comparer leurs prix et leurs conditions.'));
+   list.append(button('Vider la comparaison',()=>{selectedBooks.clear();updateCompare();closeSheets()}));
+  };
+  render();sheet('Comparer les livres',list);
+ }
+
+ root.append(title,bar,strip,counter,privateArea,h('div',{class:'cb-layout'},panel,side));
  let grid=true;
  function tabsView(){
-  root.dataset.view=mode;paintNav(mode);
+  root.dataset.view=mode;paintNav(mode);updateCompare();
   const items=[];
   if(mode==='books'){
     const view=iconButton(grid?'list':'grid',grid?'Vue en liste':'Vue en grille',()=>{grid=!grid;return refreshFeed()});
@@ -1054,21 +1106,66 @@ async function market(){
   };
   net.oninput=quoteNow;quoteNow();
   const upload=h('input',{type:'file',multiple:true,accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm'});
-  let media=[],reading=false,version=0,invalid=false;
-  upload.onchange=async()=>{
-    const batch=++version,files=Array.from(upload.files);media=[];reading=true;invalid=false;preview.replaceChildren(p('Préparation…'));
+let media=[],reading=false,version=0,invalid=false;
+ const cacheKey=uid+'-'+kind,previous=localPosts.get(cacheKey);
+ const note=p('Brouillon privé tant que cette page reste ouverte.','draft-note');
+ const warning=h('div',{role:'alert'});
+ const galleryPreview=h('div',{class:'media-order'});
+ function keep(){
+  if(!current(draftTicket))return;
+  const values=Object.fromEntries(new FormData(editor));
+  delete values.rights;
+  const dirty=media.length||values.title||values.body||values.topic||values.net||values.locality||(values.stock&&values.stock!=='1');
+  if(!dirty){localPosts.delete(cacheKey);note.textContent='Brouillon privé tant que cette page reste ouverte.';return}
+  localPosts.set(cacheKey,{values,media:media.slice()});
+  note.textContent='Brouillon gardé jusqu’à la fermeture de cette page ou la déconnexion.';
+ }
+ function updatePhotos(){
+  warning.replaceChildren();invalid=false;
+  galleryPreview.replaceChildren(...media.map((url,i)=>{
+   const remove=iconButton('close','Supprimer la pièce '+(i+1),()=>{if(reading)return;media.splice(i,1);updatePhotos()});
+   const feature=button(i?'Mettre en premier':'En tête',()=>{if(reading)return;media.unshift(...media.splice(i,1));updatePhotos()},'make-first');
+   feature.disabled=i===0;
+   return h('div',{class:'media-item'},url.startsWith('data:image')?h('img',{src:url,alt:'Pièce '+(i+1)}):h('video',{src:url,muted:true,playsinline:true,preload:'metadata'}),remove,feature);
+  }));
+  upload.disabled=media.length>=4;
+  keep();
+ }
+ upload.onchange=async()=>{
+    const batch=++version,files=Array.from(upload.files);
+    if(!files.length)return;
+    const ready=media.slice();
+    reading=true;invalid=false;warning.replaceChildren(p('Préparation…'));upload.disabled=true;
     try{
-     if(files.length>4)throw Error('Quatre pièces maximum.');
-     const ready=[];for(const f of files)ready.push(await marketFile(f));
+     if(files.length+ready.length>4)throw Error('Quatre pièces maximum. Retire une pièce pour en ajouter une autre.');
+     for(const f of files)ready.push(await marketFile(f));
      if(JSON.stringify(ready).length>3750000)throw Error('Réduis les pièces à 2,7 Mo au total.');
-     if(version!==batch)return;
-     media=ready;preview.replaceChildren(marketGallery(media,'Aperçu'));
-    }catch(e){if(version===batch){invalid=true;upload.value='';preview.replaceChildren(p(e.message,'inline-error'))}}
-    finally{if(version===batch)reading=false}
-  };
+     if(version!==batch||!current(draftTicket))return;
+     media=ready;updatePhotos();
+    }catch(e){if(version===batch){invalid=true;warning.replaceChildren(p(e.message,'inline-error'),button('Continuer sans cet ajout',()=>{invalid=false;warning.replaceChildren()}))}}
+    finally{if(version===batch){reading=false;upload.value='';upload.disabled=media.length>=4}}
+ };
+ preview.append(warning,galleryPreview);
+ const tools=h('div',{class:'draft-tools'},button('Aperçu',()=>{
+   if(reading||invalid)throw Error('Termine la préparation de tes pièces.');
+   const v=Object.fromEntries(new FormData(editor));
+   const price=Number(v.net||0);
+   const previewTitle=v.title.trim()||'Ton titre';
+   const sample=h('section',{class:'post-sample'},h('div',{class:'my-id'},mono(profile.display_name),h('strong',{},profile.display_name)),
+     media.length?marketGallery(media,previewTitle):book?jacket({title:previewTitle}):null,
+     v.topic?tag(v.topic):null,h('h2',{dir:'auto'},previewTitle),
+     price>0?h('strong',{class:'buyer-price'},fcfa(immediate(price)?costOf(price):price)+(immediate(price)?'':' proposés')):null,
+     v.locality?p(v.locality):null,h('p',{dir:'auto',class:'mk-body'},v.body||'Ajoute ton texte pour le relire ici.'));
+   sheet('Aperçu privé',sample,'preview-dialog cb');
+  }),button('Effacer',()=>sheet('Effacer ce brouillon ?',[
+    p('Le texte et tous les médias préparés pour cette publication seront retirés de la page.'),
+    button('Supprimer ce brouillon',()=>{closeSheets();localPosts.delete(cacheKey);compose(kind)},'danger')
+  ])));
+ const draftTicket=ticket;
+
   const editor=form([titleField,theme,body,book?[field('locality','Ville ou modalités de remise',{required:false,maxlength:100}),row(net,stock),quote]:null,
     h('label',{},'Couverture, photo, page ou courte vidéo',upload),p('4 pièces maximum · 2,7 Mo au total après compression. Vérifie les informations visibles dans tes médias.','muted'),preview,
-    button('Supprimer les pièces',()=>{++version;media=[];invalid=reading=false;upload.value='';preview.replaceChildren()}),
+    tools,
     check('rights','J’ai le droit de diffuser ces contenus auprès des membres du Cercle.'),
     p(immediate(book?1:0)?'Visible tout de suite par les membres. Tu pourras retirer cette publication.':'Cette publication sera soumise à une validation.','muted')],
     immediate(book?1:0)?'Publier maintenant':'Envoyer en relecture',async d=>{
@@ -1076,10 +1173,16 @@ async function market(){
       if(reading||invalid)throw Error('Vérifie les pièces ou retire-les avant de publier.');
       if(Array.from(d.title.trim()).length<2||Array.from(d.body.trim()).length<2)throw Error('Le titre et le texte nécessitent chacun deux caractères au moins.');
       const price=book?Number(d.net):0;
+      if(!current(draftTicket))return;
       const result=await forum('post',{kind,topic:d.topic,title:d.title,body:d.body,locality:d.locality||'',rights:true,net:price,total:costOf(price),stock:book?Number(d.stock):0,media});
-      if(seq===visit){message(result.state==='published'?'Ta publication est en ligne.':'En attente de validation.');await load(result.state==='published'?'feed':'mine')}
+      if(seq===visit){localPosts.delete(cacheKey);if(!current(draftTicket))return;message(result.state==='published'?'Ta publication est en ligne.':'En attente de validation.');await load(result.state==='published'?'feed':'mine')}
     });
-  const editorBox=card(h('h2',{},heading),editor);
+  const editorBox=card(h('h2',{},heading),note,editor);
+  if(previous){
+   for(const [k,v] of Object.entries(previous.values))if(editor.elements.namedItem(k))editor.elements.namedItem(k).value=v;
+   media=previous.media.slice();updatePhotos();quoteNow();
+  }
+  editor.addEventListener('input',keep);
   editorBox.classList.add('creator');panel.append(editorBox);
  }
  function promptInside(slot,title,info,confirm,fn){
@@ -1138,8 +1241,8 @@ function discussion(x,id){
  }
  function jacket(x){
   const stamp=document.querySelector('.seal svg')?.cloneNode(true);
-  const tone=Array.from(x.title).reduce((a,c)=>a+c.codePointAt(0),0)%4;
-  const words=Array.from(x.title).slice(0,49).join('').replace(/[\s,.«:–—-]+\S*$/,'').trim();
+  const tone=(x.title.codePointAt(0)+x.title.length+(x.topic||'').length)%4;
+  const words=x.title.split(/\s+/).slice(0,4).join(' ').replace(/\s+(la|le|l’|de|du|un|une|les|des|et|à)$/i,'');
   return h('div',{class:'jacket-stage','aria-label':'Illustration typographique, couverture non fournie',role:'img'},
     h('div',{class:'jacket cover'+tone,'aria-hidden':'true'},stamp,h('b',{dir:'auto'},(words||x.title).slice(0,49)),h('i',{})));
  }
@@ -1178,7 +1281,7 @@ function discussion(x,id){
     detail.addEventListener('close',paint,{once:true});
    },'tile-link');
    open.setAttribute('aria-label',x.title+' · '+fcfa(x.total));
-   return h('article',{class:'tile'},open,fav);
+   return h('article',{class:'tile'},open,fav,picker(x));
  }
  function publication(x,id,expanded=false){
    const me=x.author===uid,mine=mode==='mine',live=x.state==='published',action=h('div',{class:'cb-prompt'}),book=!!x.net;

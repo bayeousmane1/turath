@@ -62,13 +62,14 @@ def handle(route):
         elif act=='feed' and demo:
             book=dict(id=M,author=B,title='Les chemins de la transmission du savoir et les bibliothèques familiales du Sénégal, édition bilingue annotée et illustrée',body='Cet ouvrage propose un parcours à travers les manuscrits, leurs annotations et les ateliers de copie. Édition bilingue accompagnée de photographies et de commentaires. Envoi possible dans toute la région.',stock=5,net=5000,margin=250,total=5250,state='published',display_name='Aminata Dia',created=listing['created_at'],media=0,likes=12,answers=3,topic='Manuscrits',locality='Dakar')
             second=dict(book,id=T,title='L’art de lire un manuscrit',display_name='Librairie du Sahel',stock=1,net=7000,margin=350,total=7350,topic='Histoire')
-            note=dict(book,id=T,title='Par où commencer la lecture ?',body='Quel texte en édition bilingue conseilleriez-vous à quelqu’un qui commence à lire en arabe ? Je cherche un livre avec des notes qui expliquent le contexte de chaque passage et des exemples de lecture à voix haute.',display_name='Idrissa Ba',stock=0,net=0,total=0,margin=0,question=True,topic='Langues')
+            note=dict(book,id=A,title='Par où commencer la lecture ?',body='Quel texte en édition bilingue conseilleriez-vous à quelqu’un qui commence à lire en arabe ? Je cherche un livre avec des notes qui expliquent le contexte de chaque passage et des exemples de lecture à voix haute.',display_name='Idrissa Ba',stock=0,net=0,total=0,margin=0,question=True,topic='Langues')
             args=req.post_data_json['p_data']
-            data={'books':[book,second],'activity':[note],'questions':[note],'one':[note]}.get(args['mode'],[book,note])
+            data={'books':[book,second],'activity':[note],'questions':[note],'one':[book if args.get('id')==M else second] if args.get('id') in (T,M) and args.get('id')!=A else [note]}.get(args['mode'],[book,note])
         elif act=='feed': data=[dict(id=M,author=B,title='Page à feuilleter',body='<img src=x onerror=alert(1)>',stock=1,net=5000,margin=250,total=5250,state='published',display_name='Lecteur test',created=listing['created_at'],media=1,likes=0,answers=1)]
         elif act=='answers': data=[dict(id=M,author=B,display_name='Lecteur test',body='Une réponse documentée',citation='Tome I',votes=2)]
         elif act=='post':
             assert req.post_data_json['p_data']['total']==5250
+            assert len(req.post_data_json['p_data']['media'])==1
             data={'state':'published','id':M}
         else:data=True
     elif path.endswith('/community_reports') and req.method=='POST':
@@ -146,7 +147,7 @@ with sync_playwright() as p:
     page.get_by_label('Clé publiable sb_publishable_…').fill('sb_publishable_mock')
     page.get_by_role('button',name='Continuer').click()
     Path('previews').mkdir(exist_ok=True)
-    page.screenshot(path='previews/Cercle-fil-connexion.png')
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-connexion.png')
     assert page.get_by_label('Adresse e-mail').count()==1
     page.get_by_label('Adresse e-mail').fill('test@example.invalid')
     page.get_by_label('Mot de passe').fill('wrong-password')
@@ -208,7 +209,7 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         Path('previews').mkdir(exist_ok=True)
         page.evaluate('window.scrollTo(0,0)')
-        page.screenshot(path='previews/Cercle-fil-'+str(width)+'.png')
+        page.screenshot(animations='disabled',path='previews/Cercle-fil-'+str(width)+'.png')
     page.set_viewport_size(dict(width=393,height=852))
     page.get_by_role('button',name='1 réponse',exact=True).click()
     expect(page.get_by_text('Une réponse documentée')).to_be_visible()
@@ -232,16 +233,21 @@ with sync_playwright() as p:
         assert rect['y']+rect['height']<h-60,rect
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         print('PASS feed layout',w,h,post.bounding_box()['y'],rect['y']+rect['height'])
-        page.screenshot(path='previews/Cercle-fil-mobile-'+str(w)+'.png')
+        page.screenshot(animations='disabled',path='previews/Cercle-fil-mobile-'+str(w)+'.png')
     page.set_viewport_size(dict(width=390,height=600))
     page.get_by_text('Voir la fiche',exact=True).first.click()
     expect(page.get_by_text('Cet ouvrage propose',exact=False)).to_be_visible()
     page.get_by_role('button',name='Livres',exact=True).click()
     expect(page.locator('.tile')).to_have_count(2)
-    page.screenshot(path='previews/Cercle-fil-shop.png')
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-shop.png')
+    page.get_by_role('button',name='Comparer',exact=True).first.click()
+    page.get_by_role('button',name='Comparer',exact=True).first.click()
+    page.get_by_role('button',name='Comparer (2)',exact=True).click()
+    expect(page.locator('.compare-entry')).to_have_count(2)
+    page.get_by_role('button',name='Vider la comparaison').click()
     page.locator('.tile-link').first.click()
     expect(page.get_by_role('dialog').get_by_text('Cet ouvrage propose',exact=False)).to_be_visible()
-    page.screenshot(path='previews/Cercle-fil-detail.png')
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-detail.png')
     page.get_by_role('button',name='Fermer',exact=True).click()
     page.get_by_role('button',name='Vue en liste').click()
     expect(page.locator('.book-line')).to_have_count(2)
@@ -257,7 +263,7 @@ with sync_playwright() as p:
     expect(page.locator('.cb-answer')).to_have_count(1)
     page.get_by_role('button',name='Publier',exact=True).click()
     expect(page.get_by_role('button',name='Partager',exact=True)).to_be_visible()
-    page.screenshot(path='previews/Cercle-fil-publier.png')
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-publier.png')
     page.get_by_role('button',name='Fermer',exact=True).click()
     demo=False
     page.get_by_role('button',name='Fil',exact=True).click()
@@ -300,12 +306,12 @@ with sync_playwright() as p:
     page.get_by_label('Précisions (facultatif)').fill('Spam')
     page.get_by_role('button',name='Transmettre le signalement').click()
     expect(page.get_by_role('dialog')).to_have_count(0)
-    page.get_by_text('Rechercher',exact=True).click()
+    page.locator('.mail-head').get_by_role('button',name='Rechercher',exact=True).click()
     page.get_by_label('Rechercher dans cette conversation').fill('Volume 2')
     page.get_by_role('button',name='Chercher',exact=True).click()
     expect(page.get_by_role('heading',name='Résultats')).to_be_visible()
     page.get_by_role('button',name='Fermer la recherche').click()
-    page.get_by_text('Options',exact=True).click()
+    page.locator('.mail-tools summary').click()
     page.get_by_role('button',name='Archiver',exact=True).click()
     expect(page.get_by_text('Contacte un membre depuis l’annuaire ou une annonce.')).to_be_visible()
     page.get_by_role('button',name='Archivées',exact=True).click()
@@ -326,7 +332,7 @@ with sync_playwright() as p:
     expect(page.get_by_text('Prêt à mettre en ligne')).to_be_visible()
     expect(page.get_by_text('Lecture et transmission',exact=True)).to_be_visible()
     assert '[object HTML' not in page.locator('main').inner_text()
-    page.screenshot(path='previews/Cercle-fil-attente.png')
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-attente.png')
     page.get_by_role('button',name='Mettre en ligne',exact=True).click()
     assert not released
     page.get_by_role('button',name='Confirmer la publication').click()
@@ -342,7 +348,7 @@ with sync_playwright() as p:
     page.get_by_label('Filtrer les conversations').fill('sâvant')
     page.get_by_role('button',name='Savant test').first.click()
     expect(page.locator('.chat-compose textarea')).to_be_visible()
-    page.screenshot(path='previews/Cercle-fil-retour.png')
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-retour.png')
     expect(page.get_by_label('Message',exact=True)).to_have_value('Salam, cet ouvrage est-il encore disponible ?')
     for w in [360,960]:
         page.set_viewport_size(dict(width=w,height=850 if w==360 else 1150))
@@ -350,7 +356,7 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         expect(page.locator('#notice')).to_be_hidden()
         assert page.locator('nav').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
-        page.screenshot(path='previews/Cercle-fil-chat-'+str(w)+'.png')
+        page.screenshot(animations='disabled',path='previews/Cercle-fil-chat-'+str(w)+'.png')
     page.get_by_role('button',name='Envoyer',exact=True).click()
     expect(page.get_by_role('log').get_by_text('Salam, cet ouvrage est-il encore disponible ?')).to_be_visible()
     assert len(messages)==4 and messages[-1]['reference']=='À propos de « Page à feuilleter »'
@@ -362,6 +368,23 @@ with sync_playwright() as p:
     page.get_by_label('Titre du livre').fill('Ouvrage')
     page.get_by_label('Description ou extrait').fill('Descriptif pour le test')
     page.get_by_label('Montant vendeur').fill('5000')
+    import base64
+    photo=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+    upload=page.locator('.creator input[type=file]')
+    for i in [1,2]:
+        upload.set_input_files(dict(name='media'+str(i)+'.png',mimeType='image/png',buffer=photo))
+        expect(page.locator('.media-item')).to_have_count(i)
+    page.get_by_role('button',name='Mettre en premier').click()
+    page.get_by_role('button',name='Supprimer la pièce 2').click()
+    expect(page.locator('.media-item')).to_have_count(1)
+    page.get_by_role('button',name='Fil',exact=True).click()
+    page.get_by_role('button',name='Publier',exact=True).click()
+    page.get_by_role('button',name='Reprendre le brouillon').click()
+    expect(page.get_by_label('Titre du livre')).to_have_value('Ouvrage')
+    expect(page.locator('.media-item')).to_have_count(1)
+    page.get_by_role('button',name='Aperçu',exact=True).click()
+    expect(page.locator('.post-sample')).to_contain_text('Descriptif pour le test')
+    page.get_by_role('button',name='Fermer',exact=True).click()
     page.get_by_label('J’ai le droit de diffuser').check()
     assert page.locator('.cb-panel form').evaluate('e=>e.checkValidity()')
     page.get_by_role('button',name='Publier maintenant').click()
