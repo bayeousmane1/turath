@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from direct import controls
+from stage import stage
 from importlib.util import spec_from_file_location,module_from_spec
 src=Path(__file__).parent
 root=Path(sys.argv[1]).resolve()
@@ -68,8 +69,8 @@ def direct(s):
 edit('app.js',app)
 edit(next(f.name for f in root.glob('*.js') if '<h1>Mon espace de pratique</h1>' in f.read_text()),lambda s:once(s,'<h1>Mon espace de pratique</h1>', '<h1>Mon espace de pratique</h1><a class="t-go" href="#wirds">Mes wirds</a>'))
 edit('quran.js',quran)
-edit('live.js',lambda s:controls(direct(s)))
-edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'fonds.css').read_text()+'\n'+(src/'../../media/room.css').read_text()+'\n'+(src/'../wird/awrad.css').read_text()+'\n'+(src/'../regie/player.css').read_text())
+edit('live.js',lambda s:stage(controls(direct(s))))
+edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'stage.css').read_text()+'\n'+(src/'fonds.css').read_text()+'\n'+(src/'../../media/room.css').read_text()+'\n'+(src/'../wird/awrad.css').read_text()+'\n'+(src/'../regie/player.css').read_text())
 print('Installed app navigation, reading room, guided revision and Direct edition.')
 
 spec=spec_from_file_location("internal",src/"../regie/internal.py")

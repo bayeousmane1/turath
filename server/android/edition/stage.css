@@ -1,0 +1,85 @@
+/* Direct · stage, dock and full-screen prayer view (stage.py) */
+@keyframes st-halo{0%{transform:scale(.92);opacity:.55}70%{transform:scale(1.32);opacity:0}100%{opacity:0}}
+@keyframes st-dot{50%{opacity:.25}}
+@keyframes st-bar{0%,100%{transform:scaleY(calc(.18 + var(--lvl,.15)*.5))}50%{transform:scaleY(calc(.35 + var(--lvl,.15)*.65))}}
+.live-dock{display:none}
+
+/* Idle: one large call to action, the rest below. */
+body[data-space=direct] .live-shell:not(.live-active):not(.live-prayer){display:flex;flex-direction:column}
+.live-shell:not(.live-active):not(.live-prayer)>*{order:5}
+.live-shell:not(.live-active):not(.live-prayer)>.live-head{order:0}
+.live-shell:not(.live-active):not(.live-prayer)>.live-stage{order:1;min-height:min(46vh,380px)!important;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.live-shell:not(.live-active):not(.live-prayer)>.live-intro{order:2;text-align:center;padding-top:4px}
+.live-shell:not(.live-active):not(.live-prayer)>.live-reader-tools{order:3}
+.live-shell:not(.live-active):not(.live-prayer) .live-statusbar{display:none}
+.live-shell:not(.live-active) .live-orbit{position:relative}
+.live-shell:not(.live-active) .live-orbit::before,.live-shell:not(.live-active) .live-orbit::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid #e3c07f;animation:st-halo 3.2s ease-out infinite;pointer-events:none}
+.live-shell:not(.live-active) .live-orbit::after{animation-delay:1.6s}
+body[data-space=direct] .live-shell:not(.live-active) .live-mic{width:clamp(132px,34vw,172px);height:clamp(132px,34vw,172px);font-size:17px;font-weight:700;box-shadow:0 18px 50px #e3bc7640,inset 0 -6px 18px #b48a3c55}
+.live-shell:not(.live-active) .live-mic svg{width:42px;height:42px}
+
+/* Listening: a status pill on top, the verse in the middle, a dock at the bottom. */
+body:has(.live-shell.live-active:not(.live-prayer)) .mobile-nav{display:none}
+.live-shell.live-active:not(.live-prayer){padding-bottom:124px}
+.live-shell.live-active .live-statusbar{position:sticky;top:8px;z-index:8;width:max-content;max-width:100%;margin:2px auto 12px;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:99px;background:#0c2f2ae6;border:1px solid #3f9c7c;color:#9ff0cb;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;backdrop-filter:blur(8px)}
+.live-shell.live-active .live-statusbar::before{content:"";width:9px;height:9px;border-radius:50%;background:#ff5b4f;box-shadow:0 0 10px #ff5b4f;animation:st-dot 1.2s infinite}
+.live-shell.live-active #live-clock{color:#f3d08c;font-variant-numeric:tabular-nums}
+.live-shell.live-active:not(.live-prayer) .live-stage{position:fixed;z-index:30;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:860px;margin:0 auto;min-height:0!important;display:flex;flex-direction:row;align-items:center;gap:14px;padding:10px 10px 10px 18px;border-radius:26px;background:#0b2b27f0;border:1px solid #c9a96a66;box-shadow:0 18px 40px #0009;backdrop-filter:blur(10px)}
+.live-shell.live-active:not(.live-prayer) .t-signal{display:flex!important;position:static;inset:auto;order:0;flex:none;width:58px;height:40px;gap:4px;opacity:1;z-index:auto}
+.live-shell.live-active .t-signal i{display:none;width:5px;height:100%!important;background:linear-gradient(#7ff0c2,#2fae82);transform-origin:center;animation:st-bar 1s ease-in-out infinite}
+.live-shell.live-active .t-signal i:nth-child(-n+5){display:block}
+.live-shell.live-active .t-signal i:nth-child(2){animation-delay:-.35s}.live-shell.live-active .t-signal i:nth-child(3){animation-delay:-.7s}.live-shell.live-active .t-signal i:nth-child(4){animation-delay:-.2s}.live-shell.live-active .t-signal i:nth-child(5){animation-delay:-.55s}
+.live-shell.live-active:not(.live-prayer) .live-dock{display:flex;flex-direction:column;order:1;flex:1;min-width:0;line-height:1.25}
+.live-dock b{font-size:17px;color:#fff7e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-dock small{font-size:13px;color:#b9d4cb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-shell.live-active:not(.live-prayer) .live-orbit{order:2;flex:none;border:0;background:none;box-shadow:none;padding:0;margin:0;width:auto;height:auto}
+body[data-space=direct] .live-shell.live-active:not(.live-prayer) .live-mic{width:60px;height:60px;min-height:60px;border-radius:50%;padding:0;font-size:11px;background:#e5483d;color:#fff;box-shadow:0 0 0 6px #e5483d33,0 0 24px #e5483d66}
+.live-shell.live-active:not(.live-prayer) .live-mic svg{width:22px;height:22px}
+.live-shell.live-active:not(.live-prayer) #live-current,.live-shell.live-active:not(.live-prayer) .live-stage .t-meter{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body[data-space=direct] .live-shell.live-active:not(.live-prayer) .live-reader-tools{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding-bottom:2px}
+body[data-space=direct] .live-shell.live-active:not(.live-prayer) .live-reader-tools button{flex:none;min-height:38px;padding:7px 13px;font-size:13px}
+body[data-space=direct] .live-shell.live-active:not(.live-prayer) .live-reader-tools .prayer-toggle{order:-1}
+
+/* The recognised verse leads; what follows is greyed out and labelled. */
+body[data-space=direct] .live-shell.live-active:not(.live-prayer) #live-feed>.live-verse:not(.live-provisional){background:linear-gradient(90deg,#16493f,#0f3530 70%);border:0;border-left:4px solid #e6c37f;border-radius:6px 22px 22px 6px;box-shadow:-6px 0 22px -8px #e6c37faa;padding:18px 20px}
+.live-shell.live-active:not(.live-prayer) #live-feed>.live-verse .q-ar{font-size:calc(clamp(30px,6.4vw,54px)*var(--live-scale,1));line-height:1.95;color:#fff4d6}
+.live-shell.live-active:not(.live-prayer) #live-feed>.live-verse .live-fr{font-size:calc(clamp(18px,3vw,24px)*var(--live-scale,1));font-weight:600;color:#fffdf6}
+.live-shell.live-active:not(.live-prayer) #live-feed>.live-verse .live-ref span{display:inline-block;padding:3px 10px;border-radius:99px;background:#e6c37f22;color:#f3d08c;font-weight:700}
+.live-upnext{margin:16px 0 0;padding-left:8px}
+.live-upnext>small{display:block;color:#8fb3a8;letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-bottom:4px}
+.live-up{opacity:.42;border-top:1px solid #ffffff1a;padding:12px 0 4px;transition:opacity .3s}
+.live-up:nth-child(3){opacity:.3}.live-up:nth-child(4){opacity:.2}
+.live-up-key{font-size:12px;color:#d9bd85}
+.live-up .q-ar{font-size:calc(clamp(24px,4.6vw,38px)*var(--live-scale,1))!important;line-height:1.8;color:#f5efe0;margin:0!important}
+.live-up .live-fr{font-size:calc(clamp(15px,2.4vw,19px)*var(--live-scale,1));color:#e5efeb;margin:2px 0 6px}
+.live-shell[data-lang=ar] .live-up .live-fr,.live-shell[data-lang=fr] .live-up .q-ar{display:none}
+
+/* Prayer: the whole screen is the verse, readable while standing on the mat. */
+body:has(.live-shell.live-prayer) .mobile-nav,body:has(.live-shell.live-prayer) #main-nav{display:none!important}
+body:has(.live-shell.live-prayer){overflow:hidden}
+.live-shell.live-prayer{position:fixed;inset:0;z-index:1000;max-width:none!important;margin:0;padding:0 max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left));overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(120% 70% at 50% 0,#0f3d35,#041814 72%);color:#fff6dc}
+.live-prayer>.live-head,.live-prayer>.live-intro,.live-prayer>.live-statusbar,.live-prayer>.t-adjust,.live-prayer>.live-settings,.live-prayer>.live-history,.live-prayer .t-recap,.live-prayer .live-links{display:none!important}
+.live-prayer.live-active>.live-stage{display:none!important}
+.live-prayer:not(.live-active)>.live-stage{min-height:42vh!important;display:flex;align-items:center;justify-content:center}
+body[data-space=direct] .live-shell.live-prayer .live-reader-tools{position:sticky;top:0;z-index:5;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));padding:max(8px,env(safe-area-inset-top)) 12px 8px;display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:center;gap:8px;background:linear-gradient(#041814f2,#04181400);opacity:.78}
+body[data-space=direct] .live-shell.live-prayer .live-reader-tools:focus-within,body[data-space=direct] .live-shell.live-prayer .live-reader-tools:hover{opacity:1}
+body[data-space=direct] .live-shell.live-prayer .live-reader-tools button{flex:none;min-height:40px;padding:7px 14px;font-size:14px}
+.live-prayer .live-focus-toggle{display:none!important}
+.live-prayer .prayer-state{position:fixed;z-index:4;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:5px 12px;border-radius:99px;background:#0b2b27d9;color:#a9cbbf;font-size:12px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.live-prayer #live-feed>.live-empty{min-height:40vh;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(20px,4vw,30px);line-height:1.5;color:#e6dcc0;border:0;background:none}
+body[data-space=direct] .live-shell.live-prayer .prayer-current{display:flex;flex-direction:column;justify-content:center;gap:.2em;margin:0 0 18px;padding:4px 0 10px;background:none!important;border:0!important;box-shadow:none!important;border-radius:0}
+.live-prayer .prayer-current .live-ref{justify-content:center;gap:10px;font-size:max(14px,calc(var(--fit,44px)*.28));color:#e9c987;opacity:.85}
+.live-prayer .prayer-current .live-ref small{display:none}
+body[data-space=direct] .live-shell.live-prayer .prayer-current .q-ar{font-size:var(--fit,44px)!important;line-height:1.72;text-align:center;color:#fff8e4;margin:0!important;text-wrap:balance}
+body[data-space=direct] .live-shell.live-prayer .prayer-current .live-fr{font-size:clamp(17px,calc(var(--fit,44px)*.36),42px)!important;line-height:1.38;text-align:center;color:#d8ece4;margin:.35em auto 0;max-width:40ch}
+.live-prayer .prayer-current>small{text-align:center;font-size:11px;opacity:.55}
+body[data-space=direct] .live-shell.live-prayer .prayer-next,body[data-space=direct] .live-shell.live-prayer .prayer-stable{opacity:.38;background:none;border:0;border-top:1px solid #ffffff1f;border-radius:0;padding:16px 0}
+.live-prayer .prayer-next .q-ar,.live-prayer .prayer-stable .q-ar{font-size:clamp(26px,5vw,44px)!important;text-align:center}
+.live-prayer .prayer-next .live-fr,.live-prayer .prayer-stable .live-fr{text-align:center;font-size:clamp(16px,2.6vw,21px)}
+.live-prayer .prayer-next>small,.live-prayer .prayer-stable>small{display:none}
+@media(prefers-reduced-motion:reduce){.live-shell .live-orbit::before,.live-shell .live-orbit::after{display:none}}
+.live-shell.live-active #live-phase{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+body[data-space=direct] .live-shell.live-active:not(.live-prayer) .f-track{flex-wrap:nowrap;justify-content:space-between;padding:6px 6px 6px 14px;border-radius:99px;font-size:13px}
+body[data-space=direct] .live-shell.live-active:not(.live-prayer) .f-track button{min-height:34px;padding:5px 12px}
+.live-shell.live-active:not(.live-prayer) .f-track button[data-live=stop]{display:none}
+body[data-space=direct] .live-shell.live-prayer .live-reader-tools{justify-content:flex-start;justify-content:safe center}

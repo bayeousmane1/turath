@@ -206,3 +206,25 @@ body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wi
  #wird-space .wr-base .wr-line button{min-height:36px;padding:6px 8px}
 }
 @media(prefers-reduced-motion:reduce){#wird-space *{transition:none!important;animation:none!important}}
+/* Plein écran : texte au maximum, grand compteur, rien d’autre. */
+#wird-space .wr-mat{position:fixed;inset:0;z-index:1000;max-width:none;margin:0;--wk:#fff8e4;--wm:#cfe3db;--wi:#d8ece4;background:radial-gradient(120% 70% at 50% 0,#0f3d35,#041814 72%);color:#fff6dc}
+#wird-space .wr-mat .wr-track,#wird-space .wr-mat .wr-rhead .wr-flex small{display:none}
+#wird-space .wr-mat .wr-rhead{padding:max(8px,env(safe-area-inset-top)) 14px 4px;opacity:.8}
+#wird-space .wr-mat .wr-rhead .wr-b{background:#ffffff14;color:#fff6dc;border-color:#ffffff33}
+#wird-space .wr-mat .wr-flow{padding-inline:max(14px,env(safe-area-inset-left))}
+#wird-space .wr-mat .wr-text{margin:auto 0;background:none;border:0;box-shadow:none;text-align:center;padding:0}
+#wird-space .wr-mat .wr-caption{justify-content:center;gap:14px;color:#e9c987;opacity:.85}
+#wird-space .wr-mat .wr-ar{text-align:center;color:#fff8e4;line-height:1.72;margin:4px 0;text-wrap:balance}
+#wird-space .wr-mat .wr-ph,#wird-space .wr-mat .wr-tr{text-align:center;color:#d8ece4;margin:8px auto;max-width:42ch}
+#wird-space .wr-mat .wr-base{background:none;border:0;padding:6px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom))}
+#wird-space .wr-mat .wr-hit{min-height:min(20vh,160px);background:#e3bc76;color:#07352c}
+#wird-space .wr-mat .wr-hit.ok{background:#1d6b5b;color:#fff8e4}
+#wird-space .wr-mat .wr-count strong{font-size:clamp(46px,9vh,92px)}
+#wird-space .wr-mat .wr-bead-hit{background:#0b2b27;border-color:#e3bc7666}
+#wird-space .wr-mat .wr-center .wr-count strong{color:#fff8e4}
+#wird-space .wr-mat .wr-base .wr-b.plain,#wird-space .wr-mat .wr-base .wr-b.line{color:#fff6dc}
+#wird-space .wr-mat .wr-base .wr-line .wr-b:not(.main){background:#ffffff12;color:#fff6dc;border-color:#ffffff30}
+#wird-space .wr-mat .wr-base .wr-line .wr-b.main{background:#e3bc76;color:#07352c}
+#wird-space .wr-mat .wr-bead-hit{width:min(36vh,72vw,340px);height:min(36vh,72vw,340px)}
+#wird-space .wr-mat .wr-center .wr-count strong{font-size:clamp(48px,9vh,96px)}
+#wird-space .wr-mat .wr-caption{border-color:#ffffff22}

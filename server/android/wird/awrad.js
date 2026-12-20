@@ -21,7 +21,7 @@ const WirdSpace=(()=>{
  const fmtHour=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  const timeLabel=d=>d===C.iso()?'Aujourd’hui':format(d,{day:'numeric',month:'short'});
  const options=(set,cur)=>Object.entries(set).map(([v,n])=>`<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`).join('');
- let root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
+ let root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
  const $=s=>root.querySelector(s),book=id=>books.find(b=>b.id===id),selected=()=>book(mem.selected)||books[0];
  function load(){
    try{
@@ -106,12 +106,12 @@ const WirdSpace=(()=>{
    if(lock){lock.release().catch(()=>{});lock=null}
  }
  async function keep(){
-   if(lock||!mem.awake||tab!=='read'||!root?.isConnected||document.hidden)return;
+   if(lock||!(mem.awake||mat)||tab!=='read'||!root?.isConnected||document.hidden)return;
    try{
      const hold=await navigator.wakeLock.request('screen');
-     if(tab!=='read'||!mem.awake||!root?.isConnected||lock){await hold.release();return}
+     if(tab!=='read'||!(mem.awake||mat)||!root?.isConnected||lock){await hold.release();return}
      lock=hold;hold.addEventListener('release',()=>{if(lock===hold)lock=null});
-   }catch{mem.awake=false;save();alertUser('Écran actif indisponible sur cet appareil.')}
+   }catch{if(mem.awake&&!mat){mem.awake=false;save();alertUser('Écran actif indisponible sur cet appareil.')}}
  }
  const navs=[['home','home','Aujourd’hui'],['shelf','shelf','Wirds'],['log','log','Suivi'],['edit','add','Atelier']];
  function nav(){return '<nav class="wr-nav" aria-label="Wirds">'+navs.filter(([to])=>to!=='log'||mem.track).map(([to,icon,label])=>btn('tab',ic(icon)+'<span>'+label+'</span>',to,tab===to?'is':'')).join('')+'</nav>'}
@@ -232,7 +232,7 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
    const k=C.key(b.id,day,slot),s=mem.entries[k],steps=L.steps(b,day,slot,s?.target??target);
    C.need(!s||C.check(s,steps),'Cette version est différente. Retrouve la précédente.');
    sel={b,k,slot,steps,s:s||{...C.create(steps),target},day};
-   focus=false;prep=0;
+   focus=false;mat=false;prep=0;
    if(s?.done)go('finish');else if(s||mem.skip)go('read');else go('prepare');
  }
  function preparation(){
@@ -278,8 +278,8 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
    const layer=layerOf(t),src=layer==='src',show=k=>layer==='both'?k==='ar'||k==='ph':layer===k;
    const next=stats.all?'Vérifier la séance':j===steps.length?'Premier passage à finir':'Passage suivant';
    const pad=n=>String(n).padStart(2,'0');
-   return `<div class="wr-reader ${focus?'wr-focus':''} wr-scale-${mem.scale}"><div class="wr-rhead">
-    ${btn('leave',ic(free?'back':'pause'),'', 'round',free?'Quitter la lecture':'Mettre en pause')}
+   return `<div class="wr-reader ${focus?'wr-focus':''}${mat?' wr-mat':''} wr-scale-${mem.scale}"><div class="wr-rhead">
+    ${mat?btn('mat',ic('back',18)+' Quitter','','line','Quitter le plein écran'):btn('leave',ic(free?'back':'pause'),'', 'round',free?'Quitter la lecture':'Mettre en pause')}
     <div class="wr-flex"><b>${e(b.title)}</b><small>${free?'Lecture libre':e(C.slotNames[slot])+' · '+e(timeLabel(d))}${mem.track||free?'':' · non conservée'}</small></div>
     ${btn('list',ic('list',19)+' '+pad(j)+' / '+pad(steps.length),'','line','Sommaire des passages')}</div>
     <div class="wr-track" aria-hidden="true">${steps.map((x,k)=>`<i class="${k===i?'here':!free&&s.counts[k]===x.n?'ok':''}"></i>`).join('')}</div>
@@ -306,7 +306,7 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
        ${btn('reset',ic('reset',17)+' Zéro','','chip','Remettre ce passage à zéro',!v||blocked)}
        ${btn('correct',ic('edit',17)+' Ajuster','','chip','Ajuster le compteur',blocked)}
      </div>`}
-     <div class="wr-line">${btn('goto',ic('prev'),i-1,'plain','Passage précédent',!i)}${btn('focus',focus?'Tout afficher':'Épuré','','plain') }
+     <div class="wr-line">${btn('goto',ic('prev'),i-1,'plain','Passage précédent',!i)}${mat?'':btn('focus',focus?'Tout afficher':'Épuré','','plain')+btn('mat','Plein écran','','plain','Plein écran, lisible de loin')}
        ${btn('next',full?next+' '+ic('next',16):'Suivant '+ic('next',16),'',full?'main':'line','',!full)}
      </div>`}
     </div></div>`;
@@ -383,6 +383,14 @@ function contents(){
    default:return shelf();
    }
  }
+ // Plein écran : le plus grand texte qui tient en entier, lisible posé au sol.
+ function fitMat(){
+   const flow=root?.querySelector('.wr-mat .wr-flow'),text=flow?.querySelector('.wr-text');if(!text)return;
+   const set=m=>{text.style.setProperty('--ar',m+'px');text.style.setProperty('--ph',Math.max(16,Math.min(44,m*.46))+'px')};
+   let lo=20,hi=Math.max(40,Math.min(160,innerWidth/3.5));
+   for(let k=0;k<10;k++){const m=(lo+hi)/2;set(m);if(flow.scrollHeight<=flow.clientHeight+1&&text.scrollWidth<=text.clientWidth+2)lo=m;else hi=m}
+   set(Math.floor(lo));
+ }
  function paint(keepScroll=false){
    if(!root?.isConnected)return;
    const offset=keepScroll?$('.wr-flow')?.scrollTop||0:0,was=keepScroll?$('.wr-body')?.scrollTop||0:0;
@@ -398,6 +406,7 @@ function contents(){
        f.firstElementChild.style.transform='translateY(-'+s.top/100+'%)';
      }
      keep();
+     if(mat){fitMat();addEventListener('resize',fitMat)}else removeEventListener('resize',fitMat);
    }else release();
    if(tab==='page'){
      const p=$('.wr-sheet'),m=$('.wr-mark');
@@ -551,6 +560,7 @@ function contents(){
    case 'ack':record('ack');paint();break;
    case 'size':mem.scale=Math.max(0,Math.min(4,mem.scale+(+v)));save();paint(true);break;
    case 'focus':focus=!focus;paint(true);break;
+   case 'mat':mat=!mat;focus=mat;if(!mat&&!mem.awake)release();paint(true);break;
    case 'page':zoom=100;pageNumber=+v;go('page');break;
    case 'sheet':pageNumber+=+v;zoom=100;paint();break;
    case 'zoom':zoom+=+v;paint();break;
