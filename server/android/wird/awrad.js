@@ -250,7 +250,7 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
     <div class="wr-paper"><div class="wr-sheet"><img alt="Feuillet ${p}" src="${b.pages[p-1]}">${p===s.page?'<div class="wr-mark"></div>':''}</div></div>
     <div class="wr-line">${btn('sheet',ic('prev')+' Page',-1,'line','Page précédente',p===1)}${btn('sheet','Page '+ic('next'),1,'line','Page suivante',p>=b.pages.length)}</div><p class="wr-foot">${e(b.source)}</p>`;
  }
- const layers=t=>[['both','Les deux',t.ar&&t.ph],['ar','Arabe',t.ar],['ph','Translittération',t.ph],['tr','Traduction',t.tr],['src','Feuillet',t.page]].filter(x=>x[2]);
+ const layers=t=>[['both','Les deux',t.ar&&t.ph],['ar','Arabe',t.ar],['ph','Phonétique',t.ph],['tr','Traduction',t.tr],['src','Feuillet',t.page]].filter(x=>x[2]);
  const layerOf=t=>{const k=layers(t);return k.some(([v])=>v===mem.layer)?mem.layer:k[0]?.[0]||'both'};
  function controls(t){
    const keys=layers(t),cur=layerOf(t);

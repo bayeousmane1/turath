@@ -183,6 +183,8 @@ body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wi
 @media(max-width:470px){
  #wird-space .wr-font{flex-wrap:wrap}
  #wird-space .wr-font .wr-layers{flex-basis:100%}
+ #wird-space .wr-layers{gap:2px}
+ #wird-space .wr-layers .wr-b{flex:1 0 auto;padding:8px 5px;font-size:12px;white-space:nowrap}
  #wird-space .wr-sizes{margin-inline-start:auto}
  #wird-space .wr-import{grid-template-columns:1fr;gap:6px}
  #wird-space .wr-import small{text-align:center}
