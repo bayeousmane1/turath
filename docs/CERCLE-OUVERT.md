@@ -17,6 +17,10 @@ Le fichier se termine par une requête facultative, laissée en commentaire. Ell
 
 Pour revenir en arrière, lance `server/sql/community-open-revert.sql`. Aucune publication n'est supprimée.
 
+### Avis sur les vendeurs
+
+Toujours dans **SQL Editor**, colle `server/sql/community-reviews.sql` puis **Run**. Les acheteurs dont la remise est confirmée pourront noter le vendeur (1 à 5 étoiles, commentaire facultatif). La note moyenne s'affiche dans la fiche de chaque livre, y compris pour les visiteurs sans compte, qui ne voient que l'initiale des auteurs d'avis. Pour revenir en arrière : `server/sql/community-reviews-revert.sql` (efface aussi les avis).
+
 ## 2. Retour de connexion vers l'application
 
 Dans Supabase, ouvre **Authentication › URL Configuration › Redirect URLs** et ajoute :

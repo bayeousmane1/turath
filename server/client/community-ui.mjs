@@ -473,6 +473,29 @@ function sheet(label,body,cls=''){
  main.append(d);d.showModal();return d;
 }
 function closeSheets(){for(const d of main.querySelectorAll('dialog.mobile-sheet')){d.close();d.remove()}}
+// Seller reviews: stars, a summary line that opens the list, and the form for a completed purchase.
+const starText=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+function sellerRating(seller,name){
+ const line=h('div',{class:'mk-rating'});
+ api.reviews('seller',{seller}).then(r=>{
+  if(!r||!r.count){line.replaceChildren(p('Pas encore d’avis sur ce vendeur','muted'));return}
+  const avg=Number(r.average).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  line.replaceChildren(button('★ '+avg+' · '+r.count+' avis',()=>sheet('Avis sur '+name,[
+    h('p',{class:'mk-rating-sum'},h('strong',{},avg),' sur 5 · '+r.count+' avis'),
+    ...r.items.map(x=>card(row(h('span',{class:'mk-stars','aria-label':x.stars+' sur 5'},starText(x.stars)),p(x.display_name+(x.mine?' (toi)':'')+' · '+new Date(x.created).toLocaleDateString('fr-FR'),'muted')),x.body?p(x.body):null)),
+    p('Seuls les acheteurs dont la remise est confirmée peuvent laisser un avis.','muted')],'cb'),'mk-rating-link'));
+ }).catch(()=>line.replaceChildren());
+ return line;
+}
+async function reviewSheet(order,seller){
+ const mine=(await api.reviews('mine').catch(()=>({})))[order]||null;
+ const fields=[field('stars','Ta note',{options:{5:starText(5)+' Excellent',4:starText(4)+' Très bien',3:starText(3)+' Correct',2:starText(2)+' Décevant',1:starText(1)+' Mauvais'},value:String(mine?.stars||5)}),
+  field('body','Ton avis (facultatif)',{type:'textarea',maxlength:500,required:false,value:mine?.body||''})];
+ const box=sheet(mine?'Modifier mon avis':'Donner un avis',[p('Ton avis aide les autres lecteurs à acheter en confiance. Il sera visible sur le profil de '+seller+'.','muted'),
+  form(fields,mine?'Enregistrer':'Publier mon avis',async d=>{await api.reviews('leave',{order,stars:Number(d.stars),body:d.body});closeSheets();message('Merci, ton avis est publié.');}),
+  mine?button('Retirer mon avis',async()=>{await api.reviews('remove',{order});closeSheets();message('Ton avis est retiré.');},'ghost'):null],'cb');
+ return box;
+}
 function opt(kind,label,fn,sub='',cls=''){
  const item=button([iconLine(kind),h('span',{},h('strong',{},label),sub?h('small',{},sub):null),iconLine('right')],async()=>{closeSheets();await fn()},'sheet-option '+cls);item.setAttribute('aria-label',label);return item;
 }
@@ -1507,6 +1530,7 @@ function discussion(x,id){
     follow.reflect(x.followed);by.append(follow);
    }
    const box=h('article',{class:'card mk-post'+(book?' cb-book':'')+(expanded?' reading':'')},by);
+   if(book&&expanded&&live)box.append(sellerRating(x.author,x.display_name));
    const withdraw=()=>promptInside(action,'Retrait du fil','Les réservations en cours resteront dans ton historique.','Confirmer le retrait',()=>act('withdraw'));
    const chat=()=>startChat(x.author,x);
    const security=()=>sheet('Signaler cette publication',form([field('reason','Motif du signalement',{maxlength:300})],'Signaler au Cercle',async d=>{
@@ -1613,6 +1637,7 @@ function discussion(x,id){
    if(!buyer&&x.state==='accepted')add('Déclarer la remise','deliver','Le lecteur devra confirmer la réception.');
    if(buyer&&x.state==='delivered')add('Confirmer la réception','complete','Confirme seulement si tu as reçu le livre. Aucun débit ne sera effectué.');
    if(['requested','accepted'].includes(x.state))add('Annuler','cancel','Cet exemplaire redeviendra disponible.');
+   if(buyer&&x.state==='completed')actions.append(button('Donner un avis',()=>reviewSheet(x.id,x.display_name)));
    return card(row(tag(buyer?'Achat':'Vente'),tag(marketState[x.state])),h('h2',{},x.title),p(x.display_name+' · '+new Date(x.changed).toLocaleDateString('fr-FR')),p(fcfa(x.net+x.margin)+' dont '+fcfa(x.margin)+' de marge'),actions,prompt);
  }
 function filters(){

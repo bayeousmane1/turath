@@ -178,6 +178,21 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'pkce'},body:{auth_code:code,code_verifier:verifier}}),gen);
    return {id:userId()};
   },
+  // Seller reviews. Reading is public; leaving or removing one needs a completed purchase.
+  async reviews(action,data={}){
+   if(!['seller','mine','leave','remove'].includes(action))throw new Error('Action inconnue');
+   const p_data={};
+   if(action==='seller')p_data.seller=uuid(data.seller);
+   if(action==='leave'||action==='remove')p_data.order=uuid(data.order);
+   if(action==='leave'){
+    const stars=Number(data.stars),text=String(data.body??'').trim();
+    if(!Number.isInteger(stars)||stars<1||stars>5)throw new Error('Choisis une note de 1 à 5.');
+    if(text.length>500)throw new Error('L’avis ne doit pas dépasser 500 caractères.');
+    Object.assign(p_data,{stars,body:text});
+   }
+   const body={p_action:action,p_data};
+   return action==='seller'&&!session?raw('/rest/v1/rpc/community_reviews',{method:'POST',body}):rpc('community_reviews',body);
+  },
   // Public reading. No token: the server returns only what is open to everyone.
   async guest({kind='feed',query='',before=null,cursor=null}={}){
    if(!['feed','questions','books','notes'].includes(kind))throw new Error('Fil inconnu');

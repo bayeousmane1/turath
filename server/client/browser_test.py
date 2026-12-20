@@ -10,6 +10,8 @@ A = '10000000-0000-4000-8000-000000000001'
 B = '10000000-0000-4000-8000-000000000002'
 T = '20000000-0000-4000-8000-000000000001'
 M = '30000000-0000-4000-8000-000000000001'
+O = '40000000-0000-4000-8000-000000000001'
+reviews_left=[]
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=ROOT))
 Thread(target=server.serve_forever, daemon=True).start()
 calls=[]
@@ -84,11 +86,20 @@ def handle(route):
             data=[dict(id=M,author=B,title='Page à feuilleter',body='<img src=x onerror=alert(1)>',stock=1,net=5000,margin=250,total=5250,state='published',display_name='Savant test',created=listing['created_at'],media=1,likes=0)]
         elif action=='media':
             data=['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=']
-        elif action=='orders': data=[]
+        elif action=='orders':
+            data=[dict(id=O,post=M,buyer=A,author=B,peer=B,title='Page à feuilleter',display_name='Savant test',state='completed',net=5000,margin=250,created=listing['created_at'],changed=listing['created_at'],contact=False)]
         elif action=='join':
             member=True
             data=True
         else: data=True
+    elif path.endswith('/rpc/community_reviews'):
+        action=req.post_data_json['p_action'];d=req.post_data_json['p_data']
+        if action=='seller':
+            data={'count':3,'average':4.7,'items':[dict(stars=5,body='Livre conforme, très bien emballé.',created=listing['created_at'],display_name='Lecteur test',mine=False)]}
+        elif action=='mine': data={}
+        elif action=='leave':
+            reviews_left.append(d);data={'ok':True}
+        else: data={'ok':True}
     elif path.endswith('/rpc/community_submit_fonds'):
         submissions.extend(req.post_data_json['p_items'])
         data=len(req.post_data_json['p_items'])
@@ -267,6 +278,10 @@ with sync_playwright() as p:
     page.locator('.tile-link').first.click()
     expect(page.get_by_role('dialog').get_by_text('Cet ouvrage propose',exact=False)).to_be_visible()
     page.screenshot(animations='disabled',path='previews/Cercle-fil-detail.png')
+    page.get_by_role('button',name='★ 4,7 · 3 avis').click()
+    expect(page.get_by_text('Livre conforme, très bien emballé.')).to_be_visible()
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-avis.png')
+    page.get_by_role('button',name='Fermer',exact=True).last.click()
     page.get_by_role('button',name='Fermer',exact=True).click()
     page.get_by_role('button',name='Vue en liste').click()
     expect(page.locator('.book-line')).to_have_count(2)
@@ -289,7 +304,13 @@ with sync_playwright() as p:
     page.set_viewport_size(dict(width=393,height=852))
     page.get_by_role('button',name='Réserver').click()
     page.get_by_role('button',name='Confirmer la demande').click()
-    expect(page.get_by_text('Aucun élément ici pour le moment.')).to_be_visible()
+    page.get_by_role('button',name='Donner un avis').click()
+    page.get_by_label('Ta note').select_option('4')
+    page.get_by_label('Ton avis (facultatif)').fill('Livre conforme, remise rapide.')
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-avis-donner.png')
+    page.get_by_role('button',name='Publier mon avis').click()
+    expect(page.get_by_text('Merci, ton avis est publié.')).to_be_visible()
+    assert reviews_left==[{'order':O,'stars':4,'body':'Livre conforme, remise rapide.'}],reviews_left
     page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Profil',exact=True).click()
     expect(page.get_by_label('Nom affiché',exact=True)).to_be_visible()

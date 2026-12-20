@@ -172,3 +172,19 @@ test('guest reading sends no token, kept sessions resume and OAuth uses PKCE',as
  assert.deepEqual(JSON.parse(last.opts.body),{auth_code:'code-123456',code_verifier:verifier});
  await api.signOut();assert.equal(kept,null);
 });
+test('seller reviews are public to read, need a completed purchase to write, and are checked before sending',async()=>{
+ const seen=[];
+ const fetcher=async(url,opts)=>{seen.push({url,opts});return new Response(JSON.stringify({count:1,average:5,items:[]}),{status:200})};
+ const api=createCommunityApi('https://demo.supabase.co','sb_publishable_test',{fetcher});
+ const seller='10000000-0000-4000-8000-000000000002',order='10000000-0000-4000-8000-000000000003';
+ const r=await api.reviews('seller',{seller});
+ assert.equal(r.count,1);assert.equal(seen[0].opts.headers.Authorization,undefined);
+ assert.equal(new URL(seen[0].url).pathname,'/rest/v1/rpc/community_reviews');
+ assert.deepEqual(JSON.parse(seen[0].opts.body),{p_action:'seller',p_data:{seller}});
+ await assert.rejects(api.reviews('seller',{seller:'nope'}));
+ await assert.rejects(api.reviews('leave',{order,stars:6}),/1 à 5/);
+ await assert.rejects(api.reviews('leave',{order,stars:4,body:'x'.repeat(501)}),/500/);
+ await assert.rejects(api.reviews('drop',{order}));
+ await assert.rejects(api.reviews('leave',{order,stars:4}),/Connecte-toi/);
+ assert.equal(seen.length,1);
+});

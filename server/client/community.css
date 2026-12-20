@@ -797,3 +797,9 @@ main:has(>.people-space){padding:0 0 calc(74px + env(safe-area-inset-bottom));ma
 .keep-signed{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px}
 a.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 15px;border-radius:10px;text-decoration:none;font-weight:650;border:1px solid var(--line)}
 a.button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+/* Seller reviews */
+.mk-rating{min-height:22px;margin:-4px 0 8px}
+.mk-rating .muted{margin:0;font-size:.85rem}
+button.mk-rating-link{min-height:32px;padding:4px 10px;border-radius:16px;background:#fff7e3;border-color:#ead7a6;color:#6b4e12;font-weight:650;font-size:.88rem}
+.mk-stars{color:#b8862b;letter-spacing:1px;font-size:1rem}
+.mk-rating-sum{font-size:1.05rem}.mk-rating-sum strong{font-size:1.6rem;color:var(--green)}
