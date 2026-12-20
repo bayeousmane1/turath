@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCommunityApi,uuid,ApiError} from './community-api.mjs';
+const a='10000000-0000-4000-8000-000000000001',b='10000000-0000-4000-8000-000000000002',t='20000000-0000-4000-8000-000000000001',c='30000000-0000-4000-8000-000000000001';
+const root='https://testproject.supabase.co',key='sb_publishable_fake_test_key';
+const response=(data,status=200)=>new Response(data===null?null:JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
+function fixture(handler=()=>response({})){
+ const calls=[];let clock=1000000;
+ const api=createCommunityApi(root,key,{now:()=>clock,fetcher:async(url,opts)=>{const u=new URL(url),req={path:u.pathname,params:u.searchParams,method:opts.method,headers:opts.headers,body:opts.body===undefined?undefined:JSON.parse(opts.body)};calls.push(req);if(u.pathname==='/auth/v1/token'){const refresh=u.searchParams.get('grant_type')==='refresh_token';return response({access_token:refresh?'token2':'token1',refresh_token:refresh?'refresh2':'refresh1',expires_in:3600,user:{id:a}});}return handler(req);}});
+ return {api,calls,advance:n=>clock+=n};
+}
+test('rejects secret keys, hostile origins and malformed UUIDs',()=>{for(const u of ['http://testproject.supabase.co','https://evil.com','https://testproject.supabase.co.evil.com','https://testproject.supabase.co/foo','https://x@testproject.supabase.co'])assert.throws(()=>createCommunityApi(u,key));assert.throws(()=>createCommunityApi(root,'sb_secret_fake'));assert.throws(()=>uuid('a,b'));assert.equal(uuid(a.toUpperCase()),a);});
+test('authentication required before data access; login never sends bearer publishable key',async()=>{const {api,calls}=fixture(req=>response({role:'user'}));await assert.rejects(api.access());await api.signIn('a@example.invalid','not-real');assert.equal(calls[0].headers.Authorization,undefined);assert.equal(calls[0].params.get('grant_type'),'password');assert.equal((await api.access()).role,'user');assert.equal(calls[1].headers.Authorization,'Bearer token1');});
+test('parallel refresh is coalesced and new access token is used',async()=>{const {api,calls,advance}=fixture(()=>response({role:'user'}));await api.signIn('a@example.invalid','not-real');advance(3590000);await Promise.all([api.access(),api.access()]);assert.equal(calls.filter(r=>r.params.get('grant_type')==='refresh_token').length,1);assert.equal(calls.at(-1).headers.Authorization,'Bearer token2');});
+test('profile and listing writes whitelist fields',async()=>{const {api,calls}=fixture(req=>response(req.method==='GET'?[]:[req.body]));await api.signIn('a@example.invalid','not-real');await api.saveProfile({display_name:'Test',directory_visible:true,role:'admin',user_id:b});assert.deepEqual(calls.at(-1).body,{user_id:a,display_name:'Test',bio:'',languages:[],directory_visible:true});await api.createListing({title:'Test title',description:'Test description',category:'research',language:'fr',mode:'online',status:'approved',owner_id:b});assert.equal(calls.at(-1).body.status,'draft');assert.equal(calls.at(-1).body.owner_id,undefined);});
+test('search passes bounded query and cursor without concatenating SQL',async()=>{const {api,calls}=fixture(()=>response([]));await api.signIn('a@example.invalid','not-real');await api.search({query:'x'.repeat(500),category:'research',beforeId:t});assert.equal(calls.at(-1).body.p_query.length,200);assert.equal(calls.at(-1).body.p_before_id,t);assert.equal(calls.at(-1).body.p_limit,30);});
+test('thread creation is canonical and cannot contact self',async()=>{const {api,calls}=fixture(req=>response(req.method==='GET'?[]:[{id:t,...req.body}]));await api.signIn('a@example.invalid','not-real');await assert.rejects(api.openThread(a));const r=await api.openThread(b);assert.equal(r.id,t);assert.deepEqual(calls.at(-1).body,{member_low:a,member_high:b});});
+test('duplicate client message retrieves same payload, rejects identifier reuse',async()=>{const {api}=fixture(req=>req.method==='POST'?response({code:'23505'},409):response([{thread_id:t,client_id:c,body:'test'}]));await api.signIn('a@example.invalid','not-real');assert.equal((await api.send(t,'test',c)).client_id,c);await assert.rejects(api.send(t,'different',c),/réutilisé/);});
+test('staff queues deny ordinary user before table access',async()=>{const {api,calls}=fixture(()=>response({role:'user',can_review:false,can_moderate:false}));await api.signIn('a@example.invalid','not-real');await assert.rejects(api.staffQueue('scholars'),/MFA/);assert.equal(calls.length,2);});
+test('MFA challenge and verify rotate credentials',async()=>{const {api,calls}=fixture(req=>req.path.endsWith('/challenge')?response({id:c}):req.path.endsWith('/verify')?response({access_token:'aal2',refresh_token:'mfa_refresh',expires_in:3600,user:{id:a}}):response({can_review:true}));await api.signIn('a@example.invalid','not-real');assert.equal((await api.verifyTotp(t,'123456')).can_review,true);assert.equal(calls.at(-2).body.challenge_id,c);assert.equal(calls.at(-1).headers.Authorization,'Bearer aal2');});
+test('logout clears local session even if network rejects logout',async()=>{const {api}=fixture(req=>response({code:'denied'},403));await api.signIn('a@example.invalid','not-real');await assert.rejects(api.signOut(),ApiError);await assert.rejects(api.access(),/Connecte/);});
+
+test('signup cannot claim delivery even for repeated account response',async()=>{const {api,calls}=fixture(()=>response({id:a,identities:[]}));assert.deepEqual(await api.signUp('a@example.invalid','not-real'),{accepted:true});assert.equal(calls[0].path,'/auth/v1/signup');await assert.rejects(api.access());});
+test('recovery uses isolated temporary session, PUT password and local logout',async()=>{const {api,calls}=fixture(req=>req.path.endsWith('/verify')?response({access_token:'recovery-only'}):response({}));await api.requestRecovery('a@example.invalid');await api.resetPassword('a@example.invalid','123456','not-real-12345');assert.deepEqual(calls.map(r=>r.path),['/auth/v1/recover','/auth/v1/verify','/auth/v1/user','/auth/v1/logout']);assert.equal(calls[1].body.type,'recovery');assert.equal(calls[2].method,'PUT');assert.equal(calls[2].headers.Authorization,'Bearer recovery-only');await assert.rejects(api.access());});
+test('Auth error_code takes precedence over the numeric status in code',async()=>{
+ const api=createCommunityApi(root,key,{fetcher:async()=>response({code:400,error_code:'invalid_credentials'},400)});
+ await assert.rejects(api.signIn('a@example.invalid','wrong'),err=>err.status===400&&err.code==='invalid_credentials');
+});
+test('thread pagination retains the server microseconds',async()=>{
+ const {api,calls}=fixture(()=>response([]));
+ await api.signIn('a@example.invalid','not-real');
+ const before='2026-12-15T12:00:00.123987+00:00';
+ await api.messages(t,{before,beforeId:c});
+ assert.equal(calls.at(-1).body.p_before,before);
+});
+test('empty verify response cannot be announced as a confirmation',async()=>{
+ const {api}=fixture(()=>response({}));
+ await assert.rejects(api.confirmEmail('a@example.invalid','123456'),e=>e.code==='missing_session');
+ await assert.rejects(api.access());
+});
+test('successful password change survives a temporary logout failure',async()=>{
+ const {api,calls}=fixture(req=>req.path.endsWith('/logout')?response({},500):response({access_token:'temporary'}));
+ await api.resetPassword('a@example.invalid','001234','not-real-12345');
+ assert.equal(calls[0].body.token,'001234');
+ assert.equal(calls[1].method,'PUT');
+ await assert.rejects(api.access());
+});
+test('existing verified authenticator is preserved',async()=>{
+ const {api,calls}=fixture(()=>response({factors:[{id:c,factor_type:'totp',status:'verified'}]}));
+ await api.signIn('a@example.invalid','fake');
+ await assert.rejects(api.enrollTotp(),/déjà actif/);
+ assert.equal(calls.length,2);
+});
+test('automatic confirmation proceeds only with a full authenticated session',async()=>{
+ const {api}=fixture(()=>response({access_token:'signup',refresh_token:'refresh',user:{id:a}}));
+ assert.equal((await api.signUp('a@example.invalid','not-real-12345')).signedIn,true);
+ assert.equal(api.userId(),a);
+});
+test('directory returns only public columns and uses a deterministic page',async()=>{
+ const {api,calls}=fixture(()=>response([]));
+ await api.signIn('a@example.invalid','fake');
+ await api.directory(50);
+ const query=calls.at(-1).params;
+ assert.equal(query.get('select'),'user_id,display_name,bio,languages,verified');
+ assert.equal(query.get('order'),'display_name.asc,user_id.asc');
+ assert.equal(query.get('offset'),'50');
+});
+
+test('pending requests belong to the current session, even on a retry',async()=>{
+ const row={user_id:a,status:'pending'};
+ const {api,calls}=fixture(req=>req.method==='POST'?response({code:'23505'},409):response([row]));
+ await api.signIn('a@example.invalid','not-real');
+ assert.deepEqual(await api.requestRemoval(b),row);
+ assert.deepEqual(calls[1].body,{user_id:a});
+ assert.equal(calls[2].params.get('user_id'),'eq.'+a);
+ assert.deepEqual(await api.cancelRemoval(b),row);
+ assert.equal(calls.at(-1).method,'DELETE');
+ assert.equal(calls.at(-1).params.get('user_id'),'eq.'+a);
+ assert.equal(calls.at(-1).params.get('status'),'eq.pending');
+});
+test('review queue requires elevated access and withdrawal cannot succeed on an empty result',async()=>{
+ const {api,calls}=fixture(req=>response(req.path.endsWith('/community_access')?{can_review:false}:[]));
+ await api.signIn('a@example.invalid','not-real');
+ await assert.rejects(api.pendingRemovals(),/vérification/);
+ assert.equal(calls.length,2);
+ await assert.rejects(api.cancelRemoval(),/non autorisée/);
+ assert.equal(await api.myRemoval(),null);
+});
+test('Editorial transfer needs recent elevated access and only sends public form fields',async()=>{
+ const sample={text:'Unit test',mode:'line',meta:{title:'QA',author:'QA',lang:'en',folder:'QA',source:'QA',edition:'V1',rights:'QA',localOnly:'private'},status:'reviewed',marks:['private']};
+ let allowed=false;
+ const {api,calls}=fixture(req=>req.path.endsWith('community_access')?response({can_review:true,aal:allowed?'aal2':'aal1'}):response(1));
+ await api.signIn('a@example.invalid','not-real');
+ await assert.rejects(api.submitFonds([sample]));
+ assert.equal(calls.some(c=>c.path.endsWith('submit_fonds')),false);
+ allowed=true;
+ await assert.rejects(api.submitFonds([{...sample,meta:{}}]));
+ await assert.rejects(api.submitFonds(Array(41).fill(sample)));
+ assert.equal(await api.submitFonds([sample]),1);
+ const payload=calls.at(-1).body;
+ assert.deepEqual(Object.keys(payload.p_items[0]),['text','mode','meta']);
+ assert.ok(!JSON.stringify(payload).includes('private'));
+ await assert.rejects(api.decideFonds(a,1,'published','no'));
+ await assert.rejects(api.decideFonds(a,1,'changes',''));
+ await api.decideFonds(a,2,'changes','Return to author');
+ assert.deepEqual(calls.at(-1).body,{p_id:a,p_version:2,p_state:'changes',p_reason:'Return to author'});
+});
+test('Sign-in by email never creates an account, scoped link, no redirect, wrong mailbox signed out',async()=>{
+ const email='one@example.invalid';
+ const {api,calls}=fixture(req=>response(req.path.endsWith('/verify')?{access_token:'access',refresh_token:'refresh',user:{id:a,email}}:{}));
+ await api.requestSignIn(email);assert.deepEqual(calls[0].body,{email,create_user:false});
+ await api.signInCode(email,'12345678');
+ assert.equal(api.userId(),a);assert.deepEqual(calls.at(-1).body,{type:'email',token:'12345678',email});
+ const token='x'.repeat(48),link=root+'/auth/v1/verify?token='+token+'&type=magiclink&redirect_to=https%3A%2F%2Fexample.invalid';
+ for(const bad of [link.replace('testproject','other'),link.replace('magiclink','recovery'),link+'&token=a',link.replace('https','http'),'123'])await assert.rejects(api.signInCode(email,bad));
+ assert.equal(calls.length,2);
+ await api.signInCode(email,link);assert.deepEqual(calls.at(-1).body,{type:'email',token_hash:token});
+ await assert.rejects(api.signInCode('other@example.invalid',link),x=>x.code==='wrong_mailbox');
+ assert.equal(calls.at(-1).path,'/auth/v1/logout');await assert.rejects(api.access());
+});
+
+test('Only a confirmed request to discard an unfinished TOTP can delete that exact factor',async()=>{
+ for(const status of ['verified','unverified']){
+  const {api,calls}=fixture(req=>req.path.endsWith('/user')?response({factors:[{id:c,status,factor_type:'totp'}]}):response({}));
+  await api.signIn('a@example.invalid','not-real');
+  await assert.rejects(api.discardPendingTotp(b));
+  if(status==='verified')await assert.rejects(api.discardPendingTotp(c));else await api.discardPendingTotp(c);
+  assert.deepEqual(calls.filter(r=>r.method==='DELETE').map(r=>r.path),status==='verified'?[]:['/auth/v1/factors/'+c]);
+ }
+});
+test('Helpful errors before sending short evidence or a short reason',async()=>{
+ const {api,calls}=fixture();
+ await assert.rejects(api.requestVerification('Études','Trop bref'),/10 caractères/);
+ await assert.rejects(api.report('message',t,'Spam'),/motif/);
+ assert.equal(calls.length,0);
+});

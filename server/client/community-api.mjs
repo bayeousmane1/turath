@@ -1,0 +1,221 @@
+// Framework-independent browser client. No persistent tokens, no service key.
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export class ApiError extends Error {
+ constructor(status,code){super('Requête refusée ('+status+')');this.status=status;this.code=code;}
+}
+export function uuid(value){if(!UUID.test(value))throw new Error('Identifiant invalide');return value.toLowerCase();}
+export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.now}={}){
+ const root=new URL(url);
+ if(root.protocol!=='https:'||!/^([a-z0-9]+)\.supabase\.co$/.test(root.hostname)||root.port||root.username||root.password||root.pathname!=='/'||root.search||root.hash)throw new Error('URL Supabase invalide');
+ if(typeof key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw new Error('Clé publiable requise. Jamais de clé secrète.');
+ let session=null, refreshFlight=null, epoch=0;
+ const setSession=(data,generation)=>{if(generation!==epoch)throw new Error('Session terminée');if(!data?.access_token||!data?.refresh_token)throw new Error('Session absente');session={access:data.access_token,refresh:data.refresh_token,expires:Number(data.expires_at||Math.floor(now()/1000)+Number(data.expires_in||3600)),user:data.user||session?.user};};
+ async function raw(path,{method='GET',query={},body,token,prefer}={}){
+  const u=new URL(path,root);for(const [k,v] of Object.entries(query))if(v!==undefined&&v!==null)u.searchParams.set(k,String(v));
+  const headers={apikey:key,Accept:'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  if(body!==undefined)headers['Content-Type']='application/json';
+  if(prefer)headers.Prefer=prefer;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   const r=await fetcher(u.href,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+   const txt=await r.text();let data=null;
+   if(txt){try{data=JSON.parse(txt);}catch{if(r.ok)throw new Error('Réponse serveur invalide');}}
+   if(!r.ok){
+    let code=data?.error_code||(typeof data?.code==='string'?data.code:'');
+    if(!code&&path==='/auth/v1/token'&&r.status===400&&[data?.msg,data?.error_description].includes('Invalid login credentials'))code='invalid_credentials';
+    throw new ApiError(r.status,code);
+   }
+   return data;
+  }finally{clearTimeout(timeout);}
+ }
+ async function refresh(){
+  if(!session)throw new Error('Connecte-toi');
+  if(refreshFlight)return refreshFlight;
+  const gen=epoch, rt=session.refresh;
+  const task=(async()=>{try{const data=await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:rt}});setSession(data,gen);}catch(e){if(gen===epoch){session=null;epoch++;}throw e;}})();
+  refreshFlight=task;
+  try{await task;}finally{if(refreshFlight===task)refreshFlight=null;}
+ }
+ async function authed(path,opts={}){
+  if(!session)throw new Error('Connecte-toi');
+  if(session.expires*1000-now()<60000)await refresh();
+  if(!session)throw new Error('Session terminée');
+  const gen=epoch;
+  const data=await raw(path,{...opts,token:session.access});
+  if(gen!==epoch)throw new Error('Session terminée');
+  return data;
+ }
+ const table=(name,opts)=>authed('/rest/v1/'+name,opts);
+ const rpc=(name,body={})=>table('rpc/'+name,{method:'POST',body});
+ async function editorial(method,body){
+  const access=await rpc('community_access');
+  if(access.can_review!==true||access.aal!=='aal2')throw Error('Administration avec double authentification requise.');
+  try{return await rpc('community_'+method,body)}catch(err){
+   if(err.code==='23505')throw Error('Lot annulé. Une œuvre identique existe déjà.');
+   if(err.code==='40001')throw Error('Recharge la file avant de décider.');
+   if(err.code==='PGRST202'||err.status===404)throw Error('Le module éditorial n’est pas installé sur ce serveur.');
+   throw err;
+  }
+ }
+ const select=(name,query={})=>table(name,{query:{select:'*',...query}});
+ const insert=(name,body)=>table(name,{method:'POST',body,prefer:'return=representation'});
+ const update=(name,query,body)=>table(name,{method:'PATCH',query,body,prefer:'return=representation'});
+ const userId=()=>uuid(session?.user?.id||'');
+ const one=rows=>{if(!Array.isArray(rows)||rows.length!==1)throw new Error('Opération non autorisée ou ressource absente');return rows[0];};
+ function projectLink(v,purpose){
+    let u;try{u=new URL(v)}catch{throw new ApiError(400,'bad_login_link')}
+    const token=u.searchParams.get('token');
+    if(u.origin!==root.origin||u.username||u.password||u.pathname!=='/auth/v1/verify'||u.hash||
+       u.searchParams.getAll('token').length!==1||u.searchParams.getAll('type').length!==1||
+       u.searchParams.get('type')!==purpose||!/^[a-zA-Z0-9_-]{32,160}$/.test(token||''))throw new ApiError(400,'bad_login_link');
+    return token;
+ }
+ async function withVerification(email,code,type,action){
+  const proof=String(code).trim(),link=proof.startsWith('https://');
+  if(!link&&!/^\d{6,8}$/.test(proof))throw new ApiError(400,'otp_expired');
+  const body=link?{token_hash:projectLink(proof,type==='email'?'signup':'recovery'),type}:{email,token:proof,type};
+  const data=await raw('/auth/v1/verify',{method:'POST',body});
+  if(!data?.access_token)throw new ApiError(400,'missing_session');
+  try{
+   if(link&&data.user?.email?.toLowerCase()!==email.trim().toLowerCase())throw new ApiError(400,'wrong_mailbox');
+   if(action)await action(data.access_token);
+  }finally{
+   // Do not turn a completed password update into a false failure on a logout timeout.
+   try{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token})}catch{}
+  }
+ }
+ return Object.freeze({
+  async signIn(email,password){const gen=++epoch;session=null;refreshFlight=null;setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'password'},body:{email,password}}),gen);return {id:userId()};},
+  async requestSignIn(email){
+   await raw('/auth/v1/otp',{method:'POST',body:{email:email.trim(),create_user:false}});
+  },
+  async signInCode(email,code){
+   const address=email.trim(),v=String(code).trim();
+   let body;
+   if(/^[0-9]{6,8}$/.test(v))body={type:'email',email:address,token:v};
+   else{
+    // Exchange a genuine project link directly with Auth. Never follow its redirect.
+    const token=projectLink(v,'magiclink');
+    body={type:'email',token_hash:token};
+   }
+   const gen=++epoch;session=null;refreshFlight=null;
+   const data=await raw('/auth/v1/verify',{method:'POST',body});
+   if(!data?.user?.email||data.user.email.toLowerCase()!==address.toLowerCase()){
+    if(data?.access_token)try{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token})}catch{}
+    throw new ApiError(400,'wrong_mailbox');
+   }
+   setSession(data,gen);return {id:userId()};
+  },
+  async signUp(email,password){
+   const gen=++epoch;
+   session=null;refreshFlight=null;
+   const data=await raw('/auth/v1/signup',{method:'POST',body:{email,password}});
+   if(data?.access_token&&data?.refresh_token&&data?.user?.id){
+    setSession(data,gen);return {accepted:true,signedIn:true};
+   }
+   return {accepted:true};
+  },
+  async resendConfirmation(email){await raw('/auth/v1/resend',{method:'POST',body:{email,type:'signup'}});},
+  async requestRecovery(email){await raw('/auth/v1/recover',{method:'POST',body:{email}});},
+  confirmEmail:(email,code)=>withVerification(email,code,'email'),
+  async resetPassword(email,code,password){
+   if(typeof password!=='string'||password.length<12)throw new Error('12 caractères minimum');
+   await withVerification(email,code,'recovery',token=>raw('/auth/v1/user',{method:'PUT',body:{password},token}));
+  },
+  async signOut(){const old=session;session=null;epoch++;refreshFlight=null;if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
+  userId, forum:(p_action,p_data={})=>rpc('community_forum',{p_action,p_data}), market:(p_action,p_data={})=>rpc('community_market',{p_action,p_data}), access:()=>rpc('community_access'),
+  createInvite:()=>rpc('community_create_invite'),
+  adminMembers:(query='')=>rpc('community_admin_members',{p_query:String(query).slice(0,100),p_limit:50,p_offset:0}),
+  adminInvites:()=>rpc('community_admin_invites'),
+  revokeInvite:id=>rpc('community_revoke_invite',{p_id:uuid(id)}),
+  adminAudit:()=>rpc('community_admin_audit',{p_limit:50}),
+  scholarReview:async()=> (await select('scholar_reviews',{user_id:'eq.'+userId(),limit:1}))[0]||null,
+  listingReviews:()=>select('listing_reviews',{limit:100}),
+  redeemInvite:code=>rpc('community_redeem_invite',{p_code:String(code).trim().toLowerCase()}),
+  setMemberRevoked:(id,revoke)=>rpc('community_set_member_revoked',{p_user:uuid(id),p_revoke:revoke===true}),
+  favorites:()=>select('listing_favorites',{order:'created_at.desc',limit:100}),
+  savedListings:()=>rpc('list_favorite_listings',{p_limit:50,p_offset:0}),
+  async favorite(id){try{return one(await insert('listing_favorites',{listing_id:uuid(id)}));}catch(e){if(e.status!==409)throw e;return null;}},
+  unfavorite:id=>table('listing_favorites',{method:'DELETE',query:{listing_id:'eq.'+uuid(id)}}),
+  reportEvidence:id=>select('report_evidence',{report_id:'eq.'+uuid(id),limit:1}),
+  profile:async()=> (await select('community_profiles',{user_id:'eq.'+userId(),limit:1}))[0]||null,
+  async saveProfile(input){const body={display_name:input.display_name,bio:input.bio||'',languages:input.languages||[],directory_visible:input.directory_visible===true};const existing=await select('community_profiles',{user_id:'eq.'+userId(),limit:1});return one(existing.length?await update('community_profiles',{user_id:'eq.'+userId()},body):await insert('community_profiles',{user_id:userId(),...body}));},
+  directory:(offset=0)=>select('community_directory',{select:'user_id,display_name,bio,languages,verified',order:'display_name.asc,user_id.asc',limit:50,offset:Math.max(0,Math.trunc(Number(offset)||0))}),
+  search:(filters={})=>rpc('search_scholar_listings',{p_query:String(filters.query||'').slice(0,200),p_category:filters.category||null,p_language:filters.language||null,p_mode:filters.mode||null,p_limit:30,p_before:filters.before||null,p_before_id:filters.beforeId?uuid(filters.beforeId):null}),
+  myListings:()=>select('scholar_listings',{owner_id:'eq.'+userId(),order:'created_at.desc,id.desc',limit:50}),
+  createListing:async input=>one(await insert('scholar_listings',{title:input.title,description:input.description,category:input.category,language:input.language,mode:input.mode,status:input.status==='submitted'?'submitted':'draft'})),
+  withdraw:async id=>one(await update('scholar_listings',{id:'eq.'+uuid(id)},{status:'withdrawn'})),
+  application:async()=> (await select('scholar_applications',{user_id:'eq.'+userId(),limit:1}))[0]||null,
+  requestVerification:async(specialties,evidence)=>{
+   if(Array.from(specialties.trim()).length<2)throw Error('Indique ton domaine de compétence en deux caractères au moins.');
+   if(Array.from(evidence.trim()).length<10)throw Error('Décris une référence vérifiable en 10 caractères au moins. Ton texte a été conservé.');
+   return one(await insert('scholar_applications',{user_id:userId(),specialties:specialties.trim(),evidence:evidence.trim()}));
+  },
+  threads:(archived=false,offset=0)=>rpc('list_my_threads',{p_archived:archived===true,p_limit:50,p_offset:Math.max(0,Math.min(10000,Number(offset)||0))}),
+  async openThread(other){const ids=[userId(),uuid(other)].sort();if(ids[0]===ids[1])throw new Error('Conversation avec soi-même interdite');const q={member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1};const existing=await select('direct_threads',q);if(existing.length)return one(existing);try{return one(await insert('direct_threads',{member_low:ids[0],member_high:ids[1]}));}catch(e){if(e.status===409)return one(await select('direct_threads',q));throw e;}},
+  messages:(threadId,cursor={})=>rpc('list_thread_messages',{p_thread:uuid(threadId),p_before:cursor.before?String(cursor.before):null,p_before_id:cursor.beforeId?uuid(cursor.beforeId):null,p_limit:50}),
+  searchMessages:(threadId,query)=>rpc('search_thread_messages',{p_thread:uuid(threadId),p_query:String(query).slice(0,200),p_limit:50}),
+  markThreadRead:(threadId,messageId)=>rpc('mark_thread_read',{p_thread:uuid(threadId),p_through:uuid(messageId)}),
+  async setThreadPrefs(threadId,input){const body={};if(typeof input.archived==='boolean')body.archived=input.archived;if(typeof input.muted==='boolean')body.muted=input.muted;const q={thread_id:'eq.'+uuid(threadId),user_id:'eq.'+userId()};const old=await select('thread_preferences',{...q,limit:1});if(old.length)return one(await update('thread_preferences',q,body));try{return one(await insert('thread_preferences',{thread_id:uuid(threadId),...body}));}catch(e){if(e.status!==409)throw e;return one(await update('thread_preferences',q,body));}},
+  async send(threadId,body,clientId=globalThis.crypto.randomUUID(),options={}){const payload={thread_id:uuid(threadId),client_id:uuid(clientId),body:String(body),reference:String(options.reference||''),reply_to:options.replyTo?uuid(options.replyTo):null};try{return one(await insert('direct_messages',payload));}catch(e){if(e.status!==409)throw e;const row=one(await select('direct_messages',{sender_id:'eq.'+userId(),client_id:'eq.'+payload.client_id,limit:1}));if(row.thread_id!==payload.thread_id||row.body!==payload.body||(row.reference||'')!==payload.reference||(row.reply_to||null)!==payload.reply_to)throw new Error('Identifiant de message réutilisé');return row;}},
+  receipts:(threadId,ids)=>select('message_receipts',{select:'message_id,reader_id,read_at,direct_messages!inner(thread_id)','direct_messages.thread_id':'eq.'+uuid(threadId),message_id:ids?.length?'in.('+ids.slice(0,50).map(uuid).join(',')+')':undefined,limit:100}),
+  markRead:async messageId=>{try{return one(await insert('message_receipts',{message_id:uuid(messageId)}));}catch(e){if(e.status!==409)throw e;return null;}},
+  block:async other=>one(await insert('community_blocks',{blocked_id:uuid(other)})),
+  unblock:other=>table('community_blocks',{method:'DELETE',query:{blocked_id:'eq.'+uuid(other)}}),
+  blocks:()=>select('community_blocks',{limit:100}),
+  report:async(type,id,reason)=>{
+   const clean=reason.trim();
+   if(Array.from(clean).length<5)throw Error('Sélectionne un motif ou ajoute quelques mots sur le problème.');
+   return one(await insert('community_reports',{target_type:type,target_id:uuid(id),reason:clean}));
+  },
+  reports:()=>select('community_reports',{reporter_id:'eq.'+userId(),order:'created_at.desc',limit:50}),
+  async staffQueue(kind){const names={scholars:'scholar_applications',listings:'scholar_listings',reports:'community_reports'};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const access=await rpc('community_access');if(kind==='reports'?!access.can_moderate:!access.can_review)throw new Error('Accès administratif MFA requis');return select(names[kind],{order:'created_at.desc',limit:50,...(kind==='listings'?{status:'eq.submitted'}:{})});},
+  async review(kind,id,status,reason){const names={scholars:['scholar_reviews','user_id'],listings:['listing_reviews','listing_id'],reports:['report_reviews','report_id']};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const [name,col]=names[kind];const q={[col]:'eq.'+uuid(id)};const existing=await select(name,{...q,limit:1});return one(existing.length?await update(name,q,{status,reason}):await insert(name,{[col]:uuid(id),status,reason}));},
+  myRemoval:async()=> (await select('account_removal_requests',{user_id:'eq.'+userId(),limit:1}))[0]||null,
+  async requestRemoval(){
+   try{return one(await insert('account_removal_requests',{user_id:userId()}))}
+   catch(error){if(error.status!==409)throw error;return one(await select('account_removal_requests',{user_id:'eq.'+userId(),limit:1}))}
+  },
+  cancelRemoval:async()=>one(await table('account_removal_requests',{method:'DELETE',query:{user_id:'eq.'+userId(),status:'eq.pending'},prefer:'return=representation'})),
+  async pendingRemovals(){
+   if(!(await rpc('community_access')).can_review)throw new Error('Administration avec vérification en deux étapes requise.');
+   return select('account_removal_requests',{order:'requested_at.asc,user_id.asc',limit:100});
+  },
+  reviewRemoval:async id=>one(await update('account_removal_requests',{user_id:'eq.'+uuid(id),status:'eq.pending'},{status:'reviewing'})),
+  async submitFonds(items){
+   if(!Array.isArray(items)||items.length<1||items.length>40)throw Error('Lot invalide.');
+   const clean=items.map(({text,meta,mode})=>{
+    if(typeof text!=='string'||!text.trim()||!['line','plain','para','tsv'].includes(mode))throw Error('Transcription invalide.');
+    const fields={};
+    for(const k of ['title','alt','folder','author','lang','genre','source','edition','rights','credit','notes']){
+      if(meta&&typeof meta[k]==='string')fields[k]=meta[k];
+    }
+    for(const k of ['title','author','folder','lang','source','edition','rights'])if(!fields[k]?.trim())throw Error('Notice incomplète.');
+    return {text,mode,meta:fields};
+   });
+   if(new TextEncoder().encode(JSON.stringify(clean)).length>8388608)throw Error('Limite de 8 Mio par dépôt.');
+   return editorial('submit_fonds',{p_items:clean});
+  },
+  fondsQueue:(query='',offset=0)=>editorial('fonds_queue',{p_query:String(query).slice(0,160),p_offset:Math.max(0,Math.trunc(Number(offset)||0))}),
+  fondsDetail:id=>editorial('fonds_detail',{p_id:uuid(id)}),
+  async decideFonds(id,version,state,reason){
+   if(!['changes','reviewed','withdrawn'].includes(state)||!Number.isSafeInteger(version)||version<1||typeof reason!=='string'||!reason.trim()||reason.length>1000)throw Error('Décision ou motif invalide.');
+   return editorial('decide_fonds',{p_id:uuid(id),p_version:version,p_state:state,p_reason:reason});
+  },
+  async mfaFactors(){const u=await authed('/auth/v1/user');return (u.factors||[]).filter(f=>f.factor_type==='totp').map(f=>({id:f.id,status:f.status,friendly_name:f.friendly_name}));},
+  async discardPendingTotp(factorId){
+   const f=(await this.mfaFactors()).find(x=>x.id===uuid(factorId));
+   if(!f||f.status!=='unverified')throw Error('Seul un essai non confirmé peut être annulé.');
+   return authed('/auth/v1/factors/'+f.id,{method:'DELETE'});
+  },
+  async enrollTotp(){
+   const existing=await this.mfaFactors();
+   if(existing.some(f=>f.status==='verified'))throw new Error('Un authentificateur est déjà actif.');
+   // A previous app session may have ended before verifying its new secret.
+   // Use a new name. Never remove a registered factor from this client.
+   return authed('/auth/v1/factors',{method:'POST',body:{factor_type:'totp',friendly_name:'TURÂTH '+String(now()).slice(-8)}});
+  },
+  async verifyTotp(factorId,code){const gen=epoch;const path='/auth/v1/factors/'+uuid(factorId);const challenge=await authed(path+'/challenge',{method:'POST',body:{}});const data=await authed(path+'/verify',{method:'POST',body:{challenge_id:challenge.id,code:String(code)}});setSession(data,gen);return rpc('community_access');}
+ });
+}

@@ -1,0 +1,93 @@
+/* Original vector scene and line icons. No remote images, network fonts or tracking. */
+const TurathArt = (() => {
+  const paths = {
+    home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',
+    quran:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14M5 9h3m8 0h3',
+    library:'M4 4h3v16H4zm6 0h3v16h-3zm6 1 3-1 3 15-3 1zM4 8h3m3 8h3',
+    live:'M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4',
+    audio:'M3 16v-4a9 9 0 0 1 18 0v4M3 13h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z',
+    circle:'M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM6 20v-1a6 6 0 0 1 12 0v1zM5 6a3 3 0 0 0 0 6m14-6a3 3 0 0 1 0 6M2 19v-2q0-2 3-3m17 5v-2q0-2-3-3',
+    moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Zm-3-11v6m-3-3h6',
+    more:'M3 5h18M3 12h13M3 19h18',
+    close:'M5 5l14 14m0-14L5 19',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
+    star:'M12 1l3 4h4v4l4 3-4 3v4h-4l-3 4-3-4H5v-4l-4-3 4-3V5h4zm0 6 5 5-5 5-5-5z',
+    arrow:'M4 12h16m-6-6 6 6-6 6',
+    back:'M20 12H4m6-6-6 6 6 6',
+    practice:'M19 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM12 4v1m0 12v4m-7-10h1m12 0h1m-2-5-1 1M7 6l1 1m8 8 1 1m-9-1-1 1m4 6h2',
+    notes:'M4 20h4L21 7l-4-4L4 16zM14 6l4 4M12 20h9',
+    archive:'M3 4h18v4H3zm2 4v12h14V8m-9 4h4',
+    saved:'M6 3h12v18l-6-4-6 4z',
+    loop:'M3 10V8c0-2 1-3 3-3h14m-4-3 4 3-4 3M21 14v2c0 2-1 3-3 3H4m4 3-4-3 4-3',
+    pdf:'M6 2h8l5 5v15H6zM14 2v6h5M9 12h7m-7 4h5',
+    compass:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8 16l2-6 6-2-2 6z',
+    external:'M14 4h6v6M20 4 9 15M9 5H4v15h15v-5',
+    play:'M8 5v14l11-7z'
+  };
+  const icon = (name,size=22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.star}"/></svg>`;
+  const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const seal = `<svg viewBox="-25 -25 50 50" width="43" height="43" fill="none" stroke="currentColor" aria-hidden="true">${repeat(8,i=>`<path transform="rotate(${45*i})" d="M0-23 7-10 0 1-7-10Z M0-18 3-10 0-5-3-10Z"/>`)}<circle r="4" fill="currentColor"/></svg>`;
+  // A skyline inspired by the minarets of Touba, not an architectural survey.
+  function skyline(id) {
+    const grad=name=>`url(#${id}-${name})`;
+    const windows = (n,x,y,w,h,step,color)=>repeat(n,i=>`<path transform="translate(${x+i*step} ${y}) scale(${w/10} ${h/20})" d="M0 20V6Q0 3 5 0Q10 3 10 6V20Z" fill="${color}"/>`);
+    function tower(x,y,k){
+      return `<g transform="translate(${x} ${y}) scale(${k})">
+        <path d="M0 0V30" stroke="#f8d793" stroke-width="1.6"/><circle cy="17" r="3" fill="#f3c175"/>
+        <path d="M-9 42Q-12 33 0 22Q12 33 9 42Z" fill="${grad('tile')}"/>
+        <path d="M-9 42H9V84H-9ZM-14 85H14L18 186H-18ZM-20 186H20L25 345H-25Z" fill="${grad('stone')}"/>
+        ${windows(3,-7,50,3,20,5,'#155552')}
+        ${windows(4,-11,110,4,43,6,'#11514d')}
+        ${windows(4,-16,212,5,64,9,'#17413f')}
+        ${[42,74,85,96,164,177,186,197,288].map((h,i)=>{const a=i<1?11:i<4?17:24;return `<path d="M-${a} ${h}h${2*a}l-4 5h-${a*2-8}Z" fill="${i%2?'#f5d399':'#825d3e'}"/>`}).join('')}
+        <path d="M-17 72H17V79H-17ZM-24 166H24V175H-24Z" fill="none" stroke="#e9c28f" stroke-width="2"/>
+        ${repeat(11,i=>`<path d="M${i*3-15} 72v7M${i*4.4-22} 166v9" stroke="#efbc7b" stroke-width="1.5"/>`)}
+      </g>`;
+    }
+    function dome(x,y,k) {
+      return `<g transform="translate(${x} ${y}) scale(${k})">
+        <path d="M0-102V-74" stroke="#996634" stroke-width="2"/><circle cy="-89" r="4" fill="#df9c50"/>
+        <path d="M-60-8C-59-52-30-62 0-80C30-62 59-52 60-8Z" fill="${grad('tile')}"/>
+        ${repeat(11,i=>`<path d="M0-80Q${(i-5)*10}-55 ${(i-5)*11}-8" stroke="#f6d990" stroke-width="1.1" opacity=".52" fill="none"/>`)}
+        <path d="M-61-10H61V55H-61Z" fill="${grad('stone')}"/><path d="M-64-10H64M-64-3H64M-64 29H64" stroke="#ffd99d" stroke-width="3"/>
+        ${windows(10,-56,2,7,21,11.8,'#285858')}</g>`;
+    }
+    const palm=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#0b3436">
+      <path d="M-6 130Q5 50 0 0Q14 61 5 130Z"/>${repeat(9,i=>`<g transform="rotate(${i*34-135})"><path d="M0 3Q4-52 69-45Q19-36 0 3"/>${repeat(13,j=>`<path d="M${j*4+10} ${-19-j*2}l${2+j/3} 12 -1-15Z"/>`)}</g>`)}
+    </g>`;
+    return `<svg class="t-landscape" viewBox="0 0 760 398" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}-sky" x2="0" y2="1"><stop stop-color="#104c50"/><stop offset=".36" stop-color="#659586"/><stop offset=".69" stop-color="#f8c580"/><stop offset="1" stop-color="#915f41"/></linearGradient>
+        <linearGradient id="${id}-stone"><stop stop-color="#fff5c9"/><stop offset=".4" stop-color="#f0c687"/><stop offset=".42" stop-color="#b8814e"/><stop offset=".78" stop-color="#c9945d"/><stop offset=".8" stop-color="#705c45"/><stop offset="1" stop-color="#855c42"/></linearGradient>
+        <linearGradient id="${id}-tile"><stop stop-color="#f9d597"/><stop offset=".26" stop-color="#65a38d"/><stop offset=".57" stop-color="#207267"/><stop offset="1" stop-color="#083f42"/></linearGradient>
+        <radialGradient id="${id}-glow"><stop stop-color="#fff7b6" stop-opacity=".85"/><stop offset="1" stop-color="#ffbf6a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${id}-shade"><stop stop-color="#092f2e"/><stop offset=".28" stop-color="#092f2e" stop-opacity=".82"/><stop offset=".62" stop-color="#083333" stop-opacity="0"/></linearGradient>
+        <linearGradient id="${id}-ground" x2="0" y2="1"><stop stop-color="#bb895d"/><stop offset="1" stop-color="#104342"/></linearGradient>
+        <pattern id="${id}-stars" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M32 0 55 9 64 32 55 55 32 64 9 55 0 32 9 9ZM9 9H55V55H9ZM32 0 64 32 32 64 0 32Z" fill="none" stroke="#fff4be" stroke-width=".7"/></pattern>
+      </defs>
+      <path fill="${grad('sky')}" d="M0 0H760V398H0z"/>
+      <circle cx="466" cy="210" r="229" fill="${grad('glow')}"/>
+      ${repeat(38,i=>`<circle cx="${(i*231.5)%752}" cy="${(i*83.3)%127}" r="${i%4*.3+.4}" fill="#f5e4ad" opacity=".6"/>`)}
+      <g fill="#fff1bc"><circle cx="463" cy="200" r="57"/><circle cx="463" cy="200" r="64" fill="none" stroke="#fff1bc" opacity=".55"/>
+        <path opacity=".36" d="M243 198Q310 186 350 188Q364 176 414 195L548 201ZM510 146L720 143Q637 123 587 138ZM440 242Q581 216 612 236L747 240Z"/>
+      </g>
+      ${repeat(5,i=>`<path d="M${345+(i*69)%132} ${80+i*11}q7-2 11 4q6-7 14-7" transform="rotate(-4 420 140)" stroke="#123f3d" stroke-width="2" fill="none" opacity="${1-i*.1}"/>`)}
+      <path fill="#767e65" d="M0 290H244l67-42 38 15 34-17 36 7 25 18 94-24 50 2 74-23 98 9V345H0Z"/>
+      ${tower(364,166,.55)}${tower(682,116,.69)}${tower(465,135,.62)}${tower(565,18,1)}
+      ${dome(391,295,.57)}${dome(478,283,.81)}${dome(654,291,.76)}
+      <path d="M280 282H760V365H280Z" fill="#d8ae73"/>${windows(23,285,302,15,51,21,'#385451')}
+      <path d="M280 279H760M280 290H760M280 354H760" stroke="#ffdda5" stroke-width="5"/>
+      ${dome(569,289,1.08)}
+      <path d="M501 284H637V366H501Z" fill="${grad('stone')}"/>${windows(3,513,294,32,63,40,'#174541')}
+      <path d="M494 283H644M497 288H641" stroke="#f7cf8e" stroke-width="4"/>
+      ${tower(425,96,.82)}${tower(717,70,.9)}
+      <path d="M0 354H760V398H0Z" fill="${grad('ground')}"/>
+      ${repeat(19,i=>`<path d="M${i*40} 354l${(i-14)*36} 45" stroke="#ffdfae" opacity=".35"/>`)}
+      <path d="M200 358H760M200 366H760M200 377H760M200 393H760" stroke="#ffdfae" opacity=".4"/>
+      ${palm(325,256,.91)}${palm(766,243,1.32)}
+      <path d="M0 0H760V398H0z" fill="${grad('shade')}"/>
+      <path d="M0 0H320V398H0z" fill="${grad('stars')}" opacity=".085"/>
+    </svg>`;
+  }
+  return {icon,seal,skyline};
+})();

@@ -1,0 +1,39 @@
+name: TURATH - Studio hors ligne
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/community-cloud-client]
+    paths:
+      - 'server/media/**'
+      - '.github/workflows/test-studio.yml'
+      - 'server/atelier/**'
+      - 'server/android/edition/fonds-core.js'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Préparer les lots et contrôler les volumes
+        run: |
+          node --test server/atelier/batch.test.cjs server/media/score.test.cjs
+          python3 server/atelier/build.py TURATH-source-0.4.1.zip dist
+      - name: Tester le Studio en mode hors ligne
+        run: |
+          python3 -m pip install playwright==1.52.0
+          python3 -m playwright install --with-deps chromium
+          python3 server/atelier/test.py dist/TURATH-Studio-0.6.0.html
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TURATH-Studio-ecrans
+          path: atelier-screens/*.png
+          retention-days: 7
+          if-no-files-found: warn

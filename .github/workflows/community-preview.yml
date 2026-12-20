@@ -1,0 +1,97 @@
+name: TURATH — Community preview (isolated)
+on:
+  push:
+    branches: [feat/community-cloud-client]
+    paths:
+      - 'server/client/**'
+      - 'server/mail-check/**'
+      - 'server/sql/**'
+      - '.github/workflows/community-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Syntax and HTTP client unit tests
+        run: |
+          node --version
+          node --check server/client/community-api.mjs
+          node --check server/client/community-ui.mjs
+          node --test server/client/community-api.test.mjs
+      - name: Browser mobile recipe (mock API, no production network)
+        run: |
+          python3 -m pip install playwright==1.52.0
+          python3 -m playwright install --with-deps chromium webkit
+          python3 server/client/browser_test.py
+          TURATH_BROWSER=webkit python3 server/client/browser_test.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TURATH-Cercle-ecrans
+          path: previews/Cercle-fil-*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Package preview source
+        run: |
+          mkdir -p preview
+          cp server/client/index.html server/client/community.css server/client/community-api.mjs server/client/community-ui.mjs server/client/README.md preview/
+          cd preview
+          sha256sum index.html community.css community-api.mjs community-ui.mjs README.md > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: TURATH-community-preview
+          path: preview/
+          retention-days: 7
+  local-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: server/mail-check
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@a1276fd65f4952bf4b4559c800a95b3acb0b5bb3
+        with:
+          version: 2.79.0
+      - name: Préparer une instance locale jetable sans liaison au projet publié
+        run: |
+          supabase --version
+          supabase --help > /dev/null
+          for command in init start status stop; do supabase "$command" --help > /dev/null; done
+          supabase init
+          python3 prepare.py
+      - name: Vérifier les codes dans une boîte locale Mailpit
+        run: |
+          supabase start > "$RUNNER_TEMP/turath-local-status" 2> "$RUNNER_TEMP/turath-local-setup" || {
+            grep -Ei 'error|fail|unhealthy|unknown|not found' "$RUNNER_TEMP/turath-local-setup" | cut -c1-120 | tail -10
+            exit 1
+          }
+          python3 check_schema.py
+          node roundtrip.mjs
+      - name: Arrêter et effacer la pile éphémère
+        if: always()
+        run: |
+          if [ -f supabase/config.toml ]; then supabase stop --no-backup; fi
+          rm -f "$RUNNER_TEMP/turath-local-status" "$RUNNER_TEMP/turath-local-setup"
+  provider_status:
+    name: Published sign-in methods (read-only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Read public login settings only
+        run: |
+          node --input-type=module <<'JS'
+          import {config} from './server/android/community-config.mjs';
+          if(config.url!=='https://fsktclgccjayztlmorwy.supabase.co'||!config.key.startsWith('sb_publishable_'))throw Error('Configuration');
+          const result=await fetch(config.url+'/auth/v1/settings',{headers:{apikey:config.key},redirect:'error',signal:AbortSignal.timeout(12000)});
+          if(!result.ok)throw Error('Settings HTTP '+result.status);
+          const {external}=await result.json();
+          for(const k of ['google','facebook','apple','email'])console.log(k,external?.[k]===true?'enabled':'not enabled');
+          JS
