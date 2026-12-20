@@ -238,3 +238,128 @@ test('kit: file names match the Android allow-list and envelopes carry a SHA-256
   assert.equal(K.plural(0,'variante'),'0 variante');
   assert.equal(K.plural(2,'variante'),'2 variantes');
 });
+
+const Prov=require('./provenance-core.js');
+
+test('uncertain dates keep their form: circa, interval, open, century, decade, Hijri',()=>{
+  const d=s=>{const x=Prov.parseDate(s);return [x.lo,x.hi,x.kind,x.label]};
+  assert.deepEqual(d('1907'),[1907,1907,'exact','1907']);
+  assert.deepEqual(d('1907 ?'),[1907,1907,'uncertain','1907 ?']);
+  assert.deepEqual(d('vers 1907'),[1897,1917,'circa','vers 1907']);
+  assert.deepEqual(d('1900/1910'),[1900,1910,'interval','entre 1900 et 1910']);
+  assert.deepEqual(d('1900-10'),[1900,1910,'interval','entre 1900 et 1910']);
+  assert.deepEqual(d('avant 1900').slice(1),[1900,'before','avant 1900']);
+  assert.equal(Prov.parseDate('après 1850').open,'hi');
+  assert.deepEqual(d('XIXe siècle'),[1801,1900,'century','XIXe siècle']);
+  assert.deepEqual(d('fin du XVIIIe siècle'),[1767,1800,'century','fin du XVIIIe siècle']);
+  assert.deepEqual(d('années 1320'),[1320,1329,'decade','années 1320']);
+  assert.deepEqual(d('12 mars 1907'),[1907,1907,'exact','12 mars 1907']);
+  // 1 Muharram 1325 fell in February 1907 (tabular calendar).
+  assert.deepEqual(d('1325 H'),[1907,1908,'hijri','1325 H (1907-1908)']);
+  assert.deepEqual(d('١٣٢٥ هـ'),[1907,1908,'hijri','1325 H (1907-1908)']);
+  assert.deepEqual(Prov.hijriSpan(1),[622,623]);
+  assert.throws(()=>Prov.parseDate('1325 H (1950)'),/ne correspond pas/);
+  assert.throws(()=>Prov.parseDate('1910/1900'),/inversé/);
+  assert.throws(()=>Prov.parseDate('hier'),/non reconnue/);
+  assert.equal(Prov.parseDate(''),null);
+});
+
+test('rights simulation lists copies to re-examine by date, territory and support',()=>{
+  const a1={id:'r1',data:Prov.authorization({holder:'Ayant droit d’essai',supports:['texte','audio'],territories:'SN, ML',start:'2024-01-01',end:'2026-03-01',proof:'Lettre',copies:['b1','b2']})};
+  const a2={id:'r2',data:Prov.authorization({holder:'Éditeur d’essai',supports:['traduction'],territories:'monde',start:'2020-01-01',proof:'Contrat',copies:['b2']})};
+  const copies=[{id:'b1',title:'Œuvre A',supports:['texte']},{id:'b2',title:'Œuvre B',supports:['texte','traduction']},{id:'b3',title:'Œuvre C',supports:['texte']}];
+  const at=(date,territory)=>Prov.review([a1,a2],copies,{date,territory}).map(x=>[x.copy.id,x.level,x.reasons.join(' / ')]);
+  assert.deepEqual(at('2026-01-15','SN'),[['b3','reexaminer','aucune autorisation rattachée'],['b1','bientot','expire dans 45 jours'],['b2','bientot','expire dans 45 jours']]);
+  assert.deepEqual(at('2026-06-01','SN'),[['b1','reexaminer','texte : expirée le 2026-03-01'],['b2','reexaminer','texte : expirée le 2026-03-01'],['b3','reexaminer','aucune autorisation rattachée']]);
+  assert.deepEqual(at('2025-06-01','FR')[0],['b1','reexaminer','texte : territoire FR non couvert']);
+  assert.deepEqual(at('2023-06-01','SN')[0],['b1','reexaminer','texte : commence le 2024-01-01']);
+  assert.throws(()=>Prov.authorization({holder:'x',supports:['texte'],territories:'SEN',proof:'p'}),/Code pays/);
+  assert.throws(()=>Prov.authorization({holder:'x',supports:['texte'],territories:'SN'}),/preuve/);
+  assert.throws(()=>Prov.authorization({holder:'x',supports:['texte'],territories:'SN',proof:'p',start:'2025-01-01',end:'2024-01-01'}),/précède/);
+});
+
+test('contested attributions are juxtaposed and never upgraded to certainty',()=>{
+  const op=(by,attribution,degree)=>Prov.opinion({by,attribution,degree,refs:[{text:'Catalogue d’essai',locator:'p. 1'}]});
+  assert.equal(Prov.attributionState('Auteur X',[]).code,'non-examinee');
+  assert.equal(Prov.attributionState('Auteur X',[op('A','Auteur X','probable')]).code,'incertaine');
+  assert.equal(Prov.attributionState('Auteur X',[op('A','Auteur X','affirmee')]).code,'incertaine');
+  assert.equal(Prov.attributionState('Auteur X',[op('A','Auteur X','affirmee'),op('B','Auteur X','affirmee')]).code,'concordante');
+  assert.equal(Prov.attributionState('Auteur X',[op('A','Auteur X','affirmee'),op('A','Auteur X','affirmee')]).code,'incertaine');
+  assert.equal(Prov.attributionState('Auteur X',[op('A','Auteur X','probable'),op('B','Auteur Y','possible')]).code,'contestee');
+  assert.equal(Prov.attributionState('Auteur X',[op('A','Auteur X','rejetee')]).code,'contestee');
+  assert.equal(Prov.attributionState('Auteur X',[op('A','Auteur Y','affirmee'),op('B','Auteur Y','affirmee')]).code,'contestee');
+  assert.throws(()=>Prov.opinion({by:'A',attribution:'X',degree:'probable',refs:[]}),/référence/);
+  assert.throws(()=>Prov.opinion({by:'',attribution:'X',degree:'probable',refs:[{text:'t'}]}),/signé/);
+  const o=op('A','Auteur X','probable');
+  assert.notEqual(Prov.canonical(o),Prov.canonical({...o,degree:'affirmee'}));
+});
+
+test('provenance chain orders events and flags missing references, gaps and contradictions',()=>{
+  const ch=Prov.chain([
+    {id:'e1',type:'copie',when:'1325 H',agent:'Copiste d’essai',ref:'Colophon',evidence:'vu'},
+    {id:'e2',type:'possession',when:'vers 1950',agent:'Famille d’essai',ref:'',evidence:'temoignage'},
+    {id:'e3',type:'don',when:'2019',agent:'Bibliothèque d’essai',ref:'Registre',evidence:'registre'},
+    {id:'e4',type:'numerisation',when:'2021-05-02',agent:'',ref:'Lot 7'},
+    {id:'e5',type:'possession',when:'1850',agent:'Avant la copie',ref:'Note'},
+    {id:'e6',type:'possession',when:'',agent:'Sans date',ref:'Note'}]);
+  assert.deepEqual(ch.events.map(e=>e.id),['e5','e1','e2','e3','e4','e6']);
+  const msgs=ch.warnings.map(w=>w.msg).join('\n');
+  assert.match(msgs,/daté avant la copie/);
+  assert.match(msgs,/Possession attestée sans référence/);
+  assert.match(msgs,/Numérisation sans opérateur/);
+  assert.match(msgs,/sans date/);
+  assert.deepEqual(ch.holders.slice(1).map(h=>h.agent),['Copiste d’essai','Famille d’essai','Bibliothèque d’essai']);
+});
+
+test('names: Latin and Arabic spellings meet, homonyms stay separate, verification needs proof',()=>{
+  assert.equal(Prov.skeleton('Moussa Diop'),Prov.skeleton('موسى جوب'));
+  assert.equal(Prov.skeleton('Amadou Bamba'),Prov.skeleton('أحمد بامبا'));
+  assert.equal(Prov.skeleton('Assane'),Prov.skeleton('حسن'));
+  assert.equal(Prov.nameKey('Serigne Moussa Diop'),'moussa diop');
+  const people=[{id:'p1',data:Prov.person({name:'Moussa Diop',variants:[{form:'موسى جوب'}],dates:'1853-1927'})},{id:'p2',data:Prov.person({name:'Moussa Diop',dates:'XXe siècle',distinct:'Copiste homonyme'})},{id:'p3',data:Prov.person({name:'Awa Ndiaye'})}];
+  const hits=Prov.nameMatches('Cheikh Moussa Diop',people);
+  assert.deepEqual(hits.map(h=>h.person.id),['p1','p2']);
+  assert.deepEqual(Prov.nameMatches('موسى جوب',people).map(h=>h.person.id).sort(),['p1','p2']);
+  assert.deepEqual(Prov.homonyms(people).map(g=>g.ids.sort()),[['p1','p2']]);
+  assert.throws(()=>Prov.person({name:'X',status:'verifiee'}),/référence/);
+});
+
+test('places: sensitive places are generalised before any export',()=>{
+  const p=Prov.place({name:'Village d’essai',country:'Sénégal',region:'Région d’essai',lat:14.7,lon:-17.4,sensitive:true,mask:'country'});
+  const v=Prov.publicPlace(p);
+  assert.deepEqual([v.name,v.region,v.country,v.lat,v.lon,v.masked],['Lieu masqué','','Sénégal',null,null,true]);
+  assert.equal(Prov.publicPlace({...p,mask:'hidden'}).country,'');
+  assert.equal(Prov.publicPlace({...p,sensitive:false}).name,'Village d’essai');
+  assert.throws(()=>Prov.place({name:'X',lat:91,lon:0}),/invalides/);
+  assert.throws(()=>Prov.place({name:'X',lat:10}),/latitude et la longitude/);
+  const proj=Prov.project([{lat:14.7,lon:-17.4},{lat:16,lon:-16.5},{lat:12.5,lon:-12.2}],{w:600,h:300});
+  assert.ok(proj.items.every(i=>i.x>0&&i.x<600&&i.y>0&&i.y<300));
+  assert.ok(proj.grid.length>2);
+});
+
+test('donations: receipt lists pieces, consents and withdrawals',()=>{
+  let d=Prov.donation({donor:'Déposant d’essai',receiver:'Fonds d’essai',date:'2026-12-20',uses:['consultation','numerisation','inconnu'],
+    items:[{label:'Cahier',type:'manuscrit',qty:1},{label:'Cassette',type:'audio',qty:2,file:{name:'c.wav',size:4,sha256:'a'.repeat(64)}}]});
+  d.number='DON-20261220-0001';
+  const t=Prov.receiptText(d);
+  assert.match(t,/\[x\] Numérisation/);
+  assert.match(t,/\[ \] Diffusion publique/);
+  assert.match(t,/SHA-256 a{64}/);
+  assert.match(t,/PROCÉDURE DE RETRAIT/);
+  assert.deepEqual(d.uses,['consultation','numerisation']);
+  d=Prov.withdraw(d,{date:'2026-12-21',scope:['2'],reason:'Demande écrite',who:'Gestionnaire'});
+  assert.equal(d.status,'partiel');
+  d=Prov.withdraw(d,{date:'2026-12-22',scope:'tout',reason:'Demande écrite',who:'Gestionnaire'});
+  assert.equal(d.status,'retire');
+  assert.match(Prov.receiptText(d),/RETRAITS CONSIGNÉS/);
+  assert.throws(()=>Prov.withdraw(d,{date:'2026-12-22',scope:'tout',reason:'',who:'x'}),/motif/);
+  assert.throws(()=>Prov.donation({donor:'x',receiver:'y',items:[]}),/au moins une pièce/);
+});
+
+test('timeline layout separates overlapping items into rows',()=>{
+  const L=Prov.layout([{label:'A',date:Prov.parseDate('XIXe siècle')},{label:'B',date:Prov.parseDate('1850')},{label:'C',date:Prov.parseDate('vers 1950')}],{width:800});
+  const rows=Object.fromEntries(L.bars.map(b=>[b.label,b.row]));
+  assert.notEqual(rows.A,rows.B);
+  assert.ok(L.ticks.length>=4);
+  assert.ok(L.bars.every(b=>b.x1>b.x0));
+});

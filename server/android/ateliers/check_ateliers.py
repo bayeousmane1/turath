@@ -44,8 +44,14 @@ def download_text(page, click):
     """Exports go through the Android bridge. Check the envelope exactly as ReaderExport.java does."""
     page.evaluate("window.atSaved=null;window.TurathSave={postMessage:s=>{window.atSaved=JSON.parse(s)}}")
     click()
-    page.wait_for_function('window.atSaved!==null')
-    env = page.evaluate('window.atSaved')
+    # Poll from Python: wait_for_function would compile its predicate inside the page, which the strict CSP forbids.
+    env = None
+    for _ in range(200):
+        env = page.evaluate('window.atSaved')
+        if env is not None:
+            break
+        page.wait_for_timeout(50)
+    assert env is not None, 'no file reached the Android bridge'
     assert env['schema'] == 'turath-atelier-file-1', env
     m = NAME.fullmatch(env['name'])
     assert m and '..' not in env['name'], env['name']
@@ -130,7 +136,7 @@ def check_tei(page, entry, capture):
     page.goto(entry + '#ateliers/tei')
     upload(page, 'import', 'essai.xml', TEI, 'application/xml')
     expect(page.locator('#at-root .at-passages > li')).to_have_count(2)
-    expect(page.locator('#at-root .at-msg')).to_contain_text('1 variantes')
+    expect(page.locator('#at-root .at-msg')).to_contain_text('2 passages importés, 1 variante, 1 note')
     capture(page, 'Ateliers-tei')
     name, xml = download_text(page, lambda: page.get_by_role('button', name='Réexporter en TEI').click())
     assert 'xml:id="v1"' in xml and 'xml:id="v2"' in xml and '<rdg wit="#B">الضياء</rdg>' in xml and 'Marge abîmée' in xml, xml
@@ -193,13 +199,207 @@ def check_iiif(page, entry, capture):
     assert 'img' not in body, 'images must never be embedded'
 
 
+def check_atlas(page, entry, capture):
+    page.goto(entry + '#ateliers/atlas')
+    for name, lat, lon, sensitive in (('Bibliothèque d’essai', '14.69', '-17.44', False), ('Village sensible d’essai', '15.2', '-16.1', True)):
+        page.get_by_role('button', name='Nouveau lieu').click()
+        form = page.locator('#at-place')
+        form.locator('input[name="name"]').fill(name)
+        form.locator('input[name="country"]').fill('Pays d’essai')
+        form.locator('input[name="region"]').fill('Région d’essai')
+        form.locator('input[name="lat"]').fill(lat)
+        form.locator('input[name="lon"]').fill(lon)
+        if sensitive:
+            form.locator('input[name="sensitive"]').check()
+            form.locator('select[name="mask"]').select_option('country')
+        page.get_by_role('button', name='Enregistrer le lieu').click()
+        expect(page.locator('#at-root .at-msg')).to_contain_text('Lieu enregistré')
+    expect(page.locator('#at-root .at-map .at-pt')).to_have_count(2)
+    capture(page, 'Ateliers-atlas')
+    page.locator('#at-shared').check()
+    expect(page.locator('#at-root .at-map .at-pt')).to_have_count(1)
+    expect(page.locator('#at-root .at-item', has_text='Lieu masqué')).to_have_count(1)
+    name, body = download_text(page, lambda: page.get_by_role('button', name='Exporter les lieux partageables (GeoJSON)').click())
+    data = json.loads(body)
+    assert len(data['features']) == 1 and data['turath']['masked'] == 1 and 'Village sensible' not in body, body
+
+
+def check_names(page, entry, capture):
+    page.goto(entry + '#ateliers/noms')
+    form = page.locator('#at-person')
+    form.locator('input[name="name"]').fill('Moussa Diop')
+    form.locator('textarea[name="variants"]').fill('موسى جوب | Registre d’essai\nMusa Joob | Catalogue d’essai')
+    form.locator('input[name="dates"]').fill('1853-1927')
+    page.get_by_role('button', name='Enregistrer la fiche').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Fiche enregistrée')
+    page.get_by_role('button', name='Nouvelle fiche').click()
+    form = page.locator('#at-person')
+    form.locator('input[name="name"]').fill('Moussa Diop')
+    form.locator('input[name="dates"]').fill('XXe siècle')
+    page.get_by_role('button', name='Enregistrer la fiche').click()
+    expect(page.locator('#at-conflict')).to_contain_text('Homonymie possible')
+    page.locator('#at-person textarea[name="distinct"]').fill('Copiste homonyme d’une autre région')
+    page.get_by_role('button', name='Enregistrer la fiche').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('séparée de 1 homonyme')
+    expect(page.locator('#at-root .at-juxta .at-opinion')).to_have_count(2)
+    page.locator('#at-nsearch input[name="q"]').fill('موسى جوب')
+    page.get_by_role('button', name='Chercher', exact=True).click()
+    expect(page.locator('#at-nfound li')).to_have_count(2)
+    capture(page, 'Ateliers-noms')
+    # Verified status requires a reference and a verifier.
+    page.get_by_role('button', name='Nouvelle fiche').click()
+    page.locator('#at-person input[name="name"]').fill('Awa Ndiaye')
+    page.locator('#at-person select[name="status"]').select_option('verifiee')
+    page.get_by_role('button', name='Enregistrer la fiche').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('référence')
+
+
+def check_chain(page, entry, capture):
+    page.goto(entry + '#ateliers/provenance')
+    page.locator('#at-obj input[name="title"]').fill('Manuscrit d’essai')
+    page.locator('#at-obj input[name="shelf"]').fill('MS-ESSAI-01')
+    page.get_by_role('button', name='Créer l’objet').click()
+    events = [('copie', '1325 H', 'Copiste d’essai', '', 'Colophon f. 40v', 'vu'),
+              ('possession', 'vers 1950', 'Famille d’essai', 'Village sensible d’essai', '', 'temoignage'),
+              ('don', '2019', 'Bibliothèque d’essai', 'Bibliothèque d’essai', 'Registre n° 4', 'registre'),
+              ('numerisation', '2021-05-02', 'Atelier d’essai', '', 'Lot 7', 'registre')]
+    for kind, when, agent, place, ref, evidence in events:
+        form = page.locator('#at-ev')
+        form.locator('select[name="type"]').select_option(kind)
+        form.locator('input[name="when"]').fill(when)
+        form.locator('input[name="agent"]').fill(agent)
+        if place:
+            form.locator('select[name="place"]').select_option(label=place)
+        form.locator('input[name="ref"]').fill(ref)
+        form.locator('select[name="evidence"]').select_option(evidence)
+        page.get_by_role('button', name='Ajouter', exact=True).click()
+        expect(page.locator('#at-root .at-msg')).to_contain_text('Événement ajouté')
+    expect(page.locator('#at-root .at-chain li')).to_have_count(3)
+    expect(page.locator('#at-root .at-warn')).to_contain_text('sans référence vérifiable')
+    page.locator('#at-ev input[name="when"]').fill('XIXe siècle')
+    expect(page.locator('#at-when-out')).to_contain_text('XIXe siècle (1801–1900)')
+    capture(page, 'Ateliers-provenance')
+    name, xml = download_text(page, lambda: page.get_by_role('button', name='Exporter l’historique (TEI msDesc)').click())
+    assert '<history>' in xml and 'notBefore="1907" notAfter="1908"' in xml and '<placeName>Bibliothèque d’essai</placeName>' in xml, xml
+    assert 'Village sensible' not in xml and 'Lieu masqué' in xml, xml
+
+
+def check_frise(page, entry, capture):
+    page.goto(entry + '#ateliers/frise')
+    for label, when, kind in (('Édition lithographiée d’essai', 'vers 1930', 'edition'), ('Copie d’essai', 'XIXe siècle', 'copie'), ('Enregistrement d’essai', 'après 1970', 'enregistrement')):
+        form = page.locator('#at-mile')
+        form.locator('input[name="label"]').fill(label)
+        form.locator('select[name="kind"]').select_option(kind)
+        form.locator('input[name="when"]').fill(when)
+        page.get_by_role('button', name='Ajouter à la frise').click()
+        expect(page.locator('#at-root .at-msg')).to_contain_text('Jalon ajouté')
+    expect(page.locator('#at-root .at-frise')).to_be_visible()
+    assert page.locator('#at-root .at-frise .at-fuzzy').count() >= 2
+    assert page.locator('#at-root .at-frise .at-open').count() >= 1
+    capture(page, 'Ateliers-frise')
+    page.locator('#at-mile input[name="label"]').fill('Date fautive')
+    page.locator('#at-mile input[name="when"]').fill('hier')
+    page.get_by_role('button', name='Ajouter à la frise').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Date non reconnue')
+    name, html = download_text(page, lambda: page.get_by_role('button', name='Exporter la frise (HTML)').click())
+    assert name.endswith('.html') and '<svg' in html and 'vers 1930' in html, html[:300]
+
+
+def check_rights(page, entry, capture):
+    page.goto(entry + '#ateliers/droits')
+    form = page.locator('#at-right')
+    form.locator('input[name="holder"]').fill('Ayant droit d’essai')
+    form.locator('input[name="territories"]').fill('SN, ML')
+    form.locator('input[name="start"]').fill('2024-01-01')
+    form.locator('input[name="end"]').fill('2026-03-01')
+    form.locator('textarea[name="proof"]').fill('Lettre d’autorisation d’essai du 2 janvier 2024')
+    form.locator('label.at-check', has_text='Texte d’essai TEI').locator('input').check()
+    # The TEI edition carries a translation: without this support it must be flagged at once.
+    page.get_by_role('button', name='Enregistrer l’autorisation').click()
+    page.get_by_role('button', name='Simuler').click()
+    expect(page.locator('#at-sim-out li.at-bad', has_text='Texte d’essai TEI').first).to_contain_text('traduction : aucune autorisation pour ce support')
+    page.get_by_role('button', name='Modifier').first.click()
+    page.locator('#at-right input[name="supports"][value="traduction"]').check()
+    page.get_by_role('button', name='Enregistrer l’autorisation').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('Autorisation enregistrée')
+    sim = page.locator('#at-sim')
+    sim.locator('input[name="date"]').fill('2026-01-15')
+    page.get_by_role('button', name='Simuler').click()
+    expect(page.locator('#at-sim-out li.at-soon', has_text='Texte d’essai TEI').first).to_contain_text('expire dans 45 jours')
+    sim.locator('input[name="date"]').fill('2026-06-01')
+    page.get_by_role('button', name='Simuler').click()
+    expect(page.locator('#at-sim-out li.at-bad', has_text='Texte d’essai TEI').first).to_contain_text('expirée le 2026-03-01')
+    capture(page, 'Ateliers-droits')
+    name, csv = download_text(page, lambda: page.get_by_role('button', name='Exporter la liste (CSV)').click())
+    assert name.endswith('.csv') and 'expirée le 2026-03-01' in csv, csv
+
+
+def check_attributions(page, entry, capture):
+    page.goto(entry + '#ateliers/attributions')
+    page.locator('#at-pick select[name="work"]').select_option(index=1)
+    page.get_by_role('button', name='Ouvrir le dossier').click()
+    declared = page.locator('#at-root .at-dl dd').first.inner_text()
+    for by, attribution, degree, ref in (('Chercheur A', None, 'probable', 'Catalogue d’essai | p. 12'), ('Chercheuse B', 'Autre auteur d’essai', 'possible', 'Registre d’essai | f. 3')):
+        form = page.locator('#at-op')
+        form.locator('input[name="by"]').fill(by)
+        if attribution:
+            form.locator('input[name="attribution"]').fill(attribution)
+        form.locator('select[name="degree"]').select_option(degree)
+        form.locator('textarea[name="refs"]').fill(ref)
+        page.get_by_role('button', name='Signer et ajouter').click()
+        expect(page.locator('#at-root .at-msg')).to_contain_text('Avis signé')
+    expect(page.locator('#at-root .at-opinion')).to_have_count(2)
+    expect(page.locator('#at-root .at-dl')).to_contain_text('Attribution contestée')
+    expect(page.locator('#at-root .at-opinion .at-ok')).to_have_count(2)
+    assert page.locator('#at-root .at-dl dd').first.inner_text() == declared
+    capture(page, 'Ateliers-attributions')
+    page.locator('#at-op input[name="by"]').fill('Sans référence')
+    page.get_by_role('button', name='Signer et ajouter').click()
+    expect(page.locator('#at-root .at-msg')).to_contain_text('référence')
+    name, md = download_text(page, lambda: page.get_by_role('button', name='Exporter le dossier (Markdown)').click())
+    assert 'Aucune attribution n’est certifiée' in md and 'Chercheuse B' in md, md
+
+
+def check_donations(page, entry, capture):
+    page.goto(entry + '#ateliers/dons')
+    page.get_by_role('button', name='Nouveau don').click()
+    form = page.locator('#at-don')
+    form.locator('input[name="donor"]').fill('Déposant d’essai')
+    form.locator('input[name="contact"]').fill('contact privé d’essai')
+    form.locator('input[name="receiver"]').fill('Fonds d’essai')
+    form.locator('input[name="label0"]').fill('Cahier d’essai')
+    page.get_by_role('button', name='Ajouter une pièce').click()
+    form.locator('input[name="label1"]').fill('Cassette d’essai')
+    form.locator('select[name="type1"]').select_option('audio')
+    form.locator('input[name="qty1"]').fill('2')
+    upload(page, 'file1', 'cassette.txt', 'contenu d’essai', 'text/plain')
+    expect(page.locator('#at-fsum1')).to_contain_text('SHA-256')
+    form.locator('input[name="uses"][value="numerisation"]').check()
+    page.get_by_role('button', name='Établir le reçu').click()
+    receipt = page.locator('#at-root .at-receipt')
+    expect(receipt).to_contain_text('DON-')
+    expect(receipt).to_contain_text('[x] Numérisation')
+    expect(receipt).to_contain_text(hashlib.sha256('contenu d’essai'.encode()).hexdigest())
+    page.locator('#at-wd input[name="scope"][value="2"]').check()
+    page.locator('#at-wd input[name="who"]').fill('Gestionnaire d’essai')
+    page.locator('#at-wd input[name="reason"]').fill('Demande écrite')
+    page.get_by_role('button', name='Consigner le retrait').click()
+    expect(page.locator('#at-root .at-receipt')).to_contain_text('RETRAITS CONSIGNÉS')
+    expect(page.locator('#at-root .at-chip', has_text='Retrait partiel')).to_have_count(1)
+    capture(page, 'Ateliers-dons')
+    name, body = download_text(page, lambda: page.get_by_role('button', name='Exporter (JSON)').click())
+    assert 'contact privé' not in body and 'receiptSha256' in body, body
+    name, html = download_text(page, lambda: page.get_by_role('button', name='Exporter le reçu imprimable (HTML)').click())
+    assert 'Reçu de don documentaire' in html and name.endswith('.html')
+
+
 def check_ateliers(page, entry, width, capture, full=None):
     check_hub(page, entry, width, capture)
     if full is None:
         full = width == 800
     if not full:
         return
-    for step in (check_collation, check_restitution, check_tei, check_two_hands, check_incipit, check_iiif):
+    for step in STEPS:
         step(page, entry, capture)
         print('PASS', step.__name__, flush=True)
     for name, step in EXTRA:
@@ -207,6 +407,8 @@ def check_ateliers(page, entry, width, capture, full=None):
         print('PASS', name, flush=True)
 
 
+STEPS = (check_collation, check_restitution, check_tei, check_two_hands, check_incipit, check_iiif,
+         check_atlas, check_names, check_chain, check_frise, check_rights, check_attributions, check_donations)
 # Later workshop groups append their own checks here.
 EXTRA = []
 

@@ -252,7 +252,7 @@
         const all=await S.list('edition');
         const works=await AtSources.works();
         ctx.body().innerHTML=`<section class="at-panel"><h2>Importer</h2>${K.filePick('import','Choisir un fichier TEI (.xml)','.xml,.tei,application/xml,text/xml')}</section>
-          <section class="at-panel"><h2>Éditions importées</h2>${all.length?all.map(r=>`<article class="at-item"><div><strong dir="auto">${esc(r.title)}</strong><small>${r.data.passages.length} passages · ${r.data.passages.reduce((a,p)=>a+p.apps.length,0)} variantes · ${K.stamp(r.at)}</small></div><div class="at-row">${K.btn('open','Consulter',{value:r.id})}${K.btn('drop','Supprimer',{value:r.id})}</div></article>`).join(''):K.empty('Aucune édition TEI importée.')}</section>
+          <section class="at-panel"><h2>Éditions importées</h2>${all.length?all.map(r=>`<article class="at-item"><div><strong dir="auto">${esc(r.title)}</strong><small>${K.plural(r.data.passages.length,'passage')} · ${K.plural(r.data.passages.reduce((a,p)=>a+p.apps.length,0),'variante')} · ${K.stamp(r.at)}</small></div><div class="at-row">${K.btn('open','Consulter',{value:r.id})}${K.btn('drop','Supprimer',{value:r.id})}</div></article>`).join(''):K.empty('Aucune édition TEI importée.')}</section>
           <section class="at-panel"><h2>Exporter une œuvre des fonds</h2>${works.length?`${K.select('work','Œuvre',works.map(b=>[b.id,AtSources.label(b)]))}${K.btn('exportwork','Exporter en TEI',{primary:true})}`:K.empty('Aucune œuvre dans les fonds pour le moment.')}</section>`;
       };
       const show=()=>{
@@ -272,7 +272,7 @@
         const work=Tei.importTei(text);
         const saved=await S.save('edition',{...work,file:file.name.slice(0,120),digest:await K.sha256(text)},{title:work.meta.title});
         current=saved;show();
-        ctx.say(work.passages.length+' passages importés, '+work.passages.reduce((a,p)=>a+p.apps.length,0)+' variantes, '+work.passages.reduce((a,p)=>a+p.notes.length,0)+' notes.');
+        ctx.say(K.plural(work.passages.length,'passage importé','passages importés')+', '+K.plural(work.passages.reduce((a,p)=>a+p.apps.length,0),'variante')+', '+K.plural(work.passages.reduce((a,p)=>a+p.notes.length,0),'note')+'.');
       });
       ctx.on('open',async id=>{current=await S.get('edition',id);show()});
       ctx.on('back',list);
