@@ -1,10 +1,10 @@
 /* A self-contained, no-network practice reader. All imported strings are plain text. */
 const WirdSpace=(()=>{
  'use strict';
- const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:true,night:false,touch:false,awake:false,skip:false});
+ const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:false,touch:false,awake:false,skip:true});
  const e=s=>String(s??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
  const ic=(key,size=21)=>{
-   const paths={back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
+   const paths={back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',sync:'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 3.5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20.5v-5h5',reset:'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',vibrate:'M8 3.5h8v17H8z M4 8v8M20 8v8',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
    return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
  };
  function art(kind='dawn'){
@@ -70,7 +70,7 @@ const WirdSpace=(()=>{
    try{added=await transaction('readonly',s=>s.getAll());available=true}catch{available=false}
    if(gen!==token||!container.isConnected)return;
    books=[...local.map(b=>({...b,bundled:true})),...added.filter(b=>!local.some(x=>x.id===b.id)),...L.archive];
-   tab=book(mem.selected)||local.length?'home':'shelf';
+   tab=!mem.chosen?'choose':book(mem.selected)||local.length?'home':'shelf';
    if(!book(mem.selected)&&local.length)activate(local[0]);
    root.onclick=ev=>{
      const b=ev.target.closest('button[data-w]');
@@ -82,6 +82,7 @@ const WirdSpace=(()=>{
      const f=ev.target;
      if(f.id==='wr-import'&&f.files?.[0]){const file=f.files[0];f.value='';importFile(file).catch(x=>alertUser(x.message))}
      if(f.id==='wr-calendar'&&C.date(f.value)&&f.value<=C.iso()){day=f.value;go('home')}
+     if(f.id==='wr-goal'){mem.goal=Math.max(0,Math.min(7,+f.value||0));save();paint(true)}
    };
    root.oninput=ev=>{
      if(ev.target.id==='wr-search'){search=ev.target.value;$('#wr-items').innerHTML=libraryList()}
@@ -113,11 +114,40 @@ const WirdSpace=(()=>{
    }catch{mem.awake=false;save();alertUser('Écran actif indisponible sur cet appareil.')}
  }
  const navs=[['home','home','Aujourd’hui'],['shelf','shelf','Wirds'],['log','log','Suivi'],['edit','add','Atelier']];
- function nav(){return '<nav class="wr-nav" aria-label="Wirds">'+navs.map(([to,icon,label])=>btn('tab',ic(icon)+'<span>'+label+'</span>',to,tab===to?'is':'')).join('')+'</nav>'}
+ function nav(){return '<nav class="wr-nav" aria-label="Wirds">'+navs.filter(([to])=>to!=='log'||mem.track).map(([to,icon,label])=>btn('tab',ic(icon)+'<span>'+label+'</span>',to,tab===to?'is':'')).join('')+'</nav>'}
  const back=(to,label)=>btn('back',ic('back',18)+e(label),to,'plain');
  const message=()=>`<div class="wr-store" role="status">${persistent?'':'Sauvegarde sur cet appareil indisponible. Garde cette fenêtre ouverte.'}</div><div class="wr-error" role="alert"></div>`;
  function alertUser(s){const x=root?.querySelector('.wr-error');if(x){x.textContent=s;x.scrollIntoView({block:'nearest'})}}
  const toolbar=()=>`<div class="wr-top">${standalone?btn('tab','<span class="wr-logo">✧　TURÂTH</span>','home','plain'):'<a href="#home" class="wr-b plain">'+ic('back',18)+' TURÂTH</a>'}<span>الأوراد</span>${btn('night',ic(mem.night?'sun':'moon'),'','round',mem.night?'Mode jour':'Mode nuit')}${btn('settings',ic('tune'),'','round','Réglages des wirds')}</div>`;
+ const followed=()=>mem.track?(mem.sync?'account':'device'):'read';
+ function choose(){
+   const cur=mem.chosen?followed():'';
+   const opt=(v,icon,h,p)=>btn('choose',`<span class="wr-emblem">${ic(icon)}</span><span class="wr-flex"><b>${h}</b><small>${p}</small></span>${cur===v?'<strong>Choisi</strong>':ic('right',17)}`,v,'entry'+(cur===v?' current':''));
+   return `${mem.chosen?back(previous==='choose'?'home':previous,'Retour'):''}<div class="wr-hero">${art('intent')}<div><div class="wr-tag">${mem.chosen?'Mode de suivi':'Avant de commencer'}</div><h1>Comment veux-tu lire tes wirds ?</h1><p>Tu peux changer d’avis à tout moment dans les réglages.</p></div></div>
+    <div class="wr-block wr-choose">${opt('read','book','Lire seulement','Aucun compteur conservé ni calendrier. Tu peux compter pendant la lecture : rien n’est enregistré.')}
+    ${opt('device','log','Suivre sur cet appareil','Compteurs, reprises et séances terminées restent sur cet appareil uniquement.')}
+    ${opt('account','sync','Suivre sur tous mes appareils','Avec ton compte du Cercle. Ta progression part seulement quand tu touches « Synchroniser ».')}</div>
+    <p class="wr-foot">Ni classement ni série à tenir. Les textes restent lisibles hors connexion, quel que soit ton choix.</p>`;
+ }
+ const short=t=>t.includes('·')?t.split('·').pop().trim():t;
+ function versions(b){
+   const list=books.filter(x=>x.group===b.group);
+   if(list.length<2||list.length>6)return '';
+   return `<div class="wr-tabs" role="group" aria-label="Versions de ${e(b.group)}">${list.map(x=>`<button type="button" class="wr-b${x.id===b.id?' is':''}" data-w="version" data-v="${e(x.id)}" aria-pressed="${x.id===b.id}">${e(short(x.title))}</button>`).join('')}</div>`;
+ }
+ function regularity(){
+   if(!mem.track||!mem.goal)return '';
+   const start=C.monday(today()),days=new Set();
+   for(const [k,v] of Object.entries(mem.entries)){const d=k.split(':')[1];if(v?.done&&d>=start&&d<=today())days.add(d)}
+   const n=days.size;
+   return `<div class="wr-block wr-copy wr-goal"><div class="wr-line"><b>Régularité de la semaine</b><span>${n} / ${mem.goal} jour${mem.goal>1?'s':''}</span></div><div class="wr-meter">${Array.from({length:mem.goal},(_,i)=>'<span class="'+(i<n?'ok':'')+'"></span>').join('')}</div><small>Objectif personnel, facultatif. Modifiable ou désactivable dans les réglages.</small></div>`;
+ }
+ function syncCard(){
+   if(!mem.track||!mem.sync)return '';
+   const android=/\.invalid$/.test(location.hostname);
+   return `<div class="wr-block wr-copy wr-sync"><div class="wr-line"><b>${ic('sync',18)} Synchronisation</b><span>${mem.synced?'Dernière : '+e(new Date(mem.synced).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))+' à '+fmtHour(mem.synced):'Jamais synchronisé'}</span></div>
+    ${android?btn('sync','Synchroniser maintenant','','line wide'):'<small>La synchronisation passe par l’application Android TURÂTH. Ici, ta progression reste dans ce navigateur.</small>'}</div>`;
+ }
  function badge(b){
    const n=b.steps.length;
    return b.id==='ibn'?'14 lectures':b.id==='ghazali'?'11 périodes':n+' passages';
@@ -171,19 +201,18 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
    const b=selected(),all=schedule(b),complete=all.filter(z=>entry(b,day,z)?.done).length;
    const prevItems=Object.keys(mem.entries).filter(k=>k.startsWith(b.id+':'+day+':')&&!all.includes(k.split(':')[2])).map(k=>k.split(':')[2]);
    const nextFri=C.add(day,(5-C.local(day).getDay()+7)%7);
-   return `<div class="wr-date">${btn('moveDay',ic('prev'),'-1','plain','Jour précédent')}<label>${e(format(day))}<input type="date" id="wr-calendar" aria-label="Choisir le jour" value="${day}" max="${today()}"></label>${btn('moveDay',ic('next'),'1','plain','Jour suivant',day>=today())}</div>
-    <div class="wr-hero">${art(mem.night||new Date().getHours()>=18?'night':'dawn')}<div><div class="wr-tag">${e(b.group)}</div><h1>${e(b.title)}</h1>${btn('tab','Changer de wird '+ic('right',15),'shelf','ghost')}</div></div>
+   return `${mem.track?`<div class="wr-date">${btn('moveDay',ic('prev'),'-1','plain','Jour précédent')}<label>${e(format(day))}<input type="date" id="wr-calendar" aria-label="Choisir le jour" value="${day}" max="${today()}"></label>${btn('moveDay',ic('next'),'1','plain','Jour suivant',day>=today())}</div>`:''}
+    ${versions(b)}<div class="wr-hero">${art(mem.night||new Date().getHours()>=18?'night':'dawn')}<div><div class="wr-tag">${e(b.group)}</div><h1>${e(b.title)}</h1>${btn('tab','Changer de wird '+ic('right',15),'shelf','ghost')}</div></div>
     <div class="wr-line"><h3>${e(timeLabel(day))}</h3><span>${all.length?complete+' / '+all.length:'Hors programme'}</span></div>
     ${all.length?`<div class="wr-meter">${all.map(z=>'<span class="'+(entry(b,day,z)?.done?'ok':'')+'"></span>').join('')}</div>`:''}
     <div class="wr-cards">${all.map(z=>card(b,day,z)).join('')||'<div class="wr-copy wr-block">Prochaine ḥaḍra · '+e(format(nextFri))+'.</div>'}</div>
     ${prevItems.length?'<h3>Rythme précédent</h3>'+prevItems.map(z=>card(b,day,z)).join(''):''}
     ${day!==today()?btn('date','Revenir à aujourd’hui',today(),'line'):''}
-    <div class="wr-line"><h3>Ma semaine</h3>${btn('tab','Mon suivi '+ic('right',15),'log','plain')}</div>
-    ${calendar(b,day)}
+    ${regularity()}${syncCard()}
+    ${mem.track?`<div class="wr-line"><h3>Ma semaine</h3>${btn('tab','Mon suivi '+ic('right',15),'log','plain')}</div>${calendar(b,day)}`:''}
     <div class="wr-line"><h3>Mon recueil</h3></div>
     <div class="wr-block wr-copy"><b>${badge(b)}</b><p>${e(b.time||b.about||b.source)}</p><div class="wr-line">${btn('info',ic('book',18)+' Repères et source',b.id,'plain')}${btn('browse','Lire',b.id,'line')}</div></div>
-    ${mem.track?'':'<p class="wr-note">Suivi désactivé. Les nouvelles séances restent dans cette fenêtre uniquement.</p>'}
-    ${books.some(x=>x.group===b.group&&x.id!==b.id)?'<h3>Dans le même fonds</h3><div class="wr-block">'+books.filter(x=>x.group===b.group&&x.id!==b.id).map(bookRow).join('')+'</div>':''}`;
+    ${mem.track?'':'<p class="wr-foot">Lecture seule : rien n’est conservé après la séance. '+btn('choose-open','Changer de mode','','plain')+'</p>'}`;
  }
  function journal(){
    if(!book(mem.selected))return '<h1>Mon suivi</h1><p>Choisis un wird pour ouvrir son carnet.</p>'+btn('tab','Voir les wirds','shelf','main');
@@ -221,20 +250,38 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
     <div class="wr-paper"><div class="wr-sheet"><img alt="Feuillet ${p}" src="${b.pages[p-1]}">${p===s.page?'<div class="wr-mark"></div>':''}</div></div>
     <div class="wr-line">${btn('sheet',ic('prev')+' Page',-1,'line','Page précédente',p===1)}${btn('sheet','Page '+ic('next'),1,'line','Page suivante',p>=b.pages.length)}</div><p class="wr-foot">${e(b.source)}</p>`;
  }
- function controls(s){
-   const modes=[['both','Lecture'],['ar','Arabe'],['ph','Phonétique'],['src','Original']];
-   const keys=modes.filter(([k])=>k==='both'||k==='ar'&&s.ar&&s.ph||k==='ph'&&s.ph||k==='src'&&s.page);
-   const cur=keys.some(([k])=>k===mem.layer)?mem.layer:'both';
-   return `<div class="wr-font">${keys.length>1?`<select aria-label="Affichage du passage" id="wr-layer">${options(Object.fromEntries(keys),cur)}</select>`:'<span class="wr-flex"></span>'}${btn('size','A−',-1,'line','Réduire les caractères',mem.scale===0)}${btn('size','A+',1,'line','Agrandir les caractères',mem.scale===4)}${btn('night',ic(mem.night?'sun':'moon',18),'','round','Changer de thème')}</div>`;
+ const layers=t=>[['both','Les deux',t.ar&&t.ph],['ar','Arabe',t.ar],['ph','Translittération',t.ph],['tr','Traduction',t.tr],['src','Feuillet',t.page]].filter(x=>x[2]);
+ const layerOf=t=>{const k=layers(t);return k.some(([v])=>v===mem.layer)?mem.layer:k[0]?.[0]||'both'};
+ function controls(t){
+   const keys=layers(t),cur=layerOf(t);
+   return `<div class="wr-font">${keys.length>1?`<div class="wr-tabs wr-layers" role="group" aria-label="Affichage du passage">${keys.map(([k,h])=>`<button type="button" class="wr-b${k===cur?' is':''}" data-w="layer" data-v="${k}" aria-pressed="${k===cur}">${h}</button>`).join('')}</div>`:'<span class="wr-flex"></span>'}<span class="wr-sizes">${btn('size','A−',-1,'line','Réduire les caractères',mem.scale===0)}${btn('size','A+',1,'line','Agrandir les caractères',mem.scale===4)}${btn('night',ic(mem.night?'sun':'moon',18),'','round','Changer de thème')}</span></div>`;
+ }
+ // A ring of beads: up to 100 per turn, like a krouss. Several turns when the count is larger.
+ const ringSize=n=>n<=100?n:n%100===0?100:n%33===0?33:100;
+ function ring(t,v){
+   const B=ringSize(t.n),turns=Math.ceil(t.n/B),filled=v===t.n?B:v%B,turn=v===t.n?turns:Math.floor(v/B)+1;
+   const R=84,r=Math.max(1.6,Math.min(7.5,Math.PI*R/B*.92));
+   const beads=Array.from({length:B},(_,k)=>{const a=-Math.PI/2+2*Math.PI*k/B;return `<circle cx="${(100+R*Math.cos(a)).toFixed(1)}" cy="${(100+R*Math.sin(a)).toFixed(1)}" r="${r.toFixed(1)}" class="${k<filled?'ok':''}"/>`}).join('');
+   return {svg:`<svg class="wr-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${R}" class="wr-cord"/>${beads}</svg>`,turn:turns>1?`Tour ${turn} / ${turns}`:''};
+ }
+ function counter(t,v,blocked,full){
+   const hint=blocked?'Lire la note d’abord':full?'Passage compté':t.external||t.n===1?'Touche quand c’est lu':'Touche pour compter';
+   if(mem.counter==='beads'&&t.n>1){
+     const x=ring(t,v);
+     return `<div class="wr-counter wr-krouss">${btn('count',`${x.svg}<span class="wr-center"><span class="wr-count" aria-live="polite"><strong>${v}</strong> / ${t.n}</span><small class="wr-turn">${x.turn}</small><small>${hint}</small></span>`,'','wr-bead-hit '+(full?'ok':''),'Compter une lecture',blocked||full)}</div>`;
+   }
+   return `<div class="wr-counter">${btn('count',`<span class="wr-count" aria-live="polite"><strong>${v}</strong> / ${t.n}</span><small>${hint}</small>`,'','wr-hit '+(full?'ok':''),'Compter une lecture',blocked||full)}</div>
+     <div class="wr-beads" aria-hidden="true">${Array.from({length:Math.min(t.n,25)},(_,k)=>'<i class="'+(k<Math.floor(v*Math.min(t.n,25)/t.n)?'ok':'')+'"></i>').join('')}</div>`;
  }
  function reader(){
    const {b,steps,s,slot,day:d,free}=sel,i=s.at,t=steps[i],j=i+1,v=s.counts[i],full=v===t.n,stats=C.summary(s,steps),blocked=t.warn&&!s.seen.includes(i);
-   const src=mem.layer==='src'&&t.page,ph=mem.layer==='ph'&&t.ph;
+   const layer=layerOf(t),src=layer==='src',show=k=>layer==='both'?k==='ar'||k==='ph':layer===k;
    const next=stats.all?'Vérifier la séance':j===steps.length?'Premier passage à finir':'Passage suivant';
+   const pad=n=>String(n).padStart(2,'0');
    return `<div class="wr-reader ${focus?'wr-focus':''} wr-scale-${mem.scale}"><div class="wr-rhead">
     ${btn('leave',ic(free?'back':'pause'),'', 'round',free?'Quitter la lecture':'Mettre en pause')}
-    <div class="wr-flex"><b>${e(b.title)}</b><small>${free?'Lecture libre':e(C.slotNames[slot])+' · '+e(timeLabel(d))}</small></div>
-    ${btn('list',ic('list',19)+' '+j+'/'+steps.length,'','line','Sommaire des passages')}</div>
+    <div class="wr-flex"><b>${e(b.title)}</b><small>${free?'Lecture libre':e(C.slotNames[slot])+' · '+e(timeLabel(d))}${mem.track||free?'':' · non conservée'}</small></div>
+    ${btn('list',ic('list',19)+' '+pad(j)+' / '+pad(steps.length),'','line','Sommaire des passages')}</div>
     <div class="wr-track" aria-hidden="true">${steps.map((x,k)=>`<i class="${k===i?'here':!free&&s.counts[k]===x.n?'ok':''}"></i>`).join('')}</div>
     <div class="wr-flow" tabindex="0">
       ${!focus?controls(t):''}
@@ -243,20 +290,22 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
       ${t.warn?`<div class="wr-note"><b>Points à vérifier</b><p>${e(t.warn)}</p>${t.page?btn('page','Voir le feuillet',t.page,'line'):''}${!free&&blocked?btn('ack','J’ai lu la note','','main'):''}</div>`:''}
       ${t.note?`<p class="wr-guidance">${e(t.note)}</p>`:''}
       ${t.external?'<small class="wr-external">À lire sur ton support</small>':''}
-      ${!src&&!ph&&t.ar?`<p class="wr-ar" lang="ar" dir="rtl">${e(t.ar)}</p>`:''}
-      ${!src&&t.ph&&(mem.layer!=='ar'||!t.ar)?`<p class="wr-ph" dir="auto">${e(t.ph)}</p>`:''}
-      ${src||(!t.ar&&!t.ph&&t.page)?folio(b,t):t.page?btn('page',ic('book',16)+' Vérifier · p. '+t.page,t.page,'plain wide'):''}
-      ${t.page&&!t.ph&&!src&&mem.layer==='ph'?'<small>Transcription indisponible sur ce passage.</small>':''}
+      ${show('ar')&&t.ar?`<p class="wr-ar" lang="ar" dir="rtl">${e(t.ar)}</p>`:''}
+      ${show('ph')&&t.ph?`<p class="wr-ph" dir="auto">${e(t.ph)}</p>`:''}
+      ${show('tr')&&t.tr?`<p class="wr-tr" dir="auto">${e(t.tr)}</p>`:''}
+      ${src||(!t.ar&&!t.ph&&!t.tr&&t.page)?folio(b,t):t.page?btn('page',ic('book',16)+' Vérifier · p. '+t.page,t.page,'plain wide'):''}
       </article>
     </div>
     <div class="wr-base">
     ${free?`<div class="wr-line">${btn('goto',ic('prev')+' Précédent',i-1,'line','',i===0)}${btn('goto','Suivant '+ic('next'),i+1,'main','',j===steps.length)}</div>`:
-    `<div class="wr-counter">
-       ${btn('minus',ic('minus',24),'','wr-dec','Retirer une répétition',!v||blocked)}
-       ${btn('count',`<span class="wr-count" aria-live="polite"><strong>${v}</strong> / ${t.n}</span><small>${blocked?'Lire la note':full?'Passage compté':t.external||t.n===1?'J’ai lu':'Compter'}</small>`,'','wr-hit '+(full?'ok':''),'Compter une lecture',blocked||full)}
-       ${btn('correct',ic('edit',22),'','wr-dec','Ajuster le compteur',blocked)}
-     </div>
-     <div class="wr-beads" aria-hidden="true">${Array.from({length:Math.min(t.n,25)},(_,k)=>'<i class="'+(k<Math.floor(v*Math.min(t.n,25)/t.n)?'ok':'')+'"></i>').join('')}</div>
+    `${focus||t.n<2?'':`<div class="wr-tabs wr-modes" role="group" aria-label="Façon de compter"><button type="button" class="wr-b${mem.counter==='beads'?' is':''}" data-w="counter" data-v="beads" aria-pressed="${mem.counter==='beads'}">Chapelet</button><button type="button" class="wr-b${mem.counter!=='beads'?' is':''}" data-w="counter" data-v="number" aria-pressed="${mem.counter!=='beads'}">Compteur</button></div>`}
+     ${counter(t,v,blocked,full)}
+     ${focus?'':`<div class="wr-tools">
+       <button type="button" class="wr-b chip${mem.touch?' is':''}" data-w="toggle" data-v="touch" aria-pressed="${mem.touch}">${ic('vibrate',17)} Vibration</button>
+       ${btn('minus',ic('minus',17)+' 1','','chip','Retirer une répétition',!v||blocked)}
+       ${btn('reset',ic('reset',17)+' Zéro','','chip','Remettre ce passage à zéro',!v||blocked)}
+       ${btn('correct',ic('edit',17)+' Ajuster','','chip','Ajuster le compteur',blocked)}
+     </div>`}
      <div class="wr-line">${btn('goto',ic('prev'),i-1,'plain','Passage précédent',!i)}${btn('focus',focus?'Tout afficher':'Épuré','','plain') }
        ${btn('next',full?next+' '+ic('next',16):'Suivant '+ic('next',16),'',full?'main':'line','',!full)}
      </div>`}
@@ -271,13 +320,14 @@ function contents(){
  function settings(){
    return `${back(previous,'Retour')}${title('Sur cet appareil','Mes préférences')}<div class="wr-block">
     ${setting('night','Lecture de nuit','Fond sombre et texte ivoire.')}
-    ${setting('skip','Entrer directement','Ouvrir la première formule sans les trois repères de préparation.')}
+    ${btn('choose-open',`<span class="wr-flex"><b>Mode de suivi</b><small>${({read:'Lire seulement',device:'Suivre sur cet appareil',account:'Suivre sur tous mes appareils'})[followed()]}</small></span>${ic('right',17)}`,'','entry')}
+    ${setting('skip','Entrer directement','Sans les trois écrans de préparation avant la séance.')}
     ${setting('touch','Retour tactile','Une vibration légère si ton appareil le permet.')}
     ${navigator.wakeLock?setting('awake','Écran allumé','Uniquement pendant la lecture, si le système l’autorise.'):''}
-    ${setting('track','Suivi local','Conserver les compteurs, les jours choisis et les heures de fin sur cet appareil.')}
-    </div><p>Le suivi reste privé. Aucun enregistrement du microphone, aucune publication. La désactivation du suivi efface son historique après confirmation. Les textes sont conservés.</p>
+    </div>
+    ${mem.track?`<div class="wr-block wr-copy"><label>Objectif de régularité <small>Facultatif · désactivé par défaut</small><select id="wr-goal">${options({0:'Aucun objectif',1:'1 jour par semaine',2:'2 jours par semaine',3:'3 jours par semaine',4:'4 jours par semaine',5:'5 jours par semaine',6:'6 jours par semaine',7:'Chaque jour'},String(mem.goal))}</select></label></div>`:''}<p>Le suivi reste privé. Aucun enregistrement du microphone, aucune publication. Le passage en lecture seule efface l’historique de cet appareil après confirmation. Les textes sont conservés.</p>
     <p>Sur clavier, utilise la barre d’espace pour compter, la flèche gauche pour revenir et la flèche droite pour avancer après le dernier compte.</p>
-    ${btn('erase','Effacer mon suivi','','danger')}`;
+    ${mem.track?btn('erase','Effacer mon suivi sur cet appareil','','danger'):''}`;
  }
  function editor(){
    const x=draft||{};
@@ -289,7 +339,7 @@ function contents(){
       <label>Source ou cote<input id="wr-source" maxlength="400" value="${e(x.source)}"></label>
       <label>Rythme<select id="wr-mode">${options(Object.fromEntries(Object.entries(C.modes).filter(([k])=>k!=='week')),x.mode||'pair')}</select></label>
       <label>Indication d’horaire <small>Facultative</small><input id="wr-time" maxlength="850" value="${e(x.time)}"></label>
-      <label>Un passage par ligne <small>Nombre | Intitulé | Texte | Phonétique facultative</small><textarea dir="auto" rows="8" id="wr-lines" placeholder="1 | Ouverture | Texte à lire&#10;3 | Suite | Texte | Phonétique">${e(x.lines)}</textarea></label>
+      <label>Un passage par ligne <small>Nombre | Intitulé | Texte | Phonétique facultative | Traduction facultative</small><textarea dir="auto" rows="8" id="wr-lines" placeholder="1 | Ouverture | Texte à lire&#10;3 | Suite | Texte | Phonétique">${e(x.lines)}</textarea></label>
       <small>Copie tes lignes depuis un tableau séparé par des tabulations ou des barres verticales. Jusqu’à 200 passages. Un changement crée une nouvelle édition.</small>
       ${x.clone?'<div class="wr-note">Copie texte seule. Les fac-similés, les alertes et le suivi ne sont pas repris. Vérifie chaque ligne avant de la conserver.</div>':''}
       ${btn('draft','Vérifier le carnet','','main wide')}
@@ -306,6 +356,7 @@ function contents(){
  function render(){
    const b=book(infoId);
    switch(tab){
+   case 'choose':return choose();
    case 'shelf':return shelf();
    case 'info':return about(b);
    case 'home':return home();
@@ -346,7 +397,6 @@ function contents(){
        f.style.aspectRatio='1 / '+((s.bottom-s.top)/10000*1.4145);
        f.firstElementChild.style.transform='translateY(-'+s.top/100+'%)';
      }
-     if($('#wr-layer'))$('#wr-layer').onchange=ev=>{mem.layer=ev.target.value;save();paint()};
      keep();
    }else release();
    if(tab==='page'){
@@ -390,9 +440,17 @@ function contents(){
    const v=sel.s.counts[idx],n=sel.steps[idx].n;
    if(mem.touch&&action==='inc')try{navigator.vibrate?.(v===n?[25,50,35]:12)}catch{}
    if(v===n||before.counts[idx]===n){paint(true);return}
-   $('.wr-count strong').textContent=v;$('[data-w=minus]').disabled=!v;
-   const beads=$('.wr-beads').children;
-   for(let j=0;j<beads.length;j++)beads[j].classList.toggle('ok',j<Math.floor(v*beads.length/n));
+   $('.wr-count strong').textContent=v;
+   for(const k of ['minus','reset'])if($('[data-w='+k+']'))$('[data-w='+k+']').disabled=!v;
+   const svg=$('.wr-ring');
+   if(svg){
+     const t=sel.steps[idx],x=ring(t,v),beads=svg.querySelectorAll('circle:not(.wr-cord)'),B=beads.length,filled=v%B;
+     for(let j=0;j<B;j++)beads[j].classList.toggle('ok',j<filled);
+     $('.wr-turn').textContent=x.turn;
+   }else{
+     const beads=$('.wr-beads')?.children||[];
+     for(let j=0;j<beads.length;j++)beads[j].classList.toggle('ok',j<Math.floor(v*beads.length/n));
+   }
  }
  let changing=false;
  async function run(a,v){
@@ -407,6 +465,28 @@ function contents(){
    }
    const b=selected();
    switch(a){
+   case 'choose':{
+     C.need(['read','device','account'].includes(v));
+     if(v==='read'&&mem.track&&Object.keys(mem.entries).length&&!confirm('Passer en lecture seule efface les compteurs et les dates enregistrés sur cet appareil. Continuer ?'))return;
+     mem.track=v!=='read';mem.sync=v==='account';mem.chosen=true;
+     if(!mem.track)mem.entries={};
+     save();day=today();
+     return go(book(mem.selected)?'home':'shelf');
+   }
+   case 'choose-open':previous=tab==='settings'?previous:tab;go('choose');break;
+   case 'version':day=today();activate(book(v));go('home');break;
+   case 'layer':mem.layer=v;save();paint(true);break;
+   case 'counter':mem.counter=v==='beads'?'beads':'number';save();paint(true);break;
+   case 'reset':
+     if(!confirm('Remettre le compteur de ce passage à zéro ?'))return;
+     record('adjust',0);paint(true);break;
+   case 'sync':{
+     // Hand the snapshot to the Cercle screen of the Android app. The link needs this tap.
+     const snap=JSON.stringify({selected:mem.selected,profile:mem.profile,entries:mem.entries});
+     C.need(snap.length<900000,'Ton suivi dépasse la taille synchronisable. Efface les séances anciennes.');
+     location.href='/actions/wird-sync?s='+encodeURIComponent(snap);
+     break;
+   }
    case 'night':mem.night=!mem.night;save();paint(true);break;
    case 'settings':if(tab==='settings')return go(previous);previous=tab;go('settings');break;
    case 'toggle':
@@ -506,5 +586,19 @@ function contents(){
    document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else if(root?.isConnected){keep();if(tab==='home'&&day!==today())paint()}});
    window.addEventListener('pagehide',release);
  }
- return {mount,slot:()=>'<section id="wird-space" class="wr" aria-label="Mes wirds"></section>'};
+ function receive(raw){
+   let x;try{x=JSON.parse(raw)}catch{return false}
+   const id=/^(p-[a-f0-9]{32}|lazim|wazifa|hadra|dailyq|tawhibat|ghazali|ibn)$/;
+   if(!x||typeof x!=='object'||typeof x.selected!=='string'||!x.profile||!x.entries||typeof x.profile!=='object'||typeof x.entries!=='object')return false;
+   if(x.selected&&!id.test(x.selected))return false;
+   for(const [k,v] of Object.entries(x.profile))if(!id.test(k)||!Array.isArray(v)||!v.every(a=>a&&C.date(a.since)&&Object.hasOwn(C.modes,a.mode)))return false;
+   for(const [k,v] of Object.entries(x.entries)){const [b,d,z]=k.split(':');if(!id.test(b)||!C.date(d)||!Object.hasOwn(C.slotNames,z)||!v||!Array.isArray(v.counts))return false}
+   load();
+   mem={...mem,selected:book(x.selected)?x.selected:mem.selected,profile:x.profile,entries:x.entries,track:true,sync:true,chosen:true,synced:Date.now()};
+   save();notice='Synchronisation terminée.';
+   if(root?.isConnected){sel=null;tab=book(mem.selected)?'home':'shelf';paint()}
+   return true;
+ }
+ if(typeof window!=='undefined')window.turathWirdReceive=receive;
+ return {mount,receive,slot:()=>'<section id="wird-space" class="wr" aria-label="Mes wirds"></section>'};
 })();

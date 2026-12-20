@@ -39,7 +39,8 @@ test('Import is versioned, bounded, and excludes personal state and foreign link
 });
 test('Administration accepts separate original and transliteration and rejects shifted fields',()=>{
  assert.equal(C.parse('3 | nom | A | B\n1|nom|C')[0].ph,'B');
- for(const v of ['0|a|x','2||z','3|b||','3|x|a|b|c','1.2|x|y'])assert.throws(()=>C.parse(v));
+ assert.equal(C.parse('3|x|a|b|c')[0].tr,'c');assert.equal(C.parse('3|x|a|b')[0].tr,undefined);
+ for(const v of ['0|a|x','2||z','3|b||','3|x|a|b|c|d','1.2|x|y'])assert.throws(()=>C.parse(v));
 });
 test('Reading schedules do not flatten weekly and group variants',()=>{
  const b=L.archive.find(x=>x.choices);assert.throws(()=>L.steps(b,'2026-01-02','fri',999));
@@ -47,4 +48,12 @@ test('Reading schedules do not flatten weekly and group variants',()=>{
  const ibn=L.archive.find(x=>x.id==='ibn');
  assert.equal(new Set(Array.from({length:7},(_,i)=>['day','night'].map(k=>L.steps(ibn,C.add('2026-01-01',i),k)[0].name)).flat()).size,14);
  for(const x of L.archive)assert.ok(x.source&&x.steps.every(t=>t.n>0&&(t.ar||t.external)));
+});
+test('A translation is optional and never changes the identifier of an edition without one',async()=>{
+ const id=async x=>(await C.unpack(JSON.stringify(await C.pack([x]))))[0].id;
+ const plain=await id(example);
+ assert.equal(await id({...example,steps:steps.map(x=>({...x,tr:''}))}),plain);
+ const tr=await id({...example,steps:[{...steps[0],tr:'Texte d’essai'},steps[1]]});
+ assert.notEqual(tr,plain);
+ assert.throws(()=>C.readEntry({...example,steps:[{...steps[0],tr:'x'.repeat(4401)}]}));
 });

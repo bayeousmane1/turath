@@ -31,6 +31,8 @@ const WirdEngine=(()=>{
    b.steps=v.steps.map((x,i)=>{
      need(x&&int(x.n,1,10000),'Nombre invalide au passage '+(i+1)+'.');
      const t={name:safe(x.name,100),ar:safe(x.ar??'',4400,true),ph:safe(x.ph??'',4400,true),note:safe(x.note??'',850,true),warn:safe(x.warn??'',620,true),n:x.n};
+     // Optional translation. Absent when empty so that earlier editions keep their identifier.
+     if(x.tr!==undefined&&x.tr!==''){t.tr=safe(x.tr,4400)}
      if(x.page!==undefined){
        need(int(x.page,1,b.pages.length)&&int(x.top,0,9999)&&int(x.bottom,x.top+1,10000),'Zone de page invalide.');
        Object.assign(t,{page:x.page,top:x.top,bottom:x.bottom});
@@ -68,8 +70,8 @@ const WirdEngine=(()=>{
    need(int(rows.length,1,200),'Ajoute entre 1 et 200 lignes.');
    return rows.map((s,i)=>{
      const p=s.split('|').map(v=>v.trim());
-     need((p.length===3||p.length===4)&&/^[1-9]\d{0,4}$/.test(p[0])&&+p[0]<=10000&&p[1]&&(p[2]||p[3]),'Ligne '+(i+1)+' · nombre | intitulé | texte | phonétique facultative');
-     return {name:p[1],n:+p[0],ar:p[2],ph:p[3]||''};
+     need(p.length>=3&&p.length<=5&&/^[1-9]\d{0,4}$/.test(p[0])&&+p[0]<=10000&&p[1]&&(p[2]||p[3]),'Ligne '+(i+1)+' · nombre | intitulé | texte | phonétique facultative | traduction facultative');
+     const r={name:p[1],n:+p[0],ar:p[2],ph:p[3]||''};if(p[4])r.tr=p[4];return r;
    });
  }
  function create(steps){return {at:0,counts:steps.map(()=>0),seen:[],done:0,changed:0}}
