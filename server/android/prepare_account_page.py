@@ -14,7 +14,7 @@ for name in ['community-config.mjs','community-api.mjs','community-ui.mjs','inde
         body=body.replace('<title>TURÂTH · Cercle des savants</title>','<title>TURÂTH · Suppression du compte</title>')
         assert 'Suppression du compte' in body
     if name=='community-ui.mjs':
-        assert body.endswith(';login();\n')
-        body=body[:-len('login();\n')]+"login('manage');\n"
+        assert body.endswith(';start();\n')
+        body=body[:-len('start();\n')]+"login('manage');\n"
     (destination/name).write_text(body,encoding='utf8')
 print('PASS standalone account entry, fixed endpoint and public configuration only')

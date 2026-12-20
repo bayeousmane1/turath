@@ -29,7 +29,7 @@ assert 'sb_publishable_' in config and 'sb_secret_' not in config and 'service_r
 assert 'https://fsktclgccjayztlmorwy.supabase.co' in config
 replace(dest/'index.html','connect-src https://*.supabase.co','connect-src https://fsktclgccjayztlmorwy.supabase.co')
 ui=dest/'community-ui.mjs'
-replace(ui,"import {createCommunityApi} from './community-api.mjs';","import {createCommunityApi} from './community-api.mjs';\nimport {config} from './community-config.mjs';")
+replace(ui,"import {createCommunityApi,mergeWird} from './community-api.mjs';","import {createCommunityApi,mergeWird} from './community-api.mjs';\nimport {config} from './community-config.mjs';")
 replace(ui,"button('Changer de serveur',configure)","null")
 s=ui.read_text();assert s.endswith('configure();\n')
 s,n=re.subn(r'^function configure\(\).*\n','',s,flags=re.M)

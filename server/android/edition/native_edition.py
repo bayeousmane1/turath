@@ -26,7 +26,7 @@ def install(app):
         ('    @Override protected void onActivityResult(','''    // The Cercle hands back the merged wird progress after a sync the reader started.
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
         if(s!=null&&s.length()<900000&&web!=null)web.evaluateJavascript("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")",null);}
-    @Override protected void onActivityResult(')
+    @Override protected void onActivityResult(''')
     ]:
         assert source.count(before)==1,before
         source=source.replace(before,after)
