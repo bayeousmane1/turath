@@ -236,7 +236,8 @@ async function startChat(user,post=null){
 }
 async function directory(){
  const ticket=seq;
- const view=h('div',{},hero('LE CERCLE','Annuaire','Seuls les membres qui ont choisi d’apparaître ici sont visibles.'));
+ const view=h('div',{class:'people-space'},h('div',{class:'people-heading'},h('h1',{},'Annuaire'),
+  p('Membres qui ont choisi de partager leur profil.','muted')));
  const [first,blocked]=await Promise.all([api.directory(),api.blocks()]);
  const hidden=new Set(blocked.map(x=>x.blocked_id));
  const members=new Map();
@@ -256,10 +257,10 @@ async function directory(){
    normalize(m.display_name+' '+(m.bio||'')).includes(text));
   count.textContent=rows.length+' profil'+(rows.length===1?'':'s')+' parmi les fiches chargées';
   results.replaceChildren(...rows.map(m=>card(
-   h('div',{class:'member-heading'},h('span',{'aria-hidden':'true'},Array.from(m.display_name)[0]?.toUpperCase()),h('h2',{dir:'auto'},m.display_name)),
+   h('div',{class:'member-heading'},mono(m.display_name),h('h2',{dir:'auto'},m.display_name)),
    m.verified?tag('Profil vérifié'):null,
-   h('p',{dir:'auto'},m.bio||''),row((m.languages||[]).map(l=>tag(languages[l]||l))),
-   m.user_id===api.userId()?button('Mon profil',()=>show('profile')):row(button('Contacter',()=>startChat(m.user_id),'primary'),
+   h('p',{dir:'auto',class:'profile-note'},m.bio||''),row((m.languages||[]).map(l=>tag(languages[l]||l))),
+   button('Ses publications',()=>visitMarket('author','',m.user_id),'author-posts'),m.user_id===api.userId()?button('Mon profil',()=>show('profile')):row(button('Contacter',()=>startChat(m.user_id),'primary'),
     button('Bloquer',async()=>{await api.block(m.user_id);hidden.add(m.user_id);showMembers();message('Compte bloqué. Tu peux le débloquer dans ton profil.');}))
   )));
   if(!rows.length)results.append(empty('Aucun profil à afficher pour cette sélection.'));
@@ -427,7 +428,7 @@ async function show(next){
    main.replaceChildren(node);
    window.scrollTo(0,0);
    const chat=main.querySelector('.chatlist');
-   if(chat){chat.scrollTop=chat.scrollHeight;requestAnimationFrame(()=>chat.dispatchEvent(new Event('scroll')))}
+   if(chat){main.querySelector('.chat-compose textarea')?.fit?.();chat.scrollTop=chat.scrollHeight;requestAnimationFrame(()=>chat.dispatchEvent(new Event('scroll')))}
   }
  }catch(e){
   if(seq===id)main.replaceChildren(card(p(explain(e)),button('Réessayer',()=>show(route))));
@@ -514,11 +515,12 @@ function intakePanel(){
  return card(h('h2',{},'Demandes de suppression'),p('La prise en charge ferme la possibilité de retrait en libre-service. Elle ne supprime aucune donnée. Vérifie l’identité avant tout traitement.','muted'),
    button('Afficher les demandes',load),rows);
 }
-async function profilePage(){access=await api.access();const current=await api.profile(),review=await api.scholarReview(),application=await api.application().catch(e=>{if(e.status===403)return null;throw e;});const wrap=h('div',{},hero('MON COMPTE','Ton identité, ton choix.','Ton profil est privé par défaut. La visibilité dans l’annuaire est facultative.'));
- wrap.append(card(h('h2',{},'Compte et données'),button('Suivre ou demander une suppression',manageData)));
+async function profilePage(){access=await api.access();const current=await api.profile(),review=await api.scholarReview(),application=await api.application().catch(e=>{if(e.status===403)return null;throw e;});const wrap=h('div',{class:'people-space'},h('div',{class:'people-heading'},mono(current?.display_name),h('div',{},h('h1',{},current?.display_name||'Mon profil'),p(current?.directory_visible?'Visible dans l’annuaire':'Profil privé','muted'))));
+
  wrap.append(card(h('h2',{},'Profil personnel'),form([field('name','Nom affiché',{value:current?.display_name||'',maxlength:100}),field('bio','Présentation',{value:current?.bio||'',type:'textarea',maxlength:2000,required:false}),field('languages','Langues (séparées par des virgules)',{value:current?.languages?.join(', ')||'',required:false,maxlength:100}),check('visible','Rendre mon profil visible aux comptes connectés',current?.directory_visible)],'Enregistrer',async d=>{profile=await api.saveProfile({display_name:d.name,bio:d.bio,languages:d.languages.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8),directory_visible:d.visible==='on'});await show('market');message('Profil enregistré.');})));
  if(current)wrap.append(card(h('h2',{},'Vérification scientifique'),access.verified?tag('Profil vérifié'):application?p(review?'Décision : '+(statuses[review.status]||review.status)+' — '+review.reason:'Demande enregistrée, en attente de décision.'):form([field('specialties','Domaines de compétence',{type:'textarea',maxlength:1000}),field('evidence','Références et éléments justificatifs (10 caractères minimum)',{type:'textarea',maxlength:8000}),p('Indique un ouvrage, un établissement ou une référence vérifiable. Aucun justificatif n’est nécessaire pour vendre un livre ou poser une question.','muted')],'Envoyer ma demande',async d=>{await api.requestVerification(d.specialties,d.evidence);await show('profile');message('Demande transmise.');}),p('Le statut vérifié est une décision de l’équipe, pas une garantie d’autorité religieuse.','muted')));
  if(current){const blocked=await api.blocks();wrap.append(card(h('h2',{},'Comptes bloqués'),blocked.length?blocked.map(b=>row(p(b.blocked_id.slice(0,8)+'…','muted'),button('Débloquer',async()=>{await api.unblock(b.blocked_id);await show('profile');}))):empty('Aucun compte bloqué.')));}
+ wrap.append(card(h('h2',{},'Compte et données'),button('Suivre ou demander une suppression',manageData)));
  return wrap;}
 async function listings(){access=await api.access();const rows=await api.myListings(),reviews=new Map((await api.listingReviews()).map(r=>[r.listing_id,r]));const wrap=h('div',{},hero('CONTRIBUTIONS','Mes annonces.','Proposer un service de savoir. La publication nécessite une certification et une validation indépendante.'));if(access.verified)wrap.append(card(h('h2',{},'Nouvelle annonce'),form([field('title','Titre',{maxlength:160}),field('description','Description',{type:'textarea',maxlength:8000}),field('category','Domaine',{options:categories}),field('language','Langue',{options:languages}),field('mode','Modalité',{options:modes})],'Soumettre à validation',async d=>{await api.createListing({...d,status:'submitted'});message('Annonce soumise, non publiée.');await show('listings');})));else wrap.append(card(p('Tu dois obtenir un profil vérifié pour proposer une annonce.'),button('Demander une vérification',()=>show('profile'))));
  wrap.append(h('h2',{},'Mes contributions'),...(rows.length?rows.map(l=>card(tag(l.status==='submitted'&&reviews.has(l.id)?statuses[reviews.get(l.id).status]:statuses[l.status]||l.status),h('h3',{},l.title),p(l.description),reviews.has(l.id)?p(reviews.get(l.id).reason,'muted'):null,l.status!=='withdrawn'?button('Retirer',async()=>{if(confirm('Retirer définitivement cette annonce ?')){await api.withdraw(l.id);await show('listings');}},'danger'):null)):[empty('Aucune annonce.')]));return wrap;}
@@ -715,7 +717,22 @@ async function messages(){
   if(reply)selectReply(reply,false);
   compose.addEventListener('input',remember);
   input.rows=1;input.placeholder='Ton message…';
-  const fit=()=>{input.rows=1;input.rows=Math.max(1,Math.min(4,Math.ceil((input.scrollHeight-18)/21)))};
+  const fit=()=>{
+    if(!input.isConnected)return;
+    const wasBottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<50;
+    input.rows=1;
+    if(input.scrollHeight>input.clientHeight+1)input.rows=Math.max(2,Math.min(4,Math.ceil((input.scrollHeight-20)/21)));
+    if(wasBottom)chat.scrollTop=chat.scrollHeight;
+  };
+  if('ResizeObserver' in window){
+    let lastWidth=0;
+    const box=new ResizeObserver(([e])=>{
+     if(!valid()){box.disconnect();return}
+     if(e.contentRect.width!==lastWidth){lastWidth=e.contentRect.width;fit()}
+    });
+    box.observe(input);
+  }
+  input.fit=fit;
   input.addEventListener('input',fit);requestAnimationFrame(fit);
   input.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();compose.requestSubmit()}});
   const searchForm=form([field('query','Rechercher dans cette conversation',{maxlength:200})],'Chercher',async d=>{
@@ -1242,7 +1259,7 @@ function discussion(x,id){
  function jacket(x){
   const stamp=document.querySelector('.seal svg')?.cloneNode(true);
   const tone=(x.title.codePointAt(0)+x.title.length+(x.topic||'').length)%4;
-  const words=x.title.split(/\s+/).slice(0,4).join(' ').replace(/\s+(la|le|l’|de|du|un|une|les|des|et|à)$/i,'');
+  const words=x.title.trim().split(/\s+/).slice(0,4).join(' ').replace(/(?:\s+(?:la|le|l’|de|du|un|une|les|des|et|à))+$/i,'');
   return h('div',{class:'jacket-stage','aria-label':'Illustration typographique, couverture non fournie',role:'img'},
     h('div',{class:'jacket cover'+tone,'aria-hidden':'true'},stamp,h('b',{dir:'auto'},(words||x.title).slice(0,49)),h('i',{})));
  }
@@ -1283,6 +1300,22 @@ function discussion(x,id){
    open.setAttribute('aria-label',x.title+' · '+fcfa(x.total));
    return h('article',{class:'tile'},open,fav,picker(x));
  }
+ function openReading(x,id){
+   const el=h('article',{class:'reading-surface',lang:'fr'},p(x.display_name+' · '+ago(x.created),'muted'),
+    h('h2',{dir:'auto'},x.title),h('p',{dir:'auto',class:'reading-body'},x.body));
+   if(x.media)el.append(picture(x,id));
+   const control=h('div',{class:'type-tools'});
+   let scale=1;
+   const update=()=>{
+    el.className='reading-surface size'+scale;
+    less.disabled=scale===0;more.disabled=scale===3;
+    readout.textContent=['100 %','120 %','140 %','160 %'][scale];
+   };
+   const less=button('A−',()=>{scale--;update()}),more=button('A+',()=>{scale++;update()});
+   less.setAttribute('aria-label','Réduire le texte');more.setAttribute('aria-label','Agrandir le texte');
+   const readout=h('span',{'aria-live':'polite'});control.append(less,readout,more);update();
+   sheet('Lecture',[control,el],'reading-sheet');
+ }
  function publication(x,id,expanded=false){
    const me=x.author===uid,mine=mode==='mine',live=x.state==='published',action=h('div',{class:'cb-prompt'}),book=!!x.net;
    const act=async(k,d={},dest=mode)=>{
@@ -1315,6 +1348,7 @@ function discussion(x,id){
     const menu=sheet('Publication',[
      opt('user','Publications de '+x.display_name,()=>load('author',x.author)),
      !me?opt('talk',book?'Écrire au vendeur':'Écrire à l’auteur',chat):null,
+     opt('book','Lecture agrandie',()=>openReading(x,id)),
      opt('copy','Copier le titre',async()=>{await navigator.clipboard.writeText(x.title);message('Titre copié.')}),
      !me?opt('shield','Signaler au Cercle',security):null,
      !me?opt('shield','Bloquer ce membre',()=>sheet('Bloquer ce membre',[p('Vos échanges seront interrompus.'),button('Confirmer le blocage',async()=>{await api.block(x.author);await load('feed')},'danger')])):null,
@@ -1355,7 +1389,7 @@ function discussion(x,id){
      let full=false;
      body.classList.add('limited');
      const expand=button('Lire la suite',()=>{full=!full;body.classList.toggle('limited',!full);expand.textContent=full?'Réduire':'Lire la suite';expand.setAttribute('aria-expanded',String(full))},'cb-link');
-     text.append(expand);
+     text.append(expand,button('Lecture agrandie',()=>openReading(x,id),'cb-link magnify'));
     }
     box.append(text);
     if(topicLink||x.accepted)box.append(row(topicLink,x.accepted?tag('Réponse retenue'):null));
