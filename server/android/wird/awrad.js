@@ -4,7 +4,7 @@ const WirdSpace=(()=>{
  const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:false,touch:false,awake:false,volume:false,skip:true});
  const e=s=>String(s??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
  const ic=(key,size=21)=>{
-   const paths={back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',sync:'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 3.5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20.5v-5h5',reset:'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',vibrate:'M8 3.5h8v17H8z M4 8v8M20 8v8',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
+   const paths={info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.6v.4',expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',sync:'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 3.5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20.5v-5h5',reset:'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',vibrate:'M8 3.5h8v17H8z M4 8v8M20 8v8',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
    return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
  };
  function art(kind='dawn'){
@@ -21,7 +21,7 @@ const WirdSpace=(()=>{
  const fmtHour=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  const timeLabel=d=>d===C.iso()?'Aujourd’hui':format(d,{day:'numeric',month:'short'});
  const options=(set,cur)=>Object.entries(set).map(([v,n])=>`<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`).join('');
- let voie='',fetching=0,root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
+ let voie='',aboutFrom='',fetching=0,root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
  const $=s=>root.querySelector(s),book=id=>books.find(b=>b.id===id),selected=()=>book(mem.selected)||books[0];
  function load(){
    try{
@@ -70,7 +70,7 @@ const WirdSpace=(()=>{
    try{added=await transaction('readonly',s=>s.getAll());available=true}catch{available=false}
    if(gen!==token||!container.isConnected)return;
    books=[...local.map(b=>({...b,bundled:true})),...added.filter(b=>!local.some(x=>x.id===b.id))];voie='';
-   tab=!mem.chosen?'choose':book(mem.selected)||local.length?'home':'shelf';
+   tab=mem.track&&(book(mem.selected)||local.length)?'home':'shelf';
    if(!book(mem.selected)&&local.length)activate(local[0]);
    root.onclick=ev=>{
      const b=ev.target.closest('button[data-w]');
@@ -113,8 +113,8 @@ const WirdSpace=(()=>{
      lock=hold;hold.addEventListener('release',()=>{if(lock===hold)lock=null});
    }catch{if(mem.awake&&!mat){mem.awake=false;save();alertUser('Écran actif indisponible sur cet appareil.')}}
  }
- const navs=[['home','home','Aujourd’hui'],['shelf','shelf','Wirds'],['log','log','Suivi'],['edit','add','Atelier']];
- function nav(){return '<nav class="wr-nav" aria-label="Wirds">'+navs.filter(([to])=>to!=='log'||mem.track).map(([to,icon,label])=>btn('tab',ic(icon)+'<span>'+label+'</span>',to,tab===to?'is':'')).join('')+'</nav>'}
+ const navs=[['shelf','shelf','Wirds'],['home','home','Aujourd’hui'],['log','log','Suivi'],['edit','add','Atelier']];
+ function nav(){return '<nav class="wr-nav" aria-label="Wirds">'+navs.filter(([to])=>(to!=='log'&&to!=='home')||mem.track).map(([to,icon,label])=>btn('tab',ic(icon)+'<span>'+label+'</span>',to,tab===to?'is':'')).join('')+'</nav>'}
  const back=(to,label)=>btn('back',ic('back',18)+e(label),to,'plain');
  const message=()=>`<div class="wr-store" role="status">${persistent?'':'Sauvegarde sur cet appareil indisponible. Garde cette fenêtre ouverte.'}</div><div class="wr-error" role="alert"></div>`;
  function alertUser(s){const x=root?.querySelector('.wr-error');if(x){x.textContent=s;x.scrollIntoView({block:'nearest'})}}
@@ -130,10 +130,10 @@ const WirdSpace=(()=>{
     <p class="wr-foot">Ni classement ni série à tenir. Les textes restent lisibles hors connexion, quel que soit ton choix.</p>`;
  }
  const short=t=>t.includes('·')?t.split('·').pop().trim():t;
- function versions(b){
+ function versions(b,where='home'){
    const list=b.catalog?books.filter(x=>x.catalog===b.catalog):books.filter(x=>!x.catalog&&x.group===b.group);
    if(list.length<2||list.length>12)return '';
-   return `<div class="wr-tabs" role="group" aria-label="Versions de ${e(b.group)}">${list.map(x=>`<button type="button" class="wr-b${x.id===b.id?' is':''}" data-w="version" data-v="${e(x.id)}" aria-pressed="${x.id===b.id}">${e(short(x.title))}</button>`).join('')}</div>`;
+   return `<div class="wr-tabs" role="group" aria-label="Versions de ${e(b.group)}">${list.map(x=>`<button type="button" class="wr-b${x.id===b.id?' is':''}" data-w="version" data-v="${e(x.id)}" data-where="${where}" aria-pressed="${x.id===b.id}">${e(short(x.title))}</button>`).join('')}</div>`;
  }
  function regularity(){
    if(!mem.track||!mem.goal)return '';
@@ -164,7 +164,7 @@ const WirdSpace=(()=>{
  function wirdCard(list){
    const b=list.find(x=>x.id===mem.selected)||list[0],mine=list.some(x=>x.id===mem.selected&&mem.chosen);
    const steps=Math.max(...list.map(x=>x.steps.length)),rhythms=[...new Set(list.flatMap(x=>x.modes))].filter(m=>m!=='week').slice(0,2);
-   return `<button type="button" class="wr-wcard${mine?' is':''}" data-w="info" data-v="${e(b.id)}">
+   return `<button type="button" class="wr-wcard${mine?' is':''}" data-w="start" data-v="${e(b.id)}">
      <span class="wr-wtop">${rhythms.map(m=>'<i>'+e(C.modes[m])+'</i>').join('')}${mine?'<i class="me">Ton wird</i>':''}</span>
      <b>${e(b.wird||b.title)}</b>${b.summary||b.about?`<span class="wr-wsum">${e(b.summary||b.about)}</span>`:''}
      <span class="wr-wfoot"><span>${steps} passage${steps>1?'s':''}${list.length>1?' · '+list.length+' versions':''}</span><span class="wr-go">Ouvrir ${ic('right',15)}</span></span></button>`;
@@ -199,12 +199,15 @@ const WirdSpace=(()=>{
      <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
  }
  function about(b){
-   return `${back('shelf','Tous les wirds')}<div class="wr-hero">${art()}<div><div class="wr-tag">${e(b.group)}</div><h1>${e(b.wird||b.title)}</h1><p>${b.wird&&b.wird!==b.title?e(b.title)+' · ':''}${badge(b)}</p></div></div>
-     ${versions(b)}<p>${e(b.about)}</p><div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p><p>${e(b.time)}</p><small>${e(b.source)}</small>${b.url?`<p class="wr-url">${e(b.url)}</p>`:''}</div>
+   const from=aboutFrom==='read'&&sel?'read':'shelf';
+   return `${back(from,from==='read'?'Revenir à la lecture':'Tous les wirds')}<div class="wr-hero">${art()}<div><div class="wr-tag">${e(b.voie||b.group)}</div><h1>${e(b.wird||b.title)}</h1><p>${b.wird&&b.wird!==b.title?e(b.title)+' · ':''}${badge(b)}</p></div></div>
+     ${versions(b,'about')}
+     <div class="wr-stack">${from==='read'&&sel?.b?.id===b.id?btn('return','Reprendre la lecture '+ic('next',16),'','main wide'):btn('start','Commencer '+ic('next',16),b.id,'main wide')}${btn('preview','Lire sans compter','','line wide')}</div>
+     ${b.about?`<p>${e(b.about)}</p>`:''}
+     <div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p>${b.time?`<p>${e(b.time)}</p>`:''}<small>${e(b.source)}</small>${b.url?`<p class="wr-url">${e(b.url)}</p>`:''}</div>
      ${b.steps.some(s=>s.warn)?'<p class="wr-note">Certaines lignes appellent une vérification. La page source accompagne chaque note.</p>':''}
-     <h3>Mon rythme</h3><div class="wr-stack">${b.modes.map(m=>btn('use',ic(m==='pair'?'sun':'book',19)+e(C.modes[m]),m,m===mode(b,today())?'main':'line')).join('')}</div>
-     <h3>Explorer le texte</h3>${btn('preview','Lire sans compter','','line')} ${b.private?btn('copy','Dupliquer dans l’atelier','','line'):''} ${b.private?btn('export','Exporter ce wird',b.id,'line'):''}
-     <p class="wr-foot">Le choix du rythme commence aujourd’hui. Les journées précédentes conservent leurs repères.</p>
+     ${mem.track?`<h3>Mon rythme</h3><div class="wr-stack">${b.modes.map(m=>btn('use',ic(m==='pair'?'sun':'book',19)+e(C.modes[m]),m,m===mode(b,today())?'main':'line')).join('')}</div><p class="wr-foot">Le choix du rythme commence aujourd’hui. Les journées précédentes conservent leurs repères.</p>`:`<p class="wr-foot">Envie de suivre tes séances, matin et soir ou selon un objectif ? ${btn('choose-open','Activer le suivi','','plain')}</p>`}
+     ${b.private&&!b.catalog?btn('copy','Dupliquer dans l’atelier','','line')+' '+btn('export','Exporter ce wird',b.id,'line'):''}
      ${b.private&&!b.bundled&&!b.catalog?btn('remove','Retirer ce carnet','','danger'):''}`;
  }
 function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
@@ -304,9 +307,9 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
    const next=stats.all?'Vérifier la séance':j===steps.length?'Premier passage à finir':'Passage suivant';
    const pad=n=>String(n).padStart(2,'0');
    return `<div class="wr-reader ${focus?'wr-focus':''}${mat?' wr-mat':''} wr-scale-${mem.scale}"><div class="wr-rhead">
-    ${mat?btn('mat',ic('back',18)+' Quitter','','line','Quitter le plein écran'):btn('leave',ic(free?'back':'pause'),'', 'round',free?'Quitter la lecture':'Mettre en pause')}
-    <div class="wr-flex"><b>${e(b.title)}</b><small>${free?'Lecture libre':e(C.slotNames[slot])+' · '+e(timeLabel(d))}${mem.track||free?'':' · non conservée'}</small></div>
-    ${btn('list',ic('list',19)+' '+pad(j)+' / '+pad(steps.length),'','line','Sommaire des passages')}</div>
+    ${mat?btn('mat',ic('back',18)+' Quitter','','line','Quitter le plein écran'):btn('leave',ic(free||!mem.track?'back':'pause'),'', 'round',free||!mem.track?'Quitter la lecture':'Mettre en pause')}
+    <div class="wr-flex"><b>${e(b.wird||b.title)}</b><small>${free?'Lecture libre':b.wird&&b.wird!==b.title?e(b.title):mem.track?e(C.slotNames[slot])+' · '+e(timeLabel(d)):e(b.voie||b.group)}</small></div>
+    ${mat?'':btn('about',ic('info',20),'','round','À propos de ce wird')}${btn('list',ic('list',19)+' '+pad(j)+'<i>/</i>'+pad(steps.length),'','line wr-index','Sommaire des passages')}</div>
     <div class="wr-track" aria-hidden="true">${steps.map((x,k)=>`<i class="${k===i?'here':!free&&s.counts[k]===x.n?'ok':''}"></i>`).join('')}</div>
     <div class="wr-flow" tabindex="0">
       ${!focus?controls(t):''}
@@ -323,16 +326,10 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
     </div>
     <div class="wr-base">
     ${free?`<div class="wr-line">${btn('goto',ic('prev')+' Précédent',i-1,'line','',i===0)}${btn('goto','Suivant '+ic('next'),i+1,'main','',j===steps.length)}</div>`:
-    `${focus||t.n<2?'':`<div class="wr-tabs wr-modes" role="group" aria-label="Façon de compter"><button type="button" class="wr-b${mem.counter==='beads'?' is':''}" data-w="counter" data-v="beads" aria-pressed="${mem.counter==='beads'}">Chapelet</button><button type="button" class="wr-b${mem.counter!=='beads'?' is':''}" data-w="counter" data-v="number" aria-pressed="${mem.counter!=='beads'}">Compteur</button></div>`}
-     ${counter(t,v,blocked,full)}
-     ${focus?'':`<div class="wr-tools">
-       <button type="button" class="wr-b chip${mem.touch?' is':''}" data-w="toggle" data-v="touch" aria-pressed="${mem.touch}">${ic('vibrate',17)} Vibration</button>
-       ${btn('minus',ic('minus',17)+' 1','','chip','Retirer une répétition',!v||blocked)}
-       ${btn('reset',ic('reset',17)+' Zéro','','chip','Remettre ce passage à zéro',!v||blocked)}
-       ${btn('correct',ic('edit',17)+' Ajuster','','chip','Ajuster le compteur',blocked)}
-     </div>`}
-     <div class="wr-line">${btn('goto',ic('prev'),i-1,'plain','Passage précédent',!i)}${mat?'':btn('focus',focus?'Tout afficher':'Épuré','','plain')+btn('mat','Plein écran','','plain','Plein écran, lisible de loin')}
-       ${btn('next',full?next+' '+ic('next',16):'Suivant '+ic('next',16),'',full?'main':'line','',!full)}
+    `${counter(t,v,blocked,full)}
+     <div class="wr-dock">${btn('goto',ic('prev'),i-1,'round','Passage précédent',!i)}
+       <span class="wr-tools">${btn('minus',ic('minus',18),'','round','Retirer une répétition',!v||blocked)}${btn('reset',ic('reset',18),'','round','Remettre ce passage à zéro',!v||blocked)}${btn('correct',ic('edit',18),'','round','Ajuster le compteur',blocked)}<button type="button" class="wr-b round${mem.touch?' is':''}" data-w="toggle" data-v="touch" aria-pressed="${mem.touch}" aria-label="Vibration">${ic('vibrate',18)}</button>${mat?'':btn('mat',ic('expand',18),'','round','Plein écran, lisible de loin')}</span>
+       ${btn('next',ic('next'),'',full?'round main':'round','Passage suivant',!full)}
      </div>`}
     </div></div>`;
  }
@@ -346,6 +343,7 @@ function contents(){
    return `${back(previous,'Retour')}${title('Sur cet appareil','Mes préférences')}<div class="wr-block">
     ${setting('night','Lecture de nuit','Fond sombre et texte ivoire.')}
     ${btn('choose-open',`<span class="wr-flex"><b>Mode de suivi</b><small>${({read:'Lire seulement',device:'Suivre sur cet appareil',account:'Suivre sur tous mes appareils'})[followed()]}</small></span>${ic('right',17)}`,'','entry')}
+    <div class="wr-b entry"><span class="wr-flex"><b>Façon de compter</b><small>Chapelet de grains ou grand compteur.</small></span><span class="wr-switch">${btn('counter','Chapelet','beads',mem.counter==='beads'?'is':'')}${btn('counter','Compteur','number',mem.counter!=='beads'?'is':'')}</span></div>
     ${setting('skip','Entrer directement','Sans les trois écrans de préparation avant la séance.')}
     ${setting('touch','Retour tactile','Une vibration légère si ton appareil le permet.')}
     ${location.origin==='https://appassets.androidplatform.net'?setting('volume','Compter avec les touches de volume','Android · pendant la lecture, chaque appui compte une répétition. Désactivé, les touches règlent le son.'):''}
@@ -404,16 +402,17 @@ function contents(){
       <h1>${done?'Séance terminée':'Terminer la séance ?'}</h1>
       <p>${e(format(sel.day))}${done?' · notée à '+fmtHour(s.done):''}</p>
       <div class="wr-block wr-copy"><b>${stats.done} / ${stats.total} passages parcourus</b><p>${done?(mem.track&&persistent?'Ta séance est conservée sur cet appareil.':'Le suivi de cette séance est temporaire.'):'Vérifie ton parcours avant de le noter dans ton carnet.'}</p></div>
-      ${done?btn('tab','Revenir à ma journée','home','main wide')+btn('reopen','Rouvrir pour corriger','','plain wide'):btn('finish','Confirmer la fin','','main wide')+btn('list','Revoir les passages','','plain wide')}</div>`;
+      ${done?(mem.track?btn('tab','Revenir à ma journée','home','main wide'):btn('tab','Revenir aux wirds','shelf','main wide'))+btn('reopen','Rouvrir pour corriger','','plain wide'):btn('finish','Confirmer la fin','','main wide')+btn('list','Revoir les passages','','plain wide')}</div>`;
    }
    default:return shelf();
    }
  }
  // Plein écran : le plus grand texte qui tient en entier, lisible posé au sol.
+ // The text grows to use the screen; A− / A+ set how far it may grow outside full screen.
  function fitMat(){
-   const flow=root?.querySelector('.wr-mat .wr-flow'),text=flow?.querySelector('.wr-text');if(!text)return;
+   const flow=root?.querySelector('.wr-reader .wr-flow'),text=flow?.querySelector('.wr-text');if(!text)return;
    const set=m=>{text.style.setProperty('--ar',m+'px');text.style.setProperty('--ph',Math.max(16,Math.min(44,m*.46))+'px')};
-   let lo=20,hi=Math.max(40,Math.min(160,innerWidth/3.5));
+   let lo=mat?20:18,hi=mat?Math.max(40,Math.min(160,innerWidth/3.5)):Math.max(26,Math.min(innerWidth/5.5,34+10*mem.scale));
    for(let k=0;k<10;k++){const m=(lo+hi)/2;set(m);if(flow.scrollHeight<=flow.clientHeight+1&&text.scrollWidth<=text.clientWidth+2)lo=m;else hi=m}
    set(Math.floor(lo));
  }
@@ -439,8 +438,8 @@ function contents(){
        f.firstElementChild.style.transform='translateY(-'+s.top/100+'%)';
      }
      keep();
-     if(mat){fitMat();addEventListener('resize',fitMat)}else removeEventListener('resize',fitMat);
-   }else release();
+     fitMat();addEventListener('resize',fitMat);
+   }else{release();removeEventListener('resize',fitMat)}
    if(tab==='page'){
      const p=$('.wr-sheet'),m=$('.wr-mark');
      p.style.width=zoom+'%';
@@ -481,7 +480,11 @@ function contents(){
    record(action);
    const v=sel.s.counts[idx],n=sel.steps[idx].n;
    if(mem.touch&&action==='inc')try{navigator.vibrate?.(v===n?[25,50,35]:12)}catch{}
-   if(v===n||before.counts[idx]===n){paint(true);return}
+   if(v===n||before.counts[idx]===n){
+     paint(true);
+     if(action==='inc'&&v===n){const k=sel.k;setTimeout(()=>{if(tab==='read'&&sel?.k===k&&!sel.free&&sel.s.at===idx&&sel.s.counts[idx]===n)run('next').catch(x=>alertUser(x.message))},650)}
+     return;
+   }
    $('.wr-count strong').textContent=v;
    for(const k of ['minus','reset'])if($('[data-w='+k+']'))$('[data-w='+k+']').disabled=!v;
    const svg=$('.wr-ring');
@@ -502,7 +505,7 @@ function contents(){
      if(a==='tab'&&v==='home')day=today();
      if(v==='shelf')search='';
      if(v==='log'){view='open';logOffset=0}
-     if(v==='home'&&!book(mem.selected))return go('shelf');
+     if(v==='home'&&(!book(mem.selected)||!mem.track))return go('shelf');
      return go(v);
    }
    const b=selected();
@@ -516,7 +519,7 @@ function contents(){
      return go(book(mem.selected)?'home':'shelf');
    }
    case 'choose-open':previous=tab==='settings'?previous:tab;go('choose');break;
-   case 'version':day=today();activate(book(v));go('home');break;
+   case 'version':day=today();activate(book(v));if(tab==='info'){infoId=v;paint()}else go(mem.track?'home':'shelf');break;
    case 'layer':mem.layer=v;save();paint(true);break;
    case 'counter':mem.counter=v==='beads'?'beads':'number';save();paint(true);break;
    case 'reset':
@@ -543,7 +546,16 @@ function contents(){
    case 'history':{const [d,z]=v.split(':');day=d;return run('begin',z)}
    case 'logpage':logOffset+=+v;paint();break;
    case 'view':view=v;paint();break;
-   case 'info':infoId=v;go('info');break;
+   case 'info':infoId=v;aboutFrom='';go('info');break;
+   case 'about':infoId=sel.b.id;aboutFrom='read';go('info');break;
+   case 'start':{
+     // Straight into the text. Rhythm and slots only matter to readers who follow their sessions.
+     const x=book(v);C.need(x,'Wird introuvable.');day=today();
+     activate(x,x.modes.includes(mode(x,day))?mode(x,day):x.modes[0]);
+     const all=mem.track?schedule(x):[],slot=all.find(z=>!entry(x,day,z)?.done)||all[0]||'daily';
+     if(!mem.track)delete mem.entries[C.key(x.id,day,slot)];
+     aboutFrom='';newSession(x,slot);break;
+   }
    case 'voie':voie=v;$('#wr-items').innerHTML=libraryList();root.querySelectorAll('.wr-chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('is',on);c.setAttribute('aria-pressed',on)});break;
    case 'catalog':{
      // The Android app fetches the published catalogue after this tap; nothing about the reader is sent.
@@ -598,7 +610,7 @@ function contents(){
      C.need(v||n>=1200&&n<=1600,'Indique un nombre individuel entre 1 200 et 1 600.');newSession(b,preview,n);break;
    }
    case 'prep':prep=+v;if(prep>=3)go('read');else paint();break;
-   case 'leave':if(!sel.free){mem.entries[sel.k]=sel.s;save()}go(sel.free?returnTab:'home');break;
+   case 'leave':if(!sel.free){mem.entries[sel.k]=sel.s;save()}go(sel.free?returnTab:mem.track?'home':'shelf');break;
    case 'ack':record('ack');paint();break;
    case 'size':mem.scale=Math.max(0,Math.min(4,mem.scale+(+v)));save();paint(true);break;
    case 'focus':focus=!focus;paint(true);break;

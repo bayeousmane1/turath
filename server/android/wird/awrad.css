@@ -274,3 +274,23 @@ body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wi
 #wird-space .wr-wcard,#wird-space .wr-wcard *{text-align:left!important}
 #wird-space .wr-wcard{align-items:stretch}
 #wird-space .wr-wtop{justify-content:flex-start}
+/* Immersive session: the text in the middle, one large place to count, a quiet dock. */
+#wird-space .wr-reader:not(.wr-mat) .wr-base{border-top:0;background:linear-gradient(180deg,transparent,var(--wb) 30%);padding:6px 14px 10px}
+#wird-space .wr-reader .wr-text{text-align:center}
+#wird-space .wr-reader .wr-ar{text-align:center}
+#wird-space .wr-reader .wr-caption{justify-content:center;gap:12px;border-bottom:0;padding-bottom:4px}
+#wird-space .wr-reader .wr-caption span:first-child{padding:5px 12px;border-radius:999px;background:var(--ws)}
+#wird-space .wr-index i{font-style:normal;color:var(--wg);margin:0 1px}
+#wird-space .wr-reader:not(.wr-mat) .wr-bead-hit{width:clamp(170px,34vh,290px);height:clamp(170px,34vh,290px);background:radial-gradient(circle at 50% 42%,var(--wp),var(--wb));box-shadow:0 10px 30px #0000001c,inset 0 0 0 1px var(--wl);transition:transform .08s ease}
+#wird-space .wr-bead-hit:active:not(:disabled),#wird-space .wr-hit:active:not(:disabled){transform:scale(.97)}
+#wird-space .wr-reader:not(.wr-mat) .wr-count{font:500 clamp(20px,3.4vh,28px)/1 Georgia,serif;color:var(--wg)}
+#wird-space .wr-reader:not(.wr-mat) .wr-count strong{font:700 clamp(44px,8.5vh,76px)/1 Georgia,serif;color:var(--wi);letter-spacing:-.02em}
+#wird-space .wr-reader:not(.wr-mat) .wr-hit{min-height:clamp(120px,22vh,190px);border-radius:999px;max-width:420px}
+#wird-space .wr-reader:not(.wr-mat) .wr-hit .wr-count strong{color:inherit}
+#wird-space .wr-reader:not(.wr-mat) .wr-hit .wr-count{color:#f2d48f}
+#wird-space .wr-dock{display:flex;align-items:center;justify-content:space-between;gap:6px;max-width:560px;margin:10px auto 0}
+#wird-space .wr-dock .wr-tools{display:flex;gap:4px;flex-wrap:nowrap;justify-content:center;margin:0;padding:0;border:0}
+#wird-space .wr-dock .wr-b.round{min-width:42px;min-height:42px;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid var(--wl);background:var(--wp)}
+#wird-space .wr-dock .wr-b.round.is{background:var(--wh);border-color:var(--wk)}
+#wird-space .wr-dock .wr-b.round.main{background:var(--wk);border-color:var(--wk);color:var(--wp)}
+@media (max-width:360px){#wird-space .wr-dock .wr-b.round{width:38px;height:38px;min-width:38px;min-height:38px}}
