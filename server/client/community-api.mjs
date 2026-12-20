@@ -202,6 +202,32 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    const body={p_action:action,p_data};
    return action==='seller'&&!session?raw('/rest/v1/rpc/community_reviews',{method:'POST',body}):rpc('community_reviews',body);
   },
+  // Published wird catalogue: read by everyone, written by administrators with the second factor.
+  async wirds(action,data={}){
+   if(!['list','get','save','publish','remove'].includes(action))throw new Error('Action inconnue');
+   const p_data={};
+   if(action==='get'){
+    const ids=Array.isArray(data.ids)?data.ids.map(uuid):[];
+    if(!ids.length||ids.length>40)throw new Error('De 1 à 40 wirds par demande.');
+    p_data.ids=ids;
+   }
+   if(action==='publish'||action==='remove'||(action==='save'&&data.id))p_data.id=uuid(data.id);
+   if(action==='publish')p_data.published=!!data.published;
+   if(action==='save'){
+    const voie=String(data.voie??'').trim(),title=String(data.title??'').trim(),summary=String(data.summary??'').trim(),position=Number(data.position??0);
+    if(!voie||voie.length>80)throw new Error('Indique la voie (80 caractères au plus).');
+    if(!title||title.length>120)throw new Error('Indique le titre du wird (120 caractères au plus).');
+    if(summary.length>400)throw new Error('Le résumé ne doit pas dépasser 400 caractères.');
+    if(!Number.isInteger(position)||position<0||position>999)throw new Error('Ordre entre 0 et 999.');
+    Object.assign(p_data,{voie,title,summary,position,published:data.published!==false});
+    if(data.pack!==undefined){
+     if(data.pack?.schema!=='turath-wird-1'||!Array.isArray(data.pack.entries))throw new Error('Carnet de wirds invalide.');
+     p_data.pack=data.pack;
+    }else if(!data.id)throw new Error('Joins le fichier du wird.');
+   }
+   const body={p_action:action,p_data};
+   return (action==='list'||action==='get')&&!session?raw('/rest/v1/rpc/community_wirds',{method:'POST',body}):rpc('community_wirds',body);
+  },
   // Public reading. No token: the server returns only what is open to everyone.
   async guest({kind='feed',query='',before=null,cursor=null}={}){
    if(!['feed','questions','books','notes'].includes(kind))throw new Error('Fil inconnu');

@@ -194,3 +194,21 @@ test('asking a member to answer checks identifiers before sending',async()=>{
  await assert.rejects(api.ask('ask',{post:'10000000-0000-4000-8000-000000000001',target:'x'}),/Identifiant/);
  await assert.rejects(api.ask('inbox'),/Connecte-toi/);
 });
+test('the wird catalogue is public to read and checked before an administrator writes',async()=>{
+ const seen=[];
+ const fetcher=async(url,opts)=>{seen.push({url,opts});return new Response('[]',{status:200})};
+ const api=createCommunityApi('https://demo.supabase.co','sb_publishable_test',{fetcher});
+ const id='10000000-0000-4000-8000-000000000009';
+ assert.deepEqual(await api.wirds('list'),[]);
+ assert.equal(seen[0].opts.headers.Authorization,undefined);
+ assert.equal(new URL(seen[0].url).pathname,'/rest/v1/rpc/community_wirds');
+ await api.wirds('get',{ids:[id]});
+ assert.deepEqual(JSON.parse(seen[1].opts.body),{p_action:'get',p_data:{ids:[id]}});
+ await assert.rejects(api.wirds('get',{ids:[]}),/1 à 40/);
+ await assert.rejects(api.wirds('save',{voie:'',title:'T',pack:{schema:'turath-wird-1',entries:[]}}),/voie/);
+ await assert.rejects(api.wirds('save',{voie:'V',title:'T',pack:{schema:'autre'}}),/invalide/);
+ await assert.rejects(api.wirds('save',{voie:'V',title:'T'}),/fichier/);
+ await assert.rejects(api.wirds('save',{voie:'V',title:'T',pack:{schema:'turath-wird-1',entries:[]}}),/Connecte-toi/);
+ await assert.rejects(api.wirds('drop'));
+ assert.equal(seen.length,2);
+});
