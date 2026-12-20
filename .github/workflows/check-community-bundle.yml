@@ -40,7 +40,7 @@ jobs:
           echo "Android build $run" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: TURATH-0.8.0-AAB-unsigned-internal
+          name: TURATH-0.9.0-AAB-unsigned-internal
           run-id: ${{ steps.source.outputs.run }}
           github-token: ${{ github.token }}
           path: candidate
@@ -71,7 +71,7 @@ jobs:
           echo 'Version Web testée sur Chromium et WebKit. Aucun hébergement activé.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: TURATH-Site-0.8.0
+          name: TURATH-Site-0.9.0
           path: site/
           if-no-files-found: error
           retention-days: 10

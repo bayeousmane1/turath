@@ -36,3 +36,32 @@
 - EPUB textuel non chiffré, lecteur d’images, paquet privé sans écrasement.
 - Refrains structurés facultatifs, édition de demi-vers avec sauts échappés, cache 0.3.1.
 - 51 tests Node réussis localement ; Chromium complet à confirmer.
+
+## 0.9.0 — 20 décembre 2026
+Application Android de test : `org.turath.app.atelier090` (installée à côté des versions précédentes). Artefact GitHub : `TURATH-Android-0.9.0-preview`.
+
+### Cercle
+- Lecture sans compte : fil, questions, livres et partages. Aimer, répondre, publier ou contacter demande une connexion, qui reprend ensuite l'action commencée.
+- Connexion avec Google ou Facebook (PKCE, retour par `org.turath.cercle://auth`), en plus de l'e-mail ; option « Rester connecté sur cet appareil ».
+- Publication immédiate, avec signalement après coup (`server/sql/community-open.sql`).
+- Avis sur les vendeurs après une remise confirmée : 1 à 5 étoiles, un avis par achat, note moyenne dans la fiche du livre (`server/sql/community-reviews.sql`).
+- « Demander une réponse » : jusqu'à 5 membres invités par question, visibles dans leur Activité ; blocages respectés (`server/sql/community-ask.sql`).
+- Alertes de recherche : les nouvelles publications correspondant à une recherche ou un thème apparaissent dans l'Activité. Gardées sur l'appareil.
+- Corrections : bouton « Se connecter » lisible, marges sur téléphone, erreurs réseau en français.
+
+### Wirds
+- Choix au premier lancement : lecture seule (rien n'est gardé), suivi sur l'appareil, ou synchronisation par le compte du Cercle.
+- Chapelet (krouss) ou compteur, vibration, remise à zéro confirmée, objectif hebdomadaire facultatif et désactivé par défaut.
+- Onglets de versions d'un même wird, onglets d'affichage Les deux / Arabe / Phonétique / Traduction / Feuillet ; traduction facultative dans les carnets (5ᵉ colonne à l'import).
+
+### Direct et mode Prière
+- Écran Direct repensé : grand bouton d'écoute, pastille « en direct » avec minuteur, bandeau d'écoute en bas (onde selon le niveau du micro, sourate et verset, arrêt), verset reconnu mis en avant, versets suivants grisés et marqués « non reconnus ».
+- Mode Prière en plein écran : la taille du texte s'ajuste pour que le verset tienne entier et se lise de loin, téléphone ou tablette posés au sol ; écran maintenu allumé.
+- Wirds : « Plein écran » pour le zikr, texte au maximum et grand compteur ou chapelet.
+
+### Ateliers
+- Critique des textes, provenance et droits, préservation et archives orales (voir `docs/TURATH-100.md`).
+
+### Vérifications
+- Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
+- Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).

@@ -1,4 +1,4 @@
-name: TURATH 0.8.0 - Wirds, Ecoute, Direct et Cercle
+name: TURATH 0.9.0 - Cercle, Wirds, Ateliers
 on:
   workflow_dispatch:
   push:
@@ -46,11 +46,11 @@ jobs:
               p.write_text(s.replace(old,new),encoding='utf-8')
           replace('NativeQuranVoice.java','if(!"start".equals(action)||!obj.optBoolean("local",false)||!onLive())return;','if(!"start".equals(action)||!obj.optBoolean("local",false))return;\n                if(!onLive()){send(reply,"error","Page non autorisée pour le microphone local.",false);return;}')
           replace('NativeQuranVoice.java','private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&java.util.Arrays.asList("quran/live","quran/voice").contains(Uri.parse(u).getFragment());}','static boolean allowedRoute(String fragment){return java.util.Arrays.asList("quran/live","quran/voice","quran/live-intelligent").contains(fragment);}\n    private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());}')
-          replace('android-project.py',"versionCode 41; versionName '0.4.1'","versionCode 80; versionName '0.8.0'")
-          replace('sw.js',"PREFIX+'0.4.1'","PREFIX+'0.8.0'")
-          replace('infrastructure.test.cjs','turath-shell-0.4.1','turath-shell-0.8.0')
-          replace('template.html','ÉDITION 0.4.1','ÉDITION 0.8.0')
-          replace('template.html','V0.4.1','V0.8.0')
+          replace('android-project.py',"versionCode 41; versionName '0.4.1'","versionCode 90; versionName '0.9.0'")
+          replace('sw.js',"PREFIX+'0.4.1'","PREFIX+'0.9.0'")
+          replace('infrastructure.test.cjs','turath-shell-0.4.1','turath-shell-0.9.0')
+          replace('template.html','ÉDITION 0.4.1','ÉDITION 0.9.0')
+          replace('template.html','V0.4.1','V0.9.0')
           source=Path('NativeQuranVoice.java').read_text(encoding='utf-8')
           method=re.search(r'static boolean allowedRoute\(String fragment\)\{[^}]+\}',source).group()
           assert '&&allowedRoute(Uri.parse(u).getFragment())' in source
@@ -158,14 +158,14 @@ jobs:
         run: python3 server/android/test_edition.py turath-v041/android-build/app/src/main/assets previews account-site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: TURATH-Web-Compte-0.8.0
+          name: TURATH-Web-Compte-0.9.0
           path: account-site/
           if-no-files-found: error
           retention-days: 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: TURATH-Ecrans-0.8.0
+          name: TURATH-Ecrans-0.9.0
           path: previews/*.png
           if-no-files-found: warn
           retention-days: 10
@@ -202,7 +202,7 @@ jobs:
           sha256sum "${apks[0]}"
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-Android-0.8.0-Wirds-preview
+          name: TURATH-Android-0.9.0-preview
           path: turath-v041/android-build/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Préparer le bundle sans couches réservées à la préversion
@@ -222,7 +222,7 @@ jobs:
           sha256sum "$bundle"
       - uses: actions/upload-artifact@v4
         with:
-          name: TURATH-0.8.0-AAB-unsigned-internal
+          name: TURATH-0.9.0-AAB-unsigned-internal
           path: turath-v041/android-build/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 7
