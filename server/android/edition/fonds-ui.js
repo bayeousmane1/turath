@@ -456,6 +456,9 @@ let pending=null;
     chosen=new Set([...chosen].filter(k=>books.some(b=>b.id===k&&b.status!=='withdrawn')));
     if(!id)return dashboard();
     if(id==='ajout')return importer();
+    // Deep link from the workshops: #fonds/l-<id>~<n> opens the reader (or the listening room) at passage n.
+    const deep=/^([la])-([^~]+)~(\d{1,5})$/.exec(id);
+    if(deep){id=deep[1]+'-'+deep[2];pending={id:deep[2],i:Number(deep[3])}}
     const idKey=id.slice(2),b=books.find(x=>x.id===idKey);
     if(!b||!['d-','l-','m-','a-','r-'].includes(id.slice(0,2)))throw Error('Fiche introuvable.');
     const [v,savedPosition]=await Promise.all([DB.get('versions',[b.id,b.rev]),DB.get('reading',[b.id,b.rev])]);
@@ -464,7 +467,7 @@ let pending=null;
     if(b.status==='withdrawn'||id[0]==='d')return dossier(seq);
     if(id[0]==='m')return editorPage();
     reading=savedPosition||{marks:[],notes:{},at:0};
-    at=pending?.id===b.id?pending.i:reading.at;
+    at=Math.max(0,Math.min(rows.length-1,pending?.id===b.id?pending.i:reading.at));
     pending=null;
     if(id[0]==='r'){
       showPage(`<div class="f-top"><a class="t-inline" href="${detailLink(b)}">${icon('back',17)} Fiche</a>
