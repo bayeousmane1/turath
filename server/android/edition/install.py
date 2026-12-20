@@ -31,13 +31,13 @@ def app(s):
         window.TurathSave.postMessage(data);return;
       }
       const url=""")
-    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='vertical'?Regie.slot():p==='famille'?Famille.page():p==='home'&&Famille.on()?Famille.home():p==='wirds'?WirdSpace.slot():p==='fonds'||Fonds.following(p,id)?Fonds.render():p==='admin'?Fonds.invite()+admin():p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
+    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='vertical'?Regie.slot():p==='famille'?Famille.page():p==='affichage'?Affichage.page():p==='home'&&Famille.on()?Famille.home():p==='wirds'?WirdSpace.slot():p==='fonds'||Fonds.following(p,id)?Fonds.render():p==='admin'?Fonds.invite()+admin():p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
     tail=once(tail,"const p=page||'home';","const p=page||'home';if(Famille.guard(p))return;")
     tail=once(tail,"if(p==='quran')Quran.mounted(id)","if(p==='quran'&&!Fonds.following(p,id))Quran.mounted(id)")
     tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Regie.mount(document.getElementById('rg'));Fonds.mounted(p,id);WirdSpace.mount(document.getElementById('wird-space')).catch(err=>{const box=document.getElementById('wird-space');if(box)box.textContent=err.message})}")
     tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
     tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
-    modules='\n'.join((src/name).read_text() for name in ('famille.js','review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','../regie/player.js','fonds-store.js','mentor.js','concordance.js','practice-works.js','fonds-ui.js','../wird/engine.js','../wird/library.js','../wird/awrad.js'))
+    modules='\n'.join((src/name).read_text() for name in ('famille.js','affichage.js','review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','../regie/player.js','fonds-store.js','mentor.js','concordance.js','practice-works.js','fonds-ui.js','../wird/engine.js','../wird/library.js','../wird/awrad.js'))
     return (src/'art.js').read_text()+'\n'+head+modules+'\nfunction library('+tail
 
 def quran(s):
@@ -68,7 +68,7 @@ def direct(s):
     return s
 
 edit('app.js',app)
-edit('template.html',lambda s:once(s,'<a href="#settings" data-nav="settings">','<a href="#famille" data-nav="famille">◍ <span>Mode familial</span></a><a href="#settings" data-nav="settings">'))
+edit('template.html',lambda s:once(s,'<a href="#settings" data-nav="settings">','<a href="#affichage" data-nav="affichage">◐ <span>Affichage</span></a><a href="#famille" data-nav="famille">◍ <span>Mode familial</span></a><a href="#settings" data-nav="settings">'))
 edit(next(f.name for f in root.glob('*.js') if '<h1>Mon espace de pratique</h1>' in f.read_text()),lambda s:once(s,'<h1>Mon espace de pratique</h1>', '<h1>Mon espace de pratique</h1><a class="t-go" href="#wirds">Mes wirds</a>'))
 edit('quran.js',quran)
 edit('live.js',lambda s:stage(controls(direct(s))))

@@ -63,6 +63,8 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 ### Accessibilité
 - Mode familial (menu Plus → Mode familial) : l'accueil ne montre plus qu'une à trois actions choisies, en grand ; le carnet privé, les documents, l'atelier, le Cercle et les préférences sont fermés. Pour quitter, une addition est demandée.
 
+- Affichage (menu Plus → Affichage) : toute l'interface en grand (115 %, 130 % ou 150 %), contraste renforcé, texte plus épais. Le mode Prière et le plein écran des wirds gardent leur taille calculée.
+
 ### Ateliers
 - Critique des textes, provenance et droits, préservation et archives orales (voir `docs/TURATH-100.md`).
 

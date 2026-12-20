@@ -26,3 +26,18 @@ body.fam-sub .fam-back{display:inline-flex;position:fixed;z-index:900;left:max(1
 .fam-gate input{width:5.5ch;margin-left:10px;font-size:22px;padding:8px 10px;border-radius:12px;border:1px solid #9bb7ad}
 .fam-error{color:#b3261e;min-height:1.4em}
 body:has(#wird-space) .fam-back,body:has(.live-shell) .fam-back{display:none!important}
+/* Affichage basse vision (affichage.js) */
+html.lv-zoom body{zoom:var(--lv-zoom,1)}
+html.lv-zoom .live-shell.live-prayer,html.lv-zoom #wird-space .wr-mat{zoom:calc(1 / var(--lv-zoom,1))}
+html.lv-contrast{filter:contrast(1.35) saturate(1.1)}
+html.lv-bold body{font-weight:600}
+html.lv-bold [lang=ar]{font-weight:inherit}
+.lv-page fieldset{border:0;padding:0;margin:18px 0;display:grid;gap:10px}
+.lv-sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.lv-choice{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #9bb7ad;border-radius:18px;min-height:58px;cursor:pointer}
+.lv-choice input{width:24px;height:24px;flex:none}
+.lv-toggle span{display:flex;flex-direction:column}
+.lv-toggle small{opacity:.75}
+.lv-sample{font-size:20px;line-height:1.7;margin:8px 0}
+.lv-sample[lang=ar]{font-family:'Noto Naskh Arabic','Amiri',serif;font-size:30px;text-align:center}
+html.lv-zoom #wird-space .wr-top>*{white-space:nowrap}

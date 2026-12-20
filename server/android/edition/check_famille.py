@@ -28,3 +28,20 @@ def check_famille(page,entry,width,capture):
     expect(page.locator('.daily-hero')).to_be_visible()
     assert page.locator('.fam-tile').count()==0
     print('PASS family mode',width)
+
+def check_affichage(page,entry,width,capture):
+    page.goto(entry+'#affichage')
+    page.locator('input[name=lv-zoom][value="1.3"]').check()
+    page.locator('input[name=lv-contrast]').check()
+    page.reload()
+    assert page.evaluate("document.documentElement.classList.contains('lv-zoom')&&document.documentElement.classList.contains('lv-contrast')")
+    for h in ['home','quran/live-intelligent','wirds']:
+        page.evaluate(f"location.hash='#{h}'")
+        page.wait_for_timeout(400)
+        assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),h
+    capture(page,f'Affichage-{width}')
+    page.goto(entry+'#affichage')
+    page.locator('input[name=lv-zoom][value="1"]').check()
+    page.locator('input[name=lv-contrast]').uncheck()
+    assert not page.evaluate("document.documentElement.classList.contains('lv-zoom')")
+    print('PASS low vision display',width)
