@@ -15,7 +15,7 @@ if len(sys.argv)>2:
     ns='{http://schemas.android.com/apk/res/android}'
     manifest=ET.parse(sys.argv[2]).getroot()
     assert manifest.get('package')=='org.turath.app'
-    assert manifest.get(ns+'versionCode')=='72'
+    assert manifest.get(ns+'versionCode')=='80'
     assert manifest.find('uses-sdk').get(ns+'targetSdkVersion')=='36'
     application=manifest.find('application')
     assert application.get(ns+'debuggable','false')=='false'
@@ -43,7 +43,7 @@ with ZipFile(sys.argv[1]) as archive:
     ui=(dest/'community/community-ui.mjs').read_text()
     assert all(feature in client for feature in ('community_market','community_forum','discardPendingTotp'))
     assert all(feature in ui for feature in ('Annuler les essais inachevés','Confirmer la publication','Publier maintenant','Retenir cette réponse','Écrire au vendeur','chatDrafts.clear()'))
-    assert 'else box.append(text,gallery)' in ui
+    assert all(s in ui for s in ('gallery=picture(x,id)','if(gallery)box.append(gallery)','bookstore','buyer-price','paintNav','Détails du livre'))
     assert 'SYNTHETIC-DEMO-ONLY' not in ui and 'sb_secret_' not in client
     print('PASS forum, private previews, messaging and pending factor recovery in the release build')
     print('PASS vertical studio, internal navigation and marketplace entry included')

@@ -29,6 +29,19 @@ with ZipFile(app) as z:
             body=z.read(prefix+'community/'+name).decode()
             if name=='index.html':
                 body=once(body,'<div class="brand">','<div class="brand"><a class="to-library" href="../" aria-label="Retour à TURÂTH">‹</a>')
+                if folder=='cercle':
+                    body=once(body,"default-src 'none';","default-src 'none'; manifest-src 'self';")
+                    body=once(body,'</head>','''<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Le Cercle">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14201f"></head>''')
+                    manifest=dict(id='./',start_url='./',name='TURÂTH · Le Cercle',short_name='Le Cercle',
+                        lang='fr',scope='./',display='standalone',theme_color='#086655',background_color='#ffffff',
+                        icons=[dict(src=f'../icon-{n}.png',sizes=f'{n}x{n}',type='image/png',purpose='any') for n in (192,512)])
+                    (dest/'manifest.webmanifest').write_text(json.dumps(manifest,ensure_ascii=False)+'\n')
                 if folder=='compte':body=body.replace('Cercle des savants</title>','Compte et données</title>')
             if name=='community.css':
                 body+='\n.to-library{font-size:30px;color:inherit;text-decoration:none;padding:0 10px}.brand{min-width:0}@media(max-width:440px){header .seal{display:none}}'
