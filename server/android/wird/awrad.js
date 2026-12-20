@@ -21,7 +21,7 @@ const WirdSpace=(()=>{
  const fmtHour=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  const timeLabel=d=>d===C.iso()?'Aujourd’hui':format(d,{day:'numeric',month:'short'});
  const options=(set,cur)=>Object.entries(set).map(([v,n])=>`<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`).join('');
- let voie='',aboutFrom='',fetching=0,root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
+ let voie='',aboutFrom='',lastAt='',fetching=0,root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
  const $=s=>root.querySelector(s),book=id=>books.find(b=>b.id===id),selected=()=>book(mem.selected)||books[0];
  function load(){
    try{
@@ -85,7 +85,7 @@ const WirdSpace=(()=>{
      if(f.id==='wr-goal'){mem.goal=Math.max(0,Math.min(7,+f.value||0));save();paint(true)}
    };
    root.oninput=ev=>{
-     if(ev.target.id==='wr-search'){search=ev.target.value;$('#wr-items').innerHTML=libraryList()}
+     if(ev.target.id==='wr-search'){search=ev.target.value;$('#wr-items').innerHTML=libraryList();tint()}
    };
    paint();
  }
@@ -152,6 +152,9 @@ const WirdSpace=(()=>{
    const n=b.steps.length;
    return n+' passage'+(n>1?'s':'');
  }
+ const pattern=(id='wr-star')=>`<svg class="wr-pattern" aria-hidden="true"><defs><pattern id="${id}" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M32 8l7 17 17 7-17 7-7 17-7-17-17-7 17-7z" fill="none" stroke="currentColor" stroke-width=".8"/><path d="M15 15h34v34H15z" fill="none" stroke="currentColor" stroke-width=".6" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="3" fill="currentColor"/></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+ const seal8=()=>'<svg class="wr-seal8" viewBox="0 0 120 120" aria-hidden="true"><path class="a" d="M60 6l15 39 39 15-39 15-15 39-15-39L6 60l39-15z"/><path class="b" d="M22 22h76v76H22z" transform="rotate(45 60 60)"/><path class="b" d="M22 22h76v76H22z"/><circle class="c" cx="60" cy="60" r="11"/></svg>';
+ const hue=k=>{let h=0;for(const c of String(k))h=(h*31+c.codePointAt(0))%360;return h};
  const android=()=>location.hostname==='appassets.androidplatform.net';
  const norm=s=>String(s||'').toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'');
  const ago=t=>{if(!t)return 'jamais';const d=Math.round((Date.now()-t)/864e5);return d<1?'aujourd’hui':d<2?'hier':'il y a '+d+' jours'};
@@ -175,7 +178,7 @@ const WirdSpace=(()=>{
    for(const b of pool.filter(b=>b.catalog)){const k=b.voie||b.group;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b)}
    const own=pool.filter(b=>!b.catalog);
    const seal=k=>e([...k.trim()][0]?.toLocaleUpperCase('fr')||'✧');
-   return [...groups].map(([k,arr])=>{const fam=families(arr);return `<section class="wr-voie"><header><span class="wr-seal" data-l="${seal(k)}" aria-hidden="true"></span><div><h2>${e(k)}</h2><small>${fam.length} wird${fam.length>1?'s':''}</small></div></header><div class="wr-grid">${fam.map(wirdCard).join('')}</div></section>`}).join('')
+   return [...groups].map(([k,arr])=>{const fam=families(arr);return `<section class="wr-voie" data-h="${hue(k)}"><header><span class="wr-seal" data-l="${seal(k)}" aria-hidden="true"></span><div><h2>${e(k)}</h2><small>${fam.length} wird${fam.length>1?'s':''}</small></div></header><div class="wr-grid">${fam.map(wirdCard).join('')}</div></section>`}).join('')
      +(own.length?`<section class="wr-voie own"><header><span class="wr-seal">${ic('book',18)}</span><div><h2>Mes carnets</h2><small>Importés sur cet appareil</small></div></header><div class="wr-grid">${families(own).map(wirdCard).join('')}</div></section>`:'')
      +(!groups.size&&!own.length&&books.length?'<p class="wr-copy">Aucun wird pour cette recherche.</p>':'');
  }
@@ -184,15 +187,22 @@ const WirdSpace=(()=>{
    if(!android())return '<small class="wr-cat-note">Le catalogue se reçoit dans l’application Android TURÂTH.</small>';
    return btn('catalog',fetching?'<span class="wr-spin" aria-hidden="true"></span> Réception…':ic('sync',18)+(mem.catalogAt?' Mettre à jour':' Recevoir le catalogue'),'',fetching?'gold':'gold',fetching?'Réception du catalogue en cours':'',!!fetching);
  }
+ function resumeCard(){
+   const c=mem.current,x=c&&book(c.id);
+   if(!x||c.day!==today()||!c.s?.counts)return '';
+   const n=x.steps.length,at=Math.min(n,(c.s.at||0)+1),pct=Math.round(c.s.counts.filter((v,i)=>v===x.steps[i]?.n).length/n*100);
+   return `<button type="button" class="wr-resume" data-w="resume" data-v="${e(x.id)}"><span class="wr-resume-ring" data-p="${pct}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><circle class="p" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${pct} 100"/></svg>${ic('next',16)}</span><span class="wr-flex"><small>Reprendre où tu t’es arrêté</small><b>${e(x.wird||x.title)}</b><small>Passage ${at} sur ${n}</small></span></button>`;
+ }
  function shelf(){
    const cat=books.filter(b=>b.catalog),voies=[...new Set(cat.map(b=>b.voie||b.group))],count=families(cat).length;
    if(!books.length)return `<div class="wr-cat-empty">${art(mem.night?'night':'dawn')}<div class="wr-tag">Catalogue TURÂTH</div><h1>Les wirds de ta voie</h1>
      <p>L’équipe TURÂTH publie les wirds voie par voie. Reçois le catalogue une fois : ensuite, tout reste sur ton appareil, même hors connexion.</p>${refresh()}</div>
      <div class="wr-import">${importer()}<small>Tu peux aussi ouvrir un carnet TURÂTH reçu en privé.</small></div>
      <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
-   return `<div class="wr-hero wr-cat">${art(mem.night?'night':'dawn')}<div><div class="wr-tag">Catalogue TURÂTH</div><h1>Les wirds</h1>
+   return `<div class="wr-hero wr-cat">${pattern('wr-star-h')}${art(mem.night?'night':'dawn')}<div><div class="wr-tag">Catalogue TURÂTH</div><h1>Les wirds</h1>
      <p>${count} wird${count>1?'s':''} · ${voies.length} voie${voies.length>1?'s':''}${mem.catalogAt?' · mis à jour '+ago(mem.catalogAt):''}</p>${refresh()}</div></div>
      ${voies.length>1?`<div class="wr-chips" role="group" aria-label="Voies">${['',...voies].map(v=>`<button type="button" class="wr-chip${voie===v?' is':''}" data-w="voie" data-v="${e(v)}" aria-pressed="${voie===v}">${e(v||'Toutes les voies')}</button>`).join('')}</div>`:''}
+     ${resumeCard()}
      <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Rechercher un wird, une voie, un passage" value="${e(search)}">
      <div id="wr-items">${libraryList()}</div>
      <div class="wr-import">${importer()}<small>Carnet TURÂTH reçu en privé (JSON).</small></div>
@@ -257,9 +267,9 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
     ${btn('tab','Choisir un autre wird','shelf','line')}`;
  }
  function newSession(b,slot,target){
-   const k=C.key(b.id,day,slot),s=mem.entries[k],steps=L.steps(b,day,slot,s?.target??target);
+   const k=C.key(b.id,day,slot),s=mem.entries[k]||(!mem.track&&mem.current?.k===k&&!mem.current.s?.done?mem.current.s:undefined),steps=L.steps(b,day,slot,s?.target??target);
    C.need(!s||C.check(s,steps),'Cette version est différente. Retrouve la précédente.');
-   sel={b,k,slot,steps,s:s||{...C.create(steps),target},day};
+   sel={b,k,slot,steps,s:s||{...C.create(steps),target},day,t0:Date.now()};
    focus=false;mat=false;prep=0;
    if(s?.done)go('finish');else if(s||mem.skip)go('read');else go('prepare');
  }
@@ -289,8 +299,8 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
  function ring(t,v){
    const B=ringSize(t.n),turns=Math.ceil(t.n/B),filled=v===t.n?B:v%B,turn=v===t.n?turns:Math.floor(v/B)+1;
    const R=84,r=Math.max(1.6,Math.min(7.5,Math.PI*R/B*.92));
-   const beads=Array.from({length:B},(_,k)=>{const a=-Math.PI/2+2*Math.PI*k/B;return `<circle cx="${(100+R*Math.cos(a)).toFixed(1)}" cy="${(100+R*Math.sin(a)).toFixed(1)}" r="${r.toFixed(1)}" class="${k<filled?'ok':''}"/>`}).join('');
-   return {svg:`<svg class="wr-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${R}" class="wr-cord"/>${beads}</svg>`,turn:turns>1?`Tour ${turn} / ${turns}`:''};
+   const beads=Array.from({length:B},(_,k)=>{const a=-Math.PI/2+2*Math.PI*k/B;return `<circle cx="${(100+R*Math.cos(a)).toFixed(1)}" cy="${(100+R*Math.sin(a)).toFixed(1)}" r="${r.toFixed(1)}" class="wr-bd${k<filled?' ok':''}${k===filled&&v<t.n?' here':''}"/>`}).join('');
+   return {svg:`<svg class="wr-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="70" class="wr-track-arc"/><circle cx="100" cy="100" r="70" class="wr-arc" pathLength="100" stroke-dasharray="${(v/t.n*100).toFixed(2)} 100" transform="rotate(-90 100 100)"/><circle cx="100" cy="100" r="${R}" class="wr-cord"/>${beads}</svg>`,turn:turns>1?`Tour ${turn} / ${turns}`:''};
  }
  function counter(t,v,blocked,full){
    const hint=blocked?'Lire la note d’abord':full?'Passage compté':t.external||t.n===1?'Touche quand c’est lu':'Touche pour compter';
@@ -306,14 +316,15 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
    const layer=layerOf(t),src=layer==='src',show=k=>layer==='both'?k==='ar'||k==='ph':layer===k;
    const next=stats.all?'Vérifier la séance':j===steps.length?'Premier passage à finir':'Passage suivant';
    const pad=n=>String(n).padStart(2,'0');
-   return `<div class="wr-reader ${focus?'wr-focus':''}${mat?' wr-mat':''} wr-scale-${mem.scale}"><div class="wr-rhead">
+   const here=sel.k+':'+i,enter=lastAt!==here;lastAt=here;
+   return `<div class="wr-reader ${focus?'wr-focus':''}${mat?' wr-mat':''} wr-scale-${mem.scale}">${pattern('wr-star-r')}<div class="wr-rhead">
     ${mat?btn('mat',ic('back',18)+' Quitter','','line','Quitter le plein écran'):btn('leave',ic(free||!mem.track?'back':'pause'),'', 'round',free||!mem.track?'Quitter la lecture':'Mettre en pause')}
     <div class="wr-flex"><b>${e(b.wird||b.title)}</b><small>${free?'Lecture libre':b.wird&&b.wird!==b.title?e(b.title):mem.track?e(C.slotNames[slot])+' · '+e(timeLabel(d)):e(b.voie||b.group)}</small></div>
     ${mat?'':btn('about',ic('info',20),'','round','À propos de ce wird')}${btn('list',ic('list',19)+' '+pad(j)+'<i>/</i>'+pad(steps.length),'','line wr-index','Sommaire des passages')}</div>
     <div class="wr-track" aria-hidden="true">${steps.map((x,k)=>`<i class="${k===i?'here':!free&&s.counts[k]===x.n?'ok':''}"></i>`).join('')}</div>
     <div class="wr-flow" tabindex="0">
       ${!focus?controls(t):''}
-      <article class="wr-text">
+      <article class="wr-text${enter?' wr-enter':''}">
       <div class="wr-caption"><span>${e(t.name)}</span><span>× ${t.n}</span></div>
       ${t.warn?`<div class="wr-note"><b>Points à vérifier</b><p>${e(t.warn)}</p>${t.page?btn('page','Voir le feuillet',t.page,'line'):''}${!free&&blocked?btn('ack','J’ai lu la note','','main'):''}</div>`:''}
       ${t.note?`<p class="wr-guidance">${e(t.note)}</p>`:''}
@@ -398,9 +409,10 @@ function contents(){
        <label>Nombre déjà lu sur ${sel.steps[sel.s.at].n}<input inputmode="numeric" id="wr-adjust" type="number" min="0" max="${sel.steps[sel.s.at].n}" value="${sel.s.counts[sel.s.at]}"></label>${btn('apply','Appliquer la correction','','main wide')}`;
    case 'review':case 'finish':{
      const s=sel.s,stats=C.summary(s,sel.steps),done=!!s.done;
-     return `<div class="wr-prepare">${art(done?'night':'intent')}<div class="wr-tag">${e(sel.b.title)} · ${e(C.slotNames[sel.slot])}</div>
+     const mins=done&&sel.t0&&s.done>=sel.t0?Math.max(1,Math.round((s.done-sel.t0)/60000)):0;
+     return `<div class="wr-prepare wr-finale${done?' is':''}">${pattern('wr-star-f')}${seal8()}<div class="wr-tag">${e(sel.b.wird||sel.b.title)}${mem.track?' · '+e(C.slotNames[sel.slot]):''}</div>
       <h1>${done?'Séance terminée':'Terminer la séance ?'}</h1>
-      <p>${e(format(sel.day))}${done?' · notée à '+fmtHour(s.done):''}</p>
+      <p>${e(format(sel.day))}${done?' · '+(mins?mins+' min':'notée à '+fmtHour(s.done)):''}</p>
       <div class="wr-block wr-copy"><b>${stats.done} / ${stats.total} passages parcourus</b><p>${done?(mem.track&&persistent?'Ta séance est conservée sur cet appareil.':'Le suivi de cette séance est temporaire.'):'Vérifie ton parcours avant de le noter dans ton carnet.'}</p></div>
       ${done?(mem.track?btn('tab','Revenir à ma journée','home','main wide'):btn('tab','Revenir aux wirds','shelf','main wide'))+btn('reopen','Rouvrir pour corriger','','plain wide'):btn('finish','Confirmer la fin','','main wide')+btn('list','Revoir les passages','','plain wide')}</div>`;
    }
@@ -423,13 +435,14 @@ function contents(){
    if(!repeat&&hit&&!hit.disabled)hit.click();
    return true;
  };
+ function tint(){root?.querySelectorAll('[data-h]').forEach(x=>x.style.setProperty('--vh',x.dataset.h))}
  function paint(keepScroll=false){
    if(!root?.isConnected)return;
    const offset=keepScroll?$('.wr-flow')?.scrollTop||0:0,was=keepScroll?$('.wr-body')?.scrollTop||0:0;
    const read=tab==='read',main=['home','log','shelf','edit'].includes(tab);
    root.className='wr'+(mem.night?' night':'')+(read?' reading':'');
    root.innerHTML=`<div class="wr-frame">${read?'':toolbar()}${message()}<div class="wr-body">${render()}</div>${main?nav():''}</div>`;
-   $('.wr-body').scrollTop=was;
+   $('.wr-body').scrollTop=was;tint();
    if(read){
      $('.wr-flow').scrollTop=offset;
      const s=sel.steps[sel.s.at],f=$('.wr-folio');
@@ -480,6 +493,7 @@ function contents(){
    record(action);
    const v=sel.s.counts[idx],n=sel.steps[idx].n;
    if(mem.touch&&action==='inc')try{navigator.vibrate?.(v===n?[25,50,35]:12)}catch{}
+   if(action==='inc'){const h=$('[data-w=count]');if(h){h.classList.remove('wr-pulse');void h.offsetWidth;h.classList.add('wr-pulse')}}
    if(v===n||before.counts[idx]===n){
      paint(true);
      if(action==='inc'&&v===n){const k=sel.k;setTimeout(()=>{if(tab==='read'&&sel?.k===k&&!sel.free&&sel.s.at===idx&&sel.s.counts[idx]===n)run('next').catch(x=>alertUser(x.message))},650)}
@@ -489,8 +503,9 @@ function contents(){
    for(const k of ['minus','reset'])if($('[data-w='+k+']'))$('[data-w='+k+']').disabled=!v;
    const svg=$('.wr-ring');
    if(svg){
-     const t=sel.steps[idx],x=ring(t,v),beads=svg.querySelectorAll('circle:not(.wr-cord)'),B=beads.length,filled=v%B;
-     for(let j=0;j<B;j++)beads[j].classList.toggle('ok',j<filled);
+     const t=sel.steps[idx],x=ring(t,v),beads=svg.querySelectorAll('circle.wr-bd'),B=beads.length,filled=v%B;
+     for(let j=0;j<B;j++){beads[j].classList.toggle('ok',j<filled);beads[j].classList.toggle('here',j===filled)}
+     svg.querySelector('.wr-arc')?.setAttribute('stroke-dasharray',(v/n*100).toFixed(2)+' 100');
      $('.wr-turn').textContent=x.turn;
    }else{
      const beads=$('.wr-beads')?.children||[];
@@ -547,6 +562,7 @@ function contents(){
    case 'logpage':logOffset+=+v;paint();break;
    case 'view':view=v;paint();break;
    case 'info':infoId=v;aboutFrom='';go('info');break;
+   case 'resume':{const x=book(v);C.need(x&&mem.current?.id===v,'Séance introuvable.');day=today();activate(x,x.modes.includes(mode(x,day))?mode(x,day):x.modes[0]);newSession(x,mem.current.k.split(':')[2]);break}
    case 'about':infoId=sel.b.id;aboutFrom='read';go('info');break;
    case 'start':{
      // Straight into the text. Rhythm and slots only matter to readers who follow their sessions.
@@ -556,7 +572,7 @@ function contents(){
      if(!mem.track)delete mem.entries[C.key(x.id,day,slot)];
      aboutFrom='';newSession(x,slot);break;
    }
-   case 'voie':voie=v;$('#wr-items').innerHTML=libraryList();root.querySelectorAll('.wr-chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('is',on);c.setAttribute('aria-pressed',on)});break;
+   case 'voie':voie=v;$('#wr-items').innerHTML=libraryList();tint();root.querySelectorAll('.wr-chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('is',on);c.setAttribute('aria-pressed',on)});break;
    case 'catalog':{
      // The Android app fetches the published catalogue after this tap; nothing about the reader is sent.
      C.need(android(),'Le catalogue se reçoit dans l’application Android TURÂTH.');
@@ -610,7 +626,7 @@ function contents(){
      C.need(v||n>=1200&&n<=1600,'Indique un nombre individuel entre 1 200 et 1 600.');newSession(b,preview,n);break;
    }
    case 'prep':prep=+v;if(prep>=3)go('read');else paint();break;
-   case 'leave':if(!sel.free){mem.entries[sel.k]=sel.s;save()}go(sel.free?returnTab:mem.track?'home':'shelf');break;
+   case 'leave':if(!sel.free){mem.entries[sel.k]=sel.s;if(!mem.track&&!sel.s.done)mem.current={id:sel.b.id,k:sel.k,day:sel.day,s:sel.s};save()}go(sel.free?returnTab:mem.track?'home':'shelf');break;
    case 'ack':record('ack');paint();break;
    case 'size':mem.scale=Math.max(0,Math.min(4,mem.scale+(+v)));save();paint(true);break;
    case 'focus':focus=!focus;paint(true);break;
@@ -635,7 +651,7 @@ function contents(){
      if(sel.s.at===sel.steps.length-1)record('goto',x.first);else record('next');
      paint();break;
    }
-   case 'finish':record('finish');go('finish');break;
+   case 'finish':record('finish');if(mem.current?.k===sel.k){delete mem.current;save()}go('finish');break;
    case 'reopen':if(confirm('Rouvrir cette séance pour la corriger ?')){record('reopen');go('read')}break;
    }
  }
