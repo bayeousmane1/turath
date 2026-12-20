@@ -60,6 +60,9 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Wirds : « Plein écran » pour le zikr, texte au maximum et grand compteur ou chapelet.
 - Wirds sur Android : option « Compter avec les touches de volume » (désactivée par défaut) ; sinon les touches règlent le son comme d'habitude.
 
+### Accessibilité
+- Mode familial (menu Plus → Mode familial) : l'accueil ne montre plus qu'une à trois actions choisies, en grand ; le carnet privé, les documents, l'atelier, le Cercle et les préférences sont fermés. Pour quitter, une addition est demandée.
+
 ### Ateliers
 - Critique des textes, provenance et droits, préservation et archives orales (voir `docs/TURATH-100.md`).
 

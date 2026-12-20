@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, sys
 from wird.check_wird import check_wird
+from edition.check_famille import check_famille
 from regie.check_regie import check_regie
 from test_fonds import check_fonds,check_collection
 from ateliers.check_ateliers import check_ateliers
@@ -76,6 +77,7 @@ with sync_playwright() as pw:
             assert page.locator(f'a[href="/actions/{action}"]').count()
         check_wird(page,entry,width,capture)
         check_regie(page,entry,width,capture)
+        check_famille(page,entry,width,capture)
         page.goto(entry+'#home')
         expect(page.locator('.daily-hero')).to_be_visible()
         page.locator('main .t-live').click()
