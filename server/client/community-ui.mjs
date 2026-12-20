@@ -728,7 +728,7 @@ async function messages(){
     let lastWidth=0;
     const box=new ResizeObserver(([e])=>{
      if(!valid()){box.disconnect();return}
-     if(e.contentRect.width!==lastWidth){lastWidth=e.contentRect.width;fit()}
+     if(e.contentRect.width!==lastWidth){lastWidth=e.contentRect.width;requestAnimationFrame(fit)}
     });
     box.observe(input);
   }
