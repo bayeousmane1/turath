@@ -37,8 +37,8 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | 14 | **Gestion des conflits.** Refuser la décision tardive d’un deuxième administrateur si le dossier a déjà changé. Le journal conserve l’ordre des opérations. | Laboratoire |
 | 15 | **Compétences par fonds.** Déléguer la relecture d’une tradition et d’une langue pour une durée donnée sans ouvrir les autres collections. | Laboratoire · mandat de 1 à 30 jours sur le fonds, l’auteur et la langue, par API uniquement |
 | 16 | **Licences séparées par support.** Une édition autorisée pour le texte mais sans droit de reproduction sonore reste lisible sans son. | Pilote · choix explicite des supports au transfert dans le Studio, justificatifs déclaratifs |
-| 17 | **Droits temporaires et territoriaux.** Simuler la fin d’une autorisation et identifier toutes les copies qui doivent être réexaminées. | À construire |
-| 18 | **Attributions contestées.** Juxtaposer deux avis signés et leurs références sans remplacer une attribution incertaine par une certitude artificielle. | À construire |
+| 17 | **Droits temporaires et territoriaux.** Simuler la fin d’une autorisation et identifier toutes les copies qui doivent être réexaminées. | Pilote · Ateliers, tests automatisés : simulation par date, territoire et support des copies à réexaminer |
+| 18 | **Attributions contestées.** Juxtaposer deux avis signés et leurs références sans remplacer une attribution incertaine par une certitude artificielle. | Pilote · Ateliers, tests automatisés : avis signés juxtaposés, jamais promus en certitude |
 | 19 | **Retrait coordonné.** Suspendre un texte contesté dans les paquets diffusés et avertir les détenteurs lors de leur prochaine connexion. | Partiel · retrait local et retrait dans la file de test |
 | 20 | **Publication contrôlée.** Produire un aperçu accessible uniquement aux relecteurs, exiger deux accords documentés et pouvoir revenir à l’édition précédente. | À construire |
 
@@ -50,12 +50,12 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | 22 | **Reconnaissance de manuscrits.** Sur un lot autorisé, proposer une transcription arabe ou wolofal avec les zones incertaines à corriger par une personne. | À construire |
 | 23 | **Mise en page ancienne.** Distinguer corps du texte, gloses, colonnes et mentions de propriété sur un folio annoté. | À construire |
 | 24 | **Comparaison de témoins.** Aligner trois copies d’une œuvre malgré des déplacements de strophes et distinguer lacunes, ajouts et substitutions. | Partiel · deux transcriptions avec repères communs dans le Studio, comparaison de versions sur Android |
-| 25 | **Apparat critique.** Citer les variantes par témoin et publier une note de choix éditorial attachée à un passage précis. | À construire |
-| 26 | **Restitution prudente.** Marquer les passages illisibles et conserver séparément les lectures proposées et les caractères visibles. | À construire |
-| 27 | **Chaîne de provenance.** Reconstituer les propriétaires, lieux, dates et opérations de numérisation à partir de références vérifiables. | À construire |
-| 28 | **Échange IIIF.** Ouvrir un manifeste autorisé, retrouver un folio par son identifiant et exporter les annotations sans recopier les images. | À construire |
-| 29 | **Échange TEI.** Importer puis réexporter une édition en conservant les variantes, les notes et les identifiants de passage. | À construire |
-| 30 | **Atelier de correction collaboratif.** Confier deux transcriptions indépendantes du même folio puis arbitrer leurs divergences sans effacer les contributions. | À construire |
+| 25 | **Apparat critique.** Citer les variantes par témoin et publier une note de choix éditorial attachée à un passage précis. | Pilote · Ateliers, tests automatisés : apparat par témoin (inversions, omissions, déplacements, ajouts) et choix éditoriaux |
+| 26 | **Restitution prudente.** Marquer les passages illisibles et conserver séparément les lectures proposées et les caractères visibles. | Pilote · Ateliers, tests automatisés : caractères visibles et propositions conservés séparément |
+| 27 | **Chaîne de provenance.** Reconstituer les propriétaires, lieux, dates et opérations de numérisation à partir de références vérifiables. | Pilote · Ateliers, tests automatisés : chaîne ordonnée, références manquantes, lacunes et contradictions signalées |
+| 28 | **Échange IIIF.** Ouvrir un manifeste autorisé, retrouver un folio par son identifiant et exporter les annotations sans recopier les images. | Pilote · Ateliers, tests automatisés : manifestes IIIF 2 et 3 locaux, folio par libellé ou identifiant, annotations exportées sans images |
+| 29 | **Échange TEI.** Importer puis réexporter une édition en conservant les variantes, les notes et les identifiants de passage. | Pilote · Ateliers, tests automatisés : import et réexport TEI P5 avec identifiants, variantes, notes et restitutions ; DTD et entités refusées |
+| 30 | **Atelier de correction collaboratif.** Confier deux transcriptions indépendantes du même folio puis arbitrer leurs divergences sans effacer les contributions. | Partiel · arbitrage de deux transcriptions sans effacement ; répartition entre personnes à brancher sur le Cercle |
 
 ## 4 · Direct intelligent et écoute collective
 
@@ -97,8 +97,8 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | 54 | **Recherche transversale en ajami.** Trouver le même mot wolof écrit en graphie latine et en wolofal, avec accès aux règles de correspondance. | À construire |
 | 55 | **Graphe des citations.** Depuis un passage, remonter aux sources citées et descendre aux commentaires qui le reprennent, avec niveau de preuve. | À construire |
 | 56 | **Atlas documentaire.** Relier chaque lieu de copie ou de conservation à ses pièces et permettre de masquer un lieu sensible. | À construire |
-| 57 | **Frise des éditions.** Disposer les éditions et les copies sur une chronologie qui représente aussi les datations incertaines. | À construire |
-| 58 | **Enquête par incipit.** Rapprocher un début de texte sans titre de témoins déjà catalogués et montrer les divergences sans attribuer automatiquement. | À construire |
+| 57 | **Frise des éditions.** Disposer les éditions et les copies sur une chronologie qui représente aussi les datations incertaines. | Pilote · Ateliers, tests automatisés : dates incertaines (vers, intervalle, siècle, hégire) gardées jusqu’à la frise |
+| 58 | **Enquête par incipit.** Rapprocher un début de texte sans titre de témoins déjà catalogués et montrer les divergences sans attribuer automatiquement. | Pilote · Ateliers, tests automatisés : rapprochement des débuts de texte, sans attribution automatique |
 | 59 | **Bibliographie de recherche.** Exporter une bibliographie dédupliquée avec identifiants, édition consultée et pages effectivement citées. | Partiel · bibliographie des œuvres et citation privée d’un passage, sans identifiant bibliographique externe |
 | 60 | **Dossier de recherche reproductible.** Partager un ensemble de requêtes et de références figé sur les versions consultées, sans les notes privées. | À construire |
 
@@ -108,14 +108,14 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 |---|---|---|
 | 61 | **Rattachement d’une performance.** Relier texte, interprète, date et autorisation. Garder plusieurs performances distinctes pour le même poème. | Pilote · jusqu’à huit enregistrements par œuvre, date, crédits, provenance et droits par support |
 | 62 | **Alignement audio assisté.** Proposer un minutage initial entre texte et son, éditer les limites et détecter tout chevauchement. | Pilote · propositions par silences ou par longueur de texte, repères manuels et import de minutages |
-| 63 | **Archive orale multilingue.** Segmenter une leçon par langue et par intervenant avec consentement de chaque participant. | À construire |
-| 64 | **Restauration sonore réversible.** Écouter à l’aveugle l’original et une version nettoyée, annuler un traitement et conserver les paramètres. | À construire |
+| 63 | **Archive orale multilingue.** Segmenter une leçon par langue et par intervenant avec consentement de chaque participant. | Pilote · Ateliers, tests automatisés : segments par langue et intervenant, historique des consentements |
+| 64 | **Restauration sonore réversible.** Écouter à l’aveugle l’original et une version nettoyée, annuler un traitement et conserver les paramètres. | Pilote · Ateliers, tests automatisés : traitements versionnés avec annulation, écoute à l’aveugle notée |
 | 65 | **Recherche dans une leçon.** Ouvrir à la seconde exacte une expression trouvée dans une transcription corrigée, avec contexte avant et après. | Partiel · accès au début du passage minuté, sans localisation mot par mot |
-| 66 | **Découpage des séances longues.** Diviser plusieurs heures en chapitres corrigeables sans dupliquer l’enregistrement source. | À construire |
+| 66 | **Découpage des séances longues.** Diviser plusieurs heures en chapitres corrigeables sans dupliquer l’enregistrement source. | Pilote · Ateliers, tests automatisés : chapitres sur pauses détectées, sans dupliquer la source |
 | 67 | **Écoute sur réseau irrégulier.** Reprendre un téléchargement interrompu et vérifier l’intégrité avant de rendre un chapitre disponible hors ligne. | À construire |
-| 68 | **Bibliothèque de terrain.** Inventorier des enregistrements collectés hors connexion et suivre le consentement, les restrictions et le matériel à rendre. | À construire |
+| 68 | **Bibliothèque de terrain.** Inventorier des enregistrements collectés hors connexion et suivre le consentement, les restrictions et le matériel à rendre. | Pilote · Ateliers, tests automatisés : inventaire de terrain avec consentements, restrictions et matériel |
 | 69 | **Écoute synchronisée en groupe.** Conserver la même position sur plusieurs lecteurs malgré la dérive de leurs horloges. | À construire |
-| 70 | **Retrait sélectif d’un témoignage.** Masquer toutes les séquences d’un participant si son accord change sans supprimer les autres interventions autorisées. | À construire |
+| 70 | **Retrait sélectif d’un témoignage.** Masquer toutes les séquences d’un participant si son accord change sans supprimer les autres interventions autorisées. | Pilote · Ateliers, tests automatisés : retrait sélectif d’un participant, motif exigé |
 
 ## 8 · Transmission et espaces de travail
 
@@ -129,7 +129,7 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | 76 | **Appel à contribution.** Un détenteur d’archives envoie une description et choisit qui pourra consulter le document avant de le remettre. | À construire |
 | 77 | **Espace de traduction.** Répartir les passages par traducteur, comparer les solutions et gérer les termes dont la traduction dépend du contexte. | À construire |
 | 78 | **Séance publique encadrée.** Organiser une rencontre avec texte autorisé, questions modérées, traduction et compte rendu relu. | À construire |
-| 79 | **Dons documentaires.** Rendre un reçu au déposant avec inventaire des pièces, usages consentis et procédure de retrait. | À construire |
+| 79 | **Dons documentaires.** Rendre un reçu au déposant avec inventaire des pièces, usages consentis et procédure de retrait. | Pilote · Ateliers, tests automatisés : reçu avec inventaire, usages consentis et retrait |
 | 80 | **Médiation des signalements.** Assigner un litige à une équipe indépendante, communiquer une décision et permettre le réexamen du dossier. | À construire |
 
 ## 9 · Accessibilité, langues et ergonomie
@@ -152,8 +152,8 @@ Les priorités de la prochaine étape sont la conservation des originaux et des 
 | N° | Capacité et essai de réception | État |
 |---|---|---|
 | 91 | **Sauvegarde complète vérifiable.** Restaurer hors ligne les originaux, toutes les versions, les preuves et les repères sur un second appareil, puis comparer les inventaires. | Partiel · édition courante et médias sélectionnés depuis le Studio, sans historique complet ni notes privées |
-| 92 | **Conservation chiffrée.** Protéger les fonds sensibles au repos et vérifier les procédures de récupération avec des bibliothèques éprouvées. | À construire |
-| 93 | **Synchronisation entre appareils.** Résoudre deux modifications concurrentes hors ligne, montrer la fusion proposée et conserver les deux variantes. | À construire |
+| 92 | **Conservation chiffrée.** Protéger les fonds sensibles au repos et vérifier les procédures de récupération avec des bibliothèques éprouvées. | Pilote · Ateliers, tests automatisés : WebCrypto (PBKDF2-SHA-256, AES-256-GCM) ; procédure de récupération à éprouver sur appareil |
+| 93 | **Synchronisation entre appareils.** Résoudre deux modifications concurrentes hors ligne, montrer la fusion proposée et conserver les deux variantes. | Pilote · Ateliers, tests automatisés : fusion à trois voies conservant les deux variantes d’un vrai conflit |
 | 94 | **Intégrité de l’archive.** Vérifier les originaux par empreinte, programmer un contrôle du fonds entier et restaurer une copie saine. | Partiel · contrôle individuel des originaux et vérification des médias au chargement, sans restauration automatique |
 | 95 | **Gestion des volumes.** Prévoir l’espace avant chargement, déplacer les médias autorisés et conserver au moins les références quand le stockage est saturé. | Partiel · estimation avant transfert et contrôle du quota Android si disponible, sans déplacement de données |
 | 96 | **Inventaire des supports.** Produire un bilan des documents, anomalies, couches manquantes et empreintes des transcriptions à transmettre au responsable. | Pilote · bilan JSON et filtres du Studio par auteur, minutage et zone à relier |
