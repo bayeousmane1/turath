@@ -226,6 +226,39 @@ function login(mode='signin',email='',info=''){
 // ---- Reading without an account, kept sessions, Google/Facebook and wird sync ----
 const KEEP='turath.cercle.keep',REMEMBER='turath.cercle.remember',PKCE='turath.cercle.pkce';
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}};
+// Search alerts: kept on this device only, at most ten, cleared on sign-out.
+const ALERTS='turath.cercle.alerts',alertModes={books:'Livres',feed:'Fil',questions:'Questions'};
+function savedAlerts(){
+ try{const a=JSON.parse(store.get(ALERTS)||'[]');
+  return Array.isArray(a)?a.filter(x=>x&&Object.hasOwn(alertModes,x.mode)&&typeof x.query==='string'&&x.query.length<=100&&typeof x.topic==='string'&&x.topic.length<=60&&!Number.isNaN(Date.parse(x.seen))).slice(0,10):[]}
+ catch{return[]}
+}
+const keepAlerts=a=>store.set(ALERTS,a.length?JSON.stringify(a.slice(0,10)):null);
+const alertName=x=>alertModes[x.mode]+' · '+[x.query?'« '+x.query+' »':'',x.topic].filter(Boolean).join(' · ');
+function addAlert(mode,query,topic){
+ if(!Object.hasOwn(alertModes,mode)||!(query||topic))return;
+ const a=savedAlerts();
+ if(a.some(x=>x.mode===mode&&x.query===query&&x.topic===topic)){message('Cette alerte existe déjà.');return}
+ if(a.length>=10){message('Garde dix alertes au plus. Retire-en une dans Mon espace.');return}
+ a.unshift({mode,query,topic,seen:new Date().toISOString()});keepAlerts(a);
+ message('Alerte créée. Les nouveautés apparaîtront dans ton Activité.');
+}
+function seenAlert(x){keepAlerts(savedAlerts().map(y=>y.mode===x.mode&&y.query===x.query&&y.topic===x.topic?{...y,seen:new Date().toISOString()}:y))}
+async function alertNews(){
+ const found=await Promise.all(savedAlerts().map(async x=>{
+  try{const rows=await api.forum('feed',{mode:x.mode,id:null,author:null,query:x.query,topic:x.topic,offset:0,sort:'recent',available:false});
+   return {alert:x,count:(Array.isArray(rows)?rows:[]).filter(r=>Date.parse(r.created)>Date.parse(x.seen)).length}}
+  catch{return {alert:x,count:0}}
+ }));
+ return found.filter(f=>f.count>0);
+}
+function alertsMenu(){
+ const list=h('div',{});
+ const paint=()=>{const a=savedAlerts();list.replaceChildren(...(a.length?a.map(x=>h('div',{class:'ask-row alert-row'},iconLine('bell'),h('div',{},h('strong',{},alertName(x)),p('Depuis le '+new Date(x.seen).toLocaleDateString('fr-FR'),'muted')),
+   button('Retirer',()=>{keepAlerts(savedAlerts().filter(y=>!(y.mode===x.mode&&y.query===x.query&&y.topic===x.topic)));paint()}))):[empty('Aucune alerte. Lance une recherche puis touche « Créer une alerte ».')]))};
+ paint();
+ sheet('Mes alertes',[p('Les alertes restent sur cet appareil. Les nouveautés apparaissent dans ton Activité.','muted'),list],'cb');
+}
 const remember=()=>store.get(REMEMBER)!=='0';
 function keepSession(s){if(s&&remember())store.set(KEEP,s.refresh);else store.set(KEEP,null);}
 const onAndroid=()=>location.hostname==='community.turath.invalid';
@@ -382,7 +415,7 @@ async function start(){
 }
 async function enter(){chatDrafts.clear();localPosts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';if(pendingWird&&await wirdSync())return;await show(route);const intent=pendingIntent;pendingIntent=null;if(intent)await resumeIntent(intent);}
 function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre le cercle.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(p('Publie seulement tes propres contenus ou des extraits autorisés. Respecte tes interlocuteurs et signale les abus. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
-async function leave(){surface=agenda=null;chatDrafts.clear();localPosts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
+async function leave(){surface=agenda=null;chatDrafts.clear();localPosts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);store.set(ALERTS,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 let chatContext=null;
 async function startChat(user,post=null){
  if(!profile){await show('profile');message('Choisis un nom avant d’écrire.');return}
@@ -541,7 +574,7 @@ function accountMenu(){
  sheet('Mon espace',[
    h('div',{class:'my-id'},mono(profile?.display_name),h('div',{},h('strong',{},profile?.display_name||'Mon compte'),p(profile?.directory_visible?'Profil visible dans le Cercle':'Profil privé','muted'))),
    opt('user','Profil',()=>show('profile')),opt('pen','Mes publications',()=>visitMarket('mine')),
-   opt('mark','Enregistrés',()=>visitMarket('saved')),opt('book','Réservations',()=>visitMarket('orders')),
+   opt('mark','Enregistrés',()=>visitMarket('saved')),opt('book','Réservations',()=>visitMarket('orders')),opt('bell','Mes alertes',alertsMenu),
    opt('network','Annuaire',()=>show('directory')),opt('list','Annonces',()=>show('discover'),'Cours, traduction, recherche et services'),
    opt('reply','Réponses reçues',()=>visitMarket('activity')),opt('clock','Sans réponse',()=>visitMarket('unanswered')),
    opt('lens','Lecture sans compte',publicReading,'Tes nouvelles publications, lisibles par tous'),
@@ -591,9 +624,11 @@ async function alerts(){
  const data=await Promise.allSettled([api.threads(false),api.forum('feed',{mode:'activity'}),api.market('orders',{}),api.forum('rules')]);
  // Requests to answer are optional: an older server without them must not mark the panel as failing.
  const asked=access?.member?await api.ask('inbox').catch(()=>[]):[];
+ const news=await alertNews();
  if(!d.isConnected||view!==seq)return;
  const [threads,replies,reservations,summary]=data.map(x=>x.value||[]);
  const cards=[];
+ for(const n of news)cards.push(opt('bell',alertName(n.alert),()=>{seenAlert(n.alert);return visitMarket(n.alert.mode,'','',{query:n.alert.query,topic:n.alert.topic})},n.count+' nouveauté'+(n.count>1?'s':'')));
  for(const r of asked.filter(r=>!r.answered))cards.push(opt('network',r.asker_name+' te demande de répondre',()=>visitMarket('one','','',{post:r.post,thread:true}),r.title+' · '+ago(r.created)));
  if(summary.pending)cards.push(opt('pen','Tes envois',()=>visitMarket('mine'),summary.pending+' à vérifier'));
  for(const t of threads.filter(x=>x.unread>0))cards.push(opt('talk',t.peer_name||'Conversation',()=>{activeThread=t.id;archivedThreads=false;return show('messages')},t.unread+' non lu'+(t.unread>1?'s':'')+' · '+ago(t.last_at)));
@@ -1314,7 +1349,7 @@ const selectedBooks=new Set();
   bar.replaceChildren(...items);strip.replaceChildren();
   if(!['new','one'].includes(mode)&&(query||topic||onlyAvailable||sort!=='recent')){
    const desc=[query?'« '+query+' »':'',topic,onlyAvailable?'En stock':'',sort==='price'?'Prix croissant':sort==='popular'?'Populaires':''].filter(Boolean).join(' · ');
-   strip.append(p(desc),iconButton('close','Tout effacer',()=>load(mode,author)));
+   strip.append(p(desc),(query||topic)&&Object.hasOwn(alertModes,mode)&&!author?button([iconLine('bell'),'Créer une alerte'],()=>addAlert(mode,query,topic),'alert-add'):null,iconButton('close','Tout effacer',()=>load(mode,author)));
   }
   const menu=(key,label,icon,n)=>glyph(icon,[h('span',{},label),n?tag(n):null],()=>load(key),key===mode?'selected':'');
   const accountLinks=()=>[menu('mine','Mes publications','pen',rules.pending||rules.mine),menu('activity','Réponses reçues','talk'),menu('saved','Enregistrés','mark',rules.saved),menu('orders','Réservations','book'),menu('unanswered','Sans réponse','clock')];

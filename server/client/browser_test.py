@@ -304,7 +304,13 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Rechercher',exact=True).click()
     page.get_by_role('dialog').get_by_role('button',name='Manuscrits',exact=True).click()
     expect(page.locator('.applied').get_by_text('Manuscrits',exact=True)).to_be_visible()
+    page.get_by_role('button',name='Créer une alerte').click()
+    expect(page.get_by_text('Alerte créée.',exact=False)).to_be_visible()
+    page.screenshot(animations='disabled',path='previews/Cercle-fil-alerte.png')
+    # Pretend the alert is old so that the mocked publications count as new.
+    page.evaluate("localStorage.setItem('turath.cercle.alerts',JSON.stringify(JSON.parse(localStorage.getItem('turath.cercle.alerts')).map(x=>({...x,seen:'2000-01-01T00:00:00.000Z'}))))")
     page.get_by_role('button',name='Activité',exact=True).click()
+    expect(page.get_by_role('dialog').get_by_text('Fil · Manuscrits')).to_be_visible()
     expect(page.get_by_role('dialog').get_by_text('Savant test te demande de répondre')).to_be_visible()
     page.get_by_role('dialog').get_by_role('button',name='Par où commencer',exact=False).first.click()
     expect(page.locator('.cb-answer')).to_have_count(1)
@@ -315,6 +321,13 @@ with sync_playwright() as p:
     page.screenshot(animations='disabled',path='previews/Cercle-fil-demander.png')
     assert asks==[{'post':A,'target':C3}],asks
     page.get_by_role('button',name='Fermer',exact=True).click()
+    page.get_by_role('button',name='Espace',exact=True).click()
+    page.get_by_role('button',name='Mes alertes',exact=True).click()
+    expect(page.get_by_role('dialog').get_by_text('Fil · Manuscrits')).to_be_visible()
+    page.get_by_role('dialog').get_by_role('button',name='Retirer',exact=True).click()
+    expect(page.get_by_text('Aucune alerte.',exact=False)).to_be_visible()
+    assert page.evaluate("localStorage.getItem('turath.cercle.alerts')") is None
+    page.get_by_role('button',name='Fermer',exact=True).last.click()
     page.get_by_role('button',name='Publier',exact=True).click()
     expect(page.get_by_role('button',name='Partager',exact=True)).to_be_visible()
     page.screenshot(animations='disabled',path='previews/Cercle-fil-publier.png')
