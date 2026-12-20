@@ -2,6 +2,8 @@
 
 Quatre réglages, tous gratuits, à faire une seule fois. Aucun ne demande de PC : le navigateur de la tablette suffit.
 
+> **Avant d'exécuter un script :** lance `server/sql/check-installed.sql` (lecture seule). Il liste les scripts du Cercle dans l'ordre et indique ceux déjà installés. `community-open.sql` exige `community-practice.sql` ; s'il manque, l'erreur est `schema "turath_reader" does not exist` et rien n'est modifié.
+
 ## 1. Publication immédiate et lecture sans compte
 
 Dans Supabase, ouvre **SQL Editor**, colle le contenu de `server/sql/community-open.sql` puis lance **Run**.
