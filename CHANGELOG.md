@@ -42,7 +42,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 
 ### Explication des versets
 - Nouvel écran « Explication », entièrement hors connexion. Les liens vers des sites externes sont supprimés, et la page ne peut plus contacter que l'application elle-même.
-- Explication croisée : l'essentiel, les mots, les circonstances, les avis des commentateurs avec leurs divergences, les versets à relire. Premiers versets écrits : al-Fâtiḥa, 2:255, 3:1, 5:6, 17:82, sourates 87 et 90 à 114 (243 versets). Non relue par un savant.
+- Explication croisée : l'essentiel, les mots, les circonstances, les avis des commentateurs avec leurs divergences, les versets à relire. Premiers versets écrits : al-Fâtiḥa, 2:255, 3:1, 5:6, 17:82, sourates 86 à 114 (316 versets). Non relue par un savant.
 - Un appui sur un avis ouvre le texte arabe du commentaire, avec la phrase citée surlignée.
 - Pour les 6 236 versets : un commentaire bref en français (Al-Mukhtaṣar) et seize commentaires arabes classiques, de Ṭabarî aux Jalâlayn.
 - Sources, limites et format : `docs/TAFSIR.md`.

@@ -54,6 +54,7 @@ def read(path,counts):
         where,view,quote=[p.strip() for p in line[1:].split('|')]
         key,_,ref=where.partition(' ')
         if key not in SOURCES: errors.append(f'{path.name}:{no} source inconnue {key}');return None
+        if ref and not re.fullmatch(r'\d+:\d+',ref): errors.append(f'{path.name}:{no} renvoi mal écrit {ref}');return None
         s,a=map(int,(ref or v['ref']).split(':'))
         found=find(key,s,a,quote)
         if not found: errors.append(f'{path.name}:{no} citation absente de {key} {s}:{a} : {quote}');return None
