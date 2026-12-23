@@ -42,7 +42,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 
 ### Explication des versets
 - Nouvel écran « Explication », entièrement hors connexion. Les liens vers des sites externes sont supprimés, et la page ne peut plus contacter que l'application elle-même.
-- Résumé croisé, en français, de seize commentaires arabes classiques : l'essentiel, les circonstances, les avis des commentateurs avec leurs divergences, les mots, les versets à relire. Versets écrits à ce jour : al-Fâtiḥa, al-Baqara et Âl ʿImrân en entier, 4:66 à 100, 5:6, toutes les sourates de 10 à 114 (5 401 versets) ; la suite se fait sourate par sourate. Pas encore relu par un savant.
+- Résumé croisé, en français, de seize commentaires arabes classiques : l'essentiel, les circonstances, les avis des commentateurs avec leurs divergences, les mots, les versets à relire. Versets écrits à ce jour : al-Fâtiḥa, al-Baqara et Âl ʿImrân en entier, 4:66 à 100, 5:6, toutes les sourates de 7 à 114 (5 811 versets) ; la suite se fait sourate par sourate. Pas encore relu par un savant.
 - Les commentaires arabes complets ne sont plus dans l'application, qui retrouve son poids d'avant. Ils servent seulement à contrôler chaque avis à la compilation.
 - En attendant leur résumé, les autres versets montrent un commentaire bref en français (Al-Mukhtaṣar).
 - Sources, limites et format : `docs/TAFSIR.md`.
@@ -54,7 +54,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Avis sur les vendeurs après une remise confirmée : 1 à 5 étoiles, un avis par achat, note moyenne dans la fiche du livre (`server/sql/community-reviews.sql`).
 - « Demander une réponse » : jusqu'à 5 membres invités par question, visibles dans leur Activité ; blocages respectés (`server/sql/community-ask.sql`).
 - Alertes de recherche : les nouvelles publications correspondant à une recherche ou un thème apparaissent dans l'Activité. Gardées sur l'appareil.
-- Corrections : bouton « Se connecter » lisible, marges sur téléphone, erreurs réseau en français.
+- Corrections : bouton « Se connecter » lisible, marges sur téléphone, erreurs réseau en français, menu « Publier » qui se fermait seul quand le fil finissait de charger.
 
 ### Wirds
 - Catalogue publié par l'administration : chaque wird est publié depuis le Cercle (Espace → Admin → Wirds publiés) en joignant un carnet TURÂTH ou un fichier texte (format dans `docs/WIRDS-FORMAT.md`). Les lecteurs le reçoivent en un geste dans l'onglet Wirds et le gardent hors connexion. Les wirds intégrés d'office ne sont plus affichés.
