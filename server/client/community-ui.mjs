@@ -505,6 +505,11 @@ function sheet(label,body,cls=''){
  d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)close()});
  main.append(d);d.showModal();return d;
 }
+// A sheet opened while a page is still loading stays open: only the page underneath changes.
+function place(node){
+ for(const child of [...main.childNodes])if(!child.matches?.('dialog.mobile-sheet[open]'))child.remove();
+ main.prepend(node);
+}
 function closeSheets(){for(const d of main.querySelectorAll('dialog.mobile-sheet')){d.close();d.remove()}}
 // Seller reviews: stars, a summary line that opens the list, and the form for a completed purchase.
 const starText=n=>'★'.repeat(n)+'☆'.repeat(5-n);
@@ -680,13 +685,13 @@ async function show(next){
  try{
   const node=await ({market,discover,profile:profilePage,listings,messages,admin,directory}[route]||discover)();
   if(seq===id){
-   main.replaceChildren(node);
+   place(node);
    window.scrollTo(0,0);
    const chat=main.querySelector('.chatlist');
    if(chat){main.querySelector('.chat-compose textarea')?.fit?.();chat.scrollTop=chat.scrollHeight;requestAnimationFrame(()=>chat.dispatchEvent(new Event('scroll')))}
   }
  }catch(e){
-  if(seq===id)main.replaceChildren(card(p(explain(e)),button('Réessayer',()=>show(route))));
+  if(seq===id)place(card(p(explain(e)),button('Réessayer',()=>show(route))));
  }
 }
 function choose(options){return {'':'Toutes',...options};}

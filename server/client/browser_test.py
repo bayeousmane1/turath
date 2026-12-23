@@ -31,6 +31,7 @@ show_pending=False
 archived=False
 profile={'user_id':A,'display_name':'Lecteur test','bio':'','languages':['fr'],'directory_visible':False}
 listing={'id':M,'owner_id':B,'title':'Manuscrits arabes','description':'<img src=x onerror=alert(1)>','category':'research','language':'fr','mode':'online','display_name':'Savant test','created_at':'2026-12-15T12:00:00Z'}
+held=None  # while this is a list, answers wait in it: a slow network
 def handle(route):
     global member, archived
     req=route.request
@@ -39,6 +40,9 @@ def handle(route):
     headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,prefer','content-type':'application/json'}
     if req.method=='OPTIONS':
         route.fulfill(status=204,headers=headers)
+        return
+    if held is not None:
+        held.append(route)
         return
     data=[]
     if path=='/auth/v1/signup': data={'id':A,'identities':[]}
@@ -451,7 +455,19 @@ with sync_playwright() as p:
     assert page.evaluate("sessionStorage.length===0 && Object.keys(localStorage).every(k=>k.startsWith('turath.cercle.'))")
     page.get_by_role('button',name='Fil',exact=True).click()
     page.set_viewport_size(dict(width=393,height=852))
+    # A sheet opened while the feed is still loading must survive the end of the loading.
+    expect(page.locator('main .cb-actions').first).to_be_visible()
+    held=[]
+    page.get_by_role('button',name='Messages',exact=True).first.click()
+    expect(page.get_by_text('Chargement…',exact=True)).to_be_visible()
     page.get_by_role('button',name='Publier',exact=True).click()
+    expect(page.get_by_role('dialog',name='Publier')).to_be_visible()
+    page.wait_for_timeout(200)
+    assert held,'aucune réponse retenue'
+    waiting,held=held,None
+    for route in waiting:handle(route)
+    expect(page.get_by_text('Chargement…',exact=True)).to_have_count(0)
+    expect(page.get_by_role('dialog',name='Publier')).to_be_visible()
     page.get_by_role('button',name='Vendre un livre',exact=True).click()
     page.get_by_label('Titre du livre').fill('Ouvrage')
     page.get_by_label('Description ou extrait').fill('Descriptif pour le test')
