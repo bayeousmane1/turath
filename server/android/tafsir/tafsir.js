@@ -17,7 +17,7 @@ function written(x){
   <section><h3>Ce que disent les commentateurs</h3>${x.q.map(([q,list])=>`${q?`<h4>${esc(q)}</h4>`:''}${says(list)}`).join('')}</section>
   ${x.w.length?`<section><h3>Les mots</h3><dl class="tf-words">${x.w.map(([ar,tr,sense])=>`<div><dt><span lang="ar" dir="rtl">${esc(ar)}</span><i>${esc(tr)}</i></dt><dd>${esc(sense)}</dd></div>`).join('')}</dl></section>`:''}
   ${x.l.length?`<section><h3>À relire avec ce verset</h3><div class="tf-near">${x.l.map(k=>{const v=ctx.corpus.byKey(k);return v?goTo(v.i,`<b>${esc(k)}</b><span>${esc(v.fr||ctx.corpus.data.surahs[v.s-1].name)}</span>`,'data-back="1"'):''}).join('')}</div></section>`:''}
-  <details class="tf-about"><summary>D’où vient cette explication ?</summary><p>C’est un résumé de TURÂTH, rédigé à partir de seize commentaires arabes classiques, de Ṭabarî aux Jalâlayn. Chaque avis s’appuie sur une phrase retrouvée dans le livre de son auteur, mais aucun savant n’a encore relu ce résumé.</p><p>Il aide à comprendre et ne remplace pas une fatwa ni un enseignant.</p></details>`;
+  <details class="tf-about"><summary>D’où vient cette explication ?</summary><p>C’est un résumé de TURÂTH, rédigé à partir de seize commentaires arabes classiques, de Ṭabarî aux Jalâlayn. Chaque avis s’appuie sur une phrase retrouvée dans le livre de son auteur.</p></details>`;
 }
 const brief=text=>`<section class="tf-short"><h3>En bref</h3><p class="tf-prose">${esc(text.replace(/\s?\(\s*\)/g,''))}</p><p class="q-note">Al-Mukhtaṣar, commentaire abrégé du Centre Tafsir (Riyad). Le résumé croisé de ce verset n’est pas encore écrit.</p></section>`;
 
