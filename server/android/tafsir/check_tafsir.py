@@ -27,13 +27,15 @@ def check_tafsir(page,entry,width,capture):
     sheet.locator('.tf-return').click()
     expect(sheet.locator('h2')).to_contain_text('112:2')
     expect(sheet.locator('.tf-return')).to_have_count(0)
-    # A verse whose summary is not written yet shows the abridged commentary, and says so.
-    free=page.evaluate("fetch('tafsir/2.json').then(r=>r.json()).then(p=>Number(Object.keys(p.m)[0]||0))")
-    if free:
-        page.goto(entry+f'#quran/2:{free}')
+    # The longest verse of the Quran and the last one have their summary too, inside the sheet.
+    for key in ('2:282','114:6'):
+        page.evaluate("document.querySelector('#q-modal').close()")
+        page.goto(entry+f'#quran/{key}')
         page.locator('.q-verse.q-current [data-q=explain]').click()
-        expect(sheet.locator('.tf-short')).to_contain_text('n’est pas encore écrit')
-        assert sheet.evaluate(fits)
+        expect(sheet.locator('h2')).to_contain_text(key)
+        expect(sheet.locator('.tf-core .tf-lead')).to_be_visible()
+        assert sheet.locator('.tf-says li').count()>=2
+        assert sheet.evaluate(fits),f'Explication {key} overflows'
     outside=[u for u in asked if not u.startswith('https://appassets.androidplatform.net/') and not u.startswith(('data:','blob:'))]
     assert not outside,outside
     # Leave the application as it was found: first launch, home page.

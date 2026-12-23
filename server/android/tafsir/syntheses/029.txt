@@ -426,7 +426,7 @@ C'étaient des gens intelligents. Le piège ne leur a pas crevé les yeux : il a
 ? Où voyait-on ces demeures ?
 @zamakhshari | Les Mecquois passaient devant en voyage. | وكان أهل مكة يمرون عليها في أسفارهم فيبصرونها
 ? Que veut dire « ils voyaient bien » ?
-@jalalayn | Ils avaient de quoi comprendre. | سبيل الحق وكانوا
+@zamakhshari | Ils pouvaient réfléchir, et ne l'ont pas fait. | عقلاء متمكنين من النظر والافتكار، ولكنهم لم يفعلوا
 @baghawi | Ou : ils se croyaient dans le vrai, disent Qatâda et d'autres. | كانوا معجبين في دينهم وضلالتهم، يحسبون أنهم على هدى
 > 7:74 46:25 41:17
 
@@ -471,7 +471,7 @@ C'est elle qui donne son nom à la sourate. Une toile demande du travail, elle e
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 Dieu connaît le nom de tout ce à quoi l'on s'accroche, même quand on ne se l'avoue pas.
 ? Que sait-Il ?
-@jalalayn | Ce qu'ils adorent à Sa place. | يعبدون بالياء والتاء
+@ibnkathir | Ce qu'ils font, et tout ce qu'ils Lui associent. | ويعلم ما يشركون به من الأنداد
 ? Que vaut ce qu'ils invoquent ?
 @zamakhshari 29:41 | Rien : le verset ne lui donne même pas le nom de chose. | حيث لم يجعل ما يدعونه شيئا
 > 22:62 31:30 40:20

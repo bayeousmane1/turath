@@ -22,7 +22,6 @@
 .q-modal .tf-near button{display:flex;justify-content:flex-start;gap:12px;text-align:start;align-items:baseline;line-height:1.45}
 .tf-near b{color:var(--q-accent);flex:none}
 .tf-near span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tf-prose{white-space:pre-line}
 .tf details{margin:0 0 12px}
 .tf summary{cursor:pointer;padding:12px 0;min-height:44px;color:var(--q-muted)}
 .tf .tf-about p{color:var(--q-muted);font-size:.92rem}

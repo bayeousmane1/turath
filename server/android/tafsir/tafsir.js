@@ -19,14 +19,13 @@ function written(x){
   ${x.l.length?`<section><h3>À relire avec ce verset</h3><div class="tf-near">${x.l.map(k=>{const v=ctx.corpus.byKey(k);return v?goTo(v.i,`<b>${esc(k)}</b><span>${esc(v.fr||ctx.corpus.data.surahs[v.s-1].name)}</span>`,'data-back="1"'):''}).join('')}</div></section>`:''}
   <details class="tf-about"><summary>D’où vient cette explication ?</summary><p>C’est un résumé de TURÂTH, rédigé à partir de seize commentaires arabes classiques, de Ṭabarî aux Jalâlayn. Chaque avis s’appuie sur une phrase retrouvée dans le livre de son auteur.</p></details>`;
 }
-const brief=text=>`<section class="tf-short"><h3>En bref</h3><p class="tf-prose">${esc(text.replace(/\s?\(\s*\)/g,''))}</p><p class="q-note">Al-Mukhtaṣar, commentaire abrégé du Centre Tafsir (Riyad). Le résumé croisé de ce verset n’est pas encore écrit.</p></section>`;
 
 function paint(page){
   const v=verse,x=page.x[v.a],out=body();if(!out)return;
   const packs=ctx.packs.flatMap(p=>p.entries.filter(e=>e.key===v.key).map(e=>({p,e})));
   out.innerHTML=`<div class="tf">${trail.length?`<p>${goTo(trail.at(-1).i,`‹ Revenir à ${esc(trail.at(-1).key)}`,'data-back="0" class="tf-return"')}</p>`:''}
   <section class="tf-verse"><p class="q-ar" lang="ar" dir="rtl">${esc(v.ar)}</p>${v.fr?`<p class="tf-fr">${esc(v.fr)}</p><p class="q-note">Traduction du sens : Muhammad Hamidullah.</p>`:''}</section>
-  ${x?written(x):brief(page.m[v.a])}
+  ${written(x)}
   <section id="tf-mine" ${packs.length?'':'hidden'}><h3>Mes commentaires importés</h3><div id="study-compare"></div>${packs.map(({p,e})=>`<details><summary>${esc(p.title)} · ${esc(p.author)}</summary><p class="q-note">Import privé non relu · ${esc(p.source)} · ${esc(e.ref)} · ${esc(p.rights)}</p><p class="q-longtext" dir="auto">${esc(e.text)}</p></details>`).join('')}</section>
   <div class="q-page-nav">${goTo(v.i-1,'‹ Verset précédent',v.i===1?'disabled':'')}${goTo(v.i+1,'Verset suivant ›',v.i===6236?'disabled':'')}</div></div>`;
   const gen=run;

@@ -2,14 +2,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const dist=process.env.TAFSIR_DIST,files=()=>fs.readdirSync(dist,{recursive:true});
 const pages=()=>Array.from({length:114},(_,i)=>JSON.parse(fs.readFileSync(path.join(dist,`${i+1}.json`))));
-test('every verse has its summary, or the abridged commentary until then',{skip:!dist},()=>{
-  const counts=JSON.parse(fs.readFileSync(path.join(__dirname,'textes/mukhtasar.json')));let written=0,total=0;
+test('every verse of the Quran has its summary',{skip:!dist},()=>{
+  const {surahs}=JSON.parse(fs.readFileSync(path.join(dist,'../../quran-data.json')));let total=0;
   pages().forEach((p,i)=>{
-    const n=counts[i+1].length;total+=n;
-    for(let a=1;a<=n;a++){assert.ok(!!p.x[a]!==!!p.m[a],`${i+1}:${a}`);if(p.x[a])written++}
-    assert.equal(Object.keys(p.x).length+Object.keys(p.m).length,n);
+    const n=surahs[i].count;total+=n;
+    for(let a=1;a<=n;a++)assert.ok(p.x[a]?.e,`${i+1}:${a}`);
+    assert.equal(Object.keys(p.x).length,n);
   });
-  assert.equal(total,6236);console.log(`${written} verses explained`);
+  assert.equal(total,6236);
 });
 test('opinions are in French, under at least two names',{skip:!dist},()=>{
   pages().forEach((p,i)=>{for(const [a,x] of Object.entries(p.x)){

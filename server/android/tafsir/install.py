@@ -5,7 +5,7 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from compile import NAMES,build,typo
+from compile import NAMES,build
 from pack import COMMIT
 
 def once(text,old,new):
@@ -31,7 +31,7 @@ def sources(s):
     assert len(old)==len(web)==1
     lines[old[0]]=("- Tafsir : résumé croisé en français, rédigé à partir de seize commentaires arabes classiques (IIIe/IXe–IXe/XVe siècle). "
         f"Ces commentaires ne sont pas dans l'application ; chaque avis est contrôlé à la compilation dans le texte de https://github.com/spa5k/tafsir_api (révision {COMMIT[:12]}). Aucun savant n'a relu ces résumés. "
-        "Un verset dont le résumé n'est pas encore écrit montre le commentaire abrégé contemporain « Al-Mukhtaṣar » en français. Voir docs/TAFSIR.md dans le dépôt.")
+        "Voir docs/TAFSIR.md dans le dépôt.")
     del lines[web[0]]
     return '\n'.join(lines)
 
@@ -44,12 +44,12 @@ def main():
     root=Path(sys.argv[1]).resolve();out=root/'dist'/'tafsir'
     done,cites=build(root)
     shutil.rmtree(out,ignore_errors=True);out.mkdir(parents=True)
-    short=typo(json.loads((HERE/'textes'/'mukhtasar.json').read_text()))
+    counts=[s['count'] for s in json.loads((root/'quran-data.json').read_text())['surahs']]
+    missing=[r for s,n in enumerate(counts,1) for r in (f'{s}:{a}' for a in range(1,n+1)) if r not in done]
+    if missing: raise SystemExit(f'{len(missing)} verset(s) sans explication : '+' '.join(missing[:20]))
     for s in range(1,115):
-        # The abridged commentary only stands in for a verse until its own summary is written.
         x={r.split(':')[1]:shown(v) for r,v in done.items() if r.startswith(f'{s}:')}
-        m={str(a):t for a,t in enumerate(short[str(s)],1) if str(a) not in x}
-        (out/f'{s}.json').write_text(json.dumps({'m':m,'x':x},ensure_ascii=False,separators=(',',':')))
+        (out/f'{s}.json').write_text(json.dumps({'x':x},ensure_ascii=False,separators=(',',':')))
     for name,change in {
         'quran.js':quran,
         'QURAN-SOURCES.md':sources,
