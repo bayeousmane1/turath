@@ -34,6 +34,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+          # The branch keeps its own downloads, so a build does not fetch everything again.
+          cache-read-only: false
       - name: Corriger et tester la route du microphone intelligent
         working-directory: turath-v041
         run: |
@@ -173,7 +175,7 @@ jobs:
           retention-days: 10
       - name: Compiler APK debug ASR
         working-directory: turath-v041/android-build
-        run: gradle --no-daemon :app:assembleDebug
+        run: bash "$GITHUB_WORKSPACE/server/android/gradle-reessai.sh" :app:assembleDebug
       - name: Vérifier signature et modèle dans APK
         working-directory: turath-v041
         run: |
@@ -219,7 +221,7 @@ jobs:
           grep -Fq 'const QuranPreview={};' android-build/app/src/release/assets/www/index.html
       - name: Construire le bundle Android sans signature de publication
         working-directory: turath-v041/android-build
-        run: gradle --no-daemon :app:bundleRelease
+        run: bash "$GITHUB_WORKSPACE/server/android/gradle-reessai.sh" :app:bundleRelease
       - name: Vérifier le contenu et l'alignement ELF du bundle
         run: |
           bundle=turath-v041/android-build/app/build/outputs/bundle/release/app-release.aab
