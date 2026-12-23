@@ -119,6 +119,8 @@ jobs:
           sha256sum -c /tmp/quran-sha256
           python3 ../server/android/edition/install.py .
           python3 ../server/android/ateliers/install.py .
+          python3 ../server/android/tafsir/install.py .
+          TAFSIR_DIST=dist/tafsir node --test ../server/android/tafsir/tafsir.test.cjs
           TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs ../server/android/ateliers/ateliers.test.cjs
           node build.cjs
           node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
@@ -192,6 +194,9 @@ jobs:
                   assert hashlib.file_digest(model, "sha256").hexdigest() == "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0"
               for n in ("index.html","community.css","community-api.mjs","community-ui.mjs","community-config.mjs"):
                   assert "assets/community/"+n in names, n
+              assert {f"assets/www/tafsir/{n}.json" for n in range(1,115)} <= names
+              assert sum(n.startswith("assets/www/tafsir/") and n.endswith(".bin") for n in names) > 1700
+              assert b"quranenc.com" not in apk.read("assets/www/index.html").split(b"<style",1)[0]
               assert b"connect-src https://fsktclgccjayztlmorwy.supabase.co" in apk.read("assets/community/index.html")
               assert b"sb_publishable_" in apk.read("assets/community/community-config.mjs")
               assert b"sb_secret_" not in apk.read("assets/community/community-config.mjs")
