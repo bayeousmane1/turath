@@ -81,6 +81,7 @@ async function read(id,quote='',ref=''){
     <div class="tf-ar" lang="ar" dir="rtl">${rows.map(row=>`<p>${row.map(p=>{const t=esc(p.text),s=p.verse?`<b>${t}</b>`:t;return p.mark?`<mark>${s}</mark>`:s}).join('')}</p>`).join('')}</div>
     ${ref?'':`<div class="q-page-nav">${at>0?act('read','‹ '+esc(near[at-1].name),`data-book="${near[at-1].id}"`):'<span></span>'}${at>=0&&at<near.length-1?act('read',esc(near[at+1].name)+' ›',`data-book="${near[at+1].id}"`):''}</div>`}</div>`;
     size();
+    out.style.setProperty('--tf-top',(dialog().querySelector('.q-modal-head')?.offsetHeight||78)+'px');
     const spot=out.querySelector('mark');
     if(spot)spot.scrollIntoView({block:'center',behavior:'instant'});else dialog().scrollTo(0,0);
   }catch(e){if(gen===run)out.innerHTML=`<div class="tf"><div class="tf-bar">${act('back','‹ Explication')}</div><p role="alert">${esc(e.message)}</p></div>`;reading={id,quote,ref}}

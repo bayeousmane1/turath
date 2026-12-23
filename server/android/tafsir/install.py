@@ -6,7 +6,7 @@ from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from compile import build
+from compile import build,typo
 from pack import COMMIT,SOURCES
 GROUP=48_000   # decompressed bytes read to show one passage
 
@@ -80,7 +80,7 @@ def main():
     root=Path(sys.argv[1]).resolve();out=root/'dist'/'tafsir'
     done,cites=build(root)
     shutil.rmtree(out,ignore_errors=True);out.mkdir(parents=True)
-    short=json.loads((HERE/'textes'/'mukhtasar.json').read_text())
+    short=typo(json.loads((HERE/'textes'/'mukhtasar.json').read_text()))
     with Pool(4) as pool: books={k:(t,sp,n) for k,t,sp,n in pool.imap_unordered(split,[(k,str(out)) for k in SOURCES],1)}
     for s in range(1,115):
         page={'m':short[str(s)],'b':{k:books[k][1][s-1] for k in SOURCES},'x':{r.split(':')[1]:v for r,v in done.items() if r.startswith(f'{s}:')}}

@@ -93,6 +93,13 @@ def read(path,counts):
         del v['ref']
     return verses,errors
 
+def typo(v):
+    """French spacing: the sign never leaves its word at the end of a line. Arabic is left alone."""
+    if isinstance(v,dict): return {k:typo(x) for k,x in v.items()}
+    if isinstance(v,list): return [typo(x) for x in v]
+    if not isinstance(v,str) or re.search('[\u0600-\u06ff]',v): return v
+    return re.sub(' (?=[;:!?»])','\u00a0',v).replace('« ','«\u00a0')
+
 def build(app,out=None):
     q=json.loads((Path(app)/'quran-data.json').read_text())
     counts=[s['count'] for s in q['surahs']]
@@ -101,7 +108,7 @@ def build(app,out=None):
         verses,bad=read(path,counts);errors+=bad
         for ref,v in verses.items():
             if ref in done: errors.append(f'{ref} rédigé deux fois')
-            done[ref]=v;cites+=len(v['c'])+sum(len(cs) for _,cs in v['q'])
+            done[ref]=typo(v);cites+=len(v['c'])+sum(len(cs) for _,cs in v['q'])
     if errors: raise SystemExit('\n'.join(errors)+f'\n{len(errors)} erreur(s)')
     if out:
         out=Path(out);out.mkdir(parents=True,exist_ok=True)

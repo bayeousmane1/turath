@@ -23,6 +23,9 @@ def check_tafsir(page,entry,width,capture):
     expect(mark.first).to_be_in_viewport()
     assert ' '.join(''.join(mark.all_inner_texts()).split())==quote
     before=sheet.locator('.tf-ar').evaluate('e=>getComputedStyle(e).fontSize')
+    # The reading bar sits right under the title, never on it.
+    gap=sheet.evaluate("e=>e.querySelector('.tf-bar').getBoundingClientRect().top-e.querySelector('.q-modal-head').getBoundingClientRect().bottom")
+    assert -1<=gap<=40,gap
     sheet.get_by_role('button',name='Agrandir le texte').click()
     assert sheet.locator('.tf-ar').evaluate('e=>getComputedStyle(e).fontSize')!=before
     sheet.get_by_role('button',name='Réduire le texte').click()

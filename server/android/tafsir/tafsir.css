@@ -36,7 +36,7 @@
 .tf details{margin:0 0 12px}
 .tf summary{cursor:pointer;padding:12px 0;min-height:44px;color:var(--q-muted)}
 .tf .tf-about p{color:var(--q-muted);font-size:.92rem}
-.tf-bar{position:sticky;top:78px;z-index:1;display:flex;justify-content:space-between;gap:8px;background:var(--q-bg);padding:8px 0;margin-bottom:12px}
+.tf-bar{position:sticky;top:var(--tf-top,78px);z-index:1;display:flex;justify-content:space-between;gap:8px;background:var(--q-bg);padding:8px 0;margin-bottom:12px}
 .tf-bar span{display:flex;gap:8px}
 .q-modal .tf .tf-book{margin:0 0 4px}
 .tf-book span{font-size:1.15rem}
