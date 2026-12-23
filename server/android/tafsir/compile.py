@@ -18,6 +18,8 @@ from lire import surah
 from pack import MARKS,SOURCES
 
 HERE=Path(__file__).resolve().parent
+NAMES={'tabari':'Ṭabarî','samarqandi':'Samarqandî','mawardi':'Mâwardî','baghawi':'Baghawî','zamakhshari':'Zamakhsharî','ibnatiyya':'Ibn ʿAṭiyya','ibnjawzi':'Ibn al-Jawzî','razi':'Râzî',
+ 'qurtubi':'Qurṭubî','baydawi':'Bayḍâwî','nasafi':'Nasafî','ibnjuzayy':'Ibn Juzayy','abuhayyan':'Abû Ḥayyân','ibnkathir':'Ibn Kathîr','thaalibi':'Thaʿâlibî','jalalayn':'Jalâlayn'}
 FOLD={'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ی':'ي','ؤ':'و','ئ':'ي','ة':'ه'}
 
 def spots(text):

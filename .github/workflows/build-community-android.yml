@@ -197,7 +197,7 @@ jobs:
               for n in ("index.html","community.css","community-api.mjs","community-ui.mjs","community-config.mjs"):
                   assert "assets/community/"+n in names, n
               assert {f"assets/www/tafsir/{n}.json" for n in range(1,115)} <= names
-              assert sum(n.startswith("assets/www/tafsir/") and n.endswith(".bin") for n in names) > 1700
+              assert sum(n.startswith("assets/www/tafsir/") for n in names) == 114
               assert b"quranenc.com" not in apk.read("assets/www/index.html").split(b"<style",1)[0]
               assert b"connect-src https://fsktclgccjayztlmorwy.supabase.co" in apk.read("assets/community/index.html")
               assert b"sb_publishable_" in apk.read("assets/community/community-config.mjs")

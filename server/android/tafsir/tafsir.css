@@ -1,51 +1,34 @@
 /* Explication d'un verset (tafsir.js) */
 .q-modal.tf-sheet{width:min(860px,96vw);max-height:94dvh}
-.tf{line-height:1.65;font-size:1.02rem;overflow-wrap:anywhere;max-width:44rem;margin:auto}
+.tf{line-height:1.65;font-size:1.04rem;overflow-wrap:anywhere;max-width:42rem;margin:auto}
 .tf section{margin:0 0 30px}
 .q-modal .tf h3{font-size:1.12rem;margin:0 0 .5em;color:var(--q-gold)}
-.tf h4{font-size:1rem;margin:20px 0 8px;color:var(--q-ink)}
+.tf h4{font-size:1.02rem;margin:18px 0 4px;color:var(--q-ink)}
 .q-modal .tf .tf-verse{padding:6px 0 14px;border-bottom:1px solid var(--q-line);margin-bottom:24px}
 .q-modal .tf .tf-verse .q-ar{font-size:clamp(1.8rem,5.4vw,2.6rem);line-height:2;text-align:center}
 .q-modal .tf .tf-fr{text-align:center;margin-bottom:4px}
 .tf .tf-verse .q-note{text-align:center;margin:0}
-.q-modal .tf-kicker{color:var(--q-accent);font-size:.85rem;font-weight:650;margin:0 0 8px}
 .q-modal .tf-lead{font-size:clamp(1.22rem,3.4vw,1.5rem);line-height:1.45;font-weight:600;margin:0 0 .8em;text-wrap:pretty}
+.tf-says{list-style:none;margin:0;padding:0}
+.tf-says li{display:grid;grid-template-columns:7.5rem 1fr;gap:16px;padding:7px 0}
+.tf-says strong{color:var(--q-accent);font-weight:650}
 .tf-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:0 24px;margin:0}
 .tf-words>div{padding:10px 0;border-top:1px solid var(--q-line)}
 .tf-words dt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .tf-words dt span{font-family:'Noto Naskh Arabic','Amiri','Scheherazade New',serif;font-size:1.55rem;line-height:1.7;color:var(--q-ink)}
 .tf-words i{color:var(--q-accent)}
 .tf-words dd{margin:0;color:var(--q-muted)}
-.tf-cites,.tf-shelf{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.q-modal .tf-cite{display:grid;gap:7px;width:100%;text-align:start;padding:14px 16px;border-radius:14px;line-height:1.55}
-.tf-who{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.tf-who strong{color:var(--q-accent);font-size:1.04rem}
-.tf-quote{font-family:'Noto Naskh Arabic','Amiri','Scheherazade New',serif;font-size:1.2rem;line-height:1.95;color:var(--q-gold);text-align:right}
-.tf-open{font-size:.84rem;color:var(--q-muted)}
 .tf-near{display:grid;gap:8px}
-.q-modal .tf-near button{display:flex;gap:12px;text-align:start;align-items:baseline;line-height:1.45}
+.q-modal .tf-near button{display:flex;justify-content:flex-start;gap:12px;text-align:start;align-items:baseline;line-height:1.45}
 .tf-near b{color:var(--q-accent);flex:none}
 .tf-near span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tf-prose{white-space:pre-line}
-.q-modal .tf-wait{color:var(--q-muted);border-block:1px solid var(--q-line);padding:12px 0}
-.tf-shelf{gap:0}
-.q-modal .tf-shelf button{display:grid;grid-template-columns:3.2rem 1fr auto;gap:12px;align-items:start;width:100%;text-align:start;background:none;border:0;border-top:1px solid var(--q-line);border-radius:0;padding:12px 0;line-height:1.45}
-.tf-year{color:var(--q-gold);font-variant-numeric:tabular-nums}
-.tf-shelf i{color:var(--q-muted)}
-.tf-shelf small{display:block;margin-top:2px}
 .tf details{margin:0 0 12px}
 .tf summary{cursor:pointer;padding:12px 0;min-height:44px;color:var(--q-muted)}
 .tf .tf-about p{color:var(--q-muted);font-size:.92rem}
-.tf-bar{position:sticky;top:var(--tf-top,78px);z-index:1;display:flex;justify-content:space-between;gap:8px;background:var(--q-bg);padding:8px 0;margin-bottom:12px}
-.tf-bar span{display:flex;gap:8px}
-.q-modal .tf .tf-book{margin:0 0 4px}
-.tf-book span{font-size:1.15rem}
-.tf-ar{font-family:'Noto Naskh Arabic','Amiri','Scheherazade New',serif;font-size:calc(1.42rem*var(--tf-scale,1));line-height:2.05;border-top:1px solid var(--q-line);padding-top:10px}
-.q-modal .tf-ar p{margin:0 0 .7em}
-.tf-ar b{font-weight:400;color:var(--q-gold)}
-.tf-ar mark{background:var(--q-strong);color:var(--q-ink);border-radius:6px;padding:.12em .2em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.tf-ar mark b{color:var(--q-gold)}
 @media(max-width:640px){
  .q-modal.tf-sheet{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;margin:0}
  .tf-sheet .q-modal-body{padding:16px}
+ .tf-says li{display:block}
+ .tf-says strong{display:block}
 }

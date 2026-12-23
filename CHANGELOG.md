@@ -42,9 +42,9 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 
 ### Explication des versets
 - Nouvel écran « Explication », entièrement hors connexion. Les liens vers des sites externes sont supprimés, et la page ne peut plus contacter que l'application elle-même.
-- Explication croisée : l'essentiel, les mots, les circonstances, les avis des commentateurs avec leurs divergences, les versets à relire. Versets écrits à ce jour : al-Fâtiḥa, 2:255, 3:1, 5:6, 17:82, et toutes les sourates de 70 à 114 (872 versets) ; la suite se fait sourate par sourate. Non relue par un savant.
-- Un appui sur un avis ouvre le texte arabe du commentaire, avec la phrase citée surlignée.
-- Pour les 6 236 versets : un commentaire bref en français (Al-Mukhtaṣar) et seize commentaires arabes classiques, de Ṭabarî aux Jalâlayn.
+- Résumé croisé, en français, de seize commentaires arabes classiques : l'essentiel, les circonstances, les avis des commentateurs avec leurs divergences, les mots, les versets à relire. Versets écrits à ce jour : al-Fâtiḥa, 2:255, 3:1, 5:6, 17:82, et toutes les sourates de 68 à 114 (976 versets) ; la suite se fait sourate par sourate. Non relu par un savant.
+- Les commentaires arabes complets ne sont plus dans l'application, qui retrouve son poids d'avant. Ils servent seulement à contrôler chaque avis à la compilation.
+- En attendant leur résumé, les autres versets montrent un commentaire bref en français (Al-Mukhtaṣar).
 - Sources, limites et format : `docs/TAFSIR.md`.
 
 ### Cercle
