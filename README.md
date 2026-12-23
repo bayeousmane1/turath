@@ -2,7 +2,7 @@
 
 **Lire, écouter, comprendre et transmettre le patrimoine soufi, sur Android et sur le web, hors connexion.**
 
-[![Compilation Android](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml/badge.svg)](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml)
+[![Compilation Android](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml/badge.svg?branch=atelier-0.9)](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml)
 
 ![Accueil, Direct intelligent, Explication d’un verset, Régie et Ateliers du patrimoine](docs/images/apercu.png)
 
