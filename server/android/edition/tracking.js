@@ -11,7 +11,7 @@ function paintTrack(s,last){
     const marked=flagged.has(v.key);
     html='<span>Dernier repère · '+esc(v.key)+'</span>'+
       b('flag',marked?'Retirer ce repère':'À revoir','aria-pressed="'+marked+'" data-key="'+esc(v.key)+'"');
-    if(!active&&stopped&&flagged.size)html+='<a href="#revision/marques">Revoir ma sélection ('+flagged.size+')</a>';
+    if(!active&&stopped&&flagged.size)html+='<a href="#apprendre/marques">Revoir ma sélection ('+flagged.size+')</a>';
   }
   if(active&&!prayerMode)html+=b('stop',finishing?'Finalisation…':'Stop micro',finishing?'disabled':'');
   replaceMarkup(el,html);

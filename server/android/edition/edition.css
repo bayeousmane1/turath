@@ -89,21 +89,12 @@ html[data-theme=ivory] .t-short a:nth-child(3n) span{color:#375778;background:#e
 .t-tabs [aria-pressed=true],.t-tabs [aria-current=page]{background:var(--accent);color:var(--bg);border-color:transparent}
 .t-source{padding:clamp(18px,3.6vw,32px);line-height:1.65;overflow-wrap:anywhere}
 .t-source button,.t-source a{margin:4px 4px 4px 0}
-.t-article,.t-drill{max-width:780px}
+.t-article{max-width:780px}
 .t-article>.t-book{margin:18px 0 25px;border:0;background:transparent;padding:0;box-shadow:none}
 .t-article .t-book h1{margin:6px 0 10px;font-size:clamp(25px,4vw,44px)}
 .t-article>p:not(.t-lead){line-height:1.85;font-size:17px}
 .t-search{display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:4px 16px;border-radius:18px;color:var(--accent)}
 .t-search input{border:0;font:400 16px/1.5 system-ui,sans-serif;background:transparent;min-width:0}
-#drill-plan{display:grid;gap:18px}
-#drill-plan label{min-width:0;font-size:15px;font-weight:600}
-#drill-plan input,#drill-plan select{font-size:17px;padding:12px;width:100%;min-width:0}
-.t-drill .t-head{margin:0 0 8px}
-.t-drill progress{width:100%;height:6px;accent-color:var(--accent)}
-.t-drill hr{border:0;border-top:1px solid var(--line)}
-.t-reveal{min-height:210px;display:grid;justify-items:center;align-content:center;gap:8px;margin:14px auto;color:var(--accent)}
-.t-reveal p{margin:0}
-.t-reveal p[lang=ar]{font:400 clamp(32px,5vw,52px)/2.05 "Noto Naskh Arabic",serif;color:var(--text)}
 .t-control{justify-content:center}
 body[data-space=direct] .q-space{background:radial-gradient(ellipse at 50% 12%,#145145,transparent 48%),#092927;color:#f8f2df;--q-ink:#fff8e9;--q-line:#427267;--q-muted:#c6ddd4;--q-panel:#113a34;--q-bg:#092927}
 body[data-space=direct] .live-shell{max-width:1020px;margin:0 auto;color:#f5f4e9}
@@ -239,13 +230,6 @@ body[data-space=direct] .live-shell .live-provisional{border:1px dashed #dfc786}
  .live-shell .live-intro .q-note{font-size:12px}
 }
 
-.t-calendar{margin-top:22px}
-.t-calendar h2{font:500 27px/1.2 var(--book);margin:0 0 10px}
-.t-calendar p{margin:8px 0}
-.t-calendar .t-control{justify-content:flex-start}
-.t-calendar summary{font-weight:600;cursor:pointer;padding:9px 0}
-.t-plan-slot button{display:inline-flex;align-items:center;gap:8px}
-.t-plan-slot button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
 .t-recap{display:flex;justify-content:space-between;align-items:center;padding:16px 21px;gap:16px;text-decoration:none;background:#f8e1ae;color:#123d34;border-radius:20px;margin-block:5px 16px}
 .t-recap small,.t-recap strong{display:block;color:inherit}
 .t-recap strong{font:500 23px/1.3 var(--book)}

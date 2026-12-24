@@ -48,6 +48,16 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Coran : un seul geste pour garder un verset, « Envoyer le verset », thème accordé à celui de l'application, page « Retrouver un verset » plus claire.
 - Cercle : le panneau « Fonds éditoriaux » de l'administration, jamais utilisé, est retiré.
 
+### Apprentissage
+- Nouvel espace « Apprentissage », à la place des écrans « Révision » : choisir un passage, l'écouter, le lire, puis le réciter de mémoire, à trous ou à l'aveugle. Hafs et Warsh.
+- Récitation au micro, sur l'appareil : les mots se révèlent au fil de la voix, un verset bien dit passe au suivant, et l'application souffle la première lettre puis le mot quand on bloque.
+- Bilan calme après chaque récitation : endroits à vérifier, mot entendu à la place, arrêts, reprises ; « C'était juste » corrige un signalement ; envoi du bilan à son maître. Le micro vérifie les mots, pas le tajwîd ni les voyelles.
+- « Je te suis » retrouve le passage récité n'importe où dans le Coran ; l'application prévient quand la voix est partie dans un autre verset, et montre côte à côte les versets qui se ressemblent.
+- Révisions au bon jour, révision éclair de trois minutes, « Interroge-moi », carte de la mémoire par juz, « J'ai déjà appris une partie du Coran ». Aucun point ni classement ; objectif du jour facultatif.
+- Dix récitants à écouter (sept en Hafs, trois en Warsh). L'écoute en Warsh ajoute une adresse autorisée, pour le son seulement : `everyayah.com/data/warsh/`.
+- Sur Android, le son du micro est découpé aux respirations pour cet espace ; le Direct garde son découpage.
+- Les anciennes révisions et leur calendrier sont repris. Guide et mesures : `docs/APPRENTISSAGE.md`.
+
 ### Patrimoine Soufi
 - Nouvelle rubrique dans l'onglet Livres : 12 maîtres du Sénégal, d'Afrique de l'Ouest, du Maghreb et d'Orient, avec leur vie, 54 étapes à lire une à une, leurs œuvres, leurs lieux et les sources.
 - Atlas hors connexion : 32 lieux, le voyage de chaque vie, le chemin des voies jusqu'au Sénégal, six lignées et une frise des époques.

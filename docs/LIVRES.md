@@ -39,7 +39,7 @@ Les textes ajoutés avec les versions précédentes rejoignent l'étagère à la
 - le Coran : versets gardés, notes, place de lecture ;
 - les livres en texte, entiers, avec signets, notes et place ;
 - pour les PDF et les photos : la fiche, les signets et les notes, sans le fichier d'origine ;
-- les wirds, le mushaf, la révision et les réglages.
+- les wirds, le mushaf, l'apprentissage et les réglages.
 
 Il ne contient ni enregistrement sonore, ni compte du Cercle, ni clé d'organisateur d'un Khatm Kamil. Il n'est pas chiffré.
 

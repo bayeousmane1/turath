@@ -10,6 +10,7 @@ from qibla.check_qibla import check_qibla
 from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_prises,check_kamil_themes
 from mushaf.check_mushaf import check_mushaf
 from livres.check_livres import check_livres
+from apprendre.check_apprendre import check_apprendre
 from patrimoine.check_patrimoine import check_patrimoine
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -91,6 +92,7 @@ with sync_playwright() as pw:
         check_menu(page)
         check_livres(browser,route,entry,width,height,capture)
         check_patrimoine(browser,route,entry,width,height,capture)
+        check_apprendre(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)
         check_kamil(browser,route,entry,width,height,capture)
         check_kamil_lecteurs(browser,route,entry,width,height,capture)
@@ -110,7 +112,7 @@ with sync_playwright() as pw:
         capture(page,f'Direct-{width}')
         page.evaluate("""() => {
           window.TurathNativeVoice={postMessage(raw){
-            let cmd=JSON.parse(raw);
+            let cmd=JSON.parse(raw);(window.sent=window.sent||[]).push(cmd);
             if(cmd.action==='start')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'start'})}));
             if(cmd.action==='finish')queueMicrotask(()=>this.onmessage?.({data:JSON.stringify({event:'end'})}));
           }};
@@ -125,34 +127,41 @@ with sync_playwright() as pw:
         page.locator('[data-live=flag]').click()
         expect(page.locator('[data-live=flag]')).to_have_attribute('aria-pressed','true')
         page.locator('#live-mic').click()
-        expect(page.locator('a[href="#revision/marques"]')).to_be_visible()
+        expect(page.locator('a[href="#apprendre/marques"]')).to_be_visible()
         expect(page.locator('#voice-level')).to_be_hidden()
         expect(page.locator('.t-recap')).to_be_visible()
-        expect(page.get_by_role('link',name='Réviser ce passage').first).to_have_attribute('href','#revision/2:255')
+        expect(page.get_by_role('link',name='Apprendre ce passage').first).to_have_attribute('href','#apprendre/2:255')
         page.evaluate("window.TurathSave={postMessage:s=>window.copied=JSON.parse(s)}")
         page.locator('button[data-live=export]').click()
         assert page.evaluate("copied.schema==='turath-live-session-v1' && copied.events.at(-1).key==='2:255' && !JSON.stringify(copied).includes('تاخذه')")
+        # Après le Direct : les versets entendus se retrouvent dans l'Apprentissage, sans texte affiché et sans rien écrire.
         page.locator('.t-recap').click()
-        expect(page.locator('#review-run')).to_contain_text('2:255')
-        expect(page.locator('#review-run [lang=ar]')).to_have_count(0)
-        assert page.evaluate('localStorage.getItem("turath-revision-planning-1")') is None
-        page.locator('[data-review=reveal]').click()
-        page.locator('[data-plan-toggle]').click()
-        expect(page.locator('[data-plan-toggle]')).to_have_attribute('aria-pressed','true')
-        page.locator('[data-review=next]').click()
-        page.locator('a[href="#revision/jour"]').click()
-        page.locator('[data-review=reveal]').click()
+        expect(page).to_have_url(entry+'#apprendre/direct')
+        expect(page.locator('.ap-liste li')).to_have_count(1)
+        expect(page.locator('.ap-liste li')).to_contain_text('Al-Baqara 255')
+        expect(page.locator('.ap [lang=ar]')).to_have_count(0)
+        assert page.evaluate('localStorage.getItem("turath.apprendre.1")') is None
         capture(page,f'Calendrier-{width}')
-        page.locator('[data-review=known]').click()
-        expect(page.locator('#review-run')).to_contain_text('Prochaine révision')
-        page.goto(entry+'#revision')
-        page.reload()
-        page.locator('a[href="#revision/liste"]').click()
-        page.locator('[data-plan-toggle]').click()
-        assert page.evaluate('localStorage.getItem("turath-revision-planning-1")') is None
-        page.goto(entry+'#revision/2:255')
-        expect(page.locator('#drill-from')).to_have_value('255')
-        expect(page.locator('#drill-surah')).to_have_value('2')
+        page.locator('.ap-liste [data-ap=reviser]').click()
+        expect(page).to_have_url(entry+'#apprendre/recitation')
+        expect(page.locator('#ap-titre')).to_have_text('Al-Baqara 255')
+        cache=page.locator('#ap-texte .ap-cache')
+        expect(cache.first).to_be_attached()
+        mots=cache.count()
+        assert mots>40 and page.locator('#ap-texte .ap-m:not(.ap-cache)').count()==0
+        # Le micro s'ouvre seul sur cet écran ; un mot touché se révèle et compte comme une aide.
+        assert page.evaluate("sent.at(-1)")=={'action':'start','local':True,'suivi':True}
+        page.locator('#ap-texte').click()
+        assert cache.count()==mots-1 and page.locator('#ap-texte .ap-aide').count()==1
+        capture(page,f'Revision-{width}')
+        page.goto(entry+'#revision/marques')
+        expect(page).to_have_url(entry+'#apprendre/marques')
+        assert page.evaluate("sent.at(-1).action")=='stop'
+        expect(page.locator('.ap-liste li')).to_contain_text('Al-Baqara 255')
+        assert page.evaluate('localStorage.getItem("turath.apprendre.1")') is None
+        page.goto(entry+'#apprendre/2:255')
+        expect(page).to_have_url(entry+'#apprendre')
+        expect(page.locator('#ap-ou')).to_have_text('Al-Baqara · verset 255 / 286')
         page.goto(entry+'#trouver')
         search=page.locator('#t-query')
         search.fill('٢:٢٥٥')
@@ -161,21 +170,9 @@ with sync_playwright() as pw:
         page.goto(entry+'#home')
         expect(page.locator('.t-go')).to_have_attribute('href','#quran/2:255')
         check_home(page)
-        page.locator('main a[href="#revision"]').click()
-        page.locator('#drill-surah').select_option('112')
-        page.locator('#drill-plan button').click()
-        expect(page.locator('.t-reveal [lang=ar]')).to_have_count(0)
-        page.locator('[data-drill=reveal]').click()
-        expect(page.locator('.t-reveal [lang=ar]')).to_be_visible()
-        capture(page,f'Revision-{width}')
-        page.locator('[data-drill=next]').click()
-        page.locator('[data-drill=save]').click()
-        page.reload()
-        page.locator('[data-drill=resume]').click()
-        expect(page.locator('#drill-body')).to_contain_text('112:2')
-        page.locator('[data-drill=stop]').click()
-        page.locator('[data-drill=erase]').click()
-        expect(page.locator('[data-drill=resume]')).to_have_count(0)
+        page.locator('main a[href="#apprendre"]').first.click()
+        expect(page.locator('.ap h1')).to_have_text('Apprentissage')
+        expect(page.locator('.mobile-nav a[aria-current=page]')).to_have_attribute('href','#quran') if width<=900 else None
         page.goto(circle)
         expect(page.get_by_role('heading',name='Le fil du Cercle')).to_be_visible()
         capture(page,f'Cercle-public-{width}')

@@ -8,12 +8,13 @@ L'interface est une seule page, construite à partir d'une coque et d'espaces in
 
 | Dossier | Espace |
 |---|---|
-| `edition/` | La coque (`coquille.js`), l'accueil, la recherche, les favoris et notes, les paramètres et la sauvegarde, le Coran, le Direct, la révision, l'affichage et le mode familial |
+| `edition/` | La coque (`coquille.js`), l'accueil, la recherche, les favoris et notes, les paramètres et la sauvegarde, le Coran, le Direct, l'affichage et le mode familial |
 | `livres/` | Livres et khassaïdes ajoutés par le lecteur |
 | `tafsir/` | Explication des versets |
 | `qibla/` | Direction de la Qibla |
 | `kamil/` | Khatm Kamil et la page des participants |
 | `mushaf/` | Mushaf Warsh, page par page |
+| `apprendre/` | Apprentissage : réciter au micro, se faire souffler, réviser (`docs/APPRENTISSAGE.md`) |
 | `wird/` | Wirds |
 | `patrimoine/` | Patrimoine Soufi : notices, illustrations et atlas |
 

@@ -3,8 +3,8 @@
 from pathlib import Path
 import re
 
-ECRANS = ['quran/live', 'quran/voice', 'quran/live-intelligent']
-REFUSES = ['', 'quran', 'quran/live-intelligent/extra', 'home', 'quran/study']
+ECRANS = ['quran/live', 'quran/voice', 'quran/live-intelligent', 'apprendre', 'apprendre/khassaides', 'apprendre/recitation']
+REFUSES = ['', 'quran', 'quran/live-intelligent/extra', 'home', 'quran/study', 'apprendre/reglages', 'apprendre/recitation/x']
 
 
 def remplacer(nom, avant, apres):

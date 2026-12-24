@@ -21,7 +21,8 @@ const ANCIENNES={
   library:'livres',learn:'livres',read:'livres',book:'livres',edit:'livres',fonds:'livres',practice:'livres',facsimile:'livres',archives:'livres',audio:'livres',
   admin:'livres/ajouter',acquire:'livres/ajouter',favorites:'carnet',notes:'carnet',research:'trouver',
   people:'patrimoine',person:'patrimoine',discover:'patrimoine',heritage:'patrimoine',atlas:'patrimoine/atlas',
-  'quran/saved':'carnet','quran/study':'quran'
+  'quran/saved':'carnet','quran/study':'quran',
+  revision:'apprendre/revisions','revision/direct':'apprendre/direct','revision/marques':'apprendre/marques'
 };
 const ecran=()=>{const [p,...suite]=(location.hash.slice(1)||'home').split('/');return {p:p||'home',id:suite[0],suite}};
 function route(){
@@ -42,7 +43,7 @@ function route(){
 
 /* Le menu : seuls les espaces présents dans cette édition y figurent. */
 const MENU=[
-  ['Coran',[['quran','quran','Lire le Coran'],['apprendre','apprendre','Apprentissage'],['revision','loop','Révision'],['mushaf','page','Mushaf Warsh'],['quran/live-intelligent','live','Direct intelligent'],['quran/voice','oreille','Retrouver un verset']]],
+  ['Coran',[['quran','quran','Lire le Coran'],['apprendre','apprendre','Apprentissage'],['mushaf','page','Mushaf Warsh'],['quran/live-intelligent','live','Direct intelligent'],['quran/voice','oreille','Retrouver un verset']]],
   ['Pratique',[['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['qibla','qibla','Direction de la Qibla']]],
   ['Livres',[['livres','library','Mes livres'],['patrimoine','arche','Patrimoine Soufi'],['carnet','saved','Favoris et notes'],['/actions/pdf','pdf','Ouvrir un PDF'],['/actions/audio','audio','Fichier audio']]],
   ['TURÂTH',[['trouver','search','Rechercher'],[CERCLE,'circle','Le Cercle'],['affichage','loupe','Affichage'],['famille','famille','Mode familial'],['parametres','reglages','Paramètres']]]

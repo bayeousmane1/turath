@@ -4,7 +4,7 @@
 
 [![Compilation Android](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml/badge.svg?branch=atelier-0.9)](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml)
 
-![Accueil, Direct intelligent, Explication d’un verset, Régie et Ateliers du patrimoine](docs/images/apercu.png)
+![Accueil, Apprentissage, Direct intelligent, Explication d’un verset et Patrimoine Soufi](docs/images/apercu.png)
 
 TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réunit au même endroit le Coran, les wirds, les khassaïdes et les livres, et ceux qui les transmettent. Elle s'ouvre sans compte, sans publicité, et l'essentiel fonctionne sans réseau.
 
@@ -12,7 +12,8 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 | Espace | Contenu |
 |---|---|
-| **Coran** | Lecture, traduction, récitants, révision et mémorisation. |
+| **Coran** | Lecture, traduction et récitants. |
+| **Apprentissage** | Apprendre un passage et le réciter au micro : les mots se révèlent au fil de la voix, l'application souffle quand on bloque, signale ce qui reste à vérifier et fait revenir chaque verset au bon jour. Hafs et Warsh. |
 | **Mushaf Warsh** | La version imprimée, page par page, avec chaque verset sous le doigt. Les livrets se téléchargent d'un appui, un par juz, et se lisent sans Internet. |
 | **Explication** | Un résumé croisé en français de seize commentaires classiques, verset par verset, avec leurs divergences. Tout le Coran est couvert (6 236 versets). |
 | **Direct intelligent** | Reconnaît une récitation au micro, sur l'appareil, et affiche le verset. Mode Prière en plein écran. Fonction expérimentale. |

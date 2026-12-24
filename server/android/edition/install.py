@@ -15,7 +15,7 @@ from stage import stage  # noqa: E402
 
 LIVRES = [f'../livres/{n}.js' for n in ('coeur', 'formats', 'magasin', 'planches', 'ui')]
 WIRDS = [f'../wird/{n}.js' for n in ('engine', 'library', 'awrad')]
-MODULES = ['famille.js', 'affichage.js', 'sauvegarde.js', 'reglages.js', 'accueil.js', 'carnet.js', 'review.js', 'review-ui.js', 'revision.js', *LIVRES, *WIRDS, 'wirds.js']
+MODULES = ['famille.js', 'affichage.js', 'sauvegarde.js', 'reglages.js', 'accueil.js', 'carnet.js', *LIVRES, *WIRDS, 'wirds.js']
 # La seule adresse écrite dans ces modules est celle de l'application elle-même, sur Android.
 PERMIS = {'../wird/awrad.js': ('https://appassets.androidplatform.net',)}
 STYLES = ['edition.css', 'stage.css', 'famille.css', '../livres/livres.css', '../wird/awrad.css']

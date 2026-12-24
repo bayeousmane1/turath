@@ -1,5 +1,5 @@
 /* L'accueil et la recherche générale. */
-const RACCOURCIS=[['apprendre','apprendre','Apprendre'],['revision','loop','Réviser'],['mushaf','page','Mushaf Warsh'],['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['patrimoine','arche','Patrimoine'],['quran/collection','audio','Récitants']];
+const RACCOURCIS=[['apprendre','apprendre','Apprendre'],['mushaf','page','Mushaf Warsh'],['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['patrimoine','arche','Patrimoine'],['quran/collection','audio','Récitants']];
 function accueil(){
   if(Famille.on())return Famille.home();
   const q=Quran.reading(),v=q.current,s=q.corpus.data.surahs[v.s-1],commence=v.key!=='1:1'||q.started;

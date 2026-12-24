@@ -37,7 +37,7 @@ def controls(s):
       if(!active&&stopped&&!quiet&&!prayerMode&&s.events.length){
         const total=new Set(s.events.map(item=>item.key)).size;
         const plural=total>1?'s':'';
-        html='<a class="t-recap" href="#revision/direct"><span><strong>Revoir la séance</strong><small>'+
+        html='<a class="t-recap" href="#apprendre/direct"><span><strong>Revoir la séance</strong><small>'+
           total+' verset'+plural+' distinct'+plural+' · sans microphone</small></span><span aria-hidden="true">→</span></a>'+html;
       }
       replaceMarkup(box,html);if(prayerMode)""")
@@ -72,7 +72,7 @@ def controls(s):
     s=once(s,'</div><details class="live-settings" id="live-mic-settings">','</div></details><details class="live-settings" id="live-mic-settings">')
     s=once(s,'Microphone, confidentialité et diagnostic','Microphone et confidentialité')
     s=once(s,'Tester / importer une transcription déjà obtenue','Analyser une transcription')
-    s=once(s,"<a href=\"#quran/${v.key}\">Lire le verset →</a>", """<a href="#quran/${v.key}">Lire le verset</a>${!provisional&&!active?`<a href="#revision/${v.key}">Réviser ce passage</a>`:''}""")
+    s=once(s,"<a href=\"#quran/${v.key}\">Lire le verset →</a>", """<a href="#quran/${v.key}">Lire le verset</a>${!provisional&&!active?`<a href="#apprendre/${v.key}">Apprendre ce passage</a>`:''}""")
     s=once(s,"function mounted(){if(intelligent)","""function mounted(){
       // Remounting creates an unchecked box. Never carry consent from a previous page.
       privateSave=false;
