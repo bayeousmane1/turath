@@ -22,7 +22,7 @@ Partager la lecture du Coran entier entre les personnes d'une assemblée. L'orga
 | Quart de hizb | 240 | 2 min 30 |
 | Page | 604 | 1 min |
 | Huitième (thumn), Warsh seulement | 480 | 1 min 20 |
-| À la carte | de 2 à 1 000 | parts de longueur égale, coupées entre deux versets |
+| Versets | de 2 à 1 000, au choix | parts de longueur égale, coupées entre deux versets |
 
 Les durées sont calculées d'après le nombre de lettres de chaque part, pour une lecture du Coran entier en une dizaine d'heures. L'objectif est d'un Kamil, de plusieurs, ou sans fin : un nouveau tour s'ouvre dès que toutes les parts du précédent sont prises.
 
