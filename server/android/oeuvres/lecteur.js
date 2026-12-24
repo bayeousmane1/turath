@@ -48,14 +48,15 @@ async function charger(d,t){
 }
 async function jouer(){
  if(!p)return;
+ if(ms()>=p.duree)aller(0);
  dispatchEvent(new CustomEvent('turath-son',{detail:'oeuvres'}));await audio.play()
 }
 addEventListener('turath-son',ev=>{if(ev.detail!=='oeuvres')audio.pause()});
 audio.addEventListener('play',suivre);
 audio.addEventListener('pause',()=>{cancelAnimationFrame(raf);garder()});
-audio.addEventListener('ended',()=>{if(b&&C.retour(b,p.duree)){aller(b.debut);jouer()}});
+audio.addEventListener('ended',()=>{if(b&&C.retour(b,p.duree)){aller(b.debut);jouer()}else b=null});
 audio.addEventListener('timeupdate',()=>{if(document.hidden)avancer()});
 document.addEventListener('visibilitychange',()=>{garder();suivre()});
 addEventListener('pagehide',garder);
-return {audio,charger,fermer,jouer,aller,viser,repeter,ms,garder,stop:()=>b=null,courant:()=>x,piste:()=>p}
+return {audio,charger,fermer,jouer,aller,viser,repeter,ms,garder,boucle:()=>b,stop:()=>b=null,courant:()=>x,piste:()=>p}
 };
