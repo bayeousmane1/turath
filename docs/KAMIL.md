@@ -7,8 +7,21 @@ Partager la lecture du Coran entier entre les personnes d'une assemblée. L'orga
 | Qui | Ce qu'il fait |
 |---|---|
 | **Organisateur** | Choisit un titre, la riwaya (Hafs ou Warsh), le découpage et l'objectif, puis « Créer et afficher le QR ». Le QR s'affiche en plein écran, s'imprime en affiche A4 ou en petits billets, se projette, s'envoie par WhatsApp. |
-| **Participant** | Vise le QR, choisit une part libre ou touche « Me donner une part libre ». Le texte s'ouvre aussitôt. « J'ai terminé ma lecture » valide la part. |
+| **Participant** | Vise le QR, écrit son nom une seule fois, choisit une part libre ou touche « Me donner une part libre ». Le texte s'ouvre aussitôt. « J'ai terminé ma lecture » valide la part. |
 | **Assemblée** | Suit l'avancement sur l'écran de l'organisateur ou en mode Écran TV, mis à jour en direct. |
+
+## Suivre les lecteurs
+
+L'organisateur ouvre **Les lecteurs** depuis l'écran du Kamil.
+
+- **Qui lit quoi.** Chaque lecteur porte un numéro, par ordre d'arrivée, et son nom. Sa ligne montre ses parts, le verset où il en est, et depuis quand il ne donne plus signe de vie. Filtres : à appeler, en lecture, terminé, sans part.
+- **Faire signe.** Un message s'affiche en haut de la page du lecteur, avec une vibration. Il répond « Je lis encore », « J'ai terminé » ou « Je dois m'arrêter », et sa réponse revient à l'organisateur. On peut écrire à une personne, ou à toutes celles qui n'ont pas fini. Un appareil éteint ou une page fermée reçoit le message à la réouverture.
+- **Joindre.** Si le téléphone est demandé : appel, SMS ou WhatsApp, avec le message déjà rédigé.
+- **Confier à un autre.** Une part libre ou restée en plan passe à un lecteur déjà présent, ou à une personne sans téléphone. Le nouveau lecteur la voit apparaître chez lui. Si la part vient de changer de mains, rien n'est retiré.
+- **Heure limite.** Facultative. Elle s'affiche chez les lecteurs, et ceux qui la dépassent passent dans « à appeler ».
+- **Liste.** Noms, parts et état, à partager ou à imprimer. Les numéros de téléphone n'y figurent jamais.
+
+À la création, « Suivi des lecteurs » règle ce qui est demandé : nom facultatif, nom (choix de départ), ou nom et téléphone. Le numéro reste toujours facultatif pour le lecteur. Le réglage se change en cours de route.
 
 ## Les découpages
 
@@ -32,7 +45,7 @@ Les durées sont calculées d'après le nombre de lettres de chaque part, pour u
 2. **Aucun trou, aucun chevauchement.** Les bornes couvrent les 6 236 versets de Hafs et les 6 214 de Warsh. C'est contrôlé à chaque compilation, et après chaque prise, relais ou nouveau découpage dans les essais.
 3. **Hors connexion une fois la part ouverte.** Le texte reste sur le téléphone. Une fin de lecture validée sans réseau part toute seule au retour de la connexion.
 4. **Relais.** Celui qui doit s'arrêter indique son dernier verset : la suite redevient libre. L'organisateur peut aussi libérer une part sans nouvelles, valider une lecture faite sur un livret, ou redécouper plus finement ce qui reste.
-5. **Légèreté.** La page pèse 25 Ko transmis (65 Ko une fois ouverte), sans aucune adresse extérieure à part la base du Cercle. Le texte d'une part et la police s'ajoutent à l'ouverture de la part.
+5. **Légèreté.** La page pèse 28 Ko transmis (73 Ko une fois ouverte), sans aucune adresse extérieure à part la base du Cercle. Le texte d'une part et la police s'ajoutent à l'ouverture de la part.
 
 ## Avec ou sans Internet
 
@@ -41,19 +54,22 @@ Les durées sont calculées d'après le nombre de lettres de chaque part, pour u
 
 ## Installation
 
-1. **Base.** Exécuter `server/sql/community-kamil.sql` une fois, puis `server/sql/check-kamil.sql` : le résultat attendu est `PASS community-kamil`, et l'essai s'annule tout seul. Retour arrière : `server/sql/community-kamil-revert.sql`.
+1. **Base.** Exécuter `server/sql/community-kamil.sql`, puis `server/sql/check-kamil.sql` : le résultat attendu est `PASS community-kamil`, et l'essai s'annule tout seul. Pour mettre à jour, relancer le même fichier : les Kamils en cours continuent, et une application plus ancienne reste compatible. Retour arrière : `server/sql/community-kamil-revert.sql`.
 2. **Page.** GitHub › Settings › Pages › *Deploy from a branch* › `atelier-0.9` › `/docs`. L'adresse devient `https://bayeousmane1.github.io/turath/k/`. Si elle change un jour, modifier `BASE` dans `server/android/kamil/build_page.py`, puis relancer ce script.
 
 ## Vie privée
 
-Aucun compte. Le prénom est facultatif et visible du seul organisateur. La base ne garde qu'une empreinte du secret de l'organisateur et des appareils. Les prénoms sont effacés à la clôture, et tout le Kamil après 30 jours sans activité. Sans Internet, rien ne quitte l'appareil de l'organisateur.
+Aucun compte. Le nom et le téléphone ne sont rendus qu'à l'organisateur : les autres lecteurs et l'écran TV ne les reçoivent jamais. La page du lecteur le dit avant qu'il écrive. Le téléphone n'est demandé que si l'organisateur le choisit, et les numéros déjà donnés sont effacés s'il y renonce.
+
+Dans l'application, les noms et les numéros restent en mémoire : rien n'est écrit sur l'appareil de l'organisateur, ni dans la sauvegarde. La base ne garde qu'une empreinte du secret de l'organisateur et des appareils. Tout est effacé à la clôture sauf les totaux, et le Kamil entier après 30 jours sans activité. Sans Internet, rien ne quitte l'appareil de l'organisateur, qui garde alors le Kamil, noms compris, jusqu'à sa clôture.
 
 ## Vérifications
 
 - `kamil.test.cjs` : bornes, empreinte des deux textes, QR comparés à une bibliothèque indépendante, règles des prises, 6 000 gestes au hasard.
-- `check_sql.sh` : installation, règles, mêmes réponses que le moteur hors connexion, 60 appuis au même instant sans doublon, puis retrait complet, sur une base PostgreSQL d'essai.
-- `check_page.py` et `check_serveur.py` : page des participants, écran TV, lecture hors réseau, serveur Wi-Fi réel interrogé par 40 téléphones à la fois.
-- `check_kamil.py` : tous les gestes de l'organisateur dans la page livrée, à 360, 393, 800 et 1280 px, avec les trois thèmes et le texte agrandi.
+- `check_sql.sh` : installation, mise à jour, règles, mêmes réponses que le moteur hors connexion, 60 appuis au même instant sans doublon, puis retrait complet, sur une base PostgreSQL d'essai.
+- `concorde.cjs` : des milliers d'actions au hasard, jouées à la fois par la base et par le moteur hors connexion. Les deux répondent la même chose, et un appareil qui ne reçoit que les changements reconstitue le même état.
+- `check_page.py` et `check_serveur.py` : page des participants, noms et messages, écran TV, lecture hors réseau, serveur Wi-Fi réel interrogé par 40 téléphones à la fois.
+- `check_kamil.py` : tous les gestes de l'organisateur dans la page livrée, suivi des lecteurs compris, à 360, 393, 800 et 1280 px, avec les trois thèmes et le texte agrandi.
 - Page publiée et serveur réel, le 24 décembre 2026, téléphones simulés :
   - 120 prises au même instant : 120 parts différentes, réponse la plus lente 1,7 s ; 300 prises : 300 parts différentes, 4,8 s au pire ;
   - une part terminée s'allume sur l'écran TV en 2 s environ ;

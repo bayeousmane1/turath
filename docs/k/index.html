@@ -2,7 +2,7 @@
 <html lang="fr" data-th="clair" data-t="2">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iW35S1pkXuGvDT8+TIlaYXxVwbbeN0khEJS8XO9JQ5g='; style-src 'sha256-yZpn60HEcqr7fmGC8sWaz7o2Al+3w47Ic3PIzZ55dSc='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hYBTwluTSbJVpyrJocrECOKMv9Wu1fu668rlcYKkod4='; style-src 'sha256-rtp6V8wHySPmSjqlsHxYsV1nM4jU07tYhwnBHMig33Q='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -63,16 +63,18 @@ main{max-width:760px;margin:0 auto;padding:4px 16px 96px}.attend .k-or{opacity:.
 .k-grand{flex-direction:column;gap:1px;width:100%;margin:18px 0 6px;padding:14px;border-radius:22px;font-size:20px;box-shadow:0 10px 22px -12px #8a5f1d}.k-grand small{font-weight:500;font-size:14px}
 .k-lien{display:block;margin:8px auto;padding:8px 14px;color:var(--k-or);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .k-doux{margin:8px 4px;color:var(--k-doux);font-size:14.5px;text-align:center}.k-note{margin:14px 0 0;padding:12px 16px;border-radius:16px;border:1px solid var(--k-ligne);background:var(--k-carte)}.k-note b{display:block;font-size:13px;color:var(--k-or)}
+.k-qui{margin:16px 0 0;padding:18px;border:1.5px solid #cfa04a;border-radius:22px;background:var(--k-carte)}.k-qui h2{margin:0;font:700 23px var(--k-livre);color:var(--k-vert)}.k-qui .k-doux{margin:0 0 14px;text-align:start}.k-qui .k-or{width:100%;font-size:17px}
+.k-signe{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:12px 14px 12px 18px;border:1px solid #cfa04a;border-radius:20px;background:#0b4a3b;color:#fdf4dc}[dir=rtl] .k-signe{padding:12px 18px 12px 14px}.k-signe p{flex:1;margin:0}.k-signe span{display:block;font-size:15px}
 .k-merci,.k-fin{text-align:center;margin:18px 0 0}.k-merci h2,.k-fin h2{margin:.2em 0 0;font:700 30px var(--k-livre)}.k-merci p{margin:.3em 0}
 .k-filtres{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.k-filtres button{padding:6px 16px;border:1px solid #cfa04a;border-radius:99px;background:var(--k-carte)}.k-filtres .on{background:#0b4a3b;color:#fdf4dc;font-weight:700}
 .seul{min-height:86vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px}.seul h1{margin:0;font:700 32px var(--k-livre);color:var(--k-vert)}label{display:grid;gap:6px;text-align:start;margin:12px 0}input{width:100%;min-height:50px;padding:8px 14px;border:1.5px solid #cfa04a;border-radius:14px;background:var(--k-carte);font-size:18px}#saisie input{text-align:center;font:800 28px ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}label small{color:var(--k-doux)}
 .tourne{animation:to 6s linear infinite}@keyframes to{to{transform:rotate(1turn)}}
-#feuille{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:9;display:none;background:#04120dB3}#feuille.on{display:flex;align-items:flex-end;justify-content:center}.fe{width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom));background:var(--k-fond);border:1.5px solid #cfa04a;border-bottom:0;border-radius:26px 26px 0 0;text-align:center}.fe h2{margin:0 0 12px;font:700 22px var(--k-livre)}.fe>.k-or,.fe>.k-vert{width:100%;margin-top:8px}.fe .k-qr{width:min(74vw,52vh);margin:12px auto}.fe .k-ct{text-align:start}
+#feuille{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:9;display:none;background:#04120dB3}#feuille.on{display:flex;align-items:flex-end;justify-content:center}.fe{width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom));background:var(--k-fond);border:1.5px solid #cfa04a;border-bottom:0;border-radius:26px 26px 0 0;text-align:center}.fe h2{margin:0 0 12px;font:700 22px var(--k-livre)}.fe>.k-or,.fe>.k-vert,.fe>.k-contour{width:100%;margin-top:9px;min-height:50px}.fe form{margin-top:18px}.fe form .k-or{width:100%;min-height:50px}.fe .k-note{text-align:start}.fe .k-qr{width:min(74vw,52vh);margin:12px auto}.fe .k-ct{text-align:start}
 #avis{position:fixed;z-index:10;left:16px;right:16px;bottom:92px;max-width:520px;margin:auto;padding:13px 18px;border-radius:16px;background:#062f26;color:#fdf4dc;border:1px solid #cfa04a;text-align:center;opacity:0;visibility:hidden;transform:translateY(12px);transition:.25s}#avis.on{opacity:1;visibility:visible;transform:none}
 .l-t{position:fixed;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--k-carte);border-bottom:1px solid var(--k-ligne)}.l-t div{flex:1;min-width:0;text-align:center;line-height:1.25}.l-t b{display:block;font:700 18px var(--k-livre)}.l-t small{display:block;font-size:12.5px;color:var(--k-doux);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.l-t button{min-width:44px;font-weight:700;color:var(--k-vert)}.l-r svg{transform:scaleX(-1);width:24px;height:24px}[dir=rtl] .l-r svg{transform:none}#avance{position:absolute;left:0;bottom:-2px;height:3px;width:0;background:linear-gradient(90deg,#c8973e,#f0c566)}[dir=rtl] #avance{left:auto;right:0}
 #texte{max-width:820px;margin:0 auto;padding:74px 18px 190px;background:var(--k-fond)}.kl-texte{margin:0;font:var(--q)/2.05 TC,"Scheherazade New","Amiri Quran",serif;text-align:justify;text-align-last:center;overflow-wrap:break-word}.kl-texte b{font-weight:400;color:#b07d2b;white-space:nowrap}.kl-sourate{display:flex;flex-direction:column;align-items:center;margin:26px 0 10px;padding:10px;border:1.5px solid #cfa04a;border-radius:18px;background:var(--k-carte);font:400 30px/1.4 TC,serif;color:var(--k-vert)}.kl-sourate small{font:13.5px system-ui,sans-serif;color:var(--k-doux)}.kl-basmala{margin:0 0 6px;text-align:center;font:calc(var(--q)*.92)/2 TC,serif;color:var(--k-or)}.lu{background:#dcb05a40;border-radius:6px}.l-fin{text-align:center;margin:34px 0 0}.l-src{text-align:center;color:var(--k-doux);font-size:12.5px}
 :root{--q:31px}[data-t="0"]{--q:23px}[data-t="1"]{--q:27px}[data-t="3"]{--q:36px}[data-t="3"] .kl-texte,[data-t="4"] .kl-texte,[data-t="5"] .kl-texte,[data-t="6"] .kl-texte{text-align:center}[data-t="4"]{--q:42px}[data-t="5"]{--q:50px}[data-t="6"]{--q:60px}
-.l-b{position:fixed;z-index:3;bottom:0;left:0;right:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--k-carte);border-top:1px solid var(--k-ligne)}#etat{margin:0;text-align:center;font-weight:700;font-size:14.5px}#etat small{display:block;font-weight:400;color:var(--k-doux)}#etat:not(:empty){padding-bottom:7px}#gestes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px;margin:0 auto}#gestes button{flex:1 1 auto;padding:11px 9px;font-size:15.5px}#gestes .k-vert{gap:5px}#gestes .k-lien{flex-basis:100%;margin:0}
+.l-b{position:fixed;z-index:3;bottom:0;left:0;right:0;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--k-carte);border-top:1px solid var(--k-ligne)}#etat{margin:0;text-align:center;font-weight:700;font-size:14.5px}#etat small{display:block;font-weight:400;color:var(--k-doux)}#etat:not(:empty){padding-bottom:7px}#etat .k-lien{display:inline;margin:0;padding:4px 10px;min-height:36px}#gestes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px;margin:0 auto}#gestes button{flex:1 1 auto;padding:11px 9px;font-size:15.5px}#gestes .k-vert{gap:5px}#gestes .k-lien{flex-basis:100%;margin:0}
 .k-tailles{display:flex;align-items:center;gap:8px}.k-tailles button{min-width:58px;border:1px solid #cfa04a;font-weight:700}.ex{flex:1;font:var(--q)/1.7 TC,serif;overflow:hidden;white-space:nowrap;max-height:110px}
 .tv body{background:#04231c}.tv #avis{bottom:20px}
 @media(max-width:400px){.p-t{gap:8px}.p-t b{font-size:18px}.p-t select{max-width:86px;padding:0 2px 0 7px;font-size:12.5px}.p-t .k-direct{padding:5px 10px;font-size:12.5px}}
@@ -132,6 +134,8 @@ return{n,p,cases,finis,total:cases.length,pct:finis===cases.length?100:Math.min(
 const fusion=(k,x)=>!x.rd?{...k,...x}:x.s?x:{...x,s:k.s,rd:x.rd.map(([n,l,s])=>[n,l===null?(k.rd.find(y=>y[0]===n)||[0,0])[1]:l,s])};
 const courant=k=>(k.rd.find(x=>x[2].includes('0'))||k.rd.find(x=>/[01]/.test(x[2]))||k.rd[k.rd.length-1])[0];
 const fichiers=(r,a,b)=>{const o=[];for(let i=rang(HIZB[r],a);i<=Math.min(59,rang(HIZB[r],b));i++)o.push([`${r}${String(i+1).padStart(2,'0')}`,HIZB[r][i]]);return o};
+const VILLES='Dakar221 Banjul220 Nouakchott222 Bamako223 Conakry224 Abidjan225 Ouagadougou226 Niamey227 Lome228 Porto-Novo229 Bissau245 Freetown232 Accra233 Lagos234 Ndjamena235 Douala237 Libreville241 Brazzaville242 Kinshasa243 Casablanca212 El_Aaiun212 Algiers213 Tunis216 Tripoli218 Cairo20 Khartoum249 Comoro269 Djibouti253 Paris33 Brussels32 Zurich41 Luxembourg352 Rome39 Madrid34 Berlin49 London44 Amsterdam31 Lisbon351 Istanbul90 Riyadh966 Dubai971 Qatar974 Kuwait965 New_York1 Chicago1 Denver1 Los_Angeles1 Toronto1 ';
+const indicatif=z=>{try{z=z||Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){z=''}const v=String(z).split('/').pop(),i=(' '+VILLES).indexOf(' '+v);return v&&i>=0?(' '+VILLES).slice(i+1+v.length).match(/^\d*/)[0]:''};
 async function versets(r,a,b,charger){
 const o={};
 for(const[f,d]of fichiers(r,a,b))(await charger(f)).trimEnd().split('\n').forEach((t,i)=>{if(d+i>=a&&d+i<=b)o[d+i]=t});
@@ -147,7 +151,7 @@ o+=`<span data-i="${i}">${esc(v[i])}\u00a0<b>۝${chiffres(n)}</b></span> `;
 }
 return o+'</p>';
 }
-return{NOMS,ARABE,COMPTE,DEBUT,HIZB,TOTAL,BASMALA,MODES,VITESSE,esc,rang,ref,chiffres,poids,duree,temps,portee,unite,titre,parts,tour,fusion,courant,fichiers,versets,lecture};
+return{NOMS,ARABE,COMPTE,DEBUT,HIZB,TOTAL,BASMALA,MODES,VITESSE,esc,rang,ref,chiffres,poids,duree,temps,portee,unite,titre,parts,tour,fusion,courant,fichiers,versets,lecture,indicatif};
 })();
 const KV=(KC=>{'use strict';
 const pt=(c,r,t)=>`${(c+r*Math.cos(t)).toFixed(1)} ${(c+r*Math.sin(t)).toFixed(1)}`;
@@ -251,29 +255,32 @@ return `<svg class="kq" viewBox="0 0 ${n+8} ${n+8}" role="img" aria-label="${nom
 return{make,svg};
 })();
 const LANGUES={
-fr:{nom:'Français',hors:'Hors ligne',etats:['Libres','En lecture','Terminées'],direct:'En direct',kamil:'Kamil n°',hafs:'Hafs',warsh:'Warsh',sur:'terminés',donner:'Me donner une part libre',donnerCourt:'Me donner une part courte',libres:n=>n>1?n+' parts libres':n===1?'1 part libre':'Aucune part libre',chacune:'environ',
+fr:{langue:'Français',hors:'Hors ligne',etats:['Libres','En lecture','Terminées'],direct:'En direct',kamil:'Kamil n°',hafs:'Hafs',warsh:'Warsh',sur:'terminés',donner:'Me donner une part libre',donnerCourt:'Me donner une part courte',libres:n=>n>1?n+' parts libres':n===1?'1 part libre':'Aucune part libre',chacune:'environ',
 choisir:'Parts libres — choisir en 1 clic',prendre:'Prendre',tout:n=>`Voir les ${n} parts libres`,toutes:'Toutes',max:n=>`${n} min ou moins`,juz:'Touchez un juz ci-dessous pour choisir une part précise.',ensemble:'Vue d’ensemble',mienne:'Votre part',continuer:'Continuer la lecture',
 peu:'Peu de temps ? Prenez une part et arrêtez-vous où vous voulez : la suite ira à un autre lecteur.',message:'Message de l’organisateur',libre:'libre',encours:'en lecture',termine:'terminée',prise:'Cette part vient d’être prise. Choisissez-en une autre.',
 plein:'Toutes les parts sont prises. Laissez cette page ouverte : une part rendue s’affichera ici.',pause:'L’organisateur a mis la distribution en pause.',clos:'L’organisateur a clos ce Kamil. Merci à tous les lecteurs.',complet:'Le Kamil est complet',lecteurs:n=>n>1?n+' lecteurs':n+' lecteur',
-trop:'Vous avez déjà dix parts en cours. Terminez-en une d’abord.',retour:'Retour',reglages:'Taille du texte et affichage',taille:'Taille du texte',clair:'Clair',sepia:'Sépia',nuit:'Nuit',prenom:'Votre prénom (facultatif)',seul:'Seul l’organisateur le voit. Il est effacé à la fin du Kamil.',
+trop:'Vous avez déjà dix parts en cours. Terminez-en une d’abord.',retour:'Retour',reglages:'Taille du texte et affichage',taille:'Taille du texte',clair:'Clair',sepia:'Sépia',nuit:'Nuit',quiTitre:'Votre nom',nom:'Nom et prénom',quiAide:'L’organisateur le voit à côté de votre part : il sait qui lit quoi, et qui joindre si une part reste en attente. Il peut l’annoncer à l’assemblée. Il est effacé à la fin du Kamil.',tel:'Téléphone (facultatif)',telAide:'Pour que l’organisateur puisse vous joindre. Lui seul le voit.',suivre:'Continuer',quiPart:'Continuer et ouvrir ma part',nomCourt:'Écrivez votre nom : au moins deux lettres.',telCourt:'Ce numéro semble incomplet. Corrigez-le, ou laissez vide.',
+signe:'L’organisateur vous fait signe',ouen:'Où en êtes-vous de votre part ?',encore:'Je lis encore',peuxpas:'Je ne pourrai pas finir',repondre:'Répondre',accord:'D’accord',repondu:'Réponse envoyée à l’organisateur.',confie:'L’organisateur vous confie une part.',avant:x=>`À terminer avant ${x}`,numero:n=>'lecteur n° '+n,
 voisin:'Montrer le QR à un voisin',scanner:'Scannez avec l’appareil photo. Sans application, sans compte.',envoyer:'Envoyer le lien',fini:'J’ai terminé ma lecture',arret:'Je m’arrête ici',sur1:'Avez-vous tout lu ?',sur2:x=>`Sur cette page, vous êtes au verset ${x}. Si vous lisez dans votre propre Coran, confirmez simplement.`,oui:'Oui, j’ai terminé',non:'Continuer',
 touchez:'Touchez le dernier verset que vous avez lu.',jusque:x=>`Lu jusqu’au verset ${x}`,valider:'Valider',annuler:'Annuler',rien:'Je n’ai rien lu : rendre toute la part',merci:'Merci',compte:'Votre lecture est comptée.',relais:'Votre lecture est comptée. La suite est proposée à un autre lecteur.',rendue:'La part est de nouveau libre.',attente:'Pas de réseau. Votre lecture est gardée sur ce téléphone et sera comptée dès son retour : gardez cette page.',
 autre:'Prendre une autre part',pasfini:'Je n’avais pas fini : reprendre ma lecture',reseau:'Pas de réseau. Nouvel essai…',lisible:'Pas de réseau : votre part reste lisible.',perdue:'L’organisateur a remis cette part à disposition. Vous pouvez la finir et la valider.',deja:'Cette part a déjà été comptée.',texte:'Le texte se charge…',texteKo:'Le texte n’a pas pu être chargé. Vous pouvez lire ces versets dans votre Coran :',
 code:'Entrez le code affiché par l’organisateur',ouvrir:'Ouvrir',absent:'Ce code n’existe pas ou le Kamil a été effacé.',tele:'Scannez pour prendre une part',ou:'ou ouvrez',fin:'Fin estimée',tour:n=>n>1?`${n} Kamils déjà terminés`:'1 Kamil déjà terminé',billet:'Votre billet',fermer:'Fermer',source:'Texte'},
-ar:{nom:'العربية',hors:'بلا شبكة',etats:['متاحة','قيد القراءة','مكتملة'],direct:'مباشر',kamil:'الختمة رقم',hafs:'رواية حفص',warsh:'رواية ورش',sur:'مكتمل',donner:'أعطني نصيبًا متاحًا',donnerCourt:'أعطني نصيبًا قصيرًا',libres:n=>'المتاح: '+n,chacune:'نحو',
+ar:{langue:'العربية',hors:'بلا شبكة',etats:['متاحة','قيد القراءة','مكتملة'],direct:'مباشر',kamil:'الختمة رقم',hafs:'رواية حفص',warsh:'رواية ورش',sur:'مكتمل',donner:'أعطني نصيبًا متاحًا',donnerCourt:'أعطني نصيبًا قصيرًا',libres:n=>'المتاح: '+n,chacune:'نحو',
 choisir:'الأنصبة المتاحة — اختر بلمسة واحدة',prendre:'آخذه',tout:n=>`عرض كل المتاح (${n})`,toutes:'الكل',max:n=>`${n} دقيقة أو أقل`,juz:'المس جزءًا في الأسفل لاختيار نصيب بعينه.',ensemble:'نظرة عامة',mienne:'نصيبك',continuer:'متابعة القراءة',
 peu:'وقتك ضيق؟ خذ نصيبًا وتوقف حيث شئت، وتُعطى البقية لقارئ آخر.',message:'رسالة المنظّم',libre:'متاح',encours:'قيد القراءة',termine:'مكتمل',prise:'أُخذ هذا النصيب قبل لحظة. اختر غيره.',
 plein:'كل الأنصبة مأخوذة. اترك الصفحة مفتوحة: سيظهر هنا أي نصيب يعود متاحًا.',pause:'أوقف المنظّم التوزيع مؤقتًا.',clos:'أنهى المنظّم هذه الختمة. شكرًا لجميع القرّاء.',complet:'اكتملت الختمة',lecteurs:n=>'عدد القرّاء: '+n,
-trop:'لديك عشرة أنصبة قيد القراءة. أكمل واحدًا منها أولًا.',retour:'رجوع',reglages:'حجم الخط والعرض',taille:'حجم الخط',clair:'فاتح',sepia:'بنّي',nuit:'ليلي',prenom:'اسمك (اختياري)',seul:'يراه المنظّم فقط، ويُمحى عند نهاية الختمة.',
+trop:'لديك عشرة أنصبة قيد القراءة. أكمل واحدًا منها أولًا.',retour:'رجوع',reglages:'حجم الخط والعرض',taille:'حجم الخط',clair:'فاتح',sepia:'بنّي',nuit:'ليلي',quiTitre:'اسمك',nom:'الاسم الكامل',quiAide:'يراه المنظّم بجانب نصيبك، فيعرف من يقرأ ماذا ومن يتصل به إن تأخر نصيب. وقد يذكره أمام الحاضرين. ويُمحى عند نهاية الختمة.',tel:'الهاتف (اختياري)',telAide:'ليتمكن المنظّم من الاتصال بك. لا يراه غيره.',suivre:'متابعة',quiPart:'متابعة وفتح نصيبي',nomCourt:'اكتب اسمك: حرفان على الأقل.',telCourt:'يبدو الرقم ناقصًا. صحّحه أو اتركه فارغًا.',
+signe:'المنظّم يناديك',ouen:'أين وصلت في نصيبك؟',encore:'ما زلت أقرأ',peuxpas:'لن أتمكن من الإكمال',repondre:'أجب',accord:'حسنًا',repondu:'أُرسل جوابك إلى المنظّم.',confie:'أسند إليك المنظّم نصيبًا.',avant:x=>`يُتمّ قبل ${x}`,numero:n=>'القارئ رقم '+n,
 voisin:'أظهر الرمز لمن بجانبك',scanner:'امسح الرمز بالكاميرا. بلا تطبيق وبلا حساب.',envoyer:'إرسال الرابط',fini:'أتممت القراءة',arret:'أتوقف هنا',sur1:'هل قرأت النصيب كله؟',sur2:x=>`أنت في هذه الصفحة عند الآية ${x}. إن كنت تقرأ في مصحفك فأكّد فقط.`,oui:'نعم، أتممت',non:'متابعة',
 touchez:'المس آخر آية قرأتها.',jusque:x=>`قرأت حتى الآية ${x}`,valider:'تأكيد',annuler:'إلغاء',rien:'لم أقرأ شيئًا: إعادة النصيب كله',merci:'شكرًا',compte:'تم احتساب قراءتك.',relais:'تم احتساب قراءتك، وتُعرض البقية على قارئ آخر.',rendue:'عاد النصيب متاحًا.',attente:'لا توجد شبكة. قراءتك محفوظة على هذا الهاتف وستُحتسب عند عودتها: أبقِ هذه الصفحة.',
 autre:'آخذ نصيبًا آخر',pasfini:'لم أُكمل بعد: عودة إلى القراءة',reseau:'لا توجد شبكة. محاولة جديدة…',lisible:'لا توجد شبكة: يبقى نصيبك مقروءًا.',perdue:'أعاد المنظّم هذا النصيب إلى المتاح. يمكنك إكماله وتأكيده.',deja:'سبق احتساب هذا النصيب.',texte:'جارٍ تحميل النص…',texteKo:'تعذّر تحميل النص. يمكنك قراءة هذه الآيات في مصحفك:',
 code:'أدخل الرمز الذي يعرضه المنظّم',ouvrir:'فتح',absent:'هذا الرمز غير موجود أو مُحيت الختمة.',tele:'امسح الرمز لتأخذ نصيبًا',ou:'أو افتح',fin:'النهاية المتوقعة',tour:n=>'ختمات مكتملة: '+n,billet:'نصيب بطاقتك',fermer:'إغلاق',source:'النص'},
-en:{nom:'English',hors:'Offline',etats:['Free','Being read','Finished'],direct:'Live',kamil:'Kamil no.',hafs:'Hafs',warsh:'Warsh',sur:'finished',donner:'Give me a free part',donnerCourt:'Give me a short part',libres:n=>n>1?n+' free parts':n===1?'1 free part':'No free part',chacune:'about',
+en:{langue:'English',hors:'Offline',etats:['Free','Being read','Finished'],direct:'Live',kamil:'Kamil no.',hafs:'Hafs',warsh:'Warsh',sur:'finished',donner:'Give me a free part',donnerCourt:'Give me a short part',libres:n=>n>1?n+' free parts':n===1?'1 free part':'No free part',chacune:'about',
 choisir:'Free parts — pick one',prendre:'Take',tout:n=>`See all ${n} free parts`,toutes:'All',max:n=>`${n} min or less`,juz:'Tap a juz below to pick an exact part.',ensemble:'Overview',mienne:'Your part',continuer:'Continue reading',
 peu:'Short on time? Take a part and stop wherever you like: the rest goes to another reader.',message:'Message from the organiser',libre:'free',encours:'being read',termine:'finished',prise:'This part has just been taken. Please pick another.',
 plein:'All parts are taken. Keep this page open: any part handed back will appear here.',pause:'The organiser has paused the distribution.',clos:'The organiser has closed this Kamil. Thank you to all readers.',complet:'The Kamil is complete',lecteurs:n=>n>1?n+' readers':n+' reader',
-trop:'You already have ten parts in progress. Please finish one first.',retour:'Back',reglages:'Text size and display',taille:'Text size',clair:'Light',sepia:'Sepia',nuit:'Night',prenom:'Your first name (optional)',seul:'Only the organiser sees it. It is erased when the Kamil ends.',
+trop:'You already have ten parts in progress. Please finish one first.',retour:'Back',reglages:'Text size and display',taille:'Text size',clair:'Light',sepia:'Sepia',nuit:'Night',quiTitre:'Your name',nom:'Full name',quiAide:'The organiser sees it next to your part: they know who is reading what, and whom to reach if a part is left waiting. They may announce it to the gathering. It is erased when the Kamil ends.',tel:'Phone (optional)',telAide:'So the organiser can reach you. Only they see it.',suivre:'Continue',quiPart:'Continue and open my part',nomCourt:'Write your name: at least two letters.',telCourt:'This number looks incomplete. Correct it, or leave it empty.',
+signe:'The organiser is calling you',ouen:'How far are you with your part?',encore:'I am still reading',peuxpas:'I will not be able to finish',repondre:'Reply',accord:'All right',repondu:'Reply sent to the organiser.',confie:'The organiser has given you a part.',avant:x=>`To finish before ${x}`,numero:n=>'reader no. '+n,
 voisin:'Show QR to a neighbour',scanner:'Scan with your camera. No app, no account.',envoyer:'Send the link',fini:'I have finished reading',arret:'I’m stopping here',sur1:'Have you read it all?',sur2:x=>`On this page you are at verse ${x}. If you are reading from your own Quran, just confirm.`,oui:'Yes, I have finished',non:'Keep reading',
 touchez:'Tap the last verse you have read.',jusque:x=>`Read up to verse ${x}`,valider:'Confirm',annuler:'Cancel',rien:'I read nothing: hand back the whole part',merci:'Thank you',compte:'Your reading is counted.',relais:'Your reading is counted. The rest is offered to another reader.',rendue:'The part is free again.',attente:'No network. Your reading is kept on this phone and will be counted when it returns: keep this page.',
 autre:'Take another part',pasfini:'I had not finished: back to reading',reseau:'No network. Trying again…',lisible:'No network: your part stays readable.',perdue:'The organiser has made this part available again. You can still finish and confirm it.',deja:'This part has already been counted.',texte:'Loading the text…',texteKo:'The text could not be loaded. You can read these verses in your own Quran:',
@@ -287,9 +294,9 @@ const ecrit=(c,v)=>{try{localStorage.setItem('tk:'+c,JSON.stringify(v))}catch(e)
 const alea=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[x&63]).join('');
 let dev=lit('dev');if(!dev)ecrit('dev',dev=alea(24));
 let aff=lit('aff',{t:2,f:'clair'}),lang=lit('lang')||((navigator.language||'').match(/^(ar|en)/)||['fr'])[0];
-let code='',adresse='',tv=false,billet=0,vue='',S={},echec=0,horloge=0,occupe=false,choixFin=0,max=0,tout=false,avant=null,texte=null,verrou=null,neufs={};
+let code='',adresse='',tv=false,billet=0,vue='',S={},echec=0,horloge=0,occupe=false,choixFin=0,max=0,tout=false,avant=null,texte=null,verrou=null,neufs={},voulu=null;
 const t=(k,...a)=>{const v=LANGUES[lang][k];return typeof v==='function'?v(...a):v};
-const cle=c=>`${c.n}:${c.a}:${c.b}`;
+const cle=c=>`${c.n}:${c.a}:${c.b}`,vibre=x=>{if(navigator.vibrate)navigator.vibrate(x)};
 async function api(a,d){
 const ac=new AbortController(),m=setTimeout(()=>ac.abort(),15000);
 try{
@@ -301,13 +308,21 @@ const garder=()=>ecrit(code,S);
 function recevoir(r){
 if(r.e){if(r.e==='code'){S.k=null;vue='absent'}return}
 const k=S.k;if(k&&r.v<k.v)return;
-S.k=k?KC.fusion(k,r):r;delete S.k.part;garder();
+if(k)delete k.ap;S.k=k?KC.fusion(k,r):r;delete S.k.part;confiees();appel();garder();
+}
+function confiees(){
+const l=(S.k.me||[]).filter(x=>x[3]===1).map(x=>x[0]+':'+x[1]),p=S.pr;S.pr=l;
+if(p&&l.some(x=>!p.includes(x))){vibre([40,60,40]);avis(t('confie'))}
+}
+function appel(){
+const a=S.k.ap,q=a&&Date.now()-a[0]*1000;if(!a||tv||q-(S.sg||0)<20000)return;
+S.sg=q;vibre([80,80,80]);setTimeout(()=>{if(!$('#feuille').className)repondre()},0);
 }
 const vu=()=>S.k?{v:S.k.v,l:S.k.l}:{};
 async function vider(){
 while(S.file&&S.file.length){
 const f=S.file[0],r=await api(f.a,Object.assign({dev},f.d,vu()));
-S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost')avis(t('deja'));
+S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost')avis(t('deja'));else if(r.e==='nom')S.qui=0;
 garder();
 }
 }
@@ -321,25 +336,40 @@ catch(e){if(c===code)echec++}
 occupe=false;if(c!==code)return tic();
 dessiner();
 const n=S.k?S.k.n||0:0;
-horloge=setTimeout(tic,echec?Math.min(20000,1500*Math.pow(2,echec)):tv?2000:vue==='lecture'?55000:vue==='absent'?30000:Math.max(3000,Math.min(10000,n*35)));
+horloge=setTimeout(tic,echec?Math.min(20000,1500*Math.pow(2,echec)):tv?2000:vue==='lecture'?30000:vue==='absent'?30000:Math.max(3000,Math.min(10000,n*35)));
 }
 let memo={};
 const zone=(id,h)=>{if(memo[id]!==h){memo[id]=h;const e=document.getElementById(id);if(e)e.innerHTML=h}};
 const cadre=(id,h)=>{if(memo.cadre!==id){memo={cadre:id};R.className='v-'+id;R.innerHTML=h;window.scrollTo(0,0)}};
 const bouton=(f,x,c)=>`<button type="button" data-f="${f}" class="${c||''}">${x}</button>`;
 const FLECHE=KV.FLECHE,QR='<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-6v-2h4z"/></svg>';
+const quand=m=>{const d=new Date(m*6e4),h={hour:'2-digit',minute:'2-digit'};return d.toLocaleString(lang==='ar'?'ar-u-nu-latn':lang,d.toDateString()===new Date().toDateString()?h:Object.assign({weekday:'short',day:'numeric',month:'short'},h))};
 const direct=()=>`<span class="k-direct${echec>1?' k-off':''}"><i></i>${echec>1?t('hors'):t('direct')+(S.k&&S.k.n?' · '+S.k.n:'')}</span>`;
 let dite=0;
 function avis(x){const e=$('#avis');e.textContent=x;e.className='on';clearTimeout(dite);dite=setTimeout(()=>{e.className=''},5200)}
 function feuille(h,f){
 const e=$('#feuille'),d=document.activeElement;e.innerHTML=`<div class="fe" role="dialog" aria-modal="true">${h}</div>`;e.className='on';
-e.onclick=x=>{x.stopPropagation();const b=x.target.closest('[data-f]');if(b||x.target===e){const v=b&&b.dataset.f;if(v&&f&&f(v,b)===true)return;fermer()}};
+e.onclick=x=>{x.stopPropagation();const b=x.target.closest('[data-f]');if(b)x.preventDefault();if(b||x.target===e){const v=b&&b.dataset.f;if(v&&f&&f(v,b)===true)return;fermer()}};
 const b=$('button,input',e);if(b)b.focus({preventScroll:true});e.retour=d;
 }
 const fermer=()=>{const e=$('#feuille');if(!e.className)return false;e.className='';e.innerHTML='';if(e.retour&&e.retour.isConnected)e.retour.focus({preventScroll:true});return true};
 function hero(k,T){
 const fini=k.k>0&&T.finis===T.total&&(k.z||k.g&&k.k>=k.g);
-return `${KV.coins()}<div class="k-he"><p class="k-puce">${t('kamil')} ${T.n} · ${t(k.r==='h'?'hafs':'warsh')}</p><h1 dir="auto">${esc(k.t)}</h1><p class="k-cpt"><b>${T.finis}</b> / ${T.total} ${esc(KC.unite(k,2,lang))} ${t('sur')}</p>${k.k&&!fini?`<p class="k-tours">${t('tour',k.k)}</p>`:''}</div>${KV.anneau(T.pct,`${T.finis} / ${T.total}`)}`;
+return `${KV.coins()}<div class="k-he"><p class="k-puce">${t('kamil')} ${T.n} · ${t(k.r==='h'?'hafs':'warsh')}</p><h1 dir="auto">${esc(k.t)}</h1><p class="k-cpt"><b>${T.finis}</b> / ${T.total} ${esc(KC.unite(k,2,lang))} ${t('sur')}</p>${k.k&&!fini?`<p class="k-tours">${t('tour',k.k)}</p>`:''}${k.du&&!k.z&&!fini?`<p class="k-tours">${t('avant',quand(k.du))}</p>`:''}</div>${KV.anneau(T.pct,`${T.finis} / ${T.total}`)}`;
+}
+const sansNom=()=>{const k=S.k;return!!k&&k.i>0&&!k.z&&!S.qui};
+const champs=k=>`<label>${t('nom')}<input name="nom" maxlength="32" autocomplete="name" autocapitalize="words" value="${esc(lit('nom',''))}"></label>${k&&k.i===2?`<label>${t('tel')}<input name="tel" type="tel" maxlength="22" autocomplete="tel" dir="ltr" value="${esc(lit('tel','')||(KC.indicatif()&&'+'+KC.indicatif()+' '))}"><small>${t('telAide')}</small></label>`:''}`;
+const fiche=k=>`<form id="fqui" class="k-qui"><h2>${t('quiTitre')}</h2>${champs(k)}<p class="k-doux">${t('quiAide')}</p><button class="k-or">${t('suivre')}</button></form>`;
+function noter(f){
+const nom=f.nom.value.replace(/\s+/g,' ').trim(),x=f.tel?f.tel.value.replace(/[^\d+]/g,''):'',tel=x==='+'+KC.indicatif()||x==='+'?'':x,k=S.k;
+if(k&&k.i>0&&nom.length<2||tel&&!/^\+?\d{6,15}$/.test(tel)){avis(t(tel&&nom.length>1?'telCourt':'nomCourt'));(tel&&nom.length>1?f.tel:f.nom).focus();return false}
+const neuf=nom!==lit('nom','')||f.tel&&tel!==lit('tel','');ecrit('nom',nom);if(f.tel)ecrit('tel',tel);
+if(k&&!k.z&&(neuf||sansNom())&&!voulu)envoyer('name',identite());
+if(k&&k.i)S.qui=1;garder();return true;
+}
+const identite=()=>Object.assign({nom:lit('nom','')},S.k&&S.k.i===2?{tel:lit('tel','')}:{});
+function nommer(f){
+if(!noter(f))return;const x=voulu;voulu=null;document.activeElement.blur();dessiner();if(x)prendre(x);else tic();
 }
 const carte=(k,x,f)=>KV.carte(k,x,{l:lang,f,mot:t(f==='lire'?'continuer':'prendre')});
 const miennes=()=>{const p=(S.file||[]).map(f=>f.d.n+':'+f.d.a);return(S.k&&S.k.me||[]).filter(x=>x[3]===1&&!p.includes(x[0]+':'+x[1])).map(([n,a,b])=>({n,a,b,u:KC.rang(S.k.s,a)}))};
@@ -349,11 +379,12 @@ if(vue==='lecture')return dessinerLecture();
 if(vue==='absent'||!code)return cadre('absent',`<main class="seul">${KV.badge('ق','grand')}<h1>Khatm Kamil</h1>${code&&vue==='absent'?`<p>${t('absent')}</p>`:''}<form id="saisie"><label>${t('code')}<input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required></label><button class="k-or">${t('ouvrir')}</button></form></main>`);
 const k=S.k;
 if(!k)return cadre('charge',`<main class="seul"><div class="tourne">${KV.badge('')}</div><p aria-live="polite">${echec?t('reseau'):'Khatm Kamil'}</p></main>`);
-cadre('choix',`<header class="p-t"><b>Khatm Kamil</b><span id="direct"></span><select id="lg" aria-label="Langue / اللغة / Language">${Object.keys(LANGUES).map(l=>`<option value="${l}"${l===lang?' selected':''}>${LANGUES[l].nom}</option>`).join('')}</select></header><main><section id="hero" class="k-hero"></section><div id="fil" aria-live="polite"></div><div id="corps"></div></main><footer class="p-b">${bouton('voisin',QR+t('voisin'),'k-contour')}${bouton('reglages','Aa','k-contour')}</footer>`);
+cadre('choix',`<header class="p-t"><b>Khatm Kamil</b><span id="direct"></span><select id="lg" aria-label="Langue / اللغة / Language">${Object.keys(LANGUES).map(l=>`<option value="${l}"${l===lang?' selected':''}>${LANGUES[l].langue}</option>`).join('')}</select></header><main><section id="hero" class="k-hero"></section><div id="qui"></div><div id="fil" aria-live="polite"></div><div id="corps"></div></main><footer class="p-b">${bouton('voisin',QR+t('voisin'),'k-contour')}${bouton('reglages','Aa','k-contour')}</footer>`);
 const n=KC.courant(k),T=KC.tour(k,n),ici=T.p.filter(x=>x.st===0),m=miennes(),grand=T.total>120,fini=!ici.length&&T.finis===T.total;
 zone('direct',direct());
 if(memo.hero!==hero(k,T)){const de=avant;zone('hero',hero(k,T));avant=T.pct;const a=$('#hero .kr-arc');if(a&&de!==null&&de!==T.pct){a.style.strokeDasharray=de+' 100';setTimeout(()=>{a.style.strokeDasharray=T.pct+' 100'},60)}}
-zone('fil',(S.file&&S.file.length?`<p class="k-note">${t('attente')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2><p>${S.mot||t('compte')}</p>${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+(m.length?`<h2 class="k-sec">${t('mienne')}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
+zone('qui',sansNom()&&(k.o||m.length)?fiche(k):'');
+zone('fil',(k.ap?`<div class="k-signe"><p><b>${t('signe')}</b>${k.ap[1]?`<span dir="auto">${esc(k.ap[1])}</span>`:''}</p>${bouton('signe',t('repondre'),'k-or')}</div>`:'')+((S.file||[]).some(f=>f.d.n)?`<p class="k-note">${t('attente')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2><p>${S.mot||t('compte')}</p>${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+(m.length?`<h2 class="k-sec">${t('mienne')}${k.i?S.qui?' · '+esc(lit('nom','')):'':k.no?' · '+t('numero',k.no):''}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
 const d=x=>KC.poids(k.r,x.a,x.b)/KC.VITESSE,L=max?ici.filter(x=>d(x)<=max+.5):ici,du=ici.map(d),large=ici.length>3&&Math.max(...du)>3*Math.min(...du);
 let h='';
 if(k.z)h=`<p class="k-note">${t('clos')}</p>${k.lec?`<p class="k-fin">${t('lecteurs',k.lec)}</p>`:''}`;
@@ -369,14 +400,21 @@ h=(b?`<h2 class="k-sec">${t('billet')}</h2><ul class="k-liste">${carte(k,b,'pren
 zone('corps',h+`<h2 class="k-sec">${t('ensemble')}</h2>${KV.grille(k,T,{l:lang,etats:[t('libre'),t('encours'),t('termine')]})}`);
 }
 let prise=false;
+function exiger(x){
+voulu=x||{};dessiner();const f=$('#fqui');if(!f)return;
+$('button',f).textContent=t('quiPart');setTimeout(()=>{f.scrollIntoView({block:'center',behavior:'smooth'});f.nom.focus({preventScroll:true})},0);
+}
 async function prendre(x){
-if(prise||!S.k)return;prise=true;try{await demander(x)}finally{prise=false}
+if(prise||!S.k)return;
+if(sansNom())return exiger(x);
+prise=true;try{await demander(x)}finally{prise=false}
 }
 async function demander(x){
-const q=alea(24),d=Object.assign({dev,q,nom:lit('nom','')},x||{},vu());R.classList.add('attend');
+const q=alea(24),d=Object.assign({dev,q},identite(),x||{},vu());R.classList.add('attend');
 let r;try{r=await api('take',d)}catch(e){try{r=await api('take',d)}catch(f){R.classList.remove('attend');avis(t('reseau'));return tic()}}
 R.classList.remove('attend');
-if(r.part){recevoir(r);const[n,a,b]=r.part;billet=0;return ouvrir({n,a,b})}
+if(r.part){const[n,a,b]=r.part;S.pr=(S.pr||[]).concat(n+':'+a);if(S.k.i)S.qui=1;recevoir(r);billet=0;return ouvrir({n,a,b})}
+if(r.e==='nom'){S.qui=0;return exiger(x)}
 avis(t({taken:'prise',none:'plein',paused:'pause',many:'trop',closed:'clos'}[r.e]||'reseau'));tic();
 }
 async function donner(){
@@ -391,7 +429,7 @@ if(vue!=='lecture')history.pushState({k:1},'');vue='lecture';texte=null;dessiner
 }
 async function lire(){
 const c=S.cur,k=S.k;
-try{const v=await KC.versets(k.r,c.a,c.b,charger);if(S.cur!==c||vue!=='lecture')return;texte=KC.lecture(k.r,c.a,c.b,v,lang)+`<p class="l-fin">${KV.badge('✓')}</p><p class="l-src">${t('source')} : ${k.r==='h'?'<a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>, Hafs':'KFGQPC, Warsh'}</p>`;zone('texte',texte);reprendre()}
+try{const v=await KC.versets(k.r,c.a,c.b,charger);if(S.cur!==c||vue!=='lecture')return;texte=KC.lecture(k.r,c.a,c.b,v,lang)+`<p class="l-fin">${KV.badge('✓')}</p><p class="l-src">${t('source')} : ${k.r==='h'?'<a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>, Hafs':'KFGQPC, Warsh'}</p>`;zone('texte',texte);if(choixFin)marquer();reprendre()}
 catch(e){if(S.cur!==c||vue!=='lecture')return;const p=KC.portee(k.r,c.a,c.b,lang);zone('texte',`<p class="k-note">${t('texteKo')} <b dir="ltr">${p.exact}</b></p>`);setTimeout(()=>{if(S.cur===c&&vue==='lecture')lire()},6000)}
 }
 const reprendre=()=>{const p=S.pos[cle(S.cur)],e=p>S.cur.a&&$(`[data-i="${p}"]`);if(e)e.scrollIntoView({block:'center'})};
@@ -401,7 +439,7 @@ const k=S.k,c=S.cur,p=KC.portee(k.r,c.a,c.b,lang),moi=(k.me||[]).some(x=>x[0]===
 cadre('lecture',`<header class="l-t">${bouton('retour',FLECHE,'l-r')}<div><b>${KC.titre(k,c.a,c.b,lang)}</b><small><bdi>${p.noms}</bdi> · ${t(k.r==='h'?'hafs':'warsh')}</small></div>${bouton('reglages','Aa')}<i id="avance"></i></header><article id="texte"></article><footer class="l-b"><p id="etat" aria-live="polite"></p><div id="gestes"></div></footer>`);
 if(!memo.texte)zone('texte',texte||`<p class="k-doux">${t('texte')}</p>`);
 $('.l-r').setAttribute('aria-label',t('retour'));
-zone('etat',choixFin?t('jusque',ref(choixFin))+` <small>${t('touchez')}</small>`:!moi&&!echec?t('perdue'):echec>1?t('lisible'):'');
+zone('etat',choixFin?t('jusque',ref(choixFin))+` <small>${t('touchez')}</small>`:!moi&&!echec?t('perdue'):echec>1?t('lisible'):k.ap?t('signe')+bouton('signe',t('repondre'),'k-lien'):k.du?t('avant',quand(k.du)):'');
 zone('gestes',choixFin?bouton('annuler',t('annuler'),'k-contour')+bouton('valider',t('valider'),'k-or')+bouton('rien',t('rien'),'k-lien'):bouton('arret',t('arret'),'k-contour')+bouton('fini',KV.COCHE+t('fini'),'k-vert'));
 }
 function ici(){for(const y of[.45,.3,.6,.2]){const e=document.elementFromPoint(innerWidth/2,innerHeight*y),v=e&&e.closest('[data-i]');if(v)return+v.dataset.i}return 0}
@@ -416,22 +454,32 @@ function quitter(mot,fait){
 S.mot=mot;S.fait=fait;S.cur=null;choixFin=0;vue=mot?'merci':'choix';garder();if(verrou){verrou.release().catch(()=>{});verrou=null}
 dessiner();tic();
 }
-function envoyer(a,d){(S.file=S.file||[]).push({a,d});garder()}
+function envoyer(a,d){(S.file=S.file||[]).push({a,d});if(S.k&&a!=='name')delete S.k.ap;garder()}
 function finir(){
-const c=S.cur;envoyer('done',{n:c.n,a:c.a,b:c.b});if(navigator.vibrate)navigator.vibrate(30);
+const c=S.cur;envoyer('done',{n:c.n,a:c.a,b:c.b});vibre(30);
 for(const x of S.k.me||[])if(x[0]===c.n&&x[1]===c.a)x[3]=2;quitter(t('compte'),c);
 }
 function relayer(i){
 const c=S.cur;if(i===c.b)return finir();
 envoyer('back',i?{n:c.n,a:c.a,at:i}:{n:c.n,a:c.a});S.k.me=(S.k.me||[]).filter(x=>!(x[0]===c.n&&x[1]===c.a));quitter(t(i?'relais':'rendue'),null);
 }
+function arreter(){choixFin=S.pos[cle(S.cur)]||ici()||S.cur.a;marquer();dessiner()}
+function repondre(){
+const a=S.k&&S.k.ap,m=miennes(),c=m.length===1&&m[0];if(!a)return;
+feuille(`<h2>${t('signe')}</h2>${a[1]?`<p class="k-note" dir="auto">${esc(a[1])}</p>`:''}${m.length?`<p>${t('ouen')}</p>`:''}${c?bouton('af',KV.COCHE+t('fini'),'k-vert'):m.length?`<ul class="k-liste">${m.map(x=>carte(S.k,x,'lire')).join('')}</ul>`:''}${bouton('ae',t(m.length?'encore':'accord'),c?'k-contour':'k-or')}${c?bouton('ap',t('peuxpas'),'k-contour'):''}`,(f,b)=>{
+if(f==='lire')ouvrir({n:+b.dataset.n,a:+b.dataset.a,b:+b.dataset.b});
+else if(f==='af'){S.cur=c;finir()}
+else if(f==='ap'){if(vue!=='lecture'||cle(S.cur)!==cle(c))ouvrir(c);arreter()}
+else{envoyer('reply',{});avis(t('repondu'));dessiner();tic()}
+});
+}
 const marquer=()=>{for(const e of document.querySelectorAll('#texte [data-i]'))e.classList.toggle('lu',choixFin&&+e.dataset.i<=choixFin)};
 const lien=()=>location.origin+location.pathname+'#'+code;
 const montrer=()=>feuille(`<h2>${t('voisin')}</h2><div class="k-qr">${KamilQR.svg(lien())}</div><p>${t('scanner')}</p><p class="k-code" dir="ltr">${code}</p>${navigator.share?bouton('partage',t('envoyer'),'k-or'):''}${bouton('x',t('fermer'),'k-lien')}`,f=>{if(f==='partage'){navigator.share({title:'Khatm Kamil',text:S.k?S.k.t:'',url:lien()}).catch(()=>{});return true}});
-const reglages=()=>feuille(`<h2>${t('reglages')}</h2><div class="k-tailles">${bouton('t-','A−')}<span lang="ar" class="ex">${KC.BASMALA.h}</span>${bouton('t+','A+')}</div><div class="k-filtres">${['clair','sepia','nuit'].map(f=>bouton(f,t(f),aff.f===f?'on':'')).join('')}</div><label>${t('prenom')}<input id="nom" maxlength="24" autocomplete="given-name" value="${esc(lit('nom',''))}"><small>${t('seul')}</small></label>${bouton('ok','OK','k-or')}`,(f,b)=>{
+const reglages=()=>feuille(`<h2>${t('reglages')}</h2><div class="k-tailles">${bouton('t-','A−')}<span lang="ar" class="ex">${KC.BASMALA.h}</span>${bouton('t+','A+')}</div><div class="k-filtres">${['clair','sepia','nuit'].map(f=>bouton(f,t(f),aff.f===f?'on':'')).join('')}</div><form>${champs(S.k)}<button data-f="ok" class="k-or">OK</button></form>`,(f,b)=>{
 if(f==='t-'||f==='t+'){aff.t=Math.max(0,Math.min(6,aff.t+(f==='t+'?1:-1)));habiller();return true}
 if(LANGUES.fr[f]&&f!=='ok'){aff.f=f;habiller();for(const x of b.parentNode.children)x.className=x===b?'on':'';return true}
-const n=$('#nom').value.trim();if(n!==lit('nom','')){ecrit('nom',n);if(code&&miennes().length)api('name',{dev,nom:n}).catch(()=>{})}
+if(!noter($('#feuille form')))return true;dessiner();tic();
 });
 function habiller(){ecrit('aff',aff);H.dataset.th=aff.f;H.dataset.t=aff.t;H.lang=lang;H.dir=lang==='ar'?'rtl':'ltr'}
 function tele(){
@@ -456,13 +504,13 @@ const v=choixFin&&e.target.closest('#texte [data-i]');if(v){choixFin=+v.dataset.
 const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f,x={n:+b.dataset.n,a:+b.dataset.a,b:+b.dataset.b};
 if(f==='donner')donner();else if(f==='prendre')prendre({n:x.n,a:x.a});else if(f==='lire')ouvrir(x);else if(f==='tout'){tout=true;dessiner()}
 else if(f.startsWith('max')){max=+f.slice(3);dessiner()}else if(f==='voisin')montrer();else if(f==='reglages')reglages();else if(f==='retour')history.back();
-else if(f==='pasfini'){const c=S.fait,q=(S.file||[]).findIndex(y=>y.a==='done'&&y.d.n===c.n&&y.d.a===c.a);if(q>=0){S.file.splice(q,1);for(const y of S.k.me||[])if(y[0]===c.n&&y[1]===c.a)y[3]=1;ouvrir(c)}else api('undo',{dev,n:c.n,a:c.a,b:c.b}).then(r=>{if(r.e){S.fait=null;avis(t('deja'));dessiner()}else{recevoir(r);ouvrir(c)}}).catch(()=>avis(t('reseau')))}
-else if(f==='arret'){choixFin=S.pos[cle(S.cur)]||ici()||S.cur.a;marquer();dessiner()}
+else if(f==='pasfini'){const c=S.fait,q=(S.file||[]).findIndex(y=>y.a==='done'&&y.d.n===c.n&&y.d.a===c.a);if(q>=0){S.file.splice(q,1);for(const y of S.k.me||[])if(y[0]===c.n&&y[1]===c.a)y[3]=1;ouvrir(c)}else api('undo',{dev,n:c.n,a:c.a,b:c.b}).then(r=>{if(r.e){S.fait=null;avis(t('deja'));dessiner()}else{S.pr=(S.pr||[]).concat(c.n+':'+c.a);recevoir(r);ouvrir(c)}}).catch(()=>avis(t('reseau')))}
+else if(f==='arret')arreter();else if(f==='signe')repondre();
 else if(f==='annuler'){choixFin=0;marquer();dessiner()}
 else if(f==='valider')relayer(choixFin);else if(f==='rien')relayer(0);
 else if(f==='fini'){const i=ici();if(avancement()>.93||!i)finir();else feuille(`<h2>${t('sur1')}</h2><p>${t('sur2',ref(i))}</p>${bouton('oui',t('oui'),'k-vert')}${bouton('non',t('non'),'k-lien')}`,y=>{if(y==='oui')finir()})}
 });
-document.addEventListener('submit',e=>{e.preventDefault();const c=e.target.c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6)location.hash=c});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fqui')return nommer(e.target);if(!e.target.c)return;const c=e.target.c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6)location.hash=c});
 document.addEventListener('change',e=>{if(e.target.id==='lg'){lang=e.target.value;ecrit('lang',lang);habiller();memo={};dessiner()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){veiller();tic()}});
@@ -471,7 +519,7 @@ addEventListener('popstate',()=>{if(fermer()){if(vue==='lecture')history.pushSta
 function entrer(){
 const m=location.hash.slice(1).toUpperCase().match(/^([A-HJKMNP-Z2-9]{6})(?:\/(TV|\d{1,4}))?$/),c=m?m[1]:'',h=m?m[0]:'';
 if(h===adresse&&vue)return;adresse=h;clearTimeout(horloge);
-code=c;tv=!!(m&&m[2]==='TV');billet=m&&!tv?+m[2]||0:0;S=c?lit(c,{}):{};S.pos=S.pos||{};S.file=S.file||[];avant=null;echec=0;vue='choix';memo={};H.classList.toggle('tv',tv);
+code=c;tv=!!(m&&m[2]==='TV');billet=m&&!tv?+m[2]||0:0;S=c?lit(c,{}):{};S.pos=S.pos||{};S.file=S.file||[];avant=null;echec=0;vue='choix';memo={};voulu=null;H.classList.toggle('tv',tv);
 dessiner();
 if(c&&!tv&&S.k&&S.cur&&!billet)ouvrir(S.cur);
 occupe=false;tic();

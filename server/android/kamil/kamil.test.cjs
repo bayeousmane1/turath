@@ -76,11 +76,64 @@ test('Relais au verset près, reprise, retour en arrière et boucle',()=>{
   assert.equal(K.rd.length,2,'le deuxième tour s’ouvre dès que le premier est distribué');
   const e=KC.fusion(null,M.agir(K,'state',{c:K.c},T0+2e6));assert.equal(e.k,1);assert.equal(KC.tour(e,2).finis,0);
 });
-test('Clôture : prénoms et téléphones effacés, totaux gardés',()=>{
+test('Clôture : noms et téléphones effacés, totaux gardés',()=>{
   const K=nouveau(),p=M.agir(K,'take',{c:K.c,dev:jeton('awa'),nom:'Awa',q:'1'},T0).part;M.agir(K,'done',{c:K.c,dev:jeton('awa'),n:p[0],a:p[1],b:p[2]},T0);
   assert.equal(M.agir(K,'close',{c:K.c,admin:jeton('faux')},T0).e,'admin');
   const r=M.agir(K,'close',{c:K.c,admin:jeton('chef')},T0);assert.equal(r.z,1);assert.equal(r.lec,1);
   assert.doesNotMatch(JSON.stringify(K),/Awa|awa_/);assert.equal(M.agir(K,'take',{c:K.c,dev:jeton('b'),q:'2'},T0).e,'closed');
+});
+test('Noms : demandés une fois, vus du seul organisateur, effacés à la clôture',()=>{
+  const K=nouveau({i:2}),chef={c:K.c,admin:jeton('chef')},awa={c:K.c,dev:jeton('awa')},suivi=(x={},t=T0)=>M.agir(K,'state',{...chef,d:1,p:0,...x},t);
+  assert.equal(M.agir(K,'take',{...awa,q:'1'},T0).e,'nom');assert.equal(M.agir(K,'take',{...awa,q:'1',nom:'A'},T0).e,'nom');assert.equal(M.agir(K,'take',{...awa,q:'1',nom:'www.exemple.org'},T0).e,'nom');
+  const r=M.agir(K,'take',{...awa,q:'1',nom:' Awa  Ndiaye ',tel:'+221 77 123 45 67'},T0);assert.equal(r.no,1);assert.doesNotMatch(JSON.stringify(r),/Awa|77123/);
+  assert.deepEqual(suivi({},T0+5000).gens,[[1,'Awa Ndiaye','+221771234567',5,5,-1,0,-1]]);assert.equal(suivi({p:undefined}).gens,undefined);
+  assert.equal(M.agir(K,'take',{...awa,q:'2'},T0).e,undefined,'le nom reste connu');
+  M.agir(K,'edit',{...chef,i:1},T0);assert.doesNotMatch(JSON.stringify(K),/77123/);
+  M.agir(K,'close',chef,T0);assert.doesNotMatch(JSON.stringify(K),/Awa/);
+});
+test('Faire signe : un seul lecteur prévenu, sa réponse, puis la part confiée à un autre',()=>{
+  const K=nouveau({i:1}),chef={c:K.c,admin:jeton('chef')},de=(n,x)=>({c:K.c,dev:jeton(n),...x}),lire=(n,t=T0)=>M.agir(K,'state',de(n),t);
+  for(const n of['awa','modou','khady'])M.agir(K,'take',de(n,{q:'1',nom:n,n:1,a:K.s[{awa:0,modou:1,khady:2}[n]]}),T0);
+  assert.equal(M.agir(K,'call',{...chef,qui:[1],mot:'Où en êtes-vous ?'},T0).nb,1);assert.equal(M.agir(K,'call',{...chef,qui:[9]},T0).e,'lost');
+  assert.deepEqual(lire('awa',T0+3000).ap,[3,'Où en êtes-vous ?']);assert.equal(lire('modou').ap,undefined);
+  M.agir(K,'reply',de('awa'),T0);assert.equal(lire('awa').ap,undefined);
+  const etat=n=>M.agir(K,'state',{...chef,d:1,p:0},T0).gens.find(g=>g[0]===n)[6];assert.equal(etat(1),1);
+  M.agir(K,'call',{...chef,qui:[1,2]},T0);M.agir(K,'done',de('awa',{n:1,a:1,b:K.s[1]-1}),T0);M.agir(K,'back',de('modou',{n:1,a:K.s[1]}),T0);assert.deepEqual([etat(1),etat(2)],[3,2]);
+  // « de » protège une part qui vient de changer de mains.
+  const a=K.s[2];assert.equal(M.agir(K,'give',{...chef,n:1,a,no:1},T0).e,'taken');assert.equal(M.agir(K,'give',{...chef,n:1,a,no:1,de:2},T0).e,'taken');
+  assert.equal(M.agir(K,'give',{...chef,n:1,a,no:1,de:3},T0).e,undefined);assert.equal(lire('khady').me.length,0);assert.equal(lire('awa').me.length,2);
+  assert.equal(M.agir(K,'done',de('khady',{n:1,a,b:K.s[3]-1}),T0).e,undefined,'lue quand même : elle compte');
+  assert.equal(M.agir(K,'give',{...chef,n:1,a:K.s[5],nom:'Serigne'},T0).who.at(-1)[3],'Serigne');
+});
+test('Seuls les changements sont renvoyés à l’organisateur, et ils suffisent',()=>{
+  const K=nouveau({i:1,g:0}),chef={c:K.c,admin:jeton('chef'),d:1};let v,l,p=0,who={},gens={};
+  for(let i=0;i<400;i++){
+    const n=Math.floor(alea()*25),dev=jeton('t'+n),moi=K.rd.flatMap(r=>r.p.map(x=>[r.n,x])).find(([,x])=>x.h===dev&&x.st===1),d={c:K.c,dev};
+    if(!moi||alea()<.2)M.agir(K,'take',{...d,q:'q'+i,nom:'Lecteur '+n},T0+i*1000,alea);else M.agir(K,alea()<.7?'done':'back',{...d,n:moi[0],a:moi[1].a,b:moi[1].b},T0+i*1000);
+    if(alea()<.1)M.agir(K,'call',{...chef,qui:[1+Math.floor(alea()*20)]},T0+i*1000);
+    if(alea()<.4)continue;
+    const r=M.agir(K,'state',{...chef,v,l,p},T0+i*1000);v=r.v;l=r.l;p=r.p;
+    if(r.who){if(!r.suite)who={};for(const w of r.who)if(w[2])who[w[0]+':'+w[1]]=w;else delete who[w[0]+':'+w[1]]}for(const g of r.gens||[])gens[g[0]]=g;
+    const tout=M.agir(K,'state',{...chef,p:0},T0+i*1000),cle=o=>Object.values(o).map(w=>w.slice(0,3).join()+w[7]).sort().join('|'),nom=o=>Object.values(o).map(g=>[g[0],g[1],g[6]].join()).sort().join('|');
+    assert.equal(cle(who),cle(tout.who));assert.equal(nom(gens),nom(tout.gens));
+  }
+});
+test('Tour terminé puis rouvert : le découpage des relais revient juste',()=>{
+  const K=nouveau({g:2}),d={c:K.c,dev:jeton('awa')},etat=()=>M.agir(K,'state',{c:K.c},T0);let e=KC.fusion(null,etat());
+  const suivre=()=>{e=KC.fusion(e,M.agir(K,'state',{c:K.c,v:e.v,l:e.l},T0));assert.deepEqual(KC.parts(e),KC.parts(KC.fusion(null,etat())))};
+  M.agir(K,'take',{...d,q:'1',n:1,a:1},T0);M.agir(K,'back',{...d,n:1,a:1,at:50},T0);suivre();
+  for(let i=0;i<30;i++){const[n,a,b]=M.agir(K,'take',{...d,q:'t'+i},T0,alea).part;assert.equal(n,1);M.agir(K,'done',{...d,n,a,b},T0);suivre()}
+  assert.equal(e.k,1);assert.ok(e.rd.every(x=>x[0]===2));
+  M.agir(K,'undo',{...d,n:1,a:1,b:50},T0);suivre();assert.equal(e.rd[0][0],1);assert.equal(e.rd[0][2].length,31);
+});
+test('Kamil enregistré par la version précédente : repris tel quel',()=>{
+  const K=nouveau();M.agir(K,'take',{c:K.c,dev:jeton('awa'),q:'1',n:1,a:1},T0);
+  for(const x of['i','du','pv','no'])delete K[x];K.dev={[jeton('awa')]:T0};
+  const r=M.agir(K,'state',{c:K.c,admin:jeton('chef'),d:1,p:0},T0+9e4);assert.equal(r.who.length,1);assert.equal(r.who[0][7],0);assert.deepEqual(r.gens,[]);
+  assert.equal(M.agir(K,'name',{c:K.c,dev:jeton('awa'),nom:'Awa'},T0).no,1);
+});
+test('Indicatif du pays, d’après le fuseau horaire',()=>{
+  for(const[z,i]of[['Africa/Dakar','221'],['Europe/Paris','33'],['Africa/Nouakchott','222'],['Africa/Casablanca','212'],['Africa/Banjul','220'],['America/New_York','1'],['UTC',''],['','']])assert.equal(KC.indicatif(z||'/'),i,z);
 });
 test('Six mille gestes au hasard : jamais de trou, jamais deux lecteurs sur un verset',()=>{
   for(let s=0;s<20;s++){

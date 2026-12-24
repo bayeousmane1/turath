@@ -1,5 +1,5 @@
-"""Essais de la page des participants dans un navigateur : prises simultanées, relais, coupures de réseau, langues, écran TV.
-Usage : python3 check_page.py [dossier de captures] [lecture|ecrans]. Le serveur d'essai emploie le moteur de l'application (ou le SQL si KAMIL_PG est défini)."""
+"""Essais de la page des participants dans un navigateur : prises simultanées, relais, coupures de réseau, noms, langues, écran TV.
+Usage : python3 check_page.py [dossier de captures] [lecture|noms|ecrans]. Le serveur d'essai emploie le moteur de l'application (ou le SQL si KAMIL_PG est défini)."""
 from pathlib import Path
 import json
 import re
@@ -12,8 +12,9 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[2] / 'docs' / 'k'
-PART = next((a for a in sys.argv[1:] if a in ('lecture', 'ecrans')), '')
-PORT = 8792 if PART == 'ecrans' else 8791
+PARTS = ('lecture', 'noms', 'ecrans')
+PART = next((a for a in sys.argv[1:] if a in PARTS), '')
+PORT = 8791 + (PARTS.index(PART) if PART else 0)
 SHOTS = next((Path(a) for a in sys.argv[1:] if a != PART), None)
 BOUNDS = json.loads((HERE / 'bornes.json').read_text())
 RPC = re.search(r"fetch\(LOCAL\?'/api':'([^']+)'", (SITE / 'index.html').read_text(encoding='utf-8'))[1]
@@ -33,11 +34,11 @@ def token(name):
     return str(name).ljust(24, '_')
 
 
-def kamil(riwaya='h', mode='juz', goal=1, title='Kamil du Daara', starts=None):
+def kamil(riwaya='h', mode='juz', goal=1, title='Kamil du Daara', starts=None, names=0):
     bounds = BOUNDS['hafs' if riwaya == 'h' else 'warsh']
     starts = starts or (bounds['rub'][::4] if mode == 'hizb' else bounds[mode])
     admin = token(f'org{time.time_ns()}')
-    return api('new', admin=admin, t=title, r=riwaya, m=mode, s=starts, g=goal)['c'], admin, starts
+    return api('new', admin=admin, t=title, r=riwaya, m=mode, s=starts, g=goal, i=names)['c'], admin, starts
 
 
 def verses(riwaya, first, last):
@@ -89,9 +90,11 @@ def main():
                 page.goto(f'http://{"localhost" if online else "127.0.0.1"}:{PORT}/{url}')
                 return page
 
-            if PART != 'ecrans':
+            if PART in ('', 'lecture'):
                 reading(browser, phone)
-            if PART != 'lecture':
+            if PART in ('', 'noms'):
+                names(phone)
+            if PART in ('', 'ecrans'):
                 screens(browser, phone, errors)
             browser.close()
         assert not errors, errors[:5]
@@ -246,6 +249,148 @@ def reading(browser, phone):
         page.wait_for_selector('.kl-texte')
     assert len({p.inner_text('.l-t b') for p in crowd}) == 5
     print('PASS boucle, billet, pause, clôture, code saisi, titre protégé, parts distribuées')
+
+
+def names(phone):
+    """Le nom de chaque lecteur, l'appel de l'organisateur et la réponse."""
+    code, admin, starts = kamil(names=2)
+    api('edit', c=code, admin=admin, du=int(time.time() // 60) + 90)
+
+    def follow():
+        """Ce que voit l'organisateur : les lecteurs par numéro, les parts par premier verset."""
+        r = api('state', c=code, admin=admin, w=2, p=0)
+        return {g[0]: g for g in r['gens']}, {w[1]: w for w in r['who']}
+
+    def wake(page):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+    # Toucher une part avant d'avoir écrit son nom : la fiche le demande, puis la part s'ouvre d'elle-même.
+    a = phone(f'#{code}')
+    a.wait_for_selector('#fqui')
+    assert 'À terminer avant' in a.inner_text('#hero') and a.locator('.k-carte').count() > 3
+    capture(a, 'nom', True)
+    a.click('.k-carte[data-a="149"]')
+    until(a, "document.activeElement.name==='nom'")
+    assert a.inner_text('#fqui button') == 'Continuer et ouvrir ma part'
+    for name, tel, message in (('', '', 'Écrivez votre nom'), ('A', '', 'Écrivez votre nom'), ('Aminata  Sow', '+221 77', 'semble incomplet')):
+        a.fill('#fqui [name=nom]', name)
+        a.fill('#fqui [name=tel]', tel)
+        a.press('#fqui [name=nom]', 'Enter')
+        until(a, f"document.querySelector('#avis').textContent.includes('{message}')")
+    assert not follow()[0] and '1' not in api('state', c=code)['rd'][0][2]
+    a.fill('#fqui [name=tel]', '+221 77 123 45 67')
+    capture(a, 'nom-rempli')
+    a.click('#fqui button')
+    a.wait_for_selector('.kl-texte')
+    assert 'Juz 2' in a.inner_text('.l-t') and 'À terminer avant' in a.inner_text('#etat')
+    people, parts = follow()
+    assert people[1][1:3] == ['Aminata Sow', '+221771234567'] and parts[149][3] == 'Aminata Sow' and parts[149][7] == 1
+    # Personne d'autre ne voit un nom ni un numéro.
+    b = phone(f'#{code}')
+    b.wait_for_selector('#fqui')
+    assert 'Aminata' not in b.inner_text('body') and 'Aminata' not in json.dumps(api('state', c=code, dev=token('curieux'))) and '77123' not in json.dumps(api('state', c=code))
+    print('PASS nom demandé une fois, vérifié, vu du seul organisateur')
+
+    # L'organisateur fait signe : la question s'ouvre, la réponse lui revient.
+    api('call', c=code, admin=admin, qui=[1], mot='Nous finissons à la prière du Maghrib.')
+    wake(a)
+    a.wait_for_selector('#feuille.on')
+    assert 'Maghrib' in a.inner_text('.fe') and a.locator('.fe button').count() == 3
+    capture(a, 'signe')
+    a.click('.fe [data-f=ae]')
+    a.wait_for_timeout(500)
+    assert follow()[0][1][6] == 1 and 'fait signe' not in a.inner_text('#etat')
+    # Fermer la question ne la perd pas ; « Je ne pourrai pas finir » mène au dernier verset lu, et rend la suite.
+    api('call', c=code, admin=admin, qui=[1])
+    a.click('[data-f=retour]')
+    a.wait_for_selector('.k-signe')
+    assert 'Aminata Sow' in a.inner_text('.k-miennes').replace('\n', ' ') or 'AMINATA SOW' in a.inner_text('#fil').upper()
+    capture(a, 'signe-page')
+    a.click('.k-signe button')
+    a.click('.fe [data-f=ap]')
+    a.wait_for_selector('[data-f=valider]')
+    a.wait_for_selector('#texte .lu')
+    a.click('#texte [data-i="160"]')
+    a.click('[data-f=valider]')
+    a.wait_for_selector('.k-merci')
+    a.wait_for_timeout(500)
+    assert follow()[0][1][6] == 2 and KAMIL_PARTS(code)[(149, 160)] == 2 and a.locator('.k-signe').count() == 0
+    # Une part confiée s'annonce ; terminer depuis la question vaut réponse.
+    api('give', c=code, admin=admin, no=1, n=1, a=starts[4])
+    wake(a)
+    until(a, "document.querySelector('#avis').textContent.includes('vous confie une part')")
+    assert 'Juz 5' in a.inner_text('.k-miennes')
+    a.evaluate("localStorage.setItem('tk:'+location.hash.slice(1),JSON.stringify({...JSON.parse(localStorage['tk:'+location.hash.slice(1)]),sg:0}))")
+    a.reload()
+    a.wait_for_selector('.k-miennes')
+    assert a.locator('#fqui').count() == 0, 'le nom reste connu'
+    api('call', c=code, admin=admin, qui=[1])
+    wake(a)
+    a.wait_for_selector('#feuille.on')
+    a.click('.fe [data-f=af]')
+    a.wait_for_selector('.k-merci')
+    a.wait_for_timeout(500)
+    assert follow()[0][1][6] == 3 and follow()[1][starts[4]][2] == 2
+    print('PASS appel, réponses, part confiée')
+
+    # Sans réseau, le nom est gardé ; il arrive avec la part. Le nom se corrige dans les réglages.
+    ask('/coupe?1')
+    b.fill('#fqui [name=nom]', 'Moussa')
+    b.click('.k-carte[data-a="1"]')
+    b.click('#fqui button')
+    until(b, "document.querySelector('#avis').textContent.includes('Pas de réseau')")
+    ask('/coupe?0')
+    b.evaluate("dispatchEvent(new Event('online'))")
+    b.wait_for_timeout(400)
+    b.click('.k-carte[data-a="1"]')
+    b.wait_for_selector('.kl-texte')
+    assert follow()[1][1][3] == 'Moussa' and follow()[0][2][2] == ''
+    b.click('[data-f=reglages]')
+    b.fill('.fe [name=nom]', '')
+    b.click('.fe [data-f=ok]')
+    assert b.locator('#feuille.on').count() == 1, 'un nom vide est refusé'
+    b.fill('.fe [name=nom]', 'Moussa Diop')
+    capture(b, 'nom-reglages')
+    b.press('.fe [name=nom]', 'Enter')
+    b.wait_for_timeout(500)
+    assert follow()[1][1][3] == 'Moussa Diop'
+    print('PASS nom sans réseau, puis corrigé')
+
+    # Sans nom demandé : un numéro de lecteur. Demandé en cours de route : la fiche paraît, sans gêner la lecture.
+    code, admin, starts = kamil()
+    c = phone(f'#{code}')
+    c.click('[data-f=donner]')
+    c.wait_for_selector('.kl-texte')
+    c.click('[data-f=retour]')
+    c.wait_for_selector('.k-miennes')
+    assert 'LECTEUR N° 1' in c.inner_text('#fil').upper() and c.locator('#fqui').count() == 0
+    api('edit', c=code, admin=admin, i=1)
+    wake(c)
+    c.wait_for_selector('#fqui')
+    assert c.locator('#fqui [name=tel]').count() == 0
+    c.fill('#fqui [name=nom]', 'Khady')
+    wake(c)
+    c.wait_for_timeout(500)
+    assert c.input_value('#fqui [name=nom]') == 'Khady', 'la saisie en cours ne bouge pas'
+    c.click('#fqui button')
+    c.wait_for_timeout(500)
+    assert c.locator('#fqui').count() == 0 and follow()[0][1][1] == 'Khady'
+    # Trois langues sur petit téléphone, téléphone demandé.
+    code, admin, starts = kamil('w', 'hizb', names=2, title='Grand Kamil du Magal de Touba — Daara Khadimou Rassoul')
+    for i, (language, width) in enumerate((('ar-MA', 320), ('en-GB', 320), ('fr-FR', 300), ('fr-FR', 820)), 1):
+        page = phone(f'#{code}', width, 640 if width < 400 else 1180, language)
+        page.wait_for_selector('#fqui')
+        capture(page, f'nom-{language[:2]}-{width}', True)
+        page.fill('#fqui [name=nom]', 'أمينة' if i == 1 else 'Aminata')
+        page.click('.k-carte')
+        page.click('#fqui button')
+        page.wait_for_selector('.kl-texte')
+        api('call', c=code, admin=admin, qui=[i], mot='السلام عليكم، أين وصلتم؟' if i == 1 else 'Une nouvelle de votre part, s’il vous plaît.')
+        wake(page)
+        page.wait_for_selector('#feuille.on')
+        capture(page, f'signe-{language[:2]}-{width}')
+        page.context.close()
+    print('PASS numéro de lecteur, nom demandé en cours de route, trois langues')
 
 
 def screens(browser, phone, errors):

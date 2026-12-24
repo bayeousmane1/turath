@@ -7,6 +7,8 @@ case "$KAMIL_PG" in *127.0.0.1*|*localhost*) ;; *) echo 'Base locale seulement.'
 p() { psql "$KAMIL_PG" -v ON_ERROR_STOP=1 -qAt "$@"; }
 p -f essai/socle.sql 2>/dev/null
 p -f ../../sql/community-kamil.sql
+# Relancé sur une base déjà installée, le même fichier la met à jour sans rien perdre.
+PGOPTIONS='-c client_min_messages=warning' p -f ../../sql/community-kamil.sql
 p -f ../../sql/check-kamil.sql | tail -1
 node concorde.cjs "${1:-24}" "${2:-120}" | cut -c1-160
 p -c 'truncate turath_private.kamil_limits'

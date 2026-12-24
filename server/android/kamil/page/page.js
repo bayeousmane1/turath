@@ -8,9 +8,9 @@ const ecrit=(c,v)=>{try{localStorage.setItem('tk:'+c,JSON.stringify(v))}catch(e)
 const alea=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[x&63]).join('');
 let dev=lit('dev');if(!dev)ecrit('dev',dev=alea(24));
 let aff=lit('aff',{t:2,f:'clair'}),lang=lit('lang')||((navigator.language||'').match(/^(ar|en)/)||['fr'])[0];
-let code='',adresse='',tv=false,billet=0,vue='',S={},echec=0,horloge=0,occupe=false,choixFin=0,max=0,tout=false,avant=null,texte=null,verrou=null,neufs={};
+let code='',adresse='',tv=false,billet=0,vue='',S={},echec=0,horloge=0,occupe=false,choixFin=0,max=0,tout=false,avant=null,texte=null,verrou=null,neufs={},voulu=null;
 const t=(k,...a)=>{const v=LANGUES[lang][k];return typeof v==='function'?v(...a):v};
-const cle=c=>`${c.n}:${c.a}:${c.b}`;
+const cle=c=>`${c.n}:${c.a}:${c.b}`,vibre=x=>{if(navigator.vibrate)navigator.vibrate(x)};
 
 /* Échanges avec le serveur */
 async function api(a,d){
@@ -25,14 +25,24 @@ function recevoir(r){
  if(r.e){if(r.e==='code'){S.k=null;vue='absent'}return}
  // Une réponse partie avant la dernière action ne ramène pas l'écran en arrière.
  const k=S.k;if(k&&r.v<k.v)return;
- S.k=k?KC.fusion(k,r):r;delete S.k.part;garder();
+ if(k)delete k.ap;S.k=k?KC.fusion(k,r):r;delete S.k.part;confiees();appel();garder();
+}
+// Une part confiée par l'organisateur s'annonce ; celles que ce téléphone a prises sont déjà dans S.pr.
+function confiees(){
+ const l=(S.k.me||[]).filter(x=>x[3]===1).map(x=>x[0]+':'+x[1]),p=S.pr;S.pr=l;
+ if(p&&l.some(x=>!p.includes(x))){vibre([40,60,40]);avis(t('confie'))}
+}
+// L'organisateur fait signe : la question s'ouvre une fois, puis reste affichée jusqu'à la réponse.
+function appel(){
+ const a=S.k.ap,q=a&&Date.now()-a[0]*1000;if(!a||tv||q-(S.sg||0)<20000)return;
+ S.sg=q;vibre([80,80,80]);setTimeout(()=>{if(!$('#feuille').className)repondre()},0);
 }
 const vu=()=>S.k?{v:S.k.v,l:S.k.l}:{};
 // Les validations partent dans l'ordre ; sans réseau elles attendent sur le téléphone.
 async function vider(){
  while(S.file&&S.file.length){
   const f=S.file[0],r=await api(f.a,Object.assign({dev},f.d,vu()));
-  S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost')avis(t('deja'));
+  S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost')avis(t('deja'));else if(r.e==='nom')S.qui=0;
   garder();
  }
 }
@@ -46,7 +56,7 @@ async function tic(){
  occupe=false;if(c!==code)return tic();
  dessiner();
  const n=S.k?S.k.n||0:0;
- horloge=setTimeout(tic,echec?Math.min(20000,1500*Math.pow(2,echec)):tv?2000:vue==='lecture'?55000:vue==='absent'?30000:Math.max(3000,Math.min(10000,n*35)));
+ horloge=setTimeout(tic,echec?Math.min(20000,1500*Math.pow(2,echec)):tv?2000:vue==='lecture'?30000:vue==='absent'?30000:Math.max(3000,Math.min(10000,n*35)));
 }
 
 /* Affichage : chaque zone n'est redessinée que si son contenu change. */
@@ -55,19 +65,36 @@ const zone=(id,h)=>{if(memo[id]!==h){memo[id]=h;const e=document.getElementById(
 const cadre=(id,h)=>{if(memo.cadre!==id){memo={cadre:id};R.className='v-'+id;R.innerHTML=h;window.scrollTo(0,0)}};
 const bouton=(f,x,c)=>`<button type="button" data-f="${f}" class="${c||''}">${x}</button>`;
 const FLECHE=KV.FLECHE,QR='<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-6v-2h4z"/></svg>';
+const quand=m=>{const d=new Date(m*6e4),h={hour:'2-digit',minute:'2-digit'};return d.toLocaleString(lang==='ar'?'ar-u-nu-latn':lang,d.toDateString()===new Date().toDateString()?h:Object.assign({weekday:'short',day:'numeric',month:'short'},h))};
 const direct=()=>`<span class="k-direct${echec>1?' k-off':''}"><i></i>${echec>1?t('hors'):t('direct')+(S.k&&S.k.n?' · '+S.k.n:'')}</span>`;
 let dite=0;
 function avis(x){const e=$('#avis');e.textContent=x;e.className='on';clearTimeout(dite);dite=setTimeout(()=>{e.className=''},5200)}
 function feuille(h,f){
  const e=$('#feuille'),d=document.activeElement;e.innerHTML=`<div class="fe" role="dialog" aria-modal="true">${h}</div>`;e.className='on';
- e.onclick=x=>{x.stopPropagation();const b=x.target.closest('[data-f]');if(b||x.target===e){const v=b&&b.dataset.f;if(v&&f&&f(v,b)===true)return;fermer()}};
+ e.onclick=x=>{x.stopPropagation();const b=x.target.closest('[data-f]');if(b)x.preventDefault();if(b||x.target===e){const v=b&&b.dataset.f;if(v&&f&&f(v,b)===true)return;fermer()}};
  const b=$('button,input',e);if(b)b.focus({preventScroll:true});e.retour=d;
 }
 const fermer=()=>{const e=$('#feuille');if(!e.className)return false;e.className='';e.innerHTML='';if(e.retour&&e.retour.isConnected)e.retour.focus({preventScroll:true});return true};
 
 function hero(k,T){
  const fini=k.k>0&&T.finis===T.total&&(k.z||k.g&&k.k>=k.g);
- return `${KV.coins()}<div class="k-he"><p class="k-puce">${t('kamil')} ${T.n} · ${t(k.r==='h'?'hafs':'warsh')}</p><h1 dir="auto">${esc(k.t)}</h1><p class="k-cpt"><b>${T.finis}</b> / ${T.total} ${esc(KC.unite(k,2,lang))} ${t('sur')}</p>${k.k&&!fini?`<p class="k-tours">${t('tour',k.k)}</p>`:''}</div>${KV.anneau(T.pct,`${T.finis} / ${T.total}`)}`;
+ return `${KV.coins()}<div class="k-he"><p class="k-puce">${t('kamil')} ${T.n} · ${t(k.r==='h'?'hafs':'warsh')}</p><h1 dir="auto">${esc(k.t)}</h1><p class="k-cpt"><b>${T.finis}</b> / ${T.total} ${esc(KC.unite(k,2,lang))} ${t('sur')}</p>${k.k&&!fini?`<p class="k-tours">${t('tour',k.k)}</p>`:''}${k.du&&!k.z&&!fini?`<p class="k-tours">${t('avant',quand(k.du))}</p>`:''}</div>${KV.anneau(T.pct,`${T.finis} / ${T.total}`)}`;
+}
+/* Le nom, quand l'organisateur le demande : écrit une fois, ce téléphone s'en souvient. Tant que la fiche est là, elle n'est pas redessinée. */
+const sansNom=()=>{const k=S.k;return!!k&&k.i>0&&!k.z&&!S.qui};
+const champs=k=>`<label>${t('nom')}<input name="nom" maxlength="32" autocomplete="name" autocapitalize="words" value="${esc(lit('nom',''))}"></label>${k&&k.i===2?`<label>${t('tel')}<input name="tel" type="tel" maxlength="22" autocomplete="tel" dir="ltr" value="${esc(lit('tel','')||(KC.indicatif()&&'+'+KC.indicatif()+' '))}"><small>${t('telAide')}</small></label>`:''}`;
+const fiche=k=>`<form id="fqui" class="k-qui"><h2>${t('quiTitre')}</h2>${champs(k)}<p class="k-doux">${t('quiAide')}</p><button class="k-or">${t('suivre')}</button></form>`;
+// Rend vrai si les champs sont bons : ils sont alors gardés.
+function noter(f){
+ const nom=f.nom.value.replace(/\s+/g,' ').trim(),x=f.tel?f.tel.value.replace(/[^\d+]/g,''):'',tel=x==='+'+KC.indicatif()||x==='+'?'':x,k=S.k;
+ if(k&&k.i>0&&nom.length<2||tel&&!/^\+?\d{6,15}$/.test(tel)){avis(t(tel&&nom.length>1?'telCourt':'nomCourt'));(tel&&nom.length>1?f.tel:f.nom).focus();return false}
+ const neuf=nom!==lit('nom','')||f.tel&&tel!==lit('tel','');ecrit('nom',nom);if(f.tel)ecrit('tel',tel);
+ if(k&&!k.z&&(neuf||sansNom())&&!voulu)envoyer('name',identite());
+ if(k&&k.i)S.qui=1;garder();return true;
+}
+const identite=()=>Object.assign({nom:lit('nom','')},S.k&&S.k.i===2?{tel:lit('tel','')}:{});
+function nommer(f){
+ if(!noter(f))return;const x=voulu;voulu=null;document.activeElement.blur();dessiner();if(x)prendre(x);else tic();
 }
 const carte=(k,x,f)=>KV.carte(k,x,{l:lang,f,mot:t(f==='lire'?'continuer':'prendre')});
 const miennes=()=>{const p=(S.file||[]).map(f=>f.d.n+':'+f.d.a);return(S.k&&S.k.me||[]).filter(x=>x[3]===1&&!p.includes(x[0]+':'+x[1])).map(([n,a,b])=>({n,a,b,u:KC.rang(S.k.s,a)}))};
@@ -77,11 +104,12 @@ function dessiner(){
  if(vue==='absent'||!code)return cadre('absent',`<main class="seul">${KV.badge('ق','grand')}<h1>Khatm Kamil</h1>${code&&vue==='absent'?`<p>${t('absent')}</p>`:''}<form id="saisie"><label>${t('code')}<input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required></label><button class="k-or">${t('ouvrir')}</button></form></main>`);
  const k=S.k;
  if(!k)return cadre('charge',`<main class="seul"><div class="tourne">${KV.badge('')}</div><p aria-live="polite">${echec?t('reseau'):'Khatm Kamil'}</p></main>`);
- cadre('choix',`<header class="p-t"><b>Khatm Kamil</b><span id="direct"></span><select id="lg" aria-label="Langue / اللغة / Language">${Object.keys(LANGUES).map(l=>`<option value="${l}"${l===lang?' selected':''}>${LANGUES[l].nom}</option>`).join('')}</select></header><main><section id="hero" class="k-hero"></section><div id="fil" aria-live="polite"></div><div id="corps"></div></main><footer class="p-b">${bouton('voisin',QR+t('voisin'),'k-contour')}${bouton('reglages','Aa','k-contour')}</footer>`);
+ cadre('choix',`<header class="p-t"><b>Khatm Kamil</b><span id="direct"></span><select id="lg" aria-label="Langue / اللغة / Language">${Object.keys(LANGUES).map(l=>`<option value="${l}"${l===lang?' selected':''}>${LANGUES[l].langue}</option>`).join('')}</select></header><main><section id="hero" class="k-hero"></section><div id="qui"></div><div id="fil" aria-live="polite"></div><div id="corps"></div></main><footer class="p-b">${bouton('voisin',QR+t('voisin'),'k-contour')}${bouton('reglages','Aa','k-contour')}</footer>`);
  const n=KC.courant(k),T=KC.tour(k,n),ici=T.p.filter(x=>x.st===0),m=miennes(),grand=T.total>120,fini=!ici.length&&T.finis===T.total;
  zone('direct',direct());
  if(memo.hero!==hero(k,T)){const de=avant;zone('hero',hero(k,T));avant=T.pct;const a=$('#hero .kr-arc');if(a&&de!==null&&de!==T.pct){a.style.strokeDasharray=de+' 100';setTimeout(()=>{a.style.strokeDasharray=T.pct+' 100'},60)}}
- zone('fil',(S.file&&S.file.length?`<p class="k-note">${t('attente')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2><p>${S.mot||t('compte')}</p>${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+(m.length?`<h2 class="k-sec">${t('mienne')}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
+ zone('qui',sansNom()&&(k.o||m.length)?fiche(k):'');
+ zone('fil',(k.ap?`<div class="k-signe"><p><b>${t('signe')}</b>${k.ap[1]?`<span dir="auto">${esc(k.ap[1])}</span>`:''}</p>${bouton('signe',t('repondre'),'k-or')}</div>`:'')+((S.file||[]).some(f=>f.d.n)?`<p class="k-note">${t('attente')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2><p>${S.mot||t('compte')}</p>${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+(m.length?`<h2 class="k-sec">${t('mienne')}${k.i?S.qui?' · '+esc(lit('nom','')):'':k.no?' · '+t('numero',k.no):''}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
  const d=x=>KC.poids(k.r,x.a,x.b)/KC.VITESSE,L=max?ici.filter(x=>d(x)<=max+.5):ici,du=ici.map(d),large=ici.length>3&&Math.max(...du)>3*Math.min(...du);
  let h='';
  if(k.z)h=`<p class="k-note">${t('clos')}</p>${k.lec?`<p class="k-fin">${t('lecteurs',k.lec)}</p>`:''}`;
@@ -99,14 +127,21 @@ function dessiner(){
 
 /* Prendre une part. Le bouton rapide laisse le serveur choisir : il ne peut pas tomber sur une part déjà prise. */
 let prise=false;
+function exiger(x){
+ voulu=x||{};dessiner();const f=$('#fqui');if(!f)return;
+ $('button',f).textContent=t('quiPart');setTimeout(()=>{f.scrollIntoView({block:'center',behavior:'smooth'});f.nom.focus({preventScroll:true})},0);
+}
 async function prendre(x){
- if(prise||!S.k)return;prise=true;try{await demander(x)}finally{prise=false}
+ if(prise||!S.k)return;
+ if(sansNom())return exiger(x);
+ prise=true;try{await demander(x)}finally{prise=false}
 }
 async function demander(x){
- const q=alea(24),d=Object.assign({dev,q,nom:lit('nom','')},x||{},vu());R.classList.add('attend');
+ const q=alea(24),d=Object.assign({dev,q},identite(),x||{},vu());R.classList.add('attend');
  let r;try{r=await api('take',d)}catch(e){try{r=await api('take',d)}catch(f){R.classList.remove('attend');avis(t('reseau'));return tic()}}
  R.classList.remove('attend');
- if(r.part){recevoir(r);const[n,a,b]=r.part;billet=0;return ouvrir({n,a,b})}
+ if(r.part){const[n,a,b]=r.part;S.pr=(S.pr||[]).concat(n+':'+a);if(S.k.i)S.qui=1;recevoir(r);billet=0;return ouvrir({n,a,b})}
+ if(r.e==='nom'){S.qui=0;return exiger(x)}
  avis(t({taken:'prise',none:'plein',paused:'pause',many:'trop',closed:'clos'}[r.e]||'reseau'));tic();
 }
 async function donner(){
@@ -123,7 +158,7 @@ function ouvrir(c){
 }
 async function lire(){
  const c=S.cur,k=S.k;
- try{const v=await KC.versets(k.r,c.a,c.b,charger);if(S.cur!==c||vue!=='lecture')return;texte=KC.lecture(k.r,c.a,c.b,v,lang)+`<p class="l-fin">${KV.badge('✓')}</p><p class="l-src">${t('source')} : ${k.r==='h'?'<a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>, Hafs':'KFGQPC, Warsh'}</p>`;zone('texte',texte);reprendre()}
+ try{const v=await KC.versets(k.r,c.a,c.b,charger);if(S.cur!==c||vue!=='lecture')return;texte=KC.lecture(k.r,c.a,c.b,v,lang)+`<p class="l-fin">${KV.badge('✓')}</p><p class="l-src">${t('source')} : ${k.r==='h'?'<a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>, Hafs':'KFGQPC, Warsh'}</p>`;zone('texte',texte);if(choixFin)marquer();reprendre()}
  catch(e){if(S.cur!==c||vue!=='lecture')return;const p=KC.portee(k.r,c.a,c.b,lang);zone('texte',`<p class="k-note">${t('texteKo')} <b dir="ltr">${p.exact}</b></p>`);setTimeout(()=>{if(S.cur===c&&vue==='lecture')lire()},6000)}
 }
 const reprendre=()=>{const p=S.pos[cle(S.cur)],e=p>S.cur.a&&$(`[data-i="${p}"]`);if(e)e.scrollIntoView({block:'center'})};
@@ -133,7 +168,7 @@ function dessinerLecture(){
  cadre('lecture',`<header class="l-t">${bouton('retour',FLECHE,'l-r')}<div><b>${KC.titre(k,c.a,c.b,lang)}</b><small><bdi>${p.noms}</bdi> · ${t(k.r==='h'?'hafs':'warsh')}</small></div>${bouton('reglages','Aa')}<i id="avance"></i></header><article id="texte"></article><footer class="l-b"><p id="etat" aria-live="polite"></p><div id="gestes"></div></footer>`);
  if(!memo.texte)zone('texte',texte||`<p class="k-doux">${t('texte')}</p>`);
  $('.l-r').setAttribute('aria-label',t('retour'));
- zone('etat',choixFin?t('jusque',ref(choixFin))+` <small>${t('touchez')}</small>`:!moi&&!echec?t('perdue'):echec>1?t('lisible'):'');
+ zone('etat',choixFin?t('jusque',ref(choixFin))+` <small>${t('touchez')}</small>`:!moi&&!echec?t('perdue'):echec>1?t('lisible'):k.ap?t('signe')+bouton('signe',t('repondre'),'k-lien'):k.du?t('avant',quand(k.du)):'');
  zone('gestes',choixFin?bouton('annuler',t('annuler'),'k-contour')+bouton('valider',t('valider'),'k-or')+bouton('rien',t('rien'),'k-lien'):bouton('arret',t('arret'),'k-contour')+bouton('fini',KV.COCHE+t('fini'),'k-vert'));
 }
 function ici(){for(const y of[.45,.3,.6,.2]){const e=document.elementFromPoint(innerWidth/2,innerHeight*y),v=e&&e.closest('[data-i]');if(v)return+v.dataset.i}return 0}
@@ -148,24 +183,35 @@ function quitter(mot,fait){
  S.mot=mot;S.fait=fait;S.cur=null;choixFin=0;vue=mot?'merci':'choix';garder();if(verrou){verrou.release().catch(()=>{});verrou=null}
  dessiner();tic();
 }
-function envoyer(a,d){(S.file=S.file||[]).push({a,d});garder()}
+function envoyer(a,d){(S.file=S.file||[]).push({a,d});if(S.k&&a!=='name')delete S.k.ap;garder()}
 function finir(){
- const c=S.cur;envoyer('done',{n:c.n,a:c.a,b:c.b});if(navigator.vibrate)navigator.vibrate(30);
+ const c=S.cur;envoyer('done',{n:c.n,a:c.a,b:c.b});vibre(30);
  for(const x of S.k.me||[])if(x[0]===c.n&&x[1]===c.a)x[3]=2;quitter(t('compte'),c);
 }
 function relayer(i){
  const c=S.cur;if(i===c.b)return finir();
  envoyer('back',i?{n:c.n,a:c.a,at:i}:{n:c.n,a:c.a});S.k.me=(S.k.me||[]).filter(x=>!(x[0]===c.n&&x[1]===c.a));quitter(t(i?'relais':'rendue'),null);
 }
+function arreter(){choixFin=S.pos[cle(S.cur)]||ici()||S.cur.a;marquer();dessiner()}
+/* Réponse à l'organisateur. Terminer ou rendre sa part vaut aussi réponse. */
+function repondre(){
+ const a=S.k&&S.k.ap,m=miennes(),c=m.length===1&&m[0];if(!a)return;
+ feuille(`<h2>${t('signe')}</h2>${a[1]?`<p class="k-note" dir="auto">${esc(a[1])}</p>`:''}${m.length?`<p>${t('ouen')}</p>`:''}${c?bouton('af',KV.COCHE+t('fini'),'k-vert'):m.length?`<ul class="k-liste">${m.map(x=>carte(S.k,x,'lire')).join('')}</ul>`:''}${bouton('ae',t(m.length?'encore':'accord'),c?'k-contour':'k-or')}${c?bouton('ap',t('peuxpas'),'k-contour'):''}`,(f,b)=>{
+  if(f==='lire')ouvrir({n:+b.dataset.n,a:+b.dataset.a,b:+b.dataset.b});
+  else if(f==='af'){S.cur=c;finir()}
+  else if(f==='ap'){if(vue!=='lecture'||cle(S.cur)!==cle(c))ouvrir(c);arreter()}
+  else{envoyer('reply',{});avis(t('repondu'));dessiner();tic()}
+ });
+}
 const marquer=()=>{for(const e of document.querySelectorAll('#texte [data-i]'))e.classList.toggle('lu',choixFin&&+e.dataset.i<=choixFin)};
 
 /* QR à montrer autour de soi, réglages */
 const lien=()=>location.origin+location.pathname+'#'+code;
 const montrer=()=>feuille(`<h2>${t('voisin')}</h2><div class="k-qr">${KamilQR.svg(lien())}</div><p>${t('scanner')}</p><p class="k-code" dir="ltr">${code}</p>${navigator.share?bouton('partage',t('envoyer'),'k-or'):''}${bouton('x',t('fermer'),'k-lien')}`,f=>{if(f==='partage'){navigator.share({title:'Khatm Kamil',text:S.k?S.k.t:'',url:lien()}).catch(()=>{});return true}});
-const reglages=()=>feuille(`<h2>${t('reglages')}</h2><div class="k-tailles">${bouton('t-','A−')}<span lang="ar" class="ex">${KC.BASMALA.h}</span>${bouton('t+','A+')}</div><div class="k-filtres">${['clair','sepia','nuit'].map(f=>bouton(f,t(f),aff.f===f?'on':'')).join('')}</div><label>${t('prenom')}<input id="nom" maxlength="24" autocomplete="given-name" value="${esc(lit('nom',''))}"><small>${t('seul')}</small></label>${bouton('ok','OK','k-or')}`,(f,b)=>{
+const reglages=()=>feuille(`<h2>${t('reglages')}</h2><div class="k-tailles">${bouton('t-','A−')}<span lang="ar" class="ex">${KC.BASMALA.h}</span>${bouton('t+','A+')}</div><div class="k-filtres">${['clair','sepia','nuit'].map(f=>bouton(f,t(f),aff.f===f?'on':'')).join('')}</div><form>${champs(S.k)}<button data-f="ok" class="k-or">OK</button></form>`,(f,b)=>{
  if(f==='t-'||f==='t+'){aff.t=Math.max(0,Math.min(6,aff.t+(f==='t+'?1:-1)));habiller();return true}
  if(LANGUES.fr[f]&&f!=='ok'){aff.f=f;habiller();for(const x of b.parentNode.children)x.className=x===b?'on':'';return true}
- const n=$('#nom').value.trim();if(n!==lit('nom','')){ecrit('nom',n);if(code&&miennes().length)api('name',{dev,nom:n}).catch(()=>{})}
+ if(!noter($('#feuille form')))return true;dessiner();tic();
 });
 function habiller(){ecrit('aff',aff);H.dataset.th=aff.f;H.dataset.t=aff.t;H.lang=lang;H.dir=lang==='ar'?'rtl':'ltr'}
 
@@ -194,13 +240,13 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f,x={n:+b.dataset.n,a:+b.dataset.a,b:+b.dataset.b};
  if(f==='donner')donner();else if(f==='prendre')prendre({n:x.n,a:x.a});else if(f==='lire')ouvrir(x);else if(f==='tout'){tout=true;dessiner()}
  else if(f.startsWith('max')){max=+f.slice(3);dessiner()}else if(f==='voisin')montrer();else if(f==='reglages')reglages();else if(f==='retour')history.back();
- else if(f==='pasfini'){const c=S.fait,q=(S.file||[]).findIndex(y=>y.a==='done'&&y.d.n===c.n&&y.d.a===c.a);if(q>=0){S.file.splice(q,1);for(const y of S.k.me||[])if(y[0]===c.n&&y[1]===c.a)y[3]=1;ouvrir(c)}else api('undo',{dev,n:c.n,a:c.a,b:c.b}).then(r=>{if(r.e){S.fait=null;avis(t('deja'));dessiner()}else{recevoir(r);ouvrir(c)}}).catch(()=>avis(t('reseau')))}
- else if(f==='arret'){choixFin=S.pos[cle(S.cur)]||ici()||S.cur.a;marquer();dessiner()}
+ else if(f==='pasfini'){const c=S.fait,q=(S.file||[]).findIndex(y=>y.a==='done'&&y.d.n===c.n&&y.d.a===c.a);if(q>=0){S.file.splice(q,1);for(const y of S.k.me||[])if(y[0]===c.n&&y[1]===c.a)y[3]=1;ouvrir(c)}else api('undo',{dev,n:c.n,a:c.a,b:c.b}).then(r=>{if(r.e){S.fait=null;avis(t('deja'));dessiner()}else{S.pr=(S.pr||[]).concat(c.n+':'+c.a);recevoir(r);ouvrir(c)}}).catch(()=>avis(t('reseau')))}
+ else if(f==='arret')arreter();else if(f==='signe')repondre();
  else if(f==='annuler'){choixFin=0;marquer();dessiner()}
  else if(f==='valider')relayer(choixFin);else if(f==='rien')relayer(0);
  else if(f==='fini'){const i=ici();if(avancement()>.93||!i)finir();else feuille(`<h2>${t('sur1')}</h2><p>${t('sur2',ref(i))}</p>${bouton('oui',t('oui'),'k-vert')}${bouton('non',t('non'),'k-lien')}`,y=>{if(y==='oui')finir()})}
 });
-document.addEventListener('submit',e=>{e.preventDefault();const c=e.target.c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6)location.hash=c});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fqui')return nommer(e.target);if(!e.target.c)return;const c=e.target.c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6)location.hash=c});
 document.addEventListener('change',e=>{if(e.target.id==='lg'){lang=e.target.value;ecrit('lang',lang);habiller();memo={};dessiner()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){veiller();tic()}});
@@ -209,7 +255,7 @@ addEventListener('popstate',()=>{if(fermer()){if(vue==='lecture')history.pushSta
 function entrer(){
  const m=location.hash.slice(1).toUpperCase().match(/^([A-HJKMNP-Z2-9]{6})(?:\/(TV|\d{1,4}))?$/),c=m?m[1]:'',h=m?m[0]:'';
  if(h===adresse&&vue)return;adresse=h;clearTimeout(horloge);
- code=c;tv=!!(m&&m[2]==='TV');billet=m&&!tv?+m[2]||0:0;S=c?lit(c,{}):{};S.pos=S.pos||{};S.file=S.file||[];avant=null;echec=0;vue='choix';memo={};H.classList.toggle('tv',tv);
+ code=c;tv=!!(m&&m[2]==='TV');billet=m&&!tv?+m[2]||0:0;S=c?lit(c,{}):{};S.pos=S.pos||{};S.file=S.file||[];avant=null;echec=0;vue='choix';memo={};voulu=null;H.classList.toggle('tv',tv);
  dessiner();
  // Retour après fermeture : la lecture en cours se rouvre là où elle s'était arrêtée.
  if(c&&!tv&&S.k&&S.cur&&!billet)ouvrir(S.cur);

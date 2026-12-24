@@ -92,6 +92,7 @@ final class KamilBridge {
                     case "copier":((ClipboardManager)host.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Khatm Kamil",o.optString("texte")));dire(rep(i));break;
                     case "imprimer":imprimer(i,o.optString("nom"));break;
                     case "diffuser":diffuser(i);break;
+                    case "joindre":joindre(i,o.optString("par"),o.optString("tel"),o.optString("texte"));break;
                     case "reglages":host.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));dire(rep(i));break;
                     default:
                 }
@@ -99,7 +100,7 @@ final class KamilBridge {
         });
     }
 
-    static boolean allowedRoute(String f){return f!=null&&(f.equals("kamil")||f.equals("kamil/nouveau")||f.matches("kamil/[A-Z2-9]{6}(/(qr|tv|affiche|lire/[0-9]{1,5}/[0-9]{1,4}))?"));}
+    static boolean allowedRoute(String f){return f!=null&&(f.equals("kamil")||f.equals("kamil/nouveau")||f.matches("kamil/[A-Z2-9]{6}(/(qr|tv|affiche|lecteurs|lire/[0-9]{1,5}/[0-9]{1,4}))?"));}
     private boolean onPage(){
         String u=web.getUrl();
         return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());
@@ -243,6 +244,18 @@ final class KamilBridge {
         p.print(titre,web.createPrintDocumentAdapter(titre),new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build());
         dire(rep(i));
     }
+    /* Joindre un lecteur : le téléphone, les messages ou WhatsApp s'ouvrent, déjà remplis. Rien ne part sans un appui de l'organisateur. */
+    private void joindre(int i,String par,String tel,String texte) throws JSONException{
+        Intent t=null;
+        if(tel.matches("\\+?[0-9]{6,15}")&&texte.length()<=1000){
+            if("appel".equals(par))t=new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",tel,null));
+            else if("sms".equals(par))t=new Intent(Intent.ACTION_SENDTO,Uri.fromParts("smsto",tel,null)).putExtra("sms_body",texte);
+            else if("whatsapp".equals(par))t=new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+tel.replace("+","")+"?text="+Uri.encode(texte)));
+        }
+        if(t==null){refuser(i,"bad");return;}
+        try{host.startActivity(t);dire(rep(i));}catch(ActivityNotFoundException|SecurityException e){refuser(i,"appli");}
+    }
+
     @SuppressWarnings("deprecation")
     /* Recopie d'écran : le sélecteur de Samsung, sinon celui d'Android. */
     private void diffuser(int i){

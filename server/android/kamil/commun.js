@@ -58,6 +58,9 @@ const fusion=(k,x)=>!x.rd?{...k,...x}:x.s?x:{...x,s:k.s,rd:x.rd.map(([n,l,s])=>[
 // Tour affiché : le premier où il reste une part libre, sinon le premier inachevé, sinon le dernier.
 const courant=k=>(k.rd.find(x=>x[2].includes('0'))||k.rd.find(x=>/[01]/.test(x[2]))||k.rd[k.rd.length-1])[0];
 const fichiers=(r,a,b)=>{const o=[];for(let i=rang(HIZB[r],a);i<=Math.min(59,rang(HIZB[r],b));i++)o.push([`${r}${String(i+1).padStart(2,'0')}`,HIZB[r][i]]);return o};
+/* Indicatif du pays d'après le fuseau horaire de l'appareil : une aide à la saisie du téléphone, que chacun peut corriger. */
+const VILLES='Dakar221 Banjul220 Nouakchott222 Bamako223 Conakry224 Abidjan225 Ouagadougou226 Niamey227 Lome228 Porto-Novo229 Bissau245 Freetown232 Accra233 Lagos234 Ndjamena235 Douala237 Libreville241 Brazzaville242 Kinshasa243 Casablanca212 El_Aaiun212 Algiers213 Tunis216 Tripoli218 Cairo20 Khartoum249 Comoro269 Djibouti253 Paris33 Brussels32 Zurich41 Luxembourg352 Rome39 Madrid34 Berlin49 London44 Amsterdam31 Lisbon351 Istanbul90 Riyadh966 Dubai971 Qatar974 Kuwait965 New_York1 Chicago1 Denver1 Los_Angeles1 Toronto1 ';
+const indicatif=z=>{try{z=z||Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){z=''}const v=String(z).split('/').pop(),i=(' '+VILLES).indexOf(' '+v);return v&&i>=0?(' '+VILLES).slice(i+1+v.length).match(/^\d*/)[0]:''};
 /* Texte exact d'une part. charger(nom) rend le contenu d'un fichier de hizb, un verset par ligne. */
 async function versets(r,a,b,charger){
  const o={};
@@ -74,6 +77,6 @@ function lecture(r,a,b,v,l='fr'){
  }
  return o+'</p>';
 }
-return{NOMS,ARABE,COMPTE,DEBUT,HIZB,TOTAL,BASMALA,MODES,VITESSE,esc,rang,ref,chiffres,poids,duree,temps,portee,unite,titre,parts,tour,fusion,courant,fichiers,versets,lecture};
+return{NOMS,ARABE,COMPTE,DEBUT,HIZB,TOTAL,BASMALA,MODES,VITESSE,esc,rang,ref,chiffres,poids,duree,temps,portee,unite,titre,parts,tour,fusion,courant,fichiers,versets,lecture,indicatif};
 })();
 if(typeof module!=='undefined')module.exports=KC;

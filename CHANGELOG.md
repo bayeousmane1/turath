@@ -52,9 +52,10 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Méthode, format et limites : `docs/MUSHAF.md`. Aucune page n'est fournie avec l'application.
 
 ### Khatm Kamil
-- Dans le Direct : un Coran entier partagé entre les personnes d'une assemblée. Les participants visent un QR code, sans application ni compte.
+- Dans le Direct : un Coran entier partagé entre les personnes d'une assemblée. Les participants visent un QR code et donnent leur nom, sans application ni compte.
 - Sept découpages (manzil, juz, hizb, sourate, demi-hizb, quart, page), le huitième pour Warsh, et « Versets » pour un nombre de parts au choix, de longueur égale. Hafs et Warsh, un ou plusieurs Kamils, ou en boucle.
 - Prise d'une part verrouillée dans la base : deux personnes ne reçoivent jamais la même. Relais, parts sans nouvelles, redécoupage de ce qui reste.
+- Suivi des lecteurs : chacun écrit son nom en prenant une part, et l'organisateur voit qui lit quoi, où il en est et qui ne donne plus signe de vie. Il lui fait signe sur sa page, l'appelle ou lui écrit s'il a donné son numéro, ou confie sa part à un autre. Heure limite facultative. Les noms ne sont vus que de l'organisateur et sont effacés à la clôture.
 - QR en plein écran, affiche A4, petits billets, partage, mode Écran TV.
 - Fonctionne aussi sans Internet : l'appareil de l'organisateur sert la page sur son Wi-Fi.
 - Méthode, vérifications et limites : `docs/KAMIL.md`.

@@ -5,7 +5,7 @@ select set_config('request.jwt.claims','{"role":"anon"}',true),set_config('reque
 do $$
 declare
  adm text:='essai-organisateur-0000000'; d1 text:='essai-lecteur-000000000001'; d2 text:='essai-lecteur-000000000002';
- s jsonb:='[1,670,1365,2030,2933,3789,4631]'; k jsonb; r jsonb; t jsonb; c text; i int; vus jsonb:='[]';
+ s jsonb:='[1,670,1365,2030,2933,3789,4631]'; k jsonb; r jsonb; t jsonb; c text; i int; vus jsonb:='[]'; mot text:='Où en êtes-vous ?';
 begin
  k:=public.community_kamil('new',jsonb_build_object('admin',adm,'t','Kamil d''essai','r','h','m','manzil','s',s,'g',2));
  c:=k->>'c';
@@ -44,12 +44,43 @@ begin
  perform public.community_kamil('close',jsonb_build_object('c',c,'admin',adm));
  if public.community_kamil('take',jsonb_build_object('c',c,'dev',d1))->>'e'<>'closed' then raise exception 'pris après la clôture';end if;
  perform set_config('kamil.code',c,true);
+
+ -- Noms : demandés pour prendre une part, vus du seul organisateur.
+ k:=public.community_kamil('new',jsonb_build_object('admin',adm||'-2','t','Kamil nommé','r','h','m','manzil','s',s,'g',1,'i',2)); c:=k->>'c'; adm:=adm||'-2';
+ if public.community_kamil('new',jsonb_build_object('admin',d1,'t','Kamil','r','h','m','manzil','s',s,'g',1,'i',3))->>'e'<>'bad' then raise exception 'demande inconnue';end if;
+ if public.community_kamil('take',jsonb_build_object('c',c,'dev',d1,'q','1'))->>'e'<>'nom' then raise exception 'part prise sans nom';end if;
+ r:=public.community_kamil('take',jsonb_build_object('c',c,'dev',d1,'q','1','n',1,'a',1,'nom','  Awa   Ndiaye ','tel','+221 77 123 45 67'));
+ if r->>'no'<>'1' or r?'e' then raise exception 'part avec un nom %',r;end if;
+ r:=public.community_kamil('take',jsonb_build_object('c',c,'dev',d2,'q','1','n',1,'a',670,'nom','Modou','tel','77'));
+ if (r||public.community_kamil('state',jsonb_build_object('c',c)))::text~'Awa|77123' then raise exception 'nom ou numéro visible des autres';end if;
+ r:=public.community_kamil('state',jsonb_build_object('c',c,'admin',adm));
+ if r?'gens' then raise exception 'numéros envoyés à une application qui ne les demande pas';end if;
+ r:=public.community_kamil('state',jsonb_build_object('c',c,'admin',adm,'d',1,'p',0));
+ if r#>>'{gens,0,1}'<>'Awa Ndiaye' or r#>>'{gens,0,2}'<>'+221771234567' or r#>>'{gens,1,2}'<>'' or r#>>'{who,0,7}'<>'1' then raise exception 'suivi %',r;end if;
+ t:=public.community_kamil('state',jsonb_build_object('c',c,'admin',adm,'d',1,'p',r->'p','v',r->'v','l',r->'l'));
+ if t?'gens' or t?'who' or t?'rd' then raise exception 'rien n''a changé, et pourtant %',t;end if;
+ -- L'organisateur fait signe à un seul lecteur ; la réponse lui revient.
+ if public.community_kamil('call',jsonb_build_object('c',c,'admin',d2,'qui','[1]'::jsonb))->>'e'<>'admin' then raise exception 'appel usurpé';end if;
+ if public.community_kamil('call',jsonb_build_object('c',c,'admin',adm,'qui','[1]'::jsonb,'mot','www.exemple.org'))->>'e'<>'bad' then raise exception 'lien dans un appel';end if;
+ if public.community_kamil('call',jsonb_build_object('c',c,'admin',adm,'qui','[1,99]'::jsonb,'mot',mot))->>'nb'<>'1' then raise exception 'appel';end if;
+ if public.community_kamil('state',jsonb_build_object('c',c,'dev',d1,'v',r->'v','l',r->'l'))#>>'{ap,1}'<>mot or public.community_kamil('state',jsonb_build_object('c',c,'dev',d2))?'ap' then raise exception 'appel reçu';end if;
+ if public.community_kamil('reply',jsonb_build_object('c',c,'dev',d1))?'ap' then raise exception 'appel déjà répondu';end if;
+ t:=public.community_kamil('state',jsonb_build_object('c',c,'admin',adm,'d',1,'p',r->'p','v',r->'v','l',r->'l'));
+ if jsonb_array_length(t->'gens')<>1 or t#>>'{gens,0,6}'<>'1' then raise exception 'réponse %',t;end if;
+ -- Confier la part d'un lecteur à un autre, seulement si elle n'a pas changé de mains entre-temps.
+ if public.community_kamil('give',jsonb_build_object('c',c,'admin',adm,'n',1,'a',1,'no',2,'de',2))->>'e'<>'taken' then raise exception 'part retirée à un autre';end if;
+ r:=public.community_kamil('give',jsonb_build_object('c',c,'admin',adm,'n',1,'a',1,'no',2,'de',1));
+ if r?'e' or jsonb_array_length(public.community_kamil('state',jsonb_build_object('c',c,'dev',d2))->'me')<>2 then raise exception 'part confiée %',r;end if;
+ r:=public.community_kamil('edit',jsonb_build_object('c',c,'admin',adm,'du',29000000,'i',1));
+ if r->>'du'<>'29000000' or public.community_kamil('state',jsonb_build_object('c',c,'admin',adm,'p',0))::text~'77123' then raise exception 'numéros gardés sans raison';end if;
+ perform public.community_kamil('close',jsonb_build_object('c',c,'admin',adm));
+ perform set_config('kamil.code2',c,true);
  begin perform 1 from turath_private.kamils;raise exception 'tables lisibles';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
 do $$begin
- if exists(select 1 from turath_private.kamil_parts p join turath_private.kamils k on k.id=p.kamil where k.code=current_setting('kamil.code') and (p.holder is not null or p.name<>'' or p.past<>'{}'))
-  or exists(select 1 from turath_private.kamil_devices d join turath_private.kamils k on k.id=d.kamil where k.code=current_setting('kamil.code')) then raise exception 'traces après la clôture';end if;
+ if exists(select 1 from turath_private.kamil_parts p join turath_private.kamils k on k.id=p.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2')) and (p.holder is not null or p.name<>'' or p.past<>'{}'))
+  or exists(select 1 from turath_private.kamil_devices d join turath_private.kamils k on k.id=d.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2'))) then raise exception 'traces après la clôture';end if;
 end$$;
 rollback;
 select 'PASS community-kamil' as result;

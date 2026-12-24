@@ -148,6 +148,7 @@ jobs:
           python check_page.py ecrans & ecrans=$!
           python check_serveur.py & serveur=$!
           wait $lecture && wait $ecrans && wait $serveur
+          python check_page.py noms
       - name: Khatm Kamil, module SQL sur une base PostgreSQL d'essai
         run: |
           sudo systemctl start postgresql
