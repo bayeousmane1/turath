@@ -169,7 +169,7 @@ def page(port, code):
 
 def main():
     with tempfile.TemporaryDirectory() as classes:
-        subprocess.run(['javac', '-nowarn', '-d', classes, str(HERE / 'KamilServer.java'), *map(str, (HERE / 'essai').rglob('*.java'))], check=True)
+        subprocess.run(['javac', '-nowarn', '-d', classes, str(HERE / 'KamilServer.java'), *map(str, (HERE / 'essai').glob('*/**/*.java'))], check=True)
         engine = subprocess.Popen(['node', str(HERE / 'essai_serveur.cjs'), str(MOTEUR)], stdout=subprocess.PIPE, text=True)
         java = subprocess.Popen(['java', '-cp', classes, 'org.turath.app.EssaiServeur', str(SITE)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8')
         try:
