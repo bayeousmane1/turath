@@ -35,6 +35,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashSet;
@@ -53,7 +54,9 @@ import org.json.JSONObject;
 final class KamilBridge {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final String SERVEUR="__URL__",CLE="__CLE__",PAGE="__PAGE__";
-    private static final int DEMANDE_WIFI=81,LIMITE=6*1024*1024;
+    private static final int DEMANDE_WIFI=81,DEMANDE_AVIS=82,LIMITE=6*1024*1024;
+    /** La page ouverte, qui tient les Kamils sans Internet : une réponse donnée dans une notification lui revient. */
+    private static WeakReference<KamilBridge> ouverte=new WeakReference<>(null);
     private final Activity host;
     private final WebView web;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -62,14 +65,16 @@ final class KamilBridge {
     private KamilServer serveur;
     private WifiManager.LocalOnlyHotspotReservation wifi;
     private Set<String> avant=new HashSet<>();
-    private int attenteWifi;
+    private int attenteWifi,attenteAvis;
+    private String affiche="";
     private long pageVue;
-    private boolean veille,tele,clair,ferme;
+    private boolean veille,tele,clair,ferme,devant=true;
 
     KamilBridge(Activity host,WebView web){this.host=host;this.web=web;}
 
     void install(){
         if(!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))return;
+        ouverte=new WeakReference<>(this);
         WebViewCompat.addWebMessageListener(web,"TurathKamil",Collections.singleton(ORIGIN),(view,message,origin,mainFrame,reply)->{
             if(!mainFrame||!ORIGIN.equals(origin.toString()))return;
             String brut=message.getData();
@@ -81,7 +86,10 @@ final class KamilBridge {
                 int i=o.optInt("i");
                 // Répondre à un téléphone, régler l'écran, arrêter le Wi-Fi : possible depuis toute page de l'application.
                 if("reponse".equals(op)){if(serveur!=null)serveur.repondre(i,o.optString("r"));return;}
-                if("ecran".equals(op)){boolean ici=onPage();ecran(ici&&o.optBoolean("veille"),ici&&o.optBoolean("tv"),ici&&o.optBoolean("clair"));return;}
+                if("ecran".equals(op)){boolean ici=onPage();ecran(ici&&o.optBoolean("veille"),ici&&o.optBoolean("tv"),ici&&o.optBoolean("clair"));affiche=ici?o.optString("kamil"):"";regarder();return;}
+                // Kamils à surveiller, et prise arrivée pendant que l'organisateur regarde ailleurs dans l'application.
+                if("veille".equals(op)){KamilAvis.noter(host,o.getJSONArray("l"));KamilVeille.ajuster(host);return;}
+                if("avis".equals(op)){KamilAvis.local(host,o);return;}
                 if(!onPage()&&!(o.has("marche")&&!o.optBoolean("marche",true)))return;
                 switch(op){
                     case "rpc":rpc(i,o.optString("b"));break;
@@ -93,6 +101,7 @@ final class KamilBridge {
                     case "imprimer":imprimer(i,o.optString("nom"));break;
                     case "diffuser":diffuser(i);break;
                     case "joindre":joindre(i,o.optString("par"),o.optString("tel"),o.optString("texte"));break;
+                    case "notifier":notifier(i);break;
                     case "reglages":host.startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));dire(rep(i));break;
                     default:
                 }
@@ -101,6 +110,11 @@ final class KamilBridge {
     }
 
     static boolean allowedRoute(String f){return f!=null&&(f.equals("kamil")||f.equals("kamil/nouveau")||f.matches("kamil/[A-Z2-9]{6}(/(qr|tv|affiche|lecteurs|lire/[0-9]{1,5}/[0-9]{1,4}))?"));}
+    /** Notification touchée : le Kamil à ouvrir, ou rien. */
+    static String vise(Intent i){
+        String c=i==null?null:i.getStringExtra("kamil");
+        return c!=null&&allowedRoute("kamil/"+c)?"#kamil/"+c:"";
+    }
     private boolean onPage(){
         String u=web.getUrl();
         return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());
@@ -123,20 +137,20 @@ final class KamilBridge {
         }
         return b.toString("UTF-8");
     }
+    /** Un échange avec la fonction du Kamil. « patience » : le temps d'attente, en millisecondes, pour se connecter puis pour lire. */
+    static String appeler(String corps,int patience) throws IOException{
+        HttpURLConnection c=(HttpURLConnection)new URL(SERVEUR+"/rest/v1/rpc/community_kamil").openConnection();
+        try{
+            c.setConnectTimeout(patience);c.setReadTimeout(patience*3/2);c.setRequestMethod("POST");c.setDoOutput(true);c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("apikey",CLE);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");
+            try(OutputStream s=c.getOutputStream()){s.write(corps.getBytes(StandardCharsets.UTF_8));}
+            if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
+            return lire(c,4*1024*1024);
+        }finally{c.disconnect();}
+    }
     private void rpc(int i,String corps){
         if(corps.length()>60000){refuser(i,"bad");return;}
-        fils.execute(()->{
-            HttpURLConnection c=null;
-            try{
-                c=(HttpURLConnection)new URL(SERVEUR+"/rest/v1/rpc/community_kamil").openConnection();
-                c.setConnectTimeout(8000);c.setReadTimeout(12000);c.setRequestMethod("POST");c.setDoOutput(true);c.setInstanceFollowRedirects(false);
-                c.setRequestProperty("apikey",CLE);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");
-                try(OutputStream s=c.getOutputStream()){s.write(corps.getBytes(StandardCharsets.UTF_8));}
-                if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
-                dire(rep(i).put("r",lire(c,4*1024*1024)));
-            }catch(IOException|JSONException|RuntimeException e){refuser(i,"reseau");}
-            finally{if(c!=null)c.disconnect();}
-        });
+        fils.execute(()->{try{dire(rep(i).put("r",appeler(corps,8000)));}catch(IOException|JSONException|RuntimeException e){refuser(i,"reseau");}});
     }
     /** La page des participants répond-elle ? On ne montre pas un QR qui n'ouvrirait rien. */
     private void page(int i) throws JSONException{
@@ -189,7 +203,26 @@ final class KamilBridge {
         if(host.checkSelfPermission(droitWifi())==PackageManager.PERMISSION_GRANTED){creerWifi(i);return;}
         attenteWifi=i;host.requestPermissions(new String[]{droitWifi()},DEMANDE_WIFI);
     }
+    /* Prévenir l'organisateur : l'autorisation d'Android, demandée quand il choisit d'être prévenu. */
+    private void notifier(int i) throws JSONException{
+        if(KamilAvis.permises(host)){KamilVeille.ajuster(host);dire(rep(i));return;}
+        if(Build.VERSION.SDK_INT<33||host.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED){refuser(i,"refus");return;}
+        attenteAvis=i;host.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},DEMANDE_AVIS);
+    }
+    private void regarder(){KamilAvis.regarder(host,devant?affiche:"");if(devant)KamilVeille.ajuster(host);}
+    /** L'application passe à l'écran ou s'efface. */
+    void visible(boolean devant){this.devant=devant;regarder();}
+    /** Accord ou refus donné dans la notification d'un Kamil sans Internet : la page tient ce Kamil, elle décide. */
+    static boolean decider(String code,int n,int a,int no,int st){
+        KamilBridge b=ouverte.get();
+        if(b==null||b.ferme)return false;
+        try{b.dire(new JSONObject().put("op","decision").put("c",code).put("n",n).put("a",a).put("no",no).put("st",st));return true;}catch(JSONException e){return false;}
+    }
     void permission(int req){
+        if(req==DEMANDE_AVIS){
+            if(KamilAvis.permises(host)){KamilVeille.ajuster(host);try{dire(rep(attenteAvis));}catch(JSONException ignored){}}else refuser(attenteAvis,"refus");
+            return;
+        }
         if(req!=DEMANDE_WIFI)return;
         if(host.checkSelfPermission(droitWifi())==PackageManager.PERMISSION_GRANTED)creerWifi(attenteWifi);else refuser(attenteWifi,"refus");
     }

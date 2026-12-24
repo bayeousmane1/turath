@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Les notifications du Khatm Kamil, exécutées sur Android 15 : les vrais fichiers Java de l'application, face à un serveur d'essai.
+
+Android tourne ici dans une machine Java (Robolectric). Il faut Java 17, Maven et Node ; le premier passage télécharge environ 400 Mo.
+Usage : python3 avis.py [port]
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+KAMIL = ICI.parent
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8931
+# Android 15 en deux exemplaires : l'original pour compiler, et celui que Robolectric sait exécuter.
+ANDROID = {'api': 'org.robolectric:android-all:15-robolectric-12650502', 'moteur': 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7'}
+POM = '''<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>essai</groupId><artifactId>avis</artifactId><version>1</version>
+<dependencies><dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.14.1</version><exclusions>
+<exclusion><groupId>androidx.test</groupId><artifactId>*</artifactId></exclusion><exclusion><groupId>androidx.test.espresso</groupId><artifactId>*</artifactId></exclusion></exclusions></dependency>
+<dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version></dependency></dependencies></project>'''
+# De l'application, ces essais n'ont besoin que du nom de l'activité ; de WebView, que de ses messages, gardés ici pour être joués.
+FAUX = {
+    'org.turath.app.MainActivity': 'public class MainActivity extends android.app.Activity{}',
+    'androidx.webkit.JavaScriptReplyProxy': 'public abstract class JavaScriptReplyProxy{public abstract void postMessage(String m);}',
+    'androidx.webkit.WebMessageCompat': 'public class WebMessageCompat{private final String s;public WebMessageCompat(String s){this.s=s;}public String getData(){return s;}}',
+    'androidx.webkit.WebViewFeature': 'public class WebViewFeature{public static final String WEB_MESSAGE_LISTENER="";public static boolean isFeatureSupported(String s){return true;}}',
+    'androidx.webkit.WebViewCompat': '''public class WebViewCompat{public static WebMessageListener recu;
+public interface WebMessageListener{void onPostMessage(android.webkit.WebView v,WebMessageCompat m,android.net.Uri o,boolean cadre,JavaScriptReplyProxy r);}
+public static void addWebMessageListener(android.webkit.WebView v,String n,java.util.Set<String> o,WebMessageListener l){recu=l;}}''',
+}
+# Robolectric attend quelques types d'androidx.test, publiés dans un format que Maven ne lit pas. Aucun ne sert ici : leur forme suffit.
+L, I, P = 'androidx.test.runner.lifecycle.', 'androidx.test.runner.intent.', 'androidx.test.internal.'
+def registre(nom, type_):
+    return f'public final class {nom}{{private static {type_} m;public static {type_} getInstance(){{return m;}}public static void registerInstance({type_} x){{m=x;}}}}'
+FAUX.update({
+    L + 'Stage': 'public enum Stage{PRE_ON_CREATE,CREATED,STARTED,RESUMED,PAUSED,STOPPED,RESTARTED,DESTROYED}',
+    L + 'ApplicationStage': 'public enum ApplicationStage{PRE_ON_CREATE,CREATED}',
+    L + 'ActivityLifecycleMonitor': 'public interface ActivityLifecycleMonitor{Stage getLifecycleStageOf(android.app.Activity a);}',
+    L + 'ActivityLifecycleMonitorRegistry': registre('ActivityLifecycleMonitorRegistry', 'ActivityLifecycleMonitor'),
+    L + 'ApplicationLifecycleMonitor': 'public interface ApplicationLifecycleMonitor{}',
+    L + 'ApplicationLifecycleMonitorRegistry': registre('ApplicationLifecycleMonitorRegistry', 'ApplicationLifecycleMonitor'),
+    I + 'IntentStubber': 'public interface IntentStubber{android.app.Instrumentation.ActivityResult getActivityResultForIntent(android.content.Intent i);}',
+    I + 'IntentStubberRegistry': 'public final class IntentStubberRegistry{public static boolean isLoaded(){return false;}public static IntentStubber getInstance(){return null;}}',
+    I + 'IntentMonitor': 'public interface IntentMonitor{}',
+    I + 'IntentMonitorRegistry': registre('IntentMonitorRegistry', 'IntentMonitor'),
+    'androidx.test.platform.app.InstrumentationRegistry': 'public final class InstrumentationRegistry{private static android.app.Instrumentation i;public static android.app.Instrumentation getInstrumentation(){return i;}public static void registerInstance(android.app.Instrumentation x,android.os.Bundle b){i=x;}}',
+    'androidx.test.platform.ui.UiController': 'public interface UiController{}',
+    'androidx.test.platform.ui.InjectEventSecurityException': 'public final class InjectEventSecurityException extends Exception{}',
+    P + 'runner.lifecycle.ActivityLifecycleMonitorImpl': f'public final class ActivityLifecycleMonitorImpl implements {L}ActivityLifecycleMonitor{{private final java.util.Map<android.app.Activity,{L}Stage> m=new java.util.WeakHashMap<>();public {L}Stage getLifecycleStageOf(android.app.Activity a){{return m.get(a);}}public void signalLifecycleChange({L}Stage s,android.app.Activity a){{m.put(a,s);}}}}',
+    P + 'runner.lifecycle.ApplicationLifecycleMonitorImpl': f'public final class ApplicationLifecycleMonitorImpl implements {L}ApplicationLifecycleMonitor{{public void signalLifecycleChange(android.app.Application a,{L}ApplicationStage s){{}}}}',
+    P + 'runner.intent.IntentMonitorImpl': f'public final class IntentMonitorImpl implements {I}IntentMonitor{{public void signalIntent(android.content.Intent i){{}}}}',
+    P + 'platform.util.TestOutputEmitter': 'public final class TestOutputEmitter{public static void dumpThreadStates(String s){}}',
+    P + 'platform.os.ControlledLooper': 'public interface ControlledLooper{}',
+    P + 'platform.content.PermissionGranter': 'public interface PermissionGranter{}',
+    P + 'platform.app.ActivityInvoker': 'public interface ActivityInvoker{}',
+    P + 'platform.ThreadChecker': 'public interface ThreadChecker{}',
+    'androidx.test.espresso.IdlingResource': 'public interface IdlingResource{interface ResourceCallback{void onTransitionToIdle();}String getName();boolean isIdleNow();void registerIdleTransitionCallback(ResourceCallback c);}',
+    'androidx.test.espresso.IdlingRegistry': 'public final class IdlingRegistry{private static final IdlingRegistry I=new IdlingRegistry();public static IdlingRegistry getInstance(){return I;}public java.util.Collection<IdlingResource> getResources(){return new java.util.ArrayList<>();}public java.util.Collection<android.os.Looper> getLoopers(){return new java.util.ArrayList<>();}}',
+})
+
+
+def lancer(*a, **k):
+    return subprocess.run([str(x) for x in a], check=True, **k)
+
+
+def main():
+    t0 = time.time()
+    with tempfile.TemporaryDirectory(prefix='kamil-avis-') as d:
+        d = Path(d)
+        src, classes = d / 'src', d / 'classes'
+        for x in (src, classes):
+            x.mkdir()
+        (d / 'pom.xml').write_text(POM, encoding='utf-8')
+        lancer('mvn', '-q', '-B', 'dependency:build-classpath', f'-Dmdep.outputFile={d}/cp.txt', cwd=d)
+        for nom, artefact in ANDROID.items():
+            lancer('mvn', '-q', '-B', 'dependency:get', f'-Dartifact={artefact}', '-Dtransitive=false', cwd=d)
+            lancer('mvn', '-q', '-B', 'dependency:copy', f'-Dartifact={artefact}', f'-DoutputDirectory={d / nom}', cwd=d)
+        jar = next((d / 'api').glob('*.jar'))
+        cp = (d / 'cp.txt').read_text().strip()
+        for nom, corps in FAUX.items():
+            f = src / (nom.replace('.', '/') + '.java')
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(f'package {nom.rsplit(".", 1)[0]};\n{corps}\n', encoding='utf-8')
+        app = src / 'org/turath/app'
+        for f in KAMIL.glob('Kamil*.java'):
+            texte = f.read_text(encoding='utf-8')
+            for marque, valeur in (('__URL__', f'http://127.0.0.1:{PORT}'), ('__CLE__', 'essai'), ('__PAGE__', f'http://127.0.0.1:{PORT}/')):
+                texte = texte.replace(marque, valeur)
+            (app / f.name).write_text(texte, encoding='utf-8')
+        shutil.copy(ICI / 'KamilAvisTest.java', app)
+        chemin = os.pathsep.join([str(classes), cp, str(jar)])
+        lancer('javac', '-encoding', 'UTF-8', '-nowarn', '-d', classes, '-cp', chemin, *src.rglob('*.java'))
+        serveur = subprocess.Popen(['node', str(ICI / 'serveur_avis.cjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
+        try:
+            assert serveur.stdout.readline().strip() == 'pret'
+            lancer('java', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', f'-Dessai=http://127.0.0.1:{PORT}', '-Drobolectric.offline=true',
+                   f'-Drobolectric.dependency.dir={d / "moteur"}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest')
+        finally:
+            serveur.terminate()
+    print(f'PASS notifications du Khatm Kamil sur Android 15 ({time.time() - t0:.0f} s)')
+
+
+if __name__ == '__main__':
+    main()

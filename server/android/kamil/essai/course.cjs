@@ -12,6 +12,16 @@ const relier=async()=>{const d=new Client({connectionString:process.env.KAMIL_PG
   if(ok.length!==(g===0?N:Math.min(N,g*s.length)))throw Error(ok.length+' parts données');
   const k2=await L[0]('new',{admin:jeton(run+m+g+'b'),t:'Course',r:'w',m,s,g:1}),R2=await Promise.all(L.map((q,i)=>q('take',{c:k2.c,dev:jeton(run+i),n:1,a:1})));
   if(R2.filter(x=>x.part).length!==1)throw Error('la même part donnée '+R2.filter(x=>x.part).length+' fois');
+  // Accord de l'organisateur : tous demandent la même part, et il répond pendant que le lecteur la retire.
+  const cle=jeton(run+m+g+'d'),k3=await L[0]('new',{admin:cle,t:'Course',r:'w',m,s,g:1,av:2}),demander=o=>Promise.all(L.map((q,i)=>q('take',{c:k3.c,dev:jeton(run+i),...o})));
+  if((await demander({n:1,a:1})).filter(x=>x.dem).length!==1)throw Error('la même part demandée par plusieurs');
+  const D3=(await demander({q:'2'})).map((x,i)=>[i,x.dem]).filter(x=>x[1]).slice(0,10);
+  for(const[i,[n,a]]of D3){
+   const[oui,retire]=await Promise.all([L[0]('mark',{c:k3.c,admin:cle,lot:[[n,a,3]],st:1}),L[i]('back',{c:k3.c,dev:jeton(run+i),n,a})]),x=KC.parts(KC.fusion(null,await L[0]('state',{c:k3.c}))).find(y=>y.n===n&&y.a===a);
+   // Accordée puis rendue, ou retirée puis plus rien à accorder : dans les deux ordres, elle est libre.
+   if(oui.e||retire.e||x.st)throw Error('accord et retrait croisés : '+JSON.stringify([oui.nb,retire.e,x.st]));
+  }
+  await L[0]('delete',{c:k3.c,admin:cle});
   // Puis tout le monde prend, lit, passe le relais, rend et termine en même temps.
   let gestes=0;
   await Promise.all(L.map(async(q,i)=>{

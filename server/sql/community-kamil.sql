@@ -28,8 +28,10 @@ create table if not exists turath_private.kamils(
 create index if not exists kamils_touched on turath_private.kamils(touched);
 -- Suivi des lecteurs. ask : nom facultatif (0), demandé (1), demandé avec le téléphone (2). due : heure limite.
 -- people : version de la liste des lecteurs. last_no : dernier numéro donné, par ordre d'arrivée.
+-- say : prise des parts. 0 libre, 1 l'organisateur est prévenu, 2 il donne son accord avant chaque lecture.
 alter table turath_private.kamils
  add column if not exists ask smallint not null default 0 check(ask in(0,1,2)),
+ add column if not exists say smallint not null default 0 check(say in(0,1,2)),
  add column if not exists due timestamptz,
  add column if not exists people integer not null default 1,
  add column if not exists last_no integer not null default 0;
@@ -39,13 +41,13 @@ create table if not exists turath_private.kamil_rounds(
  ended timestamptz,
  primary key(kamil,n)
 );
--- Une part = les versets a à b d'un tour. 0 libre, 1 en lecture, 2 terminée.
+-- Une part = les versets a à b d'un tour. 0 libre, 1 en lecture, 2 terminée, 3 demandée : elle attend l'accord de l'organisateur.
 create table if not exists turath_private.kamil_parts(
  kamil uuid not null,
  round integer not null,
  a integer not null,
  b integer not null check(b>=a),
- state smallint not null default 0 check(state in(0,1,2)),
+ state smallint not null default 0 check(state in(0,1,2,3)),
  holder bytea,
  name text not null default '',
  request text not null default '',
@@ -61,6 +63,8 @@ create table if not exists turath_private.kamil_parts(
 alter table turath_private.kamil_parts add column if not exists rev integer not null default 0;
 alter table turath_private.kamil_parts drop constraint if exists kamil_parts_name_check;
 alter table turath_private.kamil_parts add constraint kamil_parts_name_check check(char_length(name)<=32);
+alter table turath_private.kamil_parts drop constraint if exists kamil_parts_state_check;
+alter table turath_private.kamil_parts add constraint kamil_parts_state_check check(state in(0,1,2,3));
 create index if not exists kamil_parts_free on turath_private.kamil_parts(kamil,round,a) where state=0;
 create index if not exists kamil_parts_holder on turath_private.kamil_parts(kamil,holder) where holder is not null;
 create table if not exists turath_private.kamil_devices(
@@ -143,7 +147,7 @@ begin
  if not same then
   finie:=not exists(select 1 from turath_private.kamil_rounds r where r.kamil=k.id and r.ended is null);
   o:=o||jsonb_build_object('c',k.code,'t',k.title,'r',k.riwaya,'m',k.mode,'g',k.goal,'o',k.open::int,'z',k.closed::int,'note',k.note,
-   'i',k.ask,'du',floor(extract(epoch from k.due)/60)::int,
+   'i',k.ask,'av',k.say,'du',floor(extract(epoch from k.due)/60)::int,
    'k',(select count(*) from turath_private.kamil_rounds r where r.kamil=k.id and r.ended is not null),
    'el',coalesce(round(extract(epoch from case when finie then (select max(r.ended) from turath_private.kamil_rounds r where r.kamil=k.id) else now() end-k.begun))::int,0),
    'lec',case when k.closed then k.readers when finie then turath_private.kamil_readers(k.id) else 0 end,
@@ -159,15 +163,16 @@ begin
  end if;
  if p_chef then
   -- « d » : l'appareil de l'organisateur garde ses listes et ne demande que ce qui a changé. « w » : 1 rafraîchit les lectures, 2 tous les lecteurs.
+  -- Le dernier signe d'une ligne de « who » : 1 si le lecteur a pris la part lui-même.
   v_w:=coalesce(turath_private.kamil_int(p,'w'),0); v_p:=turath_private.kamil_int(p,'p');
   suite:=coalesce(forme and v_v>0 and turath_private.kamil_int(p,'d')=1,false);
   o:=o||jsonb_build_object('p',k.people);
   if not same or v_w>0 then
    o:=o||jsonb_build_object('suite',suite::int,'who',coalesce((select jsonb_agg(case when q.state=0 then jsonb_build_array(q.round,q.a,0) else
      jsonb_build_array(q.round,q.a,q.state,coalesce(nullif(z.name,''),q.name),turath_private.kamil_age(q.taken),
-      case when q.holder is null then -1 else turath_private.kamil_age(coalesce(q.seen,q.taken)) end,q.pos,coalesce(z.no,0)) end order by q.round,q.a)
+      case when q.holder is null then -1 else turath_private.kamil_age(coalesce(q.seen,q.taken)) end,q.pos,coalesce(z.no,0),(q.request<>'')::int) end order by q.round,q.a)
     from turath_private.kamil_parts q left join turath_private.kamil_devices z on z.kamil=q.kamil and z.device=q.holder
-    where q.kamil=k.id and case when suite then not same and q.rev>v_v or v_w>0 and q.state=1 else q.state=1 or q.state=2 and (z.no is not null or q.name<>'') end),'[]'::jsonb));
+    where q.kamil=k.id and case when suite then not same and q.rev>v_v or v_w>0 and q.state in(1,3) else q.state in(1,3) or q.state=2 and (z.no is not null or q.name<>'') end),'[]'::jsonb));
   end if;
   -- « p » : la version de la liste déjà connue. Sans elle (application plus ancienne), la liste n'est pas envoyée.
   if v_p<>k.people or v_w=2 then
@@ -198,16 +203,19 @@ begin
  if (select count(*) from turath_private.kamil_parts where kamil=p_id)+cardinality(k.starts)>20000 then return; end if;
  perform turath_private.kamil_round(p_id,v_last+1);
 end $$;
-create or replace function turath_private.kamil_bump(p_id uuid,p_round integer default null,p_layout boolean default false) returns void
+-- p_rounds : les tours où une part vient d'être terminée ou rouverte.
+drop function if exists turath_private.kamil_bump(uuid,integer,boolean);
+create or replace function turath_private.kamil_bump(p_id uuid,p_rounds integer[] default null,p_layout boolean default false) returns void
  language plpgsql set search_path='' as $$
 declare v_layout boolean:=p_layout;
 begin
- if exists(select 1 from turath_private.kamil_parts p where p.kamil=p_id and p.round=p_round and p.state<>2) then
-  update turath_private.kamil_rounds r set ended=null where r.kamil=p_id and r.n=p_round and r.ended is not null;
+ if p_rounds is not null then
+  update turath_private.kamil_rounds r set ended=null where r.kamil=p_id and r.n=any(p_rounds) and r.ended is not null
+   and exists(select 1 from turath_private.kamil_parts p where p.kamil=p_id and p.round=r.n and p.state<>2);
   -- Un tour terminé se rouvre : les appareils ne connaissent plus son découpage, il leur est renvoyé.
   v_layout:=v_layout or found;
- else
-  update turath_private.kamil_rounds r set ended=now() where r.kamil=p_id and r.n=p_round and r.ended is null;
+  update turath_private.kamil_rounds r set ended=now() where r.kamil=p_id and r.n=any(p_rounds) and r.ended is null
+   and not exists(select 1 from turath_private.kamil_parts p where p.kamil=p_id and p.round=r.n and p.state<>2);
  end if;
  update turath_private.kamils set version=version+1,layout=layout+v_layout::int,touched=now() where id=p_id;
 end $$;
@@ -243,13 +251,13 @@ declare
  k turath_private.kamils; x turath_private.kamil_parts; d turath_private.kamil_devices;
  dev bytea:=turath_private.kamil_token(p_data,'dev'); adm bytea:=turath_private.kamil_token(p_data,'admin');
  v_n integer:=turath_private.kamil_int(p_data,'n'); v_a integer:=turath_private.kamil_int(p_data,'a'); v_b integer:=turath_private.kamil_int(p_data,'b');
- v_i integer; v_j integer; v_m integer; v_s integer[]; v_t text; v_u text; v_total integer;
+ v_i integer; v_j integer; v_m integer; v_o integer; v_s integer[]; v_t text; v_u text; v_total integer; v_p jsonb; v_d bytea[];
 begin
  if p_action='new' then
   v_t:=turath_private.kamil_text(p_data->>'t',60); v_i:=turath_private.kamil_int(p_data,'g');
-  v_m:=case when p_data?'i' then turath_private.kamil_int(p_data,'i') else 0 end;
+  v_m:=case when p_data?'i' then turath_private.kamil_int(p_data,'i') else 0 end; v_o:=case when p_data?'av' then turath_private.kamil_int(p_data,'av') else 0 end;
   v_total:=case p_data->>'r' when 'h' then 6236 when 'w' then 6214 end;
-  if adm is null or v_total is null or v_i is null or v_i not between 0 and 1000 or v_m is null or v_m not in(0,1,2) or char_length(v_t)<2 or turath_private.kamil_link(v_t)
+  if adm is null or v_total is null or v_i is null or v_i not between 0 and 1000 or v_m is null or v_m not in(0,1,2) or v_o is null or v_o not in(0,1,2) or char_length(v_t)<2 or turath_private.kamil_link(v_t)
    or coalesce(p_data->>'m','') not in('manzil','juz','hizb','nisf','rub','thumn','sourate','page','carte')
    or jsonb_typeof(p_data->'s') is distinct from 'array' then return '{"e":"bad"}'; end if;
   if jsonb_array_length(p_data->'s') not between 2 and 1000
@@ -272,7 +280,7 @@ begin
   loop
    v_u:=replace(gen_random_uuid()::text,'-','');
    select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789',1+('x'||substr(v_u,2*i-1,2))::bit(8)::int%31,1),'' order by i) into v_u from generate_series(1,6) i;
-   insert into turath_private.kamils(code,admin,title,riwaya,mode,starts,goal,ask) values(v_u,adm,v_t,p_data->>'r',p_data->>'m',v_s,v_i,v_m)
+   insert into turath_private.kamils(code,admin,title,riwaya,mode,starts,goal,ask,say) values(v_u,adm,v_t,p_data->>'r',p_data->>'m',v_s,v_i,v_m,v_o)
     on conflict do nothing returning * into k;
    exit when found;
   end loop;
@@ -312,12 +320,12 @@ begin
   v_t:=turath_private.kamil_text(p_data->>'q',40);
   if v_t<>'' then
    select * into x from turath_private.kamil_parts where kamil=k.id and holder=dev and request=v_t limit 1;
-   if found then return turath_private.kamil_state(k.id,p_data,dev,adm=k.admin)||jsonb_build_object('part',jsonb_build_array(x.round,x.a,x.b)); end if;
+   if found then return turath_private.kamil_state(k.id,p_data,dev,adm=k.admin)||jsonb_build_object(case x.state when 3 then 'dem' else 'part' end,jsonb_build_array(x.round,x.a,x.b)); end if;
   end if;
   if not k.open then return '{"e":"paused"}'; end if;
   v_u:=turath_private.kamil_person(k.id,dev,p_data);
   if v_u is not null then return jsonb_build_object('e',v_u); end if;
-  if (select count(*) from turath_private.kamil_parts where kamil=k.id and holder=dev and state=1)>=10 then return '{"e":"many"}'; end if;
+  if (select count(*) from turath_private.kamil_parts where kamil=k.id and holder=dev and state in(1,3))>=10 then return '{"e":"many"}'; end if;
   if v_a is not null then
    select * into x from turath_private.kamil_parts where kamil=k.id and a=v_a and state=0 and (v_n is null or round=v_n) order by round limit 1;
    if not found then return '{"e":"taken"}'; end if;
@@ -326,11 +334,13 @@ begin
     and round=(select min(round) from turath_private.kamil_parts where kamil=k.id and state=0) order by random() limit 1;
    if not found then return '{"e":"none"}'; end if;
   end if;
-  update turath_private.kamil_parts set state=1,holder=dev,name='',request=v_t,taken=now(),seen=now(),pos=0,rev=k.version+1
+  -- L'accord de l'organisateur est demandé : la part est retenue (« dem »), sa lecture commencera quand il l'aura donné.
+  v_m:=case when k.say=2 and adm is distinct from k.admin then 3 else 1 end;
+  update turath_private.kamil_parts set state=v_m,holder=dev,name='',request=v_t,taken=now(),seen=now(),pos=0,rev=k.version+1
    where kamil=k.id and round=x.round and a=x.a;
   update turath_private.kamils set begun=coalesce(begun,now()) where id=k.id;
   perform turath_private.kamil_next(k.id); perform turath_private.kamil_bump(k.id);
-  return turath_private.kamil_state(k.id,p_data,dev,adm=k.admin)||jsonb_build_object('part',jsonb_build_array(x.round,x.a,x.b));
+  return turath_private.kamil_state(k.id,p_data,dev,adm=k.admin)||jsonb_build_object(case v_m when 3 then 'dem' else 'part' end,jsonb_build_array(x.round,x.a,x.b));
 
  elsif p_action='done' then
   -- Accepte aussi la part lue hors connexion puis libérée entre-temps, même redécoupée ou confiée à un autre.
@@ -340,27 +350,31 @@ begin
   if v_m>0 then
    update turath_private.kamil_parts set state=2,done=now(),taken=coalesce(taken,now()),name='',holder=dev,rev=k.version+1
     where kamil=k.id and round=v_n and a>=v_a and b<=v_b and state<>2 and (state=1 and holder=dev or dev=any(past));
-   perform turath_private.kamil_reply(k.id,dev,3); perform turath_private.kamil_bump(k.id,v_n);
+   perform turath_private.kamil_reply(k.id,dev,3); perform turath_private.kamil_bump(k.id,array[v_n]);
   elsif v_j<v_i then return '{"e":"lost"}'; end if;
 
  elsif p_action='undo' then
   update turath_private.kamil_parts set state=1,done=null,seen=now(),rev=k.version+1
    where kamil=k.id and round=v_n and a>=v_a and b<=v_b and state=2 and holder=dev and done>now()-interval '15 minutes';
   if not found then return '{"e":"lost"}'; end if;
-  perform turath_private.kamil_bump(k.id,v_n);
+  perform turath_private.kamil_bump(k.id,array[v_n]);
 
  elsif p_action='back' then
-  select * into x from turath_private.kamil_parts where kamil=k.id and round=v_n and a=v_a and state=1 and holder=dev;
+  select * into x from turath_private.kamil_parts where kamil=k.id and round=v_n and a=v_a and state in(1,3) and holder=dev;
   if not found then return '{"e":"lost"}'; end if;
-  if coalesce(jsonb_typeof(p_data->'at'),'null')='null' then
+  if x.state=3 then
+   -- Demande retirée avant la réponse : la part n'a jamais été à ce lecteur.
+   update turath_private.kamil_parts set state=0,holder=null,request='',rev=k.version+1 where kamil=k.id and round=v_n and a=v_a;
+   perform turath_private.kamil_bump(k.id);
+  elsif coalesce(jsonb_typeof(p_data->'at'),'null')='null' then
    update turath_private.kamil_parts set state=0,holder=null,name='',request='',pos=0,past=past||dev,rev=k.version+1 where kamil=k.id and round=v_n and a=v_a;
-   perform turath_private.kamil_reply(k.id,dev,2); perform turath_private.kamil_bump(k.id,v_n);
+   perform turath_private.kamil_reply(k.id,dev,2); perform turath_private.kamil_bump(k.id,array[v_n]);
   else
    v_i:=turath_private.kamil_int(p_data,'at');
    if v_i is null or v_i not between x.a and x.b then return '{"e":"bad"}'; end if;
    update turath_private.kamil_parts set state=2,done=now(),b=v_i where kamil=k.id and round=v_n and a=v_a;
    if v_i<x.b then insert into turath_private.kamil_parts(kamil,round,a,b) values(k.id,v_n,v_i+1,x.b); end if;
-   perform turath_private.kamil_reply(k.id,dev,2); perform turath_private.kamil_bump(k.id,v_n,true);
+   perform turath_private.kamil_reply(k.id,dev,2); perform turath_private.kamil_bump(k.id,array[v_n],true);
   end if;
 
  elsif p_action='name' then
@@ -376,28 +390,45 @@ begin
   v_i:=turath_private.kamil_int(p_data,'no'); v_j:=turath_private.kamil_int(p_data,'de');
   select * into d from turath_private.kamil_devices where kamil=k.id and no=v_i;
   if v_i is not null and not found then return '{"e":"bad"}'; end if;
-  update turath_private.kamil_parts p set state=1,past=case when p.holder is null then p.past else p.past||p.holder end,holder=d.device,
+  update turath_private.kamil_parts p set state=1,past=case when p.holder is null or p.state=3 then p.past else p.past||p.holder end,holder=d.device,
     name=case when v_i is null then turath_private.kamil_text(p_data->>'nom',32) else '' end,request='',taken=now(),seen=d.seen,pos=0,rev=k.version+1
-   where p.kamil=k.id and p.round=v_n and p.a=v_a and (p.state=0 or p.state=1
+   where p.kamil=k.id and p.round=v_n and p.a=v_a and (p.state=0 or p.state in(1,3)
     and v_j=coalesce((select z.no from turath_private.kamil_devices z where z.kamil=k.id and z.device=p.holder),0));
   if not found then return '{"e":"taken"}'; end if;
   update turath_private.kamils set begun=coalesce(begun,now()) where id=k.id;
   perform turath_private.kamil_next(k.id); perform turath_private.kamil_bump(k.id);
 
  elsif p_action='mark' then
-  v_i:=turath_private.kamil_int(p_data,'st');
-  select * into x from turath_private.kamil_parts where kamil=k.id and round=v_n and a=v_a;
-  if not found or v_i is null or v_i not in(0,1,2) then return '{"e":"bad"}'; end if;
-  if v_i=0 then
-   update turath_private.kamil_parts set state=0,past=case when holder is null then past else past||holder end,holder=null,name='',request='',pos=0,done=null,rev=k.version+1
-    where kamil=k.id and round=v_n and a=v_a;
-  else
-   update turath_private.kamil_parts set taken=case when state=0 then now() else taken end,state=v_i,done=case when v_i=2 then now() end,rev=k.version+1
-    where kamil=k.id and round=v_n and a=v_a;
-   update turath_private.kamils set begun=coalesce(begun,now()) where id=k.id;
-   perform turath_private.kamil_next(k.id);
+  -- « lot » : plusieurs parts à la fois, [tour, verset, statut connu, numéro du lecteur] ; celle qui a changé entre-temps reste telle quelle.
+  -- Une part demandée : 1 l'accorde, 0 la refuse, avec un mot pour le lecteur s'il y en a un.
+  v_i:=turath_private.kamil_int(p_data,'st'); v_t:=turath_private.kamil_text(p_data->>'mot',140); v_u:=turath_private.kamil_text(p_data->>'nom',32);
+  v_p:=case when p_data?'lot' then p_data->'lot' else jsonb_build_array(jsonb_build_array(v_n,v_a)) end;
+  if v_i is null or v_i not in(0,1,2) or turath_private.kamil_link(v_t) or jsonb_typeof(v_p)<>'array' then return '{"e":"bad"}'; end if;
+  if jsonb_array_length(v_p) not between 1 and 1000 or exists(select 1 from jsonb_array_elements(v_p) e where case when jsonb_typeof(e)<>'array' then true
+    else jsonb_array_length(e) not between 2 and 4 or exists(select 1 from jsonb_array_elements(e) y where jsonb_typeof(y)<>'number' or y::text!~'^[0-9]{1,6}$') end) then return '{"e":"bad"}'; end if;
+  with q as (select distinct p.round,p.a,p.state,p.holder from jsonb_array_elements(v_p) e
+     join turath_private.kamil_parts p on p.kamil=k.id and p.round=(e->>0)::int and p.a=(e->>1)::int and p.state=coalesce((e->>2)::int,p.state)
+     left join turath_private.kamil_devices z on z.kamil=k.id and z.device=p.holder
+     where coalesce((e->>3)::int,coalesce(z.no,0))=coalesce(z.no,0)),
+   u as (update turath_private.kamil_parts p set state=v_i,done=case when v_i=2 then now() end,rev=k.version+1,
+      taken=case when v_i>0 and p.state in(0,3) then now() else p.taken end,
+      past=case when v_i=0 and p.state<>3 and p.holder is not null then p.past||p.holder else p.past end,
+      name=case when v_i=0 then '' when p.holder is null and p_data?'nom' then v_u else p.name end,
+      holder=case when v_i>0 then p.holder end,request=case when v_i>0 then p.request else '' end,pos=case when v_i>0 then p.pos else 0 end
+     from q where p.kamil=k.id and p.round=q.round and p.a=q.a)
+   select count(*),array_agg(distinct q.round),array_agg(q.holder) filter(where q.state=3) into v_j,v_s,v_d from q;
+  if v_j>0 then
+   if v_i>0 then
+    update turath_private.kamils set begun=coalesce(begun,now()) where id=k.id;
+    perform turath_private.kamil_next(k.id);
+   elsif v_t<>'' and v_d is not null then
+    update turath_private.kamils set people=people+1 where id=k.id;
+    update turath_private.kamil_devices set called=now(),word=v_t,answer=0,answered=null,rev=k.people+1 where kamil=k.id and device=any(v_d);
+   end if;
+   perform turath_private.kamil_bump(k.id,v_s);
+  elsif not p_data?'lot' then return '{"e":"bad"}';
   end if;
-  perform turath_private.kamil_bump(k.id,v_n);
+  return turath_private.kamil_state(k.id,p_data,dev,adm=k.admin)||jsonb_build_object('nb',v_j);
 
  elsif p_action='cut' then
   if jsonb_typeof(p_data->'s') is distinct from 'array' then return '{"e":"bad"}'; end if;
@@ -430,14 +461,17 @@ begin
   v_u:=case when p_data?'note' then turath_private.kamil_text(p_data->>'note',140) else k.note end;
   v_i:=case when p_data?'i' then turath_private.kamil_int(p_data,'i') else k.ask end;
   v_j:=case when p_data?'du' then turath_private.kamil_int(p_data,'du') else 0 end;
-  if char_length(v_t)<2 or turath_private.kamil_link(v_t) or turath_private.kamil_link(v_u) or v_i is null or v_i not in(0,1,2) or v_j is null or v_j<0 then return '{"e":"bad"}'; end if;
-  update turath_private.kamils set title=v_t,note=v_u,ask=v_i,
+  v_o:=case when p_data?'av' then turath_private.kamil_int(p_data,'av') else k.say end;
+  if char_length(v_t)<2 or turath_private.kamil_link(v_t) or turath_private.kamil_link(v_u) or v_i is null or v_i not in(0,1,2) or v_j is null or v_j<0 or v_o is null or v_o not in(0,1,2) then return '{"e":"bad"}'; end if;
+  update turath_private.kamils set title=v_t,note=v_u,ask=v_i,say=v_o,
    due=case when not p_data?'du' then due when v_j>0 then to_timestamp(v_j*60::double precision) end where id=k.id;
   -- Le téléphone n'est plus demandé : ceux déjà donnés sont effacés.
   if v_i<2 and k.ask=2 then
    update turath_private.kamil_devices set phone='',rev=k.people+1 where kamil=k.id and phone<>'';
    update turath_private.kamils set people=people+1 where id=k.id;
   end if;
+  -- L'accord n'est plus demandé : les demandes en attente sont acceptées.
+  if v_o<2 and k.say=2 then update turath_private.kamil_parts set state=1,taken=now(),rev=k.version+1 where kamil=k.id and state=3; end if;
   perform turath_private.kamil_bump(k.id);
 
  elsif p_action='free' then
@@ -465,7 +499,7 @@ begin
  elsif p_action='close' then
   -- Fin : noms, téléphones et empreintes d'appareil sont effacés, seuls les totaux restent.
   update turath_private.kamils set readers=turath_private.kamil_readers(k.id),closed=true,open=false,people=people+1 where id=k.id;
-  update turath_private.kamil_parts set holder=null,name='',request='',pos=0,past='{}' where kamil=k.id and (holder is not null or name<>'' or past<>'{}');
+  update turath_private.kamil_parts set state=case state when 3 then 0 else state end,holder=null,name='',request='',pos=0,past='{}' where kamil=k.id and (holder is not null or name<>'' or past<>'{}');
   delete from turath_private.kamil_devices where kamil=k.id;
   perform turath_private.kamil_bump(k.id,null,true);
  else return '{"e":"bad"}';
@@ -475,7 +509,7 @@ end $$;
 revoke all on function turath_private.kamil_int(jsonb,text),turath_private.kamil_text(text,integer),turath_private.kamil_token(jsonb,text),
  turath_private.kamil_link(text),turath_private.kamil_phone(text),turath_private.kamil_age(timestamptz),turath_private.kamil_readers(uuid),
  turath_private.kamil_state(uuid,jsonb,bytea,boolean),turath_private.kamil_round(uuid,integer),turath_private.kamil_next(uuid),
- turath_private.kamil_bump(uuid,integer,boolean),turath_private.kamil_person(uuid,bytea,jsonb),turath_private.kamil_reply(uuid,bytea,integer) from public,anon,authenticated;
+ turath_private.kamil_bump(uuid,integer[],boolean),turath_private.kamil_person(uuid,bytea,jsonb),turath_private.kamil_reply(uuid,bytea,integer) from public,anon,authenticated;
 revoke all on function public.community_kamil(text,jsonb) from public,anon,authenticated;
 grant execute on function public.community_kamil(text,jsonb) to anon,authenticated;
 commit;

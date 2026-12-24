@@ -1,5 +1,5 @@
-"""Essais de la page des participants dans un navigateur : prises simultanées, relais, coupures de réseau, noms, langues, écran TV.
-Usage : python3 check_page.py [dossier de captures] [lecture|noms|ecrans]. Le serveur d'essai emploie le moteur de l'application (ou le SQL si KAMIL_PG est défini)."""
+"""Essais de la page des participants dans un navigateur : prises simultanées, relais, coupures de réseau, noms, demandes, langues, écran TV.
+Usage : python3 check_page.py [dossier de captures] [lecture|noms|demandes|ecrans]. Le serveur d'essai emploie le moteur de l'application (ou le SQL si KAMIL_PG est défini)."""
 from pathlib import Path
 import json
 import re
@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[2] / 'docs' / 'k'
-PARTS = ('lecture', 'noms', 'ecrans')
+PARTS = ('lecture', 'noms', 'demandes', 'ecrans')
 PART = next((a for a in sys.argv[1:] if a in PARTS), '')
 PORT = 8791 + (PARTS.index(PART) if PART else 0)
 SHOTS = next((Path(a) for a in sys.argv[1:] if a != PART), None)
@@ -34,11 +34,11 @@ def token(name):
     return str(name).ljust(24, '_')
 
 
-def kamil(riwaya='h', mode='juz', goal=1, title='Kamil du Daara', starts=None, names=0):
+def kamil(riwaya='h', mode='juz', goal=1, title='Kamil du Daara', starts=None, names=0, say=0):
     bounds = BOUNDS['hafs' if riwaya == 'h' else 'warsh']
     starts = starts or (bounds['rub'][::4] if mode == 'hizb' else bounds[mode])
     admin = token(f'org{time.time_ns()}')
-    return api('new', admin=admin, t=title, r=riwaya, m=mode, s=starts, g=goal, i=names)['c'], admin, starts
+    return api('new', admin=admin, t=title, r=riwaya, m=mode, s=starts, g=goal, i=names, av=say)['c'], admin, starts
 
 
 def verses(riwaya, first, last):
@@ -94,6 +94,8 @@ def main():
                 reading(browser, phone)
             if PART in ('', 'noms'):
                 names(phone)
+            if PART in ('', 'demandes'):
+                requests(phone)
             if PART in ('', 'ecrans'):
                 screens(browser, phone, errors)
             browser.close()
@@ -391,6 +393,119 @@ def names(phone):
         capture(page, f'signe-{language[:2]}-{width}')
         page.context.close()
     print('PASS numéro de lecteur, nom demandé en cours de route, trois langues')
+
+
+def requests(phone):
+    """L'organisateur valide chaque part : demander, attendre, annuler, être accepté ou refusé."""
+    code, admin, starts = kamil(names=1, say=2)
+
+    def wake(page):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+    def states():
+        return api('state', c=code)['rd'][0][2]
+
+    def answer(part, st, **more):
+        """La réponse de l'organisateur : 1 accepte, 0 refuse."""
+        assert api('mark', c=code, admin=admin, lot=[[1, starts[part - 1], 3]], st=st, **more)['nb'] == 1
+
+    def ask_for(page, part):
+        if page.locator(f'.k-carte[data-a="{starts[part - 1]}"]').count() == 0:
+            page.click('[data-f=tout]')
+        page.click(f'.k-carte[data-a="{starts[part - 1]}"]')
+
+    a = phone(f'#{code}')
+    a.wait_for_selector('#fqui')
+    assert 'Demander une part libre' in a.inner_text('#corps') and 'Prendre' not in a.inner_text('#corps')
+    ask_for(a, 2)
+    until(a, "document.activeElement.name==='nom'")
+    assert a.inner_text('#fqui button') == 'Continuer et envoyer ma demande'
+    a.fill('#fqui [name=nom]', 'Moussa Diop')
+    a.click('#fqui button')
+    a.wait_for_selector('.k-dem')
+    assert 'Juz 2' in a.inner_text('.k-dem') and 'En attente de l’accord' in a.inner_text('.k-dem') and a.locator('.kl-texte').count() == 0
+    assert states()[1] == '3' and a.locator('#fqui').count() == 0
+    a.wait_for_timeout(400)
+    capture(a, 'demande')
+    # Pour les autres, la part n'est plus libre.
+    b = phone(f'#{code}')
+    b.wait_for_selector('.k-carte')
+    b.locator(f'[data-kg="{starts[1]}"]').evaluate('e=>e.click()')
+    until(b, "document.querySelector('#avis').textContent==='Juz 2 : demandée'")
+    # Annuler sa demande n'est pas un refus.
+    a.click('[data-f=retirer]')
+    until(a, "!document.querySelector('.k-dem')")
+    a.wait_for_timeout(500)
+    wake(a)
+    a.wait_for_timeout(400)
+    assert states()[1] == '0' and 'retenue' not in a.inner_text('#avis')
+    print('PASS part demandée, réservée, puis demande annulée')
+
+    # Acceptée : la part s'ouvre d'elle-même, avec son texte exact.
+    ask_for(a, 3)
+    a.wait_for_selector('.k-dem')
+    answer(3, 1)
+    wake(a)
+    a.wait_for_selector('.kl-texte')
+    assert 'a accepté' in a.inner_text('#avis')
+    assert [MARK.sub('', v).strip() for v in shown(a)] == [v.strip() for v in verses('h', starts[2], starts[3] - 1)]
+    a.evaluate("document.querySelector('.l-fin').scrollIntoView()")
+    a.click('[data-f=fini]')
+    a.wait_for_selector('.k-merci')
+    assert 'Demander une part libre' in a.inner_text('#corps')
+    # Refusée avec un mot : il s'affiche, et la réponse revient à l'organisateur.
+    ask_for(a, 4)
+    a.wait_for_selector('.k-dem')
+    answer(4, 0, mot='Prenez plutôt une autre part.')
+    wake(a)
+    a.wait_for_selector('#feuille.on')
+    sheet = a.inner_text('.fe')
+    assert 'n’a pas été retenue' in sheet and 'Prenez plutôt une autre part.' in sheet and a.locator('.fe button').count() == 1
+    a.wait_for_timeout(700)
+    assert 'on' not in (a.get_attribute('#avis', 'class') or '')  # rien ne couvre le mot de l'organisateur
+    capture(a, 'refus')
+    a.click('.fe [data-f=ae]')
+    a.wait_for_timeout(500)
+    assert api('state', c=code, admin=admin, w=2, p=0)['gens'][0][6] == 1 and a.locator('.k-dem').count() == 0 and states()[3] == '0'
+    # Refusée sans un mot.
+    ask_for(a, 5)
+    a.wait_for_selector('.k-dem')
+    answer(5, 0)
+    wake(a)
+    until(a, "document.querySelector('#avis').textContent.includes('n’a pas été retenue')")
+    assert a.locator('.k-dem').count() == 0
+    print('PASS demande acceptée, refusée avec un mot, refusée sans un mot')
+
+    # Page fermée pendant l'attente : elle se rouvre sur la part accordée.
+    ask_for(a, 6)
+    a.wait_for_selector('.k-dem')
+    a.goto('about:blank')
+    answer(6, 1)
+    a.goto(f'http://127.0.0.1:{PORT}/#{code}')
+    a.wait_for_selector('.kl-texte')
+    assert 'Juz 6' in a.inner_text('.l-t')
+    # L'organisateur cesse de valider : la demande en attente est accordée.
+    b.click('.k-carte >> nth=0')
+    b.fill('#fqui [name=nom]', 'Awa')
+    b.click('#fqui button')
+    b.wait_for_selector('.k-dem')
+    api('edit', c=code, admin=admin, av=0)
+    wake(b)
+    b.wait_for_selector('.kl-texte')
+    print('PASS réponse reçue après fermeture, validation retirée par l’organisateur')
+
+    # Arabe et anglais, sur le plus petit écran.
+    code, admin, starts = kamil(say=2)
+    for language, word in (('ar-SN', 'طلبك'), ('en-GB', 'Your request')):
+        page = phone(f'#{code}', 360, 760, language)
+        page.wait_for_selector('.k-carte')
+        page.click('.k-carte >> nth=0')
+        page.wait_for_selector('.k-dem')
+        assert word in page.inner_text('.k-dem')
+        page.wait_for_timeout(300)
+        capture(page, f'demande-{language[:2]}')
+        page.context.close()
+    print('PASS demande en arabe et en anglais')
 
 
 def screens(browser, phone, errors):

@@ -5,7 +5,7 @@ from wird.check_wird import check_wird
 from edition.check_famille import check_famille,check_affichage
 from tafsir.check_tafsir import check_tafsir
 from qibla.check_qibla import check_qibla
-from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_themes
+from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_prises,check_kamil_themes
 from mushaf.check_mushaf import check_mushaf
 from regie.check_regie import check_regie
 from test_fonds import check_fonds,check_collection
@@ -79,6 +79,7 @@ with sync_playwright() as pw:
         check_qibla(browser,route,entry,width,height,capture)
         check_kamil(browser,route,entry,width,height,capture)
         check_kamil_lecteurs(browser,route,entry,width,height,capture)
+        check_kamil_prises(browser,route,entry,width,height,capture)
         check_kamil_themes(browser,route,entry,width,height,capture)
         check_mushaf(browser,route,entry,width,height,capture)
         expect(page.locator('main')).not_to_contain_text('Démonstration fictive')

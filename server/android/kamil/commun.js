@@ -48,7 +48,7 @@ function tour(k,n){
  const libre=k.m==='sourate'||k.m==='manzil';let fait=0,total=0,finis=0;
  for(const c of cases){
   const e=c.l.map(x=>x.st),t=poids(k.r,c.a,c.b),d=c.l.reduce((o,x)=>o+(x.st===2?poids(k.r,x.a,x.b):0),0);
-  c.st=e.every(x=>x===2)?2:e.every(x=>!x)?0:1;c.part=d/t;c.libre=e.includes(0);if(c.st===2)finis++;
+  c.st=e.every(x=>x===2)?2:e.every(x=>!x)?0:1;c.part=d/t;c.libre=e.includes(0);c.dem=e.includes(3);if(c.st===2)finis++;
   const w=libre?t:1;fait+=w*c.part;total+=w;
  }
  return{n,p,cases,finis,total:cases.length,pct:finis===cases.length?100:Math.min(99,Math.floor(fait/total*100+1e-6))};
@@ -56,7 +56,7 @@ function tour(k,n){
 // Le serveur n'envoie que ce qui a changé ; l'état complet se reconstruit à partir du précédent.
 const fusion=(k,x)=>!x.rd?{...k,...x}:x.s?x:{...x,s:k.s,rd:x.rd.map(([n,l,s])=>[n,l===null?(k.rd.find(y=>y[0]===n)||[0,0])[1]:l,s])};
 // Tour affiché : le premier où il reste une part libre, sinon le premier inachevé, sinon le dernier.
-const courant=k=>(k.rd.find(x=>x[2].includes('0'))||k.rd.find(x=>/[01]/.test(x[2]))||k.rd[k.rd.length-1])[0];
+const courant=k=>(k.rd.find(x=>x[2].includes('0'))||k.rd.find(x=>/[013]/.test(x[2]))||k.rd[k.rd.length-1])[0];
 const fichiers=(r,a,b)=>{const o=[];for(let i=rang(HIZB[r],a);i<=Math.min(59,rang(HIZB[r],b));i++)o.push([`${r}${String(i+1).padStart(2,'0')}`,HIZB[r][i]]);return o};
 /* Indicatif du pays d'après le fuseau horaire de l'appareil : une aide à la saisie du téléphone, que chacun peut corriger. */
 const VILLES='Dakar221 Banjul220 Nouakchott222 Bamako223 Conakry224 Abidjan225 Ouagadougou226 Niamey227 Lome228 Porto-Novo229 Bissau245 Freetown232 Accra233 Lagos234 Ndjamena235 Douala237 Libreville241 Brazzaville242 Kinshasa243 Casablanca212 El_Aaiun212 Algiers213 Tunis216 Tripoli218 Cairo20 Khartoum249 Comoro269 Djibouti253 Paris33 Brussels32 Zurich41 Luxembourg352 Rome39 Madrid34 Berlin49 London44 Amsterdam31 Lisbon351 Istanbul90 Riyadh966 Dubai971 Qatar974 Kuwait965 New_York1 Chicago1 Denver1 Los_Angeles1 Toronto1 ';

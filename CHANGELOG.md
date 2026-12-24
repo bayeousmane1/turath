@@ -56,6 +56,9 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Sept découpages (manzil, juz, hizb, sourate, demi-hizb, quart, page), le huitième pour Warsh, et « Versets » pour un nombre de parts au choix, de longueur égale. Hafs et Warsh, un ou plusieurs Kamils, ou en boucle.
 - Prise d'une part verrouillée dans la base : deux personnes ne reçoivent jamais la même. Relais, parts sans nouvelles, redécoupage de ce qui reste.
 - Suivi des lecteurs : chacun écrit son nom en prenant une part, et l'organisateur voit qui lit quoi, où il en est et qui ne donne plus signe de vie. Il lui fait signe sur sa page, l'appelle ou lui écrit s'il a donné son numéro, ou confie sa part à un autre. Heure limite facultative. Les noms ne sont vus que de l'organisateur et sont effacés à la clôture.
+- Prise des parts au choix : libre, organisateur prévenu à chaque prise, ou accord demandé avant de commencer. Il accepte ou refuse, avec un mot s'il veut, dans l'application ou depuis la notification Android, même application fermée.
+- Marquer plusieurs parts d'un coup : prises, terminées ou remises à disposition.
+- Bilan à envoyer, sobre et factuel : ce qui reste à prendre avec le lien, qui lit, qui a terminé, et le récapitulatif complet à la clôture. En texte ou en image, avec ou sans les noms.
 - QR en plein écran, affiche A4, petits billets, partage, mode Écran TV.
 - Fonctionne aussi sans Internet : l'appareil de l'organisateur sert la page sur son Wi-Fi.
 - Méthode, vérifications et limites : `docs/KAMIL.md`.

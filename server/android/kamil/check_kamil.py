@@ -257,7 +257,12 @@ def check_kamil(browser, route, entry, width, height, capture):
     assert not re.search('Awa|Serigne', page.evaluate('c=>JSON.stringify(__km.tous[c])', code))
     vue('clos')
     geste('bilan')
-    assert 'Grand Kamil du Daara' in dits('partager')[-1]['texte']
+    expect(feuille.locator('.km-bilan')).to_contain_text('Grand Kamil du Daara')
+    geste('bilantexte', feuille)
+    texte = dits('partager')[-1]['texte']
+    assert 'Grand Kamil du Daara' in texte and not re.search('Awa|Serigne', texte), texte
+    geste('fermer', feuille)
+    expect(feuille).to_be_hidden()
     geste('supprimer')
     geste('delete', feuille)
     expect(km.get_by_role('heading', name='Mes Kamils')).to_be_visible()
@@ -552,4 +557,264 @@ def check_kamil_themes(browser, route, entry, width, height, capture):
           const t=[...document.querySelectorAll('.km-t>*')].filter(e=>B(e).width);t.forEach((a,i)=>t.slice(i+1).forEach(b=>{const p=B(a),q=B(b);if(p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1)o.push('en-tête : '+a.textContent+' sur '+b.textContent)}));return o.slice(0,6)}""")
         assert not coupes, (hash_, width, coupes)
     print('PASS Khatm Kamil, trois thèmes et grands caractères', width, flush=True)
+    page.close()
+
+
+def check_kamil_prises(browser, route, entry, width, height, capture):
+    """Prises validées ou signalées par l'organisateur, parts marquées d'un coup, bilan envoyé."""
+    page = browser.new_page(viewport={'width': width, 'height': height}, locale='fr-FR', timezone_id='Africa/Dakar', service_workers='block', has_touch=True)
+    page.set_default_timeout(6000)
+    erreurs = []
+    page.on('pageerror', lambda e: erreurs.append(str(e)))
+    page.on('console', lambda m: erreurs.append(m.text) if m.type == 'error' else None)
+    page.route('**/*', route)
+    page.add_init_script(PONT)
+    page.clock.install(time='2026-12-24T18:00:00Z')
+    page.goto(entry + '#kamil/nouveau')
+    km = page.locator('.km')
+    feuille, dit, demandes, bandeau = km.locator('#km-feuille'), page.locator('.km-dit'), km.locator('.km-demandes'), km.locator('.km-bandeau')
+
+    def geste(nom, dans=None):
+        (dans or km).locator(f'[data-k="{nom}"]').first.click()
+
+    def dits(op):
+        return page.evaluate('op=>__km.dit.filter(x=>x.op===op)', op)
+
+    def serveur(action, **d):
+        return page.evaluate('([a,d])=>__km.serveur(a,d)', [action, d])
+
+    def battre(ms=2100):
+        page.clock.run_for(ms)
+        page.wait_for_timeout(30)
+
+    def aller(suite=''):
+        page.evaluate("h=>{location.hash='#kamil/'+h}", code + suite)
+
+    def appareil(qui):
+        return jeton(''.join(f'{ord(c):x}' for c in qui)[:40])
+
+    def prend(qui, juz=None):
+        """Un lecteur demande ou prend une part sur son téléphone."""
+        d = {'n': 1, 'a': debuts[juz - 1]} if juz else {}
+        return serveur('take', c=code, dev=appareil(qui), q=f'{juz}', nom=qui, **d)
+
+    def etats():
+        return serveur('state', c=code)['rd'][0][2]
+
+    def vue(nom):
+        page.wait_for_timeout(330)  # une annonce ou une feuille finit de monter
+        capture(page, f'Kamil-{nom}-{width}')
+        fautes = page.evaluate("""()=>{const L=document.documentElement.clientWidth,o=[];for(const e of document.querySelectorAll('.km *')){const r=e.getBoundingClientRect();if(!r.width||e.closest('svg'))continue;
+          if(!e.closest('.km-filtres')&&(r.right>L+1||r.left<-1))o.push('déborde '+e.className+' '+r.right);if(e.matches('button:not(.kg-c),input,.km-rond')&&(r.height<42||r.width<40))o.push('petit '+e.className+' '+e.textContent.slice(0,20)+' '+r.width+'x'+r.height)}return o.slice(0,6)}""")
+        assert not fautes, (nom, width, fautes)
+
+    # L'accord est demandé dès la création ; Android est prié d'autoriser les notifications à ce moment-là.
+    expect(km.locator('[data-k="avis:0"]')).to_have_attribute('aria-pressed', 'true')
+    geste('avis:2')
+    expect(km.locator('[data-k="avis:2"]')).to_have_attribute('aria-pressed', 'true')
+    assert len(dits('notifier')) == 1
+    vue('avis')
+    geste('creer')
+    expect(km.locator('.km-qr .kq')).to_be_visible()
+    code = page.evaluate('location.hash').split('/')[1]
+    debuts = serveur('state', c=code)['s']
+    veille = dits('veille')[-1]['l']
+    assert [(x['c'], x['av'], x['u'], x['s'] == debuts, x['local'], len(x['adm']) > 20) for x in veille] == [(code, 2, 'Juz', True, False, True)]
+    battre()
+
+    # Une demande s'annonce sous le QR : on répond sans quitter l'écran.
+    assert 'dem' in prend('Moussa Diop', 5) and etats()[4] == '3'
+    battre()
+    expect(bandeau).to_contain_text('Moussa Diop demande Juz 5')
+    vue('bandeau')
+    geste('accepter', bandeau)
+    expect(dit).to_have_text('Accepté : Moussa Diop peut lire Juz 5.')
+    expect(bandeau).to_have_count(0)
+    assert etats()[4] == '1' and serveur('state', c=code, dev=appareil('Moussa Diop'))['me'][0][3] == 1
+    # « Plus tard » : l'annonce se retire jusqu'à la demande suivante.
+    prend('Awa Ba', 6)
+    battre()
+    geste('tard', bandeau)
+    expect(bandeau).to_have_count(0)
+    prend('Fatou Kane', 7)
+    battre()
+    expect(bandeau).to_contain_text(re.compile('Awa Ba demande Juz 6.*1 autre'))
+
+    # Tableau de bord : les demandes d'abord ; on refuse avec un mot, puis on accepte le reste.
+    aller()
+    expect(demandes.locator('li')).to_have_count(2)
+    expect(km.locator('[data-k="filtre:1"]')).to_have_text('En cours (3)')
+    expect(km.locator('#km-grille [data-kg].kg-d')).to_have_count(2)
+    vue('demandes')
+    demandes.locator('li', has_text='Awa Ba').get_by_role('button', name='Refuser').click()
+    geste('phrase:1', feuille)
+    vue('refus')
+    feuille.get_by_role('button', name='Refuser').click()
+    expect(dit).to_have_text('Refusé. Juz 6 est de nouveau libre.')
+    refuse = serveur('state', c=code, dev=appareil('Awa Ba'))
+    assert refuse['me'] == [] and refuse['ap'][1] == 'Prenez plutôt une autre part.' and etats()[5] == '0'
+    for qui, juz in (('Khady Ndiaye', 8), ('Omar Thiam', 9), ('أمينة سي', 10)):
+        prend(qui, juz)
+    battre()
+    expect(dit).to_contain_text('3 nouvelles demandes : Khady Ndiaye, Omar Thiam')
+    # Une demande retirée au même instant n'est pas acceptée à la place d'une autre.
+    serveur('back', c=code, dev=appareil('Omar Thiam'), n=1, a=debuts[8])
+    geste('accepter+', demandes)
+    expect(dit).to_have_text('3 demandes acceptées. Chacun peut lire.')
+    expect(demandes).to_have_count(0)
+    assert etats()[:10] == '0000101101', etats()
+    # Les lecteurs : celui qui attend une réponse n'est pas « sans part ».
+    prend('Omar Thiam', 9)
+    aller('/lecteurs')
+    battre()
+    expect(demandes.locator('li')).to_have_count(1)
+    expect(km.locator('.km-lect', has_text='Omar Thiam')).to_contain_text('demande Juz 9')
+    aller('/tv')
+    battre()
+    expect(km.locator('.km-tv-b')).to_contain_text('1 demande')
+    assert 'Omar' not in km.inner_text()
+
+    # Ne plus valider : la demande en attente est acceptée, et l'organisateur reste prévenu de chaque prise.
+    aller()
+    geste('avis')
+    expect(feuille).to_contain_text('la demande en attente sera acceptée')
+    vue('choix-avis')
+    geste('accord:1', feuille)
+    expect(feuille).to_be_hidden()
+    assert etats()[8] == '1' and dits('veille')[-1]['l'][0]['av'] == 1
+    battre()
+    expect(km.locator('.km-nouvelles')).to_have_count(0)
+    page.clock.run_for(3000)
+    assert 'part' in prend('Ibrahima Sarr', 11)
+    battre()
+    expect(dit).to_have_text('Ibrahima Sarr a pris Juz 11.')
+    expect(km.locator('.km-nouvelles')).to_contain_text(re.compile('Une nouvelle prise.*Ibrahima Sarr.*Juz 11'))
+    page.evaluate('scrollTo(0,0)')
+    vue('nouvelles')
+    geste('vu')
+    expect(km.locator('.km-nouvelles')).to_have_count(0)
+
+    # Marquer plusieurs juz : pris de la main à la main, déjà lus, ou remis à disposition.
+    grille = km.locator('#km-grille')
+    page.clock.run_for(6000)
+    geste('marquer:1')
+    expect(km.locator('.km-consigne')).to_be_in_viewport()
+    for juz in (1, 2, 3, 5):
+        grille.locator(f'[data-kg="{debuts[juz - 1]}"]').click()
+    expect(km.locator('.km-marque')).to_contain_text('Juz 1 à 3, 5')
+    vue('marquer')
+    geste('marque:1')
+    expect(feuille.get_by_role('heading')).to_have_text('3 juz pris')
+    feuille.get_by_label('Nom').fill('Serigne Saliou')
+    vue('marquer-pris')
+    feuille.get_by_role('button', name='Enregistrer').click()
+    expect(dit).to_have_text('C’est noté pour 3 parts.')
+    expect(km.locator('.km-marque')).to_have_count(0)
+    assert etats()[:5] == '11101'
+    geste('marquer')
+    for juz in (2, 3):
+        grille.locator(f'[data-kg="{debuts[juz - 1]}"]').click()
+    geste('marque:2')
+    expect(feuille).to_contain_text('Serigne Saliou · Juz 2')
+    feuille.get_by_role('button', name='Enregistrer').click()
+    expect(feuille).to_be_hidden()
+    assert etats()[:5] == '12201'
+    geste('marquer')
+    for juz in (3, 5):
+        grille.locator(f'[data-kg="{debuts[juz - 1]}"]').click()
+    geste('marque:0')
+    expect(feuille).to_contain_text(re.compile('n’auront plus leur part.*Moussa Diop · Juz 5.*déjà lue sera à relire'))
+    vue('marquer-libres')
+    # Moussa termine pendant que l'organisateur hésite : sa lecture n'est pas effacée.
+    # L'écran se met à jour derrière la fiche ouverte : ce qui part reste ce qu'elle a montré.
+    serveur('done', c=code, dev=appareil('Moussa Diop'), n=1, a=debuts[4], b=debuts[5] - 1)
+    battre(5000)
+    expect(grille.locator(f'[data-kg="{debuts[4]}"]')).to_have_class(re.compile('kg-2'))
+    feuille.get_by_role('button', name='Remettre à disposition').click()
+    expect(dit).to_have_text('1 sur 2 : le reste vient de changer.')
+    assert etats()[:5] == '12002'
+    # Même garantie pour une seule part, depuis la fiche de son lecteur.
+    grille.locator(f'[data-kg="{debuts[10]}"]').click()
+    expect(feuille.get_by_role('heading').first).to_have_text('Ibrahima Sarr')
+    serveur('done', c=code, dev=appareil('Ibrahima Sarr'), n=1, a=debuts[10], b=debuts[11] - 1)
+    battre(5000)
+    geste('liberer', feuille)
+    expect(dit).to_have_text('Cette part vient de changer : rien n’a été modifié.')
+    assert etats()[10] == '2'
+    grille.locator(f'[data-kg="{debuts[10]}"]').click()
+    geste('liberer', feuille)
+    expect(feuille).to_be_hidden()
+    assert etats()[10] == '0'
+    prend('Ibrahima Sarr', 11)
+    battre()
+    geste('marquer')
+    geste('marquer+')
+    expect(km.locator('.km-marque')).to_contain_text('Juz 3, 4, 6, 12 à 30')
+    geste('marquer')
+    expect(km.locator('.km-choisi')).to_have_count(0)
+
+    # Le bilan : l'aperçu est exactement ce qui part, avec ou sans les noms, en texte ou en image.
+    geste('bilan')
+    apercu = feuille.locator('.km-bilan')
+    expect(apercu).to_contain_text('2 juz terminés sur 30')
+    expect(apercu).to_contain_text('Juz 5 · An-Nisa · Moussa Diop')
+    vue('bilan')
+    geste('bilantexte', feuille)
+    texte = dits('partager')[-1]['texte']
+    assert re.sub(r'\s+', '', apercu.inner_text()) == re.sub(r'[*\s]+', '', texte) and BASE + '#' + code in texte
+    assert '⬜ *Encore libres (22)*\nJuz 3, 4, 6, 12 à 30\n' in texte and 'Juz 1 · Al-Fatiha → Al-Baqara · Serigne Saliou' in texte, texte
+    geste('bn:0', feuille)
+    expect(apercu).not_to_contain_text('Moussa')
+    geste('bd:0', feuille)
+    expect(apercu).to_contain_text('6 en lecture · 22 libres')
+    geste('bilanimage', feuille)
+    fin = time.time() + 5
+    while 'png' not in dits('partager')[-1]:
+        assert time.time() < fin, 'image du bilan'
+        page.wait_for_timeout(50)
+    assert dits('partager')[-1]['png'].startswith('iVBOR') and 'Moussa' not in dits('partager')[-1]['texte']
+    geste('fermer', feuille)
+    expect(feuille).to_be_hidden()
+
+    # Comme lecteur, dans l'application : demander, attendre, annuler, être accepté ou refusé.
+    autre = serveur('new', admin=jeton('ailleurs'), t='Kamil du Gamou', r='h', m='juz', s=debuts, g=1, i=1, av=2)['c']
+    page.evaluate("location.hash='#kamil'")
+    km.locator('#km-c').fill(autre)
+    km.get_by_role('button', name='Rejoindre').click()
+    expect(km.locator('.k-hero')).to_contain_text('Kamil du Gamou')
+    expect(km.locator('.k-prendre').first).to_contain_text('Demander')
+    km.locator('.k-prendre').first.click()
+    feuille.get_by_label('Nom et prénom').fill('Ndèye Fall')
+    feuille.get_by_role('button', name='Continuer').click()
+    expect(km.locator('.km-attente')).to_contain_text('Juz 1')
+    vue('attente')
+    geste('retracter')
+    expect(km.locator('.km-attente')).to_have_count(0)
+    expect(dit).to_have_text('Demande annulée.')
+    for reponse, attendu in ((0, 'n’a pas retenu votre demande'), (1, 'a accepté. Bonne lecture')):
+        km.locator('.k-prendre').first.click()
+        expect(km.locator('.km-attente')).to_have_count(1)
+        assert serveur('mark', c=autre, admin=jeton('ailleurs'), n=1, a=1, st=reponse)['nb'] == 1
+        battre(4100)
+        expect(dit).to_contain_text(attendu)
+    expect(km.locator('#km-moi')).to_contain_text(re.compile('Ma lecture en cours.*Juz 1'))
+
+    # Sans Internet : l'appareil signale lui-même la demande, et la réponse donnée dans la notification compte.
+    page.evaluate("location.hash='#kamil/nouveau'")
+    geste('avis:2')
+    geste('net:local')
+    geste('creer')
+    expect(km.locator('.km-qr .kq')).to_have_count(1)
+    ici = page.evaluate('location.hash').split('/')[1]
+    page.evaluate("location.hash='#home'")
+    page.wait_for_timeout(40)
+    page.evaluate("([i,b])=>TurathKamil.dire({op:'api',i,b})", [901, json.dumps({'p_action': 'take', 'p_data': {'c': ici, 'dev': jeton('voisin'), 'q': '1', 'nom': 'Awa', 'n': 1, 'a': 1}})])
+    avis = dits('avis')
+    assert len(avis) == 1 and (avis[0]['part'], avis[0]['nom'], avis[0]['dem'], avis[0]['c']) == ('Juz 1', 'Awa', True, ici), avis
+    page.evaluate("d=>TurathKamil.dire({op:'decision',...d})", {'c': ici, 'n': 1, 'a': 1, 'no': avis[0]['no'], 'st': 1})
+    page.clock.run_for(400)
+    assert page.evaluate("c=>JSON.parse(localStorage['turath.kamil.local.1'])[c].rd[0].p[0].st", ici) == 1
+    assert {(x['c'], x['local']) for x in dits('veille')[-1]['l']} == {(code, False), (ici, True)}
+    assert not erreurs, (width, erreurs)
+    print('PASS Kamil : prises, marquage, bilan', width, flush=True)
     page.close()

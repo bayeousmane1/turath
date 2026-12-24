@@ -75,12 +75,40 @@ begin
  if r->>'du'<>'29000000' or public.community_kamil('state',jsonb_build_object('c',c,'admin',adm,'p',0))::text~'77123' then raise exception 'numéros gardés sans raison';end if;
  perform public.community_kamil('close',jsonb_build_object('c',c,'admin',adm));
  perform set_config('kamil.code2',c,true);
+ -- Accord de l'organisateur : la part demandée attend, retenue pour un seul lecteur.
+ k:=public.community_kamil('new',jsonb_build_object('admin',adm||'-3','t','Kamil validé','r','h','m','manzil','s',s,'g',1,'i',1,'av',2)); c:=k->>'c'; adm:=adm||'-3';
+ if public.community_kamil('new',jsonb_build_object('admin',d1,'t','Kamil','r','h','m','manzil','s',s,'g',1,'av',3))->>'e'<>'bad' then raise exception 'accord inconnu';end if;
+ r:=public.community_kamil('take',jsonb_build_object('c',c,'dev',d1,'q','1','n',1,'a',1,'nom','Awa'));
+ if r?'part' or r->'dem'<>'[1,1,669]' or r#>>'{me,0,3}'<>'3' or r->>'av'<>'2' then raise exception 'demande %',r;end if;
+ if public.community_kamil('take',jsonb_build_object('c',c,'dev',d2,'q','1','n',1,'a',1,'nom','Modou'))->>'e'<>'taken' then raise exception 'part demandée deux fois';end if;
+ if public.community_kamil('done',jsonb_build_object('c',c,'dev',d1,'n',1,'a',1,'b',669))->>'e'<>'lost' then raise exception 'part terminée sans accord';end if;
+ if public.community_kamil('mark',jsonb_build_object('c',c,'admin',d1,'lot','[[1,1,3,1]]'::jsonb,'st',1))->>'e'<>'admin' then raise exception 'accord usurpé';end if;
+ r:=public.community_kamil('mark',jsonb_build_object('c',c,'admin',adm,'lot','[[1,1,3,1]]'::jsonb,'st',1));
+ if r->>'nb'<>'1' or r#>>'{rd,0,2}'<>'1000000' then raise exception 'accord %',r;end if;
+ -- Refus : la part redevient libre, un mot l'explique à ce seul lecteur ; une réponse tardive ne vaut pas pour un autre.
+ perform public.community_kamil('take',jsonb_build_object('c',c,'dev',d2,'q','2','n',1,'a',670,'nom','Modou'));
+ if public.community_kamil('mark',jsonb_build_object('c',c,'admin',adm,'lot','[[1,670,3,1]]'::jsonb,'st',1))->>'nb'<>'0' then raise exception 'accord donné à un autre';end if;
+ perform public.community_kamil('mark',jsonb_build_object('c',c,'admin',adm,'lot','[[1,670,3,2]]'::jsonb,'st',0,'mot','Prenez plutôt la partie 5.'));
+ r:=public.community_kamil('state',jsonb_build_object('c',c,'dev',d2));
+ if r#>>'{ap,1}'<>'Prenez plutôt la partie 5.' or r->'me'<>'[]' or r#>>'{rd,0,2}'<>'1000000' then raise exception 'refus %',r;end if;
+ if public.community_kamil('state',jsonb_build_object('c',c,'dev',d1))?'ap' then raise exception 'mot reçu par un autre';end if;
+ -- Marquer plusieurs parts d'un coup ; ce qui a changé entre-temps reste tel quel.
+ r:=public.community_kamil('mark',jsonb_build_object('c',c,'admin',adm,'lot','[[1,1,0],[1,670,0],[1,1365,0]]'::jsonb,'st',2,'nom','Daara de Kaolack'));
+ if r->>'nb'<>'2' or r#>>'{rd,0,2}'<>'1220000' then raise exception 'parts marquées %',r;end if;
+ if public.community_kamil('mark',jsonb_build_object('c',c,'admin',adm,'lot','[]'::jsonb,'st',2))->>'e'<>'bad' or public.community_kamil('mark',jsonb_build_object('c',c,'admin',adm,'lot','[[1]]'::jsonb,'st',2))->>'e'<>'bad' then raise exception 'lot vide ou incomplet';end if;
+ -- Application déjà installée : une seule part à la fois, avec son numéro de version « p ».
+ if public.community_kamil('mark',jsonb_build_object('c',c,'admin',adm,'n',1,'a',2030,'st',2,'p',4))#>>'{rd,0,2}'<>'1222000' then raise exception 'ancienne application';end if;
+ -- L'organisateur cesse de valider : les demandes en attente sont acceptées.
+ perform public.community_kamil('take',jsonb_build_object('c',c,'dev',d2,'q','3','n',1,'a',2933,'nom','Modou'));
+ if public.community_kamil('edit',jsonb_build_object('c',c,'admin',adm,'av',1))#>>'{rd,0,2}'<>'1222100' then raise exception 'demandes restées en attente';end if;
+ perform public.community_kamil('close',jsonb_build_object('c',c,'admin',adm));
+ perform set_config('kamil.code3',c,true);
  begin perform 1 from turath_private.kamils;raise exception 'tables lisibles';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
 do $$begin
- if exists(select 1 from turath_private.kamil_parts p join turath_private.kamils k on k.id=p.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2')) and (p.holder is not null or p.name<>'' or p.past<>'{}'))
-  or exists(select 1 from turath_private.kamil_devices d join turath_private.kamils k on k.id=d.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2'))) then raise exception 'traces après la clôture';end if;
+ if exists(select 1 from turath_private.kamil_parts p join turath_private.kamils k on k.id=p.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2'),current_setting('kamil.code3')) and (p.holder is not null or p.name<>'' or p.past<>'{}'))
+  or exists(select 1 from turath_private.kamil_devices d join turath_private.kamils k on k.id=d.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2'),current_setting('kamil.code3'))) then raise exception 'traces après la clôture';end if;
 end$$;
 rollback;
 select 'PASS community-kamil' as result;

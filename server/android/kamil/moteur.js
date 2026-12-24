@@ -1,6 +1,6 @@
 /* Khatm Kamil : règles d'un Kamil, pour le mode sans Internet et les essais.
    server/sql/community-kamil.sql applique les mêmes règles en ligne ; concorde.cjs vérifie que les deux répondent pareil.
-   Une part est un intervalle de versets [a, b] d'un tour n. Statut : 0 libre, 1 en lecture, 2 terminée. */
+   Une part est un intervalle de versets [a, b] d'un tour n. Statut : 0 libre, 1 en lecture, 2 terminée, 3 demandée (attend l'accord de l'organisateur). */
 const KamilMoteur=(KC=>{'use strict';
 const SIGNES='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MAX=20000;
 const non=e=>({e});
@@ -11,8 +11,8 @@ const jeton=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{22,64}$/.test(s);
 function creer(d,now=Date.now(),alea=Math.random){
  const s=d.s,total=KC.TOTAL[d.r],t=texte(d.t,60);
  if(!total||!Object.hasOwn(KC.MODES,d.m)||!Array.isArray(s)||s.length<2||s.length>1000||s[0]!==1||s.some((x,i)=>!Number.isInteger(x)||x>total||i&&x<=s[i-1])
-  ||!Number.isInteger(d.g)||d.g<0||d.g>1000||t.length<2||lien(t)||!jeton(d.admin)||d.i!==undefined&&![0,1,2].includes(d.i))return non('bad');
- const K={c:Array.from({length:6},()=>SIGNES[Math.floor(alea()*SIGNES.length)]).join(''),admin:d.admin,t,r:d.r,m:d.m,s:s.slice(),g:d.g,o:1,z:0,note:'',v:1,l:1,ne:now,debut:0,rd:[],dev:{},lec:0,i:d.i||0,du:0,pv:1,no:0};
+  ||!Number.isInteger(d.g)||d.g<0||d.g>1000||t.length<2||lien(t)||!jeton(d.admin)||[d.i,d.av].some(x=>x!==undefined&&![0,1,2].includes(x)))return non('bad');
+ const K={c:Array.from({length:6},()=>SIGNES[Math.floor(alea()*SIGNES.length)]).join(''),admin:d.admin,t,r:d.r,m:d.m,s:s.slice(),g:d.g,o:1,z:0,note:'',v:1,l:1,ne:now,debut:0,rd:[],dev:{},lec:0,i:d.i||0,av:d.av||0,du:0,pv:1,no:0};
  ouvrir(K);return K;
 }
 function ouvrir(K){
@@ -26,7 +26,7 @@ const suite=K=>{if(K.o&&!libres(K)&&(K.g===0||K.rd.length<K.g)&&nombre(K)+K.s.le
 // Un tour terminé qui se rouvre : les appareils ne connaissent plus son découpage, il leur est renvoyé.
 const bouge=(K,forme)=>{for(const r of K.rd){const f=complet(r);if(r.f&&!f)forme=true;r.f=f}K.v++;if(forme)K.l++};
 // Kamil enregistré par une version plus ancienne : un appareil n'y était qu'une date.
-const remettre=K=>{if(!K.pv){Object.assign(K,{i:0,du:0,pv:1,no:0});for(const x in K.dev)if(typeof K.dev[x]==='number')K.dev[x]={vu:K.dev[x],venu:K.dev[x]}}return K};
+const remettre=K=>{if(!K.pv){Object.assign(K,{i:0,du:0,pv:1,no:0});for(const x in K.dev)if(typeof K.dev[x]==='number')K.dev[x]={vu:K.dev[x],venu:K.dev[x]}}K.av=K.av||0;return K};
 /* Un lecteur se présente : un numéro par ordre d'arrivée, son nom, son téléphone s'il est demandé. Rend l'erreur, ou rien. */
 function personne(K,d,now){
  const g=K.dev[d.dev]||{},tel=K.i<2?'':d.tel!==undefined?numero(d.tel):g.tel||'';let nom=d.nom!==undefined?texte(d.nom,32):g.nom||'';
@@ -49,18 +49,19 @@ function lire(K,d,now){
  if(!same){
   let rd=K.rd.filter(r=>!complet(r));const k=K.rd.length-rd.length;if(!rd.length)rd=K.rd.slice(-1);
   const dates=K.rd.flatMap(r=>r.p.map(x=>x.d||0)),finie=k===K.rd.length;
-  Object.assign(o,{c:K.c,t:K.t,r:K.r,m:K.m,g:K.g,o:K.o,z:K.z,note:K.note,i:K.i,du:K.du||null,k,el:K.debut?Math.round(((finie?Math.max(...dates):now)-K.debut)/1000):0,
+  Object.assign(o,{c:K.c,t:K.t,r:K.r,m:K.m,g:K.g,o:K.o,z:K.z,note:K.note,i:K.i,av:K.av,du:K.du||null,k,el:K.debut?Math.round(((finie?Math.max(...dates):now)-K.debut)/1000):0,
    lec:K.z?K.lec:finie?lecteurs(K):0,rd:rd.map(r=>[r.n,forme?null:r.p.every((x,i)=>x.a===K.s[i])&&r.p.length===K.s.length?0:r.p.map(x=>x.a),r.p.map(x=>x.st).join('')])});
   if(!forme)o.s=K.s.slice();
   if(jeton(d.dev))o.me=K.rd.flatMap(r=>r.p.filter(x=>x.h===d.dev).map(x=>[r.n,x.a,x.b,x.st]));
  }
  if(chef){
   // « d » : l'appareil de l'organisateur garde ses listes et ne demande que ce qui a changé. « w » : 1 rafraîchit les lectures, 2 tous les lecteurs.
+  // Le dernier signe d'une ligne de « who » : 1 si le lecteur a pris la part lui-même.
   const w=d.w||0,suite=forme&&d.v>0&&d.d===1,p=Number.isInteger(d.p)?d.p:null;o.p=K.pv;
   if(!same||w>0){
    o.suite=suite?1:0;
-   o.who=K.rd.flatMap(r=>r.p.map(x=>[x,x.h&&K.dev[x.h]||{}]).filter(([x,q])=>suite?!same&&(x.rv||0)>d.v||w>0&&x.st===1:x.st===1||x.st===2&&(q.no||x.nom))
-    .map(([x,q])=>x.st?[r.n,x.a,x.st,q.nom||x.nom||'',age(x.t),x.h?age(x.vu||x.t):-1,x.pos||0,q.no||0]:[r.n,x.a,0]));
+   o.who=K.rd.flatMap(r=>r.p.map(x=>[x,x.h&&K.dev[x.h]||{}]).filter(([x,q])=>suite?!same&&(x.rv||0)>d.v||w>0&&x.st%2:x.st%2||x.st===2&&(q.no||x.nom))
+    .map(([x,q])=>x.st?[r.n,x.a,x.st,q.nom||x.nom||'',age(x.t),x.h?age(x.vu||x.t):-1,x.pos||0,q.no||0,x.q?1:0]:[r.n,x.a,0]));
   }
   // « p » : la version de la liste déjà connue. Sans elle (application plus ancienne), la liste n'est pas envoyée.
   if(p!==null&&p!==K.pv||w===2)o.gens=Object.values(K.dev).filter(x=>x.no&&(w===2||x.rv>p)).sort((a,b)=>a.no-b.no).map(x=>[x.no,x.nom,x.tel,age(x.venu),age(x.vu),age(x.ap),x.rep||0,age(x.repT)]);
@@ -74,7 +75,7 @@ function agir(K,action,d,now=Date.now(),alea=Math.random){
  if(!K||d.c!==K.c)return non('code');
  remettre(K);
  if(action==='delete')return d.admin===K.admin?{gone:1}:non('admin');
- const part=()=>{const r=K.rd.find(x=>x.n===d.n);return r&&r.p.find(x=>x.a===d.a)};
+ const part=()=>{const r=K.rd.find(x=>x.n===d.n);return r&&r.p.find(x=>x.a===d.a)},rangDe=x=>x.h&&K.dev[x.h]&&K.dev[x.h].no||0;
  const dans=()=>{const r=K.rd.find(x=>x.n===d.n);return r?r.p.filter(x=>x.a>=d.a&&x.b<=d.b):[]};
  const rend=(x={})=>({...x,...lire(K,d,now)});
  if(action==='state'){
@@ -94,15 +95,17 @@ function agir(K,action,d,now=Date.now(),alea=Math.random){
  switch(action){
   case'take':{
    const deja=d.q&&K.rd.flatMap(r=>r.p.map(x=>[r,x])).find(([,x])=>x.h===d.dev&&x.q===d.q);
-   if(deja)return rend({part:[deja[0].n,deja[1].a,deja[1].b]});
+   if(deja)return rend({[deja[1].st===3?'dem':'part']:[deja[0].n,deja[1].a,deja[1].b]});
    if(!K.o)return non('paused');
    const refus=personne(K,d,now);if(refus)return non(refus);
-   if(K.rd.reduce((n,r)=>n+r.p.filter(x=>x.h===d.dev&&x.st===1).length,0)>=10)return non('many');
+   if(K.rd.reduce((n,r)=>n+r.p.filter(x=>x.h===d.dev&&x.st%2).length,0)>=10)return non('many');
    let r,x;
    if(d.a){r=K.rd.find(y=>d.n?y.n===d.n:y.p.some(z=>z.a===d.a&&!z.st));x=r&&r.p.find(z=>z.a===d.a&&!z.st);if(!x)return non('taken')}
    else{const l=libres(K);if(!l)return non('none');r=l[0];x=l[1][Math.floor(alea()*l[1].length)]}
-   Object.assign(x,{st:1,h:d.dev,nom:'',q:texte(d.q,40),t:now,vu:now,pos:0,rv:K.v+1});K.debut=K.debut||now;
-   suite(K);bouge(K);return rend({part:[r.n,x.a,x.b]});
+   // L'accord de l'organisateur est demandé : la part est retenue (« dem »), sa lecture commencera quand il l'aura donné.
+   const st=K.av===2&&d.admin!==K.admin?3:1;
+   Object.assign(x,{st,h:d.dev,nom:'',q:texte(d.q,40),t:now,vu:now,pos:0,rv:K.v+1});K.debut=K.debut||now;
+   suite(K);bouge(K);return rend({[st===3?'dem':'part']:[r.n,x.a,x.b]});
   }
   case'done':{
    const l=dans();if(!l.length)return non('bad');
@@ -116,7 +119,9 @@ function agir(K,action,d,now=Date.now(),alea=Math.random){
    for(const x of m)Object.assign(x,{st:1,d:0,vu:now,rv:K.v+1});bouge(K);return rend();
   }
   case'back':{
-   const x=part();if(!x||x.st!==1||x.h!==d.dev)return non('lost');
+   const x=part();if(!x||!(x.st%2)||x.h!==d.dev)return non('lost');
+   // Demande retirée avant la réponse : la part n'a jamais été à ce lecteur.
+   if(x.st===3){Object.assign(x,{st:0,h:null,q:'',rv:K.v+1});bouge(K);return rend()}
    if(d.at===undefined||d.at===null)Object.assign(x,{st:0,h:null,nom:'',q:'',pos:0,passe:[...x.passe,d.dev],rv:K.v+1});
    else{
     if(!Number.isInteger(d.at)||d.at<x.a||d.at>x.b)return non('bad');
@@ -131,14 +136,24 @@ function agir(K,action,d,now=Date.now(),alea=Math.random){
    // « no » : un lecteur, par son numéro ; sinon une personne sans téléphone. « de » : le numéro de celui qui l'avait (0 : sans téléphone),
    // pour ne jamais retirer une part prise à l'instant par quelqu'un d'autre.
    const x=part(),q=Number.isInteger(d.no)?Object.keys(K.dev).find(y=>K.dev[y].no===d.no):null;if(q===undefined)return non('bad');
-   if(!x||x.st===2||x.st===1&&d.de!==(x.h&&K.dev[x.h]&&K.dev[x.h].no||0))return non('taken');
-   Object.assign(x,{st:1,passe:x.h?[...x.passe,x.h]:x.passe,h:q,nom:q?'':texte(d.nom,32),q:'',t:now,vu:q?K.dev[q].vu:0,pos:0,rv:K.v+1});K.debut=K.debut||now;suite(K);bouge(K);return rend();
+   if(!x||x.st===2||x.st&&d.de!==rangDe(x))return non('taken');
+   Object.assign(x,{st:1,passe:x.h&&x.st!==3?[...x.passe,x.h]:x.passe,h:q,nom:q?'':texte(d.nom,32),q:'',t:now,vu:q?K.dev[q].vu:0,pos:0,rv:K.v+1});K.debut=K.debut||now;suite(K);bouge(K);return rend();
   }
   case'mark':{
-   const x=part();if(!x||![0,1,2].includes(d.st))return non('bad');
-   if(d.st===0)Object.assign(x,{st:0,passe:x.h?[...x.passe,x.h]:x.passe,h:null,nom:'',q:'',pos:0,d:0,rv:K.v+1});
-   else{Object.assign(x,{t:x.st?x.t:now,st:d.st,d:d.st===2?now:0,rv:K.v+1});K.debut=K.debut||now;suite(K)}
-   bouge(K);return rend();
+   // « lot » : plusieurs parts à la fois, [tour, verset, statut connu, numéro du lecteur] ; celle qui a changé entre-temps reste telle quelle.
+   // Une part demandée : 1 l'accorde, 0 la refuse, avec un mot pour le lecteur s'il y en a un.
+   const l=d.lot===undefined?[[d.n,d.a]]:d.lot,mot=texte(d.mot,140),mots=[];let nb=0;
+   if(![0,1,2].includes(d.st)||lien(mot)||!Array.isArray(l)||!l.length||l.length>1000||l.some(y=>!Array.isArray(y)||y.length<2||y.length>4||y.some(z=>!Number.isInteger(z)||z<0||z>999999)))return non('bad');
+   for(const r of K.rd)for(const x of r.p){
+    if(!l.some(y=>y[0]===r.n&&y[1]===x.a&&(y.length<3||y[2]===x.st)&&(y.length<4||y[3]===rangDe(x))))continue;
+    nb++;
+    if(d.st)Object.assign(x,{t:x.st===0||x.st===3?now:x.t,st:d.st,d:d.st===2?now:0,nom:!x.h&&d.nom!==undefined?texte(d.nom,32):x.nom||'',rv:K.v+1});
+    else{if(x.st===3)mots.push(x.h);Object.assign(x,{passe:x.h&&x.st!==3?[...x.passe,x.h]:x.passe,st:0,h:null,nom:'',q:'',pos:0,d:0,rv:K.v+1})}
+   }
+   if(!nb)return d.lot===undefined?non('bad'):rend({nb});
+   if(d.st){K.debut=K.debut||now;suite(K)}
+   else if(mot&&mots.length){K.pv++;for(const h of mots)if(K.dev[h])Object.assign(K.dev[h],{ap:now,mot,rep:0,repT:0,rv:K.pv})}
+   bouge(K);return rend({nb});
   }
   case'cut':{
    if(!Array.isArray(d.s)||!d.s.length||d.s.length>1000||d.s.some(x=>!Number.isInteger(x)))return non('bad');
@@ -152,11 +167,13 @@ function agir(K,action,d,now=Date.now(),alea=Math.random){
   case'goal':if(!Number.isInteger(d.g)||d.g<0||d.g>1000||d.g&&d.g<K.rd.length)return non('bad');K.g=d.g;suite(K);bouge(K);return rend();
   // « du » : heure limite en minutes depuis 1970 ; 0 l'enlève.
   case'edit':{
-   const t=d.t===undefined?K.t:texte(d.t,60),n=d.note===undefined?K.note:texte(d.note,140),i=d.i===undefined?K.i:d.i,du=d.du===undefined?K.du:d.du;
-   if(t.length<2||lien(t)||lien(n)||![0,1,2].includes(i)||!Number.isInteger(du)||du<0||du>=1e9)return non('bad');
+   const t=d.t===undefined?K.t:texte(d.t,60),n=d.note===undefined?K.note:texte(d.note,140),i=d.i===undefined?K.i:d.i,av=d.av===undefined?K.av:d.av,du=d.du===undefined?K.du:d.du;
+   if(t.length<2||lien(t)||lien(n)||![0,1,2].includes(i)||![0,1,2].includes(av)||!Number.isInteger(du)||du<0||du>=1e9)return non('bad');
    // Le téléphone n'est plus demandé : ceux déjà donnés sont effacés.
    if(i<2&&K.i===2){K.pv++;for(const x of Object.values(K.dev))if(x.tel)Object.assign(x,{tel:'',rv:K.pv})}
-   Object.assign(K,{t,note:n,i,du});bouge(K);return rend();
+   // L'accord n'est plus demandé : les demandes en attente sont acceptées.
+   if(av<2&&K.av===2)for(const x of K.rd.flatMap(r=>r.p))if(x.st===3)Object.assign(x,{st:1,t:now,rv:K.v+1});
+   Object.assign(K,{t,note:n,i,av,du});bouge(K);return rend();
   }
   case'free':{
    if(!Number.isInteger(d.min)||d.min<5)return non('bad');let c=0;
@@ -170,7 +187,7 @@ function agir(K,action,d,now=Date.now(),alea=Math.random){
    K.pv++;for(const x of l)Object.assign(x,{ap:now,mot,rep:0,repT:0,rv:K.pv});return rend({nb:l.length});
   }
   // Fin : noms, téléphones et jetons d'appareil sont effacés, seuls les totaux restent.
-  case'close':K.lec=lecteurs(K);K.z=1;K.o=0;K.dev={};K.pv++;for(const x of K.rd.flatMap(r=>r.p))Object.assign(x,{h:null,nom:'',q:'',pos:0,passe:[]});bouge(K,true);return rend();
+  case'close':K.lec=lecteurs(K);K.z=1;K.o=0;K.dev={};K.pv++;for(const x of K.rd.flatMap(r=>r.p))Object.assign(x,{st:x.st===3?0:x.st,h:null,nom:'',q:'',pos:0,passe:[]});bouge(K,true);return rend();
  }
  return non('bad');
 }

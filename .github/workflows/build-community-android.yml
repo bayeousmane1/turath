@@ -147,8 +147,16 @@ jobs:
           python check_page.py lecture & lecture=$!
           python check_page.py ecrans & ecrans=$!
           python check_serveur.py & serveur=$!
-          wait $lecture && wait $ecrans && wait $serveur
-          python check_page.py noms
+          # Un « wait » par ligne : l'échec d'un seul arrête la recette.
+          wait $lecture
+          wait $ecrans
+          wait $serveur
+          python check_page.py noms & noms=$!
+          python check_page.py demandes & demandes=$!
+          wait $noms
+          wait $demandes
+      - name: Khatm Kamil, notifications exécutées sur Android 15
+        run: python3 server/android/kamil/essai/avis.py
       - name: Khatm Kamil, module SQL sur une base PostgreSQL d'essai
         run: |
           sudo systemctl start postgresql

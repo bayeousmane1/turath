@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib');
-const KC=require('./commun.js'),B=require('./bornes.json'),D=require('./decoupages.js').make(B),QR=require('./qr.js'),M=require('./moteur.js'),A=require('./affiche.js');
+const KC=require('./commun.js'),B=require('./bornes.json'),D=require('./decoupages.js').make(B),QR=require('./qr.js'),M=require('./moteur.js'),A=require('./affiche.js'),BL=require('./bilan.js');
 const SITE=path.join(__dirname,'../../../docs/k'),jeton=x=>String(x).padEnd(24,'_'),T0=Date.UTC(2026,11,24,20);
 const NOMBRES={manzil:7,juz:30,hizb:60,sourate:114,nisf:120,rub:240,page:604,thumn:480};
 let graine=7;const alea=()=>(graine=graine*48271%2147483647)/2147483647,pris=n=>Math.floor(alea()*n);
@@ -104,6 +104,65 @@ test('Faire signe : un seul lecteur prévenu, sa réponse, puis la part confiée
   assert.equal(M.agir(K,'give',{...chef,n:1,a,no:1,de:3},T0).e,undefined);assert.equal(lire('khady').me.length,0);assert.equal(lire('awa').me.length,2);
   assert.equal(M.agir(K,'done',de('khady',{n:1,a,b:K.s[3]-1}),T0).e,undefined,'lue quand même : elle compte');
   assert.equal(M.agir(K,'give',{...chef,n:1,a:K.s[5],nom:'Serigne'},T0).who.at(-1)[3],'Serigne');
+});
+test('Accord de l’organisateur : la part attend, puis elle est accordée, refusée avec un mot, ou retirée',()=>{
+  const K=nouveau({i:1,av:2}),chef={c:K.c,admin:jeton('chef')},de=(n,x)=>({c:K.c,dev:jeton(n),...x}),lire=(n,t=T0)=>M.agir(K,'state',de(n),t),s=i=>K.rd[0].p[i].st;
+  const r=M.agir(K,'take',de('awa',{q:'1',nom:'Awa',n:1,a:1}),T0);assert.equal(r.part,undefined);assert.deepEqual(r.dem,[1,1,K.s[1]-1]);assert.equal(r.av,2);assert.equal(r.me[0][3],3);
+  assert.deepEqual(M.agir(K,'take',de('awa',{q:'1'}),T0).dem,r.dem,'même appui, même demande');
+  // Retenue pour elle seule, et jamais comptée comme lue avant l'accord.
+  assert.equal(M.agir(K,'take',de('modou',{q:'1',nom:'Modou',n:1,a:1}),T0).e,'taken');assert.equal(M.agir(K,'done',de('awa',{n:1,a:1,b:K.s[1]-1}),T0).e,'lost');
+  assert.equal(M.agir(K,'free',{...chef,min:5},T0+9e6).nb,0,'une demande n’est pas un oubli');
+  assert.equal(M.agir(K,'mark',{...chef,lot:[[1,1,3,1]],st:1},T0+5000).nb,1);assert.equal(s(0),1);assert.equal(K.rd[0].p[0].t,T0+5000);
+  assert.equal(M.agir(K,'done',de('awa',{n:1,a:1,b:K.s[1]-1}),T0).e,undefined);assert.equal(s(0),2);
+  // Refus : la part redevient libre, et le lecteur reçoit le mot.
+  M.agir(K,'take',de('modou',{q:'2',nom:'Modou',n:1,a:K.s[1]}),T0);M.agir(K,'mark',{...chef,lot:[[1,K.s[1],3,2]],st:0,mot:'Prenez plutôt le juz 12.'},T0);
+  assert.equal(s(1),0);assert.deepEqual(lire('modou',T0+2000).ap,[2,'Prenez plutôt le juz 12.']);assert.equal(lire('modou').me.length,0);assert.equal(lire('awa').ap,undefined);
+  assert.equal(M.agir(K,'mark',{...chef,lot:[[1,1]],st:0,mot:'www.exemple.org'},T0).e,'bad');
+  // Demande retirée par le lecteur, puis reprise par une autre : l'accord donné trop tard ne vaut que pour la première.
+  M.agir(K,'take',de('khady',{q:'3',nom:'Khady',n:1,a:K.s[2]}),T0);assert.equal(M.agir(K,'back',de('khady',{n:1,a:K.s[2]}),T0).e,undefined);assert.equal(s(2),0);
+  M.agir(K,'take',de('fatou',{q:'4',nom:'Fatou',n:1,a:K.s[2]}),T0);assert.equal(M.agir(K,'mark',{...chef,lot:[[1,K.s[2],3,3]],st:1},T0).nb,0);assert.equal(s(2),3);
+  // L'organisateur lit aussi : il ne se demande rien. Quand il cesse de valider, les demandes en attente sont acceptées.
+  assert.deepEqual(M.agir(K,'take',{...chef,dev:jeton('chef-lit'),nom:'Serigne',q:'5',n:1,a:K.s[3]},T0).part,[1,K.s[3],K.s[4]-1]);
+  M.agir(K,'edit',{...chef,av:0},T0);assert.equal(s(2),1);assert.ok(M.agir(K,'take',de('omar',{q:'6',nom:'Omar'}),T0,alea).part);
+  // Clore ne laisse aucune demande en suspens.
+  M.agir(K,'edit',{...chef,av:2},T0);M.agir(K,'take',de('binta',{q:'7',nom:'Binta',n:1,a:K.s[29]}),T0);assert.equal(s(29),3);M.agir(K,'close',chef,T0);assert.equal(s(29),0);
+  for(const av of[3,-1,'2'])assert.equal(nouveau({av}).e,'bad');
+});
+test('Marquer plusieurs parts d’un coup : prises, terminées ou libres, sans toucher ce qui vient de changer',()=>{
+  const K=nouveau(),chef={c:K.c,admin:jeton('chef')},etats=()=>K.rd[0].p.map(x=>x.st).join('').slice(0,6),lot=(l,st,x)=>M.agir(K,'mark',{...chef,lot:l,st,...x},T0);
+  assert.equal(lot([0,1,2].map(i=>[1,K.s[i],0]),1,{nom:'Daara de Kaolack'}).nb,3);assert.equal(etats(),'111000');assert.equal(K.rd[0].p[2].nom,'Daara de Kaolack');
+  M.agir(K,'take',{c:K.c,dev:jeton('awa'),n:1,a:K.s[3]},T0);
+  assert.equal(lot([[1,K.s[3],0],[1,K.s[4],0]],2).nb,1,'prise entre-temps par un lecteur : laissée telle quelle');assert.equal(etats(),'111120');
+  assert.equal(lot([[1,K.s[0]],[1,K.s[4]]],0).nb,2);assert.equal(etats(),'011100');assert.equal(K.rd[0].p[0].nom,'');
+  for(const l of[[],[[1]],[[1,2,3,4,5]],[['1',1]],Array(1001).fill([1,1])])assert.equal(lot(l,1).e,'bad');
+  // Application déjà installée : une seule part, et son numéro de version « p » ne gêne pas.
+  assert.equal(M.agir(K,'mark',{...chef,n:1,a:K.s[5],st:2,p:7},T0).e,undefined);assert.equal(etats(),'011102');assert.equal(M.agir(K,'mark',{...chef,n:1,a:2,st:2},T0).e,'bad');
+});
+const suivre=K=>{const r=M.agir(K,'state',{c:K.c,admin:K.admin,d:1,p:0},T0);return{K:KC.fusion(null,{...r}),qui:Object.fromEntries((r.who||[]).filter(w=>w[2]).map(w=>[w[0]+':'+w[1],{nom:w[3],no:w[7]}]))}};
+test('Bilan : des faits, dans l’ordre utile, sans numéro de téléphone',()=>{
+  const K=nouveau({i:2,t:'Grand *Kamil* du Daara',av:2}),chef={c:K.c,admin:K.admin},lien='https://exemple.org/k/#'+K.c,date=new Date(2026,11,24,18,5);
+  const prend=(nom,i,fin)=>{const d={c:K.c,dev:jeton(nom.replace(/[^a-z]/gi,'_')),n:1,a:K.s[i]};M.agir(K,'take',{...d,q:'q'+i,nom,tel:'+221771234567'},T0);if(fin!==undefined)M.agir(K,'mark',{...chef,lot:[[1,K.s[i]]],st:1},T0);if(fin)M.agir(K,'done',{...d,b:(K.s[i+1]||6237)-1},T0)};
+  for(let i=0;i<24;i++)prend(['Moussa Diop','Awa','محمد'][i%3]+(i>8?' '+'ABCDEFGHIJKLMNO'[i-9]:''),i,true);prend('Fatou',24,false);prend('Ibra_hima',25);
+  const dit=o=>BL.texte({...suivre(K),n:1,date,lien,...o}),t=dit();
+  assert.equal(t.split('\n').slice(0,4).join('\n'),'*Grand Kamil du Daara*\nHafs · jeu. 24 déc. 2026, 18 h 05\n▓▓▓▓▓▓▓▓░░ 80 %\n24 juz terminés sur 30 · 20 lecteurs');
+  const ordre=['⬜ *Encore libres (4)*','Juz 27 · ','Pour demander une part : '+lien,'⏳ *En lecture (2)*','Juz 25 · ','Fatou','Ibra hima, à confirmer','✅ *Terminés (24)*','Juz 1 · Al-Fatiha → Al-Baqara · Moussa Diop','\u2068محمد\u2069'];
+  let i=-1;for(const x of ordre){const j=t.indexOf(x,i+1);assert.ok(j>i,x+'\n'+t);i=j}
+  assert.doesNotMatch(t,/77123|\+221|undefined|NaN|📊|👉|━/);assert.equal(t.split('\n').at(-1),'TURÂTH · Khatm Kamil');
+  const court=dit({detail:false});assert.match(court,/2 en lecture · 4 libres/);assert.doesNotMatch(court,/Moussa|Fatou/);assert.ok(court.length<450);
+  assert.doesNotMatch(dit({noms:false}),/Moussa|Fatou|محمد/);assert.doesNotMatch(dit({lien:''}),/Pour demander/);
+  // Clôture : le récapitulatif complet, puis après « Clore » les seuls totaux.
+  M.agir(K,'mark',{...chef,lot:K.s.map(a=>[1,a]),st:2},T0+36e5);
+  const f=dit();assert.match(f,/^\*Grand Kamil du Daara\*\n✅ \*Kamil complet\* · Hafs · jeu\. 24 déc\. 2026, 18 h 05\n30 juz sur 30 · /);assert.equal(f.match(/^Juz \d+ · /gm).length,30);assert.match(f,/Qu’Allah accepte cette lecture collective\./);assert.doesNotMatch(f,/libre|En lecture|%/);
+  M.agir(K,'close',chef,T0+36e5);const z=dit();assert.match(z,/\d+ lecteurs/);assert.doesNotMatch(z,/Moussa|Juz 1 /);
+});
+test('Bilan : beaucoup de parts se disent en plages, un relais garde ses lecteurs dans l’ordre',()=>{
+  assert.equal(BL.plages([1,2,3,7,8,11]),'1 à 3, 7, 8, 11');assert.equal(BL.plages([4]),'4');
+  const K=nouveau({m:'page',g:3}),chef={c:K.c,admin:K.admin};M.agir(K,'mark',{...chef,lot:K.s.slice(0,300).map(a=>[1,a]),st:2,nom:'Daara'},T0);
+  const t=BL.texte({...suivre(K),n:1,lien:'x'});assert.match(t,/^Kamil n° 1 sur 3 · Hafs/m);assert.match(t,/300 pages terminées sur 604/);assert.match(t,/Encore libres \(304\)\*\nPages 301 à 604/);assert.match(t,/Daara · Pages 1 à 300/);assert.ok(t.length<600,String(t.length));
+  const R=nouveau({i:1}),a={c:R.c,dev:jeton('awa')},b={c:R.c,dev:jeton('modou')};M.agir(R,'take',{...a,q:'1',nom:'Awa',n:1,a:1},T0);M.agir(R,'back',{...a,n:1,a:1,at:50},T0);
+  M.agir(R,'take',{...b,q:'1',nom:'Modou',n:1,a:51},T0);assert.match(BL.texte({...suivre(R),n:1}),/0 juz terminé sur 30/);
+  M.agir(R,'done',{...b,n:1,a:51,b:R.s[1]-1},T0);const r=BL.texte({...suivre(R),n:1});assert.match(r,/1 juz terminé sur 30/);assert.match(r,/Al-Baqara · Awa, puis Modou/);
+  const f=BL.faits({...suivre(R),n:1}),svg=A.bilan({K:suivre(R).K,T:f.T,titre:R.t,sous:'Hafs · jeu. 24 déc.',lecteurs:f.lecteurs,pied:'TURÂTH'});assert.match(svg,/^<svg/);assert.match(svg,/>1 \/ 30</);assert.doesNotMatch(svg,/Awa|Modou/,'aucun nom sur l’image');
 });
 test('Seuls les changements sont renvoyés à l’organisateur, et ils suffisent',()=>{
   const K=nouveau({i:1,g:0}),chef={c:K.c,admin:jeton('chef'),d:1};let v,l,p=0,who={},gens={};

@@ -12,8 +12,8 @@ SITE = HERE.parents[2] / 'docs' / 'k'
 sys.path.insert(0, str(HERE))
 from build_page import BASE  # noqa: E402
 
-MODULES = ('commun.js', 'decoupages.js', 'qr.js', 'moteur.js', 'vues.js', 'affiche.js')
-JAVA = ('KamilBridge.java', 'KamilServer.java', 'KamilService.java', 'KamilImage.java')
+MODULES = ('commun.js', 'decoupages.js', 'qr.js', 'moteur.js', 'vues.js', 'affiche.js', 'bilan.js')
+JAVA = ('KamilBridge.java', 'KamilServer.java', 'KamilService.java', 'KamilImage.java', 'KamilAvis.java', 'KamilVeille.java', 'KamilRecepteur.java')
 ESPACE_SVG = 'xmlns="http://www.w3.org/2000/svg"'
 
 
@@ -53,6 +53,10 @@ def activity(s):
     s = once(s, 'private QiblaSensors qibla;', 'private QiblaSensors qibla; private KamilBridge kamil;')
     s = once(s, 'qibla.install();', 'qibla.install();kamil=new KamilBridge(this,web);kamil.install();')
     s = once(s, 'if(qibla!=null)qibla.permission(req);', 'if(qibla!=null)qibla.permission(req);if(kamil!=null)kamil.permission(req);')
+    # L'organisateur est prévenu quand il regarde ailleurs ; une notification touchée ouvre son Kamil.
+    s = once(s, 'if(qibla!=null)qibla.resume();', 'if(qibla!=null)qibla.resume();if(kamil!=null)kamil.visible(true);')
+    s = once(s, 'if(qibla!=null)qibla.pause();', 'if(qibla!=null)qibla.pause();if(kamil!=null)kamil.visible(false);')
+    s = once(s, 'web.loadUrl("https://"+ORIGIN+"/assets/www/index.html");', 'web.loadUrl("https://"+ORIGIN+"/assets/www/index.html"+KamilBridge.vise(getIntent()));')
     return once(s, '@Override protected void onDestroy(){', '@Override protected void onDestroy(){if(kamil!=null)kamil.close();')
 
 
@@ -61,10 +65,14 @@ def project(s):
 <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
 <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 <uses-permission android:name="android.permission.WAKE_LOCK"/>
 <uses-feature android:name="android.hardware.wifi" android:required="false"/>
 <application android:label=''')
     s = once(s, '<service android:name=".NativeAudioService"', '''<service android:name=".KamilService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+<service android:name=".KamilVeille" android:exported="false" android:foregroundServiceType="dataSync"/>
+<receiver android:name=".KamilRecepteur" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
 <provider android:name=".KamilImage" android:authorities="${applicationId}.kamil" android:exported="false" android:grantUriPermissions="true"/>
 <service android:name=".NativeAudioService"''')
     return once(s, "'QiblaSensors.java']", "'QiblaSensors.java'," + ','.join(f"'{n}'" for n in JAVA) + ']')
