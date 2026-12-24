@@ -15,8 +15,8 @@ window.TurathNativeVoice={onmessage:null,postMessage(j){const m=JSON.parse(j);__
 window.__dire=f=>TurathNativeVoice.onmessage({data:JSON.stringify({event:'result',windowId:f[0],boundary:f[1],final:f[1]!=='partial',
   audioMs:Math.round((f[3]-f[2])*1000),decodeMs:0,finMs:Math.round(f[3]*1000),text:f[4],temps:f[5]})});
 window.__jouer=(l,pas)=>new Promise(r=>{let i=0;const f=()=>{if(i>=l.length)return r();__dire(l[i++]);setTimeout(f,pas)};f()});
-window.Audio=class{constructor(u){__sons.push(u);this.duration=2;this.playbackRate=1;this.currentTime=0}
-  play(){this.t=setTimeout(()=>this.onended&&this.onended(),40);return Promise.resolve()}pause(){clearTimeout(this.t)}};
+window.Audio=class extends EventTarget{constructor(u){super();if(u)__sons.push(u);this.duration=2;this.playbackRate=1;this.currentTime=0;this.paused=true;this.readyState=0}
+  play(){this.t=setTimeout(()=>this.onended&&this.onended(),40);return Promise.resolve()}pause(){clearTimeout(this.t)}load(){}removeAttribute(){}};
 """
 MEMOIRE = "JSON.parse(localStorage.getItem('turath.apprendre.1')||'{}')"
 

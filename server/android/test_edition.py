@@ -11,6 +11,7 @@ from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_prise
 from mushaf.check_mushaf import check_mushaf
 from livres.check_livres import check_livres
 from apprendre.check_apprendre import check_apprendre
+from oeuvres.check_oeuvres import check_oeuvres
 from patrimoine.check_patrimoine import check_patrimoine
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -92,6 +93,7 @@ with sync_playwright() as pw:
         check_menu(page)
         check_livres(browser,route,entry,width,height,capture)
         check_patrimoine(browser,route,entry,width,height,capture)
+        check_oeuvres(browser,route,entry,width,height,capture)
         check_apprendre(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)
         check_kamil(browser,route,entry,width,height,capture)

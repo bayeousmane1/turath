@@ -101,11 +101,14 @@ def check_patrimoine(browser, route, entry, width, height, capture):
     assert page.locator('.pt-livres article').count() >= 3
     page.evaluate('scrollTo(0,0)')
     capture(page, f'Patrimoine-oeuvres-{width}')
-    # Une œuvre absente ouvre « Ajouter un livre », déjà rempli : rien n'est inventé.
+    # Une œuvre absente ouvre sa fiche, sans texte : rien n'est inventé. De là, « Ajouter le texte » est déjà rempli.
     titre = page.locator('.pt-livres h3').first.inner_text()
     page.locator('.pt-lire').first.click()
-    expect(page).to_have_url(entry + '#livres/ajouter')
-    expect(page.locator('.lr-demande strong')).to_have_text(titre)
+    expect(page.locator('.oe-fiche h2')).to_have_text(titre)
+    assert '#oeuvres/notice-' in page.url, page.url
+    expect(page.locator('#oe-page')).to_contain_text('Le texte n’est pas fourni')
+    page.locator('.oe-fiche a').click()
+    expect(page.locator('#oe-titre')).to_have_value(titre)
 
     # L'atlas : une ville, une voie, puis les lignées et les époques.
     page.goto(entry + '#patrimoine/atlas')

@@ -58,6 +58,14 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Sur Android, le son du micro est découpé aux respirations pour cet espace ; le Direct garde son découpage.
 - Les anciennes révisions et leur calendrier sont repris. Guide et mesures : `docs/APPRENTISSAGE.md`.
 
+### Khassaïdes et œuvres
+- Nouvel espace dans Livres : une œuvre se lit vers par vers, avec phonétique, français et wolof au choix. Texte collé, pris dans « Mes fichiers » ou reçu d’un proche ; la source est obligatoire.
+- Une ou plusieurs voix par œuvre (50 Mo par enregistrement). Le vers récité s’éclaire et reste au centre ; toucher un vers y amène le son. Répétition d’un passage 3 fois, 5 fois ou sans fin, vitesse, petit lecteur qui suit à l’accueil et dans Livres.
+- Atelier de calage : on marque le début de chaque vers en écoutant, puis on corrige au dixième de seconde. Sur un WAV simple, les silences proposent un repère.
+- Envoi d’une œuvre en un fichier, avec ou sans ses voix ; les notes restent privées. La sauvegarde garde textes, repères et notes, pas les enregistrements.
+- « Apprendre ce texte » envoie l’œuvre dans l’Apprentissage. Depuis le Patrimoine Soufi, une œuvre s’ouvre si son texte est là ; sinon sa fiche s’affiche, sans texte inventé.
+- Aucune œuvre n’est fournie avec l’application, et rien n’est publié en ligne. Guide : `docs/OEUVRES.md`.
+
 ### Patrimoine Soufi
 - Nouvelle rubrique dans l'onglet Livres : 12 maîtres du Sénégal, d'Afrique de l'Ouest, du Maghreb et d'Orient, avec leur vie, 54 étapes à lire une à une, leurs œuvres, leurs lieux et les sources.
 - Atlas hors connexion : 32 lieux, le voyage de chaque vie, le chemin des voies jusqu'au Sénégal, six lignées et une frise des époques.

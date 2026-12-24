@@ -195,7 +195,10 @@ const Patrimoine=(()=>{
     envoyer(){const m=ici();partager(C.fin(`${m.nom} (${C.dates(m)})\n${m.accroche}\n\n${m.resume}\n\nTURÂTH · Patrimoine Soufi`),m.nom)},
     etape(i){const m=ici();pas=P.voyage(m).findIndex(x=>x.i===Number(i));changerVolet(m,'lieux')},
     escale(n){const v=n==='1'?1:-1;pas+=v;escale(ici());$(`[data-pt="escale:${n}"]`)?.focus({preventScroll:true})},
-    async oeuvre(i){const m=ici(),o=m.oeuvres[i];if(!await Livres.oeuvre({titre:o.titre,arabe:o.arabe,auteur:m.nom}))notice(`« ${o.titre} » n’est pas encore dans tes livres : ajoute-la depuis un fichier.`)},
+    async oeuvre(i){const m=ici(),o=m.oeuvres[i],q={titre:o.titre,arabe:o.arabe,auteur:m.nom},oe=typeof Oeuvres==='object'&&Oeuvres;
+      /* Le texte suivi vers par vers d'abord, puis un fichier du lecteur, puis la fiche de l'œuvre. */
+      if(oe&&(await oe.ouvrir({...q,texte:true})||await Livres.oeuvre(q,true)||await oe.ouvrir(q)))return;
+      if(!await Livres.oeuvre(q))notice(`« ${o.titre} » n’est pas encore dans tes livres : ajoute-la depuis un fichier.`)},
     zone(z){for(const b of document.querySelectorAll('[data-pt^="zone:"]'))b.setAttribute('aria-pressed',String(b.dataset.pt==='zone:'+z));carteVive.aller(z)},
     route(v,b){
       const deja=b.getAttribute('aria-pressed')==='true';for(const x of document.querySelectorAll('[data-pt^="route:"]'))x.setAttribute('aria-pressed',String(x===b&&!deja));

@@ -447,7 +447,8 @@ def requests(phone):
     answer(3, 1)
     wake(a)
     a.wait_for_selector('.kl-texte')
-    assert 'a accepté' in a.inner_text('#avis')
+    # L'annonce s'efface au bout de cinq secondes : sur une machine lente, le texte de la part peut arriver après.
+    assert 'a accepté' in a.text_content('#avis')
     assert [MARK.sub('', v).strip() for v in shown(a)] == [v.strip() for v in verses('h', starts[2], starts[3] - 1)]
     a.evaluate("document.querySelector('.l-fin').scrollIntoView()")
     a.click('[data-f=fini]')

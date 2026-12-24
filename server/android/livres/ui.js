@@ -368,9 +368,10 @@ const Livres=(()=>{
     return [['Mes livres',l.filter(f=>contient(mots,f.titre,f.auteur,f.arabe||'')).slice(0,8).map(f=>utility('livres/'+f.id,'library',f.titre,f.auteur||etat(f)))],['Dans mes livres',p]];
   }
   /* Une œuvre citée ailleurs dans TURÂTH : on ouvre le livre s'il est là, sinon on aide à l'ajouter. */
-  async function oeuvre({titre='',arabe='',auteur=''}){
+  async function oeuvre({titre='',arabe='',auteur=''},sansProposer){
     const f=[...(await charger()).values()].find(x=>[x.titre,x.arabe].some(t=>C.memeTitre(t,titre)||C.memeTitre(t,arabe)));
     if(f){location.hash='livres/'+f.id;return true}
+    if(sansProposer)return false;
     demande={titre,arabe,auteur};location.hash='livres/ajouter';return false;
   }
   async function accueil(){

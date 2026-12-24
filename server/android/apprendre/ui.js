@@ -23,12 +23,19 @@ let etat=(()=>{
 const ecrire=()=>{try{localStorage.setItem(M.CLE,JSON.stringify(etat))}catch{notice('Impossible d’enregistrer sur cet appareil.')}};
 const R=()=>etat.reglages,sourate=s=>QuranData.surahs[s-1],corpus=()=>Quran.reading().corpus;
 
+/* Un texte à apprendre vient de « Mes fichiers » ou des Œuvres (repère oe_). On n'apprend que le texte lui-même :
+   ni la phonétique, ni la traduction, ni les titres de partie. */
+const uneOeuvre=id=>String(id).startsWith('oe_')&&typeof Oeuvres==='object'?String(id).slice(3):'';
+const lignesLivre=async id=>{const o=uneOeuvre(id);
+  if(o)return (await Oeuvres.vers(o)||[]).map(v=>[v[0],v[1]].filter(Boolean).join(' '));
+  return (await Livres.texte(id)||[]).filter(p=>p[3]!==2).flatMap(p=>String(p[0]??p).split('\n'))};
+const ficheLivre=async id=>{try{const o=uneOeuvre(id);return o?await Oeuvres.fiche(o):await Livres.fiche(id)}catch{return null}};
 /* Les textes et les outils lourds ne sont préparés qu'au premier besoin. */
 let textes=null,lex=null,rep=null;
 const charger=async f=>{const r=await fetch(`kamil/site/t/${f}.txt`);if(!r.ok)throw Error('Texte absent');return r.text()};
 const T=()=>textes||(textes=Textes.ouvrir({corpus:QuranData,coupes:APPRENDRE_COUPES,
   warsh:async s=>{const c=KAMIL_BORNES.warsh.counts,d=c.slice(0,s-1).reduce((a,b)=>a+b,0)+1,v=await KC.versets('w',d,d+c[s-1]-1,charger);return {lignes:Object.keys(v).map(Number).sort((a,b)=>a-b).map(i=>v[i]),basmala:KC.BASMALA.w}},
-  livre:async id=>(await Livres.texte(id)||[]).flatMap(p=>String(p).split('\n'))}));
+  livre:id=>lignesLivre(id)}));
 const lexique={has:m=>(lex||(lex=new Set(QuranData.text.flatMap(t=>AsrText.words(t))))).has(m)};
 const reperage=()=>rep||(rep=Reperage.ouvrir(corpus()));
 const situer=t=>{const x=reperage().certain(t);return x&&{cle:corpus().byId(x.v).key}};
@@ -247,7 +254,7 @@ function carte(quoi){
 async function monterCarte(quoi,apres=0){
   const c=etat[quoi],moi=++tourCarte;if(!c||!$('#ap-carte'))return;
   let l=[],titre='';
-  try{l=await versets({...c,a:c.i,b:Math.min(c.b,c.i+19)});if(c.livre)titre=(await Livres.fiche(c.livre).catch(()=>null))?.titre||'Texte'}catch{}
+  try{l=await versets({...c,a:c.i,b:Math.min(c.b,c.i+19)});if(c.livre)titre=(await ficheLivre(c.livre))?.titre||'Texte'}catch{}
   if(moi!==tourCarte||!$('#ap-carte'))return;
   if(!l.length){$('#ap-texte').innerHTML='';$('#ap-invite').textContent=c.livre?'Ce texte n’est plus dans tes livres.':'Ce verset n’a pas pu être lu.';ses=null;return}
   ses={versets:l,coran:!c.livre,niveau:l[0].arabe===false?Math.min(1,c.niveau):Math.min(3,c.niveau),plein:false,amorce:0,tour:tours.get(l[0].cle)||0,base:[],quoi,titre,iv:0,ditA:0,dettes:[],seance:null,conclu:null};
@@ -363,10 +370,12 @@ function coran(){
     <p class="ap-pied">Le micro reste sur l’appareil : aucun son n’est gardé ni envoyé. Il vérifie les mots, pas le tajwîd ni les voyelles.</p></section>`;
 }
 async function khassaidesListe(){
-  const z=$('#ap-livres');if(!z)return;let l=[];try{l=(await Livres.liste()).filter(f=>f.type==='texte')}catch{}
+  const z=$('#ap-livres');if(!z)return;let l=[];
+  try{if(typeof Oeuvres==='object')l=(await Oeuvres.liste()).filter(f=>f.vers?.length).map(f=>({id:'oe_'+f.id,titre:f.titre,auteur:Oeuvres.maitre(f),n:f.vers.length,vers:true}))}catch{}
+  try{l.push(...(await Livres.liste()).filter(f=>f.type==='texte'))}catch{}
   if(!$('#ap-livres'))return;
-  z.innerHTML=l.length?l.map(f=>`<a class="ap-livre" href="#apprendre/livre/${e(f.id)}"><span class="ap-rosette">${dessin('etoile',26)}</span><span><strong>${e(f.titre)}</strong><small>${e(f.auteur||'')}${f.auteur?' · ':''}${pluriel(f.n||0,'passage','passages')}</small></span>${icon('arrow',17)}</a>`).join('')
-    :`<div class="ap-vide">${icon('library',40)}<p><strong>Aucun texte pour l’instant.</strong></p><p>Ajoute une khassida ou un poème en texte dans « Mes livres » : tu pourras l’apprendre ici, ligne par ligne.</p><a class="ap-or" href="#livres/ajouter">Ajouter un texte ${icon('arrow',15)}</a></div>`;
+  z.innerHTML=l.length?l.map(f=>`<a class="ap-livre" href="#apprendre/livre/${e(f.id)}"><span class="ap-rosette">${dessin('etoile',26)}</span><span><strong>${e(f.titre)}</strong><small>${e(f.auteur||'')}${f.auteur?' · ':''}${f.vers?pluriel(f.n,'vers','vers'):pluriel(f.n||0,'passage','passages')}</small></span>${icon('arrow',17)}</a>`).join('')
+    :`<div class="ap-vide">${icon('library',40)}<p><strong>Aucun texte pour l’instant.</strong></p><p>Ajoute une khassida ou un poème en texte : tu pourras l’apprendre ici, vers par vers.</p><a class="ap-or" href="#${present('oeuvres')?'oeuvres':'livres'}/ajouter">Ajouter un texte ${icon('arrow',15)}</a></div>`;
 }
 function khassaides(){
   const c=etat.khassida;
@@ -433,7 +442,7 @@ function page(id){
   const {suite}=ecran(),vers=h=>{queueMicrotask(()=>location.replace('#'+h));return ''};
   const m=/^(\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?$/.exec(id||'');
   if(m){const s=+m[1],a=+m[2],S=sourate(s);if(S&&a>=1&&a<=S.count){const b=Math.min(S.count,Math.max(a,+m[3]||a));etat.cours={s,a,b,i:a,niveau:etat.cours?.niveau??1};ecrire()}return vers('apprendre')}
-  if(id==='livre'){const l=suite[1];if(l&&/^[\w-]{1,40}$/.test(l)){if(etat.khassida?.livre!==l)etat.khassida={livre:l,a:1,b:1,i:1,niveau:1};ecrire()}return vers('apprendre/khassaides')}
+  if(id==='livre'){const l=suite[1];if(l&&/^[\w-]{1,48}$/.test(l)){if(etat.khassida?.livre!==l)etat.khassida={livre:l,a:1,b:1,i:1,niveau:1};ecrire()}return vers('apprendre/khassaides')}
   switch(id){
     case undefined:case '':return coran();
     case 'khassaides':return khassaides();
