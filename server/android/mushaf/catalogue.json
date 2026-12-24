@@ -1,0 +1,12 @@
+{"v":1,"du":"2026-12-24","livrets":[
+{"juz":1,"fichier":"mushaf-warsh-01-eceb22d3.zip","octets":2388427,"sha256":"eceb22d3f21b6735630ecb877d9042193b9919e422c07b62dc6cd528591bbedc","cle":"4472c5aa0e765928","pages":43,"versets":148,"h":["1:1","2:141"],"w":["1:1","2:140"]},
+{"juz":2,"fichier":"mushaf-warsh-02-a3a862c0.zip","octets":2037448,"sha256":"a3a862c069748f7a34ff121d1ee1a105ca957d1446e3c56408a5747fc2f944a5","cle":"293023e7176a043c","pages":40,"versets":111,"h":["2:142","2:252"],"w":["2:141","2:250"]},
+{"juz":3,"fichier":"mushaf-warsh-03-0d2a46b5.zip","octets":2072670,"sha256":"0d2a46b57275a5fe74fc3dc3b3922bad2ca469cdfaf8d86b5a0b51fed4323b11","cle":"145911b8c1f9bbad","pages":40,"versets":125,"h":["2:253","3:91"],"w":["2:251","3:90"]},
+{"juz":4,"fichier":"mushaf-warsh-04-8e509f31.zip","octets":1833623,"sha256":"8e509f31f98a9aedc13f648350680b4733279b93a0f67e93ee9fa93bbfc5e6b8","cle":"2ad08513dcbf1482","pages":40,"versets":132,"h":["3:92","4:23"],"w":["3:91","4:23"]},
+{"juz":5,"fichier":"mushaf-warsh-05-c9c7fc09.zip","octets":1903175,"sha256":"c9c7fc0939f55276765b2d8dd039ad5176cedcddb523dda9c315f342a0a87732","cle":"b0a489ad134dd7d3","pages":40,"versets":124,"h":["4:24","4:147"],"w":["4:24","4:146"]},
+{"juz":6,"fichier":"mushaf-warsh-06-cc04c485.zip","octets":1827708,"sha256":"cc04c485fd96052a2514382a4f8227e0b74cac4a6421b7ebfc2794bd42396bd7","cle":"5040f6c065f6f52d","pages":40,"versets":110,"h":["4:148","5:81"],"w":["4:147","5:83"]},
+{"juz":7,"fichier":"mushaf-warsh-07-de1ca95a.zip","octets":2321511,"sha256":"de1ca95af3b85b871e37b23813af0fd2ad713dc330cb0dfd3902272bb9a83a1c","cle":"f7aafe804784b93d","pages":46,"versets":149,"h":["5:82","6:110"],"w":["5:84","6:111"]},
+{"juz":8,"fichier":"mushaf-warsh-08-a95290fe.zip","octets":2094742,"sha256":"a95290fe7a299028e2e26b43096b87302d1ebbd0cd631ee9639b0026bfeb35e8","cle":"38b60538305bbae9","pages":46,"versets":142,"h":["6:111","7:87"],"w":["6:112","7:86"]},
+{"juz":9,"fichier":"mushaf-warsh-09-4d5c0ffa.zip","octets":1979496,"sha256":"4d5c0ffa26a722e1cb68b1f2be48f53a67d717b4549b2de0f5de7b93d6fd60e3","cle":"14d44ace96081834","pages":44,"versets":159,"h":["7:88","8:40"],"w":["7:87","8:40"]},
+{"juz":10,"fichier":"mushaf-warsh-10-91e5a2a4.zip","octets":2125388,"sha256":"91e5a2a4f35cecb81d8520aead20d1f3afba5234bc4b46616bd618e3a52cf197","cle":"3002457ef5de0a00","pages":42,"versets":127,"h":["8:41","9:92"],"w":["8:41","9:93"]}
+]}

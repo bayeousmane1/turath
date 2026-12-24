@@ -4,10 +4,10 @@
 const PreserveDB=(()=>{
   'use strict';
   const KNOWN={'turath-fonds-v1':4,'turath-ateliers-v1':1,'turath-awrad-1':1,'turath-library':1,'turath-editorial':1,'turath-atlas':1,
-    'turath-facsimiles':1,'turath-studio':1,'turath-quran-study-v1':1,'turath-quran-audio-v1':1};
+    'turath-facsimiles':1,'turath-studio':1,'turath-quran-study-v1':1,'turath-quran-audio-v1':1,'turath-mushaf-1':1};
   const LABEL={'turath-fonds-v1':'Fonds privés','turath-ateliers-v1':'Ateliers du patrimoine','turath-awrad-1':'Carnet de wirds','turath-library':'Bibliothèque',
     'turath-editorial':'Suivi éditorial','turath-atlas':'Atlas','turath-facsimiles':'Fac-similés','turath-studio':'Studio','turath-quran-study-v1':'Étude du Coran',
-    'turath-quran-audio-v1':'Lectures audio importées','#localStorage':'Préférences de lecture'};
+    'turath-quran-audio-v1':'Lectures audio importées','turath-mushaf-1':'Livrets du mushaf Warsh, à retélécharger d’un appui','#localStorage':'Préférences de lecture'};
   const DRILL='turath-reprise-',BENCH='turath-capacite-essai';
   const HEAVY=new Set(['originals','binary','blobs','media','clips','files','pages','audio']);
   const label=n=>LABEL[n]||(n.startsWith(DRILL)?'Exercice : '+(LABEL[n.slice(DRILL.length)]||n.slice(DRILL.length)):n);

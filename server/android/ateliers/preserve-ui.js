@@ -176,7 +176,7 @@
         let est=null;try{est=await navigator.storage?.estimate?.()}catch{}
         ctx.body().innerHTML=`<form class="at-panel" id="at-bk"><h2>Ce qui sera sauvegardé</h2>
             <fieldset class="at-checks"><legend>Bases de cet appareil</legend>
-            ${dbs.map((d,i)=>{const n=Object.values(counts[i]).reduce((a,b)=>a+b,0);return `<label class="at-check"><input type="checkbox" name="db" value="${esc(d.name)}" ${!chosen||chosen.has(d.name)?'checked':''}> ${esc(d.label)} <small>· ${K.plural(n,'fiche')}</small></label>`}).join('')}
+            ${dbs.map((d,i)=>{const n=Object.values(counts[i]).reduce((a,b)=>a+b,0);return `<label class="at-check"><input type="checkbox" name="db" value="${esc(d.name)}" ${(chosen?chosen.has(d.name):d.name!=='turath-mushaf-1')?'checked':''}> ${esc(d.label)} <small>· ${K.plural(n,'fiche')}</small></label>`}).join('')}
             <label class="at-check"><input type="checkbox" name="db" value="${LS}" ${!chosen||chosen.has(LS)?'checked':''}> ${esc(D.LABEL[LS])} <small>· ${K.plural(local.length,'réglage')}</small></label></fieldset>
             ${est?`<p class="at-sub">Espace utilisé par TURÂTH : ${esc(Z.size(est.usage||0))}${est.quota?' sur '+esc(Z.size(est.quota))+' autorisés':''}.</p>`:''}
             <label class="at-check"><input type="checkbox" name="seal" ${seal?'checked':''}> Chiffrer la sauvegarde avec une phrase de passe</label>

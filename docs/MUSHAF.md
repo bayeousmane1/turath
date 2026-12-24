@@ -2,15 +2,35 @@
 
 Lire le Coran sur les pages d'un mushaf imprimé, en Warsh, avec chaque verset sous le doigt. L'écran s'ouvre par **Coran › Mushaf Warsh**.
 
-L'application ne contient aucune page : elle lit les livrets que l'utilisateur ajoute lui-même, un par juz, et les garde sur son appareil. Rien n'est envoyé.
+L'application ne contient aucune page : elle télécharge les livrets que l'utilisateur demande, un par juz, et les garde sur son appareil pour les lire sans Internet. Rien n'est envoyé.
 
-## Ajouter des livrets
+## Avoir les livrets
 
-1. Enregistrer les fichiers reçus (`mushaf-warsh-01.zip` à `mushaf-warsh-30.zip`) sur l'appareil, sans les ouvrir.
-2. Dans **Mushaf Warsh**, toucher **Ajouter des livrets** et choisir un ou plusieurs fichiers.
-3. Un livret pèse environ 2 Mo. Ajouter de nouveau le même juz remplace l'ancien livret ; les signets et la page atteinte sont gardés.
+**Télécharger.** Un appui télécharge tous les livrets prêts, ou un seul depuis l'étagère. Le poids est toujours annoncé avant (environ 2 Mo par livret). Le premier livret s'ouvre dès son arrivée, pendant que les autres suivent.
 
-Un fichier abîmé ou étranger est refusé avec un message clair. L'empreinte des images est contrôlée avant tout rangement.
+- Une coupure n'efface rien : le téléchargement reprend au dernier octet reçu, tout seul, dès le retour du réseau.
+- Chercher un verset dont le livret manque propose ce livret, puis ouvre la bonne page à son arrivée. Une part de Khatm Kamil en Warsh fait de même.
+- Un nouveau juz mis en ligne apparaît sans nouvelle version de l'application. Un livret corrigé est proposé en mise à jour ; la place et les signets restent.
+
+**Ajouter un fichier.** Pour un appareil sans Internet : enregistrer le ZIP reçu sans l'ouvrir, puis toucher **Ajouter un fichier de livret**. On peut en choisir plusieurs, ou un ZIP qui les contient tous.
+
+Un fichier abîmé ou étranger est refusé avec un message clair. L'empreinte est contrôlée avant tout rangement.
+
+## Le site des livrets
+
+Les livrets sont dans un dépôt séparé, [turath-mushaf-warsh](https://github.com/bayeousmane1/turath-mushaf-warsh), publié par GitHub Pages : <https://bayeousmane1.github.io/turath-mushaf-warsh/>.
+
+Pour mettre en ligne de nouveaux juz, ou en corriger :
+
+```
+python3 server/android/mushaf/publier.py <dossier des livrets finis> <dépôt turath-mushaf-warsh>
+```
+
+L'outil contrôle chaque livret (pages entières, versets qui se suivent sans trou), écrit `catalogue.json` et la page d'accueil du site, et range une copie du catalogue ici pour que l'application annonce les livrets même sans réseau. Il reste à envoyer les deux dépôts. L'application relit le catalogue à l'ouverture de l'étagère, au plus toutes les six heures.
+
+- Le nom d'un fichier contient son empreinte : un livret corrigé change de nom, et un ancien catalogue ne peut pas recevoir un mauvais fichier.
+- L'application ne peut joindre que cette adresse, et seulement `catalogue.json` et les ZIP des livrets : la politique de sécurité de la page et le filtre Android le garantissent chacun de leur côté.
+- GitHub Pages prévoit environ 100 Go par mois, soit plus de 1 500 mushafs complets. Au-delà, il faudra un autre hébergement : l'adresse est en tête de `install.py`.
 
 ## Lire
 
@@ -48,12 +68,12 @@ Un ZIP de trois fichiers : `NN.json` (la fiche), `NN.pages` (les images WebP bou
 
 ## Vérifications
 
-- `mushaf.test.cjs` : ouverture, refus des fichiers douteux, place des versets, recherche dans les deux comptes, livre ouvert.
-- `check_mushaf.py` : le parcours complet dans la page livrée, à 360, 393, 800 et 1 280 px, avec des livrets dessinés (des traits et des numéros, aucun texte coranique).
+- `mushaf.test.cjs` : ouverture, refus des fichiers et des catalogues douteux, place des versets, recherche dans les deux comptes, livre ouvert, reprise d'un téléchargement coupé.
+- `check_mushaf.py` : le parcours complet dans la page livrée, à 360, 393, 800 et 1 280 px, avec des livrets dessinés (des traits et des numéros, aucun texte coranique) et un site joué : panne, fichier faux, arrêt, mise à jour, ouverture à l'arrivée.
 - `paquet_essai.py` : trente livrets simulés à partir du texte, avec leurs pièges (sourates courtes, versets à cheval sur deux pages, chiffres mal lus, cercles effacés, pages ornées, numérotation qui saute).
 
 ## Limites
 
-- **Droits.** L'édition porte la mention « طبع على نفقة الهادي التجاني المحمدي ». Ses conditions de diffusion restent à vérifier : les livrets ne sont ni dans ce dépôt, ni dans l'application.
+- **Droits.** L'édition porte la mention « طبع على نفقة الهادي التجاني المحمدي ». Le responsable du projet a confirmé le 24 décembre 2026 qu'elle peut être distribuée librement. Les livrets ne sont ni dans ce dépôt, ni dans l'application : pour les retirer, il suffit de vider le site.
 - Le livre garde ses propres défauts d'impression : quelques taches, de rares numéros erronés.
 - Le texte copié vient du texte numérique Warsh, pas de l'image.

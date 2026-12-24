@@ -44,6 +44,8 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - La version imprimée, page par page, pour ceux qui préfèrent le papier : trente livrets ajoutés par l'utilisateur, lus sans Internet.
 - Un appui sur le numéro d'un verset ouvre sa traduction, son explication, une note ou la copie. Trois teintes, livre ouvert sur grand écran, agrandissement, signets, recherche.
 - Une part de Khatm Kamil en Warsh se lit aussi sur la page du mushaf, avec sa fin marquée.
+- Les livrets se téléchargent d'un appui, tous ou un par un, depuis un site public séparé. Une coupure ne fait rien perdre, un nouveau juz apparaît sans nouvelle version de l'application, et chercher un verset ouvre sa page dès l'arrivée du livret.
+- Versions de test signées par une clé fixe : la suivante s'installe par-dessus, données gardées.
 - Android : le sélecteur de fichiers reconnaît les ZIP et les JSON reçus d'une messagerie, et accepte plusieurs fichiers d'un coup.
 - Fabrication des livrets : la page et les versets sont retrouvés d'après les numéros imprimés, sans relevé à la main, même quand un cercle est presque effacé.
 - Méthode, format et limites : `docs/MUSHAF.md`. Aucune page n'est fournie avec l'application.

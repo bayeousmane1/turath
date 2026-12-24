@@ -74,3 +74,68 @@ test('numéros de page déduits, et livre ouvert du bon côté',()=>{
   const s={...m,pages:m.pages.map((p,i)=>i===0||i===3?{...p,n:null}:p)};
   assert.deepEqual(s.pages.map((_,k)=>M.numero(s,k)),[2,3,4,5,6]);
 });
+
+/* ---- Livrets en ligne ---- */
+const G=require('./ligne.js'),crypto_=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const sha=b=>crypto_.createHash('sha256').update(b).digest('hex');
+const fiche=(b,juz=2)=>({juz,fichier:`mushaf-warsh-0${juz}-${sha(b).slice(0,8)}.zip`,octets:b.length,sha256:sha(b),cle:'0123456789abcdef',pages:4,versets:12,h:['2:142','2:153'],w:['2:141','2:152']});
+const cata=(...l)=>({v:1,du:'2026-12-24',livrets:l});
+
+test('le catalogue embarqué est valable, et chaque verset en ligne y est trouvé dans les deux comptes',()=>{
+  const brut=JSON.parse(fs.readFileSync(path.join(__dirname,'catalogue.json'))),c=G.catalogue(brut);
+  assert.ok(c&&c.size===brut.livrets.length);
+  for(const x of c.values())for(const k of['h','w'])for(const r of x[k])assert.equal(G.livretDe(c,...r.split(':').map(Number),k),x.juz,`${x.juz} ${k} ${r}`);
+  assert.equal(G.livretDe(c,1,1),1);assert.equal(G.livretDe(c,2,255),3);assert.equal(G.livretDe(c,2,253,'w'),3);assert.equal(G.livretDe(new Map,2,255),0);
+});
+
+test('un catalogue douteux est refusé en entier',()=>{
+  const b=Buffer.from('livret'),x=fiche(b);
+  assert.equal(G.catalogue(cata(x)).get(2),x);
+  for(const c of[null,{},{...cata(x),v:2},{...cata(x),du:'hier'},{...cata(x),livrets:{}},cata(x,x),cata(null),cata({...x,juz:3}),cata({...x,juz:'2'}),cata({...x,fichier:'../'+x.fichier}),
+    cata({...x,fichier:'https://ailleurs.invalid/a.zip'}),cata({...x,octets:0}),cata({...x,octets:1e9}),cata({...x,sha256:'0'.repeat(64)}),cata({...x,sha256:x.sha256.toUpperCase()}),
+    cata({...x,cle:'<img>'}),cata({...x,h:['2:153','2:142']}),cata({...x,w:['2:141']}),cata({...x,h:['2:142','<b>']})])assert.equal(G.catalogue(c),null,JSON.stringify(c));
+});
+
+test('la clé d’un livret se recalcule depuis sa fiche, et change avec le moindre numéro',async()=>{
+  const[x]=await tous(await E.fabriquer(DEUX)),k=await G.cle(x.meta);
+  assert.match(k,/^[0-9a-f]{16}$/);assert.equal(await G.cle(structuredClone(x.meta)),k);
+  const y=structuredClone(x.meta);y.pages[1].v[0][5]++;assert.notEqual(await G.cle(y),k);
+});
+
+/* Un site d'essai : chaque réponse est décrite par une fonction (en-tête Range) => [statut, octets, coupure]. */
+function site(...reponses){
+  const vues=[];
+  return{vues,demander:async(u,o)=>{
+    const plage=o.headers.Range||'',f=reponses[Math.min(vues.length,reponses.length-1)];vues.push(plage);
+    const[statut,octets,coupure]=f(plage);if(!statut)throw TypeError('Failed to fetch');
+    let i=0;const corps=new ReadableStream({pull(c){if(o.signal.aborted)return c.error(new DOMException('','AbortError'));if(i<octets.length){c.enqueue(new Uint8Array(octets.slice(i,i+=1000)));return}if(coupure==='muet')return new Promise(()=>o.signal.addEventListener('abort',()=>{try{c.error(new DOMException('','AbortError'))}catch{}}));coupure?c.error(TypeError('network error')):c.close()}});
+    return new Response(corps,{status:statut});
+  }};
+}
+const DONNEES=crypto_.randomBytes(9500),debut=p=>+/\d+/.exec(p)[0];
+async function tirer(reponses,o={}){
+  const s=site(...reponses),coupes=[],recus=[],arret=new AbortController;
+  const b=await G.telecharger('x',fiche(DONNEES),{arret:arret.signal,avance:n=>recus.push(n),coupe:v=>coupes.push(v),demander:s.demander,attendre:async()=>{},...o,...(o.avec?o.avec(arret):{})});
+  assert.equal(sha(Buffer.from(await b.arrayBuffer())),sha(DONNEES));return{vues:s.vues,coupes,recus};
+}
+test('un téléchargement coupé reprend au dernier octet reçu',async()=>{
+  const entier=()=>[200,DONNEES],suite=p=>[206,DONNEES.subarray(debut(p))],rien=()=>[0];
+  assert.deepEqual((await tirer([entier])).vues,['']);
+  const a=await tirer([()=>[200,DONNEES.subarray(0,4000),true],suite]);
+  assert.deepEqual(a.vues,['','bytes=4000-']);assert.deepEqual(a.coupes,[],'une coupure brève ne se dit pas');assert.equal(a.recus.at(-1),DONNEES.length);assert.ok(a.recus.every((x,i)=>!i||x>a.recus[i-1]),'l’avancement ne recule jamais');
+  // Fin de réponse trop tôt, erreurs du serveur, réseau absent : on insiste.
+  const c=await tirer([()=>[200,DONNEES.subarray(0,3000)],()=>[503,Buffer.alloc(0)],rien,()=>[429,Buffer.alloc(0)],suite]);
+  assert.deepEqual(c.vues,['','bytes=3000-','bytes=3000-','','bytes=3000-']);assert.deepEqual(c.coupes,[true,true,true,false]);
+  // Un serveur qui ignore la reprise renvoie tout : on ne colle pas deux débuts.
+  assert.deepEqual((await tirer([()=>[200,DONNEES.subarray(0,4000),true],entier])).vues,['','bytes=4000-']);
+  // La suite ne correspond pas au début : tout est repris une fois.
+  assert.equal((await tirer([()=>[200,Buffer.alloc(4000,1),true],suite,entier])).vues.length,3);
+  // Plus un octet n'arrive : la demande est relancée.
+  assert.deepEqual((await tirer([()=>[200,DONNEES.subarray(0,4000),'muet'],suite],{silence:60})).vues,['','bytes=4000-']);
+});
+test('fichier absent ou différent du catalogue : refusé ; arrêt : immédiat',async()=>{
+  await assert.rejects(tirer([()=>[404,Buffer.alloc(0)]]),/absent/);await assert.rejects(tirer([()=>[403,Buffer.alloc(0)]]),/absent/);
+  await assert.rejects(tirer([()=>[200,Buffer.alloc(9500,7)]]),/faux/);await assert.rejects(tirer([()=>[200,Buffer.concat([DONNEES,DONNEES])]]),/faux/);
+  await assert.rejects(tirer([()=>[200,DONNEES.subarray(0,4000),'muet']],{avec:a=>({avance:()=>setTimeout(()=>a.abort(),5)})}),{name:'AbortError'});
+  await assert.rejects(tirer([()=>[0]],{avec:a=>({attendre:async()=>a.abort()})}),{name:'AbortError'});
+});

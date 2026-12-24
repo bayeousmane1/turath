@@ -1,11 +1,11 @@
 /* Mushaf Warsh dans l'application : les trente livrets imprimés, page par page, avec chaque verset sous le doigt. */
 const Mushaf=(()=>{
-  const CLE='turath.mushaf.1',L=MushafLivret,{esc,chiffres,NOMS,ARABE}=KC;
+  const CLE='turath.mushaf.1',CLE_CAT='turath.mushaf.catalogue',SITE='@@SITE@@',L=MushafLivret,E=MushafLigne,{esc,chiffres,NOMS,ARABE}=KC;
   const TEINTES={papier:['Papier','#1d1a14','#0b5c47','#a46a10'],blanc:['Blanc','#000','#0b5c47','#9a6109'],nuit:['Nuit','#efe6d0','#63b99e','#e3b75c']};
-  const DESSINS={retour:'M15 5l-7 7 7 7',avance:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',signet:'M7 4h10v16l-5-4-5 4z',liste:'M4 6h16M4 12h16M4 18h10',copier:'M9 9h11v11H9zM5 15H4V4h11v1',note:'M4 20l4-1L19 8l-3-3L5 16z',livre:'M12 6c-3-2-6-2-8-1v13c2-1 5-1 8 1 3-2 6-2 8-1V5c-2-1-5-1-8 1zM12 6v13',corbeille:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'};
+  const DESSINS={retour:'M15 5l-7 7 7 7',avance:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',signet:'M7 4h10v16l-5-4-5 4z',liste:'M4 6h16M4 12h16M4 18h10',copier:'M9 9h11v11H9zM5 15H4V4h11v1',note:'M4 20l4-1L19 8l-3-3L5 16z',livre:'M12 6c-3-2-6-2-8-1v13c2-1 5-1 8 1 3-2 6-2 8-1V5c-2-1-5-1-8 1zM12 6v13',telecharger:'M12 4v11M7 10l5 5 5-5M5 20h14',corbeille:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'};
   const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DESSINS[n]}"/></svg>`;
   const bt=(f,x,c='',o='')=>`<button type="button" data-m="${f}" class="${c}" ${o}>${x}</button>`;
-  const nom=s=>NOMS[s-1],nb=(n,s,p=s+'s')=>`${n} ${n>1?p:s}`;
+  const nom=s=>NOMS[s-1],nb=(n,s,p=s+'s')=>`${n} ${n>1?p:s}`,mo=o=>(o<9.95e6?(o/1e6).toFixed(1).replace('.',','):Math.round(o/1e6))+' Mo';
 
   let mem=null,fiches=null,couvertures=new Map,root=null,vue='',livre=null,P=[],V=[],rang=0,zoom=1,mesure=null,choisi=null,apres=null,reveil=0,tour=0,occupe=false,part=null,venu='',main=0;
   const $=s=>root&&root.querySelector(s);
@@ -13,7 +13,8 @@ const Mushaf=(()=>{
   function charger(){
     if(mem)return;
     let x={};try{x=JSON.parse(localStorage.getItem(CLE))||{}}catch{}
-    mem={teinte:TEINTES[x.teinte]?x.teinte:'',pos:x.pos&&typeof x.pos==='object'?x.pos:{},der:Array.isArray(x.der)?x.der:null,signets:Array.isArray(x.signets)?x.signets.filter(Array.isArray):[],vu:!!x.vu};
+    mem={teinte:TEINTES[x.teinte]?x.teinte:'',pos:x.pos&&typeof x.pos==='object'?x.pos:{},der:Array.isArray(x.der)?x.der:null,signets:Array.isArray(x.signets)?x.signets.filter(Array.isArray):[],vu:!!x.vu,cat:+x.cat||0};
+    connaitre(EMBARQUE);try{frais=connaitre(JSON.parse(localStorage.getItem(CLE_CAT)))}catch{}
   }
   const teinte=()=>mem.teinte||(document.documentElement.dataset.theme==='ivory'?'papier':'nuit');
   const fenetre=()=>'q-modal '+(teinte()==='nuit'?'q-night':'q-ivory');
@@ -28,6 +29,7 @@ const Mushaf=(()=>{
     if(fiches)return fiches;
     fiches=new Map;
     try{for(const f of await faire('readonly',a=>a.getAll()))fiches.set(f.juz,f)}catch{}
+    Promise.all([...fiches.values()].map(async f=>{const k=await E.cle(f.meta);if(!cles.has(f.juz))cles.set(f.juz,k)})).then(()=>peindre()).catch(()=>{});
     return fiches;
   }
   const metas=()=>[...fiches.values()].sort((a,b)=>a.juz-b.juz).map(f=>f.meta);
@@ -36,33 +38,100 @@ const Mushaf=(()=>{
     if(!couvertures.has(j))couvertures.set(j,URL.createObjectURL(new Blob([f.couverture],{type:'image/webp'})));
     return couvertures.get(j);
   }
+  async function ranger(x){
+    const f={juz:x.juz,meta:x.meta,couverture:x.couverture,octets:x.pages.byteLength},k=await E.cle(x.meta);
+    await faire('readwrite',(a,b)=>{a.put(f);b.put(x.pages,x.juz)});
+    fiches.set(x.juz,f);cles.set(x.juz,k);
+    if(couvertures.has(x.juz)){URL.revokeObjectURL(couvertures.get(x.juz));couvertures.delete(x.juz)}
+  }
+  const retenir=()=>{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})};
+  const PLEINE='la mémoire de l’appareil est pleine.';
   async function ajouter(fichiers){
-    if(occupe||!fichiers.length)return;occupe=true;let n=0;const refus=[],etat=t=>{const e=$('#mu-etat');if(e)e.textContent=t};
-    etat('Ouverture…');
+    if(occupe||!fichiers.length)return;occupe=true;let n=0;const refus=[];
+    dit1='Ouverture…';peindre();
     for(const f of fichiers){
-      try{for await(const x of L.livrets(f)){
-        await faire('readwrite',(a,b)=>{a.put({juz:x.juz,meta:x.meta,couverture:x.couverture,octets:x.pages.byteLength});b.put(x.pages,x.juz)});
-        fiches.set(x.juz,{juz:x.juz,meta:x.meta,couverture:x.couverture,octets:x.pages.byteLength});
-        if(couvertures.has(x.juz)){URL.revokeObjectURL(couvertures.get(x.juz));couvertures.delete(x.juz)}
-        n++;etat(`Juz ${x.juz} ajouté…`);
-      }}catch(e){refus.push(`${f.name} : ${e&&e.name==='QuotaExceededError'?'la mémoire de l’appareil est pleine.':e.message}`)}
+      try{for await(const x of L.livrets(f)){await ranger(x);n++;dit1=`Juz ${x.juz} ajouté…`;peindre()}}
+      catch(e){refus.push(`${f.name} : ${e&&e.name==='QuotaExceededError'?PLEINE:e.message}`)}
     }
-    occupe=false;navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});
-    if(vue==='accueil'){peindreAccueil();if(refus.length)etat(refus.join(' '))}
+    occupe=false;dit1=refus.join(' ');retenir();peindre();
     if(n)dire(nb(n,'livret ajouté','livrets ajoutés')+'.');
+  }
+
+  /* ---- Livrets en ligne : rien n'est envoyé, et un livret n'arrive que si on le demande ---- */
+  const EMBARQUE=/*@@CATALOGUE@@*/null;
+  let cat=new Map,du='',frais=false,cles=new Map,file=[],cours=null,lot=null,attendu=null,dit1='';
+  const connaitre=x=>{const c=E.catalogue(x);if(!c||x.du<du)return false;cat=c;du=x.du;return true};
+  const manquants=()=>[...cat.keys()].filter(j=>!fiches.has(j)&&!file.includes(j));
+  const corriges=()=>frais?[...cat.keys()].filter(j=>cles.has(j)&&cles.get(j)!==cat.get(j).cle&&!file.includes(j)):[];
+  const poids=l=>mo(l.reduce((s,j)=>s+cat.get(j).octets,0));
+  /* De nouveaux livrets paraissent sans nouvelle version de l'application : le catalogue est relu à l'ouverture de l'étagère, au plus toutes les six heures. */
+  async function actualiser(force){
+    if(!force&&Math.abs(Date.now()-mem.cat)<216e5)return false;
+    const a=new AbortController,t=setTimeout(()=>a.abort(),15e3);
+    try{
+      const r=await fetch(SITE+'catalogue.json',{signal:a.signal,cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'}),x=r.ok?await r.json():null;
+      if(!connaitre(x))return false;
+      frais=true;mem.cat=Date.now();garder();try{localStorage.setItem(CLE_CAT,JSON.stringify(x))}catch{}
+      return true;
+    }catch{return false}finally{clearTimeout(t)}
+  }
+  function prendre(l,tot){
+    l=l.filter(j=>cat.has(j)&&!file.includes(j));if(!l.length)return;
+    dit1='';lot=lot||{n:0,faits:0,octets:0,recu:0};
+    for(const j of l){lot.n++;lot.octets+=cat.get(j).octets}
+    file.splice(tot&&cours?1:tot?0:file.length,0,...l);peindre();suivre();
+  }
+  async function suivre(){
+    if(cours)return;let n=0,relu=0;
+    while(file.length){
+      const j=file[0],x=cat.get(j),ici=cours={j,recu:0,arret:new AbortController,coupe:false};
+      const sortir=()=>{file=file.filter(y=>y!==j)};
+      peindre();
+      try{
+        const b=await E.telecharger(SITE+'livrets/'+x.fichier,x,{arret:ici.arret.signal,avance:o=>{ici.recu=o;avancer()},coupe:v=>{if(ici.coupe!==v){ici.coupe=v;peindre()}}});
+        let y=null;for await(const z of L.livrets(b))if(z.juz===j)y=z;
+        if(!y)throw Error('faux');
+        await ranger(y);n++;lot.faits++;lot.recu+=x.octets;sortir();
+      }catch(e){
+        if(ici.arret.signal.aborted)file=[];
+        else if(e.name==='QuotaExceededError'){file=[];dit1='Téléchargement arrêté : '+PLEINE}
+        else{
+          // Le livret a pu être remplacé depuis : le catalogue est relu, une fois par livret.
+          const lu=relu!==j&&await actualiser(true),y=cat.get(j);relu=j;
+          if(lu&&y&&y.fichier!==x.fichier)lot.octets+=y.octets-x.octets;
+          else if(!lu){file=[];dit1='Les livrets ne répondent pas pour le moment. Réessayez plus tard.'}
+          else{sortir();lot.n--;lot.octets-=x.octets;dit1=`Le livret du juz ${j} n’a pas pu être téléchargé. Réessayez plus tard.`}
+        }
+      }
+      cours=null;
+      if(attendu&&fiches.has(attendu.j)&&!file.includes(attendu.j)){const h=attendu.h;attendu=null;if(vue==='accueil'){peindre();location.hash=h}}
+    }
+    lot=null;peindre();
+    if(n){retenir();if(vue==='accueil')dire(n>1?`${n} livrets prêts, même sans Internet.`:'Livret prêt, même sans Internet.')}
+  }
+  /* L'avancement change sans réécrire l'écran. */
+  function avancer(){
+    if(!root||!cours)return;const o=cat.get(cours.j).octets,p=Math.min(1,cours.recu/o),t=lot.recu+cours.recu;
+    for(const e of root.querySelectorAll('progress'))e.value=e.dataset.j?p:t/lot.octets;
+    const c=$(`#mu-${cours.j} .mu-tour`),r=$('#mu-recu');if(c)c.setAttribute('stroke-dasharray',`${Math.round(p*100)} 100`);
+    if(r)r.textContent=`${mo(t)} sur ${mo(lot.octets).replace(' Mo','')}`;
   }
 
   /* ---- Écran d'entrée ---- */
   const page=()=>'<section class="km mu" id="mushaf-espace" aria-label="Mushaf Warsh"></section>';
   function mount(p){
-    if(p!=='mushaf'){venu=location.hash;part=null;if(root)quitter();return}
+    if(p!=='mushaf'){venu=location.hash;part=attendu=null;if(root)quitter();return}
     charger();quitter();root=document.getElementById('mushaf-espace');if(!root)return;
     const[,a='',b='',c='']=location.hash.slice(1).split('/');
     lire().then(()=>{
       if(!root||!root.isConnected)return;
       if(a==='v'){
         const m=/^(\d{1,3}):(\d{1,3})(w?)$/.exec(b),r=m&&L.chercher(metas(),+m[1],+m[2],m[3]?'w':'h');
-        if(!r){dire('Le livret de ce verset n’est pas encore sur cet appareil.');return location.replace('#mushaf')}
+        if(!r){
+          const j=m&&E.livretDe(cat,+m[1],+m[2],m[3]?'w':'h');
+          if(j)attendu={j,h:location.hash};else dire('Le livret de ce verset n’est pas encore disponible.');
+          return location.replace('#mushaf');
+        }
         // Une part du Khatm Kamil : son dernier verset est marqué, et la flèche ramène à la part.
         const n=/^(\d{1,3}):(\d{1,3})$/.exec(c),fin=n&&L.chercher(metas(),+n[1],+n[2],m[3]?'w':'h');
         part=n?{fin,retour:/^#kamil\//.test(venu)?venu:'#mushaf'}:null;
@@ -71,28 +140,61 @@ const Mushaf=(()=>{
       const f=fiches.get(+a);
       if(f)return lecture(f,b==='suite'||!b?mem.pos[f.juz]||0:Math.max(0,Math.min(f.meta.pages.length-1,+b-1||0)));
       if(a)return location.replace('#mushaf');
-      vue='accueil';part=null;peindreAccueil();
+      vue='accueil';part=null;peindreAccueil();actualiser().then(c=>{if(c)peindre()});
     });
   }
   function quitter(){
     clearTimeout(reveil);tour++;root=null;vue='';livre=null;P=[];V=[];zoom=1;document.body.classList.remove('mu-seul');
     removeEventListener('resize',ajuster);veiller(false);
   }
-  const choix=c=>`<label class="mu-choix ${c}">${ic('plus')}<span>Ajouter des livrets</span><input type="file" id="mu-fichiers" accept=".zip,application/zip,application/x-zip-compressed" multiple></label>`;
+  /* L'écran est fait de parties : chacune n'est réécrite que si elle change. La recherche en cours et la place dans la page ne bougent pas. */
+  const ecrit=new WeakMap;
+  function zone(id,h){
+    const e=$('#mu-'+id);if(!e||ecrit.get(e)===h)return;ecrit.set(e,h);
+    const f=e.contains(document.activeElement);e.innerHTML=h;if(f){const x=e.querySelector('button,a[href],input');if(x)x.focus({preventScroll:true})}
+  }
+  const choix=()=>`<label class="mu-choix km-contour">${ic('plus')}<span>Ajouter un fichier de livret</span><input type="file" id="mu-fichiers" accept=".zip,application/zip,application/x-zip-compressed" multiple></label>`;
+  const prix=(t,l)=>`<span>${t}<small>${poids(l)}</small></span>`;
   function peindreAccueil(){
-    const n=fiches.size,d=mem.der&&fiches.get(mem.der[0]),k=d?mem.pos[d.juz]||0:0,poids=[...fiches.values()].reduce((s,f)=>s+f.octets,0);
-    const s=d&&sourateDe(d.meta,k);
     root.innerHTML=`<header class="km-t"><a class="km-rond" href="#quran" aria-label="Retour au Coran">${ic('retour',24)}</a><h1>Mushaf Warsh</h1></header>
-    ${d?`<section class="k-hero km-une mu-une">${KV.coins()}<div><p class="k-puce">Reprendre</p><h2>${esc(s?nom(s):'Juz '+d.juz)}</h2><p>Juz ${d.juz} · page ${L.numero(d.meta,k)}</p><a class="k-or" href="#mushaf/${d.juz}">Continuer la lecture</a></div><img src="${image(d.juz)}" alt=""></section>`
-    :`<section class="k-hero km-une mu-une">${KV.coins()}<div><p class="k-puce">Lecture Warsh</p><h2>Le Coran, page par page</h2><p>${n?'La version imprimée, en trente livrets. Chaque verset s’ouvre d’un appui.':'La version imprimée, en trente livrets, pour ceux qui préfèrent le papier. Ajoutez les fichiers des livrets reçus : ils restent sur cet appareil et se lisent sans Internet.'}</p>${n?`<a class="k-or" href="#mushaf/${metas()[0].juz}">Ouvrir le premier livret</a>`:choix('k-or')}</div>${KV.badge('ورش')}</section>`}
-    <p id="mu-etat" class="km-doux" role="status"></p>
-    ${n?`<form id="mu-aller" role="search"><input id="mu-q" type="search" autocomplete="off" enterkeyhint="go" placeholder="Sourate, page ou verset 2:255" aria-label="Aller à une sourate, une page ou un verset"></form><div id="mu-trouve" class="km-menu" hidden></div>`:''}
-    <h2 class="k-sec">LES TRENTE LIVRETS</h2><ol class="mu-etagere">${Array.from({length:30},(_,i)=>i+1).map(j=>{
-      const f=fiches.get(j),k=f&&mem.pos[j];
-      return f?`<li><a href="#mushaf/${j}" aria-label="Juz ${j}${k?', page '+L.numero(f.meta,k):''}"><img src="${image(j)}" alt="" loading="lazy">${k?'<i class="mu-ruban"></i>':''}<b>Juz ${j}</b><small>${k?'page '+L.numero(f.meta,k):nb(f.meta.pages.length,'page')}</small></a></li>`:`<li class="mu-absent"><span lang="ar">${chiffres(j)}</span><b>Juz ${j}</b><small>à ajouter</small></li>`}).join('')}</ol>
-    ${signets()}
-    ${n?`<div class="mu-gestion">${choix('km-contour')}${bt('retirer','Retirer des livrets','km-lien')}<p class="km-doux">${nb(n,'livret')} sur 30 · ${Math.max(1,Math.round(poids/1e6))} Mo sur cet appareil</p></div>`:''}
-    <dialog id="mu-feuille" class="km-f"></dialog>`;
+    <section class="k-hero km-une mu-une" id="mu-une"></section><div id="mu-ligne"></div><p id="mu-etat" class="km-doux" role="status"></p><div id="mu-chercher"></div>
+    <h2 class="k-sec">LES TRENTE LIVRETS</h2><ol class="mu-etagere">${Array.from({length:30},(_,i)=>`<li id="mu-${i+1}"></li>`).join('')}</ol>
+    <div id="mu-signets"></div><div class="mu-gestion" id="mu-gestion"></div><dialog id="mu-feuille" class="km-f"></dialog>`;
+    peindre();
+  }
+  function peindre(){
+    if(vue==='lecture')return suivant();
+    if(vue!=='accueil')return;
+    const n=fiches.size,d=mem.der&&fiches.get(mem.der[0]),k=d?mem.pos[d.juz]||0:0,s=d&&sourateDe(d.meta,k),M=manquants(),C=corriges();
+    zone('une',KV.coins()+(d?`<div><p class="k-puce">Reprendre</p><h2>${esc(s?nom(s):'Juz '+d.juz)}</h2><p>Juz ${d.juz} · page ${L.numero(d.meta,k)}</p></div><img src="${image(d.juz)}" alt=""><a class="k-or" href="#mushaf/${d.juz}">Continuer la lecture</a>`
+      :`<div><p class="k-puce">Lecture Warsh</p><h2>Le Coran, page par page</h2><p>La version imprimée, en trente livrets. Chaque verset s’ouvre d’un appui, même sans Internet.</p></div>${KV.badge('ورش')}${
+        n?`<a class="k-or" href="#mushaf/${metas()[0].juz}">Ouvrir le juz ${metas()[0].juz}</a>`:M.length&&!file.length?bt('prendre:tout',ic('telecharger')+prix(M.length>1?`Télécharger les ${M.length} livrets`:`Télécharger le juz ${M[0]}`,M),'k-or'):''}`));
+    zone('ligne',file.length?`<section class="mu-bande" aria-label="Téléchargement"><div><b>Juz ${file[0]} en cours</b><small>${cours&&cours.coupe?'Pas de réseau. Le téléchargement reprendra tout seul.':attendu?`Le juz ${attendu.j} s’ouvrira dès son arrivée.`:`${lot.faits?`${lot.faits} sur ${lot.n} · `:''}<span id="mu-recu"></span>`}</small></div>${bt('arreter','Arrêter','km-contour')}<progress max="1" value="0" aria-label="Avancement du téléchargement"></progress></section>`
+      :attendu?bande(`Ce passage est dans le juz ${attendu.j}`,'Il se lira ensuite sans Internet.',`voir:${attendu.j}:${esc(attendu.h)}`,[attendu.j])
+      :n&&M.length?bande(nb(M.length,'livret à télécharger','livrets à télécharger'),'Pour les lire sans Internet.','prendre:tout',M)
+      :C.length?bande(nb(C.length,'livret corrigé','livrets corrigés'),C.length>1?'Votre place et vos signets restent en l’état.':`Juz ${C[0]}. Votre place et vos signets restent en l’état.`,'prendre:corriges',C,'Mettre à jour'):'');
+    zone('etat',esc(dit1));
+    zone('chercher',n||cat.size?`<form id="mu-aller" role="search"><input id="mu-q" type="search" autocomplete="off" enterkeyhint="go" placeholder="Sourate, page ou verset 2:255" aria-label="Aller à une sourate, une page ou un verset"></form><div id="mu-trouve" class="km-menu" hidden></div>`:'');
+    resultats();for(let j=1;j<=30;j++)zone(j,place(j));
+    zone('signets',signets());
+    zone('gestion',choix()+(n?bt('retirer','Retirer des livrets','km-lien')+`<p class="km-doux">${nb(n,'livret')} sur 30 · ${mo([...fiches.values()].reduce((s,f)=>s+f.octets,0))} sur cet appareil</p>`:''));
+    avancer();
+  }
+  const bande=(titre,texte,geste,l,verbe='Télécharger')=>`<section class="mu-bande"><div><b>${titre}</b><small>${texte}</small></div>${bt(geste,ic('telecharger',20)+prix(verbe,l),'k-or')}</section>`;
+  /* La place d'un livret sur l'étagère : présent, en route, à télécharger, ou pas encore paru. */
+  function place(j){
+    const f=fiches.get(j),k=f&&mem.pos[j],r=file.indexOf(j),vide=x=>`<span lang="ar">${chiffres(j)}${x}</span><b>Juz ${j}</b>`;
+    if(f)return`<a href="#mushaf/${j}" aria-label="Juz ${j}${k?', page '+L.numero(f.meta,k):''}"><img src="${image(j)}" alt="" loading="lazy">${k?'<i class="mu-ruban"></i>':''}<b>Juz ${j}</b><small>${r>=0?'mise à jour…':k?'page '+L.numero(f.meta,k):nb(f.meta.pages.length,'page')}</small></a>`;
+    if(r>=0)return`<div class="mu-absent mu-vient">${vide('<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" pathLength="100"/>'+(r?'':'<circle class="mu-tour" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="0 100"/>')+'</svg>')}<small>${r?'en attente':'en cours'}</small></div>`;
+    return cat.has(j)?bt('prendre:'+j,vide(ic('telecharger',20))+`<small>${poids([j])}</small>`,'mu-absent mu-offert',`aria-label="Télécharger le juz ${j}, ${poids([j])}"`):`<div class="mu-absent">${vide('')}<small>bientôt</small></div>`;
+  }
+  /* À la fin d'un livret : le suivant, ou de quoi l'avoir. */
+  function suivant(){
+    const j=livre.juz+1;if(j>30)return;
+    zone('suivant',fiches.has(j)?`<img src="${image(j)}" alt=""><a class="k-or" href="#mushaf/${j}/1">Ouvrir le juz ${j}</a>`
+      :file.includes(j)?`<p>${cours&&cours.coupe?'Pas de réseau. Le téléchargement reprendra tout seul.':`Le juz ${j} arrive…`}</p><progress max="1" value="0"${file[0]===j?` data-j="${j}"`:''} aria-label="Avancement du téléchargement"></progress>`
+      :cat.has(j)?bt('prendre:'+j,ic('telecharger')+prix(`Télécharger le juz ${j}`,[j]),'k-or'):`<p>Le livret du juz ${j} n’est pas encore disponible.</p>`);
+    avancer();
   }
   const signets=j=>{
     const l=mem.signets.filter(x=>fiches.has(x[0])&&(!j||x[0]===j));
@@ -102,12 +204,12 @@ const Mushaf=(()=>{
   const plat=t=>t.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g,'').toLowerCase().replace(/^(al|an|ar|as|ash|at|az|ad|adh)[- ]/,'').replace(/[^\p{L}\p{N}:]/gu,'').replace(/[أإآٱ]/g,'ا');
   function trouver(q){
     const M=metas(),o=[],ligne=(h,a,b)=>o.push(`<a href="${h}">${ic('livre')}<span><strong>${esc(a)}</strong><small>${esc(b)}</small></span>${KV.FLECHE}</a>`);
-    const manque=j=>o.push(`<p class="km-doux">Le livret du juz ${j} n’est pas encore sur cet appareil.</p>`);
+    const manque=(j,h,a)=>o.push(cat.has(j)?`<button type="button" data-m="voir:${j}:${h}">${ic('telecharger')}<span><strong>${esc(a)}</strong><small>Juz ${j} · ${file.includes(j)?'en route':'à télécharger, '+poids([j])}</small></span>${KV.FLECHE}</button>`:`<p class="km-doux">${esc(a)} : le livret du juz ${j} n’est pas encore disponible.</p>`);
     const c=Quran.reading().corpus,v=/^(\d{1,3})\s*[:.]\s*(\d{1,3})$/.exec(q.trim()),t=plat(q);
-    const place=(s,a,titre)=>{const r=L.chercher(M,s,a),i=c.byKey(`${s}:${a}`);if(r)ligne(`#mushaf/v/${s}:${a}`,titre,`Juz ${r[0]} · page ${L.numero(fiches.get(r[0]).meta,r[1])}`);else if(i)manque(c.division('juz',i.i))};
+    const place=(s,a,titre)=>{const r=L.chercher(M,s,a),i=c.byKey(`${s}:${a}`);if(r)ligne(`#mushaf/v/${s}:${a}`,titre,`Juz ${r[0]} · page ${L.numero(fiches.get(r[0]).meta,r[1])}`);else if(i)manque(E.livretDe(cat,s,a)||c.division('juz',i.i),`#mushaf/v/${s}:${a}`,titre)};
     if(v){if(c.byKey(v[1]+':'+v[2]))place(+v[1],+v[2],`${nom(+v[1])}, verset ${v[2]}`)}
     else if(/^\d+$/.test(t)){
-      const n=+t;if(fiches.has(n))ligne('#mushaf/'+n,'Juz '+n,'Ouvrir le livret');else if(n>0&&n<31)manque(n);
+      const n=+t;if(fiches.has(n))ligne('#mushaf/'+n,'Juz '+n,'Ouvrir le livret');else if(n>0&&n<31)manque(n,`#mushaf/${n}/1`,'Juz '+n);
       for(const m of M){const k=m.pages.findIndex(p=>p.n===n);if(k>=0&&o.length<8)ligne(`#mushaf/${m.juz}/${k+1}`,'Page '+n,'Juz '+m.juz)}
       if(n>0&&n<115)place(n,1,'Sourate '+nom(n));
     }else if(t)for(let s=1;s<=114&&o.length<8;s++)if(plat(nom(s)).includes(t)||plat(ARABE[s-1]).includes(t))place(s,1,nom(s));
@@ -135,8 +237,9 @@ const Mushaf=(()=>{
   function batir(k){
     const m=livre.meta;mesure=mesurer();P=[];zoom=1;
     V=L.planches(m,mesure.double);const piste=$('.mu-piste');
-    piste.innerHTML=V.map(x=>`<div class="mu-vue"><div class="mu-planche${x.length>1?' mu-double':''}">${x.map(q=>`<div class="mu-page" data-p="${q}" role="img" aria-label="${etiquette(q)}"><svg class="mu-eclat" viewBox="0 0 ${m.L} ${m.H}" preserveAspectRatio="none" aria-hidden="true"></svg><canvas></canvas></div>`).join('')}</div></div>`).join('')+`<div class="mu-vue"><div class="mu-fin">${KV.badge(chiffres(m.juz))}<h2>Fin du juz ${m.juz}</h2>${m.juz<30?fiches.has(m.juz+1)?`<img src="${image(m.juz+1)}" alt=""><a class="k-or" href="#mushaf/${m.juz+1}/1">Ouvrir le juz ${m.juz+1}</a>`:`<p>Le livret du juz ${m.juz+1} n’est pas encore sur cet appareil.</p>`:''}<a class="km-contour" href="#mushaf">Tous les livrets</a></div></div>`;
+    piste.innerHTML=V.map(x=>`<div class="mu-vue"><div class="mu-planche${x.length>1?' mu-double':''}">${x.map(q=>`<div class="mu-page" data-p="${q}" role="img" aria-label="${etiquette(q)}"><svg class="mu-eclat" viewBox="0 0 ${m.L} ${m.H}" preserveAspectRatio="none" aria-hidden="true"></svg><canvas></canvas></div>`).join('')}</div></div>`).join('')+`<div class="mu-vue"><div class="mu-fin">${KV.badge(chiffres(m.juz))}<h2>Fin du juz ${m.juz}</h2><div id="mu-suivant"></div><a class="km-contour" href="#mushaf">Tous les livrets</a></div></div>`;
     for(const e of piste.querySelectorAll('.mu-page'))P[+e.dataset.p]=e;
+    suivant();
     taille();$('#mu-curseur').max=V.length-1;
     rang=Math.max(0,V.findIndex(x=>x.includes(k)));aller(rang,'instant');arriver(rang,true);
   }
@@ -150,7 +253,7 @@ const Mushaf=(()=>{
     $('.mu-titre small').textContent=x?`Juz ${m.juz} · page${n.length>1?'s '+n.join(' et '):' '+n[0]}`:'Juz '+m.juz;
     const c=$('#mu-curseur');c.value=i;c.setAttribute('aria-valuetext',x?(n[1]?'Pages ':'Page ')+n.join(' et '):'Fin du livret');
     const a=$('[data-m=signet]');a.setAttribute('aria-pressed',String(!!x&&x.some(marque)));a.disabled=!x;
-    borner(m,x);
+    borner(m,x);const d=$('.mu-aide');if(d)d.hidden=!x;
     if(x){mem.pos[m.juz]=k;garder();history.replaceState(history.state,'',`#mushaf/${m.juz}/${k+1}`)}
     if(choisi&&x&&!x.some(q=>L.zones(m,q).some(y=>memes(y.v))))choisi=null;
     eclairer();rubans();rendre();
@@ -251,6 +354,9 @@ const Mushaf=(()=>{
   }
   const sommaire=()=>{const m=livre.meta;feuille(`<h2>Juz ${m.juz}</h2><div class="km-menu">${L.sourates(m).map(([s,k])=>`<button type="button" data-m="page:${k}"><span lang="ar" class="mu-ar">${esc(ARABE[s-1])}</span><span><strong>${esc(nom(s))}</strong><small>page ${L.numero(m,k)}</small></span></button>`).join('')}</div>${signets(m.juz)}<a class="km-contour" href="#mushaf">Tous les livrets</a>${bt('fermer','Fermer','km-lien')}`)};
   const GESTES={
+    prendre:x=>prendre(x==='tout'?manquants():x==='corriges'?corriges():[+x]),
+    voir(j,...h){attendu={j:+j,h:h.join(':')};if(file.includes(+j)&&file[0]!==+j){file=file.filter(y=>y!==+j);file.splice(1,0,+j)}if(file.includes(+j))peindre();else prendre([+j],true);scrollTo({top:0,behavior:'instant'})},
+    arreter(){attendu=null;if(cours)cours.arret.abort()},
     tourner:d=>{clearTimeout(reveil);main=Date.now();tourner(+d)},
     teinte(c){mem.teinte=c;garder();$('.mu-l').dataset.teinte=c;document.getElementById('q-modal').className=fenetre();for(const b of root.querySelectorAll('.mu-teintes button'))b.setAttribute('aria-pressed',String(b.dataset.m==='teinte:'+c));rendre()},
     compris(){mem.vu=true;garder();$('.mu-aide').remove();endormir(3200)},
@@ -259,7 +365,7 @@ const Mushaf=(()=>{
     page:k=>fermer(()=>{const i=V.findIndex(x=>x.includes(+k));if(i>=0){aller(i,'instant');arriver(i)}}),
     copier:(...x)=>copier(x.join(':')).then(()=>dire('Verset copié.')).catch(()=>dire('La copie n’a pas marché.')),
     retirer:()=>feuille(`<h2>Retirer des livrets</h2><p>Les pages quittent cet appareil. Vos signets et votre place sont gardés.</p><div class="km-puces">${metas().map(m=>bt('oter:'+m.juz,'Juz '+m.juz)).join('')}</div>${fiches.size>1?bt('oter:0','Retirer tous les livrets','km-contour'):''}${bt('fermer','Fermer','km-lien')}`),
-    async oter(j){const l=+j?[+j]:[...fiches.keys()];try{await faire('readwrite',(a,b)=>{for(const x of l){a.delete(x);b.delete(x)}})}catch{return dire('Le livret n’a pas pu être retiré.')}for(const x of l)fiches.delete(x);fermer(()=>{peindreAccueil();dire(l.length>1?'Livrets retirés.':'Livret retiré.')})},
+    async oter(j){const l=+j?[+j]:[...fiches.keys()];try{await faire('readwrite',(a,b)=>{for(const x of l){a.delete(x);b.delete(x)}})}catch{return dire('Le livret n’a pas pu être retiré.')}for(const x of l){fiches.delete(x);cles.delete(x)}fermer(()=>{peindre();dire(l.length>1?'Livrets retirés.':'Livret retiré.')})},
   };
   document.addEventListener('click',ev=>{
     if(!root||!root.contains(ev.target))return;
@@ -268,15 +374,19 @@ const Mushaf=(()=>{
     const b=ev.target.closest('[data-m]');if(b){const[f,...x]=b.dataset.m.split(':');GESTES[f](...x)}
   });
   document.addEventListener('change',ev=>{if(ev.target.id==='mu-fichiers'){const l=[...ev.target.files];ev.target.value='';ajouter(l)}});
-  document.addEventListener('input',ev=>{if(ev.target.id==='mu-q'){const e=$('#mu-trouve');e.innerHTML=trouver(ev.target.value);e.hidden=!e.innerHTML}});
-  document.addEventListener('submit',ev=>{if(ev.target.id!=='mu-aller')return;ev.preventDefault();const a=$('#mu-trouve a');if(a)location.hash=a.getAttribute('href')});
+  const resultats=()=>{const q=$('#mu-q'),e=$('#mu-trouve'),h=q?trouver(q.value):'';if(e&&e.innerHTML!==h){e.innerHTML=h;e.hidden=!h}};
+  document.addEventListener('input',ev=>{if(ev.target.id==='mu-q')resultats()});
+  document.addEventListener('submit',ev=>{if(ev.target.id!=='mu-aller')return;ev.preventDefault();const a=$('#mu-trouve :is(a,button)');if(a)a.click()});
   // L'écran reste allumé pendant la lecture.
   let verrou=null;
   async function veiller(on){
     try{if(window.TurathKamil)window.TurathKamil.postMessage(JSON.stringify({i:0,op:'ecran',veille:on}));else if(on&&navigator.wakeLock&&!document.hidden)verrou=await navigator.wakeLock.request('screen');else if(!on&&verrou){verrou.release();verrou=null}}catch{}
   }
   document.addEventListener('visibilitychange',()=>{if(vue==='lecture'&&!document.hidden)veiller(true)});
-  /* Lien vers la page d'un verset, si son livret est là. Compte : 'h' (Koufa) ou 'w' (Médine) ; fin : le dernier verset d'une part à lire. */
-  const lien=async(s,a,compte,fin)=>{charger();await lire();return L.chercher(metas(),s,a,compte)?`#mushaf/v/${s}:${a}${compte==='w'?'w':''}${fin?'/'+fin.join(':'):''}`:''};
+  /* Lien vers la page d'un verset, si son livret est là ou en ligne (manque : son poids). Compte : 'h' (Koufa) ou 'w' (Médine) ; fin : le dernier verset d'une part à lire. */
+  const lien=async(s,a,compte,fin)=>{
+    charger();await lire();const ici=L.chercher(metas(),s,a,compte),j=ici?0:E.livretDe(cat,s,a,compte);
+    return ici||j?{h:`#mushaf/v/${s}:${a}${compte==='w'?'w':''}${fin?'/'+fin.join(':'):''}`,manque:j?poids([j]):''}:null;
+  };
   return{page,mount,lien,actif:()=>vue};
 })();
