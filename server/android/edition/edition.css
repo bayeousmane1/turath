@@ -139,6 +139,7 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
   .t-home .t-hero{min-height:clamp(250px,27vw,350px)}
 }
 @media(max-width:900px){
+  .shell{grid-template-rows:auto 1fr}
   .shell .sidebar{padding:0;border:0;height:0}
   .shell .sidebar .t-brand,.top>a[href="#trouver"]{display:none}
   body:not([data-space=home]) .top>a[href="#trouver"]{display:inline-flex}
