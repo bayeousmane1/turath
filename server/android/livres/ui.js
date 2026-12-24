@@ -29,7 +29,7 @@ const Livres=(()=>{
       <div id="lr-choix">${demande?`<p class="lr-demande">${icon('library',22)}<span><strong>${e(demande.titre)}</strong>${demande.auteur?` · ${e(demande.auteur)}`:''}<small>Ce texte n’est pas encore sur ton appareil. Ajoute-le ici : TURÂTH le retrouvera ensuite tout seul.</small></span></p>`:''}${voies()}<p class="lr-pied">Le livre reste sur ton appareil. TURÂTH ne l’envoie nulle part.</p></div>
       <div id="lr-projet"></div></section>`;
     if(id)return `<section class="lr lr-lecture" id="lr-lecture" aria-busy="true"><p class="lr-attente">Ouverture du livre…</p></section>`;
-    return `<section class="t-page lr">${onglets('livres')}<div class="lr-tete"><h1>Mes livres</h1><a class="lr-ajouter" href="#livres/ajouter">${icon('plus',20)} Ajouter</a></div><div id="lr-etagere"><p class="lr-attente">Ouverture de l’étagère…</p></div></section>`;
+    return `<section class="t-page lr"><div class="lr-tete"><h1>${present('oeuvres')?'Mes fichiers':'Mes livres'}</h1><a class="lr-ajouter" href="#livres/ajouter">${icon('plus',20)} Ajouter</a></div>${onglets('livres')}<div id="lr-etagere"><p class="lr-attente">Ouverture de l’étagère…</p></div></section>`;
   }
   function etagere(){
     const zone=$('#lr-etagere');if(!zone)return;

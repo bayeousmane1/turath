@@ -14,4 +14,4 @@ const Carnet=(()=>{
   }
   return {page,mount(p){if(p==='carnet')remplir()}};
 })();
-ajouter('carnet',{page:Carnet.page,mount:Carnet.mount,onglet:'livres'});
+ajouter('carnet',{page:Carnet.page,mount:Carnet.mount,onglet:'patrimoine'});

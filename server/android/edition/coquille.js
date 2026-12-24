@@ -47,7 +47,7 @@ const MENU=[
   ['Livres',[['livres','library','Mes livres'],['patrimoine','arche','Patrimoine Soufi'],['carnet','saved','Favoris et notes'],['/actions/pdf','pdf','Ouvrir un PDF'],['/actions/audio','audio','Fichier audio']]],
   ['TURÂTH',[['trouver','search','Rechercher'],[CERCLE,'circle','Le Cercle'],['affichage','loupe','Affichage'],['famille','famille','Mode familial'],['parametres','reglages','Paramètres']]]
 ];
-const ONGLETS=[['home','home','Accueil'],['quran','quran','Coran'],['quran/live-intelligent','live','Direct'],['livres','library','Livres'],['qibla','qibla','Qibla']];
+const ONGLETS=[['home','home','Accueil'],['quran','quran','Coran'],['quran/live-intelligent','live','Direct'],['patrimoine','library','Livres'],['qibla','qibla','Qibla']];
 const dehors=cible=>/^[./]/.test(cible),present=cible=>dehors(cible)?nativeEdition||cible===CERCLE:espaces.has(cible.split('/')[0]);
 const adresse=cible=>dehors(cible)?cible:'#'+cible;
 function situer(p,id){

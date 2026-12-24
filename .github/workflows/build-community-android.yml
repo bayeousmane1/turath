@@ -116,6 +116,11 @@ jobs:
           python check_page.py demandes & demandes=$!
           wait $noms
           wait $demandes
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ hashFiles('server/android/kamil/essai/avis.py') }}
+          restore-keys: maven-
       - name: Khatm Kamil, notifications exécutées sur Android 15
         run: python3 server/android/kamil/essai/avis.py
       - name: Khatm Kamil, module SQL sur une base PostgreSQL d'essai

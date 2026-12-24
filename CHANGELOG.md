@@ -48,6 +48,13 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Coran : un seul geste pour garder un verset, « Envoyer le verset », thème accordé à celui de l'application, page « Retrouver un verset » plus claire.
 - Cercle : le panneau « Fonds éditoriaux » de l'administration, jamais utilisé, est retiré.
 
+### Patrimoine Soufi
+- Nouvelle rubrique dans l'onglet Livres : 12 maîtres du Sénégal, d'Afrique de l'Ouest, du Maghreb et d'Orient, avec leur vie, 54 étapes à lire une à une, leurs œuvres, leurs lieux et les sources.
+- Atlas hors connexion : 32 lieux, le voyage de chaque vie, le chemin des voies jusqu'au Sénégal, six lignées et une frise des époques.
+- Illustrations originales de lieux, sans aucun portrait. Une date incertaine ou un récit de tradition est signalé.
+- « Lire dans mes livres » ouvre l'œuvre si tu l'as déjà, ou prépare son ajout.
+- Guide, règles et limites : `docs/PATRIMOINE.md`.
+
 ### Mushaf Warsh
 - La version imprimée, page par page, pour ceux qui préfèrent le papier : les trente juz, 6 236 versets, lus sans Internet.
 - Un appui sur le numéro d'un verset ouvre sa traduction, son explication, une note ou la copie. Trois teintes, livre ouvert sur grand écran, agrandissement, signets, recherche.

@@ -156,7 +156,8 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
   .mobile-nav{left:0;right:0;bottom:0;background:var(--panel);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:0 -4px 20px #00000005;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
   .mobile-nav a,.mobile-nav button{flex:1;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:5px;color:var(--muted);min-height:56px;border:0;background:transparent;padding:5px 0;min-width:0;text-decoration:none}
   .mobile-nav a span,.mobile-nav button span{font:600 clamp(10px,1.5vw,13px)/1.2 system-ui,sans-serif}
-  .mobile-nav a[aria-current=page],.mobile-nav button[aria-expanded=true]{background:var(--soft);color:var(--accent);border-radius:16px}
+  .mobile-nav a[aria-current=page],.mobile-nav button[aria-expanded=true]{background:#0b4434;color:#f6dfa6;border-radius:16px}
+  html:not([data-theme=ivory]) .mobile-nav a[aria-current=page]{background:var(--accent);color:var(--bg)}
   body[data-space=direct] .mobile-nav a[aria-current=page]{background:#295346;color:#f9ddaa}
 }
 @media(max-width:650px){

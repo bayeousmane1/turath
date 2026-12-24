@@ -1,9 +1,9 @@
 /* Mes livres et khassaïdes */
-.lr-onglets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;max-width:440px;margin:4px 0 20px;padding:4px;border-radius:18px;background:var(--soft)}
+.lr-onglets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;max-width:440px;margin:0 0 20px;padding:4px;border-radius:18px;background:var(--soft)}
 .lr-onglets a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:14px;color:var(--muted);text-decoration:none;font:650 15px/1.2 system-ui,sans-serif}
 .lr-onglets a[aria-current=page]{background:var(--panel);color:var(--accent);box-shadow:0 2px 8px #0b332d1f}
-.lr-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
-.t-page .lr-tete h1{margin:0}
+.lr-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;margin:0 0 14px}
+.t-page .lr-tete h1{margin:0;font-size:clamp(22px,5.700vw,37px);line-height:1.150}
 .lr-ajouter{display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:8px 18px 8px 14px;border-radius:26px;background:var(--accent);color:var(--bg);text-decoration:none;font:650 15px/1.2 system-ui,sans-serif;white-space:nowrap}
 .lr-retour{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--accent);text-decoration:none;font-weight:600}
 .lr-attente{padding:30px 0;color:var(--muted);text-align:center}

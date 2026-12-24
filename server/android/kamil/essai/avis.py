@@ -66,6 +66,20 @@ def lancer(*a, **k):
     return subprocess.run([str(x) for x in a], check=True, **k)
 
 
+def maven(d, *a):
+    """Maven Central refuse parfois les machines partagées (429) : on commence par son miroir officiel, puis on alterne."""
+    miroir = d / 'miroir.xml'
+    miroir.write_text('<settings><mirrors><mirror><id>central</id><mirrorOf>central</mirrorOf>'
+                      '<url>https://maven-central.storage-download.googleapis.com/maven2/</url></mirror></mirrors></settings>', encoding='utf-8')
+    for essai in range(4):
+        try:
+            return lancer('mvn', '-q', '-B', *([] if essai % 2 else ['-s', miroir]), *a, cwd=d, timeout=300)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            if essai == 3:
+                raise
+            time.sleep(5 + 10 * essai)
+
+
 def main():
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix='kamil-avis-') as d:
@@ -74,10 +88,10 @@ def main():
         for x in (src, classes):
             x.mkdir()
         (d / 'pom.xml').write_text(POM, encoding='utf-8')
-        lancer('mvn', '-q', '-B', 'dependency:build-classpath', f'-Dmdep.outputFile={d}/cp.txt', cwd=d)
+        maven(d, 'dependency:build-classpath', f'-Dmdep.outputFile={d}/cp.txt')
         for nom, artefact in ANDROID.items():
-            lancer('mvn', '-q', '-B', 'dependency:get', f'-Dartifact={artefact}', '-Dtransitive=false', cwd=d)
-            lancer('mvn', '-q', '-B', 'dependency:copy', f'-Dartifact={artefact}', f'-DoutputDirectory={d / nom}', cwd=d)
+            maven(d, 'dependency:get', f'-Dartifact={artefact}', '-Dtransitive=false')
+            maven(d, 'dependency:copy', f'-Dartifact={artefact}', f'-DoutputDirectory={d / nom}')
         jar = next((d / 'api').glob('*.jar'))
         cp = (d / 'cp.txt').read_text().strip()
         for nom, corps in FAUX.items():

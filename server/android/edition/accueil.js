@@ -28,7 +28,7 @@ function accueil(){
 ajouter('home',{page:accueil});
 
 /* Recherche : chaque espace répond avec ses propres résultats. */
-const plier=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}:]+/gu,' ').trim();
+const plier=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\p{M}ـʿʾʼ]/gu,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}:]+/gu,' ').trim();
 const contient=(mots,...ou)=>{const t=plier(ou.join(' '));return plier(mots).split(' ').every(m=>t.includes(m))};
 let attente=0,domaine='';
 function recherche(){
