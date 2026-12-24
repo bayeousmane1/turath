@@ -15,12 +15,15 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Coran** | Lecture, traduction, récitants, révision et mémorisation. |
 | **Explication** | Un résumé croisé en français de seize commentaires classiques, verset par verset, avec leurs divergences. Tout le Coran est couvert (6 236 versets). |
 | **Direct intelligent** | Reconnaît une récitation au micro, sur l'appareil, et affiche le verset. Mode Prière en plein écran. Fonction expérimentale. |
+| **Khatm Kamil** | Un Coran entier partagé dans une assemblée : un QR code, une part par personne, sans application ni compte pour les participants. Marche aussi sans Internet. |
 | **Qibla** | Boussole corrigée, cadran solaire et étoiles, carte et vue caméra. Fonctionne sans connexion et affiche sa précision réelle. |
 | **Wirds** | Catalogue par voie, lecture guidée, chapelet lumineux, reprise là où l'on s'était arrêté. |
 | **Ateliers du patrimoine** | 24 outils : collation de témoins, apparat critique, TEI, IIIF, provenance, droits, archives orales, sauvegarde vérifiable. |
 | **Régie** | Projection de textes et de refrains, synchronisation des paroles, vidéo verticale. |
 | **Cercle** | Communauté en ligne : questions, messagerie, échange de livres, avis, modération. |
 | **Accessibilité** | Affichage basse vision, mode familial, comptage avec les touches de volume. |
+
+![Khatm Kamil : le QR code, le suivi de l'organisateur, les parts libres et la lecture d'un participant](docs/images/kamil.jpg)
 
 ## Sous le capot
 

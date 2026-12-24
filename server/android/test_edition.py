@@ -5,6 +5,7 @@ from wird.check_wird import check_wird
 from edition.check_famille import check_famille,check_affichage
 from tafsir.check_tafsir import check_tafsir
 from qibla.check_qibla import check_qibla
+from kamil.check_kamil import check_kamil,check_kamil_themes
 from regie.check_regie import check_regie
 from test_fonds import check_fonds,check_collection
 from ateliers.check_ateliers import check_ateliers
@@ -75,6 +76,8 @@ with sync_playwright() as pw:
         capture(page,f'Accueil-{width}')
         check_home(page)
         check_qibla(browser,route,entry,width,height,capture)
+        check_kamil(browser,route,entry,width,height,capture)
+        check_kamil_themes(browser,route,entry,width,height,capture)
         expect(page.locator('main')).not_to_contain_text('Démonstration fictive')
         for action in ['pdf','audio','circle']:
             assert page.locator(f'a[href="/actions/{action}"]').count()

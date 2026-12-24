@@ -18,6 +18,10 @@ Ouvre un PDF, agrandis un feuillet ou écoute un fichier de ton appareil. La ré
 
 Les carnets de wirds offrent un compteur par passage, la reprise, un suivi privé et un mode de lecture libre. Importe les livrets que tu es autorisé à conserver. Les aides à la lecture ne remplacent pas la transmission par ton guide.
 
+Partage un Coran entier dans une assemblée
+
+Crée un Khatm Kamil et affiche son QR code. Chacun le vise avec son téléphone, prend une part et la lit, sans installer l’application ni créer de compte. Tu suis l’avancement en direct, sur ton écran ou sur une télévision. Sans Internet, ton appareil peut servir la page sur son Wi-Fi.
+
 Trouve la direction de la Qibla
 
 La boussole corrige le nord magnétique et affiche sa précision. Tu peux la vérifier avec le soleil, la lune ou l’ombre d’un stylo, regarder la ligne sur une carte, ou la voir à travers la caméra. Ta position et l’image de la caméra restent sur ton appareil. Tu peux aussi choisir ta ville sans donner ta position.

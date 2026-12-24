@@ -19,6 +19,7 @@ from (values
  (10,'community-open.sql','t','turath_private.open_settings'),
  (11,'community-reviews.sql','t','turath_private.market_reviews'),
  (12,'community-ask.sql','t','turath_private.answer_requests'),
- (13,'community-wird-catalog.sql','t','turath_private.wird_catalog')
+ (13,'community-wird-catalog.sql','t','turath_private.wird_catalog'),
+ (14,'community-kamil.sql','t','turath_private.kamils')
 ) s(ordre,fichier,kind,obj)
 order by s.ordre;

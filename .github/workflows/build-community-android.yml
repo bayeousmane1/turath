@@ -8,6 +8,8 @@ on:
       - .github/workflows/build-community-android.yml
       - server/android/**
       - server/client/**
+      - docs/k/**
+      - server/sql/community-kamil.sql
 permissions:
   contents: read
 concurrency:
@@ -123,8 +125,10 @@ jobs:
           python3 ../server/android/ateliers/install.py .
           python3 ../server/android/tafsir/install.py .
           python3 ../server/android/qibla/install.py .
+          python3 ../server/android/kamil/build_page.py --verifie
+          python3 ../server/android/kamil/install.py .
           TAFSIR_DIST=dist/tafsir node --test ../server/android/tafsir/tafsir.test.cjs
-          TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs ../server/android/ateliers/ateliers.test.cjs ../server/android/qibla/qibla.test.cjs
+          TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs ../server/android/ateliers/ateliers.test.cjs ../server/android/qibla/qibla.test.cjs ../server/android/kamil/kamil.test.cjs
           node build.cjs
           node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
       - uses: actions/setup-python@v5
@@ -136,6 +140,19 @@ jobs:
           pip install playwright==1.52.0
           python -m playwright install --with-deps chromium
           python browser_prayer.py
+      - name: Khatm Kamil, page des participants et serveur Wi-Fi local
+        working-directory: server/android/kamil
+        run: |
+          python check_page.py lecture & lecture=$!
+          python check_page.py ecrans & ecrans=$!
+          python check_serveur.py & serveur=$!
+          wait $lecture && wait $ecrans && wait $serveur
+      - name: Khatm Kamil, module SQL sur une base PostgreSQL d'essai
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "create role essai login superuser password 'essai'"
+          npm i --silent --no-save --prefix /tmp/pg pg@8.16.3
+          KAMIL_PG=postgres://essai:essai@127.0.0.1:5432/postgres KAMIL_PG_MODULE=/tmp/pg/node_modules/pg bash server/android/kamil/check_sql.sh
       - name: Configurer le SDK Android (outils CLI 12.0)
         uses: android-actions/setup-android@v4.0.4
         with:
@@ -195,9 +212,10 @@ jobs:
                   assert name in names, name
               with apk.open("assets/asr/model.int8.onnx") as model:
                   assert hashlib.file_digest(model, "sha256").hexdigest() == "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0"
-              for n in ("index.html","community.css","community-api.mjs","community-ui.mjs","community-config.mjs"):
+              for n in ("index.html","community.css","community-api.mjs","community-ui.mjs","community-config.mjs","wird-file.mjs"):
                   assert "assets/community/"+n in names, n
               assert {f"assets/www/tafsir/{n}.json" for n in range(1,115)} <= names
+              assert {f"assets/www/kamil/site/{n}" for n in ("index.html","coran.woff2",*(f"t/{r}{i:02}.txt" for r in "hw" for i in range(1,61)))} <= names
               assert sum(n.startswith("assets/www/tafsir/") for n in names) == 114
               assert {"assets/www/qibla/lieux.json", "assets/www/qibla/monde.json"} <= names
               assert b"quranenc.com" not in apk.read("assets/www/index.html").split(b"<style",1)[0]

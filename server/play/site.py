@@ -16,7 +16,7 @@ with ZipFile(app) as z:
     for rec in z.namelist():
         if not rec.startswith(prefix+'www/') or rec.endswith('/'):continue
         name=rec[len(prefix+'www/'):]
-        if not (name.startswith(('vendor/','tafsir/','qibla/')) or name in ('manifest.webmanifest','icon-192.png','icon-512.png','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt')):continue
+        if not (name.startswith(('vendor/','tafsir/','qibla/','kamil/')) or name in ('manifest.webmanifest','icon-192.png','icon-512.png','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt')):continue
         target=out/name
         assert target.resolve().is_relative_to(out.resolve())
         target.parent.mkdir(exist_ok=True,parents=True)
@@ -25,7 +25,7 @@ with ZipFile(app) as z:
     for folder in ('cercle','compte'):
         dest=out/folder
         dest.mkdir()
-        for name in ('index.html','community-config.mjs','community-api.mjs','community-ui.mjs','community.css'):
+        for name in ('index.html','community-config.mjs','community-api.mjs','community-ui.mjs','community.css','wird-file.mjs'):
             body=z.read(prefix+'community/'+name).decode()
             if name=='index.html':
                 body=once(body,'<div class="brand">','<div class="brand"><a class="to-library" href="../" aria-label="Retour à TURÂTH">‹</a>')

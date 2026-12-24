@@ -40,6 +40,18 @@
 ## 0.9.0 — 20 décembre 2026
 Application Android de test : `org.turath.app.atelier090` (installée à côté des versions précédentes). Artefact GitHub : `TURATH-Android-0.9.0-preview`.
 
+### Khatm Kamil
+- Dans le Direct : un Coran entier partagé entre les personnes d'une assemblée. Les participants visent un QR code, sans application ni compte.
+- Sept découpages (manzil, juz, hizb, sourate, demi-hizb, quart, page), le huitième pour Warsh, et un nombre de parts au choix. Hafs et Warsh, un ou plusieurs Kamils, ou en boucle.
+- Prise d'une part verrouillée dans la base : deux personnes ne reçoivent jamais la même. Relais, parts sans nouvelles, redécoupage de ce qui reste.
+- QR en plein écran, affiche A4, petits billets, partage, mode Écran TV.
+- Fonctionne aussi sans Internet : l'appareil de l'organisateur sert la page sur son Wi-Fi.
+- Méthode, vérifications et limites : `docs/KAMIL.md`.
+
+### Corrections
+- Cercle Android : l'administrateur peut de nouveau joindre un fichier de wird. L'application bloquait la lecture du fichier.
+- Pages courtes sur tablette : le vide en haut de l'écran est supprimé.
+
 ### Direction de la Qibla
 - Nouvel onglet Qibla, entièrement hors connexion, avec quatre vues : Boussole, Ciel, Carte et Vue RA. « Pratique » reste accessible depuis l'accueil et le menu.
 - Direction et distance calculées sur l'ellipsoïde terrestre, nord magnétique corrigé avec le modèle mondial WMM 2025, champ mesuré comparé au champ attendu pour repérer un métal ou un aimant proche.
