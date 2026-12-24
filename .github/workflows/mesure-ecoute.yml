@@ -14,7 +14,11 @@ concurrency:
 jobs:
   ecoute:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        decoupage: [actuel, calme, calme-1.5, calme-2.5, souffle-2.5, court-2.5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,4 +32,4 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           cd sources && bash asr-download.sh
       - name: Écouter des récitations publiques, fenêtre après fenêtre
-        run: python lab/ecoute-mesure.py sources
+        run: python lab/ecoute-mesure.py sources ${{ matrix.decoupage }}
