@@ -149,7 +149,7 @@ def seance(tache):
     lignes = []; dec = 0
     for fin_audio, wid, fin, borne, x in fenetres(w, DECOUPAGES[CHOIX]):
         a = time.perf_counter(); mots, debut = decode(x); dec += time.perf_counter() - a
-        lignes.append([round(fin_audio, 2), wid, int(fin), borne[:2], round(len(x) / RATE, 2), ' '.join(mots)])
+        lignes.append([round(fin_audio, 2), wid, int(fin), borne[:2], round(len(x) / RATE, 2), ' '.join(mots), *([debut] if fin else [])])
     return {'id': nom + ('~' if bruit else ''), 'rec': rec, 'duree': round(len(w) / RATE, 1), 'dec': round(dec, 1), 'verite': verite, 'lignes': lignes}
 
 def adresses():
