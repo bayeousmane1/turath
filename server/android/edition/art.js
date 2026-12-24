@@ -2,6 +2,7 @@
 const TurathArt = (() => {
   const paths = {
     home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',
+    qibla:'M12 3l8 3.5v10L12 20.500 4 16.500v-10zM4 6.500l8 3.500 8-3.500M4 10l8 3.500 8-3.500M12 10v10.500',
     quran:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14M5 9h3m8 0h3',
     library:'M4 4h3v16H4zm6 0h3v16h-3zm6 1 3-1 3 15-3 1zM4 8h3m3 8h3',
     live:'M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4',

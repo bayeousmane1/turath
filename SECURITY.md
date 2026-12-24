@@ -20,3 +20,6 @@ Paquets médias : validation de forme, taille, MIME, signatures documentaires, S
 
 ## V0.3.1
 Pas de relâchement CSP pour corriger Playwright. L’import EPUB refuse les liens externes, chemins hors archive, DTD complexes, entités déclarées, fichiers chiffrés/non-XHTML, dépassements de taille et de complexité ; seul le texte est rendu via échappement. Les liens du catalogue HTTPS sont fixes ; ouverture externe avec noopener/noreferrer. Le paquet JSON refuse collisions et identifiants hors préfixe, ne conserve jamais un statut validé fourni. Les réglages visuels des scans sont non destructifs. Les données restent non chiffrées ; le code public ne contient pas le corpus privé.
+
+## Qibla (0.9.0)
+Position, caméra et capteurs servent uniquement à la page Qibla. Le pont Android vérifie l'origine, la page principale et l'adresse `#qibla` avant chaque action. La caméra n'est accordée qu'en vidéo, pour cette page, après l'autorisation d'Android ; aucune image n'est enregistrée. Seul le dernier lieu est gardé, sur l'appareil. Rien n'est envoyé : la page ne peut contacter que l'application elle-même. Les capteurs, le GPS et la caméra s'arrêtent en quittant la page ou l'application.

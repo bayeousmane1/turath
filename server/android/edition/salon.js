@@ -241,17 +241,17 @@ function buildChrome(){
   $('#theme').className='t-square';
   $('#theme').insertAdjacentHTML('beforebegin',tools);
   const menu=$('#main-nav');
-  const extra=[['vertical','Régie verticale'],['fonds','Les fonds'],['quran/live-intelligent','Direct intelligent'],['revision','Révision'],['patrimoine','Patrimoine'],['trouver','Rechercher']];
+  const extra=[['qibla','Direction de la Qibla'],['vertical','Régie verticale'],['fonds','Les fonds'],['quran/live-intelligent','Direct intelligent'],['revision','Révision'],['patrimoine','Patrimoine'],['trouver','Rechercher']];
   if(nativeEdition)extra.push(['/actions/circle','Cercle des savants'],['/actions/pdf','Ouvrir un PDF'],['/actions/audio','Fichier audio']);
   menu.firstElementChild.insertAdjacentHTML('afterend',extra.map(([target,label])=>`<a href="${href(target)}" data-nav="${target}"><span>${label}</span></a>`).join(''));
-  const byPage={fonds:'archive',home:'home',trouver:'search',patrimoine:'star',discover:'compass',atlas:'compass',quran:'quran',library:'library',learn:'quran',practice:'practice',people:'circle',audio:'audio',notes:'notes',archives:'archive',favorites:'saved',revision:'loop','quran/live-intelligent':'live','/actions/circle':'circle','/actions/pdf':'pdf','/actions/audio':'audio'};
+  const byPage={fonds:'archive',home:'home',qibla:'qibla',trouver:'search',patrimoine:'star',discover:'compass',atlas:'compass',quran:'quran',library:'library',learn:'quran',practice:'practice',people:'circle',audio:'audio',notes:'notes',archives:'archive',favorites:'saved',revision:'loop','quran/live-intelligent':'live','/actions/circle':'circle','/actions/pdf':'pdf','/actions/audio':'audio'};
   for(const a of menu.children){
     const target=a.dataset.nav;
     const label=a.querySelector('span').textContent;
     a.innerHTML=icon(byPage[target]||'star',18)+`<span>${e(label)}</span>`;
     a.addEventListener('click',()=>{document.body.classList.remove('nav-open');$('#mobile-more').setAttribute('aria-expanded','false')});
   }
-  const mainLinks=[['home','home','Accueil'],['quran','quran','Coran'],['quran/live-intelligent','live','Direct'],['library','library','Livres'],['practice','practice','Pratique']];
+  const mainLinks=[['home','home','Accueil'],['quran','quran','Coran'],['quran/live-intelligent','live','Direct'],['library','library','Livres'],['qibla','qibla','Qibla']];
   const bar=$('.mobile-nav');
   bar.innerHTML=mainLinks.map(([url,pic,label])=>`<a href="#${url}">${icon(pic)}<span>${label}</span></a>`).join('')+
     `<button type="button" id="mobile-more" aria-expanded="false" aria-controls="main-nav">${icon('more')}<span>Plus</span></button>`;

@@ -16,7 +16,7 @@ with ZipFile(app) as z:
     for rec in z.namelist():
         if not rec.startswith(prefix+'www/') or rec.endswith('/'):continue
         name=rec[len(prefix+'www/'):]
-        if not (name.startswith('vendor/') or name in ('manifest.webmanifest','icon-192.png','icon-512.png','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt')):continue
+        if not (name.startswith(('vendor/','tafsir/','qibla/')) or name in ('manifest.webmanifest','icon-192.png','icon-512.png','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt')):continue
         target=out/name
         assert target.resolve().is_relative_to(out.resolve())
         target.parent.mkdir(exist_ok=True,parents=True)
@@ -95,7 +95,7 @@ self.addEventListener('fetch',e=>{
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(), geolocation=()
+  Permissions-Policy: camera=(self), geolocation=(self)
 /sw.js
   Cache-Control: no-cache
 /cercle/*

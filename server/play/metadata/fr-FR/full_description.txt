@@ -18,6 +18,10 @@ Ouvre un PDF, agrandis un feuillet ou écoute un fichier de ton appareil. La ré
 
 Les carnets de wirds offrent un compteur par passage, la reprise, un suivi privé et un mode de lecture libre. Importe les livrets que tu es autorisé à conserver. Les aides à la lecture ne remplacent pas la transmission par ton guide.
 
+Trouve la direction de la Qibla
+
+La boussole corrige le nord magnétique et affiche sa précision. Tu peux la vérifier avec le soleil, la lune ou l’ombre d’un stylo, regarder la ligne sur une carte, ou la voir à travers la caméra. Ta position et l’image de la caméra restent sur ton appareil. Tu peux aussi choisir ta ville sans donner ta position.
+
 Partage dans le Cercle
 
 Dans le Cercle des savants, pose une question, cite un ouvrage dans ta réponse, suis un auteur ou retrouve tes échanges privés. Tu peux aussi proposer un livre, écrire au vendeur et réserver un exemplaire.

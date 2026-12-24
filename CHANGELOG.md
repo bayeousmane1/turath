@@ -40,6 +40,15 @@
 ## 0.9.0 — 20 décembre 2026
 Application Android de test : `org.turath.app.atelier090` (installée à côté des versions précédentes). Artefact GitHub : `TURATH-Android-0.9.0-preview`.
 
+### Direction de la Qibla
+- Nouvel onglet Qibla, entièrement hors connexion, avec quatre vues : Boussole, Ciel, Carte et Vue RA. « Pratique » reste accessible depuis l'accueil et le menu.
+- Direction et distance calculées sur l'ellipsoïde terrestre, nord magnétique corrigé avec le modèle mondial WMM 2025, champ mesuré comparé au champ attendu pour repérer un métal ou un aimant proche.
+- Calage sans aimant : soleil, lune, ombre d'un stylo ou marche de 30 mètres, puis maintien par le gyroscope.
+- Précision réelle affichée en degrés, avec la raison quand elle baisse.
+- 34 405 lieux hors connexion, dont 153 localités du Sénégal ; coordonnées saisies à la main possibles.
+- Autorisations Android ajoutées : position, caméra et vibration, demandées seulement à l'usage pour les deux premières. Les vibrations du chapelet, muettes jusqu'ici faute d'autorisation, sont aussi activées.
+- Méthode, vérifications et limites : `docs/QIBLA.md`.
+
 ### Explication des versets
 - Nouvel écran « Explication », entièrement hors connexion. Les liens vers des sites externes sont supprimés, et la page ne peut plus contacter que l'application elle-même.
 - Résumé croisé, en français, de seize commentaires arabes classiques : l'essentiel, les circonstances, les avis des commentateurs avec leurs divergences, les mots, les versets à relire. Tout le Coran est couvert : 114 sourates, 6 236 versets. Pas encore relu par un savant.

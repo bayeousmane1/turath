@@ -5,6 +5,7 @@ const Famille=(()=>{
     {id:'quran',label:'Lire le Coran',hint:'Texte et traduction du sens',href:'#quran',open:['quran'],icon:'۞'},
     {id:'direct',label:'Direct',hint:'Écouter une récitation',href:'#quran/live-intelligent',open:['quran/live-intelligent','quran/live'],icon:'◉'},
     {id:'wirds',label:'Mes wirds',hint:'Lecture et chapelet',href:'#wirds',open:['wirds'],icon:'✧'},
+    {id:'qibla',label:'Qibla',hint:'Trouver la direction',href:'#qibla',open:['qibla'],icon:'◈'},
     {id:'revision',label:'Réviser',hint:'Mémorisation',href:'#revision',open:['revision'],icon:'↻'},
     {id:'learn',label:'Lire et écouter',hint:'Textes et récitations',href:'#learn',open:['learn'],icon:'▤'},
     {id:'audio',label:'Audio',hint:'Écouter',href:'#audio',open:['audio'],icon:'♫'}
