@@ -19,7 +19,7 @@ public final class CommunityActivity extends Activity {
     static final String ENTRY = "https://" + ORIGIN + "/assets/community/index.html";
     private static final Set<String> ASSETS = Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
         "/assets/community/index.html", "/assets/community/community.css", "/assets/community/community-api.mjs",
-        "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs")));
+        "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs", "/assets/community/wird-file.mjs")));
     private WebView web;
     private String pendingScript; private boolean loaded;
     static final String RETURN_SCHEME = "org.turath.cercle";
@@ -57,6 +57,13 @@ public final class CommunityActivity extends Activity {
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);receive(i);}
     private ValueCallback<Uri[]> media;
     private static final String[] TYPES={"image/jpeg","image/png","image/webp","video/mp4","video/webm"};
+    // A wird file for the catalogue is plain text or JSON; providers often report it as octet-stream.
+    private static final String[] WIRD_TYPES={"text/*","application/json","application/octet-stream"};
+    private boolean wirdFile;
+    static boolean allowedType(String type,boolean wird){
+        if(type==null)return wird;
+        return wird?type.startsWith("text/")||java.util.Arrays.asList(WIRD_TYPES).contains(type):java.util.Arrays.asList(TYPES).contains(type);
+    }
     private void finishMedia(Uri[] result){
         ValueCallback<Uri[]> pending=media;media=null;
         if(pending!=null)pending.onReceiveValue(result);
@@ -74,7 +81,7 @@ public final class CommunityActivity extends Activity {
                 Uri u=items==null?data.getData():items.getItemAt(i).getUri();
                 if(u==null||!"content".equals(u.getScheme())||u.getAuthority()==null||
                     u.getAuthority().startsWith(getPackageName())||
-                    !java.util.Arrays.asList(TYPES).contains(getContentResolver().getType(u))){finishMedia(null);return;}
+                    !allowedType(getContentResolver().getType(u),wirdFile)){finishMedia(null);return;}
                 files[i]=u;
             }
             finishMedia(files);
@@ -167,11 +174,10 @@ public final class CommunityActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){
                 if(media!=null||!ENTRY.equals(w.getUrl())||p.isCaptureEnabled()){cb.onReceiveValue(null);return true;}
                 media=cb;
-                // A wird file for the catalogue is plain text or JSON; providers often report it as octet-stream.
                 String[] accept=p.getAcceptTypes();
-                boolean wird=accept!=null&&java.util.Arrays.asList(accept).contains("text/plain");
+                wirdFile=accept!=null&&java.util.Arrays.asList(accept).contains("text/plain");
                 Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,wird?new String[]{"text/plain","application/json","text/tab-separated-values","application/octet-stream"}:TYPES)
+                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,wirdFile?WIRD_TYPES:TYPES)
                     .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
                 try{startActivityForResult(intent,702);}catch(RuntimeException ignored){finishMedia(null);}
                 return true;

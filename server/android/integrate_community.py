@@ -35,6 +35,9 @@ s=ui.read_text();assert s.endswith('configure();\n')
 s,n=re.subn(r'^function configure\(\).*\n','',s,flags=re.M)
 assert n==1 and s.count('configure()')==1
 ui.write_text(s[:-len('configure();\n')]+'api=createCommunityApi(config.url,config.key,{onSession:keepSession});start();\n')
+# Every packaged file must also be on the list the activity agrees to serve.
+allowed=set(re.findall(r'"/assets/community/([a-z.-]+)"',(java/'CommunityActivity.java').read_text()))
+assert allowed=={f.name for f in dest.iterdir()},allowed
 assert 'NativeQuranVoice' not in (java/'CommunityActivity.java').read_text()
 assert 'addJavascriptInterface' not in (java/'CommunityActivity.java').read_text()
 assert 'setDomain(ORIGIN)' in (java/'CommunityActivity.java').read_text()

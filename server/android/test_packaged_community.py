@@ -2,12 +2,14 @@
 All Supabase requests are intercepted by Playwright; no account or live message is used.
 """
 from pathlib import Path
-import tempfile, shutil, runpy, sys
+import re, tempfile, shutil, runpy, sys
 assets=Path(sys.argv[1]).resolve()
 source=Path(__file__).resolve().parents[1]/'client/browser_test.py'
 with tempfile.TemporaryDirectory() as td:
     dest=Path(td)
-    for n in ('index.html','community.css','community-api.mjs','community-ui.mjs','community-config.mjs','wird-file.mjs'):
+    # Only what the Android activity agrees to serve: a file missing from its list is missing here too.
+    java=(Path(__file__).resolve().parent/'CommunityActivity.java').read_text(encoding='utf-8')
+    for n in re.findall(r'"/assets/community/([a-z.-]+)"',java):
         shutil.copyfile(assets/n,dest/n)
     s=source.read_text().replace('testproject.supabase.co','fsktclgccjayztlmorwy.supabase.co')
     lines=s.splitlines()
