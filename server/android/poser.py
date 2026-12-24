@@ -7,9 +7,9 @@ import subprocess
 import sys
 
 ICI = Path(__file__).resolve().parent
-RUBRIQUES = ['edition', 'tafsir', 'qibla', 'kamil', 'mushaf']
+RUBRIQUES = ['edition', 'tafsir', 'qibla', 'kamil', 'mushaf', 'oeuvres']
 ESSAIS = ['wird/wird.test.cjs', 'edition/review.test.cjs', 'edition/sauvegarde.test.cjs', 'livres/livres.test.cjs',
-          'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs']
+          'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs', 'oeuvres/oeuvres.test.cjs']
 
 
 def lancer(*commande, **env):
