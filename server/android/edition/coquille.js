@@ -1,0 +1,133 @@
+/* TURÂTH : la coque de l'application. Elle ouvre les espaces, tient le menu et garde la place de chacun.
+   Un espace s'inscrit lui-même avec ajouter(nom,{…}) ; ajouter ou retirer une rubrique ne touche à rien d'autre.
+     page(id)        l'écran, en HTML déjà échappé
+     mount(page,id)  appelé à chaque changement d'écran, aussi pour s'arrêter en partant
+     onglet          l'onglet du bas allumé pendant la visite
+     cherche(mots)   ses résultats dans la recherche générale
+     carnet()        ses favoris et ses notes
+     garde           {lire,rendre} pour la sauvegarde en un seul fichier */
+(()=>{'use strict';
+const $=s=>document.querySelector(s),main=$('#main'),status=$('#status'),{icon,seal,skyline}=TurathArt;
+const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nativeEdition=location.origin==='https://appassets.androidplatform.net',CERCLE=nativeEdition?'/actions/circle':'';
+let minuteur=0,pret=false;
+const notice=m=>{status.textContent=m;clearTimeout(minuteur);minuteur=setTimeout(()=>status.textContent='',6500)};
+const espaces=new Map(),ajouter=(nom,x)=>{espaces.set(nom,x)};
+const tous=f=>[...espaces.values()].map(x=>x[f]).filter(Boolean);
+
+/* Les adresses d'avant : un raccourci ou un lien gardé arrive toujours quelque part. */
+const ANCIENNES={
+  settings:'parametres',backup:'parametres',ateliers:'home',regie:'home',vertical:'home',karaoke:'home',evidence:'home',editorial:'livres',
+  library:'livres',learn:'livres',read:'livres',book:'livres',edit:'livres',fonds:'livres',practice:'livres',facsimile:'livres',archives:'livres',audio:'livres',
+  admin:'livres/ajouter',acquire:'livres/ajouter',favorites:'carnet',notes:'carnet',research:'trouver',
+  people:'patrimoine',person:'patrimoine',discover:'patrimoine',heritage:'patrimoine',atlas:'patrimoine/atlas',
+  'quran/saved':'carnet','quran/study':'quran'
+};
+const ecran=()=>{const [p,...suite]=(location.hash.slice(1)||'home').split('/');return {p:p||'home',id:suite[0],suite}};
+function route(){
+  if(!pret)return;
+  const {p,id}=ecran(),vers=ANCIENNES[p+'/'+id]||(!espaces.has(p)&&ANCIENNES[p]);
+  if(vers){location.replace('#'+(espaces.has(vers.split('/')[0])?vers:'home'));return}
+  if(Famille.guard(p))return;
+  Reglages.appliquer();
+  Quran.beforeRender(p);
+  const x=espaces.get(p)||espaces.get('home');
+  main.innerHTML=x.page(id);
+  for(const f of tous('mount')){
+    // Un espace en défaut n'empêche pas les autres de s'ouvrir ; l'erreur reste visible des contrôles.
+    try{f(p,id)}catch(err){setTimeout(()=>{throw err})}
+  }
+  situer(p,id);
+}
+
+/* Le menu : seuls les espaces présents dans cette édition y figurent. */
+const MENU=[
+  ['Coran',[['quran','quran','Lire le Coran'],['apprendre','apprendre','Apprentissage'],['revision','loop','Révision'],['mushaf','page','Mushaf Warsh'],['quran/live-intelligent','live','Direct intelligent'],['quran/voice','oreille','Retrouver un verset']]],
+  ['Pratique',[['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['qibla','qibla','Direction de la Qibla']]],
+  ['Livres',[['livres','library','Mes livres'],['patrimoine','arche','Patrimoine Soufi'],['carnet','saved','Favoris et notes'],['/actions/pdf','pdf','Ouvrir un PDF'],['/actions/audio','audio','Fichier audio']]],
+  ['TURÂTH',[['trouver','search','Rechercher'],[CERCLE,'circle','Le Cercle'],['affichage','loupe','Affichage'],['famille','famille','Mode familial'],['parametres','reglages','Paramètres']]]
+];
+const ONGLETS=[['home','home','Accueil'],['quran','quran','Coran'],['quran/live-intelligent','live','Direct'],['livres','library','Livres'],['qibla','qibla','Qibla']];
+const dehors=cible=>/^[./]/.test(cible),present=cible=>dehors(cible)?nativeEdition||cible===CERCLE:espaces.has(cible.split('/')[0]);
+const adresse=cible=>dehors(cible)?cible:'#'+cible;
+function situer(p,id){
+  const direct=p==='quran'&&['live','live-intelligent'].includes(id),ici=direct?'quran/live-intelligent':espaces.has(p+'/'+id)?p+'/'+id:p,onglet=direct?ici:espaces.get(p)?.onglet||p;
+  document.body.dataset.space=direct?'direct':p;
+  const allumer=(zone,vrai)=>{for(const a of document.querySelectorAll(zone+' a'))if(vrai(a.getAttribute('href').replace(/^#/,'')))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')};
+  allumer('.mobile-nav',c=>c===onglet);
+  allumer('#main-nav',c=>c===(p==='quran'&&id==='voice'?'quran/voice':ici));
+}
+function fermerMenu(){document.body.classList.remove('nav-open');$('#mobile-more')?.setAttribute('aria-expanded','false')}
+function habiller(){
+  const marque=`${seal}<span>TURÂTH</span><b lang="ar" dir="rtl">تراث</b>`,menu=$('#main-nav');
+  $('.sidebar .t-brand').innerHTML=marque;
+  $('.top').innerHTML=`<a href="#home" class="t-brand" aria-label="TURÂTH, accueil">${marque}</a>
+    <a class="t-square" href="#trouver" aria-label="Recherche générale">${icon('search')}</a>
+    ${CERCLE?`<a href="${CERCLE}" class="t-circle">${icon('circle',20)} <span>Le Cercle</span></a>`:''}
+    <button id="theme" type="button" class="t-square" aria-label="Changer de thème">${icon('moon',21)}</button>`;
+  menu.innerHTML=`<a href="#home">${icon('home',18)}<span>Accueil</span></a>`+MENU.map(([titre,liens])=>{
+    const l=liens.filter(([c])=>present(c));
+    return l.length?`<p>${titre}</p>`+l.map(([c,i,t])=>`<a href="${adresse(c)}">${icon(i,18)}<span>${t}</span></a>`).join(''):'';
+  }).join('');
+  $('.mobile-nav').innerHTML=ONGLETS.filter(([c])=>present(c)).map(([c,i,t])=>`<a href="#${c}">${icon(i)}<span>${t}</span></a>`).join('')+
+    `<button type="button" id="mobile-more" aria-expanded="false" aria-controls="main-nav">${icon('more')}<span>Plus</span></button>`;
+  menu.addEventListener('click',ev=>{if(ev.target.closest('a'))fermerMenu()});
+  $('#theme').addEventListener('click',()=>{Reglages.suivant();if(ecran().p==='parametres')route()});
+  $('#mobile-more').addEventListener('click',()=>{
+    const ouvert=document.body.classList.toggle('nav-open');
+    $('#mobile-more').setAttribute('aria-expanded',String(ouvert));
+    if(ouvert){menu.scrollTop=0;menu.querySelector('a').focus({preventScroll:true})}
+  });
+  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.body.classList.contains('nav-open')){fermerMenu();$('#mobile-more').focus()}});
+  $('.skip').addEventListener('click',ev=>{ev.preventDefault();main.focus()});
+}
+
+/* Petites briques communes aux écrans. */
+const utility=(cible,image,titre,sous='')=>`<a class="t-entry" href="${e(adresse(cible))}"><span class="t-disc">${icon(image)}</span><span><strong>${e(titre)}</strong>${sous?`<small>${e(sous)}</small>`:''}</span>${icon('arrow',17)}</a>`;
+const discreetLink=(cible,titre)=>`<a class="t-inline" href="${e(adresse(cible))}">${e(titre)} ${icon('arrow',16)}</a>`;
+const section=(titre,lien='')=>`<div class="t-head"><h2>${e(titre)}</h2>${lien}</div>`;
+/* Dans l'application Android, l'enregistrement passe par le sélecteur de documents ; ailleurs, par le navigateur. */
+function download(nom,texte,type='application/json'){
+  if(nativeEdition&&window.TurathSave&&type==='application/json'){window.TurathSave.postMessage(texte);return}
+  const url=URL.createObjectURL(new Blob([texte],{type})),a=document.createElement('a');
+  a.href=url;a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+/* Envoyer un texte : le partage d'Android, sinon celui du navigateur, sinon le presse-papiers. */
+async function partager(texte,titre='TURÂTH'){
+  if(nativeEdition&&window.TurathKamil)try{window.TurathKamil.postMessage(JSON.stringify({op:'partager',i:0,texte}));return}catch{}
+  if(navigator.share)try{await navigator.share({title:titre,text:texte});return}catch(err){if(err.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(texte);notice('C’est copié : colle-le où tu veux.')}catch{notice('L’envoi n’est pas possible ici.')}
+}
+
+/*@@MODULES@@*/
+
+/* On revient à la page précédente là où on l'avait laissée ; une page ouverte par un lien commence en haut. */
+const places=new Map();
+let pas=0;
+addEventListener('hashchange',ev=>{
+  const avant=new URL(ev.oldURL).hash,retour=Number.isInteger(history.state?.pas);
+  places.set(avant,scrollY);
+  if(!retour)try{history.replaceState({pas:++pas},'')}catch{}
+  fermerMenu();route();main.focus({preventScroll:true});
+  const y=retour?places.get(location.hash)||0:0;
+  scrollTo(0,y);
+  // Un écran rempli après coup (livres, images) n'a pas encore sa hauteur : on y revient dès qu'il l'a.
+  if(y&&scrollY<y-2){const ici=location.hash,fin=Date.now()+900,suivre=()=>{if(location.hash!==ici||Date.now()>fin)return;scrollTo(0,y);if(scrollY<y-2)requestAnimationFrame(suivre)};requestAnimationFrame(suivre)}
+});
+async function demarrer(){
+  if('scrollRestoration'in history)history.scrollRestoration='manual';
+  Reglages.appliquer();
+  habiller();
+  Quran.init({route,notice,present,partager});
+  for(const f of tous('avant'))await f();
+  pret=true;
+  try{history.replaceState({pas},'')}catch{}
+  route();
+  if(!nativeEdition&&/^https?:$/.test(location.protocol)){
+    const l=document.createElement('link');l.rel='manifest';l.href='./manifest.webmanifest';document.head.append(l);
+    if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notice('Mode hors connexion non activé.'));
+  }
+}
+demarrer().catch(err=>{main.textContent='Erreur de démarrage : '+err.message;setTimeout(()=>{throw err})});
+})();

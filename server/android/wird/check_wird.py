@@ -36,7 +36,8 @@ def check_wird(page,entry,width,capture):
     def photo(key):
         capture(page,'Wird-'+key+'-'+str(width))
         assert root.evaluate("e=>[e,e.querySelector('.wr-body'),e.querySelector('.wr-flow')].filter(Boolean).every(x=>x.scrollWidth<=x.clientWidth+2)")
-    page.locator('.w-access').click()
+    page.goto(entry+'#home')
+    page.locator('.t-short a[href="#wirds"]').click()
     # No gate: the catalogue opens first, tracking stays an option.
     expect(q('[data-w="choose"]')).to_have_count(0)
     if width in (360,1280):

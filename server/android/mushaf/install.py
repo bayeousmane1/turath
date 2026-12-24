@@ -6,13 +6,10 @@ import json
 import sys
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from pose import module, once  # noqa: E402
 # Le seul site, et les seuls fichiers, que la page du mushaf peut demander (voir publier.py).
 HOTE, CHEMIN = 'bayeousmane1.github.io', '/turath-mushaf-warsh/'
-
-
-def once(text, old, new):
-    assert text.count(old) == 1, (text.count(old), old)
-    return text.replace(old, new)
 
 
 def lire(nom):
@@ -20,23 +17,10 @@ def lire(nom):
 
 
 def app(s):
-    code = lire('livret.js') + '\n' + lire('ligne.js') + '\n' + lire('ui.js')
-    for banni in ('eval(', 'new Function', 'document.write', 'http://', 'https://', ' style="'):
-        assert banni not in code, banni
-    code = once(code, '@@SITE@@', 'https://' + HOTE + CHEMIN)
+    code = once(lire('livret.js') + '\n' + lire('ligne.js') + '\n' + lire('ui.js'), '@@SITE@@', 'https://' + HOTE + CHEMIN)
     code = once(code, '/*@@CATALOGUE@@*/null', json.dumps(json.loads(lire('catalogue.json')), ensure_ascii=False, separators=(',', ':')))
-    s = once(s, "main.innerHTML=p==='kamil'?Kamil.page():", "main.innerHTML=p==='mushaf'?Mushaf.page():p==='kamil'?Kamil.page():")
-    s = once(s, 'Kamil.mount(p,id);', 'Kamil.mount(p,id);Mushaf.mount(p,id);')
-    s = once(s, "(live||page==='kamil'?'quran/live-intelligent':page)", "(live||page==='kamil'?'quran/live-intelligent':page==='mushaf'?'quran':page)")
-    s = once(s, "const extra=[['kamil',", "const extra=[['mushaf','Mushaf Warsh'],['kamil',")
-    s = once(s, "href:'#quran',open:['quran'],", "href:'#quran',open:['quran','mushaf'],")  # le mode familial garde la page du mushaf avec le Coran
-    s = once(s, "home:'home',kamil:'kamil',", "home:'home',mushaf:'library',kamil:'kamil',")
-    return once(s, '\nfunction library(', '\n' + code + '\nfunction library(')
-
-
-def quran(s):
-    s = once(s, '<a href="#quran">Lire</a><a href="#quran/live">', '<a href="#quran">Lire</a><a href="#mushaf">Mushaf Warsh</a><a href="#quran/live">')
-    return once(s, '<div class="q-actions-grid">', '<div class="q-actions-grid"><a href="#mushaf"><span>◫</span><strong>Mushaf Warsh</strong><small>La version imprimée, page par page</small></a>')
+    s = module(s, code, 'https://' + HOTE + CHEMIN)
+    return module(s, "ajouter('mushaf',{page:Mushaf.page,mount:Mushaf.mount,onglet:'quran',carnet:Mushaf.carnet,garde:Mushaf.garde});")
 
 
 def activity(s):
@@ -81,7 +65,6 @@ def main():
     root = Path(sys.argv[1]).resolve()
     for nom, change in {
         'app.js': app,
-        'quran.js': quran,
         'MainActivity.java': activity,
         'template.html': lambda s: once(s, "connect-src 'self';", f"connect-src 'self' https://{HOTE}{CHEMIN};"),
         'KamilBridge.java': pont,

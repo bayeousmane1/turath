@@ -10,7 +10,8 @@ body.fam-sub .fam-back{display:inline-flex;position:fixed;z-index:900;left:max(1
 .fam-tile:focus-visible{outline:4px solid #e3bc76;outline-offset:3px}
 .fam-tile b{font-size:clamp(22px,4.4vw,32px)}
 .fam-tile small{font-size:16px;color:#cfe3db}
-.fam-icon{font-size:clamp(34px,7vw,52px);line-height:1;color:#e9c987}
+.fam-icon{display:grid;color:#e9c987}
+.fam-tile .fam-icon svg{width:clamp(40px,8vw,58px);height:auto}
 .fam-quiet{display:inline-block;margin-top:26px;padding:10px;color:inherit;opacity:.65;font-size:14px}
 .fam-setup{text-align:left;max-width:640px}
 .fam-setup p{font-size:17px;line-height:1.55}
@@ -18,7 +19,7 @@ body.fam-sub .fam-back{display:inline-flex;position:fixed;z-index:900;left:max(1
 .fam-setup legend{font-weight:700;margin-bottom:8px}
 .fam-pick{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid #9bb7ad;border-radius:18px;min-height:64px;cursor:pointer}
 .fam-pick input{width:24px;height:24px;flex:none}
-.fam-pick .fam-icon{font-size:28px;color:#a7843f}
+.fam-pick .fam-icon{color:#a7843f}
 .fam-pick span{display:flex;flex-direction:column}
 .fam-pick small{opacity:.75}
 .fam-setup button{min-height:52px;padding:12px 24px;border-radius:99px;border:0;background:#0d4a40;color:#fff7e2;font-size:17px;font-weight:700}
@@ -35,7 +36,8 @@ html.lv-bold [lang=ar]{font-weight:inherit}
 .lv-page fieldset{border:0;padding:0;margin:18px 0;display:grid;gap:10px}
 .lv-sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .lv-choice{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #9bb7ad;border-radius:18px;min-height:58px;cursor:pointer}
-.lv-choice input{width:24px;height:24px;flex:none}
+.lv-choice input{width:24px;height:24px;flex:none;accent-color:var(--accent)}
+.lv-t0{font-size:.95rem}.lv-t1{font-size:1.02rem}.lv-t2{font-size:1.1rem}.lv-t3{font-size:1.2rem}
 .lv-toggle span{display:flex;flex-direction:column}
 .lv-toggle small{opacity:.75}
 .lv-sample{font-size:20px;line-height:1.7;margin:8px 0}

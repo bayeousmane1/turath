@@ -90,6 +90,8 @@ final class KamilBridge {
                 // Kamils à surveiller, et prise arrivée pendant que l'organisateur regarde ailleurs dans l'application.
                 if("veille".equals(op)){KamilAvis.noter(host,o.getJSONArray("l"));KamilVeille.ajuster(host);return;}
                 if("avis".equals(op)){KamilAvis.local(host,o);return;}
+                // Envoyer un simple texte, choisi par l'utilisateur : un verset, un portrait, un bilan d'apprentissage.
+                if("partager".equals(op)&&!o.has("png")&&o.optString("texte").length()<=20000){partager(i,o.optString("texte"),"");return;}
                 if(!onPage()&&!(o.has("marche")&&!o.optBoolean("marche",true)))return;
                 switch(op){
                     case "rpc":rpc(i,o.optString("b"));break;

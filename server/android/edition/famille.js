@@ -1,26 +1,28 @@
 /* Mode familial : un accueil réduit à trois actions choisies. Rien n'est envoyé ; un réglage local. */
 const Famille=(()=>{
   const KEY='turath.famille.1';
-  const ACTIONS=[
-    {id:'quran',label:'Lire le Coran',hint:'Texte et traduction du sens',href:'#quran',open:['quran'],icon:'۞'},
-    {id:'direct',label:'Direct',hint:'Écouter une récitation',href:'#quran/live-intelligent',open:['quran/live-intelligent','quran/live'],icon:'◉'},
-    {id:'wirds',label:'Mes wirds',hint:'Lecture et chapelet',href:'#wirds',open:['wirds'],icon:'✧'},
-    {id:'qibla',label:'Qibla',hint:'Trouver la direction',href:'#qibla',open:['qibla'],icon:'◈'},
-    {id:'revision',label:'Réviser',hint:'Mémorisation',href:'#revision',open:['revision'],icon:'↻'},
-    {id:'learn',label:'Lire et écouter',hint:'Textes et récitations',href:'#learn',open:['learn'],icon:'▤'},
-    {id:'audio',label:'Audio',hint:'Écouter',href:'#audio',open:['audio'],icon:'♫'}
+  const TOUTES=[
+    {id:'quran',label:'Lire le Coran',hint:'Texte et traduction du sens',href:'#quran',open:['quran','mushaf'],icon:'quran'},
+    {id:'apprendre',label:'Apprendre',hint:'Mémoriser le Coran',href:'#apprendre',open:['apprendre'],icon:'apprendre'},
+    {id:'direct',label:'Direct',hint:'Suivre une récitation',href:'#quran/live-intelligent',open:['quran/live-intelligent','quran/live'],icon:'live'},
+    {id:'wirds',label:'Mes wirds',hint:'Lecture et chapelet',href:'#wirds',open:['wirds'],icon:'star'},
+    {id:'qibla',label:'Qibla',hint:'Trouver la direction',href:'#qibla',open:['qibla'],icon:'qibla'},
+    {id:'livres',label:'Mes livres',hint:'Khassaïdes et textes',href:'#livres',open:['livres'],icon:'library'},
+    {id:'patrimoine',label:'Patrimoine Soufi',hint:'La vie des maîtres',href:'#patrimoine',open:['patrimoine','livres'],icon:'arche'}
   ];
+  // Seules les rubriques présentes dans cette édition sont proposées.
+  const ACTIONS=()=>TOUTES.filter(a=>present(a.href.slice(1)));
   const esc=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
   let gate=null;
   function read(){
     try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');
-      const keep=Array.isArray(x.keep)?x.keep.filter(id=>ACTIONS.some(a=>a.id===id)).slice(0,3):[];
+      const keep=Array.isArray(x.keep)?x.keep.filter(id=>ACTIONS().some(a=>a.id===id)).slice(0,3):[];
       return {on:!!x.on&&keep.length>0,keep};
     }catch{return {on:false,keep:[]}}
   }
   function write(v){try{localStorage.setItem(KEY,JSON.stringify(v));return true}catch{return false}}
   const on=()=>read().on;
-  const chosen=()=>read().keep.map(id=>ACTIONS.find(a=>a.id===id));
+  const chosen=()=>read().keep.map(id=>ACTIONS().find(a=>a.id===id));
   function allowed(hash){
     const h=hash.replace(/^#/,'')||'home';
     if(h==='home'||h==='famille')return true;
@@ -38,7 +40,7 @@ const Famille=(()=>{
   }
   function home(){
     return '<section class="fam"><p class="fam-eyebrow">TURÂTH · accueil familial</p><h1>Que veux-tu faire&nbsp;?</h1><div class="fam-grid">'+
-      chosen().map(a=>'<a class="fam-tile" href="'+a.href+'"><span class="fam-icon" aria-hidden="true">'+a.icon+'</span><b>'+esc(a.label)+'</b><small>'+esc(a.hint)+'</small></a>').join('')+
+      chosen().map(a=>'<a class="fam-tile" href="'+a.href+'"><span class="fam-icon" aria-hidden="true">'+icon(a.icon,34)+'</span><b>'+esc(a.label)+'</b><small>'+esc(a.hint)+'</small></a>').join('')+
       '</div><a class="fam-quiet" href="#famille">Réglages du mode familial</a></section>';
   }
   function exitGate(){
@@ -50,9 +52,9 @@ const Famille=(()=>{
   function setup(){
     const cur=read().keep;
     return '<section class="fam fam-setup"><p class="fam-eyebrow">Accessibilité</p><h1>Mode familial</h1>'+
-      '<p>L’accueil ne montre plus que trois actions, en grand. Le carnet privé, les documents, l’atelier, le Cercle et les préférences sont masqués. Pour quitter, une petite opération est demandée.</p>'+
+      '<p>L’accueil ne montre plus que trois actions, en grand. Les notes, les fichiers, le Cercle et les paramètres sont masqués. Pour quitter, une petite opération est demandée.</p>'+
       '<form data-fam-form="on"><fieldset><legend>Choisis jusqu’à trois actions</legend>'+
-      ACTIONS.map(a=>'<label class="fam-pick"><input type="checkbox" name="keep" value="'+a.id+'"'+(cur.includes(a.id)?' checked':'')+'><span class="fam-icon" aria-hidden="true">'+a.icon+'</span><span><b>'+esc(a.label)+'</b><small>'+esc(a.hint)+'</small></span></label>').join('')+
+      ACTIONS().map(a=>'<label class="fam-pick"><input type="checkbox" name="keep" value="'+a.id+'"'+(cur.includes(a.id)?' checked':'')+'><span class="fam-icon" aria-hidden="true">'+icon(a.icon,34)+'</span><span><b>'+esc(a.label)+'</b><small>'+esc(a.hint)+'</small></span></label>').join('')+
       '</fieldset><button type="submit">Activer le mode familial</button></form><p class="fam-error" role="alert"></p></section>';
   }
   const page=()=>on()?exitGate():setup();
@@ -80,3 +82,4 @@ const Famille=(()=>{
   });
   return {on,guard,home,page,allowed};
 })();
+ajouter('famille',{page:Famille.page});

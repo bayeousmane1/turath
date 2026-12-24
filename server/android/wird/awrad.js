@@ -214,7 +214,7 @@ const WirdSpace=(()=>{
      ${versions(b,'about')}
      <div class="wr-stack">${from==='read'&&sel?.b?.id===b.id?btn('return','Reprendre la lecture '+ic('next',16),'','main wide'):btn('start','Commencer '+ic('next',16),b.id,'main wide')}${btn('preview','Lire sans compter','','line wide')}</div>
      ${b.about?`<p>${e(b.about)}</p>`:''}
-     <div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p>${b.time?`<p>${e(b.time)}</p>`:''}<small>${e(b.source)}</small>${b.url?`<p class="wr-url">${e(b.url)}</p>`:''}</div>
+     <div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p>${b.time?`<p>${e(b.time)}</p>`:''}<small>${e(b.source)}</small></div>
      ${b.steps.some(s=>s.warn)?'<p class="wr-note">Certaines lignes appellent une vérification. La page source accompagne chaque note.</p>':''}
      ${mem.track?`<h3>Mon rythme</h3><div class="wr-stack">${b.modes.map(m=>btn('use',ic(m==='pair'?'sun':'book',19)+e(C.modes[m]),m,m===mode(b,today())?'main':'line')).join('')}</div><p class="wr-foot">Le choix du rythme commence aujourd’hui. Les journées précédentes conservent leurs repères.</p>`:`<p class="wr-foot">Envie de suivre tes séances, matin et soir ou selon un objectif ? ${btn('choose-open','Activer le suivi','','plain')}</p>`}
      ${b.private&&!b.catalog?btn('copy','Dupliquer dans l’atelier','','line')+' '+btn('export','Exporter ce wird',b.id,'line'):''}
@@ -666,19 +666,45 @@ function contents(){
    document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else if(root?.isConnected){keep();if(tab==='home'&&day!==today())paint()}});
    window.addEventListener('pagehide',release);
  }
+ /* Un carnet venu d'ailleurs (compte du Cercle ou sauvegarde) : références, dates et compteurs, rien d'autre. */
+ const ID=/^(p-[a-f0-9]{32}|lazim|wazifa|hadra|dailyq|tawhibat|ghazali|ibn)$/;
+ function valide(x){
+   if(!x||typeof x!=='object'||typeof x.selected!=='string'||!x.profile||!x.entries||typeof x.profile!=='object'||typeof x.entries!=='object')return false;
+   if(x.selected&&!ID.test(x.selected))return false;
+   for(const [k,v] of Object.entries(x.profile))if(!ID.test(k)||!Array.isArray(v)||!v.every(a=>a&&C.date(a.since)&&Object.hasOwn(C.modes,a.mode)))return false;
+   for(const [k,v] of Object.entries(x.entries)){const [b,d,z]=k.split(':');if(!ID.test(b)||!C.date(d)||!Object.hasOwn(C.slotNames,z)||!v||!Array.isArray(v.counts))return false}
+   return true;
+ }
  function receive(raw){
    let x;try{x=JSON.parse(raw)}catch{return false}
-   const id=/^(p-[a-f0-9]{32}|lazim|wazifa|hadra|dailyq|tawhibat|ghazali|ibn)$/;
-   if(!x||typeof x!=='object'||typeof x.selected!=='string'||!x.profile||!x.entries||typeof x.profile!=='object'||typeof x.entries!=='object')return false;
-   if(x.selected&&!id.test(x.selected))return false;
-   for(const [k,v] of Object.entries(x.profile))if(!id.test(k)||!Array.isArray(v)||!v.every(a=>a&&C.date(a.since)&&Object.hasOwn(C.modes,a.mode)))return false;
-   for(const [k,v] of Object.entries(x.entries)){const [b,d,z]=k.split(':');if(!id.test(b)||!C.date(d)||!Object.hasOwn(C.slotNames,z)||!v||!Array.isArray(v.counts))return false}
+   if(!valide(x))return false;
    load();
    mem={...mem,selected:book(x.selected)?x.selected:mem.selected,profile:x.profile,entries:x.entries,track:true,sync:true,chosen:true,synced:Date.now()};
    save();notice='Synchronisation terminée.';
    if(root?.isConnected){sel=null;tab=book(mem.selected)?'home':'shelf';paint()}
    return true;
  }
+ const garde={
+   async lire(){
+     load();
+     const l=(await transaction('readonly',s=>s.getAll()).catch(()=>[])).filter(b=>b.private&&!b.catalog),packs=[];
+     for(let i=0;i<l.length;i+=12)packs.push(await C.pack(l.slice(i,i+12)));
+     return mem.chosen||Object.keys(mem.entries).length||packs.length?{carnet:{version:1,selected:mem.selected,profile:mem.profile,entries:mem.entries,track:mem.track,chosen:mem.chosen},packs}:null;
+   },
+   dire(d){
+     const n=Object.keys(d.carnet?.entries||{}).length,w=(d.packs||[]).reduce((s,p)=>s+(p.entries?.length||0),0);
+     return 'Wirds : '+([w&&w+(w>1?' wirds ajoutés':' wird ajouté'),n&&n+(n>1?' séances':' séance')].filter(Boolean).join(', ')||'tes choix');
+   },
+   async rendre(d){
+     const x=d.carnet;
+     for(const p of Array.isArray(d.packs)?d.packs.slice(0,40):[]){const l=await C.unpack(JSON.stringify(p));await transaction('readwrite',s=>{for(const b of l)s.put(b)})}
+     if(!x)return;
+     C.need(valide(x),'Carnet de wirds illisible.');load();
+     // Une séance déjà notée ici reste telle quelle ; les autres s'ajoutent.
+     mem={...mem,selected:mem.selected||x.selected,profile:{...x.profile,...mem.profile},entries:{...x.entries,...mem.entries},track:mem.track||!!x.track,chosen:mem.chosen||!!x.chosen};
+     save();
+   }
+ };
  async function catalogue(raw){
    fetching=0;
    if(typeof raw!=='string'){notice='Catalogue indisponible. Vérifie la connexion puis réessaie.';if(root?.isConnected)paint();return false}
@@ -711,5 +737,5 @@ function contents(){
    return true;
  }
  if(typeof window!=='undefined'){window.turathWirdReceive=receive;window.turathWirdCatalog=raw=>{catalogue(raw).catch(x=>{notice=x.message;if(root?.isConnected)paint()})}}
- return {mount,receive,slot:()=>'<section id="wird-space" class="wr" aria-label="Mes wirds"></section>'};
+ return {mount,receive,garde,slot:()=>'<section id="wird-space" class="wr" aria-label="Mes wirds"></section>'};
 })();

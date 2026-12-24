@@ -23,7 +23,6 @@ threads=[]
 favorites=[]
 member=False
 elevated=False
-submissions=[]
 released=[]
 wird_saves=[]
 demo=False
@@ -124,13 +123,6 @@ def handle(route):
         elif action=='leave':
             reviews_left.append(d);data={'ok':True}
         else: data={'ok':True}
-    elif path.endswith('/rpc/community_submit_fonds'):
-        submissions.extend(req.post_data_json['p_items'])
-        data=len(req.post_data_json['p_items'])
-    elif path.endswith('/rpc/community_fonds_queue'):
-        data=[dict(id=M,state='submitted',version=1,mine=True,**item['meta']) for item in submissions]
-    elif path.endswith('/rpc/community_fonds_detail'):
-        data=dict(item=submissions[0],state='submitted',version=1,mine=True)
     elif path.endswith('/rpc/community_access'): data={'role':'user','aal':'aal1','can_review':False,'can_moderate':False,'verified':False,'member':member}
     elif path.endswith('/rpc/community_redeem_invite'):
         member=req.post_data_json['p_code']=='a'*64
@@ -509,7 +501,6 @@ with sync_playwright() as p:
     elevated=True
     page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Admin',exact=True).click()
-    expect(page.get_by_role('heading',name='Fonds éditoriaux')).to_be_visible()
     # Publishing a wird from the plain text format: synthetic text only.
     expect(page.get_by_role('heading',name='Wirds publiés')).to_be_visible()
     page.get_by_role('button',name='Voir le modèle de fichier').click()
@@ -527,19 +518,6 @@ with sync_playwright() as p:
     assert len(wird_saves)==1
     expect(page.get_by_text('Annonce à examiner',exact=True)).to_be_visible()
     assert '[object HTML' not in page.locator('main').inner_text()
-    page.get_by_text('Saisir une œuvre',exact=True).click()
-    for label in ['Titre de l’œuvre','Fonds ou tradition','Auteur ou attribution','Langue de l’œuvre','Source ou cote','Édition, date et pages','Droits et preuve par support','Texte intégral']:
-        page.get_by_label(label,exact=True).fill('Essai technique')
-    page.get_by_role('button',name='Vérifier cette œuvre').click()
-    submit=page.get_by_role('button',name='Envoyer à la relecture privée')
-    submit.click()
-    expect(page.get_by_text('Confirme les droits de partage',exact=False)).to_be_visible()
-    assert not submissions
-    page.get_by_label('Je peux partager',exact=False).check()
-    submit.click()
-    page.get_by_role('button',name='Ouvrir le dépôt').click()
-    expect(page.get_by_text('Une autre personne doit relire ton dépôt.')).to_be_visible()
-    assert len(submissions)==1 and submissions[0]['text']=='Essai technique'
     assert page.evaluate("sessionStorage.length===0 && Object.keys(localStorage).every(k=>k.startsWith('turath.cercle.'))")
     page.get_by_role('button',name='Espace',exact=True).click()
     page.get_by_role('button',name='Déconnexion').click()

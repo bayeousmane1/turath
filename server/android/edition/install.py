@@ -1,85 +1,184 @@
-"""Apply the reader edition after the voice patches, before hashing the inline assets."""
+"""Pose l'édition de lecture : la coque, l'accueil, les livres, les wirds, les réglages, puis retouche le Coran et le Direct.
+Usage : python3 server/android/edition/install.py <racine des sources extraites>
+À lancer après les correctifs de voix, et avant les autres installeurs."""
 from pathlib import Path
+import re
+import shutil
 import sys
-from direct import controls
-from stage import stage
-from importlib.util import spec_from_file_location,module_from_spec
-src=Path(__file__).parent
-root=Path(sys.argv[1]).resolve()
 
-def edit(name, transform):
-    path=root/name
-    original=path.read_text()
-    changed=transform(original)
-    assert changed!=original,name
-    path.write_text(changed)
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent)]
+from direct import controls  # noqa: E402
+from epure import epurer  # noqa: E402
+from pose import MARQUE, module, once  # noqa: E402
+from stage import stage  # noqa: E402
 
-def once(s,old,new):
-    assert s.count(old)==1,old
-    return s.replace(old,new)
+LIVRES = [f'../livres/{n}.js' for n in ('coeur', 'formats', 'magasin', 'planches', 'ui')]
+WIRDS = [f'../wird/{n}.js' for n in ('engine', 'library', 'awrad')]
+MODULES = ['famille.js', 'affichage.js', 'sauvegarde.js', 'reglages.js', 'accueil.js', 'carnet.js', 'review.js', 'review-ui.js', 'revision.js', *LIVRES, *WIRDS, 'wirds.js']
+# La seule adresse écrite dans ces modules est celle de l'application elle-même, sur Android.
+PERMIS = {'../wird/awrad.js': ('https://appassets.androidplatform.net',)}
+STYLES = ['edition.css', 'stage.css', 'famille.css', '../livres/livres.css', '../wird/awrad.css']
+# Les outils d'atelier de la première version ne font plus partie de l'application.
+RETIRES = '''core storage studio-core learn-core practice-core heritage-core backup-core media-store demo-media learn-demo studio learn heritage research-core
+research scan-reader pdf-reader atlas-core atlas facsimile study-core study-library docx epub'''.split()
+ESSAIS_RETIRES = 'core studio learn practice heritage research atlas facsimile'.split()
 
-def app(s):
-    head,rest=s.split("function home(){",1)
-    old,tail=rest.split("function library(",1)
-    assert "daily-hero" in old
-    # Fresh installations open on documented material. Leave saved collections intact.
-    head=once(head,'let state=Core.initial(),','let state={...Core.initial(),works:[]},')
-    # Native assets are packaged and have no browser service worker.
-    tail=once(tail,"if(/^https?:$/.test(location.protocol))","if(!nativeEdition&&/^https?:$/.test(location.protocol))")
-    tail=once(tail,"function download(name,data,type){const url=","""function download(name,data,type){
-      if(nativeEdition&&window.TurathSave&&type==='application/json'&&typeof data==='string'){
-        window.TurathSave.postMessage(data);return;
-      }
-      const url=""")
-    tail=once(tail,"main.innerHTML=p==='quran'?", """main.innerHTML=p==='vertical'?Regie.slot():p==='famille'?Famille.page():p==='affichage'?Affichage.page():p==='home'&&Famille.on()?Famille.home():p==='wirds'?WirdSpace.slot():p==='fonds'||Fonds.following(p,id)?Fonds.render():p==='admin'?Fonds.invite()+admin():p==='patrimoine'?patrimoine(id):p==='revision'?revision(id):p==='trouver'?findPage():p==='quran'?""")
-    tail=once(tail,"const p=page||'home';","const p=page||'home';if(Famille.guard(p))return;")
-    tail=once(tail,"if(p==='quran')Quran.mounted(id)","if(p==='quran'&&!Fonds.following(p,id))Quran.mounted(id)")
-    tail=once(tail,"Facsimile.mounted()}","Facsimile.mounted();salonMount(p,id);Regie.mount(document.getElementById('rg'));Fonds.mounted(p,id);WirdSpace.mount(document.getElementById('wird-space')).catch(err=>{const box=document.getElementById('wird-space');if(box)box.textContent=err.message})}")
-    tail=once(tail,"const current=a.dataset.nav===","const current=a.dataset.nav==="+"(p==='quran'&&id==='live-intelligent'?'quran/live-intelligent':")
-    tail=once(tail,"?'discover':p);if(current)","?'discover':p));if(current)")
-    modules='\n'.join((src/name).read_text() for name in ('famille.js','affichage.js','review.js','review-ui.js','salon.js','fonds-core.js','../../media/score.js','../../media/edition.js','../../media/room.js','../regie/player.js','fonds-store.js','mentor.js','concordance.js','practice-works.js','fonds-ui.js','../wird/engine.js','../wird/library.js','../wird/awrad.js'))
-    return (src/'art.js').read_text()+'\n'+head+modules+'\nfunction library('+tail
+
+def lire(nom):
+    return (HERE / nom).read_text(encoding='utf-8')
+
+
+def fonction(s, nom, neuve):
+    """Remplace une fonction de premier niveau, écrite sur une ligne."""
+    a = s.index(f'\nfunction {nom}(') + 1
+    b = min(x for x in (s.find('\n' + m, a) for m in ('function ', 'async function ', 'const ', 'let ')) if x > 0)
+    return s[:a] + neuve + s[b:].lstrip('\n') if not neuve else s[:a] + neuve + s[b:]
+
 
 def quran(s):
-    s=once(s,"return {init,render,mounted,beforeRender};", """function reading(){
-  let started=false;
-  try{started=!!localStorage.getItem(key)}catch{}
-  return {current:vKey(state.last),corpus:getCorpus(),started};
-}
-return {init,render,mounted,beforeRender,reading};""")
-    s=once(s,'Lire, comprendre,<br>retrouver.','Le Saint Coran')
-    s=once(s,'V4 · suivi contextuel expérimental','Écoute sur cet appareil')
-    s=once(s,'<a href="#quran/voice">Identifier</a>','<a href="#revision">Réviser</a><a href="#quran/voice">Identifier</a>')
-    return s
+    nav, home, about, collection, info, voice, api = [x.strip() for x in lire('coran.js').split('//---')]
+    for nom, neuve in (('nav', nav), ('home', home), ('about', about), ('collection', collection), ('info', info), ('voice', voice), ('saved', ''), ('study', '')):
+        s = fonction(s, nom, neuve)
+    s = once(s, 'return {init,render,mounted,beforeRender};', api)
+    s = once(s, "if(id==='saved')return saved();if(id==='study'){QuranStudy.init(getCorpus());return study()}if(id==='about'){QuranStudy.init(getCorpus());return about()}", "if(id==='about')return about();")
+    s = once(s, "if(id==='study')QuranStudy.mounted();", '')
+    # L'export et l'import du carnet passent par la sauvegarde unique des Paramètres.
+    a, b = s.index("else if(a==='export-private')"), s.index("else if(a==='remove-voice')")
+    s = s[:a] + s[b:]
+    s = fonction(s, 'download', '')
+    # Repères et adresses de l'ancienne étude : l'explication des versets les remplace (tafsir/install.py).
+    a, b = s.index('const memo={'), s.index('const anchor=')
+    s = s[:a] + s[b:]
+    s = re.sub(r'const external=[^\n]+\n', '', s, count=1)
+    # Par défaut, le Coran prend l'ambiance de l'application ; un choix propre au Coran reste possible.
+    s = once(s, "prefs:{theme:'night',", "prefs:{v:2,theme:'auto',")
+    s = once(s, "theme:['night','ivory','emerald','lapis'],layout:", "theme:['auto','night','ivory','emerald','lapis'],layout:")
+    s = once(s, "if(typeof p.reciter==='string'&&/^local-", "if(p.v!==2&&state.prefs.theme==='night')state.prefs.theme='auto';if(typeof p.reciter==='string'&&/^local-")
+    s = once(s, "[['night','Nuit'],['ivory','Ivoire']", "[['auto','Comme l’application'],['night','Nuit'],['ivory','Ivoire']")
+    assert s.count('q-${esc(state.prefs.theme)}') == 2
+    s = s.replace('q-${esc(state.prefs.theme)}', 'q-${ambiance()}')
+    for avant in ("'q-space q-'+state.prefs.theme", "'q-modal q-'+state.prefs.theme", "'q-space q-'+p.theme", "'q-modal q-'+p.theme"):
+        s = once(s, avant, avant.rsplit('+', 1)[0] + '+ambiance()')
+    return messages(gestes(s))
+
+
+def gestes(s):
+    """Le lecteur : de vrais dessins, un seul geste pour garder un verset, un autre pour l'envoyer."""
+    # Un seul son à la fois : celui qui commence prévient les autres espaces.
+    s = once(s, "const studio=$('#studio-audio');if(studio&&!studio.paused)studio.pause();", "dispatchEvent(new CustomEvent('turath-son',{detail:'coran'}));")
+    s = once(s, "document.addEventListener('play',ev=>{if(ev.target.id==='studio-audio'&&playing)stopAudio()},true);", "addEventListener('turath-son',ev=>{if(ev.detail!=='coran'&&playing)stopAudio()});")
+    s = once(s, "button('play','▶ Écouter',", "button('play',pic('play',16)+' Écouter',")
+    s = once(s, "state.saved.includes(v.key)?'▣':'▢'", "pic('saved')")
+    s = once(s, 'aria-label="Signet ${v.key}"', 'aria-label="Garder le verset ${v.key}"')
+    a, b = s.index("${button('like',"), s.index("${button('note',")
+    s = s[:a] + s[b:]
+    s = once(s, "button('note','✎',", "button('note',pic('notes'),")
+    s = once(s, "${button('explain','❖ Explication',", "${button('partager',pic('partager'),`data-i=\"${v.i}\" aria-label=\"Envoyer le verset ${v.key}\"`)}${button('explain',pic('star',16)+' Explication',")
+    s = once(s, "(a==='bookmark'||a==='like')&&v", "a==='partager'&&v)ctx.partager(envoi(v),'Coran '+v.key);else if(a==='bookmark'&&v")
+    s = once(s, "const list=a==='bookmark'?state.saved:state.likes;const on=", 'const list=state.saved;const on=')
+    s = once(s, "b.setAttribute('aria-pressed',String(on));b.textContent=a==='bookmark'?(on?'▣':'▢'):(on?'♥':'♡')", "b.setAttribute('aria-pressed',String(on))")
+    # Les cœurs d'avant deviennent des versets gardés.
+    s = once(s, "likes:Array.isArray(raw.likes)?[...new Set(raw.likes.filter(valid))]:[],notes:{}", 'likes:[],notes:{}')
+    s = once(s, 'saved:Array.isArray(raw.saved)?[...new Set(raw.saved.filter(valid))]:[]', 'saved:[...new Set([raw.saved,raw.likes].flatMap(x=>Array.isArray(x)?x.filter(valid):[]))]')
+    s = once(s, "button('info','ⓘ',", "button('info',pic('info'),")
+    s = once(s, "button('prefs','⚙',", "button('prefs',pic('reglages'),")
+    s = once(s, "button('prefs','Aa · Réglages')", "button('prefs',pic('texte',17)+' Affichage')")
+    s = once(s, "button('select-reciter','♫ Récitant')", "button('select-reciter',pic('audio',17)+' Récitant')")
+    s = once(s, "button('prev','⏮',", "button('prev',pic('avant'),")
+    s = once(s, "button('next','⏭',", "button('next',pic('apres'),")
+    s = once(s, "button('toggle-play',audio&&!audio.paused?'❚❚':'▶',", "button('toggle-play',pic(audio&&!audio.paused?'pause':'play',24),")
+    return once(s, "if(p)p.textContent=audio.paused?'▶':'❚❚'", "if(p&&p.dataset.pause!==String(audio.paused)){p.dataset.pause=String(audio.paused);p.innerHTML=pic(audio.paused?'play':'pause',24)}")
+
+
+def messages(s):
+    """Des phrases simples pour « Retrouver un verset » ; le comportement ne change pas."""
+    for avant, apres in {
+        "listening?'Arrêter l’écoute':'Toucher pour écouter'": "listening?'Arrêter':'Réciter'",
+        'Reconnaissance locale non disponible sur ce navigateur. Recherche manuelle possible.': 'Ce navigateur n’a pas de service sur l’appareil. Écris plutôt les mots.',
+        'Finalisation du dernier fragment…': 'J’écoute les derniers mots…',
+        'Micro arrêté · délai de finalisation dépassé.': 'Micro éteint.',
+        'Micro non compatible ici. Utilisez la recherche manuelle ou Chrome récent sur HTTPS.': 'Le micro ne marche pas ici. Écris plutôt les mots.',
+        'Aucun moteur local arabe confirmé. Installez la langue ou autorisez explicitement le service distant.': 'Ouvre « Le micro dans ce navigateur » et choisis un service.',
+        'Moteur local non vérifiable ; micro non démarré.': 'Le micro n’a pas pu démarrer. Écris plutôt les mots.',
+        'Mode local non pris en charge.': 'Ce navigateur n’a pas de service sur l’appareil.',
+        "'Écoute active · service vocal du navigateur':'Écoute active · moteur local'": "'Je t’écoute, par le service du navigateur.':'Je t’écoute…'",
+        'Reconnaissance interrompue : ': 'Écoute interrompue : ',
+        'Impossible d’activer le micro : ': 'Le micro n’a pas pu démarrer : ',
+        'Modèle coranique Android embarqué · hors ligne.': 'Tout se passe sur ton appareil, sans Internet.',
+        'Correspondance textuelle unique dans le corpus': 'Passage retrouvé',
+        'correspondances possibles — choix nécessaire': 'passages possibles : choisis le bon',
+        'Extrait trop court — confirmation nécessaire': 'Récite encore quelques mots',
+        'Suggestions approximatives — non reconnues': 'Passages proches, à vérifier',
+        'Aucune correspondance fiable': 'Aucun passage retrouvé',
+        'Saisir ou réciter des mots arabes': 'Récite ou écris quelques mots arabes',
+        ' · transcription provisoire': ' · j’écoute encore',
+        '<small>Traduction existante : Hamidullah · non commercial</small>': '<small>Traduction du sens : Muhammad Hamidullah</small>',
+        'Identification textuelle, pas une vérification de prononciation.': 'TURÂTH reconnaît les mots, pas la prononciation.',
+        'Candidat à vérifier': 'À vérifier',
+        'Candidat à confirmer': 'À confirmer',
+        'exportez les données du navigateur avant modification.': 'fais une sauvegarde dans les Paramètres avant de continuer.',
+    }.items():
+        s = once(s, avant, apres)
+    return re.sub(r"voiceMsg\('Micro arrêté\.'\)", "voiceMsg('Micro éteint.')", s)
+
 
 def direct(s):
-    a=s.index('<section class="live-intro">')
-    b=s.index('<div class="live-statusbar">',a)
-    s=s[:a]+"""<section class="live-intro">
+    a = s.index('<section class="live-intro">')
+    b = s.index('<div class="live-statusbar">', a)
+    s = s[:a] + '''<section class="live-intro">
       <p class="live-eyebrow">${intelligent?'Sur cet appareil':'Recherche continue'}</p>
       <h1>${intelligent?'Direct intelligent':'Écoute continue'}</h1>
-      <p>Pour le Coran, compare le passage proposé au texte. <a href="#fonds">Suivre une autre œuvre</a></p>
-      <p class="q-note">${intelligent?'Reconnaissance expérimentale. Le bruit peut modifier le résultat. <a href="#quran/live">Mode classique</a>':'<a href="#quran/live-intelligent">Passer au Direct intelligent</a>'}</p>
-    </section>"""+s[b:]
-    s=once(s,"LIVE · SUIVI INTELLIGENT","TURÂTH · DIRECT")
-    s=once(s,"LIVE · RECHERCHE CONTINUE","TURÂTH · ÉCOUTE")
-    s=once(s,'<div class="live-orbit">','<div class="t-signal" aria-hidden="true">${Array.from({length:31},()=>"<i></i>").join("")}</div><div class="live-orbit">')
-    # Reader controls kept intact.
-    return s
+      <p>Une récitation s’élève : le verset et son sens s’affichent. Compare toujours le passage proposé au texte.</p>
+    </section>''' + s[b:]
+    s = once(s, 'LIVE · SUIVI INTELLIGENT', 'TURÂTH · DIRECT')
+    s = once(s, 'LIVE · RECHERCHE CONTINUE', 'TURÂTH · ÉCOUTE')
+    return once(s, '<div class="live-orbit">', '<div class="t-signal" aria-hidden="true">${Array.from({length:31},()=>"<i></i>").join("")}</div><div class="live-orbit">')
 
-edit('app.js',app)
-edit('template.html',lambda s:once(s,'<a href="#settings" data-nav="settings">','<a href="#affichage" data-nav="affichage">◐ <span>Affichage</span></a><a href="#famille" data-nav="famille">◍ <span>Mode familial</span></a><a href="#settings" data-nav="settings">'))
-edit(next(f.name for f in root.glob('*.js') if '<h1>Mon espace de pratique</h1>' in f.read_text()),lambda s:once(s,'<h1>Mon espace de pratique</h1>', '<h1>Mon espace de pratique</h1><a class="t-go" href="#wirds">Mes wirds</a>'))
-edit('quran.js',quran)
-edit('live.js',lambda s:stage(controls(direct(s))))
-edit('style.css',lambda s:s+'\n'+(src/'edition.css').read_text()+'\n'+(src/'stage.css').read_text()+'\n'+(src/'famille.css').read_text()+'\n'+(src/'fonds.css').read_text()+'\n'+(src/'../../media/room.css').read_text()+'\n'+(src/'../wird/awrad.css').read_text()+'\n'+(src/'../regie/player.css').read_text())
-print('Installed app navigation, reading room, guided revision and Direct edition.')
 
-spec=spec_from_file_location("internal",src/"../regie/internal.py")
-refs=module_from_spec(spec)
-spec.loader.exec_module(refs)
-for path in root.glob('*.js'):
-    original=path.read_text()
-    if any(term in original for term in ('atlas-query','projection.html','target="_blank"')):
-        changed=refs.internal(original)
-        if changed!=original:path.write_text(changed)
+def travailleur(s):
+    s = once(s, "'./projection.html',", '')
+    return once(s, "caches.match(known&&u.pathname.endsWith('/projection.html')?u.href:new URL('./index.html',self.registration.scope).href)", "caches.match(new URL('./index.html',self.registration.scope).href)")
+
+
+def essais(s):
+    """Les trois contrôles de l'ancien atelier d'étude partent avec lui ; ceux du Direct restent tous."""
+    s = once(s, ",S=require('./study-core');", ';')
+    direct, etude = s[:s.index('const pack={schema:')], s[s.index('const pack={schema:'):]
+    assert etude.count('\ntest(') == etude.count("\ntest('Study:") == 3
+    return direct
+
+
+def main():
+    root = Path(sys.argv[1]).resolve()
+    for nom in RETIRES:
+        (root / f'{nom}.js').unlink()
+    for nom in ESSAIS_RETIRES:
+        (root / f'{nom}.test.cjs').unlink()
+    (root / 'projection-template.html').unlink()
+    app = lire('art.js') + '\n' + lire('coquille.js')
+    for nom in MODULES:
+        app = module(app, lire(nom), *PERMIS.get(nom, ()))
+    assert app.count(MARQUE) == 1
+    (root / 'app.js').write_text(app, encoding='utf-8')
+    for nom in ('template.html', 'build.cjs', 'infrastructure.test.cjs'):
+        shutil.copyfile(HERE / nom, root / nom)
+    for nom, change in {
+        'quran.js': quran,
+        'live.js': lambda s: stage(controls(direct(s))),
+        'sw.js': travailleur,
+        'live.test.cjs': essais,
+        'QURAN-SOURCES.md': lambda s: s + lire('../wird/SOURCES.md'),
+    }.items():
+        p = root / nom
+        p.write_text(change(p.read_text(encoding='utf-8')), encoding='utf-8')
+    base = root / 'style.css'
+    code = '\n'.join((root / n).read_text(encoding='utf-8') for n in ('app.js', 'quran.js', 'live.js', 'template.html'))
+    avant = base.read_text(encoding='utf-8')
+    net = epurer(avant, code)
+    base.write_text(net + '\n' + '\n'.join(lire(n) for n in STYLES), encoding='utf-8')
+    print(f'Coque posée : {len(MODULES)} modules, {len(RETIRES)} anciens retirés, {(len(avant) - len(net)) // 1000} ko de styles inutiles en moins.')
+
+
+if __name__ == '__main__':
+    main()

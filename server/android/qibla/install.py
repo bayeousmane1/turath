@@ -9,18 +9,13 @@ import sys
 HERE = Path(__file__).resolve().parent
 
 
-def once(text, old, new):
-    assert text.count(old) == 1, old
-    return text.replace(old, new)
+sys.path.insert(0, str(HERE.parent))
+from pose import module, once  # noqa: E402
 
 
 def app(s):
-    s = once(s, "main.innerHTML=p==='ateliers'?", "main.innerHTML=p==='qibla'?Qibla.page():p==='ateliers'?")
-    s = once(s, 'Fonds.mounted(p,id);', 'Fonds.mounted(p,id);Qibla.mount(p,id);')
-    code = '\n'.join((HERE / n).read_text(encoding='utf-8') for n in ('aimant.js', 'core.js', 'ui.js'))
-    for banned in ('eval(', 'new Function', 'document.write', 'http://', 'https://', ' style="'):
-        assert banned not in code, banned
-    return once(s, '\nfunction library(', '\n' + code + '\nfunction library(')
+    s = module(s, '\n'.join((HERE / n).read_text(encoding='utf-8') for n in ('aimant.js', 'core.js', 'ui.js')))
+    return module(s, "ajouter('qibla',{page:Qibla.page,mount:Qibla.mount});")
 
 
 def activity(s):

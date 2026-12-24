@@ -40,6 +40,14 @@
 ## 0.9.0 — 20 décembre 2026
 Application Android de test : `org.turath.app.atelier090` (installée à côté des versions précédentes). Artefact GitHub : `TURATH-Android-0.9.0-preview`.
 
+### Une application recentrée sur l'essentiel
+- Les « Ateliers du patrimoine » (24 outils techniques), l'atelier des fonds, la régie de projection, le studio et la vidéo verticale sont retirés, avec tout leur code. Le menu compte quatre parties : Coran, Pratique, Livres, TURÂTH.
+- Nouvel accueil, recherche générale, menu et icônes. Les anciennes adresses mènent toujours à une page utile.
+- **Livres et khassaïdes** : un lecteur simple pour ses propres textes (PDF, Word, EPUB, texte, texte collé, photos), avec signets, notes, recherche et récitation jointe. Les textes ajoutés avant sont repris. Guide : `docs/LIVRES.md`.
+- **Favoris et notes** au même endroit, et **un seul fichier** pour sauvegarder ou restaurer, depuis les Paramètres.
+- Coran : un seul geste pour garder un verset, « Envoyer le verset », thème accordé à celui de l'application, page « Retrouver un verset » plus claire.
+- Cercle : le panneau « Fonds éditoriaux » de l'administration, jamais utilisé, est retiré.
+
 ### Mushaf Warsh
 - La version imprimée, page par page, pour ceux qui préfèrent le papier : les trente juz, 6 236 versets, lus sans Internet.
 - Un appui sur le numéro d'un verset ouvre sa traduction, son explication, une note ou la copie. Trois teintes, livre ouvert sur grand écran, agrandissement, signets, recherche.
@@ -112,9 +120,6 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Mode familial (menu Plus → Mode familial) : l'accueil ne montre plus qu'une à trois actions choisies, en grand ; le carnet privé, les documents, l'atelier, le Cercle et les préférences sont fermés. Pour quitter, une addition est demandée.
 
 - Affichage (menu Plus → Affichage) : toute l'interface en grand (115 %, 130 % ou 150 %), contraste renforcé, texte plus épais. Le mode Prière et le plein écran des wirds gardent leur taille calculée.
-
-### Ateliers
-- Critique des textes, provenance et droits, préservation et archives orales (voir `docs/TURATH-100.md`).
 
 ### Vérifications
 - Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.

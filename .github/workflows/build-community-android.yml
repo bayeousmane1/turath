@@ -1,10 +1,9 @@
-name: TURATH 0.9.0 - Cercle, Wirds, Ateliers
+name: TURATH 0.9.0 - Application Android
 on:
   workflow_dispatch:
   push:
     branches: [feat/community-cloud-client, atelier-0.9]
     paths:
-      - 'server/media/**'
       - .github/workflows/build-community-android.yml
       - server/android/**
       - server/client/**
@@ -52,9 +51,6 @@ jobs:
           replace('NativeQuranVoice.java','private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&java.util.Arrays.asList("quran/live","quran/voice").contains(Uri.parse(u).getFragment());}','static boolean allowedRoute(String fragment){return java.util.Arrays.asList("quran/live","quran/voice","quran/live-intelligent").contains(fragment);}\n    private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());}')
           replace('android-project.py',"versionCode 41; versionName '0.4.1'","versionCode 90; versionName '0.9.0'")
           replace('sw.js',"PREFIX+'0.4.1'","PREFIX+'0.9.0'")
-          replace('infrastructure.test.cjs','turath-shell-0.4.1','turath-shell-0.9.0')
-          replace('template.html','ÉDITION 0.4.1','ÉDITION 0.9.0')
-          replace('template.html','V0.4.1','V0.9.0')
           source=Path('NativeQuranVoice.java').read_text(encoding='utf-8')
           method=re.search(r'static boolean allowedRoute\(String fragment\)\{[^}]+\}',source).group()
           assert '&&allowedRoute(Uri.parse(u).getFragment())' in source
@@ -122,16 +118,15 @@ jobs:
           python3 quran-extract.py
           sha256sum -c /tmp/quran-sha256
           python3 ../server/android/edition/install.py .
-          python3 ../server/android/ateliers/install.py .
           python3 ../server/android/tafsir/install.py .
           python3 ../server/android/qibla/install.py .
           python3 ../server/android/kamil/build_page.py --verifie
           python3 ../server/android/kamil/install.py .
           python3 ../server/android/mushaf/install.py .
           TAFSIR_DIST=dist/tafsir node --test ../server/android/tafsir/tafsir.test.cjs
-          TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs ../server/android/ateliers/ateliers.test.cjs ../server/android/qibla/qibla.test.cjs ../server/android/kamil/kamil.test.cjs ../server/android/mushaf/mushaf.test.cjs
+          TZ=Europe/Paris node --test ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/sauvegarde.test.cjs ../server/android/livres/livres.test.cjs ../server/android/qibla/qibla.test.cjs ../server/android/kamil/kamil.test.cjs ../server/android/mushaf/mushaf.test.cjs
           node build.cjs
-          node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
+          node --test infrastructure.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

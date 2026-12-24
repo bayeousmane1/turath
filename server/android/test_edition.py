@@ -1,18 +1,16 @@
-"""Render the packaged Android pages in Chromium without accessing production."""
+"""La recette : les pages livrées dans l'application, ouvertes dans Chromium à quatre tailles d'écran, sans toucher à la production.
+Deux tailles avancent en même temps, chacune dans son propre programme."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import os, sys
+import os, subprocess, sys
 from wird.check_wird import check_wird
 from edition.check_famille import check_famille,check_affichage
 from tafsir.check_tafsir import check_tafsir
 from qibla.check_qibla import check_qibla
 from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_prises,check_kamil_themes
 from mushaf.check_mushaf import check_mushaf
-from regie.check_regie import check_regie
-from test_fonds import check_fonds,check_collection
-from ateliers.check_ateliers import check_ateliers
+from livres.check_livres import check_livres
 from urllib.parse import urlparse
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'media'))
-from check_browser import check_media
 from playwright.sync_api import sync_playwright, expect
 root=Path(sys.argv[1]).resolve()
 dest=Path(sys.argv[2]).resolve()
@@ -20,6 +18,14 @@ dest.mkdir(parents=True,exist_ok=True)
 entry='https://appassets.androidplatform.net/assets/www/index.html'
 circle='https://community.turath.invalid/assets/community/index.html'
 site=Path(sys.argv[3]).resolve()
+VUES=['800x1220','393x852','1280x800','360x760']
+if len(sys.argv)==4:
+    def une(vue):
+        r=subprocess.run([sys.executable,__file__,*sys.argv[1:4],vue],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        print(r.stdout,end='',flush=True)
+        return r.returncode
+    with ThreadPoolExecutor(2) as deux:
+        sys.exit(max(deux.map(une,VUES)))
 def route(r):
     u=urlparse(r.request.url)
     if u.hostname=='account.turath.invalid':
@@ -41,30 +47,35 @@ def capture(page,key):
 def check_home(page):
     home=page.locator('main .t-home')
     expect(home).to_have_count(1)
-    books=home.locator('.t-book')
-    tools=home.locator('.t-grid .t-entry')
-    expect(books).to_have_count(2)
-    expect(tools).to_have_count(4)
-    # The Signets shortcut and Carnet du Coran intentionally share a URL.
-    # Compare each grid's links, independently of the quick navigation.
-    hrefs="links => links.map(a => a.getAttribute('href'))"
-    assert books.evaluate_all(hrefs)==['#patrimoine/yoonu','#patrimoine/nahju']
-    assert tools.evaluate_all(hrefs)==['/actions/pdf','/actions/audio','#admin','#quran/saved']
-    # Check the final on-screen position even when a fixed navigation bar
-    # initially covers actions below the fold on a phone.
-    for group in (books,tools):
-        for item in group.all():
-            item.evaluate("a => a.scrollIntoView({block:'center',behavior:'instant'})")
-            item.click(trial=True)
-    assert home.evaluate("""el => {
-        const books=el.querySelector('.t-books').getBoundingClientRect();
-        const tools=el.querySelector('.t-grid').getBoundingClientRect();
-        return books.height>0 && tools.height>0 && books.bottom<=tools.top;
-    }"""), 'Book and device sections overlap'
+    outils=home.locator('.t-grid .t-entry')
+    assert outils.evaluate_all("links => links.map(a => a.getAttribute('href'))")==['/actions/pdf','/actions/audio','#carnet','#parametres']
+    # Une barre fixe couvre d'abord les actions du bas sur un téléphone : chacune doit rester atteignable.
+    for x in outils.all()+home.locator('.t-short a').all():
+        x.evaluate("a => a.scrollIntoView({block:'center',behavior:'instant'})")
+        x.click(trial=True)
     page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+
+def check_menu(page):
+    """Chaque rubrique du menu ouvre un écran avec son titre ; aucune ancienne rubrique n'y figure."""
+    liens=page.locator('#main-nav a').evaluate_all("l=>l.map(a=>a.getAttribute('href'))")
+    assert len(liens)==len(set(liens)) and len(liens)>=16,liens
+    for h in liens:
+        if not h.startswith('#'):continue
+        page.evaluate(f"location.hash='{h}'")
+        expect(page.locator('main')).not_to_be_empty()
+        assert page.evaluate("location.hash")==h,h
+        # Une page simple ne dépasse jamais l'écran en largeur.
+        assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),h
+    # Les adresses d'avant mènent toujours quelque part.
+    for vieux,neuf in {'ateliers/collation':'#home','regie':'#home','fonds':'#livres','settings':'#parametres','quran/saved':'#carnet','research':'#trouver'}.items():
+        page.evaluate(f"location.hash='#{vieux}'")
+        page.wait_for_timeout(120)
+        assert page.evaluate('location.hash')==neuf,(vieux,page.evaluate('location.hash'))
+    page.evaluate("location.hash='#home'")
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
-    for width,height in [(800,1220),(393,852),(1280,800),(360,760)]:
+    for width,height in [tuple(map(int,sys.argv[4].split('x')))]:
         page=browser.new_page(viewport={'width':width,'height':height},locale='fr-FR',service_workers='block',has_touch=True)
         page.set_default_timeout(6000)
         errors=[]
@@ -76,18 +87,18 @@ with sync_playwright() as pw:
         expect(page.locator('link[rel="manifest"]')).to_have_count(0)
         capture(page,f'Accueil-{width}')
         check_home(page)
+        check_menu(page)
+        check_livres(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)
         check_kamil(browser,route,entry,width,height,capture)
         check_kamil_lecteurs(browser,route,entry,width,height,capture)
         check_kamil_prises(browser,route,entry,width,height,capture)
         check_kamil_themes(browser,route,entry,width,height,capture)
         check_mushaf(browser,route,entry,width,height,capture)
-        expect(page.locator('main')).not_to_contain_text('Démonstration fictive')
         for action in ['pdf','audio','circle']:
             assert page.locator(f'a[href="/actions/{action}"]').count()
         check_tafsir(page,entry,width,capture)
         check_wird(page,entry,width,capture)
-        check_regie(page,entry,width,capture)
         check_famille(page,entry,width,capture)
         check_affichage(page,entry,width,capture)
         page.goto(entry+'#home')
@@ -163,20 +174,6 @@ with sync_playwright() as pw:
         page.locator('[data-drill=stop]').click()
         page.locator('[data-drill=erase]').click()
         expect(page.locator('[data-drill=resume]')).to_have_count(0)
-        page.goto(entry+'#patrimoine')
-        page.locator('a[href="#patrimoine/yoonu"]').click()
-        expect(page.locator('.t-source a')).to_have_attribute('href','#fonds')
-        page.locator('#t-save-guide').click()
-        page.goto(entry+'#patrimoine/signets')
-        expect(page.locator('main .t-book')).to_have_count(1)
-        page.goto(entry+'#settings')
-        page.evaluate("window.TurathSave={postMessage:s=>window.copied=JSON.parse(s)}")
-        page.locator('button[data-action=backup]').click()
-        assert page.evaluate("copied.schemaVersion===1 && copied.works.length===0")
-        check_fonds(page,entry,width,capture)
-        check_media(page,width,dest)
-        if width in [393,800]:check_collection(page,entry,width,capture)
-        check_ateliers(page,entry,width,capture,full=width in (393,800))
         page.goto(circle)
         expect(page.get_by_role('heading',name='Le fil du Cercle')).to_be_visible()
         capture(page,f'Cercle-public-{width}')

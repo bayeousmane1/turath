@@ -16,14 +16,14 @@ const Affichage=(()=>{
   function save(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}apply(v)}
   function page(){
     const v=read();
-    const radio=([z,label])=>'<label class="lv-choice"><input type="radio" name="lv-zoom" value="'+z+'"'+(v.zoom===z?' checked':'')+'><span style="font-size:'+(17*z)+'px">'+label+'</span></label>';
+    const radio=([z,label])=>'<label class="lv-choice"><input type="radio" name="lv-zoom" value="'+z+'"'+(v.zoom===z?' checked':'')+'><span class="lv-t'+SIZES.findIndex(x=>x[0]===z)+'">'+label+'</span></label>';
     const toggle=(k,h,p)=>'<label class="lv-choice lv-toggle"><input type="checkbox" name="lv-'+k+'"'+(v[k]?' checked':'')+'><span><b>'+h+'</b><small>'+p+'</small></span></label>';
     return '<section class="fam fam-setup lv-page"><p class="fam-eyebrow">Accessibilité</p><h1>Affichage</h1>'+
       '<p>Ces réglages s’appliquent à toute l’application sur cet appareil. Le mode Prière et le plein écran des wirds gardent leur propre taille, calculée pour remplir l’écran.</p>'+
       '<fieldset><legend>Taille de l’interface</legend><div class="lv-sizes">'+SIZES.map(radio).join('')+'</div></fieldset>'+
       '<fieldset><legend>Lisibilité</legend>'+toggle('contrast','Contraste renforcé','Couleurs plus marquées, textes plus nets.')+toggle('bold','Texte plus épais','Caractères latins en gras.')+'</fieldset>'+
       '<p class="lv-sample" dir="rtl" lang="ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p><p class="lv-sample">Aperçu du texte avec les réglages choisis.</p>'+
-      '<a class="fam-quiet" href="#home">Revenir à l’accueil</a></section>';
+      '<a class="fam-quiet" href="#parametres">Revenir aux paramètres</a></section>';
   }
   document.addEventListener('change',ev=>{
     const t=ev.target;if(!t.closest?.('.lv-page'))return;
@@ -36,3 +36,4 @@ const Affichage=(()=>{
   apply();
   return {page,apply};
 })();
+ajouter('affichage',{page:Affichage.page,garde:{nom:'affichage',lire(){try{return JSON.parse(localStorage.getItem('turath.affichage.1')||'null')}catch{return null}},rendre(d){try{if(!localStorage.getItem('turath.affichage.1')&&d&&typeof d==='object')localStorage.setItem('turath.affichage.1',JSON.stringify({zoom:d.zoom,contrast:!!d.contrast,bold:!!d.bold}))}catch{}Affichage.apply()}}});

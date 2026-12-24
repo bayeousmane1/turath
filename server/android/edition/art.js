@@ -24,7 +24,32 @@ const TurathArt = (() => {
     pdf:'M6 2h8l5 5v15H6zM14 2v6h5M9 12h7m-7 4h5',
     compass:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8 16l2-6 6-2-2 6z',
     external:'M14 4h6v6M20 4 9 15M9 5H4v15h15v-5',
-    play:'M8 5v14l11-7z'
+    play:'M8 5v14l11-7z',
+    pause:'M8 5v14M16 5v14',
+    arche:'M4 21V12c0-4 4-6 8-10 4 4 8 6 8 10v9M8.500 21v-7c0-2 1.500-3 3.500-5 2 2 3.500 3 3.500 5v7M2 21h20',
+    page:'M6 3h12v18H6zM9.500 7.500h5m-5 4.500h5m-5 4.500h3',
+    apprendre:'M12 4 1.500 9 12 14l10.500-5zM6 11.500V17c3 3 9 3 12 0v-5.500M22.500 9v6.500',
+    oreille:'M7 9a5 5 0 0 1 10 0c0 4-4 4.500-4 8a3 3 0 0 1-5.500 1.500M10 9a2 2 0 0 1 4 0c0 2-2 2-2 4',
+    loupe:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M10 7v6M7 10h6',
+    famille:'M9.500 7.500a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11 1.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM1 20v-1a5.500 5.500 0 0 1 11 0v1zm13.500 0H23v-1.500a4.300 4.300 0 0 0-8-2.200',
+    reglages:'M3 7h9.500m5 0H21M3 17h3.500m5 0H21M17.500 7a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Zm-6 10a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',
+    garder:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',
+    ouvrir:'M12 15V3M7 8l5-5 5 5M4 17v4h16v-4',
+    coche:'M5 13l5 5L19 7',
+    plus:'M12 5v14M5 12h14',
+    moins:'M5 12h14',
+    copier:'M9 9h11v11H9zM5 15H4V4h11v1',
+    partager:'M18 8a3 3 0 1 0-3-3 3 3 0 0 0 3 3ZM6 15a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm12 7a3 3 0 1 0-3-3 3 3 0 0 0 3 3ZM8.600 13.500l6.800 4M15.400 6.500l-6.800 4',
+    corbeille:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6',
+    recul:'M4 12a8 8 0 1 0 3-6.200M7 2v4h4',
+    photo:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    coller:'M9 3h6v4H9zM9 5H5v16h14V5h-4M9 12h6m-6 4h4',
+    texte:'M2 19 8 5l6 14M4 14.500h8M16 19l3-8 3 8m-5-2.700h4',
+    micro:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8',
+    info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v6M12 7v.500',
+    avant:'M18 5v14L8 12zM6 5v14',
+    apres:'M6 5v14l10-7zM18 5v14',
+    carte:'M9 4 3 6.500v14L9 18l6 2.500 6-2.500V4l-6 2.500zM9 4v14m6-11.500v14'
   };
   const icon = (name,size=22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.star}"/></svg>`;
   const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');

@@ -9,17 +9,12 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 SITE = HERE.parents[2] / 'docs' / 'k'
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 from build_page import BASE  # noqa: E402
+from pose import module, once  # noqa: E402
 
 MODULES = ('commun.js', 'decoupages.js', 'qr.js', 'moteur.js', 'vues.js', 'affiche.js', 'bilan.js')
 JAVA = ('KamilBridge.java', 'KamilServer.java', 'KamilService.java', 'KamilImage.java', 'KamilAvis.java', 'KamilVeille.java', 'KamilRecepteur.java')
-ESPACE_SVG = 'xmlns="http://www.w3.org/2000/svg"'
-
-
-def once(text, old, new):
-    assert text.count(old) == 1, (text.count(old), old)
-    return text.replace(old, new)
 
 
 def lire(nom):
@@ -30,16 +25,8 @@ def app(s):
     ui = once(lire('ui.js'), '__BASE__', BASE)
     code = '\n'.join([*(lire(n) for n in MODULES), f'const KAMIL_BORNES={json.dumps(json.loads(lire("bornes.json")), separators=(",", ":"))};', ui])
     # Rien d'extérieur : la seule adresse est celle de la page des participants, écrite dans le QR.
-    nu = once(code.replace(ESPACE_SVG, ''), BASE, '')
-    for banni in ('eval(', 'new Function', 'document.write', 'http://', 'https://', ' style="'):
-        assert banni not in nu, banni
-    s = once(s, "main.innerHTML=p==='qibla'?Qibla.page():", "main.innerHTML=p==='kamil'?Kamil.page():p==='qibla'?Qibla.page():")
-    s = once(s, 'Qibla.mount(p,id);', 'Qibla.mount(p,id);Kamil.mount(p,id);')
-    s = once(s, "(live?'quran/live-intelligent':page)", "(live||page==='kamil'?'quran/live-intelligent':page)")
-    s = once(s, '    <a class="rg-shortcut" href="#vertical">', '    ${Kamil.raccourci()}\n    <a class="rg-shortcut" href="#vertical">')
-    s = once(s, "const extra=[['qibla',", "const extra=[['kamil','Khatm Kamil'],['qibla',")
-    s = once(s, "home:'home',qibla:'qibla',", "home:'home',kamil:'kamil',qibla:'qibla',")
-    return once(s, '\nfunction library(', '\n' + code + '\nfunction library(')
+    s = module(s, code, BASE)
+    return module(s, "ajouter('kamil',{page:Kamil.page,mount:Kamil.mount,accueil:Kamil.raccourci,onglet:'quran/live-intelligent'});")
 
 
 def direct(s):

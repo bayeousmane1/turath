@@ -4,18 +4,14 @@ import json,shutil,sys
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE))
+sys.path[:0]=[str(HERE),str(HERE.parent)]
 from compile import NAMES,build
 from pack import COMMIT
-
-def once(text,old,new):
-    assert text.count(old)==1,old
-    return text.replace(old,new)
+from pose import once
 
 def quran(s):
-    a=s.index("const memo={\n");b=s.index("const topics=[");s=s[:a]+s[b:]
     a=s.index("function explain(i){");b=s.index("function info(){")
-    s=s[:a]+"""function explain(i,back=false){const v=vAt(i),c=getCorpus();if(!v)return;QuranStudy.init(c);dialogType='explain';dialogKey=v.key;Tafsir.open(v,{corpus:c,show:showModal,packs:state.packs,back})}
+    s=s[:a]+"""function explain(i,back=false){const v=vAt(i),c=getCorpus();if(!v)return;dialogType='explain';dialogKey=v.key;Tafsir.open(v,{corpus:c,show:showModal,packs:state.packs,back})}
 """+s[b:]
     a=s.index("async function onlineNotes(i){");b=s.index("function reciterModal(){");s=s[:a]+s[b:]
     s=once(s,"else if(a==='online-notes'&&v)await onlineNotes(i);","")
@@ -54,8 +50,6 @@ def main():
         'quran.js':quran,
         'QURAN-SOURCES.md':sources,
         'style.css':lambda s:s+'\n'+(HERE/'tafsir.css').read_text(),
-        # The explanation no longer consults any site: the page may now only reach itself.
-        'template.html':lambda s:once(s," https://quranenc.com",""),
         'MainActivity.java':lambda s:once(s,'||("quranenc.com".equals(u.getHost())&&u.getPath().startsWith("/api/v1/"))',''),
     }.items():
         p=root/name;p.write_text(change(p.read_text()))

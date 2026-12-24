@@ -6,7 +6,7 @@
 
 ![Accueil, Direct intelligent, Explication d’un verset, Régie et Ateliers du patrimoine](docs/images/apercu.png)
 
-TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réunit au même endroit le Coran, les wirds, les livres, les archives et ceux qui les transmettent. Elle s'ouvre sans compte, sans publicité, et l'essentiel fonctionne sans réseau.
+TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réunit au même endroit le Coran, les wirds, les khassaïdes et les livres, et ceux qui les transmettent. Elle s'ouvre sans compte, sans publicité, et l'essentiel fonctionne sans réseau.
 
 ## Ce que fait l'application
 
@@ -19,8 +19,8 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Khatm Kamil** | Un Coran entier partagé dans une assemblée : un QR code, une part par personne, sans application ni compte pour les participants. Marche aussi sans Internet. |
 | **Qibla** | Boussole corrigée, cadran solaire et étoiles, carte et vue caméra. Fonctionne sans connexion et affiche sa précision réelle. |
 | **Wirds** | Catalogue par voie, lecture guidée, chapelet lumineux, reprise là où l'on s'était arrêté. |
-| **Ateliers du patrimoine** | 24 outils : collation de témoins, apparat critique, TEI, IIIF, provenance, droits, archives orales, sauvegarde vérifiable. |
-| **Régie** | Projection de textes et de refrains, synchronisation des paroles, vidéo verticale. |
+| **Livres et khassaïdes** | Tes textes à toi : PDF, Word, EPUB, texte ou photos de pages. Lecture simple, signets, notes, récitation jointe. |
+| **Favoris et notes** | Tout ce que tu as gardé au même endroit, et un seul fichier pour sauvegarder ou restaurer. |
 | **Cercle** | Communauté en ligne : questions, messagerie, échange de livres, avis, modération. |
 | **Accessibilité** | Affichage basse vision, mode familial, comptage avec les touches de volume. |
 
@@ -38,10 +38,10 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 | Dossier | Rôle |
 |---|---|
-| `server/android/` | Application Android et modules : Coran, Explication, wirds, Ateliers, édition. |
+| `server/android/` | Application Android et ses espaces : Coran, Explication, wirds, livres, Kamil, mushaf, Qibla. |
 | `server/client/` | Interface du Cercle et ses tests navigateur. |
 | `server/sql/` | Schéma, fonctions, contrôles et retours arrière de la base. |
-| `docs/` | Guides et feuille de route. |
+| `docs/` | Guides, méthodes et limites de chaque espace. |
 | `.github/workflows/` | Compilation, tests et publication des artefacts. |
 
 ## Installer la version d'essai
@@ -57,8 +57,8 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 - [Explication des versets : méthode et limites](docs/TAFSIR.md)
 - [Qibla : méthode et précision](docs/QIBLA.md)
 - [Cercle ouvert : installation et réglages](docs/CERCLE-OUVERT.md)
+- [Livres, favoris et sauvegarde](docs/LIVRES.md)
 - [Format des wirds publiés](docs/WIRDS-FORMAT.md)
-- [Feuille de route : 100 capacités à construire et à vérifier](docs/TURATH-100.md)
 - [Journal des modifications](CHANGELOG.md)
 - [Notes de la préversion 0.3.1](docs/PREVERSION-0.3.1.md)
 

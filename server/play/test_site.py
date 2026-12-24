@@ -33,11 +33,13 @@ with sync_playwright() as pw:
     page.goto(entry+'cercle/index.html#lien')
     expect(page.get_by_label('Lien de connexion')).to_be_visible()
     page.locator('.to-library').click()
-    page.locator('.w-access').click()
-    expect(page.locator('#wr-import')).to_have_count(1)
+    expect(page.locator('.daily-hero')).to_be_visible()
+    page.locator('.mobile-nav').get_by_text('Livres').click()
+    expect(page.get_by_role('heading',name='Mes livres')).to_be_visible()
+    page.goto(entry+'#wirds')
+    expect(page.locator('#wird-space')).to_be_attached()
+    # Une adresse de l'ancienne régie ramène à l'accueil.
     page.goto(entry+'#vertical')
-    expect(page.locator('#rg-src')).to_be_visible()
-    page.locator('.rg-home').click()
     expect(page.locator('.daily-hero')).to_be_visible()
     page.goto(entry+'compte/')
     expect(page.get_by_role('heading',name='Suppression de compte')).to_be_visible()
@@ -127,6 +129,6 @@ with sync_playwright() as pw:
     print('PASS',engine.name,'390x500 touch • launcher, sign-in fixture, full-width gallery, photo viewer, publishing')
     assert not errors,errors
     assert not requests,requests
-    print('PASS',engine.name,'390px • home, Circle, sign-in, library, vertical studio and account')
+    print('PASS',engine.name,'390px • home, Circle, sign-in, books, wirds and account')
     browser.close()
 server.shutdown()

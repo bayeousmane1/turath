@@ -1,8 +1,6 @@
 /* The reader owns its scroll area and the bottom controls. */
 body:has(#wird-space){overflow:hidden!important}
 body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wird-space) .workspace>footer,body:has(#wird-space) .shell aside{display:none!important}
-.t-home .t-day .w-access{display:inline-flex!important;gap:4px;color:var(--accent);font-weight:730}
-@media(max-width:430px){.t-home .t-day{gap:4px}.t-day .w-access svg{display:none}.t-home .t-day .f-access{gap:3px}.t-day time{max-width:122px}}
 #wird-space{
  --wi:#123c33;--wm:#526960;--wb:#f8f6ef;--wp:#fffefa;--wk:#115d4c;--wh:#e1eee7;--wg:#895719;--wl:#e1dfd4;--ws:#fff1cf;--wx:#973d27;
  display:block;position:fixed;inset:0;z-index:5000;margin:0 auto;padding:0;width:100%;height:100%;max-width:none;overflow:hidden;
@@ -109,7 +107,6 @@ body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wi
 #wird-space summary{display:flex;justify-content:flex-start;padding-inline:0;text-decoration:underline}
 #wird-space .wr-inspect{border-top:1px solid var(--wl);padding:10px 0}
 #wird-space .wr-splash{margin:30vh auto;text-align:center}
-#wird-space .wr-url{font-size:12px;color:var(--wm);user-select:text}
 #wird-space.reading .wr-body{padding:0;overflow:hidden}
 #wird-space .wr-reader{height:100%;display:flex;flex-direction:column;max-width:760px;margin:auto}
 #wird-space .wr-rhead{padding:9px 15px 11px;gap:12px;flex-shrink:0}

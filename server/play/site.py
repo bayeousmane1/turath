@@ -1,8 +1,7 @@
 """Build a static Web edition from the release bundle. No signing or deployment."""
 from pathlib import Path
-from zipfile import ZipFile,ZIP_DEFLATED
-import base64,hashlib,sys,re,json,subprocess
-from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+import base64,hashlib,sys,json
 app=Path(sys.argv[1])
 out=Path(sys.argv[2])
 out.mkdir(parents=True,exist_ok=False)
@@ -56,28 +55,16 @@ with ZipFile(app) as z:
                 body=body.replace("Si tu as reçu un bouton de connexion, copie son adresse sans l’ouvrir. Colle-la seulement ici. Le Cercle ne suit aucune redirection.","Dans ton e-mail, maintiens le doigt sur « Sign in » et choisis « Copier le lien ». Saisis ton adresse puis colle le lien ci-dessous. Ne le partage jamais.")
             assert 'sb_secret_' not in body and 'service_role' not in body
             (dest/name).write_text(body)
-    with TemporaryDirectory() as scratch:
-        # The Studio also consumes the Docx and Epub extractors in this bundle.
-        source=Path(scratch)/'source.apk'
-        with ZipFile(source,'w',ZIP_DEFLATED) as a:
-            a.writestr('assets/www/index.html',page)
-        subprocess.run([sys.executable,str(Path(__file__).parents[1]/'atelier/build.py'),str(source),scratch],check=True)
-        studio=next(Path(scratch).glob('TURATH-Studio*.html')).read_text()
-        (out/'studio.html').write_text(studio.replace('<body>','<body><a href="./">‹ Retour à TURÂTH</a>',1))
 script=page.split('<script>')[1].split('</script>')[0]
 old=hashof(script)
-script=once(script,"${nativeEdition?`<a href=\"/actions/circle\"", "${true?`<a href=\"./cercle/\"")
-script=once(script,"Regie.mount(document.getElementById('rg'))","Regie.mount(document.getElementById('rg'),true)")
-script=once(script,"$('.rg-home').hidden=true;","$('.rg-home').hidden=false;")
-script=once(script,'<div class="t-grid">${nativeEdition?',"""<div class="t-grid"><a class="t-entry" href="./studio.html"><span class="t-disc">${icon('archive',20)}</span><strong>Studio des ouvrages</strong>${icon('arrow',17)}</a><a class="t-entry" href="./compte/"><span class="t-disc">${icon('circle',20)}</span><strong>Compte et données</strong>${icon('arrow',17)}</a>${nativeEdition?""")
-script=script.replace('Suivre une récitation · micro local','Suivi manuel · micro local sur Android')
+script=once(script,"CERCLE=nativeEdition?'/actions/circle':'';","CERCLE='./cercle/';")
+script=script.replace('Suivre une récitation, avec le sens','Suivre une récitation ; le micro local est sur Android')
 page=page[:page.index('<script>')]+'<script>'+script+'</script></body></html>'
 page=once(page,"'sha256-"+old+"'","'sha256-"+hashof(script)+"'")
 page=once(page,'<head>','<head><link rel="apple-touch-icon" href="./icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">')
-page=once(page,"media-src 'self' blob: https://verses.quran.foundation;","media-src 'self' blob: https:;")
-assert 'window.open(' not in script and 'target="_blank"' not in script and 'turath-regie-1' in script
+assert 'window.open(' not in script and 'target="_blank"' not in script and 'turath-sauvegarde-1' in script
 (out/'index.html').write_text(page)
-assets=['./','./index.html','./icon-192.png','./icon-512.png','./manifest.webmanifest','./studio.html']
+assets=['./','./index.html','./icon-192.png','./icon-512.png','./manifest.webmanifest']
 revision=hashlib.sha256(''.join(hashlib.sha256((out/path).read_bytes()).hexdigest() for path in assets[1:]).encode()).hexdigest()[:16]
 worker="""'use strict';
 const assets=ASSETS.map(path=>new URL(path,self.registration.scope).href);

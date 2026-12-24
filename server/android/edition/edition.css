@@ -133,6 +133,12 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
 @media(min-width:901px){
   body:not(.learn-active) .shell{grid-template-columns:222px minmax(0,1fr)}
   .shell .sidebar{background:var(--panel);border-color:var(--line)}
+  /* Le menu tient à l'écran d'une tablette couchée : la recherche et le Cercle sont déjà en haut. Un fondu dit qu'il continue. */
+  .shell .sidebar{gap:12px}
+  #main-nav{scrollbar-width:thin;padding-bottom:18px;mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
+  #main-nav a{min-height:34px;padding-block:5px}
+  #main-nav p{margin:10px 0 1px}
+  #main-nav a[href="#trouver"],#main-nav a[href$="circle"],.sidebar-foot{display:none}
   .shell .top{min-height:66px;padding-block:10px}
   .t-home .t-day a{display:none}
   .t-home .t-day{min-height:58px;padding:12px 0}
@@ -244,3 +250,108 @@ body[data-space=direct] .live-shell .live-provisional{border:1px dashed #dfc786}
 .t-recap strong{font:500 23px/1.3 var(--book)}
 .t-recap>span:last-child{font-size:23px}
 .t-recap small{margin-top:3px;font-size:14px}
+
+/* Recherche, favoris et notes */
+.t-vide{padding:34px 10px;text-align:center;color:var(--muted);line-height:1.6}
+.cn-part{margin:0 0 30px}
+.cn-part h2{font:500 25px/1.25 var(--book);margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
+.cn-part h2 span{font:600 13px/1 system-ui,sans-serif;color:var(--muted)}
+.cn-part>a{display:flex;align-items:center;gap:13px;padding:12px 2px;border-top:1px solid var(--line);text-decoration:none;color:var(--text);min-height:64px}
+.cn-part>a>span:nth-child(2){flex:1;min-width:0}
+.cn-part strong,.cn-part small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.cn-part strong{font-size:16px;line-height:1.4}
+.cn-part small{font-size:14px;line-height:1.45;color:var(--muted);margin-top:2px}
+.cn-part .t-disc{width:40px;height:40px;border-radius:13px}
+.cn-part>a>svg{flex:none;color:var(--muted)}
+.cn-ar{flex:none;max-width:38%;font:400 21px/1.7 "Noto Naskh Arabic",serif;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn-garde{display:flex;align-items:center;gap:14px;padding:17px 18px;margin:12px 0 0;border-radius:18px;background:var(--soft);color:var(--text);text-decoration:none}
+.cn-garde span{flex:1;min-width:0}
+.cn-garde strong,.cn-garde small{display:block}
+.cn-garde small{color:var(--muted);font-size:14px;margin-top:2px}
+.cn-garde svg{color:var(--accent);flex:none}
+.cn-vide{display:grid;justify-items:center;gap:4px;text-align:center;padding:26px 14px 34px;color:var(--muted);line-height:1.6}
+.cn-vide svg{color:var(--gold)}
+.cn-vide p{margin:6px 0;max-width:46ch}
+.cn-vide strong{font:500 24px/1.3 var(--book);color:var(--text)}
+
+/* Paramètres */
+.t-page button.primary,.lr button.primary{background:var(--accent);color:var(--bg);border-color:transparent}
+.t-page .t-control>button,.t-page .t-control>.button,.lr .t-control>button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 20px;border-radius:26px;font:650 15px/1.2 system-ui,sans-serif}
+.rg-garde{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;padding:clamp(18px,3.4vw,30px);border-radius:var(--curve);background:linear-gradient(135deg,#0c4338,#0b332d);color:#eef5ee}
+.rg-garde .t-disc{background:#ffffff14;color:#f3d08c}
+.rg-garde h2{font:500 clamp(23px,3.4vw,31px)/1.22 var(--book);margin:0 0 8px;color:#fff8e6;letter-spacing:-.015em;text-wrap:balance}
+.rg-garde p{margin:0 0 4px;line-height:1.55;color:#d5e6de}
+.rg-garde .t-control{justify-content:flex-start;margin:16px 0 12px}
+.t-page .rg-garde .t-control button{background:transparent;border:1px solid #e7cf9a80;color:#fbeecb}
+.t-page .rg-garde .t-control button.primary{background:#f3d592;border-color:#f3d592;color:#10352e}
+.rg-garde .rg-note{font-size:13.5px;color:#b9d2c8}
+.rg-venu{margin-top:16px;padding:16px 18px;border-radius:16px;background:#ffffff12;border:1px solid #e7cf9a55}
+.rg-venu ul{margin:6px 0 10px;padding-left:20px;line-height:1.7;color:#f4f8f2}
+.rg-garde .rg-erreur,.rg-garde .rg-ok{margin-top:14px;padding:12px 15px;border-radius:14px;background:#ffffff17;color:#fff3d6}
+.rg-ok{display:flex;gap:9px;align-items:center}
+.rg-titre{font:500 25px/1.2 var(--book);margin:34px 0 12px}
+.rg-themes{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rg-themes button{display:grid;gap:2px;align-content:start;justify-items:start;text-align:left;padding:10px 10px 13px;border-radius:18px;border:1.5px solid var(--line);background:var(--panel);color:var(--text)}
+.rg-themes button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.rg-themes i{display:grid;align-content:center;gap:7px;width:100%;height:84px;padding:0 14%;margin-bottom:9px;border-radius:11px;border:1px solid #0000001c}
+.rg-themes i b{height:6px;border-radius:4px;width:62%}
+.rg-themes i b:first-child{width:38%}.rg-themes i b:last-child{width:82%}
+.rg-ivory{background:#faf8f2}.rg-ivory b{background:#c9d5cc}.rg-ivory b:first-child{background:#0d594b}
+.rg-emerald{background:#0c2621}.rg-emerald b{background:#3f6a5e}.rg-emerald b:first-child{background:#e6c37f}
+.rg-lapis{background:#101c33}.rg-lapis b{background:#3d557f}.rg-lapis b:first-child{background:#e6c37f}
+.rg-themes strong{font-size:16px}
+.rg-themes small{font-size:13px;line-height:1.35;color:var(--muted)}
+.rg-carte{padding:6px 18px;border-radius:18px;border:1px solid var(--line);background:var(--panel)}
+.rg-apercu{margin:0;padding:14px 0 8px;text-align:center;font:400 var(--arabic)/var(--leading) "Noto Naskh Arabic",serif;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.rg-regle,.rg-ligne{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px;padding:8px 0;font-size:16px}
+.rg-regle+.rg-regle,.rg-ligne+.rg-ligne{border-top:1px solid var(--line)}
+.rg-regle span{flex:0 0 6.2em;font-weight:600}
+.rg-regle input{flex:1;min-width:0;accent-color:var(--accent);height:32px;padding:0;border:0;background:transparent}
+.rg-ligne strong,.rg-ligne small{display:block}
+.rg-ligne small{color:var(--muted);font-size:14px;margin-top:2px}
+.rg-ligne input[role=switch]{appearance:none;flex:none;width:52px;height:31px;margin:0;padding:0;border:0;border-radius:20px;background:color-mix(in srgb,var(--muted) 46%,transparent);position:relative;transition:background .18s}
+.rg-ligne input[role=switch]:after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .18s}
+.rg-ligne input[role=switch]:checked{background:var(--accent)}
+.rg-ligne input[role=switch]:checked:after{transform:translateX(21px)}
+html:not([data-theme=ivory]) .rg-ligne input[role=switch]:checked:after{background:#0b2a25}
+.rg-pied{margin:34px 0 0;text-align:center;color:var(--muted);font-size:14px}
+.rg-pied a{color:inherit}
+/* Le menu, par familles */
+#main-nav p{grid-column:1/-1;margin:18px 0 4px;padding:0 8px;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
+.sidebar-foot{margin:14px 8px;font-size:12px;color:var(--muted)}
+@media(max-width:650px){
+  .rg-garde{grid-template-columns:minmax(0,1fr);gap:10px}
+  .rg-garde .t-control>button{flex:1 1 100%}
+  .rg-themes button{padding:7px 7px 11px;border-radius:15px}
+  .rg-themes i{height:66px}
+  .rg-themes strong{font-size:15px}
+  .rg-themes small{font-size:12px}
+}
+@media(max-width:900px){
+  #main-nav>a[href="#home"]{display:none}
+  #main-nav p:first-of-type{margin-top:6px}
+}
+.q-arch{display:grid;align-content:center;justify-items:center;gap:.2em;white-space:nowrap}
+.q-arch b{font-weight:400;line-height:1.5}
+.q-arch span{line-height:1.5}
+@media(max-width:520px){.q-arch{font-size:clamp(1.15rem,5.6vw,1.5rem)}}
+
+/* Lecteur du Coran : les gestes d'un verset */
+.q-verse-top button,.q-reader-tools button{display:inline-flex;align-items:center;gap:7px}
+.q-verse-actions button{display:inline-grid;place-items:center}
+.q-verse-actions .q-explain{display:inline-flex;align-items:center;gap:7px}
+.q-verse-actions [aria-pressed=true]{color:var(--q-accent)}
+.q-verse-actions [aria-pressed=true] svg{fill:currentColor}
+.q-reader-head button,.q-top button{display:grid;place-items:center;min-width:46px;min-height:46px;padding:0}
+.q-player-controls button{display:grid;place-items:center}
+.q-player-controls .q-play-main{color:var(--q-bg)}
+.q-search svg{flex:none;color:var(--q-muted)}
+/* Retrouver un verset */
+.q-voice-stage .q-mic{color:var(--q-bg);width:142px;height:142px}
+.q-voice-stage .q-mic span:first-child{font-size:0}
+.q-voice-stage .q-mic span:last-child{font-size:1rem}
+.q-voice-stage #q-voice-status{margin:16px 0 0;font-size:1.05rem}
+.q-voice-web{margin-top:14px;max-width:480px}
+.q-voice-web summary,.q-voice-ecrire summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--q-accent);font-weight:650}
+.q-voice-ecrire summary{justify-content:flex-start}
+.q-voice-ecrire textarea{margin:8px 0 12px}

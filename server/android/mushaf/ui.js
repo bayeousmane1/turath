@@ -411,5 +411,22 @@ const Mushaf=(()=>{
   };
   /* L'invocation imprimée à la fin du livre, quand son livret est là ou en ligne. */
   const cloture=()=>{charger();return cat.has(30)||!!fiches&&fiches.has(30)?'#mushaf/30/cloture':''};
-  return{page,mount,lien,cloture,actif:()=>vue};
+  /* Les signets pour « Favoris et notes », et la part du mushaf dans la sauvegarde. Les livrets, eux, se téléchargent à nouveau. */
+  const carnet=async()=>{
+    charger();if(!mem.signets.length)return[];await lire();
+    return[{titre:'Signets du mushaf Warsh',lignes:mem.signets.map(([j,q])=>{const f=fiches.get(j),s=f&&sourateDe(f.meta,q);return{lien:`mushaf/${j}/${q+1}`,titre:s?nom(s):'Juz '+j,sous:`Juz ${j} · page ${f?L.numero(f.meta,q):q+1}`,image:'page'}})}];
+  };
+  const page0=x=>Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>0&&x[0]<31&&Number.isInteger(x[1])&&x[1]>=0&&x[1]<200;
+  const garde={
+    lire(){charger();return mem.signets.length||mem.der?{signets:mem.signets,pos:mem.pos,der:mem.der}:null},
+    dire:d=>{const n=Array.isArray(d.signets)?d.signets.filter(page0).length:0;return'Mushaf Warsh : '+(n?nb(n,'signet'):'ta place')},
+    rendre(d){
+      charger();
+      for(const x of Array.isArray(d.signets)?d.signets.filter(page0):[])if(!mem.signets.some(y=>y[0]===x[0]&&y[1]===x[1]))mem.signets.push([x[0],x[1]]);
+      for(const [j,q] of Object.entries(d.pos&&typeof d.pos==='object'?d.pos:{}))if(page0([+j,q])&&mem.pos[j]===undefined)mem.pos[j]=q;
+      if(!mem.der&&Array.isArray(d.der)&&page0([d.der[0],0]))mem.der=[d.der[0]];
+      garder();
+    }
+  };
+  return{page,mount,lien,cloture,carnet,garde,actif:()=>vue};
 })();

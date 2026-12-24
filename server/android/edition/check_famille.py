@@ -6,7 +6,7 @@ def check_famille(page,entry,width,capture):
     expect(page.get_by_role('heading',name='Mode familial')).to_be_visible()
     for v in ['quran','direct','wirds']:
         page.locator(f'input[value={v}]').check()
-    expect(page.locator('input[value=learn]')).to_be_disabled()
+    expect(page.locator('input[value=qibla]')).to_be_disabled()
     page.get_by_role('button',name='Activer le mode familial').click()
     expect(page.locator('.fam-tile')).to_have_count(3)
     assert page.locator('.mobile-nav').is_hidden()

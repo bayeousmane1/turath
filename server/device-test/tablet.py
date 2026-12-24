@@ -174,33 +174,11 @@ def pdf_smoke():
     assert bounds('Page 1 / 2')
     print('PASS native PDF open, second page, zoom, rotation and page number',flush=True)
 
-def fonds_fixture():
-    # TURÂTH transfer, no published works, real authors or cloud accounts.
-    import hashlib
-    import json
-    def compact(value):
-        return json.dumps(value,ensure_ascii=False,separators=(',',':'))
-    import array, io, math, wave
-    values=['Bleu vert rouge','Un deux trois']
-    rows=[dict(text=v,phonetic='',translation='',refrain=False) for v in values]
-    buf=io.BytesIO()
-    with wave.open(buf,'wb') as sound:
-        sound.setnchannels(1)
-        sound.setsampwidth(2)
-        sound.setframerate(16000)
-        sound.writeframes(array.array('h',(int(3800*math.sin(math.tau*f*i/16000))
-            for f in [330,392] for i in range(48000))).tobytes())
-    data=buf.getvalue()
-    asset=dict(kind='audio',name='essai.wav',bytes=len(data),digest=hashlib.sha256(data).hexdigest(),
-        credit='Équipe QA',origin='Tonalités de test',rights='Exercice de navigation',date='',
-        cues=[[0,3000,'manual'],[3000,6000,'manual']],duration=6000,peaks=[70]*120)
-    meta=dict(title='Atelier mobile QA',author='Equipe QA',folder='Essais',lang='Français')
-    manifest=dict(schema=1,sum=hashlib.sha256(compact(rows).encode()).hexdigest(),
-        meta=meta,mode='line',text='\n'.join(values),assets=[asset])
-    body=compact(manifest).encode()
-    file=Path('FONDS-ESSAI.turath')
-    file.write_bytes(b'TURATH1\n'+f'{len(body):08d}'.encode()+hashlib.sha256(body).hexdigest().encode()+body+data)
-    stage_fixture(file)
+def livre_fixture():
+    # Texte inventé : aucune œuvre publiée, aucun auteur réel.
+    fichier=Path('LIVRE-ESSAI.txt')
+    fichier.write_text('Bleu vert rouge\nUn deux trois\n',encoding='utf-8')
+    stage_fixture(fichier)
 
 def visible_control(*labels):
     for attempt in range(4):
@@ -220,15 +198,12 @@ def choose(*labels):
     shell('input','tap',*visible_control(*labels))
     time.sleep(1)
 
-def fonds_smoke():
-    tap('Fonds')
-    assert bounds('Cheikh Ahmadou Bamba') and bounds('Baye Niass') and bounds('Ibn Arabi')
-    screenshot('07-Fonds')
-    tap('Importer un lot')
-    assert bounds('Destination commune')
-    screenshot('08-Import')
-    choose('Choose Files','Choose File','Choisir des fichiers','Choisir plusieurs fichiers','Parcourir')
-    point=bounds('FONDS-ESSAI',attempts=4,system=True)
+def livres_smoke():
+    tap('Livres')
+    assert bounds('Mes livres')
+    screenshot('07-Livres')
+    choose('Choisir un fichier')
+    point=bounds('LIVRE-ESSAI',attempts=4,system=True)
     if not point:
         # Restrict the fallback to the emulator's Files application.
         root=window()
@@ -236,62 +211,38 @@ def fonds_smoke():
         assert any(p.endswith('documentsui') for p in packages),packages
         shell('input','tap',42,65)
         tap('Downloads',system=True)
-        point=bounds('FONDS-ESSAI',system=True)
-    assert point,'Transfer absent from DocumentsUI'
+        point=bounds('LIVRE-ESSAI',system=True)
+    assert point,'Book absent from DocumentsUI'
     shell('input','tap',*point)
     time.sleep(1.4)
-    if bounds('OPEN',attempts=1,system=True) and not bounds('Contenus',attempts=1):
-        tap('OPEN',system=True)
     active('MainActivity')
-    choose('Préparer l’aperçu')
-    screenshot('09-Apercu')
-    choose('Enregistrer les brouillons')
-    assert bounds('Écoute et feuillets',attempts=6),'Draft did not commit to local storage'
-    assert bounds('Atelier mobile QA') and bounds('Brouillon')
-    screenshot('10-Dossier')
-    choose('Exporter cette fiche')
-    assert bounds('Exporter les œuvres')
-    tap('Annuler')
-    assert bounds('Atelier mobile QA')
-    choose('Lire')
-    assert bounds('Bleu vert rouge')
-    choose('Suivant')
-    assert bounds('Un deux trois')
-    screenshot('11-Lecture')
-    print('PASS Android picker, multimedia import, draft, export cancellation and passage navigation',flush=True)
-    choose('Écouter ce passage')
-    assert bounds('Passage 2 / 2',attempts=5) and bounds('Repère manuel')
-    screenshot('12-Ecoute')
-    assert bounds('00:03') and bounds('00:06'),'Missing current or total time'
-    choose('Caler')
-    visible_control('Minutage du passage')
-    screenshot('13-Calage')
-    print('PASS native WebView opens the second audio cue and editor offline',flush=True)
+    assert bounds('Bleu vert rouge',attempts=6),'No preview of the chosen file'
+    screenshot('08-Apercu')
+    choose('Ajouter à mes livres')
+    assert bounds('Bleu vert rouge',attempts=6) and bounds('Un deux trois')
+    screenshot('09-Lecture')
+    print('PASS Android picker, preview and offline reading of a text file',flush=True)
     # Discard only the synthetic file we created in this disposable emulator.
     assert shell('getprop','ro.kernel.qemu')=='1'
     shell('am','force-stop',package)
-    shell('rm','-f','/sdcard/Download/FONDS-ESSAI.turath')
+    shell('rm','-f','/sdcard/Download/LIVRE-ESSAI.txt')
     shell('am','start','-W','-n',package+'/org.turath.app.MainActivity')
     active('MainActivity')
     assert bounds('Lire le Coran',attempts=6),'Home missing after restart'
-    tap('Fonds')
-    assert bounds('Cheikh Ahmadou Bamba')
-    choose('Atelier mobile QA')
-    choose('Écoute et feuillets')
-    assert bounds('Passage 2 / 2',attempts=5) and bounds('Repère manuel')
-    assert bounds('00:03') and bounds('00:06')
-    screenshot('14-Apres-redemarrage')
-    print('PASS stored audio, manual timing and reading position after cold restart without the source file',flush=True)
-    tap('Fiche')
-    choose('Lire')
-    tap('Direct de l’œuvre')
-    assert bounds('Microphone inactif') and bounds('Figer le suivi')
-    tap('Figer le suivi')
-    assert bounds('Reprendre le suivi') and bounds('Microphone inactif')
-    screenshot('15-Suivi-fige')
-    tap('Reprendre le suivi')
-    assert bounds('Figer le suivi')
-    print('PASS native Direct hold and resume without enabling the microphone',flush=True)
+    tap('Livres')
+    choose('LIVRE ESSAI')
+    assert bounds('Bleu vert rouge',attempts=5)
+    screenshot('10-Apres-redemarrage')
+    print('PASS book kept after a cold restart without the source file',flush=True)
+    shell('input','keyevent','KEYCODE_BACK')
+    tap('Plus')
+    choose('Paramètres')
+    choose('Sauvegarder')
+    assert bounds('Enregistrer',attempts=6),'No save dialog'
+    screenshot('11-Sauvegarde')
+    tap('Annuler')
+    assert bounds('Aucune sauvegarde faite'),'A cancelled backup must not be dated'
+    print('PASS backup dialog and cancellation',flush=True)
 
 assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
 shell('input','keyevent','KEYCODE_WAKEUP')
@@ -338,12 +289,7 @@ try:
     screenshot('02d-Wirds')
     shell('input','keyevent','KEYCODE_BACK')
     assert bounds('Lire le Coran',attempts=5)
-    tap('Régie verticale')
-    assert bounds('Studio vertical') or bounds('Projeter')
-    screenshot('02e-Regie')
-    shell('input','keyevent','KEYCODE_BACK')
-    assert bounds('Lire le Coran',attempts=5)
-    print('PASS native access to offline litanies and vertical studio',flush=True)
+    print('PASS native access to offline litanies',flush=True)
     point=bounds('Direct intelligent') or (352,630)
     shell('input','tap',*point)
     time.sleep(2)
@@ -366,8 +312,8 @@ try:
     time.sleep(1)
     home_snapshot('05b-Retour')
     check_layouts()
-    fonds_fixture()
-    fonds_smoke()
+    livre_fixture()
+    livres_smoke()
 finally:
     with suppress(Exception):screenshot('Final')
     with suppress(Exception):shell('am','force-stop',package)

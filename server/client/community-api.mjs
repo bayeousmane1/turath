@@ -75,16 +75,6 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  }
  const table=(name,opts)=>authed('/rest/v1/'+name,opts);
  const rpc=(name,body={})=>table('rpc/'+name,{method:'POST',body});
- async function editorial(method,body){
-  const access=await rpc('community_access');
-  if(access.can_review!==true||access.aal!=='aal2')throw Error('Administration avec double authentification requise.');
-  try{return await rpc('community_'+method,body)}catch(err){
-   if(err.code==='23505')throw Error('Lot annulé. Une œuvre identique existe déjà.');
-   if(err.code==='40001')throw Error('Recharge la file avant de décider.');
-   if(err.code==='PGRST202'||err.status===404)throw Error('Le module éditorial n’est pas installé sur ce serveur.');
-   throw err;
-  }
- }
  const select=(name,query={})=>table(name,{query:{select:'*',...query}});
  const insert=(name,body)=>table(name,{method:'POST',body,prefer:'return=representation'});
  const update=(name,query,body)=>table(name,{method:'PATCH',query,body,prefer:'return=representation'});
@@ -294,26 +284,6 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    return select('account_removal_requests',{order:'requested_at.asc,user_id.asc',limit:100});
   },
   reviewRemoval:async id=>one(await update('account_removal_requests',{user_id:'eq.'+uuid(id),status:'eq.pending'},{status:'reviewing'})),
-  async submitFonds(items){
-   if(!Array.isArray(items)||items.length<1||items.length>40)throw Error('Lot invalide.');
-   const clean=items.map(({text,meta,mode})=>{
-    if(typeof text!=='string'||!text.trim()||!['line','plain','para','tsv'].includes(mode))throw Error('Transcription invalide.');
-    const fields={};
-    for(const k of ['title','alt','folder','author','lang','genre','source','edition','rights','credit','notes']){
-      if(meta&&typeof meta[k]==='string')fields[k]=meta[k];
-    }
-    for(const k of ['title','author','folder','lang','source','edition','rights'])if(!fields[k]?.trim())throw Error('Notice incomplète.');
-    return {text,mode,meta:fields};
-   });
-   if(new TextEncoder().encode(JSON.stringify(clean)).length>8388608)throw Error('Limite de 8 Mio par dépôt.');
-   return editorial('submit_fonds',{p_items:clean});
-  },
-  fondsQueue:(query='',offset=0)=>editorial('fonds_queue',{p_query:String(query).slice(0,160),p_offset:Math.max(0,Math.trunc(Number(offset)||0))}),
-  fondsDetail:id=>editorial('fonds_detail',{p_id:uuid(id)}),
-  async decideFonds(id,version,state,reason){
-   if(!['changes','reviewed','withdrawn'].includes(state)||!Number.isSafeInteger(version)||version<1||typeof reason!=='string'||!reason.trim()||reason.length>1000)throw Error('Décision ou motif invalide.');
-   return editorial('decide_fonds',{p_id:uuid(id),p_version:version,p_state:state,p_reason:reason});
-  },
   async mfaFactors(){const u=await authed('/auth/v1/user');return (u.factors||[]).filter(f=>f.factor_type==='totp').map(f=>({id:f.id,status:f.status,friendly_name:f.friendly_name}));},
   async discardPendingTotp(factorId){
    const f=(await this.mfaFactors()).find(x=>x.id===uuid(factorId));

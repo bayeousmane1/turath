@@ -26,10 +26,8 @@ function paint(page){
   out.innerHTML=`<div class="tf">${trail.length?`<p>${goTo(trail.at(-1).i,`‹ Revenir à ${esc(trail.at(-1).key)}`,'data-back="0" class="tf-return"')}</p>`:''}
   <section class="tf-verse"><p class="q-ar" lang="ar" dir="rtl">${esc(v.ar)}</p>${v.fr?`<p class="tf-fr">${esc(v.fr)}</p><p class="q-note">Traduction du sens : Muhammad Hamidullah.</p>`:''}</section>
   ${written(x)}
-  <section id="tf-mine" ${packs.length?'':'hidden'}><h3>Mes commentaires importés</h3><div id="study-compare"></div>${packs.map(({p,e})=>`<details><summary>${esc(p.title)} · ${esc(p.author)}</summary><p class="q-note">Import privé non relu · ${esc(p.source)} · ${esc(e.ref)} · ${esc(p.rights)}</p><p class="q-longtext" dir="auto">${esc(e.text)}</p></details>`).join('')}</section>
+  <section id="tf-mine" ${packs.length?'':'hidden'}><h3>Mes commentaires importés</h3>${packs.map(({p,e})=>`<details><summary>${esc(p.title)} · ${esc(p.author)}</summary><p class="q-note">Import privé non relu · ${esc(p.source)} · ${esc(e.ref)} · ${esc(p.rights)}</p><p class="q-longtext" dir="auto">${esc(e.text)}</p></details>`).join('')}</section>
   <div class="q-page-nav">${goTo(v.i-1,'‹ Verset précédent',v.i===1?'disabled':'')}${goTo(v.i+1,'Verset suivant ›',v.i===6236?'disabled':'')}</div></div>`;
-  const gen=run;
-  Promise.resolve(QuranStudy.show(v.key)).then(()=>{const mine=document.querySelector('#tf-mine');if(gen===run&&mine?.querySelector('.study-comment'))mine.hidden=false;else if(gen===run)mine?.querySelector('#study-compare')?.replaceChildren()}).catch(()=>{});
 }
 async function open(v,c){
   if(c.back&&verse&&verse.key!==v.key)trail.push(verse);
