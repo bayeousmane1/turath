@@ -233,6 +233,8 @@ def check_kamil(browser, route, entry, width, height, capture):
     geste('arret')
     versets = km.locator('#km-texte [data-i]')
     dernier = int(versets.nth(3).get_attribute('data-i'))
+    # La part est tirée au hasard : selon sa longueur, le quatrième verset peut se trouver sous la barre du bas.
+    versets.nth(3).evaluate("e=>e.scrollIntoView({block:'center'})")
     versets.nth(3).click()
     vue('relais')
     geste('valider')
