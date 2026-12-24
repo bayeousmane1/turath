@@ -177,6 +177,7 @@ def check_kamil(browser, route, entry, width, height, capture):
     expect(km.locator('#km-note')).not_to_contain_text('Distribution en pause')
     geste('but')
     geste('g+', feuille)
+    expect(feuille).to_be_hidden()
     assert serveur('state', c=code)['g'] == 2
 
     # Écran TV, affiche, billets.
@@ -191,6 +192,7 @@ def check_kamil(browser, route, entry, width, height, capture):
     geste('tele')
     expect(feuille.locator('.km-adr')).to_have_text(f'bayeousmane1.github.io/turath/k/#{code}/tv')
     geste('fermer', feuille)
+    expect(feuille).to_be_hidden()
     page.evaluate(f"location.hash='#kamil/{code}/affiche'")
     expect(km.locator('.km-feuillet svg').first).to_be_visible()
     vue('affiche')
@@ -280,6 +282,7 @@ def check_kamil(browser, route, entry, width, height, capture):
     assert len(dits('rpc')) == avant, 'une demande est partie sur Internet'
     geste('supprimer')
     geste('delete', feuille)
+    expect(km.get_by_role('heading', name='Mes Kamils')).to_be_visible()
     page.evaluate("location.hash='#home'")
     page.clock.run_for(121000)
     page.wait_for_timeout(40)
