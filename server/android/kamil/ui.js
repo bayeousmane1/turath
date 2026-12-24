@@ -366,6 +366,8 @@ const Kamil=(()=>{
     arg=[x.n,x.a,x.b];const p=KC.portee(k.K.r,x.a,x.b);
     poser(`<div class="km-lt"><a class="km-rond" href="#kamil/${k.c}" aria-label="Retour">${ic('retour',24)}</a><div><b>${KC.titre(k.K,x.a,x.b)}</b><small><bdi>${p.noms}</bdi> · ${RIWAYA[k.K.r]}</small></div>${bt('taille:-1','A−','','aria-label="Texte plus petit"')}${bt('taille:1','A+','','aria-label="Texte plus grand"')}<i id="km-avance"></i></div><article id="km-texte" class="km-lecture" data-t="${mem.taille}"><p class="km-doux">Ouverture du texte…</p></article><div class="km-lb">${zones('etat','fin')}</div>`);
     peindre();
+    // La même part sur la page imprimée, si le livret est sur l'appareil.
+    if(k.K.r==='w'&&typeof Mushaf!=='undefined')Mushaf.lien(...KC.ref('w',x.a),'w',KC.ref('w',x.b)).then(h=>{const e=$('#km-texte');if(h&&e&&vue==='lire')e.insertAdjacentHTML('beforebegin',`<a class="km-contour km-imprimee" href="${h}">Lire sur la page du mushaf</a>`)});
     try{const v=await KC.versets(k.K.r,x.a,x.b,fichier);if(vue!=='lire'||!$('#km-texte'))return;texte=KC.lecture(k.K.r,x.a,x.b,v)+`<p class="km-doux">Texte : ${k.K.r==='h'?'Tanzil, Hafs':'KFGQPC, Warsh'}</p>`;$('#km-texte').innerHTML=texte;const q=(mem.pos||{})[position()],e=q>x.a&&$(`[data-i="${q}"]`);if(e)e.scrollIntoView({block:'center'})}
     catch{if($('#km-texte'))$('#km-texte').innerHTML=`<p class="km-note">Texte indisponible. Lisez ces versets dans votre Coran : <b dir="ltr">${p.exact}</b></p>`}
   }

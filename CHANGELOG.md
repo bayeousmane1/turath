@@ -40,6 +40,13 @@
 ## 0.9.0 — 20 décembre 2026
 Application Android de test : `org.turath.app.atelier090` (installée à côté des versions précédentes). Artefact GitHub : `TURATH-Android-0.9.0-preview`.
 
+### Mushaf Warsh
+- La version imprimée, page par page, pour ceux qui préfèrent le papier : trente livrets ajoutés par l'utilisateur, lus sans Internet.
+- Un appui sur le numéro d'un verset ouvre sa traduction, son explication, une note ou la copie. Trois teintes, livre ouvert sur grand écran, agrandissement, signets, recherche.
+- Une part de Khatm Kamil en Warsh se lit aussi sur la page du mushaf, avec sa fin marquée.
+- Android : plusieurs fichiers peuvent être choisis d'un coup.
+- Méthode, format et limites : `docs/MUSHAF.md`. Aucune page n'est fournie avec l'application.
+
 ### Khatm Kamil
 - Dans le Direct : un Coran entier partagé entre les personnes d'une assemblée. Les participants visent un QR code, sans application ni compte.
 - Sept découpages (manzil, juz, hizb, sourate, demi-hizb, quart, page), le huitième pour Warsh, et « Versets » pour un nombre de parts au choix, de longueur égale. Hafs et Warsh, un ou plusieurs Kamils, ou en boucle.

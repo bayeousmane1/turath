@@ -13,6 +13,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | Espace | Contenu |
 |---|---|
 | **Coran** | Lecture, traduction, récitants, révision et mémorisation. |
+| **Mushaf Warsh** | La version imprimée, page par page, avec chaque verset sous le doigt. L'utilisateur ajoute ses livrets ; l'application n'en contient aucun. |
 | **Explication** | Un résumé croisé en français de seize commentaires classiques, verset par verset, avec leurs divergences. Tout le Coran est couvert (6 236 versets). |
 | **Direct intelligent** | Reconnaît une récitation au micro, sur l'appareil, et affiche le verset. Mode Prière en plein écran. Fonction expérimentale. |
 | **Khatm Kamil** | Un Coran entier partagé dans une assemblée : un QR code, une part par personne, sans application ni compte pour les participants. Marche aussi sans Internet. |
@@ -52,6 +53,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 ## Pour aller plus loin
 
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
+- [Mushaf Warsh : guide et format des livrets](docs/MUSHAF.md)
 - [Explication des versets : méthode et limites](docs/TAFSIR.md)
 - [Qibla : méthode et précision](docs/QIBLA.md)
 - [Cercle ouvert : installation et réglages](docs/CERCLE-OUVERT.md)

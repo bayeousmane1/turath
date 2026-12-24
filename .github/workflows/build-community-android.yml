@@ -127,8 +127,9 @@ jobs:
           python3 ../server/android/qibla/install.py .
           python3 ../server/android/kamil/build_page.py --verifie
           python3 ../server/android/kamil/install.py .
+          python3 ../server/android/mushaf/install.py .
           TAFSIR_DIST=dist/tafsir node --test ../server/android/tafsir/tafsir.test.cjs
-          TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs ../server/android/ateliers/ateliers.test.cjs ../server/android/qibla/qibla.test.cjs ../server/android/kamil/kamil.test.cjs
+          TZ=Europe/Paris node --test ../server/android/regie/regie.test.cjs ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/fonds.test.cjs ../server/media/score.test.cjs ../server/android/ateliers/ateliers.test.cjs ../server/android/qibla/qibla.test.cjs ../server/android/kamil/kamil.test.cjs ../server/android/mushaf/mushaf.test.cjs
           node build.cjs
           node --test core.test.cjs infrastructure.test.cjs studio.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
       - uses: actions/setup-python@v5
@@ -217,6 +218,7 @@ jobs:
               assert {f"assets/www/tafsir/{n}.json" for n in range(1,115)} <= names
               assert {f"assets/www/kamil/site/{n}" for n in ("index.html","coran.woff2",*(f"t/{r}{i:02}.txt" for r in "hw" for i in range(1,61)))} <= names
               assert sum(n.startswith("assets/www/tafsir/") for n in names) == 114
+              assert not any(n.endswith(".pages") or "mushaf-warsh" in n for n in names), "aucune page de mushaf dans l'application"
               assert {"assets/www/qibla/lieux.json", "assets/www/qibla/monde.json"} <= names
               assert b"quranenc.com" not in apk.read("assets/www/index.html").split(b"<style",1)[0]
               assert b"connect-src https://fsktclgccjayztlmorwy.supabase.co" in apk.read("assets/community/index.html")
