@@ -103,7 +103,7 @@ const Patrimoine=(()=>{
       <div class="pt-segments" role="tablist" aria-label="Parties de la notice">${VOLETS.map(([id,n])=>`<button type="button" role="tab" id="pt-t-${id}" data-pt="volet:${id}" aria-controls="pt-corps" aria-selected="${id===v}" tabindex="${id===v?0:-1}">${n}</button>`).join('')}</div>
       <div id="pt-corps" role="tabpanel" aria-labelledby="pt-t-${v}">${CORPS[v](m)}</div></section>`;
   }
-  /* Une étape compte comme lue quand sa fin est restée à l'écran un instant. */
+  /* Une étape compte comme lue quand sa fin est restée un instant au cœur de l'écran, pas au bord : ouvrir une étape ne valide pas la précédente. */
   function observer(m){
     oeil?.disconnect();oeil=null;if(!('IntersectionObserver'in window))return;
     const attentes=new Map;
@@ -113,7 +113,7 @@ const Patrimoine=(()=>{
         if(!x.target.isConnected||(etat.lus[m.id]||[]).includes(i)&&etat.dernier?.id===m.id)return;
         ecrire(C.lire(etat,m.id,i));const a=C.avance(etat,m);$('.pt-marche progress').value=a.lus;$('#pt-marche').textContent=`${a.lus} sur ${a.total} lues`;
       },1100));
-    }},{rootMargin:'0px 0px -12% 0px'});
+    }},{rootMargin:'-20% 0px -12% 0px'});
     for(const x of document.querySelectorAll('[data-fin]'))oeil.observe(x);
   }
   function animer(m,v,etape){

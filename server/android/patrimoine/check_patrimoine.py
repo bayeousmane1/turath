@@ -70,8 +70,13 @@ def check_patrimoine(browser, route, entry, width, height, capture):
     page.wait_for_timeout(250)
     assert abs(page.locator('#pt-e4').bounding_box()['y']) < height * .5
     capture(page, f'Patrimoine-etape-{width}')
-    page.locator('#pt-e4 .pt-fin').scroll_into_view_if_needed()
+    # Ouvrir l'étape 4 ne valide pas la troisième ; la lire jusqu'au bout la valide.
+    lues = f"(JSON.parse(localStorage.getItem('turath.patrimoine.1')).lus['{BAMBA}']||[])"
+    page.wait_for_timeout(1300)
+    assert not page.evaluate(lues + '.includes(2)')
+    page.locator('#pt-e4 .pt-fin').evaluate("x=>x.scrollIntoView({block:'center'})")
     attendre(page, "document.querySelector('#pt-marche').textContent.includes('sur 6 lues')")
+    assert page.evaluate(lues + '.includes(3)')
     # Le lieu d'une étape ouvre la carte, sur la bonne escale.
     page.locator('#pt-e4 [data-pt^="etape:"]').click()
     expect(page.locator('#pt-t-lieux')).to_have_attribute('aria-selected', 'true')
