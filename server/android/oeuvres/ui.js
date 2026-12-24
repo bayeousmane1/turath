@@ -220,7 +220,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-oe]');if
 let lectureDemandee;
 async function ouvrirPage(p,id){
  const cle=++compteur;
- if(atelier){audio.pause();atelier=null}
+ if(atelier){audio.pause();atelier.fermer();atelier=null}
  $('#oe-dialog')?.remove();x=t=null;suivi=true;mini();
  if(p!=='oeuvres')return;
  if(id==='ajouter')return ajouter();

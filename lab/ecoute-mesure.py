@@ -1,6 +1,6 @@
 """Ce que le modèle vocal embarqué entend vraiment, fenêtre après fenêtre, sur des récitations publiques.
 Sert à régler la détection de l'Apprentissage. Aucun son n'est gardé : seules les lettres reconnues et leurs temps sont écrites.
-Usage : python lab/ecoute-mesure.py <sources extraites, avec asr-assets/> [--essai]"""
+Usage : python lab/ecoute-mesure.py <sources extraites, avec asr-assets/> <découpage> [--essai]"""
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import base64, importlib.util, json, sys, time, urllib.error, urllib.request, zlib
@@ -38,8 +38,45 @@ S = {
     'w-fatiha': ('warsh-dosary', ['1:1-7']), 'w-mulk': ('warsh-dosary', ['67:1-10']), 'w-ala': ('warsh-jazairi', ['87:1-19']), 'w-yasin': ('warsh-jazairi', ['36:1-12']),
     'w-baqara': ('warsh-dosary', ['2:1-8']), 'w-duha': ('warsh-dosary', ['93:1-11', '94:1-8']),
 }
+S.update({  # des mots oubliés, changés ou déplacés, chez d'autres voix ; un indice négatif compte depuis la fin du verset
+    'oubli-b': ('minshawi', ['36:1-2', ('36:3', 0, 1), ('36:3', 2, 99), '36:4', '36:5', ('36:6', 0, 3), ('36:6', 4, 99), ('36:7', 0, 3), ('36:7', 4, 99), '36:8']),
+    'oubli-c': ('shatri', ['87:1', ('87:2', 0, 2), ('87:2', 3, 99), '87:3-5', '87:6', ('87:7', 0, 3), ('87:7', 4, 99), '87:9-10', '87:11', ('87:12', 0, 2), ('87:12', 3, 99), '87:13']),
+    'oubli-d': ('sudais', ['56:1-3', ('56:4', 0, 2), ('56:4', 3, 99), '56:5-6', '56:8', '56:9', ('56:10', 1, 99), '56:11-12']),
+    'oubli-e': ('baset', ['78:1-2', ('78:3', 0, 2), ('78:3', 3, 99), '78:4', '78:6-7', ('78:8', 0, 1), '78:9-12']),
+    'fin-changee': ('afasy', ['5:37', .3, ('5:38', 0, -2), ('5:39', -2, 99), .3, '5:39', .3, '5:40']),
+    'mot-change': ('afasy', ['59:22', .4, ('59:23', 0, -4), ('59:24', -4, 99), .4, '59:24']), 'rahman-b': ('minshawi', ['55:1-20']),
+    'maryam': ('shatri', ['19:16-22']), 'hajj': ('rifai', ['22:1-5']), 'nisa': ('sudais', ['4:1-6']), 'kahf-b': ('shuraym', ['18:9-16']), 'juma': ('husary', ['62:1-11']),
+})
 BRUIT = ('mulk', 'courtes', 'reprise', 'oubli-verset', 'yasin', 'w-mulk')
-PROFIL = (.48, .32, 12, 2)  # plus serré que l'application : on peut toujours en sauter ensuite
+# Découpages comparés : (durée maximale, silence exigé plus court quand la fenêtre s'allonge, contexte repris après une coupe forcée, après un souffle)
+DECOUPAGES = {'actuel': (12, False, 0, 0), 'calme': (12, True, 0, 0), 'calme-1.5': (12, True, 1.5, 0), 'calme-2.5': (12, True, 2.5, 0),
+              'souffle-2.5': (12, True, 2.5, 2.5), 'court-2.5': (9, True, 2.5, 0)}
+CHOIX = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] in DECOUPAGES else 'actuel'
+
+def fenetres(wave, regle):
+    """Le découpage de l'application, image par image de 20 ms, avec ses variantes."""
+    limite, calme, repris, soufflees = regle; F, FIRST, STEP, LIM = 320, 40, 30, int(limite * 50)
+    pcm = np.clip(np.rint(wave * 32768), -32768, 32767).astype(np.int16)
+    f, rms, pre = [], [], []; quiet = voiced = wid = neuf = 0; nextat = FIRST; noise = .002  # voiced et neuf : depuis la dernière coupe
+    for start in range(0, len(pcm), F):
+        x = pcm[start:start + F].astype(np.float32) / 32768.; t = (start + len(x)) / RATE
+        r = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))); speech = r > max(.004, min(.025, noise * (1.9 if f else 3)))
+        if not speech and not f:
+            noise = .97 * noise + .03 * min(.025, r); pre = (pre + [x])[-10:]; continue
+        if not f: f, rms, pre = list(pre), [0.] * len(pre), []
+        f.append(x); rms.append(r); neuf += 1; quiet = 0 if speech else quiet + 1; voiced += speech; n = len(f)
+        exige = 28 if not calme or neuf < 200 else 20 if neuf < 350 else 13
+        if quiet >= exige or n >= LIM:
+            force = quiet < exige; coupe = n
+            if force and calme:  # le point le plus calme des trois dernières secondes, jamais tout au bord
+                z = np.convolve(rms, np.ones(5) / 5, 'same'); a = max(n - 160, n - neuf + 10); coupe = a + int(np.argmin(z[a:n - 12])) + 1
+            if voiced >= 12: yield t, wid, True, 'limit' if force else 'silence' if quiet >= 28 else 'xsouffle', np.concatenate(f[:coupe])
+            wid += voiced >= 12; contexte = repris if force else soufflees if quiet < 28 and voiced >= 12 else 0
+            if force and calme or contexte:
+                d = max(0, coupe - int(contexte * 50)); f, rms = f[d:], rms[d:]; neuf = n - coupe; voiced = neuf if force else 0; quiet = quiet if not force else 0; nextat = len(f) + STEP
+            else: f, rms = [], []; voiced = quiet = neuf = 0; nextat = FIRST
+        elif n >= nextat and voiced >= 12: nextat = n + STEP; yield t, wid, False, 'partial', np.concatenate(f)
+    if f and voiced >= 12: yield len(pcm) / RATE, wid, True, 'stop', np.concatenate(f)
 
 def fichier(rec, sur, aya):
     f = CACHE / f'{rec}-{sur:03d}{aya:03d}.mp3'
@@ -92,7 +129,9 @@ def monter(rec, morceaux):
             refs = [(f'{sur}:{i}', 0, 999) for i in range(int(a), int(b) + 1)]
         for ref, i, j in refs:
             w, mots, debut = entier(ref)
-            if i >= len(mots): continue
+            if i < 0: i = max(0, len(mots) + i)
+            if j < 0: j = max(0, len(mots) + j)
+            if i >= len(mots) or j <= i: continue
             j = min(j, len(mots)); x = 0 if i == 0 else max(0, debut[i] - .06); y = len(w) / RATE if j >= len(mots) else max(x + .1, debut[j] - .06)
             c = w[int(x * RATE):int(y * RATE)].copy(); n = min(160, len(c) // 2)
             if i: c[:n] *= np.linspace(0, 1, n)
@@ -108,9 +147,9 @@ def seance(tache):
     except (urllib.error.URLError, AssertionError, OSError) as x: return {'id': nom, 'rec': rec, 'erreur': str(x)[:120]}
     if bruit: w = sonde.degraded(w, 700 + len(nom)).astype(np.float32)
     lignes = []; dec = 0
-    for fin_audio, wid, fin, borne, x in sonde.windows(w, PROFIL):
+    for fin_audio, wid, fin, borne, x in fenetres(w, DECOUPAGES[CHOIX]):
         a = time.perf_counter(); mots, debut = decode(x); dec += time.perf_counter() - a
-        lignes.append([round(fin_audio, 2), wid, int(fin), borne[:2], round(len(x) / RATE, 2), ' '.join(mots), debut])
+        lignes.append([round(fin_audio, 2), wid, int(fin), borne[:2], round(len(x) / RATE, 2), ' '.join(mots)])
     return {'id': nom + ('~' if bruit else ''), 'rec': rec, 'duree': round(len(w) / RATE, 1), 'dec': round(dec, 1), 'verite': verite, 'lignes': lignes}
 
 def adresses():

@@ -10,6 +10,7 @@ from qibla.check_qibla import check_qibla
 from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_prises,check_kamil_themes
 from mushaf.check_mushaf import check_mushaf
 from livres.check_livres import check_livres
+from patrimoine.check_patrimoine import check_patrimoine
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 root=Path(sys.argv[1]).resolve()
@@ -89,6 +90,7 @@ with sync_playwright() as pw:
         check_home(page)
         check_menu(page)
         check_livres(browser,route,entry,width,height,capture)
+        check_patrimoine(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)
         check_kamil(browser,route,entry,width,height,capture)
         check_kamil_lecteurs(browser,route,entry,width,height,capture)

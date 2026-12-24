@@ -59,3 +59,11 @@
 .oe-zone .oe-vers.oe-actif{border:3px double #dbb459}
 .oe-zone .oe-actif header button{color:white}
 .oe-zone #oe-vers .oe-vers b:empty{display:none}
+.oe-zone .oe-barre .oe-touches{display:grid;grid-template-columns:1fr 1fr;font-size:13px}
+.oe-zone [data-oe=cal-next]{width:100%;margin-top:5px;font-size:20px;min-height:60px}
+.oe-zone:has(#oe-attendu){padding-bottom:410px}
+.oe-zone #oe-auto{width:24px;min-width:24px;display:inline;vertical-align:middle}
+.oe-zone #oe-attendu .oe-vers{padding:6px 12px;font-size:19px}
+.oe-zone #oe-attendu button{pointer-events:none}
+.oe-zone #oe-attendu header button{display:none}
+.oe-zone summary{padding:14px}
