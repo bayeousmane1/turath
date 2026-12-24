@@ -202,10 +202,13 @@ jobs:
             echo "::warning::Secret TURATH_CLE_TEST absent : signature provisoire, il faudra désinstaller la version précédente."
             exit 0
           fi
-          mkdir -p ~/.android
-          printf '%s' "$CLE" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore || true
-          keytool -exportcert -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | sha256sum | grep -q "^$EMPREINTE " || { echo "::error::Le secret TURATH_CLE_TEST n'est pas la clé attendue : recopiez le fichier entier."; exit 1; }
+          # Le dossier est donné par ANDROID_USER_HOME : sans lui, l'outil d'Android peut en choisir un autre et y créer sa propre clé.
+          dossier="$RUNNER_TEMP/android"
+          mkdir -p "$dossier"
+          printf '%s' "$CLE" | tr -d '[:space:]' | base64 -d > "$dossier/debug.keystore" || true
+          keytool -exportcert -keystore "$dossier/debug.keystore" -storepass android -alias androiddebugkey 2>/dev/null | sha256sum | grep -q "^$EMPREINTE " || { echo "::error::Le secret TURATH_CLE_TEST n'est pas la clé attendue : recopiez le fichier entier."; exit 1; }
           echo "SIGNATURE=$EMPREINTE" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$dossier" >> "$GITHUB_ENV"
       - name: Compiler APK debug ASR
         working-directory: turath-v041/android-build
         run: bash "$GITHUB_WORKSPACE/server/android/gradle-reessai.sh" :app:assembleDebug
