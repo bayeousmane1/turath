@@ -32,11 +32,34 @@ COMPTES = (('h', 'hafs'), ('w', 'warsh'))
 # Reports d'encre relevés à l'œil, au milieu d'un texte lui-même un peu gris : centre (x, y) sur la page reçue, et demi-largeurs si besoin.
 REPORTS = {
     (1, 20): [(324, 166, 160, 18), (200, 163, 60, 30)], (1, 22): [(355, 230), (357, 306), (188, 156, 60, 30)], (1, 36): [(251, 121, 120, 60)],
-    (1, 38): [(273, 263)], (3, 18): [(1074, 232)], (5, 35): [(475, 255, 60, 100), (476, 330, 60, 60), (646, 755), (626, 571)], (5, 36): [(847, 225)]}
+    (1, 38): [(273, 263)], (3, 18): [(1074, 232)], (5, 35): [(475, 255, 60, 100), (476, 330, 60, 60), (646, 755), (626, 571)], (5, 36): [(847, 225)],
+    (11, 16): [(635, 204, 17, 6)], (11, 44): [(238, 179, 30, 18)], (13, 12): [(770, 152, 48, 6), (785, 205, 37, 19)], (15, 41): [(335, 125, 105, 60)],
+    (17, 16): [(812, 800, 22, 20)], (18, 6): [(470, 1738, 40, 45)], (22, 33): [(1157, 277, 14, 14), (1055, 255, 12, 12), (1118, 253, 14, 10)],
+    (23, 8): [(842, 205, 32, 35)], (23, 9): [(572, 207, 48, 8), (552, 223, 27, 9)], (24, 31): [(452, 1668, 85, 52)],
+    (25, 41): [(480, 145, 95, 32), (425, 190, 32, 20)]}
 # L'inverse, relevé à l'œil aussi : des signes du texte imprimés si pâles ou si usés qu'ils passeraient pour une tache. Même notation.
 LETTRES = {
     (1, 27): [(151, 1081, 26, 18)], (3, 9): [(402, 1940, 35, 44)], (3, 23): [(411, 592, 26, 61)], (3, 30): [(733, 1761, 52, 52)], (3, 31): [(612, 1737, 35, 26)],
-    (3, 34): [(480, 1736, 18, 18)], (4, 6): [(738, 1705, 35, 52)], (6, 15): [(1172, 1586, 61, 35)], (7, 17): [(1147, 1935, 52, 52)], (8, 16): [(1172, 1138, 57, 385)]}
+    (3, 34): [(480, 1736, 18, 18)], (4, 6): [(738, 1705, 35, 52)], (6, 15): [(1172, 1586, 61, 35)], (7, 17): [(1147, 1935, 52, 52)], (8, 16): [(1172, 1138, 57, 385)],
+    (12, 11): [(407, 1548, 25, 25), (465, 1573, 35, 22)], (13, 24): [(455, 540, 105, 65)], (13, 41): [(627, 1138, 18, 25)], (13, 44): [(1155, 303, 22, 28)],
+    (13, 45): [(731, 499, 20, 20)], (14, 8): [(731, 1035, 18, 50)], (14, 9): [(437, 1447, 25, 20), (481, 1520, 15, 20)], (14, 10): [(968, 1470, 25, 45)],
+    (15, 26): [(428, 568, 30, 18)], (16, 11): [(850, 733, 330, 14)], (16, 26): [(499, 487, 14, 35)],
+    (19, 14): [(270, 1585, 90, 115), (707, 1235, 20, 35), (747, 1335, 22, 45), (1110, 1520, 40, 50), (747, 1590, 45, 20)], (19, 31): [(962, 1513, 20, 22)],
+    (20, 2): [(412, 1128, 18, 45), (609, 1185, 30, 30), (609, 1382, 35, 18)], (20, 13): [(1165, 1312, 30, 40)], (21, 4): [(591, 219, 22, 22)],
+    (21, 5): [(735, 258, 35, 35)], (21, 8): [(539, 1939, 14, 22)], (21, 11): [(432, 1562, 100, 38)], (21, 20): [(326, 654, 22, 20)],
+    (24, 5): [(355, 1473, 25, 18), (441, 1492, 15, 15)], (25, 7): [(257, 761, 35, 22)], (25, 38): [(879, 865, 20, 22)],
+    (26, 14): [(1141, 1386, 15, 40), (1118, 1530, 45, 45)], (27, 2): [(894, 1401, 14, 20)], (27, 9): [(1117, 1624, 18, 45)], (28, 2): [(1006, 577, 14, 40)],
+    (28, 4): [(847, 1736, 14, 30)], (28, 10): [(695, 822, 22, 25)], (29, 25): [(515, 478, 60, 35)], (30, 7): [(1190, 460, 115, 205)], (30, 47): [(1131, 249, 25, 25)]}
+# La saleté de la vitre du scanner (page.vitre) : sa place sur chaque page où elle se voit, relevée par ressemblance puis vérifiée une à une.
+VITRE = {(int(j), int(n)): q for j, v in json.loads((ICI / 'vitre.json').read_text(encoding='utf-8')).items() for n, q in v.items()}
+# Frises qui remplissent le bas d'une page avant un titre, sans le filet droit des autres : même effet qu'un bandeau.
+FRISES = {(26, 11): (1790, 1939)}
+# Cercles que le livre imprime par erreur au milieu d'un verset : ils restent sur la page, mais ne ferment aucun verset.
+EN_TROP = {(24, 16): [(998, 588)]}
+# Numéros faux dans le livre lui-même : le verset, et ce que son cercle porte. L'application le signale au lecteur.
+FAUTES = {(3, 56): 65, (25, 77): 78, (40, 24): 25, (40, 25): 26, (40, 26): 27, (40, 27): 28}
+# Pages qui suivent la dernière sourate, et ce qui commence à chacune. Elles se lisent, mais ne portent aucun verset.
+ANNEXES = {30: ((49, 'cloture'), (53, 'notice'), (54, 'index'))}
 TACHE = 90  # force d'une tache, sur 255
 FATIHA = 'w'  # l'édition numérote al-Fâtiḥa comme à Médine (le premier cercle suit « al-ʿâlamîn »), et les autres sourates comme à Koufa
 
@@ -346,6 +369,8 @@ def perdus(gris, encre, c):
 def mesurer(p):
     """Tout ce qui se mesure sur une seule page (une tâche par page)."""
     gris = np.asarray(Image.open(io.BytesIO(p['octets'])).convert('L'))
+    if p['rang'] in VITRE:
+        gris = page.vitre(gris, *VITRE[p['rang']])
     noir = gris < 128
     centre, disque = page.cartouche(noir)
     if disque and p['bout']:
@@ -360,18 +385,26 @@ def mesurer(p):
         else:
             p['page'] = chiffres.lire_page(gris, p['cadre_px']) or None
             p['titres'] = page.bandeaux(noir, p['dedans'])
+            if p['rang'] in FRISES:
+                p['titres'].append([p['dedans'][0], FRISES[p['rang']][0], p['dedans'][2], FRISES[p['rang']][1]])
         p['contour'] = page.contour(noir, p['dedans'])
         blocs = page.lignes(noir, p['dedans'], p['titres'], pas)
         p['lignes'] = [[*l, 0] for b in blocs for l in b]
         for liste, A in zip((p['cercles'], p['uses']), page.numeros(gris, page.anneaux(gris, p['dedans'], p['titres']), p['cadre_px'][2] - p['cadre_px'][0])):
-            for x, y, r, lu, tour in A:
+            for x, y, r, lu, tour, clos in A:
+                if any(abs(x - a) < 25 and abs(y - b) < 25 for a, b in EN_TROP.get(p['rang'], ())):
+                    continue
                 k = next((i for i, l in enumerate(p['lignes']) if l[0] <= y < l[1]), None)
                 if k is None:
                     k = int(np.argmin([abs((l[0] + l[1]) / 2 - y) for l in p['lignes']]))
-                liste.append([round(x - r), round(y - r), round(2 * r), round(2 * r), k, lu, tour])
+                liste.append([round(x - r), round(y - r), round(2 * r), round(2 * r), k, lu, tour, clos])
             liste.sort(key=lambda c: (c[4], -c[0]))
+        if p['rang'][1] >= ANNEXES.get(p['rang'][0], ((999,),))[0][0]:
+            p['cercles'], p['uses'], p['lignes'] = [], [], []
+            if (p['rang'][1], 'notice') in ANNEXES[p['rang'][0]]:
+                p['titres'] = []  # ses filets séparent des paragraphes
         p['marques'] = page.marques(noir, p['cadre_px'])
-        sale = page.poussieres(gris < 200, p['cadre_px'])
+        sale = page.poussieres(gris, p['cadre_px'])
         p['sale'] = int(sale.sum())
         if p['sale']:
             gris = np.where(cv2.dilate(sale.astype('uint8'), np.ones((5, 5), 'uint8')) > 0, 255, gris).astype('uint8')
@@ -401,7 +434,7 @@ def basmalas(P):
 
 def completer(P, T, C, j, dit):
     """Un cercle presque effacé décale tout ce qui suit : les numéros lus ne s'accordent plus, la sourate paraît incomplète. On essaie donc chaque anneau
-    trop usé pour être sûr, et on garde celui qui remet la suite en ordre. De même, un faux cercle sans numéro est retiré si tout s'accorde sans lui.
+    trop usé pour être sûr, et on garde celui qui remet la suite en ordre. De même, un faux cercle ouvert et sans numéro est retiré si tout s'accorde sans lui.
     Un anneau où se lit justement le numéro attendu à cet endroit n'a pas à prouver davantage : c'est le seul indice en fin de livret.
     Deux cercles perdus dans une même sourate se cherchent ensemble : il en manque alors autant que d'un compte à l'autre, et un seul ne suffit pas."""
     def poser(gestes, sens=1):
@@ -421,7 +454,7 @@ def completer(P, T, C, j, dit):
     base = essai()
     for _ in range(12):
         seuls = [(p, c, 'uses', 'cercles') for p in P for c in p['uses']]
-        faux = [(p, c, 'cercles', 'uses') for p in P for c in p['cercles'] if not c[5]]
+        faux = [(p, c, 'cercles', 'uses') for p in P for c in p['cercles'] if not c[5] and not c[7]]
         for choix in ([(g,) for g in seuls + faux], combinations(seuls[:60], 2)):
             notes = [(essai(g), n, g) for n, g in enumerate(choix)]
             if notes and min(notes)[0] < base:
@@ -496,7 +529,7 @@ def livret(j, l, T, C, dit, taches=map):
         i += len(p['cercles'])
         for c, v in zip(p['cercles'], p['v']):
             muet += not c[5]
-            if c[5] != v[1]:
+            if c[5] != FAUTES.get(v[:2], v[1]):
                 bad.append(f"{p['fichier']} : verset {v[0]}:{v[1]}, lu {c[5] or 'rien'} ; cercle {c[:4]}")
     ou = [(p['fichier'], v) for p in P for v in p['v']]
     signe, ecart = ecart, np.abs(ecart)
@@ -511,7 +544,7 @@ def livret(j, l, T, C, dit, taches=map):
         if p['appui'] < .75:
             dit(f"   cadre    {p['fichier']} : appui {p['appui']:.2f}")
         nl = len(p['lignes']) + 2 * len(p['titres'])
-        if p['texte'] and not p['orne'] and nl != LIGNES:
+        if p['lignes'] and not p['orne'] and nl != LIGNES:
             dit(f"   lignes   {p['fichier']} : {len(p['lignes'])} et {len(p['titres'])} bandeau(x)")
         for t in p['trous'][:2]:
             dit(f"   signe effacé {p['fichier']} : {t}")
@@ -525,9 +558,16 @@ def livret(j, l, T, C, dit, taches=map):
             V.append([*z(c[:4]), s, a, *([a, a] if r == 'h' else autre), *([a, a] if r == 'w' else autre), c[4]])
         fiches.append({'n': p['page'], 'o': len(p['image']), 'c': z(p['cadre_px']), 'd': z(p['dedans']), 'b': [round(q * f) for xy in p['contour'] for q in xy],
                        'l': [[*z(q[:4]), q[4]] for q in p['lignes']], 't': [z(b) for b in p['titres']], 'v': V, 'm': [z(m) for m in p['marques']]})
+        faux = [[k, FAUTES[v[:2]]] for k, v in enumerate(p['v']) if v[:2] in FAUTES]
+        if faux:
+            fiches[-1]['i'] = faux
         corps.append(p['image'])
     corps = b''.join(corps)
-    return {'v': 1, 'juz': j, 'L': LARGEUR, 'H': int(np.median([p['H'] for p in P])), 'sha256': hashlib.sha256(corps).hexdigest(), 'pages': fiches}, corps
+    meta = {'v': 1, 'juz': j, 'L': LARGEUR, 'H': int(np.median([p['H'] for p in P])), 'sha256': hashlib.sha256(corps).hexdigest(), 'pages': fiches}
+    annexes = [[k, a] for q, a in ANNEXES.get(j, ()) for k, p in enumerate(P) if p['rang'] == (j, q)]
+    if annexes:
+        meta['a'] = annexes
+    return meta, corps
 
 
 def main():

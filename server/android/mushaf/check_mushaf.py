@@ -18,7 +18,7 @@ ESSAI = (HERE / 'livret_essai.js').read_text(encoding='utf-8')
 FAIRE = '(async()=>{' + ESSAI + """
 const b64=b=>{let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
 const deux={juz:2,s:2,a:142},d=LivretEssai.dessiner,f=LivretEssai.fabriquer;
-return[await f(deux,d),await f({juz:3,s:2,a:284,titre:1},d),await f(deux,d,m=>({...m,couverture:'#123456'}))].map(b64)})()"""
+return[await f(deux,d),await f({juz:3,s:2,a:284,titre:1},d),await f(deux,d,m=>({...m,couverture:'#123456'})),await f({juz:30,s:78,a:1},d,LivretEssai.fin)].map(b64)})()"""
 SITE = 'https://bayeousmane1.github.io/turath-mushaf-warsh/'
 EMBARQUE = json.loads((HERE / 'catalogue.json').read_text(encoding='utf-8'))['livrets']
 BORNES = {2: {'h': ['2:142', '2:153'], 'w': ['2:141', '2:152']}, 3: {'h': ['2:284', '3:7'], 'w': ['2:283', '3:6']}}
@@ -29,6 +29,11 @@ def cle(livret):
     """Les seize premiers signes de l'empreinte de la fiche, comme dans publier.py."""
     with zipfile.ZipFile(io.BytesIO(livret)) as z:
         return hashlib.sha256(z.read(next(n for n in z.namelist() if n.endswith('.json')))).hexdigest()[:16]
+
+
+def couverture(livret):
+    with zipfile.ZipFile(io.BytesIO(livret)) as z:
+        return z.read(next(n for n in z.namelist() if n.endswith('.webp')))
 
 
 def check_mushaf(browser, route, entry, width, height, capture):
@@ -49,6 +54,13 @@ def check_mushaf(browser, route, entry, width, height, capture):
             return suspens.append(r)
         r.fulfill(status=200 if corps else 404, headers={'access-control-allow-origin': '*'}, body=corps)
 
+    def repondre(corps=None):
+        """Répond enfin à la plus ancienne demande en suspens ; sans corps, l'abandonne."""
+        while not suspens:
+            page.wait_for_timeout(20)
+        r = suspens.pop(0)
+        r.abort() if corps is None else r.fulfill(status=200, headers={'access-control-allow-origin': '*'}, body=corps)
+
     def publier(du, **livrets):
         """Met en ligne un catalogue ; rend le nom du fichier de chaque livret."""
         fiches = []
@@ -56,8 +68,12 @@ def check_mushaf(browser, route, entry, width, height, capture):
             h = hashlib.sha256(b).hexdigest()
             fiches.append({'juz': j, 'fichier': f'mushaf-warsh-{j:02}-{h[:8]}.zip', 'octets': len(b), 'sha256': h, 'cle': cle(b), 'pages': 4, 'versets': 12, **BORNES[j]})
             en_ligne['livrets/' + fiches[-1]['fichier']] = b
-        en_ligne['catalogue.json'] = json.dumps({'v': 1, 'du': du, 'livrets': fiches}).encode()
-        return ['livrets/' + x['fichier'] for x in fiches]
+        # Les couvertures, bout à bout dans un seul fichier.
+        petites = [couverture(livrets[f'j{x["juz"]}']) for x in fiches]
+        h = hashlib.sha256(b''.join(petites)).hexdigest()
+        en_ligne[f'couvertures/toutes-{h[:8]}.bin'] = b''.join(petites)
+        en_ligne['catalogue.json'] = json.dumps({'v': 1, 'du': du, 'livrets': fiches, 'couvertures': {'fichier': f'toutes-{h[:8]}.bin', 'sha256': h, 'octets': [[x['juz'], len(b)] for x, b in zip(fiches, petites)]}}).encode()
+        return ['livrets/' + x['fichier'] for x in fiches] + [f'couvertures/toutes-{h[:8]}.bin']
 
     page.route(SITE + '**', site)
     page.add_init_script(PONT)
@@ -89,45 +105,79 @@ def check_mushaf(browser, route, entry, width, height, capture):
     def couleur(p, x, y):
         return tuple(page.evaluate("""([p,x,y])=>{const c=document.querySelector(`[data-p="${p}"] canvas`);return[...c.getContext('2d').getImageData(x/800*c.width,y/1200*c.height,1,1).data]}""", [p, x, y]))
 
-    # Étagère vide : les livrets en ligne sont annoncés avec leur poids, même sans réseau. Rien n'arrive sans qu'on le demande.
-    tout = mu.locator('#mu-une [data-m="prendre:tout"]')
+    # Étagère vide : les livrets en ligne sont annoncés avec leur poids, même sans réseau. Aucun livret n'arrive sans qu'on le demande.
+    tout = mu.locator('[data-m="prendre:tout"]')
     ligne = mu.locator('#mu-ligne')
+    cours = mu.locator('#mu-cours')
     etat = mu.locator('#mu-etat')
-    expect(mu.get_by_role('heading', name='Le Coran, page par page')).to_be_visible()
-    expect(mu.locator('.mu-absent')).to_have_count(30)
+    juz = lambda j: mu.locator(f'#mu-{j} > *')
+    expect(mu.get_by_role('heading', name='Choisissez votre juz')).to_be_visible()
     expect(mu.locator('.mu-offert')).to_have_count(len(EMBARQUE))
-    expect(tout).to_contain_text(f'Télécharger les {len(EMBARQUE)} livrets')
+    expect(mu.locator('.mu-offert .mu-vide')).to_have_count(len(EMBARQUE))
+    expect(juz(5)).to_contain_text('40 pages')
+    expect(mu.locator('#mu-une button')).to_have_count(0)
     vue('vide')
     # Le site ne répond pas : un message, et tout reste comme avant.
-    tout.click()
+    juz(5).click()
     expect(etat).to_have_text('Les livrets ne répondent pas pour le moment. Réessayez plus tard.')
-    expect(tout).to_be_visible()
+    expect(mu.locator('.mu-offert')).to_have_count(len(EMBARQUE))
 
-    # Un catalogue plus récent remplace celui de l'application.
+    # Un catalogue plus récent remplace celui de l'application. Les couvertures s'affichent avant tout téléchargement de livret.
     livrets = [base64.b64decode(x) for x in page.evaluate(FAIRE)]
-    f2, f3 = publier('2099-01-01', j2=livrets[0], j3=livrets[1])
+    f2, f3, planche = publier('2099-01-01', j2=livrets[0], j3=livrets[1])
+    couvertures, en_ligne[planche] = en_ligne[planche], None
     page.reload()
-    expect(tout).to_contain_text('Télécharger les 2 livrets')
-    expect(mu.locator('.mu-offert')).to_have_count(2)
-    # Un fichier qui n'est pas celui du catalogue est écarté ; le suivant est demandé, puis arrêté.
-    en_ligne[f2] = bytes(len(livrets[0]))
-    en_ligne[f3] = None
-    tout.click()
+    expect(mu.locator('.mu-absent')).to_have_count(28)
+    expect(tout).to_contain_text('Tout télécharger')
+    expect(mu.locator('.mu-offert .mu-vide')).to_have_count(2)
+    repondre(couvertures)
+    en_ligne[planche] = couvertures
+    expect(mu.locator('.mu-offert img')).to_have_count(2)
+    # Deux juz touchés : l'un arrive, l'autre attend. Un fichier qui n'est pas celui du catalogue est écarté, et le suivant est demandé.
+    en_ligne[f2] = en_ligne[f3] = None
+    juz(2).click()
+    juz(3).click()
+    expect(cours).to_contain_text('Juz 2 en cours')
+    expect(juz(3)).to_contain_text('en attente')
+    repondre(bytes(len(livrets[0])))
     expect(etat).to_have_text('Le livret du juz 2 n’a pas pu être téléchargé. Réessayez plus tard.')
-    expect(ligne).to_contain_text('Juz 3 en cours')
+    expect(cours).to_contain_text('Juz 3 en cours')
     expect(mu.locator('.mu-vient')).to_have_count(1)
     vue('telechargement')
-    ligne.get_by_role('button', name='Arrêter').click()
-    expect(tout).to_contain_text('Télécharger les 2 livrets')
-    suspens.pop().abort()
-    expect(mu.locator('.mu-etagere img')).to_have_count(0)
-    # Un appui : les deux arrivent.
+    # Un second appui sur sa couverture l'arrête, lui seul ; « Arrêter » arrête tout.
+    juz(3).click()
+    expect(juz(3)).to_have_class('mu-offert')
+    repondre()
+    juz(3).click()
+    expect(cours).to_contain_text('Juz 3 en cours')
+    juz(2).click()
+    expect(juz(2)).to_contain_text('en attente')
+    cours.get_by_role('button', name='Arrêter').click()
+    expect(mu.locator('.mu-offert')).to_have_count(2)
+    repondre()
+    # Un appui sur un juz : lui seul arrive, et sa couverture l'ouvre.
     en_ligne[f2], en_ligne[f3] = livrets[0], livrets[1]
-    tout.click()
-    expect(dit).to_have_text('2 livrets prêts, même sans Internet.')
-    expect(mu.locator('.mu-etagere img')).to_have_count(2)
-    expect(ligne).to_be_empty()
-    expect(mu.get_by_role('link', name='Ouvrir le juz 2')).to_be_visible()
+    juz(3).click()
+    expect(dit).to_have_text('Juz 3 prêt : touchez-le pour le lire, même sans Internet.')
+    expect(juz(3)).to_contain_text('Prêt à lire')
+    expect(juz(2)).to_have_class('mu-offert')
+    expect(cours).to_be_empty()
+    vue('pret')
+    juz(3).click()
+    expect(mu.locator('.mu-titre small')).to_contain_text('Juz 3')
+    page.evaluate("()=>{const m=JSON.parse(localStorage['turath.mushaf.1']);m.pos={};m.der=null;m.vu=false;localStorage['turath.mushaf.1']=JSON.stringify(m)}")
+    # Le site disparaît : les couvertures restent sur l'appareil.
+    garde = dict(en_ligne)
+    en_ligne.clear()
+    page.goto(entry + '#quran')
+    page.reload()
+    page.goto(entry + '#mushaf')
+    expect(mu.locator('.mu-offert img')).to_have_count(1)
+    expect(mu.locator('.mu-etagere a img')).to_have_count(1)
+    en_ligne.update(garde)
+    juz(2).click()
+    expect(dit).to_have_text('Juz 2 prêt : touchez-le pour le lire, même sans Internet.')
+    expect(mu.locator('.mu-etagere a img')).to_have_count(2)
 
     # Un livret corrigé se met à jour d'un appui ; la place et les signets restent.
     publier('2099-01-02', j2=livrets[2], j3=livrets[1])
@@ -136,8 +186,15 @@ def check_mushaf(browser, route, entry, width, height, capture):
     expect(ligne).to_contain_text('1 livret corrigé')
     vue('corrige')
     ligne.get_by_role('button', name='Mettre à jour').click()
-    expect(dit).to_have_text('Livret prêt, même sans Internet.')
+    expect(dit).to_have_text('Juz 2 prêt : touchez-le pour le lire, même sans Internet.')
     expect(ligne).to_be_empty()
+    mu.get_by_role('button', name='Retirer des livrets').click()
+    feuille.get_by_role('button', name='Retirer tous les livrets').click()
+    expect(mu.locator('.mu-offert')).to_have_count(2)
+    # Tous d'un coup, par le bouton de l'étagère.
+    tout.click()
+    expect(dit).to_have_text('2 livrets prêts, même sans Internet.')
+    expect(mu.locator('.mu-etagere a')).to_have_count(2)
     mu.get_by_role('button', name='Retirer des livrets').click()
     feuille.get_by_role('button', name='Retirer tous les livrets').click()
     expect(mu.locator('.mu-offert')).to_have_count(2)
@@ -159,7 +216,7 @@ def check_mushaf(browser, route, entry, width, height, capture):
     page.evaluate("location.hash='#mushaf'")
     mu.get_by_role('button', name='Retirer des livrets').click()
     feuille.get_by_role('button', name='Retirer tous les livrets').click()
-    expect(mu.locator('.mu-etagere img')).to_have_count(0)
+    expect(mu.locator('.mu-etagere a img')).to_have_count(0)
     page.evaluate("()=>{localStorage.removeItem('turath.mushaf.1')}")
     page.reload()
 
@@ -170,10 +227,10 @@ def check_mushaf(browser, route, entry, width, height, capture):
     choix.set_input_files([{'name': 'photo.zip', 'mimeType': 'application/zip', 'buffer': b'pas un livret'}, {'name': 'juz2.zip', 'mimeType': 'application/zip', 'buffer': bytes(casse)}])
     expect(mu.locator('#mu-etat')).to_contain_text('photo.zip : Ce fichier n’est pas un livret du mushaf')
     expect(mu.locator('#mu-etat')).to_contain_text('Le livret du juz 2 est abîmé : demandez-le de nouveau.')
-    expect(mu.locator('.mu-absent')).to_have_count(30)
+    expect(mu.locator('.mu-etagere a')).to_have_count(0)
     choix.set_input_files([{'name': f'juz{i}.zip', 'mimeType': 'application/zip', 'buffer': b} for i, b in enumerate((livrets[2], livrets[1]), 2)])
     expect(dit).to_have_text('2 livrets ajoutés.')
-    expect(mu.locator('.mu-etagere img')).to_have_count(2)
+    expect(mu.locator('.mu-etagere a img')).to_have_count(2)
     expect(mu.locator('.mu-gestion')).to_contain_text('2 livrets sur 30')
     expect(ligne).to_be_empty()
 
@@ -293,7 +350,7 @@ def check_mushaf(browser, route, entry, width, height, capture):
     page.goto(entry + '#quran')
     page.reload()
     page.goto(entry + '#mushaf')
-    expect(mu.locator('.mu-etagere img')).to_have_count(2)
+    expect(mu.locator('.mu-etagere a img')).to_have_count(2)
     expect(mu.locator('.mu-une')).to_contain_text('Juz 3 · page 2' if ouvert else 'Juz 3 · page 3')
     expect(mu.locator('.mu-signets a')).to_have_attribute('href', '#mushaf/2/1')
     vue('retour')
@@ -301,7 +358,7 @@ def check_mushaf(browser, route, entry, width, height, capture):
     # Une part du Khatm Kamil, lue sur la page imprimée : sa fin est marquée, et la flèche ramène à la part. Le livret manque : il est proposé.
     mu.get_by_role('button', name='Retirer des livrets').click()
     feuille.get_by_role('button', name='Juz 2').click()
-    expect(mu.locator('.mu-etagere img')).to_have_count(1)
+    expect(mu.locator('.mu-etagere a img')).to_have_count(1)
     huitiemes = json.loads((HERE.parent / 'kamil' / 'bornes.json').read_text())['warsh']['thumn']
     code = page.evaluate("s=>__km.serveur('new',{admin:'a'.padEnd(24,'_'),t:'Essai',r:'w',m:'thumn',s,g:0}).c", huitiemes)
     page.evaluate("location.hash='#kamil'")
@@ -337,12 +394,47 @@ def check_mushaf(browser, route, entry, width, height, capture):
     expect(page.get_by_role('button', name='J’ai terminé ma lecture')).to_be_visible()
     assert page.evaluate('location.hash') == part
 
+    # Juz 30 : l'invocation de clôture s'ouvre par son adresse (check_kamil.py suit le lien d'un Kamil terminé). Sans le livret, l'étagère s'ouvre.
+    # La place gardée dans le dernier livret lu ne bouge pas.
+    page.evaluate("location.hash='#mushaf/30/cloture'")
+    expect(mu.locator('.mu-etagere a img')).to_have_count(2)
+    assert page.evaluate('location.hash') == '#mushaf'
+    mu.locator('#mu-fichiers').set_input_files([{'name': 'juz30.zip', 'mimeType': 'application/zip', 'buffer': livrets[3]}])
+    expect(mu.locator('.mu-etagere a img')).to_have_count(3)
+    vue('edition')
+    page.evaluate("location.hash='#mushaf/30/cloture'")
+    expect(mu.locator('.mu-titre b')).to_have_text('Invocation de clôture')
+    barres(True)
+    mu.get_by_role('button', name='Sommaire du livret').click()
+    vue('annexes')
+    feuille.get_by_role('button', name='Notice de l’édition').click()
+    expect(mu.locator('.mu-titre b')).to_have_text('Notice de l’édition')
+    barres(True)
+    mu.locator('#mu-curseur').fill(mu.locator('#mu-curseur').get_attribute('max'))
+    mu.locator('.mu-piste').focus()
+    page.keyboard.press('ArrowLeft')
+    expect(suite).to_contain_text('Vous êtes à la fin du mushaf.')
+    vue('fin-mushaf')
+    suite.get_by_role('link', name='Relire l’invocation de clôture').click()
+    expect(mu.locator('.mu-titre b')).to_have_text('Invocation de clôture')
+    barres(True)
+    mu.get_by_role('link', name='Retour aux livrets').click()
+    expect(mu.locator('.mu-une')).to_contain_text('Juz 2')
+    # Un numéro que le livre imprime mal est signalé quand on le touche.
+    page.evaluate("location.hash='#mushaf/30/1'")
+    peinte(0)
+    page.mouse.click(*point(0, 368, 595))
+    expect(feuille.locator('.mu-faute')).to_have_text('Le livre imprime ici ٩٩ (99), par erreur. C’est bien le verset 2.')
+    vue('faute')
+    feuille.get_by_role('button', name='Fermer').click()
+    expect(feuille).to_be_hidden()
+
     # Retirer les livrets : l'étagère redevient vide, la place et les signets attendent leur retour.
     page.evaluate("location.hash='#mushaf'")
     mu.get_by_role('button', name='Retirer des livrets').click()
     vue('retirer')
     feuille.get_by_role('button', name='Retirer tous les livrets').click()
-    expect(mu.locator('.mu-absent')).to_have_count(30)
+    expect(mu.locator('.mu-etagere a')).to_have_count(0)
     assert page.evaluate("JSON.parse(localStorage['turath.mushaf.1']).signets.length") == 1
     assert not erreurs, erreurs
     assert not defauts, defauts

@@ -4,7 +4,9 @@
    Un livret tient dans trois fichiers d'un ZIP : NN.json (la fiche), NN.pages (les images bout à bout), NN.webp (la couverture).
    Dans la fiche, une page porte n (numéro imprimé), o (taille de l'image), c (cadre), d (intérieur), b (bord intérieur du cadre),
    l (lignes : haut, bas, gauche, droite, 1 pour une basmala), t (bandeaux de titre), m (médaillons) et v, un cercle par verset :
-   [x, y, l, h, sourate, numéro imprimé, premier et dernier verset du compte de Koufa, les mêmes pour Médine, rang de la ligne]. */
+   [x, y, l, h, sourate, numéro, premier et dernier verset du compte de Koufa, les mêmes pour Médine, rang de la ligne].
+   Deux ajouts rares : i sur une page (numéros faux dans le livre lui-même : [rang dans v, numéro imprimé]) et a sur la fiche
+   (pages qui suivent la dernière sourate : [rang de la page, cloture, notice ou index]). */
 const MushafLivret=(()=>{
 const FAUX='Ce fichier n’est pas un livret du mushaf, ou il est abîmé.';
 const refuser=(c,m=FAUX)=>{if(!c)throw Error(m)};
@@ -39,8 +41,10 @@ function verifier(m){
   for(const p of m.pages){
     refuser((p.n===null||entier(p.n,0,2000))&&entier(p.o,1,8e6)&&[p.c,p.d,p.b,p.l,p.t,p.m,p.v].every(Array.isArray)&&p.c.length===4&&p.d.length===4&&p.b.length%2===0&&p.l.length<=40);
     refuser([p.c,p.d,p.b,...p.l,...p.t,...p.m,...p.v].flat().every(Number.isFinite)&&p.l.every(l=>l.length===5)&&[...p.t,...p.m].every(t=>t.length===4));
+    refuser(p.i===undefined||Array.isArray(p.i)&&p.i.every(x=>Array.isArray(x)&&entier(x[0],0,p.v.length-1)&&entier(x[1],1,999)));
     refuser(p.v.every(v=>v.length===11&&entier(v[4],1,114)&&v.slice(5,10).every(x=>entier(x,1,300))&&entier(v[10],0,p.l.length-1)));
   }
+  refuser(m.a===undefined||Array.isArray(m.a)&&m.a.every(x=>Array.isArray(x)&&entier(x[0],0,m.pages.length-1)&&typeof x[1]==='string'));
   return m;
 }
 /* Tous les livrets d'un fichier : un seul, trente ensemble, ou des ZIP dans un ZIP. */
@@ -108,6 +112,10 @@ function numero(m,k){
   for(let e=1;e<m.pages.length;e++)for(const q of[k+e,k-e])if(m.pages[q]?.n!=null)return m.pages[q].n+k-q;
   return k+1;
 }
+/* Ce que le livre imprime dans le cercle d'un verset, quand ce n'est pas le bon numéro (sinon 0). */
+function imprime(m,v){for(const p of m.pages){const i=p.v.indexOf(v);if(i>=0)return((p.i||[]).find(x=>x[0]===i)||[])[1]||0}return 0}
+/* L'annexe où tombe la page k : cloture, notice, index, ou rien. */
+const annexe=(m,k)=>((m.a||[]).filter(x=>x[0]<=k).pop()||[])[1]||'';
 /* Livre ouvert. La grande marge est toujours du côté extérieur : elle dit quelles pages sont à droite, les paires ou les impaires,
    car cela change d'un livret à l'autre. */
 const droite=m=>m.pages.reduce((s,p,k)=>p.v.length?s+(numero(m,k)%2?-1:1)*(m.L-p.c[2]-p.c[0]):s,0)<0?1:0;
@@ -124,6 +132,6 @@ function sourates(m){
   m.pages.forEach((p,k)=>{for(const z of zones(m,k))if(!o.some(x=>x[0]===z.v[4]))o.push([z.v[4],k])});
   return o;
 }
-return{livrets,verifier,zones,reste,toucher,chercher,numero,planches,sourates};
+return{livrets,verifier,zones,reste,toucher,chercher,numero,imprime,annexe,planches,sourates};
 })();
 if(typeof module!=='undefined')module.exports=MushafLivret;

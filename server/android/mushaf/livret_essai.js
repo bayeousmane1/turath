@@ -37,6 +37,8 @@ async function fabriquer({juz,s,a,n=4,titre=-1},dessin=async p=>texte('page '+p.
   const m=change({v:1,juz,L,H,sha256:h,couverture:'#7a5a1e',pages:P});
   return zip([[noms[0]+'.json',texte(JSON.stringify(m))],[noms[0]+'.pages',corps],[noms[0]+'.webp',await dessin(P[0])]]);
 }
+/* La fin du mushaf : un numéro mal imprimé, puis deux pages sans verset, après la dernière sourate. */
+const fin=m=>{m.pages[0].i=[[1,99]];for(const p of m.pages.slice(2)){p.v=[];p.l=[];p.n=p.n-3}m.a=[[2,'cloture'],[3,'notice']];return m};
 /* Dans le navigateur : une vraie image, en noir sur fond transparent. */
 async function dessiner(p){
   const c=document.createElement('canvas');c.width=L;c.height=H;const g=c.getContext('2d');g.lineWidth=5;g.textAlign='center';g.textBaseline='middle';
@@ -48,6 +50,6 @@ async function dessiner(p){
   g.fillText(p.n,L/2,36);
   return new Uint8Array(await(await new Promise(o=>c.toBlob(o,'image/webp',1))).arrayBuffer());
 }
-return{zip,pages,fabriquer,dessiner,texte,L,H};
+return{zip,pages,fabriquer,fin,dessiner,texte,L,H};
 })();
 if(typeof module!=='undefined')module.exports=LivretEssai;

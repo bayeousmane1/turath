@@ -18,6 +18,32 @@ function catalogue(c){
   }
   return o;
 }
+/* Les petites couvertures, bout à bout dans un seul fichier : où commence et où finit chacune, ou null. */
+function couvertures(c){
+  const x=c&&c.couvertures,m=x&&/^toutes-([0-9a-f]{8})\.bin$/.exec(x.fichier),l=[],vus=new Set;let n=0;
+  if(!m||!/^[0-9a-f]{64}$/.test(x.sha256)||x.sha256.slice(0,8)!==m[1]||!Array.isArray(x.octets)||!x.octets.length||x.octets.length>30)return null;
+  for(const e of x.octets){
+    if(!Array.isArray(e)||!entier(e[0],1,30)||vus.has(e[0])||!entier(e[1],1,2e5))return null;
+    vus.add(e[0]);l.push([e[0],n,n+=e[1]]);
+  }
+  return{fichier:x.fichier,sha256:x.sha256,octets:n,l};
+}
+/* vue(juz, image) est appelée dès que les octets d'une couverture sont là. Rend le fichier entier et vérifié, ou null. */
+async function vignettes(url,c,{vue,demander=(u,o)=>fetch(u,o),silence=20e3}){
+  const a=new AbortController,veille=()=>setTimeout(()=>a.abort(),silence);let garde=veille();
+  try{
+    const r=await demander(url,{signal:a.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)return null;
+    const b=new Uint8Array(c.octets),l=r.body.getReader();let n=0,i=0;
+    for(;;){
+      const{done,value}=await l.read();if(done)break;
+      clearTimeout(garde);garde=veille();
+      if(n+value.length>c.octets)return null;
+      b.set(value,n);n+=value.length;
+      for(;i<c.l.length&&c.l[i][2]<=n;i++)vue(c.l[i][0],b.slice(c.l[i][1],c.l[i][2]));
+    }
+    return n===c.octets&&await empreinte(b)===c.sha256?b:null;
+  }catch{return null}finally{clearTimeout(garde)}
+}
 /* Le juz du livret qui contient un verset, dans le compte voulu ('h' : Koufa, 'w' : Médine), ou 0. */
 function livretDe(cat,s,a,compte='h'){
   const r=s+':'+a;
@@ -64,6 +90,6 @@ async function telecharger(url,x,{arret,avance=()=>{},coupe=()=>{},demander=(u,o
     }finally{clearTimeout(garde);arret.removeEventListener('abort',stop)}
   }
 }
-return{catalogue,livretDe,telecharger,cle,empreinte};
+return{catalogue,couvertures,vignettes,livretDe,telecharger,cle,empreinte};
 })();
 if(typeof module!=='undefined')module.exports=MushafLigne;

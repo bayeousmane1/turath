@@ -230,6 +230,16 @@ def check_kamil(browser, route, entry, width, height, capture):
     battre()
     assert [dernier + 1 in x[1] for x in serveur('state', c=invite)['rd'] if x[1]] == [True], 'relais au verset près'
 
+    # Un Kamil terminé : le bilan, et l'invocation imprimée à la fin du mushaf.
+    fini = serveur('new', admin=jeton('fin'), t='Kamil du Daara', r='w', m='juz', s=json.loads((HERE / 'bornes.json').read_text())['warsh']['juz'], g=1)['c']
+    page.evaluate("""c=>{const dev='lecteur'.padEnd(24,'_');for(let i=0;i<30;i++){const r=__km.serveur('take',{c,dev,q:'f'+i,nom:'Awa'}).part;__km.serveur('done',{c,dev,n:r[0],a:r[1],b:r[2]})}}""", fini)
+    page.evaluate("location.hash='#kamil'")
+    km.locator('#km-c').fill(fini)
+    km.get_by_role('button', name='Rejoindre').click()
+    expect(km.locator('.km-fini')).to_contain_text('Le Kamil est complet')
+    expect(km.get_by_role('link', name='Lire l’invocation de clôture')).to_have_attribute('href', '#mushaf/30/cloture')
+    vue('complet')
+
     # Clore : le bilan reste, les prénoms disparaissent ; puis supprimer.
     page.evaluate(f"location.hash='#kamil/{code}'")
     geste('clore')

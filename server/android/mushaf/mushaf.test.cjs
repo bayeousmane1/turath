@@ -24,7 +24,8 @@ test('tout fichier douteux est refusé, avec un message clair',async()=>{
   for(const change of[
     m=>({...m,v:2}),m=>({...m,juz:31}),m=>({...m,juz:5}),m=>({...m,L:9e9}),m=>({...m,sha256:'0'}),m=>({...m,pages:[]}),
     m=>(m.pages[0].o++,m),m=>(m.pages[0].v[0][4]=115,m),m=>(m.pages[0].v[0][10]=40,m),m=>(m.pages[0].v[0][0]=null,m),m=>(m.pages[0].v[0].pop(),m),
-    m=>(m.pages[0].l[0]=[1,2],m),m=>(m.pages[1].c='<img>',m),m=>(m.pages[1].n='2',m),m=>({...m,couverture:'url(x)'})])
+    m=>(m.pages[0].l[0]=[1,2],m),m=>(m.pages[1].c='<img>',m),m=>(m.pages[1].n='2',m),m=>({...m,couverture:'url(x)'}),
+    m=>(m.pages[0].i=[[9,65]],m),m=>(m.pages[0].i='65',m),m=>({...m,a:[[40,'cloture']]}),m=>({...m,a:[[1,{}]]})])
     await assert.rejects(E.fabriquer(DEUX,undefined,change).then(tous),faux,change.toString());
 });
 
@@ -63,6 +64,16 @@ test('recherche dans les deux comptes, page où le verset commence et page de so
   assert.deepEqual(M.chercher(L,2,142).filter((_,i)=>i!==2),[2,0,0]);
   assert.equal(M.chercher(L,3,1)[0],3);assert.equal(M.chercher(L,3,1,'w')[2][5],1);
   assert.equal(M.chercher(L,4,1),null);assert.deepEqual(M.sourates(L[1]).map(x=>x[0]),[2,3]);
+});
+
+test('numéros mal imprimés, et pages qui suivent la dernière sourate',async()=>{
+  const[{meta:m}]=await tous(await E.fabriquer({juz:30,s:78,a:1},undefined,E.fin));
+  const v=M.toucher(m,0,368,595).v;assert.equal(v[5],2);assert.equal(M.imprime(m,v),99);
+  for(const x of m.pages.flatMap(p=>p.v))if(x!==v)assert.equal(M.imprime(m,x),0);
+  assert.deepEqual(m.pages.map((_,k)=>M.annexe(m,k)),['','','cloture','notice']);
+  assert.deepEqual([M.zones(m,2),M.zones(m,3),M.toucher(m,2,368,595)],[[],[],null]);
+  // Un livret sans ces ajouts, comme ceux d'avant, s'ouvre pareil.
+  const[{meta:x}]=await tous(await E.fabriquer(DEUX));assert.equal(M.imprime(x,x.pages[0].v[1]),0);assert.equal(M.annexe(x,3),'');
 });
 
 test('numéros de page déduits, et livre ouvert du bon côté',()=>{
@@ -138,4 +149,22 @@ test('fichier absent ou différent du catalogue : refusé ; arrêt : immédiat',
   await assert.rejects(tirer([()=>[200,Buffer.alloc(9500,7)]]),/faux/);await assert.rejects(tirer([()=>[200,Buffer.concat([DONNEES,DONNEES])]]),/faux/);
   await assert.rejects(tirer([()=>[200,DONNEES.subarray(0,4000),'muet']],{avec:a=>({avance:()=>setTimeout(()=>a.abort(),5)})}),{name:'AbortError'});
   await assert.rejects(tirer([()=>[0]],{avec:a=>({attendre:async()=>a.abort()})}),{name:'AbortError'});
+});
+test('les couvertures arrivent une par une, et ne sont gardées qu’entières et exactes',async()=>{
+  const images=[1500,2300,900].map(n=>crypto_.randomBytes(n)),tout=Buffer.concat(images),h=sha(tout);
+  const decrire=(o={})=>G.couvertures({couvertures:{fichier:`toutes-${h.slice(0,8)}.bin`,sha256:h,octets:images.map((b,i)=>[i+4,b.length]),...o}});
+  const tirer=async(corps,suite,statut=200)=>{
+    let i=0;const vues=[],demander=async(u,o)=>new Response(new ReadableStream({pull(c){if(i<corps.length)c.enqueue(new Uint8Array(corps.subarray(i,i+=700)));else if(!suite)c.close();else if(suite==='coupe')c.error(TypeError('network error'));else return new Promise((_,non)=>o.signal.addEventListener('abort',()=>non(Error('AbortError'))))}},{highWaterMark:0}),{status:statut});
+    const b=await G.vignettes('x',decrire(),{vue:(j,o)=>vues.push([j,sha(Buffer.from(o))]),demander,silence:60});return{b:b&&sha(Buffer.from(b)),vues};
+  };
+  const vues=images.map((b,i)=>[i+4,sha(b)]);
+  assert.deepEqual(await tirer(tout),{b:h,vues});
+  // Coupure, silence ou fin trop tôt : ce qui est arrivé se voit, rien n'est gardé.
+  for(const s of['coupe','muet',''])assert.deepEqual(await tirer(tout.subarray(0,4000),s),{b:null,vues:vues.slice(0,2)});
+  const faux=Buffer.from(tout);faux[4100]^=1;assert.equal((await tirer(faux)).b,null);
+  assert.equal((await tirer(Buffer.concat([tout,tout]))).b,null);assert.deepEqual(await tirer(tout,'',404),{b:null,vues:[]});
+  // Une fiche douteuse est ignorée : l'étagère montre alors les numéros.
+  for(const o of[{fichier:'../toutes-00000000.bin'},{fichier:'toutes-00000000.bin'},{sha256:'x'},{octets:[]},{octets:[[31,5]]},{octets:[[1,5],[1,5]]},{octets:[[1,0]]},{octets:[[1,3e5]]},{octets:'x'}])assert.equal(decrire(o),null,JSON.stringify(o));
+  assert.equal(G.couvertures(null),null);assert.equal(G.couvertures({}),null);
+  assert.equal(G.couvertures(JSON.parse(fs.readFileSync(path.join(__dirname,'catalogue.json')))).l.length,30);
 });

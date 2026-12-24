@@ -55,7 +55,7 @@ def livret(j, T, C, rng):
             if long < 1:
                 break
             x = 0
-        c = [round(x - 56), p['lignes'][-1][0] + 50, 56, 56, len(p['lignes']) - 1, a, 1.]
+        c = [round(x - 56), p['lignes'][-1][0] + 50, 56, 56, len(p['lignes']) - 1, a, 1., True]
         p['cercles'].append(c)
         vrai.append((s, a))
         x -= 60
@@ -88,7 +88,7 @@ def livret(j, T, C, rng):
                 p['cercles'].remove(c)
                 p['uses'].append(c)
         if rng.random() < .1 and not p['orne'] and not p['cercles'] and not p['uses']:
-            p['uses'].append([700, p['lignes'][0][0] + 40, 50, 50, 0, int(rng.integers(1, 290)), .7])  # une boucle de lettre
+            p['uses'].append([700, p['lignes'][0][0] + 40, 50, 50, 0, int(rng.integers(1, 290)), .7, False])  # une boucle de lettre
         if p['page'] and rng.random() < .06:
             p['page'] = None if rng.random() < .5 else chiffre(p['page'], 1)
     return P, vrai
@@ -154,7 +154,7 @@ def main():
         A = page.surs(page.anneaux(im, d, b))
         vus = [(a[3], a[4]) for a in A]
         bons = len(vus) == len(cercles) and all(min(np.hypot(x - u, y - v) for u, v in vus) < 6 for x, y, _ in cercles)
-        sale = page.poussieres(im < 200, c)
+        sale = page.poussieres(im, c)
         propre = all(sale[y, x] for x, y in taches) and not sale[cadre[1]:cadre[3], cadre[0]:cadre[2]].any()
         ok = max(abs(u - v) for u, v in zip(c, cadre)) < 6 and len(b) == 1 and [len(l) for l in L] == [6, 3] and bons and propre
         rate += not ok

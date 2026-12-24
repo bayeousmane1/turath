@@ -41,10 +41,11 @@
 Application Android de test : `org.turath.app.atelier090` (installée à côté des versions précédentes). Artefact GitHub : `TURATH-Android-0.9.0-preview`.
 
 ### Mushaf Warsh
-- La version imprimée, page par page, pour ceux qui préfèrent le papier : trente livrets ajoutés par l'utilisateur, lus sans Internet.
+- La version imprimée, page par page, pour ceux qui préfèrent le papier : les trente juz, 6 236 versets, lus sans Internet.
 - Un appui sur le numéro d'un verset ouvre sa traduction, son explication, une note ou la copie. Trois teintes, livre ouvert sur grand écran, agrandissement, signets, recherche.
 - Une part de Khatm Kamil en Warsh se lit aussi sur la page du mushaf, avec sa fin marquée.
-- Les livrets se téléchargent d'un appui, tous ou un par un, depuis un site public séparé. Une coupure ne fait rien perdre, un nouveau juz apparaît sans nouvelle version de l'application, et chercher un verset ouvre sa page dès l'arrivée du livret.
+- L'invocation de clôture, la notice de l'édition et l'index du livre se lisent après la dernière sourate, et depuis un Kamil terminé. Les rares numéros mal imprimés sont signalés au toucher du verset. Une petite marque laissée par la vitre du scanner, qui ressemblait à une voyelle, a été effacée de 313 pages, une par une.
+- L'étagère montre les trente couvertures : toucher un juz télécharge ce juz-là, et un bouton les télécharge tous. Les livrets viennent d'un site public séparé. Une coupure ne fait rien perdre, un nouveau juz apparaît sans nouvelle version de l'application, et chercher un verset ouvre sa page dès l'arrivée du livret.
 - Versions de test signées par une clé fixe : la suivante s'installe par-dessus, données gardées.
 - Android : le sélecteur de fichiers reconnaît les ZIP et les JSON reçus d'une messagerie, et accepte plusieurs fichiers d'un coup.
 - Fabrication des livrets : la page et les versets sont retrouvés d'après les numéros imprimés, sans relevé à la main, même quand un cercle est presque effacé.

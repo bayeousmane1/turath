@@ -42,7 +42,7 @@ def quran(s):
 def activity(s):
     """Le site des livrets, puis le sélecteur de fichiers. WebView ne transmet que le premier type demandé, et une extension (« .zip ») n'en est pas un :
     les fichiers seraient grisés. Il ignore aussi le ClipData dans lequel Android rend plusieurs fichiers choisis d'un coup."""
-    s = once(s, '(("verses.quran.foundation".equals(u.getHost())&&', f'''(("{HOTE}".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("{CHEMIN}(catalogue\\\\.json|livrets/mushaf-warsh-[0-3][0-9]-[0-9a-f]{{8}}\\\\.zip)"))||("verses.quran.foundation".equals(u.getHost())&&''')
+    s = once(s, '(("verses.quran.foundation".equals(u.getHost())&&', f'''(("{HOTE}".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("{CHEMIN}(catalogue\\\\.json|couvertures/toutes-[0-9a-f]{{8}}\\\\.bin|livrets/mushaf-warsh-[0-3][0-9]-[0-9a-f]{{8}}\\\\.zip)"))||("verses.quran.foundation".equals(u.getHost())&&''')
     s = once(s, 'startActivityForResult(params.createIntent(),PICK);', 'startActivityForResult(choix(params),PICK);')
     s = once(s, 'chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));', 'chooser.onReceiveValue(choisis(result,data));')
     return once(s, '@Override protected void onSaveInstanceState(', '''private static Intent choix(WebChromeClient.FileChooserParams p){

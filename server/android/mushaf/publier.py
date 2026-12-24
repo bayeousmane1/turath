@@ -2,16 +2,20 @@
 
     python3 server/android/mushaf/publier.py <dossier des livrets finis> <dépôt turath-mushaf-warsh>
 
+Les trente couvertures tiennent aussi, en petit, dans un seul fichier : l'étagère de l'application les montre toutes, livret téléchargé ou non.
+
 Seuls les juz présents dans le dossier sont remplacés. Le nom d'un ZIP contient son empreinte : un livret corrigé change de nom, et une
 application ne peut pas mélanger un ancien catalogue avec un nouveau fichier. Le catalogue est aussi rangé ici : l'application l'embarque,
 pour annoncer les livrets et leur poids sans Internet."""
 import hashlib
-import html
+import io
 import json
 import sys
 import zipfile
 from datetime import date
 from pathlib import Path
+
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 AR = str.maketrans('0123456789', '٠١٢٣٤٥٦٧٨٩')
@@ -39,17 +43,44 @@ def livret(f):
             'h': [f'{v[0][4]}:{v[0][6]}', f'{v[-1][4]}:{v[-1][7]}'], 'w': [f'{v[0][4]}:{v[0][8]}', f'{v[-1][4]}:{v[-1][9]}']}, brut, couverture
 
 
+def vignette(couverture):
+    """La couverture en petit, toujours aux mêmes proportions."""
+    im = Image.open(io.BytesIO(couverture)).convert('RGB')
+    l, h = min(im.width, im.height * 2 / 3), min(im.height, im.width * 3 / 2)
+    x, y = (im.width - l) / 2, (im.height - h) / 2
+    b = io.BytesIO()
+    im.resize((216, 324), Image.LANCZOS, (x, y, x + l, y + h)).save(b, 'WEBP', quality=40, method=6)
+    return b.getvalue()
+
+
+def planche(dossier, L, avant):
+    """Les petites couvertures bout à bout, dans l'ordre des juz. Rien ne change tant qu'aucune couverture ne change."""
+    grandes = [(dossier / f'{x["juz"]:02}.webp').read_bytes() for x in L]
+    source = empreinte(b''.join(grandes))[:16]
+    if avant and avant['source'] == source and (dossier / avant['fichier']).exists():
+        return avant
+    petites = [vignette(b) for b in grandes]
+    tout = b''.join(petites)
+    for vieux in dossier.glob('toutes-*.bin'):
+        vieux.unlink()
+    nom = f'toutes-{empreinte(tout)[:8]}.bin'
+    (dossier / nom).write_bytes(tout)
+    return {'fichier': nom, 'sha256': empreinte(tout), 'source': source, 'octets': [[x['juz'], len(b)] for x, b in zip(L, petites)]}
+
+
 def accueil(L):
     """Une page simple, sans script : les trente couvertures, et le fichier de chaque juz."""
     par = {x['juz']: x for x in L}
     mo = lambda o: f'{o / 1e6:.1f}'.replace('.', ',')
     cases = ''.join(
-        f'<li><a href="livrets/{par[j]["fichier"]}" download><img src="couvertures/{j:02}.webp" alt="" width="150" height="226" loading="lazy"><b>Juz {j}</b><small>{par[j]["pages"]} pages · {mo(par[j]["octets"])} Mo</small></a></li>'
+        f'<li><a href="livrets/{par[j]["fichier"]}" download><img src="couvertures/{j:02}.webp" alt="" width="150" height="226" loading="lazy"><b>Juz {j}</b><small>{par[j]["pages"]} pages<br>{mo(par[j]["octets"])} Mo</small></a></li>'
         if j in par else f'<li class="attente"><span lang="ar" dir="rtl">{str(j).translate(AR)}</span><b>Juz {j}</b><small>en préparation</small></li>' for j in range(1, 31))
-    return html_page(len(L), sum(x['versets'] for x in L), cases)
+    nombre = lambda n: f'{n:,}'.replace(',', '\u202f')
+    pages, versets = nombre(sum(x['pages'] for x in L)), nombre(sum(x['versets'] for x in L))
+    return html_page(f'Le Coran entier : {pages} pages, {versets} versets.' if len(L) == 30 else f'{len(L)} livrets prêts sur 30, {versets} versets.', cases)
 
 
-def html_page(n, versets, cases):
+def html_page(dit, cases):
     return f'''<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -75,13 +106,13 @@ ol.et{{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:rep
 <header><p class="ar" lang="ar" dir="rtl">القرآن الكريم برواية ورش</p><h1>Le Coran, page par page</h1>
 <p>Un mushaf Warsh imprimé en trente livrets, à lire dans l'application TURÂTH, même sans Internet. Gratuit.</p></header>
 <h2>Dans l'application</h2>
-<ol class="pas"><li>Ouvrez TURÂTH, puis <b>Coran</b> et <b>Mushaf Warsh</b>.</li><li>Touchez <b>Télécharger</b>. Rien d'autre à faire.</li></ol>
+<ol class="pas"><li>Ouvrez TURÂTH, puis <b>Coran</b> et <b>Mushaf Warsh</b>.</li><li>Touchez la couverture du juz à lire : il se télécharge, puis se lit même sans Internet.</li></ol>
 <h2>Les trente livrets</h2>
-<p>{n} livrets prêts sur 30, {versets:,} versets. Un appui télécharge le fichier, à ajouter ensuite dans l'application avec « Ajouter un fichier de livret ».</p>
+<p>{dit} Un appui télécharge le fichier, à ajouter ensuite dans l'application avec « Ajouter un fichier de livret ».</p>
 <ol class="et">{cases}</ol>
 <footer><p>Édition imprimée « <span lang="ar" dir="rtl">طبع على نفقة الهادي التجاني المحمدي</span> ». Les pages sont redressées et nettoyées ; aucune lettre n'est redessinée ni complétée. Elles gardent les rares défauts du livre imprimé.</p></footer>
 </main></body></html>
-'''.replace(f'{versets:,}', f'{versets:,}'.replace(',', '\u202f'))
+'''
 
 
 def main():
@@ -107,8 +138,10 @@ def main():
     assert all((depot / 'livrets' / x['fichier']).stat().st_size == x['octets'] for x in L)
     assert len(list((depot / 'livrets').iterdir())) == len(L)
     # La date ne change qu'avec les livrets : l'application garde toujours le catalogue le plus récent.
-    du = avant['du'] if avant['livrets'] == L and 'du' in avant else date.today().isoformat()
-    texte = '{"v":1,"du":"' + du + '","livrets":[\n' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in L) + '\n]}\n'
+    couvertures = planche(depot / 'couvertures', L, avant.get('couvertures'))
+    du = avant['du'] if avant['livrets'] == L and avant.get('couvertures') == couvertures else date.today().isoformat()
+    court = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    texte = f'{{"v":1,"du":"{du}","couvertures":{court(couvertures)},"livrets":[\n' + ',\n'.join(map(court, L)) + '\n]}\n'
     f.write_text(texte, encoding='utf-8')
     (HERE / 'catalogue.json').write_text(texte, encoding='utf-8')
     (depot / 'index.html').write_text(accueil(L), encoding='utf-8')
