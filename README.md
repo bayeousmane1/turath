@@ -51,7 +51,9 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 ## Pour aller plus loin
 
+- [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
 - [Explication des versets : méthode et limites](docs/TAFSIR.md)
+- [Qibla : méthode et précision](docs/QIBLA.md)
 - [Cercle ouvert : installation et réglages](docs/CERCLE-OUVERT.md)
 - [Format des wirds publiés](docs/WIRDS-FORMAT.md)
 - [Feuille de route : 100 capacités à construire et à vérifier](docs/TURATH-100.md)

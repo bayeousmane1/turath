@@ -54,6 +54,11 @@ Aucun compte. Le prénom est facultatif et visible du seul organisateur. La base
 - `check_sql.sh` : installation, règles, mêmes réponses que le moteur hors connexion, 60 appuis au même instant sans doublon, puis retrait complet, sur une base PostgreSQL d'essai.
 - `check_page.py` et `check_serveur.py` : page des participants, écran TV, lecture hors réseau, serveur Wi-Fi réel interrogé par 40 téléphones à la fois.
 - `check_kamil.py` : tous les gestes de l'organisateur dans la page livrée, à 360, 393, 800 et 1280 px, avec les trois thèmes et le texte agrandi.
+- Page publiée et serveur réel, le 24 décembre 2026, téléphones simulés :
+  - 120 prises au même instant : 120 parts différentes, réponse la plus lente 1,7 s ; 300 prises : 300 parts différentes, 4,8 s au pire ;
+  - une part terminée s'allume sur l'écran TV en 2 s environ ;
+  - ouverture sans rien en mémoire : 25 Ko, parts visibles en 1,3 s avec un réseau bridé à 400 kbit/s ;
+  - une part ouverte se relit sans aucun réseau, et sa validation part dès le retour du réseau.
 
 **Non vérifié ici :** un vrai point d'accès avec de vrais téléphones, l'impression et la projection sur une télévision.
 
