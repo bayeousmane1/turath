@@ -11,6 +11,7 @@ L'interface est une seule page, construite à partir d'une coque et d'espaces in
 | `edition/` | La coque (`coquille.js`), l'accueil, la recherche, les favoris et notes, les paramètres et la sauvegarde, le Coran, le Direct, l'affichage et le mode familial |
 | `livres/` | Livres et khassaïdes ajoutés par le lecteur |
 | `oeuvres/` | Khassaïdes et œuvres : texte vers par vers, voix synchronisée, calage (`docs/OEUVRES.md`) |
+| `studio/` | Studio de répétition : pages, audio de référence, passages, coupes, essais, retours, partage Android (`docs/STUDIO.md`) |
 | `tafsir/` | Explication des versets |
 | `qibla/` | Direction de la Qibla |
 | `kamil/` | Khatm Kamil et la page des participants |

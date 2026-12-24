@@ -40,8 +40,11 @@ def activity(s):
         // Un ZIP ou un JSON reçu d'une messagerie porte souvent un autre type : la page contrôle elle-même le contenu.
         if(types.contains("application/zip"))java.util.Collections.addAll(types,"application/x-zip-compressed","application/x-zip","application/octet-stream");
         else for(String t:types)if(!t.startsWith("image/")&&!t.equals("application/pdf"))tout=true;
-        Intent i=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(large!=null?large:"*/*");
-        if(large==null&&!tout&&!types.isEmpty())i.putExtra(Intent.EXTRA_MIME_TYPES,types.toArray(new String[0]));
+        // Une famille entière (image/*) demandée avec un type précis (un PDF) : les deux sont proposés ensemble.
+        boolean mele=large!=null&&!tout&&!types.isEmpty();
+        if(mele)types.add(large);
+        Intent i=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(large!=null&&!mele?large:"*/*");
+        if((large==null||mele)&&!tout&&!types.isEmpty())i.putExtra(Intent.EXTRA_MIME_TYPES,types.toArray(new String[0]));
         return i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
     }
     private static Uri[] choisis(int result,Intent data){

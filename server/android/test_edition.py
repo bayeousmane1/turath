@@ -12,6 +12,7 @@ from mushaf.check_mushaf import check_mushaf
 from livres.check_livres import check_livres
 from apprendre.check_apprendre import check_apprendre
 from oeuvres.check_oeuvres import check_oeuvres
+from studio.check_studio import check_studio
 from patrimoine.check_patrimoine import check_patrimoine
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -69,6 +70,14 @@ def check_menu(page):
         assert page.evaluate("location.hash")==h,h
         # Une page simple ne dépasse jamais l'écran en largeur.
         assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),h
+    # Même avec des lettres plus larges (d'autres polices que les nôtres), rien ne dépasse.
+    page.evaluate("document.styleSheets[0].insertRule('*{letter-spacing:.045em!important}',document.styleSheets[0].cssRules.length)")
+    for h in liens:
+        if not h.startswith('#'):continue
+        page.evaluate(f"location.hash='{h}'")
+        expect(page.locator('main')).not_to_be_empty()
+        assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),'lettres larges '+h
+    page.evaluate("document.styleSheets[0].deleteRule(document.styleSheets[0].cssRules.length-1)")
     # Les adresses d'avant mènent toujours quelque part.
     for vieux,neuf in {'ateliers/collation':'#home','regie':'#home','fonds':'#livres','settings':'#parametres','quran/saved':'#carnet','research':'#trouver'}.items():
         page.evaluate(f"location.hash='#{vieux}'")
@@ -94,6 +103,7 @@ with sync_playwright() as pw:
         check_livres(browser,route,entry,width,height,capture)
         check_patrimoine(browser,route,entry,width,height,capture)
         check_oeuvres(browser,route,entry,width,height,capture)
+        check_studio(browser,route,entry,width,height,capture)
         check_apprendre(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)
         check_kamil(browser,route,entry,width,height,capture)

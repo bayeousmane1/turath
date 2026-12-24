@@ -66,6 +66,16 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - « Apprendre ce texte » envoie l’œuvre dans l’Apprentissage. Depuis le Patrimoine Soufi, une œuvre s’ouvre si son texte est là ; sinon sa fiche s’affiche, sans texte inventé.
 - Aucune œuvre n’est fournie avec l’application, et rien n’est publié en ligne. Guide : `docs/OEUVRES.md`.
 
+### Studio de répétition
+- Nouvel onglet « Studio » dans l'espace Livres, pour répéter une qaṣîda avec son Kourel : les pages (PDF ou photos) et l'audio de référence sur le même écran.
+- Passages nommés, liés à une page : en toucher un place l'audio et tourne la page. Proposition des passages d'après les silences.
+- Boucle A↔B avec poignées, vitesse de 0,65x à 1,25x sans changer la hauteur de la voix, mode « à toi » qui laisse un silence pour redire le passage.
+- Couper sans rien effacer : rognage, coupes au milieu, silences proposés, annuler et rétablir, export d'un audio nettoyé. L'enregistrement d'origine n'est jamais modifié.
+- Essai au micro sur le passage en cours, comparé à la référence, recoupé au besoin, envoyé sur WhatsApp avec sa légende.
+- Vocaux du Djeuwrign épinglés sur un passage et une page, avec un mot et un état (À retravailler, En cours, Maîtrisé). Depuis WhatsApp, « Partager » vers « TURÂTH · Studio ».
+- Une répétition entière s'envoie au Kourel en un fichier ; la sauvegarde garde le travail, pas les sons ni les pages.
+- Le choix de fichiers d'Android propose maintenant ensemble un PDF et des photos quand un écran accepte les deux.
+
 ### Patrimoine Soufi
 - Nouvelle rubrique dans l'onglet Livres : 12 maîtres du Sénégal, d'Afrique de l'Ouest, du Maghreb et d'Orient, avec leur vie, 54 étapes à lire une à une, leurs œuvres, leurs lieux et les sources.
 - Atlas hors connexion : 32 lieux, le voyage de chaque vie, le chemin des voies jusqu'au Sénégal, six lignées et une frise des époques.

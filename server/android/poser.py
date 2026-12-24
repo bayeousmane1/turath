@@ -8,10 +8,10 @@ import sys
 import tempfile
 
 ICI = Path(__file__).resolve().parent
-RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre']
+RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio']
 ESSAIS = ['wird/wird.test.cjs', 'edition/sauvegarde.test.cjs', 'livres/livres.test.cjs',
           'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs',
-          'oeuvres/oeuvres.test.cjs', 'apprendre/apprendre.test.cjs']
+          'oeuvres/oeuvres.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs']
 
 
 def lancer(*commande, **env):
@@ -27,6 +27,9 @@ def main():
         with tempfile.TemporaryDirectory() as d:
             lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('AudioWindow.java', 'SuiviWindow.java', 'SuiviWindowTest.java')])
             lancer('java', '-cp', d, 'org.turath.app.SuiviWindowTest')
+            # Les règles du Studio (écrans permis, noms de fichiers, sons acceptés), sans Android non plus.
+            lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('StudioRegles.java', 'StudioReglesTest.java')])
+            lancer('java', '-cp', d, 'org.turath.app.StudioReglesTest')
         return
     # La page des participants est livrée construite : elle doit correspondre à ses sources.
     lancer(sys.executable, ICI / 'kamil/build_page.py', '--verifie')

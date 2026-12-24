@@ -45,7 +45,7 @@ function route(){
 const MENU=[
   ['Coran',[['quran','quran','Lire le Coran'],['apprendre','apprendre','Apprentissage'],['mushaf','page','Mushaf Warsh'],['quran/live-intelligent','live','Direct intelligent'],['quran/voice','oreille','Retrouver un verset']]],
   ['Pratique',[['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['qibla','qibla','Direction de la Qibla']]],
-  ['Livres',[['livres','library','Mes livres'],['oeuvres','audio','Khassaïdes et œuvres'],['patrimoine','arche','Patrimoine Soufi'],['carnet','saved','Favoris et notes'],['/actions/pdf','pdf','Ouvrir un PDF'],['/actions/audio','audio','Fichier audio']]],
+  ['Livres',[['livres','library','Mes livres'],['oeuvres','audio','Khassaïdes et œuvres'],['studio','live','Studio de répétition'],['patrimoine','arche','Patrimoine Soufi'],['carnet','saved','Favoris et notes'],['/actions/pdf','pdf','Ouvrir un PDF'],['/actions/audio','audio','Fichier audio']]],
   ['TURÂTH',[['trouver','search','Rechercher'],[CERCLE,'circle','Le Cercle'],['affichage','loupe','Affichage'],['famille','famille','Mode familial'],['parametres','reglages','Paramètres']]]
 ];
 const ONGLETS=[['home','home','Accueil'],['quran','quran','Coran'],['quran/live-intelligent','live','Direct'],['patrimoine','library','Livres'],['qibla','qibla','Qibla']];

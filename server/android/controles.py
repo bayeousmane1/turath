@@ -25,7 +25,8 @@ def attendre(page, condition, delai=6000):
         if page.evaluate(condition):
             return
         page.wait_for_timeout(100)
-    raise AssertionError('Jamais vrai : ' + condition)
+    message = page.evaluate("(document.querySelector('#status')||{}).textContent||''")
+    raise AssertionError('Jamais vrai : ' + condition + (' | affiché : ' + message if message else ''))
 
 
 def poser_theme(page, theme):

@@ -22,6 +22,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Wirds** | Catalogue par voie, lecture guidée, chapelet lumineux, reprise là où l'on s'était arrêté. |
 | **Patrimoine Soufi** | Douze maîtres, leurs vies étape par étape, leurs œuvres, leurs lignées et une carte de leurs voyages. Aucun portrait, et les dates incertaines sont signalées. |
 | **Khassaïdes et œuvres** | Un poème vers par vers, avec phonétique et traductions, et la voix qui le suit : le vers récité s’éclaire. Répétition d’un passage, plusieurs voix, calage du son à la main, envoi à un proche. Les textes et les sons sont les tiens. |
+| **Studio de répétition** | Pour le Kourel : la qaṣîda (PDF ou photos) et l’audio de référence côte à côte. Passages nommés liés aux pages, boucle A↔B, vitesse sans changer la voix, coupes sans rien effacer, essai au micro comparé à la référence, vocaux du Djeuwrign épinglés, envoi sur WhatsApp. Tout reste sur l’appareil. |
 | **Livres et khassaïdes** | Tes textes à toi : PDF, Word, EPUB, texte ou photos de pages. Lecture simple, signets, notes, récitation jointe. |
 | **Favoris et notes** | Tout ce que tu as gardé au même endroit, et un seul fichier pour sauvegarder ou restaurer. |
 | **Cercle** | Communauté en ligne : questions, messagerie, échange de livres, avis, modération. |

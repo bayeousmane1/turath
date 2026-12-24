@@ -1,0 +1,111 @@
+const test=require('node:test'),a=require('node:assert/strict'),C=require('./coeur.js');
+const projet=()=>{const p=C.neuf('Le jardin au matin');p.audio={id:'abcdef12',nom:'jardin.wav',type:'audio/wav',octets:9};p.duree=120000;p.feuilles=[{id:'feuille01',nom:'jardin.pdf',type:'application/pdf',octets:5,pages:6,forme:[3,4]}];p.pages=6;return p};
+
+test('passages gardés : sans coupe, une coupe, plusieurs',()=>{
+ a.deepEqual(C.segments(10000,0,null,[]),[[0,10000]]);
+ a.deepEqual(C.segments(10000,0,10000,[[2000,3000]]),[[0,2000],[3000,10000]]);
+ a.deepEqual(C.segments(10000,500,9000,[[6000,7000],[2000,3000]]),[[500,2000],[3000,6000],[7000,9000]]);
+});
+test('coupes qui se chevauchent, se touchent ou débordent',()=>{
+ a.deepEqual(C.segments(10000,0,null,[[2000,4000],[3000,5000],[5000,5500]]),[[0,2000],[5500,10000]]);
+ a.deepEqual(C.segments(10000,1000,8000,[[-500,1500],[7500,99999]]),[[1500,7500]]);
+ a.deepEqual(C.coupes(10000,[[4000,3000],[1000,1020],['x',2]]),[]);
+});
+test('cas limites : tout coupé, durée nulle, rognage inversé, miettes écartées',()=>{
+ a.deepEqual(C.segments(10000,0,null,[[0,10000]]),[]);
+ a.deepEqual(C.segments(0,0,null,[]),[]);
+ a.deepEqual(C.segments(10000,8000,2000,[]),[]);
+ a.deepEqual(C.segments(10000,0,null,[[30,5000],[5020,9000]]),[[9000,10000]]);
+ a.equal(C.longueur(C.segments(10000,0,null,[[2000,3000],[2500,4000]])),8000);
+});
+test('lecture qui saute les coupes et temps du montage',()=>{
+ const s=C.segments(10000,1000,9000,[[3000,5000]]);
+ a.deepEqual([0,1000,2999,3000,4999,5000,8999,9000,12000].map(t=>C.suite(s,t)),[1000,1000,2999,5000,5000,5000,8999,null,null]);
+ a.deepEqual([1000,2000,4000,5000,9000].map(t=>C.versMontage(s,t)),[0,1000,2000,2000,6000]);
+ a.deepEqual([0,1999,2000,5999,7000].map(m=>C.versSource(s,m)),[1000,2999,5000,8999,9000]);
+ for(let m=0;m<6000;m+=137)a.equal(C.versMontage(s,C.versSource(s,m)),m);
+});
+test('annuler et rétablir',()=>{
+ const h=C.historique({coupes:[]});
+ a.deepEqual(h.peut(),{annuler:false,retablir:false});a.equal(h.annuler(),null);
+ a.equal(h.poser({coupes:[[1,2]]}),true);a.equal(h.poser({coupes:[[1,2]]}),false);h.poser({coupes:[[1,2],[3,4]]});
+ a.deepEqual(h.annuler(),{coupes:[[1,2]]});a.deepEqual(h.annuler(),{coupes:[]});a.equal(h.annuler(),null);
+ a.deepEqual(h.retablir(),{coupes:[[1,2]]});h.poser({coupes:[[9,10]]});
+ a.equal(h.retablir(),null);a.deepEqual(h.etat(),{coupes:[[9,10]]});a.deepEqual(h.annuler(),{coupes:[[1,2]]});
+ const court=C.historique(0,3);for(let i=1;i<=9;i++)court.poser(i);
+ a.deepEqual([court.annuler(),court.annuler(),court.annuler(),court.annuler()],[8,7,6,null]);
+ const e=h.etat();e.coupes.push('x');a.deepEqual(h.etat(),{coupes:[[1,2]]});
+});
+test('zones : page liée, recherche par instant, noms sans doublon',()=>{
+ const p=projet();
+ const intro=C.poserZone(p,{nom:'Intro',a:0,b:30000,page:1}),refrain=C.poserZone(p,{nom:'Refrain',a:72000,b:108000,page:2,ligne:.4});
+ const dedans=C.poserZone(p,{nom:'refrain',a:80000,b:90000,page:99});
+ a.equal(dedans.nom,'refrain 2');a.equal(dedans.page,6);
+ a.deepEqual(p.zones.map(z=>z.nom),['Intro','Refrain','refrain 2']);
+ a.equal(C.zoneA(p.zones,10)?.id,intro.id);a.equal(C.zoneA(p.zones,75000)?.id,refrain.id);a.equal(C.zoneA(p.zones,85000)?.id,dedans.id);
+ a.equal(C.zoneA(p.zones,50000),null);a.equal(C.zoneA(p.zones,108000),null);
+ a.throws(()=>C.poserZone(p,{nom:'x',a:10,b:100}),/trop court/);
+ const meme=C.poserZone(p,{id:refrain.id,nom:'Refrain',a:70000,b:108000,page:3});
+ a.equal(meme.id,refrain.id);a.equal(p.zones.length,3);a.equal(C.zone(p,refrain.id).page,3);
+ const sansPdf=C.neuf('x');sansPdf.duree=5000;a.equal(C.poserZone(sansPdf,{nom:'a',a:0,b:2000,page:4}).page,0);
+});
+test('essais numérotés par zone, retours et états',()=>{
+ const p=projet(),z=C.poserZone(p,{nom:'Refrain',a:72000,b:108000,page:2}),y=C.poserZone(p,{nom:'Intro',a:0,b:20000,page:1});
+ const f=i=>({id:'essai00'+i,nom:'e.webm',type:'audio/webm',octets:1});
+ a.deepEqual([C.essai(p,z.id,f(1),36000),C.essai(p,z.id,f(2),35000),C.essai(p,y.id,f(3),9000)].map(v=>v.n),[1,2,1]);
+ a.equal(C.dernierEssai(p,z.id).n,2);a.equal(C.dernierEssai(p,'').zone,y.id);
+ const r=C.retour(p,f(4),{de:'Djeuwrign Modou',zone:z.id,note:'Attendre le chœur',duree:42000}),r2=C.retour(p,f(5),{zone:y.id,duree:28000});
+ a.equal(r.page,2);a.equal(r.etat,'a-retravailler');a.equal(r2.de,'Djeuwrign');
+ a.deepEqual(['a-retravailler','en-cours','maitrise'].map(C.etatSuivant),['en-cours','maitrise','a-retravailler']);
+ a.equal(C.attente(p),2);r2.etat='maitrise';a.equal(C.attente(p),1);
+ a.equal(C.retourDe(p,z.id).id,r.id);a.equal(C.retourDe(p,''),null);
+ C.oterZone(p,z.id);a.equal(p.essais[1].zone,'');a.equal(r.zone,'');a.equal(p.zones.length,1);
+});
+test('légende de l’envoi',()=>{
+ const p=projet();p.kourel='Kourel du quartier';const z=C.poserZone(p,{nom:'Refrain',a:72000,b:108000,page:2});
+ const v=C.essai(p,z.id,{id:'essai001',nom:'e',type:'audio/webm',octets:1},36000);
+ a.equal(C.legende(p,v),'Répétition · Le jardin au matin (Kourel du quartier)\nPassage : Refrain (01:12 – 01:48) · page 2\nEssai n° 1 · 36 s\nEnvoyé depuis TURÂTH');
+ a.equal(C.legende(p,null).split('\n').length,2);
+ a.equal(C.mmss(108000),'01:48');a.equal(C.duree(252000),'4 min 12');a.equal(C.resume(p),'6 pages · 2 min · 1 zone');
+});
+test('silences proposés et zones proposées',()=>{
+ const n=[...Array(100).fill(200),...Array(100).fill(2),...Array(50).fill(180),...Array(20).fill(1),...Array(230).fill(150)];
+ const s=C.silences(n,20);
+ a.deepEqual(s,[[2140,3860]]);
+ a.deepEqual(C.silences(n,20,{min:300}),[[2140,3860],[5140,5260]]);
+ a.deepEqual(C.zonesProposees(10000,[[4200,6000]],1000),[[0,4200],[6000,10000]]);
+ a.deepEqual(C.silences([],20),[]);
+});
+test('onde, extrait, montage avec fondu et fichier WAV',()=>{
+ const c=Float32Array.from({length:8000},(_,i)=>i<4000?.5:-1);
+ const o=C.niveaux(c,8);a.deepEqual([...o],[128,128,128,128,255,255,255,255]);
+ a.deepEqual([...C.lire64(C.ecrire64(o))],[...o]);a.equal(C.lire64('%%').length,0);
+ a.deepEqual([...C.extrait(o,8000,3000,5000,2)],[128,255]);
+ const [m]=C.monter([c],8000,[[0,250],[750,1000]]);
+ a.equal(m.length,4000);a.equal(m[0],0);a.equal(m[1000],.5);a.ok(m[1999]===0&&m[2000]===0);a.equal(m[3000],-1);
+ const w=C.wav([m,m],8000),d=new DataView(w.buffer);
+ a.equal(w.length,44+4000*4);a.equal(String.fromCharCode(...w.subarray(0,4)),'RIFF');a.equal(d.getUint16(22,true),2);a.equal(d.getUint32(24,true),8000);
+ a.equal(d.getInt16(44+1000*4,true),16383);a.equal(d.getInt16(44+3000*4,true),-32768);
+});
+test('paquet de projet : aller-retour, altération et intrus refusés',()=>{
+ const enc=new TextEncoder(),parts=C.zipper([['projet.json',enc.encode('{"a":1}')],['abcdef12.bin',Uint8Array.from([1,2,3,250])]]);
+ const o=Uint8Array.from(Buffer.concat(parts)),r=C.dezipper(o);
+ a.equal(new TextDecoder().decode(r.get('projet.json')),'{"a":1}');a.deepEqual([...r.get('abcdef12.bin')],[1,2,3,250]);
+ const k=o.slice();k[30+'projet.json'.length+2]^=1;a.throws(()=>C.dezipper(k),/abîmé/);
+ a.throws(()=>C.dezipper(Uint8Array.from([1,2,3])),/pas un projet/);
+ a.throws(()=>C.zipper([['../x',new Uint8Array(1)]]),/refusé/);
+});
+test('un projet venu d’ailleurs est nettoyé',()=>{
+ const p=projet(),z=C.poserZone(p,{nom:'Refrain',a:72000,b:108000,page:2});
+ C.essai(p,z.id,{id:'essai001',nom:'e',type:'audio/webm',octets:1},36000);
+ const sale=JSON.parse(JSON.stringify(p));
+ Object.assign(sale,{titre:'<img src=x onerror=1>'+'a'.repeat(300),coupes:[[5000,9000],[8000,12000],[1,2]],vitesse:7,page:44,fin:999999999,intrus:{a:1},zoneActive:'nimporte'});
+ sale.zones.push({id:'../../x',nom:'pirate',a:0,b:9000});sale.retours=[{id:'retour01',zone:'inconnue',etat:'gagné',fichier:{id:'fichier01',nom:'v.opus',type:'text/html',octets:3}},{id:'x'}];
+ const q=C.verifier(sale);
+ a.equal(q.titre.length,90);a.deepEqual(q.coupes,[[5000,12000]]);a.equal(q.vitesse,1);a.equal(q.page,6);a.equal(q.fin,120000);a.equal(q.intrus,undefined);
+ a.equal(q.zones.length,1);a.equal(q.zoneActive,'');a.equal(q.essais.length,1);
+ a.deepEqual(q.retours.map(r=>[r.zone,r.etat,r.fichier.type]),[['','a-retravailler','']]);
+ a.equal(C.fichiers(q).length,4);
+ a.throws(()=>C.verifier({schema:'autre'}),/pas lisible/);a.throws(()=>C.verifier(null),/pas lisible/);
+ a.equal(C.fichierNom('Le jardin : au matin !'),'le-jardin-au-matin');
+});
