@@ -35,7 +35,7 @@ body[data-space=kamil] .mobile-nav a[aria-current=page]{background:#0b4a3b;color
 .km-doux{margin:10px 4px;color:var(--k-doux);text-align:center}
 
 /* Accueil */
-.km .km-une{padding:30px 24px}.km-une h2{margin:.35em 0 .3em;font:700 clamp(24px,6.4vw,38px)/1.12 var(--k-livre);color:#fdf4dc}.km-une p:not(.k-puce){margin:0 0 18px;max-width:44ch;color:#e9ddbf}.km-une .kb{--k-carte:#062c23;--k-vert:#f7dc9b;width:clamp(84px,24vw,150px);height:auto}.km-une .kb .kb-p{font-size:13px}
+.km .km-une{padding:30px 24px}.km .k-hero .k-puce{max-width:100%;box-sizing:border-box}.km-une .k-puce{white-space:normal}.km-une h2{margin:.35em 0 .3em;font:700 clamp(24px,6.4vw,38px)/1.12 var(--k-livre);color:#fdf4dc}.km-une p:not(.k-puce){margin:0 0 18px;max-width:44ch;color:#e9ddbf}.km-une .kb{--k-carte:#062c23;--k-vert:#f7dc9b;width:clamp(84px,24vw,150px);height:auto}.km-une .kb .kb-p{font-size:13px}
 .km a.k-carte{text-decoration:none}.km a.k-carte .kr{width:58px;flex:none}.km a.k-carte .kr-pct{font-size:56px;fill:#fdf0cd}.km a.k-carte small{font-size:13.5px}.km .fl{color:var(--k-or)}.km .k-prendre .fl{color:inherit}
 .km-code{margin:0}.km-code label{display:block;margin-bottom:8px;color:var(--k-doux)}.km-code div{display:flex;gap:10px;max-width:480px}.km .km-code input{flex:1;min-width:0;height:52px;padding:0 14px;border:1.5px solid #cfa04a;border-radius:16px;background:var(--k-carte);font:800 22px ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase}
 .km-gestes{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.km-gestes li{display:flex;gap:12px;align-items:center;color:var(--k-doux);font-size:15px}.km-gestes b{display:block;font:700 17px var(--k-livre);color:var(--k-texte)}
@@ -106,7 +106,7 @@ body.km-seul .mobile-nav{display:none}
 @media(max-width:859px){body[data-space=kamil] .workspace>main{padding-bottom:88px}body[data-space=kamil].km-seul .workspace>main{padding-bottom:0}.km-bas{bottom:calc(66px + env(safe-area-inset-bottom));margin-bottom:0}}
 @media(max-width:379px){.km-t{gap:7px}.km .km-rond{width:42px;height:42px;border-radius:14px}.km .k-direct{padding:5px 9px;font-size:12px}.km .k-hero{padding:24px 17px 20px}.km .k-prendre .fl{display:none}.km li.k-carte{padding:10px 9px}.km .k-prendre,.km .km-gerer{padding:9px 11px;font-size:14px}.km .km-corps{gap:9px}.km .kb:not(.grand){width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){.km-plein,.km .km-attend{animation:none}}
-html.lv-zoom .km .k-hero{grid-template-columns:minmax(0,1fr)}html.lv-zoom .km .km-corps{flex-wrap:wrap}html.lv-zoom .km-deuxb>*{flex-basis:100%;min-width:0;white-space:normal}
+html.lv-zoom .km .k-hero{grid-template-columns:minmax(0,1fr)}html.lv-zoom .km .k-puce{white-space:normal}html.lv-zoom .km .km-corps{flex-wrap:wrap}html.lv-zoom .km-deuxb>*{flex-basis:100%;min-width:0;white-space:normal}
 @media(max-width:620px){html.lv-zoom .km-t{flex-wrap:wrap}html.lv-zoom .km-t>#km-direct{order:9;flex:1 0 100%}html.lv-zoom .km .k-hero{padding:22px 16px 18px}}
 .km .k-liste{grid-template-columns:minmax(0,1fr)}
 @media(max-width:380px){.km .km-couper span{display:none}}@media(max-width:430px){.km .k-carte{gap:8px;padding:10px}.km .km-corps{gap:8px}.km .k-carte .kb{width:44px;height:44px}.km :is(.k-prendre,.km-gerer){padding:9px 10px;font-size:14px}.km .k-prendre .fl{width:16px}.km .k-ct small{font-size:12.5px}}

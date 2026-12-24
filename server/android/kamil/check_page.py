@@ -275,6 +275,18 @@ def screens(browser, phone, errors):
             page.context.close()
     print('PASS trois langues, 320 à 820 px, sourates, pages, quarts et thumn')
 
+    # Grande assemblée, très petit téléphone : « En direct · 140 » ne pousse rien hors de l'écran.
+    code, admin, starts = kamil('h', 'hizb', goal=3, title='Grand Kamil du Magal de Touba — Daara Khadimou Rassoul')
+    for i in range(140):
+        api('state', c=code, dev=token(f'foule{i}'))
+    for language, width in (('ar-MA', 300), ('en-GB', 300), ('fr-FR', 300), ('fr-FR', 360), ('fr-FR', 393)):
+        page = phone(f'#{code}', width, 640, language)
+        page.wait_for_selector('.k-carte')
+        until(page, "/14\\d/.test(document.querySelector('#direct').textContent)")
+        capture(page, f'foule-{language[:2]}-{width}', True)
+        page.context.close()
+    print('PASS 140 lecteurs en direct sur un écran de 300 px')
+
     # Écran TV : tout tient sans défiler, et la part terminée s'anime.
     for mode, starts in (('juz', None), ('manzil', [1, 670, 1365, 2030, 2933, 3789, 4631]), ('hizb', None), ('page', None)):
         code, admin, starts = kamil('h', mode, title='Grand Kamil du Magal de Touba — Daara Khadimou Rassoul', starts=starts)
