@@ -12,7 +12,7 @@ const Livres=(()=>{
   const rond=(faire,image,nom)=>`<button type="button" class="lr-rond" data-lr="${faire}" aria-label="${nom}">${icon(image,22)}</button>`;
   /* Le patrimoine et les livres personnels partagent le même espace. */
   function onglets(ici){
-    const l=[['patrimoine','arche','Patrimoine'],['livres','library','Mes livres']].filter(([c])=>present(c));
+    const l=[['patrimoine','arche','Patrimoine'],['oeuvres','audio','Œuvres'],['livres','library',present('oeuvres')?'Mes fichiers':'Mes livres']].filter(([c])=>present(c));
     return l.length<2?'':`<nav class="lr-onglets" aria-label="Espace Livres">${l.map(([c,i,t])=>`<a href="#${c}"${c===ici?' aria-current="page"':''}>${icon(i,19)} ${t}</a>`).join('')}</nav>`;
   }
   const couverture=f=>`<span class="lr-couv lr-c${C.teinte(f.titre)}${f.vignette?' lr-image':''}">${f.vignette?`<img alt="" data-vignette="${e(f.id)}">`:`${seal}<b dir="auto">${e(f.arabe||f.titre)}</b>`}${f.favori?`<i>${icon('saved',15)}</i>`:''}</span>`;

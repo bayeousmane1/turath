@@ -1,0 +1,335 @@
+{
+"version":1,
+"voies":{
+"Mouridisme":"Née au Sénégal à la fin du XIXᵉ siècle autour de Cheikh Ahmadou Bamba. Elle unit la prière, l’étude et le travail.",
+"Tijâniyya":"Fondée vers 1782 par Cheikh Ahmad at-Tijânî, dans le Sud algérien puis à Fès. Elle est aujourd’hui très suivie en Afrique de l’Ouest.",
+"Qadiriyya":"La plus ancienne des grandes voies. Elle se réclame de Cheikh Abdelkader al-Jilânî, maître de Bagdad au XIIᵉ siècle.",
+"Layène":"Née à Yoff, au bord de l’océan, de l’Appel lancé par Seydina Limamou Laye en 1883.",
+"Soufisme classique":"Les maîtres d’Orient qui ont posé les bases, avant la naissance des grandes voies."
+},
+"lieux":{
+"touba":{"nom":"Touba","pays":"Sénégal","lat":14.862,"lng":-15.875,"rang":1,"texte":"Fondée vers 1887 dans une brousse presque vide, elle est devenue l’une des plus grandes villes du pays. Sa mosquée a été inaugurée en 1963."},
+"mbacke":{"nom":"Mbacké","pays":"Sénégal","lat":14.79,"lng":-15.908,"rang":3,"texte":"Le village d’origine de la famille Mbacké, dans le Baol, à quelques kilomètres de Touba."},
+"diourbel":{"nom":"Diourbel","pays":"Sénégal","lat":14.648,"lng":-16.244,"rang":3,"texte":"Cheikh Ahmadou Bamba y a passé ses quinze dernières années, sous surveillance."},
+"saint-louis":{"nom":"Saint-Louis","pays":"Sénégal","lat":16.018,"lng":-16.49,"rang":2,"texte":"Capitale de la colonie et carrefour des savants, entre le fleuve et l’océan."},
+"tivaouane":{"nom":"Tivaouane","pays":"Sénégal","lat":14.952,"lng":-16.815,"rang":1,"texte":"La ville du Gamou. Sa mosquée et sa zâwiya sont classées parmi les monuments historiques du Sénégal."},
+"gae":{"nom":"Gaé","pays":"Sénégal","lat":16.567,"lng":-15.45,"rang":3,"texte":"Un village du fleuve, près de Dagana, dans l’ancien royaume du Walo."},
+"kaolack":{"nom":"Kaolack · Médina Baye","pays":"Sénégal","lat":14.152,"lng":-16.073,"rang":1,"texte":"Médina Baye est le quartier fondé par Cheikh Ibrahim Niass. Sa grande mosquée reçoit des visiteurs du monde entier."},
+"taiba-niassene":{"nom":"Taïba Niassène","pays":"Sénégal","lat":13.867,"lng":-15.867,"rang":3,"approche":true,"texte":"Un village du Saloum fondé par El Hadj Abdoulaye Niass."},
+"yoff":{"nom":"Yoff","pays":"Sénégal","lat":14.765,"lng":-17.47,"rang":1,"approche":true,"texte":"Un village lébou de la presqu’île de Dakar. Le mausolée des Layènes, à Diamalaye, borde la plage."},
+"camberene":{"nom":"Cambérène","pays":"Sénégal","lat":14.769,"lng":-17.423,"rang":4,"approche":true,"texte":"Un village de la communauté layène, entre la plage et les jardins."},
+"goree":{"nom":"Gorée","pays":"Sénégal","lat":14.667,"lng":-17.398,"rang":4,"approche":true,"texte":"L’île face à Dakar, où Seydina Limamou Laye fut retenu en 1887."},
+"porokhane":{"nom":"Porokhane","pays":"Sénégal","lat":13.782,"lng":-15.802,"rang":2,"approche":true,"texte":"Le tombeau et le puits de Mame Diarra Bousso, visités chaque année par des centaines de milliers de personnes."},
+"golere":{"nom":"Golléré","pays":"Sénégal","lat":16.256,"lng":-14.102,"rang":3,"texte":"Un village du Fouta, dans la vallée du fleuve Sénégal."},
+"nimjat":{"nom":"Nimjat","pays":"Mauritanie","lat":16.717,"lng":-15.617,"rang":2,"approche":true,"texte":"Entre les dunes et le fleuve. On y vient chaque année de Mauritanie, du Sénégal et de Gambie."},
+"hodh":{"nom":"Le Hodh","pays":"Mauritanie","lat":16.617,"lng":-7.256,"rang":4,"approche":true,"texte":"Une vaste région de pâturages et d’écoles nomades, à l’est de la Mauritanie."},
+"boutilimit":{"nom":"Boutilimit","pays":"Mauritanie","lat":17.546,"lng":-14.698,"rang":3,"texte":"La ville de Cheikh Sidiyya, connue pour ses bibliothèques."},
+"tombouctou":{"nom":"Tombouctou","pays":"Mali","lat":16.773,"lng":-3.007,"rang":1,"texte":"La cité des manuscrits. Ses familles gardent des milliers de livres copiés à la main : droit, astronomie, médecine, poésie, soufisme."},
+"araouane":{"nom":"Araouane","pays":"Mali","lat":18.905,"lng":-3.526,"rang":3,"texte":"Une étape des caravanes du sel, au nord de Tombouctou, et un ancien foyer de savants."},
+"kano":{"nom":"Kano","pays":"Nigeria","lat":12.0,"lng":8.517,"rang":1,"texte":"Une grande ville du Nord du Nigeria, l’un des foyers de la Tijâniyya."},
+"mayumba":{"nom":"Mayumba","pays":"Gabon","lat":-3.432,"lng":10.655,"rang":2,"approche":true,"texte":"Un poste isolé entre la forêt et l’océan, l’un des lieux de l’exil de Cheikh Ahmadou Bamba."},
+"fes":{"nom":"Fès","pays":"Maroc","lat":34.033,"lng":-5.0,"rang":1,"texte":"La médina abrite la zâwiya où repose Cheikh Ahmad at-Tijânî. Les pèlerins d’Afrique de l’Ouest y sont nombreux."},
+"ain-madhi":{"nom":"Aïn Madhi","pays":"Algérie","lat":33.795,"lng":2.303,"rang":2,"approche":true,"texte":"Une oasis fortifiée, près de Laghouat, village natal de Cheikh Ahmad at-Tijânî."},
+"abi-samghoun":{"nom":"Abî Samghoun","pays":"Algérie","lat":32.866,"lng":0.017,"rang":3,"approche":true,"texte":"Un vieux village de terre, aujourd’hui Boussemghoun, lieu de retraite de Cheikh Ahmad at-Tijânî."},
+"le-caire":{"nom":"Le Caire","pays":"Égypte","lat":30.063,"lng":31.25,"rang":2,"texte":"La ville d’al-Azhar, l’une des plus anciennes universités de l’islam."},
+"la-mecque":{"nom":"La Mecque","pays":"Arabie saoudite","lat":21.427,"lng":39.826,"rang":1,"texte":"Le pèlerinage y réunit depuis toujours des savants de tous les pays : on s’y rencontre, on y étudie, on y reçoit des autorisations d’enseigner."},
+"bagdad":{"nom":"Bagdad","pays":"Irak","lat":33.341,"lng":44.401,"rang":1,"texte":"Capitale des Abbassides et grand foyer du premier soufisme."},
+"bassora":{"nom":"Bassora","pays":"Irak","lat":30.503,"lng":47.815,"rang":2,"texte":"Un grand port, où vécurent les premiers ascètes de l’islam."},
+"damas":{"nom":"Damas","pays":"Syrie","lat":33.51,"lng":36.291,"rang":2,"texte":"Al-Ghazâlî s’y est retiré, près de la Grande Mosquée des Omeyyades."},
+"jerusalem":{"nom":"Jérusalem","pays":"Palestine","lat":31.769,"lng":35.216,"rang":3,"texte":"Une étape de la longue retraite d’al-Ghazâlî."},
+"nishapour":{"nom":"Nishapour","pays":"Iran","lat":36.213,"lng":58.796,"rang":3,"texte":"Une grande ville d’études du Khorassan, où al-Ghazâlî fut élève puis professeur."},
+"tus":{"nom":"Tûs","pays":"Iran","lat":36.486,"lng":59.517,"rang":2,"approche":true,"texte":"La ville natale d’al-Ghazâlî, près de l’actuelle Mechhed."},
+"jilan":{"nom":"Jîlân","pays":"Iran","lat":37.276,"lng":49.589,"rang":2,"approche":true,"texte":"Une région verte et montagneuse, au bord de la mer Caspienne."}
+},
+"maitres":[
+{"id":"cheikh-ahmadou-bamba","nom":"Cheikh Ahmadou Bamba","arabe":"الشيخ أحمد بمبا","accroche":"Serviteur du Prophète, fondateur de Touba","ne":1853,"mort":1927,"ville":"touba","region":"senegal","voie":"Mouridisme","scene":"touba","une":true,
+"reperes":{"origine":"Mbacké-Baol","heritage":"Paix et savoir","ecrits":"Khassaïdes"},
+"resume":"Enseignant, poète et maître spirituel, Cheikh Ahmadou Bamba a fondé la voie mouride et la ville de Touba. Exilé au Gabon puis en Mauritanie par l’administration coloniale, il n’a jamais appelé aux armes. Il laisse une œuvre immense en arabe, les khassaïdes, dont beaucoup célèbrent le Prophète ﷺ.",
+"etapes":[
+{"an":"1853","titre":"Naissance à Mbacké-Baol","sous":"Une famille d’enseignants, le Coran dès l’enfance","lieu":"mbacke","texte":["Il naît vers 1853 à Mbacké-Baol, le village de ses ancêtres. Son père, Mame Mor Anta Saly Mbacké, enseigne le Coran et le droit, et rend la justice. Sa mère, Mame Diarra Bousso, est connue pour sa piété.","Les guerres du Saloum obligent la famille à partir, et l’enfant perd sa mère à Porokhane vers l’âge de treize ans. Auprès de son père et de ses oncles, il apprend le Coran, la grammaire, le droit malikite et la théologie."],"detail":"Encore étudiant, il met des manuels en vers. Un texte qui rime se retient plus facilement."},
+{"an":"Vers 1883","titre":"Refuser la cour, éduquer les cœurs","sous":"Après la mort de son père, un autre chemin","texte":["À la mort de son père, on l’invite à prendre sa place auprès des rois du Cayor. Il refuse. Dans un poème resté célèbre, il répond que Dieu lui suffit et qu’il ne veut rien d’autre que la science et la religion.","Il annonce alors à ses élèves qu’il n’enseignera plus seulement des livres. Il veut aussi former le caractère, par la prière, le travail et la maîtrise de soi. Beaucoup s’en vont. Ceux qui restent sont les premiers mourides."],"detail":"« Mouride » vient de l’arabe murîd : celui qui désire, celui qui cherche Dieu."},
+{"an":"Vers 1887","titre":"La fondation de Touba","sous":"Une ville pour la prière, l’étude et le travail","lieu":"touba","texte":["Revenu dans le Baol, il fonde Darou Salam, puis Touba, dans une brousse alors presque vide. Il y voit un lieu pour adorer Dieu, apprendre et cultiver la terre.","Son poème Matlab al-Fawzayn est une longue prière pour cette ville. Il y demande la paix, le savoir et la protection de ses habitants. La clairière est devenue l’une des plus grandes villes du Sénégal."],"detail":"Le nom de Touba rappelle un mot du Coran, ṭûbâ : le bonheur promis à ceux qui croient et font le bien.","verset":"13:29"},
+{"an":"1895–1902","titre":"L’exil au Gabon","sous":"Plus de sept ans loin des siens","lieu":"mayumba","texte":["Le nombre de ses disciples inquiète l’administration coloniale. Il est arrêté le 10 août 1895 à Djéwol, dans le Djolof. À Saint-Louis, le Conseil privé décide de l’éloigner, sans avoir pu lui reprocher un seul appel à la guerre.","Embarqué à Dakar le 21 septembre, il passe plus de sept ans au Gabon, dans des postes isolés. Il y écrit sans relâche, surtout des poèmes à la louange du Prophète ﷺ. Il débarque à Dakar le 11 novembre 1902, au milieu d’une foule immense."],"detail":"Le Grand Magal de Touba a lieu chaque année le 18 du mois de Safar : c’est la date de son arrestation. Il avait demandé qu’on remercie Dieu ce jour-là."},
+{"an":"1903–1912","titre":"La Mauritanie, puis Thiéyène","sous":"Un deuxième exil, chez un ami savant","lieu":"boutilimit","texte":["Dès 1903, il est de nouveau éloigné, cette fois en Mauritanie, auprès de Cheikh Sidiyya Baba, un maître de la Qadiriyya. Les deux hommes s’estiment, et des lettrés maures viennent l’écouter.","Revenu au Sénégal en 1907, il est placé à Thiéyène, dans le Djolof, sous surveillance. Ses disciples l’y rejoignent, étudient et cultivent la terre autour de lui jusqu’en 1912."]},
+{"an":"1912–1927","titre":"Diourbel, et la mosquée de Touba","sous":"Quinze ans d’écriture, et un grand projet","lieu":"diourbel","texte":["Il passe ses quinze dernières années à Diourbel, toujours surveillé. Il écrit, enseigne et fait copier ses poèmes. En 1926, la construction de la grande mosquée de Touba est enfin décidée.","Il meurt le 19 juillet 1927 et repose à Touba. Ses fils et ses disciples poursuivent le chantier : commencée en 1932, la mosquée est inaugurée le 7 juin 1963."]}
+],
+"transmis":[
+{"titre":"Servir le Prophète ﷺ","texte":"Il se nomme lui-même Khadîm ar-Rasûl, « le serviteur de l’Envoyé ». Aimer le Prophète ﷺ, pour lui, c’est apprendre sa voie et la suivre."},
+{"titre":"Lutter contre soi-même","texte":"Dans un poème, il répond à ceux qui l’ont exilé que son combat se mène par la science et la piété."},
+{"titre":"Prier, apprendre, travailler","texte":"Le travail fait avec sincérité est une part de la vie religieuse, à côté de l’étude et de la prière."}
+],
+"oeuvres":[
+{"titre":"Masâlik al-Jinân","arabe":"مسالك الجنان","genre":"Soufisme","texte":"Les Itinéraires du Paradis : plus de 1 500 vers sur le cœur, ses maladies et leurs remèdes."},
+{"titre":"Matlab al-Fawzayn","arabe":"مطلب الفوزين","genre":"Invocation","texte":"La prière pour Touba, et pour le bonheur ici-bas et dans l’au-delà."},
+{"titre":"Jadhb al-Qulûb","arabe":"جذب القلوب إلى علام الغيوب","genre":"Louange","texte":"L’Attirance des cœurs : l’un des khassaïdes les plus récités. On écrit aussi Jazbou."},
+{"titre":"Mawâhib al-Quddûs","arabe":"مواهب القدوس","genre":"Foi","texte":"Les Dons du Très Saint : les bases de la croyance mises en vers, d’après le théologien as-Sanûsî."},
+{"titre":"Tazawwud ash-Shubbân","arabe":"تزود الشبان","genre":"Enseignement","texte":"Le Viatique des jeunes : la foi, la pratique et la conduite, expliquées aux débutants."}
+],
+"lieux":["touba","mbacke","saint-louis","mayumba","boutilimit","diourbel"],
+"autour":[{"id":"mame-diarra-bousso","lien":"Sa mère"},{"nom":"Mame Mor Anta Saly Mbacké","lien":"Son père et premier maître"},{"nom":"Cheikh Sidiyya Baba","lien":"Son hôte en Mauritanie"},{"nom":"Cheikh Ibrahima Fall","lien":"Son disciple, guide des Baye Fall"},{"nom":"Serigne Mouhamadou Moustapha Mbacké","lien":"Son fils et premier khalife"},{"id":"imam-al-ghazali","lien":"Une référence de Masâlik al-Jinân"}],
+"sources":["Cheikh Anta Babou, Fighting the Greater Jihad: Amadu Bamba and the Founding of the Muridiyya of Senegal, 1853–1913, Ohio University Press, 2007.","Fernand Dumont, La Pensée religieuse d’Amadou Bamba, Nouvelles Éditions Africaines, 1975.","David Robinson, Paths of Accommodation: Muslim Societies and French Colonial Authorities in Senegal and Mauritania, 1880–1920, Ohio University Press, 2000."]},
+
+{"id":"el-hadj-malick-sy","nom":"El Hadj Malick Sy","arabe":"الحاج مالك سي","accroche":"Le maître d’école de Tivaouane","ne":1855,"mort":1922,"environ":true,"ville":"tivaouane","region":"senegal","voie":"Tijâniyya","scene":"tivaouane",
+"reperes":{"origine":"Gaé, sur le fleuve","heritage":"Écoles et zâwiyas","ecrits":"Khilâs adh-Dhahab"},
+"resume":"Grand savant et pédagogue, El Hadj Malick Sy a fait grandir la voie tidiane dans les villes du Sénégal. De Tivaouane, il a formé des centaines d’enseignants qui ont ouvert des écoles à travers le pays. Le Gamou, la nuit de la naissance du Prophète ﷺ, y rassemble chaque année des foules immenses.",
+"etapes":[
+{"an":"Vers 1855","titre":"Un enfant du fleuve","sous":"D’un maître à l’autre, du Walo au Cayor","lieu":"gae","texte":["Il naît à Gaé, près de Dagana, sur le fleuve Sénégal. Il perd très tôt son père, Ousmane Sy. Sa mère, Fawade Wellé, l’élève dans une famille d’enseignants.","Il apprend le Coran, puis voyage pour étudier : le droit, la grammaire, la poésie arabe, l’explication du Coran. À l’époque, on n’attend pas le savoir, on marche vers lui."],"detail":"Il porte le prénom d’un savant de Gaé, Malick Sow, qui fut aussi l’un de ses maîtres."},
+{"an":"À dix-huit ans","titre":"Il reçoit la Tijâniyya","sous":"Des mains de son oncle Alpha Mayoro Wellé","texte":["Son oncle maternel, Alpha Mayoro Wellé, lui transmet le wird de la Tijâniyya. Il l’avait lui-même reçu, disent ses biographes, d’El Hadj Omar Tall.","Malick Sy continue ses études en Mauritanie et à Saint-Louis, puis commence à enseigner. Sa clarté et sa connaissance de l’arabe lui valent le respect des savants des deux rives du fleuve."]},
+{"an":"1888–1889","titre":"Le pèlerinage","sous":"Un long voyage, rare à l’époque","lieu":"la-mecque","texte":["Il part pour La Mecque et Médine. Le voyage est long, cher et risqué ; peu de Sénégalais le font alors.","Il en revient avec le titre d’El Hadj et une conviction : dans un pays en plein bouleversement, le plus utile est d’ouvrir des écoles."]},
+{"an":"Vers 1895","titre":"Ndiarndé, l’école aux champs","sous":"Apprendre et cultiver","texte":["À Ndiarndé, dans le Cayor, ses étudiants partagent leur temps entre les livres et les champs. La récolte fait vivre l’école, qui ne dépend ainsi de personne.","Il y forme des muqaddams, des enseignants autorisés à transmettre la voie. Il les envoie ensuite dans les villes et les villages, surtout le long du chemin de fer Dakar–Saint-Louis."]},
+{"an":"1902–1922","titre":"Tivaouane","sous":"Une ville d’étude, et la nuit du Gamou","lieu":"tivaouane","texte":["En 1902, il s’installe pour de bon à Tivaouane. Il y bâtit une zâwiya et une mosquée, et y enseigne jusqu’à sa mort. La nuit du Gamou réunit ses disciples autour du récit de la vie du Prophète ﷺ et de la récitation de poèmes.","Il meurt le 27 juin 1922. Ses fils, à commencer par Serigne Babacar Sy, continuent son œuvre."]}
+],
+"transmis":[
+{"titre":"Apprendre d’abord","texte":"On n’avance pas vers Dieu sans connaître le Coran, la prière et ses règles. L’école passe avant tout."},
+{"titre":"Vivre de son travail","texte":"Le maître comme l’élève gagnent leur vie : le savoir n’a pas à dépendre des puissants."},
+{"titre":"Garder la mesure","texte":"Respecter les autres voies, parler avec retenue, rester régulier dans le dhikr."}
+],
+"oeuvres":[
+{"titre":"Khilâs adh-Dhahab","arabe":"خلاص الذهب في سيرة خير العرب","genre":"Vie du Prophète ﷺ","texte":"L’Or décanté : la vie du Prophète ﷺ en vers, lue et chantée au Gamou."},
+{"titre":"Kifâyat ar-Râghibîn","arabe":"كفاية الراغبين","genre":"Foi et droit","texte":"Un traité sur la pratique juste, qui met en garde contre ce qu’on ajoute à la religion sans fondement."},
+{"titre":"Ifhâm al-Munkir al-Jânî","arabe":"إفحام المنكر الجاني","genre":"Tijâniyya","texte":"Une réponse argumentée à ceux qui critiquent la voie tidiane."},
+{"titre":"Fâkihat at-Tullâb","arabe":"فاكهة الطلاب","genre":"Tijâniyya","texte":"Le Fruit des étudiants : les conditions et les litanies de la voie."}
+],
+"lieux":["tivaouane","gae","saint-louis","la-mecque","fes"],
+"autour":[{"nom":"Alpha Mayoro Wellé","lien":"Son oncle, qui lui transmet la voie"},{"id":"cheikh-ahmad-at-tijani","lien":"Le fondateur de sa voie"},{"nom":"Serigne Babacar Sy","lien":"Son fils et premier khalife"},{"nom":"Serigne Abdoul Aziz Sy Dabakh","lien":"Son fils, khalife à son tour"},{"nom":"El Hadj Abdoulaye Niass","lien":"Un compagnon de route, père de Cheikh Ibrahim"},{"id":"cheikh-ahmadou-bamba","lien":"Son contemporain"}],
+"sources":["Rawane Mbaye, Le Grand Savant El Hadji Malick Sy : pensée et action, Albouraq, 2003.","David Robinson, Paths of Accommodation: Muslim Societies and French Colonial Authorities in Senegal and Mauritania, 1880–1920, Ohio University Press, 2000.","Jean-Louis Triaud et David Robinson (dir.), La Tijâniyya : une confrérie musulmane à la conquête de l’Afrique, Karthala, 2000."]},
+
+{"id":"cheikh-ibrahim-niass","nom":"Cheikh Ibrahim Niass","arabe":"الشيخ إبراهيم إنياس الكولخي","accroche":"« Baye Niass », maître de la Fayda","ne":1900,"mort":1975,"ville":"kaolack","region":"senegal","voie":"Tijâniyya","scene":"kaolack",
+"reperes":{"origine":"Taïba Niassène","heritage":"La Fayda","ecrits":"Kâshif al-Ilbâs"},
+"resume":"Cheikh Ibrahim Niass, « Baye Niass », a donné à la Tijâniyya un élan qui a dépassé les frontières du Sénégal. Depuis Médina Baye, à Kaolack, son enseignement de la connaissance de Dieu a gagné le Nigeria, le Ghana et le Niger, puis d’autres continents.",
+"etapes":[
+{"an":"1900","titre":"L’école du père","sous":"Le Coran, le droit et la poésie à Taïba Niassène","lieu":"taiba-niassene","texte":["Il naît le 8 novembre 1900 à Taïba Niassène, un village du Saloum fondé par son père, El Hadj Abdoulaye Niass, grand savant tidiane. Il apprend presque tout auprès de lui : le Coran par cœur, le droit, la langue arabe, l’explication du Coran.","Vers vingt ans, il compose Rûh al-Adab, « L’Esprit de la bonne conduite ». Ce poème de jeunesse est encore étudié par ceux qui commencent la voie."]},
+{"an":"1929","titre":"La Fayda","sous":"Une connaissance ouverte à tous","lieu":"kaolack","texte":["En 1929, il annonce l’arrivée de la Fayda : un « débordement » de grâce promis par le fondateur de la Tijâniyya. L’éducation spirituelle n’est plus réservée à quelques-uns. Elle s’ouvre aux femmes comme aux hommes, aux savants comme aux gens simples.","Ce changement surprend, et des tensions naissent à Kaolack. Il fonde alors son propre quartier, Médina Baye, et achève son grand livre, Kâshif al-Ilbâs."],"detail":"Fayda veut dire « débordement », comme une rivière qui sort de son lit et arrose toute la plaine."},
+{"an":"1937","titre":"La rencontre avec l’émir de Kano","sous":"La voie gagne le Nigeria","lieu":"kano","texte":["Pendant le pèlerinage de 1937, il rencontre Abdullahi Bayero, l’émir de Kano, qui devient son disciple.","Il se rend ensuite dans le Nord du Nigeria, où des foules considérables suivent son enseignement. Au Ghana, au Niger, au Tchad et en Gambie, des communautés se forment à leur tour."]},
+{"an":"1961","titre":"À la mosquée d’al-Azhar","sous":"Un savant d’Afrique de l’Ouest à la tribune du Caire","lieu":"le-caire","texte":["Au Caire, il dirige la prière du vendredi à al-Azhar. Ses biographes notent qu’il est le premier Africain de l’Ouest à le faire.","Il voyage beaucoup, correspond avec des savants et des chefs d’État, et défend la dignité de l’Afrique qui accède à l’indépendance."]},
+{"an":"1975","titre":"Un commentaire du Coran, et l’adieu","sous":"Médina Baye après lui","lieu":"kaolack","texte":["Tout au long de sa vie, il explique le Coran en public. Ses leçons en arabe, enregistrées, ont donné un commentaire complet, Fî Riyâd at-Tafsîr.","Il meurt à Londres le 26 juillet 1975 et repose à Médina Baye, près de la grande mosquée."]}
+],
+"transmis":[
+{"titre":"Connaître Dieu","texte":"Le but de la voie est la maʿrifa : connaître Dieu par le cœur, et pas seulement par les mots."},
+{"titre":"Une voie pour tous","texte":"Il forme des femmes comme des hommes. Plusieurs de ses filles sont devenues des enseignantes reconnues."},
+{"titre":"La Loi et la voie ensemble","texte":"La vie intérieure ne dispense jamais de la prière ni des règles de l’islam."}
+],
+"oeuvres":[
+{"titre":"Kâshif al-Ilbâs","arabe":"كاشف الإلباس عن فيضة الختم أبي العباس","genre":"Soufisme","texte":"Lever la confusion : son grand livre sur la Fayda et l’éducation spirituelle."},
+{"titre":"Rûh al-Adab","arabe":"روح الأدب","genre":"Conduite","texte":"L’Esprit de la bonne conduite : un poème pour ceux qui commencent."},
+{"titre":"Ad-Dawâwîn as-Sitt","arabe":"الدواوين الست","genre":"Louange","texte":"Six recueils de poèmes à la louange du Prophète ﷺ."},
+{"titre":"Fî Riyâd at-Tafsîr","arabe":"في رياض التفسير للقرآن الكريم","genre":"Explication du Coran","texte":"Dans les jardins de l’exégèse : ses leçons sur tout le Coran."}
+],
+"lieux":["kaolack","taiba-niassene","kano","le-caire","la-mecque"],
+"autour":[{"nom":"El Hadj Abdoulaye Niass","lien":"Son père et son maître"},{"id":"cheikh-ahmad-at-tijani","lien":"Le fondateur de sa voie"},{"nom":"Abdullahi Bayero","lien":"Émir de Kano, son disciple"},{"nom":"Sayyida Ruqayya Niass","lien":"Sa fille, enseignante du Coran"},{"nom":"Cheikh Hassan Cissé","lien":"Son petit-fils, imam de Médina Baye"},{"id":"el-hadj-malick-sy","lien":"L’autre grande maison tidiane du Sénégal"}],
+"sources":["Rüdiger Seesemann, The Divine Flood: Ibrahim Niasse and the Roots of a Twentieth-Century Sufi Revival, Oxford University Press, 2011.","Zachary Valentine Wright, Living Knowledge in West African Islam: The Sufi Community of Ibrāhīm Niasse, Brill, 2015.","Ousmane Oumar Kane, Beyond Timbuktu: An Intellectual History of Muslim West Africa, Harvard University Press, 2016."]},
+
+{"id":"seydina-limamou-laye","nom":"Seydina Limamou Laye","arabe":"سيدنا الإمام لاي","accroche":"L’Appel de Yoff, face à l’océan","ne":1843,"mort":1909,"environ":true,"ville":"yoff","region":"senegal","voie":"Layène","scene":"yoff",
+"reperes":{"origine":"Yoff","heritage":"Foi et égalité","ecrits":"Sermons"},
+"resume":"Pêcheur de Yoff, Seydina Limamou Laye lance en 1883 un appel à n’adorer que Dieu, à prier et à traiter chacun en égal. Ses disciples, les Layènes, le reconnaissent comme le Mahdi. Vêtus de blanc, ils se retrouvent chaque année au bord de l’océan pour commémorer l’Appel.",
+"etapes":[
+{"an":"Vers 1843","titre":"Un pêcheur de Yoff","sous":"Libasse Thiaw, homme droit et discret","lieu":"yoff","texte":["Il naît à Yoff, un village lébou au bord de l’Atlantique, et porte d’abord le nom de Libasse Thiaw. Son père s’appelle Alassane Thiaw, sa mère Coumba Ndoye. Il devient pêcheur, comme beaucoup autour de lui.","Il n’a pas fait de longues études religieuses. On le respecte pour son honnêteté et son calme."]},
+{"an":"1883","titre":"L’Appel","sous":"N’adorer que Dieu, prier, être égaux","lieu":"yoff","texte":["Peu après la mort de sa mère, il se met à appeler publiquement ses voisins : n’adorer que Dieu, prier, abandonner les pratiques contraires à l’islam. Il a environ quarante ans.","Ses disciples voient en lui le Mahdi, le guide annoncé par la tradition. D’autres n’y croient pas, jusque dans son entourage."],"detail":"Certaines sources datent l’Appel de 1884. On le commémore chaque année à Yoff."},
+{"an":"1887","titre":"Trois mois à Gorée","sous":"L’administration coloniale s’inquiète","lieu":"goree","texte":["Accusé à tort de cacher des armes, il est arrêté en septembre 1887 et conduit à Gorée avec son compagnon Abdoulaye Diallo. Il y reste environ trois mois.","Libéré, il doit s’éloigner quelque temps de Yoff. Il s’installe avec ses disciples plus loin sur la côte, puis revient chez lui."]},
+{"an":"1909","titre":"Un héritage au bord de l’eau","sous":"Son fils prend la suite","lieu":"camberene","texte":["Il meurt à Yoff en 1909. Son mausolée, à Diamalaye, se dresse tout près des vagues.","Son fils, Seydina Issa Rohou Laye, guide la communauté jusqu’en 1949 et donne son essor à Cambérène. Le vêtement blanc, le chant du dhikr et l’entraide restent la marque des Layènes."]}
+],
+"transmis":[
+{"titre":"N’adorer que Dieu","texte":"Son appel commence par là : l’unicité de Dieu, la prière à l’heure, une parole sincère."},
+{"titre":"Être tous égaux","texte":"Il rejette les barrières de naissance. Beaucoup de ses disciples ont pris le même nom, Laye."},
+{"titre":"La propreté du corps et du cœur","texte":"Des ablutions soignées et un vêtement blanc rappellent l’effort intérieur."}
+],
+"oeuvres":[],
+"sansOeuvre":"Il n’a pas laissé de livre. Ses sermons, transmis de bouche à oreille puis mis par écrit par ses disciples, parlent de l’unicité de Dieu, de la justice et de la fraternité.",
+"lieux":["yoff","camberene","goree"],
+"autour":[{"nom":"Seydina Issa Rohou Laye","lien":"Son fils et premier successeur"},{"nom":"Abdoulaye Diallo","lien":"Son compagnon à Gorée"},{"id":"cheikh-ahmadou-bamba","lien":"Son contemporain"},{"id":"el-hadj-malick-sy","lien":"Son contemporain"}],
+"sources":["Cécile Laborde, La Confrérie layenne et les Lébou du Sénégal : islam et culture traditionnelle en Afrique, CEAN, 1995.","Assane Sylla, Le Peuple lébou de la presqu’île du Cap-Vert, Nouvelles Éditions Africaines du Sénégal, 1992.","Douglas H. Thomas, Sufism, Mahdism and Nationalism: Limamou Laye and the Layennes of Senegal, Continuum, 2012."]},
+
+{"id":"mame-diarra-bousso","nom":"Mame Diarra Bousso","arabe":"مريم بوسو","accroche":"« La voisine de Dieu », mère de Cheikh Ahmadou Bamba","ne":1833,"mort":1866,"ville":"porokhane","region":"senegal","voie":"Mouridisme","scene":"porokhane",
+"reperes":{"origine":"Golléré, au Fouta","heritage":"Foi et générosité","ecrits":"Mémoire vivante"},
+"resume":"Mame Diarra Bousso est la mère de Cheikh Ahmadou Bamba. Morte à trente-trois ans, elle est restée un modèle de foi, de patience et de générosité. On l’appelle Jâratu-Llâh, « la voisine de Dieu ». Chaque année, des centaines de milliers de personnes, dont beaucoup de femmes, viennent honorer sa mémoire à Porokhane.",
+"etapes":[
+{"an":"1833","titre":"Une enfance d’étude","sous":"Une famille de lettrés, au bord du fleuve","lieu":"golere","texte":["Elle naît à Golléré, dans le Fouta. Son père, Serigne Mouhammadou Bousso, est un homme de savoir ; sa mère s’appelle Sokhna Asta Walo Mbacké.","Dans cette famille, les filles étudient aussi. La tradition raconte qu’elle connaissait le Coran très jeune et qu’elle aimait la prière de nuit."]},
+{"an":"Vers 1850","titre":"La maison de Mbacké","sous":"Une école, une table ouverte","lieu":"mbacke","texte":["Elle épouse Mame Mor Anta Saly Mbacké, enseignant et juge. Leur maison est aussi une école : il faut nourrir les élèves, recevoir les voyageurs, élever les enfants.","Vers 1853 naît son fils Ahmadou Bamba. C’est auprès d’elle qu’il fait ses premiers pas dans la foi."]},
+{"an":"1865","titre":"Le départ vers le Saloum","sous":"Une famille prise dans les guerres du siècle","texte":["En 1865, les guerres poussent des familles du Baol vers le Rip, dans le Saloum. La sienne s’installe à Porokhane.","De ces années difficiles, la tradition orale garde de nombreux récits de sa patience et de sa générosité envers les plus pauvres."]},
+{"an":"1866","titre":"Porokhane","sous":"Une vie courte, une mémoire immense","lieu":"porokhane","texte":["Elle meurt à Porokhane en 1866, à trente-trois ans. Son fils Ahmadou en a environ treize.","Son tombeau et son puits sont classés parmi les monuments historiques du Sénégal. Le Magal de Porokhane est l’un des rares grands pèlerinages dédiés à une femme."]}
+],
+"transmis":[
+{"titre":"Faire de chaque geste une adoration","texte":"Servir, accueillir, nourrir : le quotidien devient prière quand l’intention est sincère."},
+{"titre":"La patience","texte":"Traverser les épreuves sans perdre sa bonté envers les autres."},
+{"titre":"Éduquer par l’exemple","texte":"Un enfant apprend d’abord ce qu’il voit vivre autour de lui."}
+],
+"oeuvres":[],
+"sansOeuvre":"Elle n’a pas laissé d’écrits. Sa mémoire vit dans les récits des familles, les chants et les poèmes qui lui sont dédiés.",
+"lieux":["porokhane","golere","mbacke"],
+"autour":[{"id":"cheikh-ahmadou-bamba","lien":"Son fils"},{"nom":"Mame Mor Anta Saly Mbacké","lien":"Son époux, enseignant et juge"},{"nom":"Sokhna Asta Walo Mbacké","lien":"Sa mère"}],
+"sources":["Cheikh Anta Babou, Fighting the Greater Jihad: Amadu Bamba and the Founding of the Muridiyya of Senegal, 1853–1913, Ohio University Press, 2007.","Christian Coulon et Odile Reveyrand, L’Islam au féminin : Sokhna Magat Diop, cheikh de la confrérie mouride, CEAN, 1990.","Khadim Mbacké, Sufism and Religious Brotherhoods in Senegal, Markus Wiener Publishers, 2005."]},
+
+{"id":"cheikh-saad-bouh","nom":"Cheikh Saad Bouh","arabe":"الشيخ سعد أبيه بن الشيخ محمد فاضل","accroche":"La Qadiriyya entre le désert et le fleuve","ne":1848,"mort":1917,"environ":true,"ville":"nimjat","region":"afrique","voie":"Qadiriyya","scene":"nimjat",
+"reperes":{"origine":"Le Hodh","heritage":"Hospitalité","ecrits":"Épîtres"},
+"resume":"Fils du grand maître Cheikh Mohammed Fadel, Cheikh Saad Bouh a porté la Qadiriyya du Sahara jusqu’en Casamance. Établi au nord du fleuve Sénégal, il a accueilli des disciples de tous les peuples de la région. Chaque année, Nimjat reçoit encore des fidèles de Mauritanie, du Sénégal et de Gambie.",
+"etapes":[
+{"an":"Vers 1848","titre":"L’école sous la tente","sous":"Une enfance nomade dans le Hodh","lieu":"hodh","texte":["Il naît dans le Hodh, à l’est de la Mauritanie. Son père, Cheikh Mohammed Fadel, a donné son nom à une branche de la Qadiriyya, la Fadiliyya.","L’école est une mahadra, l’université du désert : les élèves suivent le campement et apprennent sur des planchettes de bois le Coran, le droit et la poésie."]},
+{"an":"Années 1870","titre":"Vers l’ouest","sous":"S’établir là où les routes se croisent","texte":["Il part vers l’ouest et s’établit dans le Trarza, entre le désert et le fleuve Sénégal. Caravaniers, bergers et commerçants s’y croisent.","Ses campements deviennent des lieux d’étude et de refuge. On vient aussi le voir pour régler des conflits."]},
+{"an":"Jusqu’en 1906","titre":"Des deux côtés du fleuve","sous":"Des disciples jusqu’en Casamance, et une lettre discutée","lieu":"saint-louis","texte":["Il voyage souvent au Sénégal, de Saint-Louis à la Casamance, et jusqu’en Gambie. Wolofs, Mandingues, Peuls et Maures deviennent ses disciples.","En 1906, il écrit une lettre pour détourner de la guerre contre les Français : sans moyens, dit-il, le combat ne ferait qu’ajouter au malheur. Son frère aîné, Mâ’ al-ʿAynayn, avait choisi la résistance armée. Les historiens discutent encore de ce choix."]},
+{"an":"1909–1917","titre":"Nimjat","sous":"Un foyer entre deux pays","lieu":"nimjat","texte":["À partir de 1909, il vit à Nimjat, où il meurt en 1917.","Ses descendants y poursuivent son œuvre. Le pèlerinage annuel réunit des familles que sépare une frontière, mais que rapproche une même voie."]}
+],
+"transmis":[
+{"titre":"Accueillir","texte":"Partager son savoir, sa table et son toit avec le voyageur et le pauvre."},
+{"titre":"Apaiser","texte":"Chercher l’arbitrage avant l’affrontement et protéger d’abord les plus faibles."},
+{"titre":"Respecter toutes les voies","texte":"Son père transmettait plusieurs litanies soufies : aucune voie n’a le monopole de Dieu."}
+],
+"oeuvres":[
+{"titre":"An-Nasîha","arabe":"النصيحة العامة والخاصة","genre":"Épître","texte":"Le Conseil général et particulier : la lettre de 1906 contre l’entrée en guerre."}
+],
+"lieux":["nimjat","hodh","saint-louis","boutilimit"],
+"autour":[{"nom":"Cheikh Mohammed Fadel","lien":"Son père et son maître"},{"nom":"Mâ’ al-ʿAynayn","lien":"Son frère aîné"},{"id":"cheikh-abdelkader-al-jilani","lien":"La source de sa voie"},{"id":"cheikh-ahmadou-bamba","lien":"Son contemporain"}],
+"sources":["Paul Marty, Études sur l’islam maure : Cheikh Sidia, les Fadelia, les Ida ou Ali, Ernest Leroux, 1916.","David Robinson, Paths of Accommodation: Muslim Societies and French Colonial Authorities in Senegal and Mauritania, 1880–1920, Ohio University Press, 2000.","David Robinson et Jean-Louis Triaud (dir.), Le Temps des marabouts : itinéraires et stratégies islamiques en Afrique occidentale française, Karthala, 1997."]},
+
+{"id":"sidi-al-mukhtar-al-kunti","nom":"Sidi al-Mukhtâr al-Kuntî","arabe":"سيدي المختار الكنتي","accroche":"Le maître du Sahara, au nord de Tombouctou","ne":1729,"mort":1811,"environ":true,"ville":"tombouctou","region":"afrique","voie":"Qadiriyya","scene":"tombouctou",
+"reperes":{"origine":"Région d’Araouane","heritage":"Savoir et paix","ecrits":"Droit, foi, soufisme"},
+"resume":"Au cœur du Sahara, Sidi al-Mukhtâr al-Kuntî a réuni autour de lui des savants, des bergers et des caravaniers. Avec lui, la Qadiriyya s’organise et se répand du Niger jusqu’au fleuve Sénégal. Les manuscrits de Tombouctou gardent la trace de son œuvre.",
+"etapes":[
+{"an":"Vers 1729","titre":"Un enfant du désert","sous":"La famille des Kounta","lieu":"araouane","texte":["Il naît dans le Sahara, dans la région d’Araouane, au nord de Tombouctou. Sa famille, les Kounta, est connue pour ses savants et ses caravanes.","Très jeune, il quitte les siens pour étudier. Il va de campement en campement, à la recherche de maîtres."]},
+{"an":"Vers 1754","titre":"Cheikh à vingt-cinq ans","sous":"L’héritier de Sidi ʿAlî ibn an-Najîb","lieu":"araouane","texte":["Son principal maître, Sidi ʿAlî ibn an-Najîb, lui transmet la Qadiriyya.","Vers vingt-cinq ans, il est reconnu comme cheikh de la voie. Des élèves commencent à le suivre."]},
+{"an":"Fin du XVIIIᵉ siècle","titre":"Un camp devenu université","sous":"Livres, caravanes et paix entre voisins","lieu":"tombouctou","texte":["Son campement, al-Hilla, attire des étudiants de tout le Sahara. On y apprend, on y copie des livres, et le commerce des caravanes fait vivre l’école.","Il écrit beaucoup : sur le droit, la foi, le Coran, le hadith, la langue. On fait aussi appel à lui pour apaiser les conflits entre tribus."]},
+{"an":"1811","titre":"Du Niger au fleuve Sénégal","sous":"Une chaîne qui mène jusqu’à Touba","lieu":"boutilimit","texte":["Il meurt en 1811 à Boulanouar, à plus de cent kilomètres de Tombouctou. Son fils Sidi Muhammad prend la suite.","Un étudiant venu de l’ouest, Cheikh Sidiyya al-Kabîr, passe des années chez eux avant de fonder son école à Boutilimit. C’est son petit-fils, Cheikh Sidiyya Baba, qui recevra Cheikh Ahmadou Bamba en 1903."]}
+],
+"transmis":[
+{"titre":"Le savoir voyage","texte":"Au désert, l’université se déplace avec les tentes, les livres et les troupeaux."},
+{"titre":"Travailler honnêtement","texte":"Le commerce et l’élevage ne détournent pas de Dieu quand ils servent à nourrir et à enseigner."},
+{"titre":"Faire la paix","texte":"Un maître doit aussi savoir réconcilier."}
+],
+"oeuvres":[
+{"titre":"Al-Minna","arabe":"المنة في اعتقاد أهل السنة","genre":"Foi","texte":"La Faveur : un grand livre sur la croyance des gens de la Sunna."},
+{"titre":"Fath al-Wahhâb","arabe":"فتح الوهاب على هداية الطلاب","genre":"Droit malikite","texte":"Un ouvrage de droit en plusieurs volumes, écrit pour guider les étudiants."}
+],
+"lieux":["tombouctou","araouane","boutilimit"],
+"autour":[{"nom":"Sidi ʿAlî ibn an-Najîb","lien":"Son maître"},{"nom":"Sidi Muhammad al-Kuntî","lien":"Son fils et successeur"},{"nom":"Cheikh Sidiyya al-Kabîr","lien":"Un élève venu de Mauritanie"},{"id":"cheikh-abdelkader-al-jilani","lien":"La source de sa voie"}],
+"sources":["Abdal-Aziz Abdallah Batran, The Qadiriyya Brotherhood in West Africa and the Western Sahara: The Life and Times of Shaykh al-Mukhtar al-Kunti (1729–1811), Rabat, 2001.","Abdal-Aziz Abdallah Batran, « The Kunta, Sidi al-Mukhtar al-Kunti and the Office of Shaykh al-Tariqa al-Qadiriyya », dans J. R. Willis (dir.), Studies in West African Islamic History, vol. 1, Frank Cass, 1979.","Shamil Jeppie et Souleymane Bachir Diagne (dir.), The Meanings of Timbuktu, HSRC Press et CODESRIA, 2008."]},
+
+{"id":"cheikh-ahmad-at-tijani","nom":"Cheikh Ahmad at-Tijânî","arabe":"الشيخ أحمد التجاني","accroche":"Le fondateur de la Tijâniyya","ne":1737,"mort":1815,"ville":"fes","region":"maghreb","voie":"Tijâniyya","scene":"fes",
+"reperes":{"origine":"Aïn Madhi","heritage":"La Tijâniyya","ecrits":"Jawâhir al-Maʿânî"},
+"resume":"Né aux portes du Sahara algérien, Cheikh Ahmad at-Tijânî a fondé la Tijâniyya. Il a passé ses dernières années à Fès, où il repose. Deux siècles plus tard, sa voie compte des millions de disciples, surtout en Afrique de l’Ouest.",
+"etapes":[
+{"an":"1737","titre":"Aïn Madhi","sous":"Une oasis et une famille de savants","lieu":"ain-madhi","texte":["Il naît à Aïn Madhi, dans le sud de l’Algérie. Son père, Muhammad ibn al-Mukhtâr, y enseigne. À seize ans, il perd ses parents dans une épidémie.","Il étudie le Coran, puis le droit malikite, et commence très jeune à enseigner."]},
+{"an":"Avant 1782","titre":"À la recherche des maîtres","sous":"Fès, Le Caire, La Mecque, Médine","lieu":"la-mecque","texte":["Il voyage longtemps. À Fès, il fréquente les maîtres de plusieurs voies soufies. Puis il part pour le pèlerinage, en passant par Tunis et Le Caire.","À chaque étape, il rencontre des savants et reçoit des autorisations. Il cherche encore sa propre route."]},
+{"an":"Vers 1782","titre":"La retraite d’Abî Samghoun","sous":"La naissance d’une voie","lieu":"abi-samghoun","texte":["Il se retire à Abî Samghoun, une oasis du sud algérien. Il y rapporte avoir vu le Prophète ﷺ à l’état de veille, et avoir reçu de lui sa mission et son wird. Pour ses disciples, la Tijâniyya commence ce jour-là.","Le wird tient en trois formules, matin et soir : demander pardon à Dieu, prier sur le Prophète ﷺ, dire « il n’y a de dieu que Dieu »."]},
+{"an":"Vers 1798","titre":"Fès","sous":"Une zâwiya dans la médina","lieu":"fes","texte":["À la fin des années 1790, il s’installe à Fès. Le sultan Mawlay Sulaymân le reçoit avec honneur, et une zâwiya est bâtie dans la médina.","Son disciple ʿAlî Harâzim rassemble son enseignement dans un livre, Jawâhir al-Maʿânî."]},
+{"an":"1815","titre":"De Fès au Sénégal","sous":"La voie traverse le désert","lieu":"fes","texte":["Il meurt à Fès en 1815. Son tombeau est toujours visité, en particulier par des pèlerins venus d’Afrique de l’Ouest.","Par la Mauritanie, puis avec El Hadj Omar Tall, la Tijâniyya gagne le Sahel. Au Sénégal, El Hadj Malick Sy et la famille Niass en deviennent les grands maîtres."]}
+],
+"transmis":[
+{"titre":"Un wird simple et régulier","texte":"Peu de formules, mais chaque jour : la régularité compte plus que la quantité."},
+{"titre":"Prier sur le Prophète ﷺ","texte":"C’est le cœur de la voie : le lien avec le Prophète ﷺ mène à Dieu."},
+{"titre":"Vivre parmi les autres","texte":"On suit la voie en travaillant et en élevant sa famille. Elle ne demande pas de quitter le monde."}
+],
+"oeuvres":[
+{"titre":"Jawâhir al-Maʿânî","arabe":"جواهر المعاني وبلوغ الأماني","genre":"Enseignement","texte":"Les Perles des sens : ses paroles, ses lettres et ses réponses, réunies par son disciple ʿAlî Harâzim vers 1800."}
+],
+"lieux":["fes","ain-madhi","abi-samghoun","le-caire","la-mecque"],
+"autour":[{"nom":"ʿAlî Harâzim","lien":"Son disciple, auteur du recueil"},{"nom":"El Hadj Omar Tall","lien":"Il porte la voie au Sahel"},{"id":"el-hadj-malick-sy","lien":"Son héritier à Tivaouane"},{"id":"cheikh-ibrahim-niass","lien":"Son héritier à Kaolack"}],
+"sources":["Jamil M. Abun-Nasr, The Tijaniyya: A Sufi Order in the Modern World, Oxford University Press, 1965.","Zachary Valentine Wright, Realizing Islam: The Tijaniyya in North Africa and the Eighteenth-Century Muslim World, University of North Carolina Press, 2020.","Jean-Louis Triaud et David Robinson (dir.), La Tijâniyya : une confrérie musulmane à la conquête de l’Afrique, Karthala, 2000."]},
+
+{"id":"imam-al-ghazali","nom":"Imam al-Ghazâlî","arabe":"الإمام أبو حامد الغزالي","accroche":"« La Preuve de l’islam », le savant qui douta","ne":1058,"mort":1111,"environ":true,"ville":"tus","region":"orient","voie":"Soufisme classique","scene":"tus",
+"reperes":{"origine":"Tûs, au Khorassan","heritage":"Raison et cœur","ecrits":"Ihyâʾ ʿUlûm ad-Dîn"},
+"resume":"Professeur le plus célèbre de son temps, al-Ghazâlî quitte tout, un jour, pour vérifier s’il croit avec le cœur ou pour la gloire. De ses années de retraite naît l’Ihyâʾ, l’un des livres les plus lus de l’islam, des écoles d’Orient jusqu’aux daaras du Sénégal.",
+"etapes":[
+{"an":"Vers 1058","titre":"L’orphelin de Tûs","sous":"Un élève hors du commun","lieu":"tus","texte":["Il naît à Tûs, dans le nord-est de l’Iran actuel. Son père meurt tôt et confie ses deux fils, Muhammad et Ahmad, à un ami soufi.","Il étudie à Gorgân, puis à Nishapour auprès d’al-Juwaynî, le plus grand théologien de son époque. Droit, logique, débat : il dépasse vite ses camarades."]},
+{"an":"1091","titre":"La chaire de Bagdad","sous":"À trente-trois ans, au sommet","lieu":"bagdad","texte":["Le vizir Nizâm al-Mulk le nomme à la Nizâmiyya de Bagdad, l’école la plus prestigieuse du monde musulman. Des centaines d’étudiants suivent ses cours.","En parallèle, il lit seul les philosophes, puis résume leur pensée avant de la critiquer. Comprendre d’abord, juger ensuite."]},
+{"an":"1095","titre":"La crise","sous":"Un professeur qui perd la voix","lieu":"damas","texte":["En pleine gloire, il doute : enseigne-t-il pour Dieu, ou pour être admiré ? Un jour, il n’arrive plus à parler devant ses élèves. Il le raconte lui-même dans un livre.","Il laisse son poste, garde de quoi faire vivre sa famille et part. Damas, Jérusalem, Hébron, La Mecque, Médine : il choisit la retraite et la prière."]},
+{"an":"Après 1096","titre":"Le grand livre","sous":"Quarante livres pour réveiller le cœur","lieu":"jerusalem","texte":["Pendant ces années, il écrit l’Ihyâʾ ʿUlûm ad-Dîn, « la revivification des sciences de la religion ». L’œuvre a quatre parties : l’adoration, la vie de tous les jours, ce qui perd le cœur, ce qui le sauve.","Il y redonne un sens à des gestes simples : se laver, prier, manger, parler. Du Sénégal à l’Indonésie, on l’étudie encore."]},
+{"an":"1106–1111","titre":"Le retour à Tûs","sous":"Une école, et une maison pour les soufis","lieu":"nishapour","texte":["En 1106, il accepte d’enseigner de nouveau, à Nishapour. Il rentre ensuite à Tûs, où il ouvre une école et, tout à côté, une maison pour les soufis.","Il meurt en décembre 1111. On l’a surnommé Hujjat al-Islâm, « la Preuve de l’islam »."]}
+],
+"transmis":[
+{"titre":"Vérifier son intention","texte":"Un savoir ou une prière ne vaut que par la sincérité de celui qui l’accomplit."},
+{"titre":"Unir la raison, la Loi et le cœur","texte":"Aucune des trois ne remplace les deux autres."},
+{"titre":"Soigner son âme","texte":"L’orgueil, la colère et l’envie sont des maladies. On les reconnaît, puis on les soigne."}
+],
+"oeuvres":[
+{"titre":"Ihyâʾ ʿUlûm ad-Dîn","arabe":"إحياء علوم الدين","genre":"Vie spirituelle","texte":"La Revivification des sciences de la religion, son grand livre."},
+{"titre":"Bidâyat al-Hidâya","arabe":"بداية الهداية","genre":"Guide pratique","texte":"Le Début de la guidance : la journée du croyant, du réveil au coucher. Court et facile à suivre."},
+{"titre":"Ayyuhâ l-Walad","arabe":"أيها الولد","genre":"Lettre","texte":"Ô mon enfant : quelques pages de conseils à un ancien élève."},
+{"titre":"Al-Munqidh min ad-Dalâl","arabe":"المنقذ من الضلال","genre":"Récit de vie","texte":"Ce qui sauve de l’égarement : il y raconte ses doutes et son chemin."},
+{"titre":"Mishkât al-Anwâr","arabe":"مشكاة الأنوار","genre":"Méditation","texte":"La Niche des lumières : une méditation sur le verset de la Lumière.","verset":"24:35"}
+],
+"lieux":["tus","nishapour","bagdad","damas","jerusalem"],
+"autour":[{"nom":"Al-Juwaynî","lien":"Son grand maître"},{"nom":"Ahmad al-Ghazâlî","lien":"Son jeune frère, maître soufi"},{"nom":"Nizâm al-Mulk","lien":"Le vizir qui l’appelle à Bagdad"},{"id":"al-junayd","lien":"Un maître qu’il cite dans l’Ihyâʾ"},{"id":"cheikh-ahmadou-bamba","lien":"Un lecteur, huit siècles plus tard"}],
+"sources":["Frank Griffel, Al-Ghazālī’s Philosophical Theology, Oxford University Press, 2009.","Eric Ormsby, Ghazali: The Revival of Islam, Oneworld, 2008.","Al-Ghazâlî, Al-Munqidh min ad-Dalâl (Erreur et délivrance), son propre récit."]},
+
+{"id":"cheikh-abdelkader-al-jilani","nom":"Cheikh Abdelkader al-Jilânî","arabe":"الشيخ عبد القادر الجيلاني","accroche":"Le maître de Bagdad, source de la Qadiriyya","ne":1077,"mort":1166,"environ":true,"ville":"bagdad","region":"orient","voie":"Qadiriyya","scene":"bagdad",
+"reperes":{"origine":"Le Jîlân","heritage":"La Qadiriyya","ecrits":"Futûh al-Ghayb"},
+"resume":"Juriste et prédicateur, Cheikh Abdelkader al-Jilânî a parlé à tout Bagdad, des savants aux plus pauvres. La Qadiriyya, la plus ancienne des grandes voies soufies, se réclame de lui. Son nom est invoqué avec respect du Maghreb à l’Inde et sur les rives du fleuve Sénégal.",
+"etapes":[
+{"an":"Vers 1077","titre":"Le garçon qui ne mentait pas","sous":"Du Jîlân à Bagdad","lieu":"jilan","texte":["Il naît dans le Jîlân, au bord de la mer Caspienne. À dix-huit ans, il part étudier à Bagdad.","La tradition raconte que sa mère avait cousu quarante pièces d’or dans son manteau et lui avait fait promettre de ne jamais mentir. Arrêté par des brigands, il leur dit où était l’argent. Leur chef, bouleversé, abandonna le vol."],"detail":"Ce récit vient de ses biographies pieuses. Il dit surtout ce que l’on admirait en lui : la véracité."},
+{"an":"1095","titre":"La faim et l’étude","sous":"De longues années à l’écart","lieu":"bagdad","texte":["À Bagdad, il étudie le droit hanbalite, le hadith et la langue arabe. Il connaît la pauvreté et la faim.","Il passe ensuite des années de solitude aux environs de la ville. Hammâd ad-Dabbâs, puis le juge al-Mukharrimî, le guident sur la voie soufie."]},
+{"an":"1127","titre":"Il prend la parole","sous":"À cinquante ans, tout Bagdad l’écoute","lieu":"bagdad","texte":["Il a près de cinquante ans quand il commence à prêcher en public. Les gens viennent si nombreux que l’école d’al-Mukharrimî, devenue la sienne, est agrandie en 1134.","Ses sermons vont droit au but : sois sincère, nourris les pauvres, n’attends rien que de Dieu."]},
+{"an":"1166","titre":"De Bagdad à l’Afrique","sous":"Une voie qui traverse le désert","lieu":"tombouctou","texte":["Il meurt à Bagdad en 1166 et repose dans son école, toujours visitée.","Ses fils et ses élèves portent son enseignement plus loin. La Qadiriyya gagne le Maghreb, le Sahara et Tombouctou avec les Kounta, puis le Sénégal, notamment avec Cheikh Saad Bouh."]}
+],
+"transmis":[
+{"titre":"Dire vrai","texte":"La véracité est la première porte : envers Dieu, envers les autres, envers soi-même."},
+{"titre":"Nourrir et secourir","texte":"La piété se reconnaît à ce que l’on fait pour les plus fragiles."},
+{"titre":"Compter sur Dieu","texte":"Travailler avec sérieux, sans mettre son espoir dans les puissants."}
+],
+"oeuvres":[
+{"titre":"Futûh al-Ghayb","arabe":"فتوح الغيب","genre":"Exhortations","texte":"Les Ouvertures de l’invisible : soixante-dix-huit discours courts et directs."},
+{"titre":"Al-Fath ar-Rabbânî","arabe":"الفتح الرباني","genre":"Sermons","texte":"Soixante-deux sermons prononcés à Bagdad entre 1150 et 1152."},
+{"titre":"Al-Ghunya","arabe":"الغنية لطالبي طريق الحق","genre":"Foi et droit","texte":"Un guide complet : la foi, les règles et les bonnes manières."}
+],
+"lieux":["bagdad","jilan","tombouctou"],
+"autour":[{"nom":"Abû Saʿîd al-Mukharrimî","lien":"Son maître en droit et en soufisme"},{"nom":"Hammâd ad-Dabbâs","lien":"Son guide spirituel"},{"id":"al-junayd","lien":"Un maillon de sa chaîne"},{"id":"sidi-al-mukhtar-al-kunti","lien":"Son héritier au Sahara"},{"id":"cheikh-saad-bouh","lien":"Son héritier en Mauritanie et au Sénégal"}],
+"sources":["Walther Braune, « ʿAbd al-Ḳādir al-Djīlānī », Encyclopédie de l’Islam, 2ᵉ édition, Brill.","Jacqueline Chabbi, « ʿAbd al-Ḳādir al-Djīlānī, personnage historique », Studia Islamica, n° 38, 1973.","André Demeerseman, Nouveau regard sur la voie spirituelle d’ʿAbd al-Qâdir al-Jîlânî et sa tradition, Vrin, 1988."]},
+
+{"id":"al-junayd","nom":"Al-Junayd de Bagdad","arabe":"أبو القاسم الجنيد البغدادي","accroche":"Le marchand de soie, « maître du groupe »","ne":830,"mort":910,"environ":true,"ville":"bagdad","region":"orient","voie":"Soufisme classique","scene":"souk",
+"reperes":{"origine":"Bagdad","heritage":"La sobriété","ecrits":"Lettres"},
+"resume":"Marchand de soie à Bagdad, al-Junayd a donné au soufisme son équilibre : aimer Dieu jusqu’à s’oublier, sans jamais quitter le Coran et la Sunna. La plupart des voies soufies font passer leur chaîne de transmission par lui.",
+"etapes":[
+{"an":"Vers 830","titre":"L’élève de son oncle","sous":"Une enfance dans la capitale du monde musulman","lieu":"bagdad","texte":["Il grandit à Bagdad. Orphelin de père, il est élevé par son oncle, Sarî as-Saqatî, un marchand connu pour sa piété et déjà un maître.","Il étudie aussi le droit avec le juriste Abû Thawr. On dit qu’il donnait des avis juridiques dès l’âge de vingt ans."]},
+{"an":"IXᵉ siècle","titre":"La boutique et le rideau","sous":"Gagner sa vie et chercher Dieu","lieu":"bagdad","texte":["Il vit du commerce de la soie. Les anciens racontent qu’il ouvrait sa boutique, tirait un rideau et priait longuement avant de rentrer chez lui.","Il montre ainsi que l’on peut avoir un métier et une vie intérieure profonde."]},
+{"an":"Vers 880","titre":"L’école de la sobriété","sous":"S’élever, puis revenir parmi les autres","lieu":"bagdad","texte":["À la même époque, d’autres mystiques s’expriment par des paroles enflammées qui choquent. Al-Junayd préfère la sobriété : après la rencontre de Dieu, revenir parmi les gens, garder la Loi, parler avec prudence.","« Notre voie est liée aux principes du Livre et de la Sunna », disait-il, selon al-Qushayrî."]},
+{"an":"910","titre":"Le maître du groupe","sous":"Un nom dans presque toutes les chaînes","lieu":"bagdad","texte":["Il meurt à Bagdad en 910. On le surnomme Sayyid at-Tâʾifa, « le maître du groupe ».","La chaîne de Cheikh Abdelkader al-Jilânî remonte jusqu’à lui, et par elle celle de nombreux maîtres d’Afrique de l’Ouest."]}
+],
+"transmis":[
+{"titre":"Rester sobre","texte":"L’amour de Dieu se voit à la conduite, pas aux grands mots."},
+{"titre":"S’appuyer sur le Coran et la Sunna","texte":"Une expérience qui contredit la Loi n’est pas un guide."},
+{"titre":"Avoir un métier","texte":"On peut chercher Dieu derrière le comptoir d’une boutique."}
+],
+"oeuvres":[
+{"titre":"Rasâʾil al-Junayd","arabe":"رسائل الجنيد","genre":"Lettres","texte":"Ses lettres à d’autres maîtres, courtes et difficiles, sur l’unicité de Dieu."}
+],
+"lieux":["bagdad"],
+"autour":[{"nom":"Sarî as-Saqatî","lien":"Son oncle et son maître"},{"nom":"Abû Thawr","lien":"Son professeur de droit"},{"id":"cheikh-abdelkader-al-jilani","lien":"Sa chaîne passe par lui"},{"id":"rabia-al-adawiyya","lien":"Une voix de la génération d’avant"}],
+"sources":["Al-Qushayrî, Ar-Risâla, XIᵉ siècle, notice d’al-Junayd.","Ali Hassan Abdel-Kader, The Life, Personality and Writings of al-Junayd, Luzac, 1962.","Ahmet T. Karamustafa, Sufism: The Formative Period, Edinburgh University Press, 2007."]},
+
+{"id":"rabia-al-adawiyya","nom":"Râbiʿa al-ʿAdawiyya","arabe":"رابعة العدوية","accroche":"Aimer Dieu pour Lui-même","ne":717,"mort":801,"environ":true,"ville":"bassora","region":"orient","voie":"Soufisme classique","scene":"bassora",
+"reperes":{"origine":"Bassora","heritage":"L’amour de Dieu","ecrits":"Paroles rapportées"},
+"resume":"À Bassora, Râbiʿa al-ʿAdawiyya a laissé une idée simple et immense : aimer Dieu pour Lui-même, ni par peur de l’enfer ni par envie du paradis. On sait peu de choses certaines sur sa vie ; les récits ont rempli les silences.",
+"etapes":[
+{"an":"Vers 717","titre":"Une femme de Bassora","sous":"Ce que l’on sait vraiment","lieu":"bassora","texte":["Elle vit à Bassora, grand port d’Irak, au milieu des premiers ascètes de l’islam. Les textes les plus anciens parlent d’une femme pauvre, connue pour ses prières de nuit et la force de sa parole.","On raconte qu’elle ne s’est jamais mariée et qu’elle refusait les cadeaux des riches."]},
+{"an":"La légende","titre":"L’esclave affranchie","sous":"Un récit écrit quatre siècles plus tard","texte":["Un récit célèbre en fait une orpheline vendue comme esclave. Une nuit, son maître la voit prier, bouleversé, et lui rend sa liberté.","Ce récit vient surtout du poète persan ʿAttâr, qui écrit quatre siècles après elle. Les historiens le lisent comme une légende, belle et ancienne."]},
+{"an":"Sa parole","titre":"Les deux amours","sous":"Quelques vers devenus célèbres","lieu":"bassora","texte":["Une prière en vers lui est attribuée : « Je T’aime de deux amours : l’amour de mon cœur, et l’amour dont Toi seul es digne. »","Al-Ghazâlî cite ces vers et les commente, trois siècles plus tard. Ils ont changé la manière de parler de Dieu : non plus seulement la crainte, mais l’amour."]},
+{"an":"801","titre":"Une mémoire vivante","sous":"De Bassora à toutes les langues de l’islam","lieu":"bassora","texte":["Elle meurt à Bassora en 801, selon la date la plus souvent retenue.","Beaucoup de maîtres l’ont citée comme une autorité. Elle ouvre la longue lignée des femmes de Dieu dans l’histoire de l’islam."]}
+],
+"transmis":[
+{"titre":"Aimer sans marchander","texte":"Ne pas prier seulement pour une récompense ou par peur d’une punition."},
+{"titre":"Se détacher","texte":"Posséder peu, pour que rien ne prenne la place de Dieu."},
+{"titre":"Veiller","texte":"La nuit, quand tout se tait, est l’heure de l’intimité avec Dieu."}
+],
+"oeuvres":[],
+"sansOeuvre":"Elle n’a rien écrit. Ses paroles sont rapportées par d’autres, parfois longtemps après elle : on ne peut pas toutes les tenir pour sûres.",
+"lieux":["bassora","bagdad"],
+"autour":[{"id":"imam-al-ghazali","lien":"Il cite et commente ses vers"},{"nom":"Sufyân ath-Thawrî","lien":"Un savant qui, dit-on, la consultait"},{"id":"al-junayd","lien":"Un maître du siècle suivant"},{"id":"mame-diarra-bousso","lien":"Une autre grande figure féminine"}],
+"sources":["Margaret Smith, Rābiʿa the Mystic and Her Fellow-Saints in Islām, Cambridge University Press, 1928.","Rkia Elaroui Cornell, Rabiʿa from Narrative to Myth, Oneworld, 2019.","As-Sulamî, Dhikr an-Niswa, traduit par Rkia E. Cornell : Early Sufi Women, Fons Vitae, 1999."]}
+],
+"chemins":[
+{"voie":"Qadiriyya","lieux":["bagdad","araouane","tombouctou","boutilimit"]},
+{"voie":"Qadiriyya","lieux":["bagdad","hodh","nimjat"]},
+{"voie":"Tijâniyya","lieux":["ain-madhi","abi-samghoun","fes","la-mecque","gae","tivaouane"]},
+{"voie":"Tijâniyya","lieux":["la-mecque","kaolack","kano"]},
+{"voie":"Mouridisme","lieux":["porokhane","mbacke","touba"]},
+{"voie":"Mouridisme","lieux":["boutilimit","diourbel","touba"]},
+{"voie":"Layène","lieux":["goree","yoff","camberene"]},
+{"voie":"Soufisme classique","lieux":["bassora","bagdad","nishapour","tus"]}
+],
+"chaines":[
+{"voie":"Qadiriyya","note":"De Bagdad au Sahara, puis au fleuve Sénégal. Les maillons du milieu sont nombreux : on ne montre que les plus connus.","maillons":[{"id":"al-junayd"},{"nom":"Abû Saʿîd al-Mukharrimî","ou":"Bagdad","saut":true},{"id":"cheikh-abdelkader-al-jilani"},{"nom":"Sidi ʿAlî ibn an-Najîb","ou":"Araouane","saut":true},{"id":"sidi-al-mukhtar-al-kunti"},{"nom":"Cheikh Sidiyya al-Kabîr","ou":"Boutilimit","dates":"v. 1780 – 1868"},{"nom":"Cheikh Sidiyya Baba","ou":"Boutilimit","dates":"1862 – 1924","suite":"Il accueille Cheikh Ahmadou Bamba en 1903"}]},
+{"voie":"Qadiriyya","titre":"Branche Fadiliyya","note":"Une branche née au Hodh, autour de la famille de Cheikh Mohammed Fadel.","maillons":[{"id":"cheikh-abdelkader-al-jilani"},{"nom":"Cheikh Mohammed Fadel","ou":"Le Hodh","saut":true},{"id":"cheikh-saad-bouh"}]},
+{"voie":"Tijâniyya","titre":"Vers Tivaouane","note":"De Fès au Sénégal, en passant par La Mecque.","maillons":[{"id":"cheikh-ahmad-at-tijani"},{"nom":"Muhammad al-Ghâlî","ou":"La Mecque et Médine"},{"nom":"El Hadj Omar Tall","ou":"Du Fouta au Mali","dates":"v. 1797 – 1864"},{"nom":"Alpha Mayoro Wellé","ou":"Le fleuve Sénégal"},{"id":"el-hadj-malick-sy"},{"nom":"Serigne Babacar Sy","ou":"Tivaouane","dates":"v. 1885 – 1957"}]},
+{"voie":"Tijâniyya","titre":"Vers Kaolack","note":"L’autre grande maison tidiane du Sénégal.","maillons":[{"id":"cheikh-ahmad-at-tijani"},{"nom":"El Hadj Omar Tall","ou":"Du Fouta au Mali","dates":"v. 1797 – 1864"},{"nom":"El Hadj Abdoulaye Niass","ou":"Kaolack","dates":"v. 1840 – 1922","saut":true},{"id":"cheikh-ibrahim-niass"},{"nom":"Cheikh Hassan Cissé","ou":"Médina Baye","dates":"1945 – 2008"}]},
+{"voie":"Mouridisme","note":"Cheikh Ahmadou Bamba avait reçu les litanies de plusieurs voies avant de transmettre la sienne.","maillons":[{"id":"mame-diarra-bousso","suite":"Sa mère"},{"id":"cheikh-ahmadou-bamba"},{"nom":"Serigne Mouhamadou Moustapha Mbacké","ou":"Touba","dates":"1888 – 1945"},{"nom":"Serigne Mouhamadou Fallou Mbacké","ou":"Touba","dates":"v. 1888 – 1968","suite":"Il inaugure la mosquée de Touba en 1963"}]},
+{"voie":"Layène","note":"Une communauté née de l’Appel de 1883, guidée depuis par la même famille.","maillons":[{"id":"seydina-limamou-laye"},{"nom":"Seydina Issa Rohou Laye","ou":"Cambérène","dates":"1876 – 1949"},{"nom":"Seydina Mandione Laye","ou":"Yoff","dates":"mort en 1971"}]}
+]
+}

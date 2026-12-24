@@ -15,10 +15,20 @@ L'interface est une seule page, construite à partir d'une coque et d'espaces in
 | `kamil/` | Khatm Kamil et la page des participants |
 | `mushaf/` | Mushaf Warsh, page par page |
 | `wird/` | Wirds |
+| `patrimoine/` | Patrimoine Soufi : notices, illustrations et atlas |
 
 Un espace s'inscrit lui-même avec `ajouter(nom, {…})` : son écran, ses résultats de recherche, ses favoris et ce qu'il confie à la sauvegarde. Ajouter ou retirer un dossier ne touche à rien d'autre. `pose.py` refuse dans un espace tout code dynamique, toute adresse externe et tout style écrit dans une balise ; `edition/build.cjs` calcule ensuite la politique de sécurité (CSP) sur le code exact de la page.
 
 ## Construire et vérifier
+
+Pour travailler sur la page, sans Android :
+
+```
+bash server/android/construire.sh /tmp/turath            # construit la page et lance les essais Node
+python3 server/android/verifier.py /tmp/turath livres    # essaie une seule rubrique dans un navigateur, à quatre tailles
+```
+
+La liste des rubriques et de leurs essais est dans `poser.py`. Les captures arrivent dans `/tmp/turath/captures`.
 
 Le fichier du flux est la référence : archive vérifiée par empreinte, installation des espaces, tests Node, construction, puis `test_edition.py`, la recette complète dans un navigateur à 360, 393, 800 et 1 280 px. Aucune étape ne contacte la production : le micro, le site des livrets et le serveur du Cercle y sont joués.
 

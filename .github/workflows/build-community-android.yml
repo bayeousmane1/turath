@@ -8,6 +8,7 @@ on:
       - server/android/**
       - server/client/**
       - docs/k/**
+      - patches/**
       - server/sql/community-kamil.sql
 permissions:
   contents: read
@@ -40,29 +41,7 @@ jobs:
       - name: Corriger et tester la route du microphone intelligent
         working-directory: turath-v041
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          def replace(name, old, new):
-              p=Path(name); s=p.read_text(encoding='utf-8')
-              assert s.count(old)==1, (name,old)
-              p.write_text(s.replace(old,new),encoding='utf-8')
-          replace('NativeQuranVoice.java','if(!"start".equals(action)||!obj.optBoolean("local",false)||!onLive())return;','if(!"start".equals(action)||!obj.optBoolean("local",false))return;\n                if(!onLive()){send(reply,"error","Page non autorisée pour le microphone local.",false);return;}')
-          replace('NativeQuranVoice.java','private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&java.util.Arrays.asList("quran/live","quran/voice").contains(Uri.parse(u).getFragment());}','static boolean allowedRoute(String fragment){return java.util.Arrays.asList("quran/live","quran/voice","quran/live-intelligent").contains(fragment);}\n    private boolean onLive(){String u=web.getUrl();return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());}')
-          replace('android-project.py',"versionCode 41; versionName '0.4.1'","versionCode 90; versionName '0.9.0'")
-          replace('sw.js',"PREFIX+'0.4.1'","PREFIX+'0.9.0'")
-          source=Path('NativeQuranVoice.java').read_text(encoding='utf-8')
-          method=re.search(r'static boolean allowedRoute\(String fragment\)\{[^}]+\}',source).group()
-          assert '&&allowedRoute(Uri.parse(u).getFragment())' in source
-          assert source.count('if(!onLive())') == 3
-          Path('NativeVoiceRouteTest.java').write_text('public class NativeVoiceRouteTest {\n'+method+'''\npublic static void main(String[] args) {
-              for (String route : new String[]{"quran/live","quran/voice","quran/live-intelligent"})
-                  if (!allowedRoute(route)) throw new AssertionError(route);
-              for (String route : new String[]{null,"","quran","quran/live-intelligent/extra","home","quran/study"})
-                  if (allowedRoute(route)) throw new AssertionError(route);
-              System.out.println("NativeVoiceRouteTest: OK (3 allowed, 6 denied)");
-          }}\n''',encoding='utf-8')
-          PY
+          python3 ../patches/micro-v090.py
           javac -d /tmp/turath-route-test NativeVoiceRouteTest.java
           java -cp /tmp/turath-route-test NativeVoiceRouteTest
           mkdir -p /tmp/turath-audio-test
@@ -88,14 +67,7 @@ jobs:
             echo 'Regression test did not detect the original bug'; exit 1
           fi
           grep -F 'partial ID gap, expected 0 got 1' /tmp/gap-old.log
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('AudioWindow.java')
-          s=p.read_text()
-          old='clearWindow();id++;return c;'
-          assert s.count(old)==2
-          p.write_text(s.replace(old,'clearWindow();if(c!=null)id++;return c;'))
-          PY
+          python3 ../patches/fenetre-v090.py
           javac -d /tmp/turath-gap-new AudioWindow.java AudioWindowTest.java AudioWindowGapTest.java
           java -cp /tmp/turath-gap-new org.turath.app.AudioWindowTest
           java -cp /tmp/turath-gap-new org.turath.app.AudioWindowGapTest
@@ -117,14 +89,8 @@ jobs:
           sha256sum quran-data.json quran-preview-nc.json > /tmp/quran-sha256
           python3 quran-extract.py
           sha256sum -c /tmp/quran-sha256
-          python3 ../server/android/edition/install.py .
-          python3 ../server/android/tafsir/install.py .
-          python3 ../server/android/qibla/install.py .
-          python3 ../server/android/kamil/build_page.py --verifie
-          python3 ../server/android/kamil/install.py .
-          python3 ../server/android/mushaf/install.py .
-          TAFSIR_DIST=dist/tafsir node --test ../server/android/tafsir/tafsir.test.cjs
-          TZ=Europe/Paris node --test ../server/android/wird/wird.test.cjs ../server/android/edition/review.test.cjs ../server/android/edition/sauvegarde.test.cjs ../server/android/livres/livres.test.cjs ../server/android/qibla/qibla.test.cjs ../server/android/kamil/kamil.test.cjs ../server/android/mushaf/mushaf.test.cjs
+          python3 ../server/android/poser.py .
+          python3 ../server/android/poser.py . --essais
           node build.cjs
           node --test infrastructure.test.cjs fragment-guard-intelligent.test.cjs live-intelligent.test.cjs live-prayer.test.cjs live-assist.test.cjs live.test.cjs
       - uses: actions/setup-python@v5
