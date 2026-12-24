@@ -35,11 +35,26 @@ def quran(s):
 
 
 def activity(s):
-    """Plusieurs fichiers choisis d'un coup : le sélecteur d'Android les rend dans un ClipData que WebView ignore."""
-    s = once(s, 'startActivityForResult(params.createIntent(),PICK);',
-             'Intent choix=params.createIntent();if(params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE)choix.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(choix,PICK);')
+    """Le sélecteur de fichiers. WebView ne transmet que le premier type demandé, et une extension (« .zip ») n'en est pas un :
+    les fichiers seraient grisés. Il ignore aussi le ClipData dans lequel Android rend plusieurs fichiers choisis d'un coup."""
+    s = once(s, 'startActivityForResult(params.createIntent(),PICK);', 'startActivityForResult(choix(params),PICK);')
     s = once(s, 'chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));', 'chooser.onReceiveValue(choisis(result,data));')
-    return once(s, '@Override protected void onSaveInstanceState(', '''private static Uri[] choisis(int result,Intent data){
+    return once(s, '@Override protected void onSaveInstanceState(', '''private static Intent choix(WebChromeClient.FileChooserParams p){
+        java.util.LinkedHashSet<String> types=new java.util.LinkedHashSet<>();String large=null;boolean tout=false;
+        String[] demande=p.getAcceptTypes();
+        if(demande!=null)for(String groupe:demande)for(String x:groupe.split(",")){
+            String t=x.trim().toLowerCase(java.util.Locale.ROOT);
+            if(t.startsWith("."))t=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1));
+            if(t==null)tout=true;else if(t.endsWith("/*")){if(large==null)large=t;}else if(!t.isEmpty())types.add(t);
+        }
+        // Un ZIP ou un JSON reçu d'une messagerie porte souvent un autre type : la page contrôle elle-même le contenu.
+        if(types.contains("application/zip"))java.util.Collections.addAll(types,"application/x-zip-compressed","application/x-zip","application/octet-stream");
+        else for(String t:types)if(!t.startsWith("image/")&&!t.equals("application/pdf"))tout=true;
+        Intent i=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(large!=null?large:"*/*");
+        if(large==null&&!tout&&!types.isEmpty())i.putExtra(Intent.EXTRA_MIME_TYPES,types.toArray(new String[0]));
+        return i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
+    }
+    private static Uri[] choisis(int result,Intent data){
         android.content.ClipData c=result==RESULT_OK&&data!=null?data.getClipData():null;
         if(c==null||c.getItemCount()<2)return WebChromeClient.FileChooserParams.parseResult(result,data);
         java.util.ArrayList<Uri> l=new java.util.ArrayList<>();

@@ -44,7 +44,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - La version imprimée, page par page, pour ceux qui préfèrent le papier : trente livrets ajoutés par l'utilisateur, lus sans Internet.
 - Un appui sur le numéro d'un verset ouvre sa traduction, son explication, une note ou la copie. Trois teintes, livre ouvert sur grand écran, agrandissement, signets, recherche.
 - Une part de Khatm Kamil en Warsh se lit aussi sur la page du mushaf, avec sa fin marquée.
-- Android : plusieurs fichiers peuvent être choisis d'un coup.
+- Android : le sélecteur de fichiers reconnaît les ZIP et les JSON reçus d'une messagerie, et accepte plusieurs fichiers d'un coup.
 - Méthode, format et limites : `docs/MUSHAF.md`. Aucune page n'est fournie avec l'application.
 
 ### Khatm Kamil
