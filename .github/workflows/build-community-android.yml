@@ -192,6 +192,20 @@ jobs:
           path: previews/*.png
           if-no-files-found: warn
           retention-days: 10
+      - name: Signer toutes les versions de test avec la même clé
+        env:
+          CLE: ${{ secrets.TURATH_CLE_TEST }}
+          EMPREINTE: 854a0cc3ca0b59c19b0d56d4b1df06ab0a44ff0f33ebc2c5804d4b7736fab981  # du certificat, publique
+        run: |
+          # Android n'installe une version par-dessus la précédente, données gardées, que si la signature est la même.
+          if [ -z "$CLE" ]; then
+            echo "::warning::Secret TURATH_CLE_TEST absent : signature provisoire, il faudra désinstaller la version précédente."
+            exit 0
+          fi
+          mkdir -p ~/.android
+          printf '%s' "$CLE" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore || true
+          keytool -exportcert -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | sha256sum | grep -q "^$EMPREINTE " || { echo "::error::Le secret TURATH_CLE_TEST n'est pas la clé attendue : recopiez le fichier entier."; exit 1; }
+          echo "SIGNATURE=$EMPREINTE" >> "$GITHUB_ENV"
       - name: Compiler APK debug ASR
         working-directory: turath-v041/android-build
         run: bash "$GITHUB_WORKSPACE/server/android/gradle-reessai.sh" :app:assembleDebug
@@ -203,7 +217,8 @@ jobs:
           shopt -s nullglob
           apks=(android-build/app/build/outputs/apk/debug/*.apk)
           test "${#apks[@]}" -eq 1
-          "$sdk/build-tools/35.0.0/apksigner" verify --verbose "${apks[0]}"
+          "$sdk/build-tools/35.0.0/apksigner" verify --verbose --print-certs "${apks[0]}" | tee signature.txt
+          if [ -n "${SIGNATURE:-}" ]; then grep -q "certificate SHA-256 digest: $SIGNATURE" signature.txt; fi
           python3 - "${apks[0]}" <<'PY'
           import hashlib, sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as apk:
