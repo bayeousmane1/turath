@@ -47,6 +47,12 @@ window.TurathStudio={onmessage:null,postMessage(s){const o=JSON.parse(s),r={i:o.
  setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify(r)}),5)}};"""
 
 
+# Ce qui dépasse de l'écran, s'il y a lieu : les éléments les plus profonds dont le bord droit sort.
+DEBORDE = """()=>{const l=innerWidth;if(document.documentElement.scrollWidth<=l+1)return null;
+ const o=[...document.querySelectorAll('#st *,#st-dialogue *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>l+1&&!e.closest('.st-defile,.st-vue')});
+ return o.filter(e=>!o.some(x=>x!==e&&e.contains(x))).slice(0,5).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' « '+e.textContent.trim().slice(0,24)+' »')}"""
+
+
 def ouvrir(browser, route, width, height):
     p = browser.new_page(viewport=dict(width=width, height=height), locale='fr-FR', service_workers='block')
     erreurs = []
@@ -62,7 +68,14 @@ def ouvrir(browser, route, width, height):
 
     def tient():
         assert not erreurs, erreurs
-        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), ('déborde', p.evaluate('location.hash'))
+        # Deux fois : telles quelles, puis avec des lettres plus larges, comme sur un appareil dont la police est moins étroite.
+        for lettres in ('', '*{letter-spacing:.05em!important}'):
+            if lettres:
+                p.evaluate('r=>document.styleSheets[0].insertRule(r,document.styleSheets[0].cssRules.length)', lettres)
+            trop = p.evaluate(DEBORDE)
+            if lettres:
+                p.evaluate('document.styleSheets[0].deleteRule(document.styleSheets[0].cssRules.length-1)')
+            assert not trop, ('déborde', 'lettres larges' if lettres else '', p.evaluate('location.hash'), trop)
     return p, geste, tient
 
 
