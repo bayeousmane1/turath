@@ -1,11 +1,10 @@
-"""Transforme les livrets scannés (un ZIP de pages préparées et relevées) en livrets lisibles par l'application.
+"""Transforme les livrets scannés (un ZIP de pages redressées et blanchies) en livrets lisibles par l'application.
 
   python3 paquet.py <dossier de sortie> <zip> [<zip>…] [numéros des juz à refaire]
 
-Chaque numéro de verset entouré sur la page est relié à un verset du Coran, puis vérifié de trois façons indépendantes :
-le premier et le dernier numéro relevés à l'œil sur chaque page, les bandeaux de titre, et la longueur du texte entre deux cercles.
+Aucun relevé fait à la main n'est nécessaire. Chaque numéro de verset entouré est relié à un verset du Coran, puis vérifié de quatre façons
+indépendantes : les chiffres lus dans le cercle, les bandeaux de titre, la longueur du texte entre deux cercles, et le verset qui ferme le juz.
 Les images ne sont jamais versées dans le dépôt public : les droits de l'édition ne lui appartiennent pas."""
-import csv
 import hashlib
 import io
 import json
@@ -14,6 +13,7 @@ import sys
 import unicodedata
 import zipfile
 from difflib import SequenceMatcher
+from itertools import combinations
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -21,6 +21,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+import chiffres
 import page
 
 ICI = Path(__file__).resolve().parent
@@ -32,9 +33,12 @@ COMPTES = (('h', 'hafs'), ('w', 'warsh'))
 REPORTS = {
     (1, 20): [(324, 166, 160, 18), (200, 163, 60, 30)], (1, 22): [(355, 230), (357, 306), (188, 156, 60, 30)], (1, 36): [(251, 121, 120, 60)],
     (1, 38): [(273, 263)], (3, 18): [(1074, 232)], (5, 35): [(475, 255, 60, 100), (476, 330, 60, 60), (646, 755), (626, 571)], (5, 36): [(847, 225)]}
+# L'inverse, relevé à l'œil aussi : des signes du texte imprimés si pâles ou si usés qu'ils passeraient pour une tache. Même notation.
+LETTRES = {
+    (1, 27): [(151, 1081, 26, 18)], (3, 9): [(402, 1940, 35, 44)], (3, 23): [(411, 592, 26, 61)], (3, 30): [(733, 1761, 52, 52)], (3, 31): [(612, 1737, 35, 26)],
+    (3, 34): [(480, 1736, 18, 18)], (4, 6): [(738, 1705, 35, 52)], (6, 15): [(1172, 1586, 61, 35)], (7, 17): [(1147, 1935, 52, 52)], (8, 16): [(1172, 1138, 57, 385)]}
 TACHE = 90  # force d'une tache, sur 255
 FATIHA = 'w'  # l'édition numérote al-Fâtiḥa comme à Médine (le premier cercle suit « al-ʿâlamîn »), et les autres sourates comme à Koufa
-CHIFFRES = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
 
 
 # ---------- Texte de référence ----------
@@ -100,8 +104,9 @@ def place(v, counts):
 def longueurs(P):
     """Longueur de texte (en largeurs de page) avant chaque cercle, à travers les pages, sans les titres ni les basmalas."""
     out, reste = [], 0.
+    page_pleine = float(np.median([p['dedans'][2] - p['dedans'][0] for p in P if p['texte'] and not p['orne']]))
     for p in P:
-        larg = p['dedans'][2] - p['dedans'][0]
+        larg = page_pleine if p['orne'] else p['dedans'][2] - p['dedans'][0]
         i = 0
         for k, (y0, y1, x0, x1, *_) in enumerate(p['lignes']):
             droite = x1
@@ -116,39 +121,36 @@ def longueurs(P):
 
 
 def groupes(P, j, C):
-    """Le nombre de cercles de chaque sourate du livret (un titre sépare toujours deux sourates), et où le juz peut commencer :
+    """Le nombre de cercles de chaque sourate du livret (un titre sépare toujours deux sourates), et où le juz peut commencer et finir :
     Hafs et Warsh n'ouvrent pas toujours un juz au même verset, et ce début peut s'écrire dans l'un ou l'autre compte."""
-    G = [0]
+    G, clos = [0], False
     for p in P:
-        if p['rang'] in page.OUVERTURES:
+        if p['ouvre']:
             G.append(0)
-        suite = sorted([(b[1], 0) for b in p['titres']] + [(c[1], 1) for c in p['cercles']])
-        for _, cercle in suite:
+        for _, cercle in sorted([(b[1], 0) for b in p['titres']] + [(c[1], 1) for c in p['cercles']]):
             if cercle:
                 G[-1] += 1
-            else:
+            elif not clos:  # deux bandeaux qui se suivent (ornement en bas de page, puis titre) n'ouvrent qu'une sourate
                 G.append(0)
-    debut = set()
+            clos = not cercle
+    debut, fins = set(), set()
     for r, nom in COMPTES:
         s, a = place(BORNES[nom]['juz'][j - 1], BORNES[nom]['counts'])
         debut |= {(s, a), (s, C[r][s - 1][a - 1][0])}
+        s, a = place(BORNES[nom]['juz'][j] - 1, BORNES[nom]['counts']) if j < 30 else (114, BORNES[nom]['counts'][113])
+        fins |= {(s, a), (s, C[r][s - 1][a - 1][1])}
     if not G[0]:  # le livret s'ouvre sur un titre
         G = G[1:]
-    return G, debut
+    while len(G) > 1 and not G[-1]:  # un titre sans verset ferme le livret
+        G.pop()
+    return G, debut, fins
 
 
 def attribuer(P, mes, T, C, j):
     """Relie chaque cercle à (sourate, numéro imprimé, compte). Les bandeaux donnent les sourates, la suite des cercles donne les numéros.
-    Pour chaque sourate, le compte (Koufa ou Médine) est celui qui s'accorde avec le nombre de cercles, les numéros relevés et les longueurs."""
-    G, debut = groupes(P, j, C)
-    lu, i = {}, 0
-    for p in P:
-        c = len(p['cercles'])
-        if c and p['premier']:
-            lu[i] = p['premier']
-        if c and p['dernier']:
-            lu[i + c - 1] = p['dernier']
-        i += c
+    Pour chaque sourate, le compte (Koufa ou Médine) est celui qui s'accorde avec le nombre de cercles, les numéros lus et les longueurs."""
+    G, debut, fins = groupes(P, j, C)
+    lu = [c[5] for p in P for c in p['cercles']]
     n = len(mes)
     fin, best = None, np.inf
     for s0, a0 in debut:
@@ -164,7 +166,7 @@ def attribuer(P, mes, T, C, j):
                 L = T[r][s - 1]
                 v = np.array(L[a - 1:a - 1 + m], float) * k
                 e = np.minimum(np.abs(np.array(mes[i:i + m]) - v), 1.5).sum()
-                e += sum(4 for x in range(i, i + m) if x in lu and lu[x] != a + x - i)
+                e += sum(2 for x in range(i, i + m) if lu[x] and lu[x] != a + x - i)
                 e += 50 * (g < len(G) - 1 and a + m - 1 != len(L))  # une sourate suivie d'un autre titre est complète
                 e += 3 * (r == 'w')  # à égalité, le compte de l'édition
                 choix.append((e, r))
@@ -176,13 +178,15 @@ def attribuer(P, mes, T, C, j):
             cout += e
             S += [(s, a + x, r) for x in range(m)]
             i += m
+        cout += 6 * (cout < np.inf and S[-1][:2] not in fins)
         if cout < best:
             best, fin = cout, (S, comptes)
-    assert fin, f'juz {j} : les cercles ne forment aucune suite de versets, groupes {G}'
+    if not fin:
+        return [], [], [], np.inf
     S, comptes = fin
     t = np.array([T[r][s - 1][a - 1] for s, a, r in S], float)
     k = np.median(np.array(mes) / t)
-    return S, np.array(mes) - t * k, comptes
+    return S, np.array(mes) - t * k, comptes, best
 
 
 # ---------- Livret ----------
@@ -192,18 +196,80 @@ def lire(zips):
         z = zipfile.ZipFile(f)
         assert z.testzip() is None, f
         noms = {n.rsplit('/', 1)[-1]: n for n in z.namelist()}
-        R = {r['fichier']: r for r in csv.DictReader(io.StringIO(z.read(noms['releve.csv']).decode('utf-8-sig')), delimiter=';')}
         for j, P in json.loads(z.read(noms['manifeste.json']))['juz'].items():
-            pages = []
-            for p in P:
-                r = R[p['fichier']]
-                v = {k: r[k].strip().translate(CHIFFRES) for k in ('page', 'premier', 'dernier')}
-                pages.append(dict(p, remarque=r.get('remarque', ''), octets=z.read(noms[p['fichier']]), **{k: int(x) if x.isdigit() else None for k, x in v.items()}))
-            livrets[int(j)] = {'pages': pages, 'couverture': z.read(noms[f'{int(j):02}.jpg'])}
+            livrets[int(j)] = {'pages': [dict(p, octets=z.read(noms[p['fichier']])) for p in P], 'couverture': z.read(noms[f'{int(j):02}.jpg'])}
     return livrets
 
 
-def encoder(gris, dedans=None, reports=()):
+def salissures(d, k, franc):
+    """Dans un texte bien noir, les zones grises collées à un trait. Un report d'encre est entouré de grains clairs épars ; le bord d'une lettre,
+    même imprimée pâle, est net. On juge chaque zone hors des traits noirs, puis on l'étend jusqu'à leur bord."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats((cv2.GaussianBlur(d, (0, 0), .75) >= 215).astype('uint8'))
+    trait = (st[:, 4] >= 25)[lab] & (lab > 0)
+    loin = cv2.distanceTransform((~trait).astype('uint8'), cv2.DIST_L2, 3)
+    epais = cv2.distanceTransform(k.astype('uint8'), cv2.DIST_L2, 3)
+    grains = (d > 30) & (d < 128) & (loin > 3.5) & ~k
+    n, lab, st, _ = cv2.connectedComponentsWithStats((k & franc & (loin > 3.5)).astype('uint8'))
+    sale, nettes = np.zeros(n, bool), []
+    for i in range(1, n):
+        x, y, w, h, a = st[i]
+        if a < 40:
+            continue
+        q = np.s_[y:y + h, x:x + w]
+        zone = lab[q] == i
+        encre = d[q][zone].mean() / 255
+        poudre = int(grains[max(0, y - 6):y + h + 6, max(0, x - 6):x + w + 6].sum())
+        fin = epais[q][zone].max() < 3.4
+        if encre < .5 and a >= 100 and poudre < .12 * a and not fin:
+            nettes.append((x + w / 2, y + h / 2))
+        queue = fin and loin[q][zone].min() < 5 and poudre < .25 * a  # la fin d'une lettre s'amincit et pâlit
+        sale[i] = encre < .48 and poudre > .15 * a and not queue or encre < .56 and poudre > max(23, .22 * a)
+    # Plusieurs zones pâles aux bords nets, l'une près de l'autre : des mots entiers sont imprimés pâles. Ce sont des lettres, encrées comme les autres.
+    lettres = np.zeros(k.shape, 'uint8')
+    X = np.array(nettes).reshape(-1, 2)
+    for p in X:
+        if (np.hypot(*(X - p).T) < 350).sum() >= 6:
+            cv2.circle(lettres, (int(p[0]), int(p[1])), 220, 1, -1)
+    z = (sale[lab] & (lettres == 0)).astype('uint8')
+    libre = (k & (loin > 1.6)).astype('uint8')
+    for _ in range(5):
+        z = cv2.dilate(z, np.ones((3, 3), 'uint8')) & libre
+    return z > 0, lettres > 0
+
+
+def rayures(k):
+    """Un fil ou une rayure de la vitre du scanner : une ligne très fine, presque droite, qui traverse plusieurs lignes de texte et les blancs entre elles.
+    Des fins de lettres alignées sur la marge ne suffisent pas : elles laissent vide l'essentiel du trajet."""
+    out = np.zeros_like(k)
+    for sens in (0, 1):
+        z = (k if sens == 0 else k.T).astype('uint8')
+        epais = cv2.dilate(cv2.morphologyEx(z, cv2.MORPH_OPEN, np.ones((1, 6), 'uint8')), np.ones((3, 5), 'uint8'))
+        fin = z & (1 - epais)
+        n, lab, st, ce = cv2.connectedComponentsWithStats(fin)
+        T = [(int(st[i, 3]), *ce[i]) for i in range(1, n) if st[i, 3] >= 14 and st[i, 2] <= 6 + st[i, 3] * .15]
+        if sum(t[0] for t in T) < 130:
+            continue
+        h, x, y = (np.array([t[c] for t in T], float) for c in range(3))
+        mieux = 0, None
+        for a in range(len(T)):
+            for b in range(len(T)):
+                if y[b] - y[a] > 60 and abs(x[b] - x[a]) < .07 * (y[b] - y[a]):
+                    p = np.abs(x[a] + (y - y[a]) * (x[b] - x[a]) / (y[b] - y[a]) - x) < 5
+                    trajet = np.ptp(y[p]) + 40
+                    if h[p].sum() > mieux[0] and trajet > 250 and h[p].sum() > .35 * trajet:
+                        mieux = h[p].sum(), (p, a, b)
+        if mieux[0] >= 130:
+            p, a, b = mieux[1]
+            yy, xx = np.nonzero(fin)
+            sur = np.abs(x[a] + (yy - y[a]) * (x[b] - x[a]) / (y[b] - y[a]) - xx) < 5
+            sur &= (yy > y[p].min() - 60) & (yy < y[p].max() + 60)
+            m = np.zeros_like(z, bool)
+            m[yy[sur], xx[sur]] = True
+            out |= m if sens == 0 else m.T
+    return out
+
+
+def encoder(gris, contour=(), dedans=(), hors=(), reports=(), vraies=()):
     """L'encre seule sur fond transparent : l'application lui donne sa couleur, et l'écran adoucit les bords.
     Le seuil suit la force de l'encre tout autour, car quelques mots du livre sont imprimés très pâles : un seuil fixe les effacerait.
     Rien n'est redessiné, chaque point vient de la page. Une tache pâle au milieu d'un texte franc reste pâle."""
@@ -229,15 +295,24 @@ def encoder(gris, dedans=None, reports=()):
     coeur = cv2.erode((doux > .62 * ref).astype('uint8'), np.ones((3, 3), 'uint8')).astype(np.float32)
     petit = lambda v: cv2.GaussianBlur(cv2.resize(v, (LARGEUR // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 9)
     noir = cv2.resize(petit(coeur * (d >= 248)) / (petit(coeur) + 1e-4), (LARGEUR, H), interpolation=cv2.INTER_LINEAR)
-    texte = np.zeros(k.shape, bool)  # le texte seulement : ni le cadre, ni les titres, ni les pages ornées
-    x0, y0, x1, y1 = (round(v * f) for v in dedans or (0, 0, 0, 0))
-    texte[y0:y1, x0:x1] = True
+    texte = np.zeros(k.shape, 'uint8')  # le texte seulement : ni le cadre, ni les ornements, ni les numéros
+    if len(contour):
+        cv2.fillPoly(texte, [np.rint(np.array(contour) * f).astype('int32')], 1)
+        x0, y0, x1, y1 = (round(v * f) for v in dedans)
+        texte[:, :x0 + 4] = texte[:, x1 - 4:] = texte[:y0 + 4] = texte[y1 - 4:] = 0
+        texte = cv2.erode(texte, np.ones((9, 9), 'uint8'))
+        filets = cv2.morphologyEx(encre, cv2.MORPH_OPEN, np.ones((1, 420), 'uint8')) | cv2.morphologyEx(encre, cv2.MORPH_OPEN, np.ones((420, 1), 'uint8'))
+        texte[cv2.dilate(filets, np.ones((5, 5), 'uint8')) > 0] = 0
+    for x0, y0, x1, y1 in hors:
+        texte[max(0, round(y0 * f) - 10):round(y1 * f) + 10, max(0, round(x0 * f) - 10):round(x1 * f) + 10] = 0
+    texte = texte > 0
     # Un trait vraiment noir, même très fin, a toujours un cœur noir ; un report est gris jusqu'au centre.
     franc = cv2.dilate(flou((d >= 248).astype(np.float32), 1), np.ones((7, 7), 'uint8'))
-    tache = k & texte & (noir > .55) & (pic < ref * (.52 + .24 * np.clip((noir - .62) / .25, 0, 1))) & (franc < .5)
-    for x, y, *t in reports:
-        l, h = t or (105, 85)
-        q = np.s_[max(0, round((y - h) * f)):round((y + h) * f), max(0, round((x - l) * f)):round((x + l) * f)]
+    sale, lettres = salissures(d, k & texte, noir > .55)
+    tache = k & texte & ~lettres & (noir > .55) & (pic < ref * (.52 + .24 * np.clip((noir - .62) / .25, 0, 1))) & (franc < .5)
+    zone = lambda x, y, l=105, h=85: np.s_[max(0, round((y - h) * f)):round((y + h) * f), max(0, round((x - l) * f)):round((x + l) * f)]
+    for r in reports:
+        q = zone(*r)
         tache[q] = k[q] & ((pic[q] < .55 * ref) | (pic[q] < .8 * ref) & (franc[q] < .4))
     tache = k & (flou(tache.astype(np.float32), 3.5) > .5 * flou(k.astype(np.float32), 3.5))  # un trait reste d'un seul tenant
     # Une fine queue de lettre est pâle elle aussi : une petite zone qui touche un trait noir appartient à ce trait.
@@ -245,6 +320,13 @@ def encoder(gris, dedans=None, reports=()):
     aire = np.bincount(lab[tache], minlength=n)
     touche = np.bincount(lab[k & ~tache], minlength=n) > 0
     tache &= ~((aire < 40) | touche & (aire < 190))[lab]
+    tache |= sale | rayures(k & texte)
+    for r in vraies:
+        tache[zone(*r)] = False
+    if len(contour):  # un filet du cadre imprimé pâle, tout contre le bord
+        n, lab, st, _ = cv2.connectedComponentsWithStats(tache.astype('uint8'))
+        bord = np.minimum(abs(st[:, 0] + st[:, 2] / 2 - dedans[0] * f), abs(st[:, 0] + st[:, 2] / 2 - dedans[2] * f)) < 18
+        tache &= ~(bord & (st[:, 2] < 14) & (st[:, 3] > 3 * st[:, 2]))[lab]
     alpha = np.where(k, np.where(tache, TACHE, 255), 0).astype('uint8')
     r = Image.new('RGBA', (LARGEUR, H))
     r.putalpha(Image.fromarray(alpha))
@@ -265,25 +347,29 @@ def mesurer(p):
     """Tout ce qui se mesure sur une seule page (une tâche par page)."""
     gris = np.asarray(Image.open(io.BytesIO(p['octets'])).convert('L'))
     noir = gris < 128
-    p = dict(p, titres=[], lignes=[], cercles=[], marques=[], appui=1.)
+    centre, disque = page.cartouche(noir)
+    if disque and p['bout']:
+        return None  # une couverture
+    p = dict(p, titres=[], lignes=[], cercles=[], uses=[], marques=[], appui=1., page=None, texte=not disque, orne=None if disque else centre)
     if p['texte']:
         p['cadre_px'], p['appui'] = page.cadrer(gris, p['cadre_px'])
         p['dedans'] = page.interieur(noir, p['cadre_px'])
         pas = (p['dedans'][3] - p['dedans'][1]) / LIGNES * .97
-        orne = page.ORNEES.get(p['rang'])
-        if orne:
-            p['dedans'] = [round(q * v) for q, v in zip(orne, gris.shape[::-1] * 2)]
+        if p['orne']:
+            p['dedans'] = p['orne']
         else:
+            p['page'] = chiffres.lire_page(gris, p['cadre_px']) or None
             p['titres'] = page.bandeaux(noir, p['dedans'])
         p['contour'] = page.contour(noir, p['dedans'])
         blocs = page.lignes(noir, p['dedans'], p['titres'], pas)
         p['lignes'] = [[*l, 0] for b in blocs for l in b]
-        for c, blanc, encre, x, y, r in sorted(page.surs(page.anneaux(gris, p['dedans'], p['titres'])), key=lambda a: a[4]):
-            k = next((i for i, l in enumerate(p['lignes']) if l[0] <= y < l[1]), None)
-            if k is None:
-                k = int(np.argmin([abs((l[0] + l[1]) / 2 - y) for l in p['lignes']]))
-            p['cercles'].append([round(x - r), round(y - r), round(2 * r), round(2 * r), k])
-        p['cercles'].sort(key=lambda c: (c[4], -c[0]))
+        for liste, A in zip((p['cercles'], p['uses']), page.numeros(gris, page.anneaux(gris, p['dedans'], p['titres']), p['cadre_px'][2] - p['cadre_px'][0])):
+            for x, y, r, lu, tour in A:
+                k = next((i for i, l in enumerate(p['lignes']) if l[0] <= y < l[1]), None)
+                if k is None:
+                    k = int(np.argmin([abs((l[0] + l[1]) / 2 - y) for l in p['lignes']]))
+                liste.append([round(x - r), round(y - r), round(2 * r), round(2 * r), k, lu, tour])
+            liste.sort(key=lambda c: (c[4], -c[0]))
         p['marques'] = page.marques(noir, p['cadre_px'])
         sale = page.poussieres(gris < 200, p['cadre_px'])
         p['sale'] = int(sale.sum())
@@ -291,72 +377,141 @@ def mesurer(p):
             gris = np.where(cv2.dilate(sale.astype('uint8'), np.ones((5, 5), 'uint8')) > 0, 255, gris).astype('uint8')
     else:
         p['dedans'], p['contour'] = p['cadre_px'], []  # une page de titre : tout est ornement
-    p['image'], encre = encoder(gris, p['texte'] and p['dedans'], REPORTS.get(p['rang'], ()))
+    p['image'], encre = encoder(gris, p['contour'], p['dedans'], p['titres'] + [(x, y, x + w, y + h) for x, y, w, h, *_ in p['cercles']], REPORTS.get(p['rang'], ()), LETTRES.get(p['rang'], ()))
     p['H'], p['large'] = encre.shape[0], gris.shape[1]
     p['trous'] = perdus(gris, encre, p['dedans']) if p['texte'] else []
     return p
 
 
 def basmalas(P):
-    """La ligne qui suit un bandeau est la basmala, sauf pour at-Tawba. Sur les pages ornées, c'est la première ligne des sourates 1 et 2."""
-    s = P[0].get('sourate', 1)
-    ouvert = False
+    """La ligne qui suit un titre est la basmala, sauf pour at-Tawba. Sur une page ornée qui ouvre une sourate, c'est la première ligne."""
+    s, clos = P[0]['sourate'], False
     for p in P:
-        if p['rang'] in page.OUVERTURES:
-            p['lignes'][0][4] = 1
+        s += p['ouvre']
+        clos |= p['ouvre']
         t = [b[1] for b in p['titres']]
-        for l in p['lignes']:
-            while t and t[0] < l[0]:
-                t.pop(0)
-                s += 1
-                ouvert = s != 9
-            if ouvert:
-                l[4], ouvert = 1, False
-        for _ in t:
-            s += 1
-            ouvert = s != 9
+        for y, l in sorted([(y, None) for y in t] + [(l[0], l) for l in p['lignes']], key=lambda q: q[0]):
+            if l is None:
+                s += not clos  # deux bandeaux qui se suivent n'ouvrent qu'une sourate
+                clos = True
+            else:
+                l[4] = int(clos and s != 9)
+                clos = False
+
+
+def completer(P, T, C, j, dit):
+    """Un cercle presque effacé décale tout ce qui suit : les numéros lus ne s'accordent plus, la sourate paraît incomplète. On essaie donc chaque anneau
+    trop usé pour être sûr, et on garde celui qui remet la suite en ordre. De même, un faux cercle sans numéro est retiré si tout s'accorde sans lui.
+    Un anneau où se lit justement le numéro attendu à cet endroit n'a pas à prouver davantage : c'est le seul indice en fin de livret.
+    Deux cercles perdus dans une même sourate se cherchent ensemble : il en manque alors autant que d'un compte à l'autre, et un seul ne suffit pas."""
+    def poser(gestes, sens=1):
+        for p, c, de, vers in gestes:
+            de, vers = (de, vers)[::sens]
+            p[de].remove(c)
+            p[vers].append(c)
+            p[vers].sort(key=lambda c: (c[4], -c[0]))
+
+    def essai(gestes=()):
+        poser(gestes)
+        S, *_, cout = attribuer(P, longueurs(P), T, C, j)
+        justes = sum(c[5] > 0 and c[5] == v[1] for v, q in zip(S, (q for p in P for q in p['cercles'])) for _, c, *_ in gestes if q is c)
+        poser(gestes[::-1], -1)
+        return cout + 3 * len(gestes) - 4 * justes
+
+    base = essai()
+    for _ in range(12):
+        seuls = [(p, c, 'uses', 'cercles') for p in P for c in p['uses']]
+        faux = [(p, c, 'cercles', 'uses') for p in P for c in p['cercles'] if not c[5]]
+        for choix in ([(g,) for g in seuls + faux], combinations(seuls[:60], 2)):
+            notes = [(essai(g), n, g) for n, g in enumerate(choix)]
+            if notes and min(notes)[0] < base:
+                break
+        else:
+            return
+        gestes = min(notes)[2]
+        poser(gestes)
+        base = essai()
+        for p, c, de, _ in gestes:
+            dit(f"   {'cercle usé retrouvé' if de == 'uses' else 'faux cercle retiré'} {p['fichier']} : lu {c[5] or 'rien'} ; cercle {c[:4]}")
+
+
+def numeroter(P, dit):
+    """Les numéros de page : un numéro lu reste s'il s'accorde avec ses voisins, sinon la suite l'emporte. La numérotation peut sauter autour
+    des pages ornées, quand le livre compte des pages blanches : on ne compare donc que les pages d'un même côté. Ailleurs, un saut est signalé."""
+    suites = [[]]
+    for i, p in enumerate(P):
+        if p['orne']:
+            suites.append([])
+        elif p['texte']:
+            suites[-1].append(i)
+    for suite in suites:
+        d = {i: P[i]['page'] - i for i in suite if P[i]['page']}
+        for i in suite:
+            pres = [d[k] for k in sorted(d, key=lambda k: (abs(k - i), k)) if k != i][:4]
+            if suite[0] == 0:
+                pres.append(2)  # un livret s'ouvre toujours à la page 2
+            if i in d and (not pres or pres.count(d[i]) >= min(2, max(map(pres.count, pres)))):
+                continue
+            if not pres:
+                dit(f"   page {P[i]['fichier']} : numéro à lire")
+                continue
+            n = i + max(pres, key=pres.count)
+            if P[i]['page'] != n:
+                dit(f"   page {P[i]['fichier']} : numéro lu {P[i]['page'] or '—'}, retenu {n}")
+                P[i]['page'] = n
+        for a, b in zip(suite, suite[1:]):
+            if P[a]['page'] and P[b]['page'] and P[b]['page'] - P[a]['page'] != b - a:
+                dit(f"   saut : la page {P[b]['page']} suit la page {P[a]['page']} ({P[b]['fichier']})")
+
+
+def relier(P, T, C, j, dit):
+    """Des pages mesurées à la suite des versets : numéros de page, débuts de sourate, cercles usés, puis un verset pour chaque cercle."""
+    numeroter(P, dit)
+    suite = 0
+    for p in P:  # les pages ornées vont par deux : la première de chaque paire ouvre une sourate
+        p['ouvre'] = bool(p['orne']) and suite % 2 == 0
+        suite = suite + 1 if p['orne'] else 0
+    s, a = place(BORNES['hafs']['juz'][j - 1], BORNES['hafs']['counts'])
+    P[0]['sourate'] = s - (a == 1)
+    basmalas(P)
+    completer(P, T, C, j, dit)
+    mes = longueurs(P)
+    S, ecart, comptes, _ = attribuer(P, mes, T, C, j)
+    G, _, fins = groupes(P, j, C)
+    assert S, f'juz {j} : les cercles ne forment aucune suite de versets, groupes {G}'
+    if S[-1][:2] not in fins:
+        dit(f"   fin inattendue : {S[-1][0]}:{S[-1][1]} au lieu de {' ou '.join(f'{s}:{a}' for s, a in sorted(fins))}")
+    return S, ecart, comptes, mes
 
 
 def livret(j, l, T, C, dit, taches=map):
-    P = [p for p in l['pages'] if not re.search('couverture', p['remarque'])]
-    s0 = place(BORNES['hafs']['juz'][j - 1], BORNES['hafs']['counts'])
-    for i, p in enumerate(P):
-        p['rang'], p['texte'] = (j, int(p['fichier'][3:6])), bool(p['premier'] or p['page'])
-    # Numéros de page : la suite l'emporte sur un numéro mal lu.
-    d = [p['page'] - i for i, p in enumerate(P) if p['page']]
-    pied = max(set(d), key=d.count)
-    P = list(taches(mesurer, P))
-    for i, p in enumerate(P):
-        if p['page'] and p['page'] - i != pied:
-            dit(f"   page {p['fichier']} : numéro lu {p['page']}, retenu {i + pied}")
-            p['page'] = i + pied
-    P[0]['sourate'] = s0[0] - (s0[1] == 1 and j > 1)
-    basmalas(P)
-    n = sum(len(p['cercles']) for p in P)
-    mes = longueurs(P)
-    S, ecart, comptes = attribuer(P, mes, T, C, j)
-    # Chaque page doit retrouver les numéros relevés à la lecture.
-    i, bad = 0, []
+    P = [dict(p, rang=(j, int(p['fichier'][3:6])), bout=i in (0, len(l['pages']) - 1)) for i, p in enumerate(l['pages'])]
+    P = [p for p in taches(mesurer, P) if p]
+    S, ecart, comptes, mes = relier(P, T, C, j, dit)
+    n = len(S)
+    # Chaque cercle doit porter le numéro du verset auquel il est relié.
+    i, bad, muet = 0, [], 0
     for p in P:
-        c = len(p['cercles'])
-        p['v'] = S[i:i + c]
-        if (p['premier'] or p['dernier']) and (not c or p['premier'] != p['v'][0][1] or p['dernier'] != p['v'][-1][1]):
-            bad.append(f"{p['fichier']} : lu {p['premier']}–{p['dernier']}, attribué {p['v'][0][1] if c else '?'}–{p['v'][-1][1] if c else '?'} ({c} cercles)")
-        i += c
+        p['v'] = S[i:i + len(p['cercles'])]
+        i += len(p['cercles'])
+        for c, v in zip(p['cercles'], p['v']):
+            muet += not c[5]
+            if c[5] != v[1]:
+                bad.append(f"{p['fichier']} : verset {v[0]}:{v[1]}, lu {c[5] or 'rien'} ; cercle {c[:4]}")
     ou = [(p['fichier'], v) for p in P for v in p['v']]
     signe, ecart = ecart, np.abs(ecart)
     loin = (ecart > .45) & (ecart > .2 * np.array(mes))
     dit(f"juz {j} : {len(P)} pages, {n} versets, de {S[0][0]}:{S[0][1]} à {S[-1][0]}:{S[-1][1]} ; comptes {' '.join(f'{s}{r}({e})' for s, r, e in comptes)}")
-    dit(f'   relevé : {len(bad)} page(s) en désaccord sur {sum(p['texte'] for p in P)} ; longueurs : écart médian {np.median(ecart):.2f} ligne, {int(loin.sum())} à voir')
-    for b in bad[:8]:
-        dit('   relevé   ' + b)
+    dit(f'   chiffres : {n - len(bad)} numéros confirmés, {len(bad) - muet} à voir, {muet} illisibles ; longueurs : écart médian {np.median(ecart):.2f} ligne, {int(loin.sum())} à voir')
+    for b in bad:
+        dit('   chiffres ' + b)
     for k in np.flatnonzero(loin):
         dit(f'   longueur {ou[k][0]} verset {ou[k][1][0]}:{ou[k][1][1]}, {mes[k]:.2f} ligne au lieu de {mes[k] - signe[k]:.2f}')
     for p in P:
         if p['appui'] < .75:
             dit(f"   cadre    {p['fichier']} : appui {p['appui']:.2f}")
         nl = len(p['lignes']) + 2 * len(p['titres'])
-        if p['texte'] and p['rang'] not in page.ORNEES and nl != LIGNES:
+        if p['texte'] and not p['orne'] and nl != LIGNES:
             dit(f"   lignes   {p['fichier']} : {len(p['lignes'])} et {len(p['titres'])} bandeau(x)")
         for t in p['trous'][:2]:
             dit(f"   signe effacé {p['fichier']} : {t}")

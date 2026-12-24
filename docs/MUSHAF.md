@@ -30,12 +30,15 @@ Un fichier abîmé ou étranger est refusé avec un message clair. L'empreinte d
 
 `server/android/mushaf/paquet.py` transforme un livret scanné en livret lisible par l'application.
 
-1. **Cadre et lignes.** Le cadre, les lignes, les bandeaux de titre, les médaillons et les cercles numérotés sont repérés sur l'image.
-2. **Versets.** Les cercles sont rangés de droite à gauche et de haut en bas, puis reliés aux versets du Coran.
-3. **Contrôle.** Trois sources indépendantes doivent s'accorder : le premier et le dernier numéro lus sur chaque page, les titres de sourates, et la longueur du texte entre deux cercles. Tout écart est signalé et regardé à l'œil.
-4. **Encre.** L'encre pâlie est ravivée. Les traces laissées par la page d'en face restent pâles, pour ne pas ressembler à un signe du texte.
+1. **Cadre et lignes.** Le cadre, les lignes, les bandeaux de titre, les médaillons et les cercles numérotés sont repérés sur l'image. Les pages ornées qui ouvrent une sourate sont reconnues seules.
+2. **Numéros.** Le numéro imprimé dans chaque cercle est lu par `chiffres.py`, qui le compare à des chiffres moyens tirés du livre. Aucun relevé fait à la main n'est nécessaire.
+3. **Versets.** Les cercles sont rangés de droite à gauche et de haut en bas, puis reliés aux versets du Coran. Un cercle presque effacé décale toute la suite : il est alors cherché, et retrouvé.
+4. **Contrôle.** Quatre indices indépendants doivent s'accorder : les numéros lus, les titres de sourates, la longueur du texte entre deux cercles, et le verset qui ferme le juz. Tout écart est signalé et regardé à l'œil.
+5. **Encre.** L'encre pâlie est ravivée. Les traces laissées par la page d'en face, les poussières et les rayures du scanner restent pâles, pour ne pas ressembler à un signe du texte. Une lettre pâle se reconnaît à son bord net, une trace à son grain. Les cas douteux sont regardés un par un et inscrits en tête de `paquet.py`.
 
-Sur les juz 1 à 5 (213 pages, 640 versets), un seul écart : le livre imprime « 65 » au verset 56 de la sourate 3.
+Aucune lettre n'est redessinée ni complétée : seule la force de l'encre change.
+
+Sur les juz 1 à 10 (421 pages, 1 327 versets), les numéros lus confirment la place de 1 272 versets ; les 55 autres, peu lisibles, ont été regardés à l'œil. Un seul numéro est faux dans le livre lui-même : « 65 » au verset 56 de la sourate 3.
 
 Ce mushaf suit le compte de Koufa (6 236 versets), sauf pour al-Fâtiḥa, qui suit celui de Médine. L'application passe d'un compte à l'autre et le dit quand le numéro change.
 
@@ -47,7 +50,7 @@ Un ZIP de trois fichiers : `NN.json` (la fiche), `NN.pages` (les images WebP bou
 
 - `mushaf.test.cjs` : ouverture, refus des fichiers douteux, place des versets, recherche dans les deux comptes, livre ouvert.
 - `check_mushaf.py` : le parcours complet dans la page livrée, à 360, 393, 800 et 1 280 px, avec des livrets dessinés (des traits et des numéros, aucun texte coranique).
-- `paquet_essai.py` : trente livrets simulés à partir du texte, avec leurs pièges (sourates courtes, versets à cheval sur deux pages, numéros effacés).
+- `paquet_essai.py` : trente livrets simulés à partir du texte, avec leurs pièges (sourates courtes, versets à cheval sur deux pages, chiffres mal lus, cercles effacés, pages ornées, numérotation qui saute).
 
 ## Limites
 

@@ -4,13 +4,10 @@ Rien n'est lu ni redessiné ici : on mesure seulement où se trouve l'encre."""
 import cv2
 import numpy as np
 
+import chiffres
+
 cv2.setNumThreads(1)
 TOURS = np.linspace(0, 2 * np.pi, 120, endpoint=False)
-
-
-# Les quatre premières pages du livre, ornées : le texte n'occupe qu'un cartouche au centre (juz, rang de la page) → part de l'image.
-ORNEES = {(1, 3): (.129, .257, .764, .751), (1, 4): (.234, .256, .884, .764), (1, 5): (.152, .351, .603, .666), (1, 6): (.394, .343, .835, .657)}
-OUVERTURES = ((1, 3), (1, 5))  # al-Fâtiḥa et al-Baqara : le titre est dans l'ornement
 
 
 # ---------- Cadre ----------
@@ -108,6 +105,25 @@ def contour(noir, c, n=7):
     f = y1 + b - suivre(bande[h:, b:b + w].T[:, ::-1])
     xs, ys = x0 + (np.arange(n) + .5) * w / n, y0 + (np.arange(n) + .5) * h / n
     return [(g[0], t[0]), *zip(xs, t), (d[0], t[-1]), *zip(d, ys), (d[-1], f[-1]), *zip(xs[::-1], f[::-1]), (g[-1], f[0]), *zip(g[::-1], ys[::-1])]
+
+
+def cartouche(noir):
+    """Le blanc fermé par un filet au centre d'une page ornée, et sa forme : un rectangle porte du texte (al-Fâtiḥa, al-Baqara, al-Aʿrâf…),
+    un disque est celui des couvertures et de la page de titre. On rebouche un peu plus les coupures du filet à chaque essai.
+    Rend (rectangle, disque ?), ou (rien, non) pour une page ordinaire."""
+    h, w = noir.shape
+    for t in (3, 7, 11):
+        blanc = (cv2.dilate(noir.astype('uint8'), np.ones((t, t), 'uint8')) == 0).astype('uint8')
+        n, lab, st, _ = cv2.connectedComponentsWithStats(blanc, connectivity=4)
+        S = [(*st[i].tolist(), i) for i in range(1, n)]
+        S = [(s, x, y, a, b, i) for x, y, a, b, s, i in S if .25 * w < a < .68 * w and .2 * h < b < .6 * h and s > .22 * a * b
+             and abs(x + a / 2 - w / 2) < .2 * w and abs(y + b / 2 - h / 2) < .12 * h]
+        if S:
+            _, x, y, a, b, i = max(S)
+            c = a // 12
+            coins = np.mean([(lab[q:q + c, p:p + c] == i).mean() for p in (x, x + a - c) for q in (y, y + b - c)])
+            return [x, y, x + a, y + b], bool(coins < .35)
+    return None, False
 
 
 # ---------- Bandeaux et lignes ----------
@@ -245,6 +261,23 @@ def surs(A):
     return [a for a in A if sur(*a[:3], a[5])]
 
 
+def numeros(gris, A, largeur):
+    """Les cercles d'une page et le numéro lu dans chacun (0 s'il est illisible), en deux listes de [x, y, rayon, numéro, tour] : les sûrs,
+    et les anneaux trop usés, qui ne serviront que s'il manque un numéro à cet endroit.
+    Un petit cercle où l'on ne lit aucun numéro est une boucle de lettre ; un anneau parfait où l'on en lit un est bon, même serré."""
+    surs_, uses = [], []
+    for tour, blanc, encre, x, y, r in A:
+        if tour < .6 or r < 26:
+            continue
+        sur = bool(surs([[tour, blanc, encre, x, y, r]]))
+        if not sur and tour < .97 and (blanc > .12 or r < .031 * largeur or encre < .03):
+            continue
+        n, loin = chiffres.lire(gris, x, y, r)
+        ok = sur and (n or r > .028 * largeur) or tour >= .97 and n and loin < 3
+        (surs_ if ok else uses).append([x, y, r, n, tour])
+    return surs_, uses
+
+
 def poussieres(noir, cadre):
     """Les taches des marges, hors du cadre seulement : points isolés et traits du bord de la feuille. Le texte n'est jamais touché."""
     h, w = noir.shape
@@ -289,6 +322,6 @@ def marques(noir, cadre):
         for i in range(1, n):
             k = np.argwhere((lab == i) & (z > 0))
             (a, b), (c, d) = k.min(0), k.max(0) + 1
-            if .05 * w < d - b < .16 * w and .07 * w < c - a < .2 * w and len(k) > .0012 * w * w and y0 < (a + c) / 2 < y1 and not any(abs(o[1] - a) < .1 * w for o in out):
+            if .05 * w < d - b < .16 * w and .055 * w < c - a < .2 * w and len(k) > .0012 * w * w and y0 < (a + c) / 2 < y1 and not any(abs(o[1] - a) < .1 * w for o in out):
                 out.append([max(0, int(b) - 2), max(0, int(a) - 2), int(d - b) + 4, int(c - a) + 4])
     return sorted(out, key=lambda b: b[1])
