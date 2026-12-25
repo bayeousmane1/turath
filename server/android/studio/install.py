@@ -30,6 +30,10 @@ def activite(s):
 
 
 def projet(s):
+    # Le micro ouvert depuis la page (« Se tester ») : Android exige aussi cette autorisation, accordée d'office à l'installation.
+    # Sans elle, la page reçoit un refus alors même que le micro est autorisé.
+    s = once(s, '<uses-permission android:name="android.permission.RECORD_AUDIO"/>',
+             '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>')
     s = once(s, '<service android:name=".NativeAudioService"', '''<provider android:name=".StudioFichier" android:authorities="${applicationId}.studio" android:exported="false" android:grantUriPermissions="true"/>
 <activity android:name=".StudioRecevoir" android:exported="true" android:label="TURÂTH · Studio" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true">
 <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="audio/*"/><data android:mimeType="application/ogg"/></intent-filter>
