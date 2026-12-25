@@ -97,6 +97,19 @@ public class QasaidServiceTest {
         assertNull(QasaidService.ici());assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld());
     }
 
+    @Test public void ceQueLaPageDitPendantQueLeServiceNaitNEstPasPerdu(){
+        annoncer("lecture","Le jardin au matin","Vers 1 / 8");annoncer("pause","Le jardin au matin","Vers 2 / 8");
+        QasaidService s=naitre();
+        assertEquals("Vers précédent|Lire|Vers suivant|Fermer|",titres(avis()));
+        assertEquals("Vers 2 / 8",String.valueOf(avis().extras.getCharSequence(Notification.EXTRA_TEXT)));
+        assertFalse("en pause, l'appareil peut dormir",ShadowPowerManager.getLatestWakeLock().isHeld());
+        annoncer("{\"etat\":\"arret\"}",ICI,true);assertTrue(shadowOf(s).isStoppedBySelf());service.destroy();
+        annoncer("lecture","Le jardin au matin","Vers 1 / 8");annoncer("{\"etat\":\"arret\"}",ICI,true);
+        s=naitre();
+        assertNotEquals("Android exige l'avis, même pour un instant",0,shadowOf(s).getLastForegroundNotificationId());
+        assertTrue("né pour se taire",shadowOf(s).isStoppedBySelf());
+    }
+
     @Test public void dixMinutesDePausePuisLAvisSeRetire(){
         annoncer("lecture","Le jardin au matin","Vers 1 / 8");QasaidService s=naitre();
         passer(Duration.ofMinutes(12));

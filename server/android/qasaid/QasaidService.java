@@ -76,6 +76,7 @@ public class QasaidService extends Service {
             lit=true;titre=QasaidRegles.texte(i.getStringExtra("titre"),"TURÂTH");sous=QasaidRegles.texte(i.getStringExtra("sous"),"");
             placer();
             if(Build.VERSION.SDK_INT>=29)startForeground(AVIS,avis(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);else startForeground(AVIS,avis());
+            QasaidPont.suivre(this);
         }else if(a!=null&&a.startsWith("demande:"))demander(a.substring(8));
         else finir();
         return START_NOT_STICKY;

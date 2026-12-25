@@ -19,10 +19,10 @@ const retenir=()=>ecrire(CLE,mem);
 const nomMaitre=q=>P.par(q.maitre)?.nom||q.maitre,voieDe=q=>q.voie||P.par(q.maitre)?.voie||'';
 const nomDe=(x,v)=>x.id+'/'+v.id,ici=id=>mem.q[id]||{};
 
-/* ---- Le catalogue, relu au plus toutes les six heures : de nouvelles qaṣâ’id paraissent sans nouvelle version de l'application ---- */
+/* ---- Le catalogue, relu au plus toutes les dix minutes, le temps que le site lui-même le garde : une qaṣîda publiée paraît sans nouvelle version de l'application ---- */
 const sceau=c=>c.l.map(q=>q.id+q.fiche.sha256).join();
 async function actualiser(force){
- if(!force&&Math.abs(Date.now()-lire(CLE_VU,0))<216e5)return false;
+ if(!force&&Math.abs(Date.now()-lire(CLE_VU,0))<6e5)return false;
  const a=new AbortController,t=setTimeout(()=>a.abort(),15e3);
  try{
   const r=await fetch(SITE+AUDIO+'/catalogue.json',{signal:a.signal,cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'});

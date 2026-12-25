@@ -44,7 +44,7 @@ Si un appareil ne sait pas enchaîner les vers en un flux continu, l'application
 
 Les voix ont leur propre dépôt public, `turath-qasaid-audio`, servi par GitHub Pages. Il contient `catalogue.json`, une fiche par qaṣîda (`qasaid/`), un fichier par voix (`voix/`) et une page d'accueil qui nomme chaque voix, sa source et l'accord reçu.
 
-- L'application relit le catalogue à l'ouverture de l'onglet, au plus toutes les six heures : une nouvelle qaṣîda paraît sans nouvelle version de l'application.
+- L'application relit le catalogue à l'ouverture de l'onglet, au plus toutes les dix minutes : une nouvelle qaṣîda paraît sans nouvelle version de l'application.
 - Le nom d'un fichier contient son empreinte : un ancien catalogue ne peut pas recevoir un mauvais fichier.
 - L'application ne peut joindre que `catalogue.json`, `qasaid/….json` et `voix/….weba` de ces dépôts : la politique de sécurité de la page et le filtre Android le garantissent chacun de leur côté.
 - GitHub Pages limite un site à 1 Go et prévoit environ 100 Go par mois ([limites](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)). Une minute de récitation pèse environ 0,3 à 0,5 Mo : un dépôt tient de 30 à 50 heures. L'outil prévient avant 900 Mo. La suite va alors dans `turath-qasaid-audio-2`, jusqu'à `-9`, déjà permis dans l'application : chaque voix dit dans quel dépôt elle se trouve.

@@ -164,6 +164,24 @@ def check_exemple(browser, route, entry, width, height, capture):
     for theme in THEMES:
         poser_theme(page, theme)
         lisible(page, '#qs-page', (theme, 'essai', width))
+
+    # La première vraie qaṣîda est publiée : elle paraît sans rien réinstaller, au plus dix minutes après la dernière lecture de la liste, et le jeu d'essai s'efface.
+    liste, vraies = json.loads(site.fichiers['catalogue.json']), Site(True).fichiers
+    liste['du'] = '2026-01-02'
+    liste['qasaid'] = [next(x for x in json.loads(vraies['catalogue.json'])['qasaid'] if x['id'] == JARDIN), *(x for x in liste['qasaid'] if x['id'] != JARDIN)]
+    site.fichiers = {**vraies, **site.fichiers, 'catalogue.json': json.dumps(liste, ensure_ascii=False).encode()}
+    lues = lambda: sum(nom == 'catalogue.json' for nom, _ in site.demandes)
+    avant = lues()
+    page.goto(entry + '#home')
+    page.goto(entry + '#qasaid')
+    expect(q.get_by_role('heading', name='Les qaṣâ’id arrivent une par une')).to_be_visible()
+    assert lues() == avant, 'la liste n’est pas redemandée à chaque ouverture'
+    page.evaluate("localStorage.setItem('turath.qasaid.vu',Date.now()-6e5)")
+    page.goto(entry + '#home')
+    page.goto(entry + '#qasaid')
+    expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
+    expect(q.locator('.qs-exemple, .qs-carte')).to_have_count(0)
+    assert lues() == avant + 1, lues()
     assert not erreurs, erreurs
     assert not dehors, dehors
     page.unroute_all(behavior='ignoreErrors')

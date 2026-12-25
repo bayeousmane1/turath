@@ -23,7 +23,7 @@ function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,cache,fermerSon,C,V}){
  const compte=()=>['TURÂTH · vérification de la lecture vers par vers',appareil(),...l.map(x=>`${{oui:'OK',non:'NON',info:'—',court:'…'}[x.r]} ${x.t} : ${x.m}`)].join('\n');
  function pret(){
   const e=cat().l.filter(q=>q.exemple);exemple=e[0]||null;
-  suite(exemple?V.bouton('controle:lancer',`${V.signe('jouer',18)} Lancer la vérification`,'qs-or'):`<div class="qs-rien"><p><strong>Les sons d’essai ne sont pas encore en ligne.</strong></p><p>La vérification marchera dès que le site des voix sera ouvert.</p>${V.bouton('controle:relire','Réessayer','qs-lien')}</div>`)
+  suite(exemple?V.bouton('controle:lancer',`${V.signe('jouer',18)} Lancer la vérification`,'qs-or'):`<div class="qs-rien"><p><strong>Les sons d’essai ne répondent pas.</strong></p><p>Regarde si tu as Internet. Si oui, le site des voix n’est pas encore ouvert : reviens plus tard.</p>${V.bouton('controle:relire','Réessayer','qs-lien')}</div>`)
  }
  /* Écouter plusieurs vers de suite, et mesurer l'attente, les trous et l'avance prise. */
  async function ecouter(x,combien,reglages={}){

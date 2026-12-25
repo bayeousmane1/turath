@@ -22,6 +22,7 @@ final class QasaidPont {
     private final WebView web;
     private final Handler main=new Handler(Looper.getMainLooper());
     private JavaScriptReplyProxy page;
+    private String etat="arret",titre="",sous="";
 
     QasaidPont(Activity host,WebView web){this.host=host;this.web=web;}
 
@@ -43,6 +44,7 @@ final class QasaidPont {
     }
 
     private void annoncer(String etat,String titre,String sous){
+        this.etat=etat;this.titre=titre;this.sous=sous;
         QasaidService s=QasaidService.ici();
         if("arret".equals(etat)){if(s!=null)s.finir();return;}
         if(s!=null){s.montrer("lecture".equals(etat),titre,sous);return;}
@@ -50,6 +52,12 @@ final class QasaidPont {
         // Le service naît dans l'appui même, application visible : Android le refuse autrement, et l'écoute continue alors tant que l'écran est allumé.
         try{host.startForegroundService(new Intent(host,QasaidService.class).setAction("lecture").putExtra("titre",titre).putExtra("sous",sous));}
         catch(IllegalStateException|SecurityException ignored){}
+    }
+
+    /** Le service met un instant à naître : la page a pu changer de vers, faire une pause ou se taire entre-temps. */
+    static void suivre(QasaidService s){
+        QasaidPont p=ici;
+        if(p==null||"arret".equals(p.etat))s.finir();else s.montrer("lecture".equals(p.etat),p.titre,p.sous);
     }
 
     /** Une demande venue d'ailleurs que de la page. Vrai si la page est là pour l'entendre. */
