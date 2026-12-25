@@ -71,6 +71,8 @@ public class QasaidServiceTest {
         assertEquals("Vers 2 / 8 · Groupe d’essai 1",String.valueOf(n.extras.getCharSequence(Notification.EXTRA_TEXT)));
         assertEquals("Vers précédent|Pause|Vers suivant|Fermer|",titres(n));
         assertEquals("toucher l'avis ouvre l'application",MainActivity.class.getName(),shadowOf(n.contentIntent).getSavedIntent().getComponent().getClassName());
+        int veut=Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP;
+        assertEquals("sans en ouvrir une seconde",veut,shadowOf(n.contentIntent).getSavedIntent().getFlags()&veut);
         assertTrue("l'appareil reste éveillé",ShadowPowerManager.getLatestWakeLock().isHeld());
 
         // Un autre vers : le même service, sans en demander un second.
@@ -140,11 +142,42 @@ public class QasaidServiceTest {
 
     @Test public void lesTouchesDUnCasqueParlentALaPage(){
         annoncer("lecture","Le jardin au matin","Vers 1 / 8");QasaidService s=naitre();
-        PlaybackState e=s.session().getController().getPlaybackState();
+        PlaybackState e=s.carte();
         long veut=PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_SKIP_TO_PREVIOUS;
-        assertTrue(e==null||(e.getActions()&veut)==veut);
+        assertEquals(veut,e.getActions()&veut);assertEquals(PlaybackState.STATE_PLAYING,e.getState());
         s.touches().onPause();s.touches().onPlay();s.touches().onSkipToNext();s.touches().onSkipToPrevious();passer(Duration.ZERO);
         assertEquals(List.of("pause","lire","apres","avant"),recus);
+        // « Fermer », sur la carte de lecture d'Android 13 et des suivants.
+        assertEquals("Fermer",String.valueOf(e.getCustomActions().get(0).getName()));assertEquals("arret",e.getCustomActions().get(0).getAction());
+        s.touches().onCustomAction("autre",null);s.touches().onCustomAction("arret",null);passer(Duration.ZERO);
+        assertEquals(List.of("pause","lire","apres","avant","arret"),recus);
+    }
+
+    @Test public void uneAutreQasidaAvantQueLAncienServiceSoitMort(){
+        annoncer("lecture","Le jardin au matin","Vers 1 / 8");ServiceController<QasaidService> ancien;QasaidService un=naitre();ancien=service;
+        annoncer("pause","Le jardin au matin","Vers 1 / 8");annoncer("{\"etat\":\"arret\"}",ICI,true);annoncer("lecture","La barque","Vers 1 / 4");
+        assertTrue(shadowOf(un).isStoppedBySelf());
+        QasaidService deux=naitre();ancien.destroy();
+        assertSame("le nouveau tient la lecture",deux,QasaidService.ici());
+        assertEquals("La barque",avis().extras.getString(Notification.EXTRA_TITLE));
+        annoncer("{\"etat\":\"arret\"}",ICI,true);
+        assertEquals("aucun avis orphelin",0,app.getSystemService(NotificationManager.class).getActiveNotifications().length);
+    }
+
+    @Test public void lesCommandesVontALaPageQuiRecite(){
+        annoncer("lecture","Le jardin au matin","Vers 1 / 8");naitre();
+        // Une seconde page s'ouvre pendant que la première récite : les commandes restent à la première, et la fermer ne coupe rien.
+        WebViewCompat.WebMessageListener premiere=WebViewCompat.recu;
+        MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();WebView w=new WebView(a);w.loadUrl(ICI+"/assets/www/index.html#home");
+        QasaidPont autre=new QasaidPont(a,w);autre.install();
+        toucher(1);assertEquals(List.of("pause"),recus);
+        WebViewCompat.recu.onPostMessage(w,new WebMessageCompat("{\"etat\":\"arret\"}"),Uri.parse(ICI),true,page);
+        assertFalse("un arrêt dit ailleurs ne la concerne pas",shadowOf(service.get()).isStoppedBySelf());
+        autre.close();
+        WebViewCompat.recu=premiere;
+        annoncer("lecture","Le jardin au matin","Vers 2 / 8");
+        assertFalse(shadowOf(service.get()).isStoppedBySelf());
+        toucher(1);assertEquals(List.of("pause","pause"),recus);
     }
 
     @Test public void seulLEcranDUneQasidaPeutDemanderCeService(){

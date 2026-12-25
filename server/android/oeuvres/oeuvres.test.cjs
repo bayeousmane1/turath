@@ -15,6 +15,18 @@ test('trois fois puis suite à plusieurs vitesses',()=>{
 });
 for(const sep of ['***','*','…','|','\t','\n'])test('séparation '+JSON.stringify(sep),()=>a.deepEqual(C.decouper('Brise'+sep+'légère')[0].slice(0,2),['Brise','légère']));
 test('colonnes et recherche',()=>{a.deepEqual(C.decouper('a|b|c|d|e')[0],['a','b','c','d','e']);a.equal(C.plier('Été رِيح rīḥ'),'ete ريح rih')});
+test('les points de suspension ne séparent qu’entre deux moitiés',()=>{
+ const l=(s,mode)=>C.decouper(s,mode).map(v=>v.filter(Boolean));
+ // Une étoile ou une barre dans la ligne : les points font partie du texte.
+ a.deepEqual(l('Brise… légère * sur le pré'),[['Brise… légère','sur le pré']]);
+ a.deepEqual(l('Brise | légère | brīz… | Le vent… puis rien'),[['Brise','légère','brīz…','Le vent… puis rien']]);
+ // En fin de ligne aussi : la ligne suivante reste la seconde moitié, et rien ne se décale.
+ a.deepEqual(l('Le vent se lève\nsur la mer…\nLe soir descend…\nsur le pré','paire'),[['Le vent se lève','sur la mer…'],['Le soir descend…','sur le pré']]);
+ a.deepEqual(l('Le soir descend…\nLe vent … se tait','ligne'),[['Le soir descend…'],['Le vent','se tait']]);
+ // Sous un vers en arabe, la phonétique et la traduction gardent les leurs.
+ a.deepEqual(l('وردة … حديقة\nWarda … ḥadīqa\nUne rose… un jardin'),[['وردة','حديقة','Warda … ḥadīqa','Une rose… un jardin']]);
+ a.deepEqual(l('Brise … légère\nVent … du soir\n\nPluie … fine\nNuit … claire'),[['Brise','légère'],['Vent','du soir'],['Pluie','fine'],['Nuit','claire']])
+});
 test('refus',async()=>{for(const changer of [x=>x.id='../',x=>x.source.texte='',x=>x.vers=[],x=>x.vers[0][1]=1,x=>x.statut='relu',x=>x.pistes[0].reperes.reverse(),x=>x.pistes[0].reperes[0][1]=2,x=>x.pistes[0].url='x']){let x=structuredClone(f);changer(x);a.throws(()=>C.verifier(x))}await a.rejects(C.controler(p,new Blob(['x'])))});
 test('restauration répétée',()=>{const x=M.neuf(f);x.notes[1]='Rose';x.favoris=[0];x.positions.vent=50;const y=JSON.parse(JSON.stringify(x));a.deepEqual(M.reunir(M.reunir(null,y),y),x)});
 test('voix et repères reçus pour une œuvre déjà là',()=>{
@@ -36,4 +48,18 @@ test('voix et repères reçus pour une œuvre déjà là',()=>{
  // La place et la voix choisie ici restent.
  ici.voix='kurel';ici.positions.kurel=60;ici.place=1;const y=M.reunir(ici,avec(s('solo','b',court)),true);
  a.equal(y.voix,'kurel');a.equal(y.positions.kurel,60);a.equal(y.place,1);a.deepEqual(noms(ici),[['kurel',3]])
+});
+test('le même envoi rouvert ne ramène pas ce que l’on a corrigé depuis',()=>{
+ const s=(id,h,reperes)=>({...p,id,nom:id,sha256:h.repeat(64),reperes}),avec=(...pistes)=>M.neuf(C.verifier({...structuredClone(f),pistes})),noms=x=>x.f.pistes.map(p=>[p.id,p.reperes.length]);
+ const envoi=()=>avec(s('kurel','a',[[50,0,1],[300,1,1],[600,-1,0]])),ici=M.reunir(null,envoi(),true);
+ ici.f.pistes[0]=s('kurel','a',[[50,0,1],[320,1,1]]);ici.verifie={kurel:50};
+ const encore=M.reunir(ici,envoi(),true);
+ a.deepEqual(encore.f.pistes[0].reperes,[[50,0,1],[320,1,1]]);a.deepEqual(noms(encore),[['kurel',2]]);
+ a.deepEqual(encore.verifie,{kurel:50},'la vérification à l’oreille reprend où elle en était');
+ // Un autre calage du même son arrive toujours à côté, même après une sauvegarde rendue sur un autre appareil.
+ const autre=avec(s('kurel','a',[[70,0,1],[310,1,1]])),ailleurs=M.reunir(null,JSON.parse(JSON.stringify(encore)));
+ a.deepEqual(noms(M.reunir(ailleurs,envoi(),true)),[['kurel',2]]);
+ a.deepEqual(noms(M.reunir(ailleurs,autre,true)),[['kurel',2],['kurel-2',2]]);
+ // Le son enlevé d'ici, puis reçu de nouveau, revient entier.
+ a.deepEqual(noms(M.reunir({...ici,f:{...ici.f,pistes:[]}},envoi(),true)),[['kurel',3]])
 });

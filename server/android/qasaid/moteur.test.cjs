@@ -10,6 +10,8 @@ const voix=(id,duree,lettre,l)=>C.deplier({id,nom:id,style:'kurel',duree,octets:
 const d=voix('groupe',36000,'A',[[0,-1,0],[2000,0,1],[8000,0,0],[14000,1,1],[20000,-1,0],[24000,2,1],[30000,0,1]]);
 const e=voix('seule',13000,'B',[[0,0,1],[4500,1,1],[8700,2,1]]);
 
+/* Une minuterie oubliée par un essai qui échoue ne retient pas les autres. */
+{const vrai=setInterval;globalThis.setInterval=(...x)=>{const t=vrai(...x);t.unref?.();return t}}
 /* ---- Le hasard, toujours le même d'une fois sur l'autre ---- */
 const hasard=graine=>{let x=graine;const r=()=>{x=x+0x6D2B79F5|0;let t=Math.imul(x^x>>>15,1|x);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2**32};return{r,n:k=>Math.floor(r()*k),un:l=>l[Math.floor(r()*l.length)]}};
 const tour=()=>new Promise(ok=>setImmediate(ok)),tours=async k=>{while(k-->0)await tour()};
@@ -41,20 +43,24 @@ class Source extends EventTarget{
  endOfStream(){if(this.readyState!=='open'||this.t.updating)refus('endOfStream');this.readyState='ended'}
 }
 class Audio extends EventTarget{
- constructor(){super();Object.assign(this,{t:0,paused:true,ended:false,error:null,attend:false,entendu:[],sauts:0,poses:[],source:null})}
+ constructor(){super();Object.assign(this,{t:0,paused:true,ended:false,error:null,attend:false,entendu:[],sonne:0,sauts:0,poses:[],source:null,sources:[]})}
  get currentTime(){return this.t} set currentTime(v){this.t=v;this.ended=false;this.sauts++}
- set src(v){this.source=v;v.poste=this;this.t=0;this.ended=false;this.attend=null;this.error=null}
+ get faute(){return this.sources.map(x=>x.faute).find(Boolean)||''}
+ set src(v){this.source=v;this.sources.push(v);v.poste=this;this.t=0;this.ended=false;this.attend=null;this.error=null}
  get morceau(){return this.source?.t?.l.find(p=>p.de<=this.t+1e-6&&p.a>this.t+1e-6)}
  get readyState(){return this.morceau?4:2}
  get buffered(){const l=[];for(const p of[...this.source?.t?.l||[]].sort((x,y)=>x.de-y.de)){const z=l.at(-1);if(z&&p.de-z[1]<1e-3)z[1]=Math.max(z[1],p.a);else l.push([p.de,p.a])}return{length:l.length,start:i=>l[i][0],end:i=>l[i][1]}}
  dire(n){this.dispatchEvent(new Event(n))}
  async play(){this.paused=false}
  pause(){if(!this.paused){this.paused=true;tour().then(()=>this.dire('pause'))}}
- removeAttribute(){} load(){}
+ /* Vidé, l'élément revient à zéro et le dit, un peu plus tard, comme dans un navigateur. */
+ removeAttribute(){this.ote=true} load(){if(this.ote){const ailleurs=this.t>0;this.ote=false;this.source=null;this.t=0;this.paused=true;this.ended=false;this.error=null;if(ailleurs)tour().then(()=>this.dire('timeupdate'))}}
+ /* Le système prend le son (un appel, une autre application), puis le rend. */
+ prendre(){this.paused=true;this.dire('pause')} rendre(){this.paused=false;this.dire('playing')}
  /* Le temps passe ; ce qui est sous la tête de lecture est noté, morceau par morceau. */
  passer(s){
   while(s>1e-6&&!this.paused){
-   const p=this.morceau;
+   const p=this.morceau;if(!this.source)return;
    if(!p){
     if(this.source.readyState==='ended'&&!this.source.t.l.some(x=>x.a>this.t+1e-6)){this.ended=this.paused=true;this.dire('pause');this.dire('ended')}
     else if(!this.attend){this.attend=true;this.dire('waiting')}
@@ -62,39 +68,43 @@ class Audio extends EventTarget{
    }
    if(this.attend!==false||!this.entendu.length){this.attend=false;this.dire('playing')}
    if(this.entendu.at(-1)?.n!==p.n)this.entendu.push({i:p.i,n:p.n});
-   const u=Math.min(s,p.a-this.t);this.t+=u;s-=u
+   const u=Math.min(s,p.a-this.t);this.t+=u;this.sonne+=u;s-=u
   }
   this.dire('timeupdate');const f=image;image=null;f?.()
  }
 }
-Object.assign(globalThis,{MediaSource:Source,document:{hidden:false,addEventListener(){}},requestAnimationFrame:f=>(image=f,1),cancelAnimationFrame:()=>{image=null},addEventListener(){},dispatchEvent:e=>{if(e.type==='turath-son')sons++;return true}});
+/* Ce que le lecteur écoute au-dehors de l'élément audio : la page qui se cache, un autre lecteur qui parle. */
+const dehors=new Map,poste={addEventListener:(n,h)=>{dehors.set(h,n)},removeEventListener:(n,h)=>{dehors.delete(h)}},annoncer=(n,ev={})=>{for(const[h,m]of[...dehors])if(m===n)h(ev)};
+Object.assign(globalThis,{MediaSource:Source,document:{hidden:false,...poste},requestAnimationFrame:f=>(image=f,1),cancelAnimationFrame:()=>{image=null},...poste,dispatchEvent:e=>{if(e.type==='turath-son')sons++;return true}});
 URL.createObjectURL=o=>{if(o instanceof Source)tours(H.n(3)).then(()=>{o.readyState='open';o.dispatchEvent(new Event('sourceopen'))});return o};URL.revokeObjectURL=()=>{};
 
 /* Pour la lecture simple : un morceau à la fois, dans un fichier à lui. */
 class Poste extends EventTarget{
- constructor(){super();Object.assign(this,{currentTime:0,paused:true,ended:false,error:null,entendu:[],m:null,n:0})}
+ constructor(){super();Object.assign(this,{currentTime:0,paused:true,ended:false,error:null,entendu:[],m:null,n:0,sonne:0})}  // « sonne » : combien de temps on a entendu quelque chose
  set src(v){this.m=v.m;this.currentTime=0;this.ended=false;this.error=null;this.neuf=true;this.n++}
  dire(n){this.dispatchEvent(new Event(n))}
- async play(){this.paused=false} pause(){this.paused=true} removeAttribute(){} load(){}
+ async play(){this.paused=false} pause(){this.paused=true} removeAttribute(){this.ote=true} load(){if(this.ote){const ailleurs=this.currentTime>0;this.ote=false;this.m=null;this.currentTime=0;this.paused=true;this.ended=false;if(ailleurs)tour().then(()=>this.dire('timeupdate'))}}
+ prendre(){this.paused=true;this.dire('pause')} rendre(){this.paused=false;this.dire('playing')}
  passer(s){
   if(this.paused||!this.m||this.ended)return;
   if(this.neuf){this.neuf=false;this.dire('playing');this.entendu.push({i:this.m.i,n:this.n})}
-  this.currentTime=Math.min((this.m.fin-this.m.debut)/1000,this.currentTime+s);this.dire('timeupdate');
+  const ou=this.currentTime;this.currentTime=Math.min((this.m.fin-this.m.debut)/1000,ou+s);this.sonne+=this.currentTime-ou;this.dire('timeupdate');
+  const f=image;image=null;f?.();
   if(this.currentTime>=(this.m.fin-this.m.debut)/1000){this.ended=this.paused=true;this.dire('ended')}
  }
 }
 globalThis.Blob=class{constructor([b]){const[i,,v]=b.subarray(TETE);this.m=(v?e:d).m[i]}};
 
 /* pannes(morceau, combien de fois déjà demandé) : rien, ou « faux », « en-tête » (abîmé au point que le flux ne se lit plus), « absent », « décodeur ». */
-function lecteur(graine,{pannes=()=>'',repli=false}={}){
+function lecteur(graine,{pannes=()=>'',repli=false}={},sur={}){
  H=hasard(graine);image=null;sons=0;
- const audio=repli?new Poste:new Audio,rates=[],demandes=[],arrives=[],cache={preparer(){},async*flux(y,i,{arret}){
-  const mal=pannes(i,demandes.filter(x=>x===i).length);demandes.push(i);
+ const audio=repli?new Poste:new Audio,rates=[],demandes=[],presses=[],arrives=[],cache={preparer(){},async*flux(y,i,{arret,presse}){
+  const mal=pannes(i,demandes.filter(x=>x===i).length);demandes.push(i);if(presse)presses.push(i);
   if(mal==='décodeur'){await tours(H.n(5));audio.error={code:3};audio.dire('error')}
   for(let k=0;k<PARTS;k++){await tours(H.n(5));if(arret.aborted)throw new DOMException('Arrêté','AbortError');if(mal==='absent')throw Error(mal);yield new Uint8Array([i,k,y===e?1:0,mal==='en-tête'?1:0])}
   arrives.push(i);if(['faux','en-tête'].includes(mal))throw Error('faux')  // l'empreinte ne se vérifie qu'une fois tout reçu
  }};
- return{audio,rates,demandes,arrives,m:Moteur.creer({cache,audio,repli,sur:{echec:e=>rates.push(e)}})}
+ return{audio,rates,demandes,presses,arrives,m:Moteur.creer({cache,audio,repli,sur:{echec:e=>rates.push(e),...sur}})}
 }
 /* Ce que l'on doit entendre à partir d'ici, d'après les seules règles. */
 const attendu=(p,regles,n)=>{const l=[p.i];let y=p;while(l.length<n&&(y=C.suivant(p.d,y,regles)))l.push(y.i);return l};
@@ -114,6 +124,14 @@ test('une qaṣîda d’un bout à l’autre : chaque morceau une fois, dans l�
   a.deepEqual(x.audio.entendu.map(e=>e.i),[0,1,2,3,4,5,6],String(hidden));a.equal(x.m.etat(),'fin');a.deepEqual([x.audio.sauts,sons,x.rates.length],[0,1,0])
  }
  document.hidden=false
+});
+test('à la fin, l’écran reste sur le dernier passage ; la lecture, elle, reprendra au début',async()=>{
+ for(const repli of[false,true]){
+  const lieux=[],x=lecteur(7,{repli},{lieu:p=>lieux.push(p.i),temps:p=>lieux.push(p.i)});x.m.jouer(d,5);await ecouter(x,99);
+  a.equal(x.m.etat(),'fin');await tours(5);annoncer('visibilitychange');x.audio.dire('timeupdate');
+  a.equal(lieux.at(-1),6,String(repli));a.equal(x.m.position().i,0);
+  x.m.viser(d,4);a.equal(lieux.at(-1),4,'un vers touché se montre de nouveau')
+ }
 });
 test('les règles changent, on touche un vers, on change de voix, on s’arrête : quel que soit l’enchaînement, la voix suit et ne reste jamais bloquée',async()=>{
  for(let graine=1;graine<=(+process.env.ENCHAINEMENTS||500);graine++){
@@ -143,7 +161,7 @@ test('les règles changent, on touche un vers, on change de voix, on s’arrête
    a.ok(l.length>=9||m.etat()==='fin',dit+' : arrêtée après '+l);
    a.deepEqual(l.slice(0,9),attendu(p,regles,9),dit)
   }else a.equal(m.etat(),'fin',dit+' : muette');
-  a.deepEqual([x.rates.length,audio.source.faute,sons],[0,'',lancers],dit);
+  a.deepEqual([x.rates.length,audio.faute,sons],[0,'',lancers],dit);
   m.fermer();await tours(8)
  }
 });
@@ -193,7 +211,8 @@ test('un lecteur fermé se tait pour de bon : le même élément audio sert au s
  const un=Moteur.creer({cache,audio:b,sur:{etat:s=>vieux.push(s)}});un.jouer(d,0);await tours(60);b.passer(.5);await tours(9);
  a.equal(un.etat(),'lecture');un.fermer();const dits=vieux.length;
  const deux=Moteur.creer({cache,audio:b,sur:{etat:s=>neufs.push(s)}});deux.jouer(e,1);await tours(60);b.passer(.5);await tours(9);
- a.deepEqual([vieux.length,un.etat(),un.position(),deux.etat(),deux.position().i,neufs.at(-1)],[dits,'vide',null,'lecture',1,'lecture']);deux.fermer()
+ a.deepEqual([vieux.length,un.etat(),un.position(),deux.etat(),deux.position().i,neufs.at(-1)],[dits,'vide',null,'lecture',1,'lecture']);
+ const reste=dehors.size;deux.fermer();a.ok(dehors.size<reste);const b2=new Audio,avant=dehors.size;Moteur.creer({cache,audio:b2}).fermer();a.equal(dehors.size,avant,'aucun écouteur ne reste')
 });
 test('lecture simple : la qaṣîda dans l’ordre, la place juste pendant qu’un vers arrive, et l’attente qui se dit',async()=>{
  const x=lecteur(5,{repli:true});x.m.jouer(d,0);for(let t=0;t<9&&x.m.etat()!=='fin';t++)await ecouter(x,999);
@@ -206,6 +225,61 @@ test('lecture simple : la qaṣîda dans l’ordre, la place juste pendant qu’
  a.deepEqual([m.position().i,m.position().ms,m.etat()],[2,d.m[2].debut,'lecture']);
  await new Promise(ok=>setTimeout(ok,300));a.equal(m.etat(),'attente');
  lacher();await tours(5);audio.passer(.5);a.deepEqual([m.etat(),m.position().ms],['lecture',d.m[2].debut+500]);m.arreter()
+});
+/* ---- Ce que fait le système, et ce que veut la personne ---- */
+for(const repli of[false,true]){
+ const nom=repli?'lecture simple':'flux continu';
+ test(`le système prend le son puis le rend (${nom}) : l’état dit toujours vrai, et une pause voulue entre-temps est respectée`,async()=>{
+  const x=lecteur(5,{repli}),{m,audio}=x;m.jouer(d,1);await ecouter(x,1);a.equal(m.etat(),'lecture');
+  audio.prendre();a.equal(m.etat(),'pause');audio.rendre();a.equal(m.etat(),'lecture');
+  await ecouter(x,3);a.deepEqual(audio.entendu.slice(0,3).map(y=>y.i),[1,2,3]);
+  // La personne met en pause pendant que le son est pris : il ne repart pas de lui-même.
+  audio.prendre();m.pause();audio.rendre();await tours(3);a.deepEqual([m.etat(),audio.paused],['pause',true]);
+  m.reprendre();audio.passer(.2);await tours(3);a.deepEqual([m.etat(),audio.paused],['lecture',false]);
+  // Un autre lecteur de l'application parle entre-temps : pareil.
+  audio.prendre();annoncer('turath-son',{detail:'coran'});audio.rendre();await tours(3);a.deepEqual([m.etat(),audio.paused],['pause',true]);
+  // Le son est pris, et l'on touche un vers : il part.
+  m.reprendre();audio.passer(.2);await tours(3);audio.prendre();m.jouer(d,5);await ecouter(x,audio.entendu.length+1);a.deepEqual([m.etat(),audio.entendu.at(-1).i],['lecture',5]);m.fermer()
+ });
+ test(`une récitation arrêtée ou finie ne se remet pas à sonner quand on en prépare une autre (${nom})`,async()=>{
+  for(const fin of[false,true]){
+   const x=lecteur(8,{repli}),{m,audio}=x;m.jouer(d,fin?6:2);await ecouter(x,1);if(fin)await ecouter(x,9);else m.arreter();
+   const n=audio.entendu.length,avant=audio.sonne;m.amorcer();for(let k=0;k<6;k++){audio.passer(1);await tours(3)}
+   a.deepEqual([audio.entendu.length,audio.sonne-avant,m.etat()],[n,0,fin?'fin':'pause']);
+   m.jouer(e,1);await ecouter(x,n+1);a.equal(m.etat(),'lecture');m.fermer()
+  }
+ });
+ test(`le morceau que l’on attend est demandé tout de suite, les autres à leur tour (${nom})`,async()=>{
+  const x=lecteur(5,{repli});x.m.jouer(d,2);await ecouter(x,3);a.deepEqual(x.demandes.slice(0,4),[2,3,4,5]);a.deepEqual(x.presses,[2]);x.m.fermer()
+ });
+ test(`la minuterie oubliée (${nom}) : passée pendant une pause, elle n’arrête pas l’écoute du lendemain`,async()=>{
+  for(const debut of[false,true]){  // « debut » : elle avait commencé d'agir, le vers finissait
+   const x=lecteur(4,{repli}),{m,audio}=x;m.jouer(d,1);await ecouter(x,1);
+   if(debut){m.minuterie(-1);audio.passer(.01);await tours(9);m.pause()}else{m.pause();m.minuterie(-1)}
+   annoncer('visibilitychange');await tours(9);a.deepEqual([m.etat(),m.heure],['pause',0]);
+   m.reprendre();await ecouter(x,99);a.deepEqual([sansDoubles(audio.entendu),m.etat()],[[1,2,3,4,5,6],'fin'],String(debut));m.fermer()
+  }
+ });
+ test(`la minuterie sans réseau (${nom}) : à l’heure dite l’attente s’arrête, et rien ne repart quand la connexion revient`,async t=>{
+  t.mock.timers.enable({apis:['setInterval']});let lacher;const lent=new Promise(ok=>{lacher=ok}),audio=repli?new Poste:new Audio;H=hasard(2);
+  const m=Moteur.creer({audio,repli,cache:{preparer(){},async*flux(y,i,{arret}){if(i===2)await lent;if(arret.aborted)throw new DOMException('Arrêté','AbortError');for(let k=0;k<PARTS;k++)yield new Uint8Array([i,k,0,0])}}});
+  m.jouer(d,1);await tours(60);for(let k=0;k<9;k++){audio.passer(1);await tours(9)}
+  if(repli)await new Promise(ok=>setTimeout(ok,300));a.equal(m.etat(),'attente');
+  m.minuterie(-1);t.mock.timers.tick(5000);a.equal(m.etat(),'pause');lacher();await tours(60);for(let k=0;k<5;k++){audio.passer(1);await tours(5)}
+  a.deepEqual([m.etat(),m.position().i,m.heure],['pause',2,0]);m.fermer()
+ });
+ test(`un passage répété se compte depuis sa première fois (${nom})`,async()=>{
+  const x=lecteur(6,{repli}),{m,audio}=x;m.regler({fois:3});m.jouer(d,3);
+  for(let k=0;k<200&&m.position().tour<3;k++){audio.passer(1);await tours(9)}
+  const p=await ici(x);a.deepEqual([p.i,p.tour],[3,3]);m.regler({boucle:C.boucle(d,1,2,3,p.i)});a.equal(m.position().tour,1);await ecouter(x,10);
+  a.deepEqual(audio.entendu.slice(0,10).map(y=>y.i),[3,4,5,3,4,5,3,4,5,6]);m.fermer()
+ })
+}
+test('lecture simple : toucher un autre vers fait taire le premier tout de suite, et la fin du premier ne fait rien sauter',async()=>{
+ let lacher;const lent=new Promise(ok=>{lacher=ok}),audio=new Poste,m=Moteur.creer({audio,repli:true,cache:{preparer(){},async*flux(y,i){if(i===5)await lent;yield new Uint8Array([i,0,0])}}});
+ m.jouer(d,1);await tours(5);audio.passer(1);a.deepEqual(audio.entendu.map(y=>y.i),[1]);
+ const avant=audio.sonne;m.jouer(d,5);await tours(5);for(let k=0;k<9;k++){audio.passer(1);await tours(3)}audio.dire('ended');await tours(5);
+ a.deepEqual([audio.entendu.map(y=>y.i),audio.sonne-avant,m.position().i],[[1],0,5]);lacher();await tours(5);audio.passer(1);a.deepEqual([audio.entendu.map(y=>y.i),m.etat()],[[1,5],'lecture']);m.fermer()
 });
 /* ---- Safari ---- */
 /* Un autre navigateur, le temps d'un essai : la valeur « undefined » retire ce que le nôtre sait faire. */

@@ -31,7 +31,9 @@ final class ReaderExport {
         WIRD("TURATH-wirds.json","Exporter le carnet de wirds ?",
             "Les passages, leurs sources et les feuillets joints seront copiés, sans le suivi de tes séances."),
         SEANCE("TURATH-seance.json","Exporter la séance ?",
-            "Les références et les horaires de la séance seront copiés, sans aucun son.");
+            "Les références et les horaires de la séance seront copiés, sans aucun son."),
+        OEUVRE("TURATH-oeuvre.json","Envoyer cette œuvre ?",
+            "Le texte, sa source et les repères seront copiés, sans tes notes ni les sons.");
         private final String nom;
         final String titre,texte;
         Genre(String nom,String titre,String texte){this.nom=nom;this.titre=titre;this.texte=texte;}
@@ -42,7 +44,7 @@ final class ReaderExport {
                 case "parametres":return SAUVEGARDE;
                 case "wirds":return WIRD;
                 case "quran/live":case "quran/live-intelligent":return SEANCE;
-                default:return null;
+                default:return route.startsWith("oeuvres/")?OEUVRE:null;
             }
         }
         boolean accepte(JSONObject o) throws JSONException{
@@ -50,6 +52,7 @@ final class ReaderExport {
             switch(this){
                 case SAUVEGARDE:return "turath-sauvegarde-1".equals(schema)&&o.getString("somme").matches("[a-f0-9]{64}")&&o.getJSONObject("contenu").length()>0;
                 case WIRD:{int n=o.getJSONArray("entries").length();return "turath-wird-1".equals(schema)&&n>0&&n<=12&&o.getString("checksum").matches("[a-f0-9]{64}");}
+                case OEUVRE:return "turath-oeuvre-1".equals(schema)&&o.getJSONArray("vers").length()>0;
                 default:return "turath-live-session-v1".equals(schema)&&o.getJSONArray("events").length()<=1500;
             }
         }
@@ -75,7 +78,8 @@ final class ReaderExport {
             if(url==null||!url.startsWith(PAGE))return;
             Genre g=Genre.pour(url.substring(PAGE.length()));
             String json=event.getData();
-            if(g==null||json==null)return;
+            if(json==null)return;
+            if(g==null){message("Cet écran ne sait pas encore enregistrer ce fichier.");return;}
             busy=true;
             worker.execute(()->{
                 byte[] data=json.getBytes(StandardCharsets.UTF_8);

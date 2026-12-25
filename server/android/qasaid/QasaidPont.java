@@ -17,6 +17,7 @@ import org.json.JSONObject;
  *  Le son reste dans la page. Aucune adresse ni aucun fichier ne passe par ici, seulement deux lignes de texte et cinq mots. */
 final class QasaidPont {
     private static final String ORIGIN="https://appassets.androidplatform.net";
+    /** La page qui récite, sinon la dernière ouverte : elle seule fait naître, vivre et finir le service, et reçoit les commandes. */
     private static QasaidPont ici;
     private final Activity host;
     private final WebView web;
@@ -27,7 +28,7 @@ final class QasaidPont {
     QasaidPont(Activity host,WebView web){this.host=host;this.web=web;}
 
     void install(){
-        ici=this;
+        if(ici==null||"arret".equals(ici.etat))ici=this;
         if(!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))return;
         WebViewCompat.addWebMessageListener(web,"TurathQasaid",Collections.singleton(ORIGIN),(view,message,origin,mainFrame,reply)->{
             if(!mainFrame||!ORIGIN.equals(origin.toString()))return;
@@ -45,6 +46,8 @@ final class QasaidPont {
 
     private void annoncer(String etat,String titre,String sous){
         this.etat=etat;this.titre=titre;this.sous=sous;
+        if("lecture".equals(etat))ici=this;
+        if(ici!=this)return;
         QasaidService s=QasaidService.ici();
         if("arret".equals(etat)){if(s!=null)s.finir();return;}
         if(s!=null){s.montrer("lecture".equals(etat),titre,sous);return;}
@@ -69,8 +72,9 @@ final class QasaidPont {
     }
 
     void close(){
-        if(ici==this)ici=null;
         page=null;
+        if(ici!=this)return;
+        ici=null;
         QasaidService s=QasaidService.ici();
         if(s!=null)s.finir();
     }

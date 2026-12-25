@@ -1,7 +1,9 @@
 """Des chants d'essai : sons de synthèse, sans parole et sans personne, dont on connaît les repères à la milliseconde.
 Ils servent au jeu d'exemple et à mesurer la justesse des repères proposés ; ce ne sont jamais des récitations.
 
-Tous les vers ont le même mètre et le même air, avec des voyelles différentes ; une reprise redit les mêmes voyelles."""
+Tous les vers ont le même mètre et le même air, avec des voyelles différentes ; une reprise redit les mêmes voyelles.
+
+    python3 essai.py 24          la justesse des repères proposés, sur 24 tirages de chaque situation (trois minutes sur quatre cœurs)"""
 import numpy as np
 
 F = 16000
@@ -82,3 +84,56 @@ def chant(vers=8, style='rajass', graine=1, pas=.17, reprises=0, refrain=0, intr
     son = son + bruit * alea.normal(0, 1, len(son)) * np.abs(son).max()
     son *= .5 / np.abs(son).max()
     return son.astype(np.float32), [[int(round(t * 1000)), v, m] for t, v, m in r]
+
+
+# ---- La justesse des repères proposés ----
+
+SITUATIONS = {
+    'solo, une respiration entre les vers': dict(style='rajass'),
+    'groupe, une respiration entre les vers': dict(style='kurel', echo=.12),
+    'groupe, chaque vers repris': dict(style='kurel', reprises=1, echo=.12),
+    'groupe, un refrain tous les trois vers': dict(style='kurel', refrain=3, echo=.12),
+    'solo, sans pause': dict(style='rajass', pauses=(0, .05)),
+    'groupe, sans pause': dict(style='kurel', pauses=(0, .05)),
+    'groupe, sans pause, avec écho': dict(style='kurel', pauses=(0, .05), echo=.25),
+    'groupe, chaque vers empiète sur le suivant': dict(style='kurel', pauses=(0, .05), echo=.12, tuile=.15),
+    'solo, après une introduction': dict(style='rajass', intro=1),
+    'groupe, après une introduction': dict(style='kurel', intro=1, echo=.12),
+}
+AIDES = ('seul', 'le début donné', 'trois vers au doigt')
+
+
+def mesurer(tache):
+    """Un chant de dix vers, proposé trois fois. Rend, pour chaque aide, (part des débuts justes à 0,15 s, plus grand doute)."""
+    import preparer
+    import reperes
+    k, graine = dict(SITUATIONS[tache[0]]), tache[1]
+    alea = np.random.default_rng(1000 + graine)
+    if 'intro' in k:
+        k['intro'] = float(alea.uniform(3, 14))
+    x, vrais = chant(vers=10, graine=300 + graine, pas=float(alea.uniform(.105, .17)), **k)
+    quatrieme = next(i for i, r in enumerate(vrais) if r[1:] == [3, 1])
+    doigt = [[int(ms + 120 + alea.normal(0, 60)), v, m] for ms, v, m in vrais[:quatrieme] if m != 2]      # un doigt arrive un peu tard, et tremble
+    l = []
+    for aide in ((), [[round(vrais[0][0] / 500) * 500, 0, 1]], doigt):
+        try:
+            propose, doute, _ = reperes.proposer(x, 10, aide)
+            l.append((float(np.mean([e is not None and abs(e) <= 150 for e in preparer.ecarts(vrais, propose).values()])), max(doute)))
+        except SystemExit:
+            l.append((0., 1.))
+    return l
+
+
+if __name__ == '__main__':
+    import sys
+    from multiprocessing import Pool
+    n = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+    taches = [(s, g) for g in range(n) for s in SITUATIONS]
+    with Pool() as p:
+        r = dict(zip(taches, p.map(mesurer, taches, chunksize=1)))
+    for s in SITUATIONS:
+        print(s.ljust(44), ' | '.join(f"{a} : {np.mean([r[s, g][i][0] for g in range(n)]):4.0%}, entiers {sum(r[s, g][i][0] == 1 for g in range(n))}/{n}" for i, a in enumerate(AIDES)))
+    for i, a in enumerate(AIDES):
+        faux, bons = ([d for x in r.values() for j, d in [x[i]] if (j < .9) == f] for f in (True, False))
+        print(f"{a} : {len(faux)} chants mal calés, dont {sum(d > .55 for d in faux)} annoncés incertains et {sum(d > .45 for d in faux)} avec un passage à écouter d’abord ; "
+              f"{len(bons)} bien calés, dont {sum(d > .55 for d in bons)} annoncés incertains à tort")

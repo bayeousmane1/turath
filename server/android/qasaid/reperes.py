@@ -221,8 +221,8 @@ def _suite(main, vers, fois):
     q = fois or max(1, round(float(np.median([dits.count(v) for v in faits[:-1]] or [1]))))
     apres = [l[i - 1][0] for i in range(1, len(l)) if l[i][0] < 0 and l[i - 1][0] >= 0]      # les vers suivis d'un refrain
     cycle = round(float(np.median(np.diff(apres)))) if len(apres) > 1 else apres[0] - faits[0] + 1 if apres else 0
-    v = l[-1][0] if l[-1][0] >= 0 else dits[-1]
-    if l[-1][0] >= 0:
+    v = max(dits)                                # le poème peut revenir à un vers déjà dit : la suite part du plus avancé
+    if l[-1][0] == v:
         l += [(v, 0)] * max(0, q - dits.count(v))
         if cycle and v < vers - 1 and (v - apres[-1]) % cycle == 0 and v != apres[-1]:
             l.append((-1, 0))
@@ -238,6 +238,8 @@ def proposer(x, vers, reperes=(), fois=None, dire=lambda s: None):
     reperes : ceux déjà posés au doigt. Chacun est recalé sur l'attaque la plus vraisemblable, et la suite est proposée d'après eux.
     Rend (repères, doute par passage, {fois, demi, biais})."""
     m = mesures(x)
+    if not m['voix'].any():
+        raise SystemExit('aucune voix entendue dans cet enregistrement (silence, ou deux canaux qui s’annulent) : vérifie le fichier.')
     t, w = attaques(m)
     fin = (np.nonzero(m['voix'])[0][-1] + 12) * PAS
     garde = t < fin - .3

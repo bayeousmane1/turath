@@ -91,4 +91,4 @@ python3 server/android/web/edition.py <dossier>/turath-v041 --publie docs/app  #
 python3 server/android/web/edition.py --verifie docs/app                       # contrôle ce qui est en ligne
 ```
 
-La page de l'édition n'appelle que quatre adresses du serveur (Kamil, Dollu, Séance, catalogue des wirds), avec la clé publique. Hors du serveur, elle ne joint que les livrets du mushaf et le site des voix des qaṣâ'id. Sa politique de sécurité n'autorise aucune autre adresse. Tant que l'édition est une version d'essai, elle demande aux moteurs de recherche de ne pas la référencer.
+La page de l'édition n'appelle que quatre adresses du serveur (Kamil, Dollu, Séance, catalogue des wirds), avec la clé publique. Hors du serveur, elle ne joint que les livrets du mushaf, le site des voix des qaṣâ'id et les deux sites de récitation du Coran que l'application écoute déjà (`verses.quran.foundation` et `everyayah.com/data/warsh/`). Sa politique de sécurité n'autorise aucune autre adresse. Tant que l'édition est une version d'essai, elle demande aux moteurs de recherche de ne pas la référencer.

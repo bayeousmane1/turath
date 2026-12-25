@@ -101,14 +101,18 @@ test('filtres : cheikh, style, mots, téléchargées',()=>{
 });
 test('un titre se retrouve sous ses diverses écritures',()=>{
  for(const [mots,titre] of [['jazboul qouloub','Jazbul Qulûb'],['diazboul','Jazbul Qulûb'],['matlaboul fawzeyni','Maṭlabul Fawzayni'],['mafatihoul','Mafâtîḥul Bishr'],['massalikoul djinane','Masâlik al-Jinân'],['masalikuljinan','Masâlik al-Jinân'],['khilass','Khilâs adh-Dhahab']])a.ok(C.trouve(mots,titre),mots);
- for(const [mots,titre] of [['tayssir','Jazbul Qulûb'],['ka','Jazbul Qulûb'],['mouqaddima','Masâlik al-Jinân']])a.ok(!C.trouve(mots,titre),mots);a.ok(C.trouve('','x'))
+ for(const [mots,titre] of [['tayssir','Jazbul Qulûb'],['ka','Jazbul Qulûb'],['mouqaddima','Masâlik al-Jinân']])a.ok(!C.trouve(mots,titre),mots);a.ok(C.trouve('','x'));
+ a.ok(C.trouve('الحديقه','في الحديقة'));a.ok(C.trouve('الحديقة','في الحديقه'))  // la fin de mot s'écrit des deux façons
 });
 test('ce qui est retenu : place, voix, marques ; jamais n’importe quoi',()=>{
  const m=C.memoire({v:1,q:{'une-qasida':{voix:'kurel-1',vers:23,loin:40,quand:5,marques:[4,2,4,-1,'x']},'../x':{vers:1},autre:{vers:-3,garde:'oui'}},regles:{vitesse:1.25,fois:3,taille:900,phon:false,pirate:1}});
  a.deepEqual(m,{v:1,q:{'une-qasida':{voix:'kurel-1',vers:23,loin:40,quand:5,marques:[2,4]}},regles:{vitesse:1.25,fois:3,phon:false}});a.deepEqual(C.memoire(null),C.neuf());a.deepEqual(C.memoire({v:2}),C.neuf());
  const r=C.reunir(m,{v:1,q:{'une-qasida':{voix:'solo',vers:10,loin:12,quand:9,garde:true,marques:[7]},b2:{vers:1}}});
  a.deepEqual(r.q['une-qasida'],{voix:'solo',vers:10,loin:40,quand:9,garde:true,marques:[2,4,7]});a.deepEqual(r.q.b2,{vers:1});a.deepEqual(C.reunir(r,r),r);
- a.equal(C.reunir(r,m).q['une-qasida'].voix,'solo');a.equal(C.avancee(23,120),20);a.equal(C.avancee(119,120),100)
+ a.equal(C.reunir(r,m).q['une-qasida'].voix,'solo');
+ // Un appareil neuf reprend les réglages de la sauvegarde ; ceux que l'on a déjà choisis ici ne bougent pas.
+ a.deepEqual(C.reunir(C.neuf(),m).regles,m.regles);a.deepEqual(C.reunir({v:1,q:{},regles:{vitesse:.75,fois:1}},m).regles,{vitesse:.75,fois:3,phon:false});
+ a.equal(C.avancee(23,120),20);a.equal(C.avancee(119,120),100)
 });
 test('dire les durées et les poids',()=>{
  a.deepEqual([0,18000,872000,3725000].map(C.temps),['0:00','0:18','14:32','1:02:05']);a.deepEqual([18000,872000].map(C.minutes),['18\u00a0s','15\u00a0min']);a.deepEqual([500,42000,12400000,2340000].map(C.mo),['1\u00a0ko','42\u00a0ko','12\u00a0Mo','2,3\u00a0Mo'])

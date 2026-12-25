@@ -79,6 +79,7 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-carte strong,.qs-voix strong,.qs-garde strong{color:var(--q-titre);font:700 18px/1.220 var(--book)}
 .qs-carte small,.qs-garde small{color:var(--q-doux);font:500 13.500px/1.300 var(--q-sans)}
 .qs-carte .qs-qui{color:var(--q-encre)}
+.qs-carte strong{overflow-wrap:anywhere}
 .qs-prendre{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--q-encre)}
 .turath-qasida .qs-prendre{color:var(--q-encre)}
 .turath-qasida .qs-petit{position:relative;flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%}
@@ -158,14 +159,13 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-badge b{position:relative;color:#3a2a08;font:800 16px/1 var(--q-sans);font-variant-numeric:tabular-nums}
 .qs-actif :is(.qs-ar,.qs-lat){font-size:calc(var(--qs-ar,27px)*1.080);color:#fffaf0}
 .qs-actif .qs-lat{font-size:calc(var(--qs-ar,27px)*.80)}
-.qs-actif[data-m="1"] b:first-child,.qs-actif[data-m="2"] b:last-child:not(:only-child),.qs-actif[data-m=tout] :is(.qs-ar,.qs-lat) b,.qs-actif[data-m="1"] b:only-child,.qs-actif[data-m="2"] b:only-child{color:#f3d282;text-shadow:0 0 14px #f3d28240}
+.qs-actif[data-m="1"] b:first-child,.qs-actif[data-m="2"] :is(.qs-ar,.qs-lat) b:last-child:not(:only-child),.qs-actif[data-m=tout] :is(.qs-ar,.qs-lat) b,.qs-actif[data-m="1"] b:only-child,.qs-actif[data-m="2"] b:only-child{color:#f3d282;text-shadow:0 0 14px #f3d28240}
 .turath-qasida .qs-actif .qs-phon{color:#efcf85}
 .turath-qasida .qs-actif :is(.qs-trad,.qs-wolof){color:#f6f0df}
 .qs-act-bas{margin-top:14px}
 .qs-sync{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:36px;margin-right:auto;padding:0 14px;border:1.300px solid #c8a24e;border-radius:99px;background:#c8a24e2e;color:#f3d891;font:600 14px/1 var(--q-sans);font-variant-numeric:tabular-nums;box-shadow:0 0 12px -2px #d9b05866}
 .qs-sync b{font-weight:600}
 .turath-qasida .qs-carre{position:relative;z-index:2;display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff3b;border-radius:11px;background:#ffffff1a;color:#f1d694}
-#qs-retour{position:fixed;z-index:7;left:50%;bottom:196px;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 19px;border:1.400px solid #d2ab57;border-radius:99px;background:#0b422e;color:#f3d891;font:600 15px/1 var(--q-sans);white-space:nowrap;box-shadow:0 8px 20px -8px #002819;transform:translateX(-50%)}
 .qs-dou{margin:24px 0 18px;border:1.400px solid var(--q-filet);border-radius:14px;background:var(--q-carte);font:450 14.500px/1.500 var(--q-sans)}
 .qs-dou>summary{min-height:48px;padding:13px 16px;color:var(--q-encre);font-weight:600;cursor:pointer}
 .qs-dou dl{margin:0;padding:0 16px 14px}
@@ -175,8 +175,12 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-console{position:sticky;bottom:0;z-index:7;isolation:isolate;margin-inline:calc(-1*var(--gutter));padding:17px 24px calc(17px + env(safe-area-inset-bottom));border:1.600px solid #d2ab57;border-bottom:0;border-radius:18px 18px 0 0;color:#fdf6e3;background:radial-gradient(ellipse at 84% 6%,#14654a80,transparent 60%),linear-gradient(112deg,#06281a,#0d4a34 80%,#0b422e);box-shadow:0 -9px 24px -13px #002819a6;--pt-coin:28px}
 .qs-console:before{content:"";position:absolute;z-index:-1;inset:6px;border:1px solid #d6b368;border-radius:12px;opacity:.72;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) 50% 0/calc(100% - 66px) 100% no-repeat,linear-gradient(#000 0 0) 0 50%/100% calc(100% - 66px) no-repeat;mask:linear-gradient(#000 0 0) 50% 0/calc(100% - 66px) 100% no-repeat,linear-gradient(#000 0 0) 0 50%/100% calc(100% - 66px) no-repeat}
 .qs-console>.pt-coins{position:absolute;inset:6px;color:#d6b368;opacity:.85;pointer-events:none}
-.qs-dit{position:absolute;left:0;right:0;top:-15px;display:grid;justify-items:center;pointer-events:none}
-.t-page.turath-qasida .qs-dit{width:max-content;max-width:calc(100% - 40px);margin:0 auto;padding:6px 16px;border:1.200px solid #d2ab57;border-radius:99px;background:#0b3d2b;color:#f3d891;font:600 13.500px/1.250 var(--q-sans);text-align:center}
+/* Ce qui se pose au-dessus de la console s'empile vers le haut, quelle que soit sa hauteur : l'onde n'est jamais couverte. */
+.qs-dessus{position:absolute;left:12px;right:12px;bottom:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:20px;pointer-events:none}
+.turath-qasida .qs-dessus>button{pointer-events:auto;display:flex;align-items:center;gap:9px;max-width:100%;min-height:46px;padding:6px 19px;border:1.400px solid #d2ab57;border-radius:23px;background:#0b422e;color:#f3d891;font:600 15px/1.250 var(--q-sans);text-align:left;box-shadow:0 8px 20px -8px #002819}
+.turath-qasida .qs-dessus>#qs-secours{border-color:#f3dc98;background:linear-gradient(100deg,#cfa54a,#f0d68c 46%,#e6c46f 62%,#cba042);color:#07301f}
+.t-page.turath-qasida .qs-annonce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.t-page.turath-qasida .qs-dit{max-width:calc(100% - 16px);margin:0 0 -34px;padding:6px 16px;border:1.200px solid #d2ab57;border-radius:99px;background:#0b3d2b;color:#f3d891;font:600 13.500px/1.250 var(--q-sans);text-align:center}
 .t-page.turath-qasida .qs-dit:empty{display:none}
 .qs-fil-temps{display:flex;align-items:center;gap:13px;font:550 14px/1 var(--q-sans);font-variant-numeric:tabular-nums}
 .qs-fil-temps>output{min-width:2.700em;text-align:right}
@@ -279,7 +283,7 @@ dialog.qs-feuille>:is(.qs-or,.qs-lien){width:100%;margin-top:8px}
 .qs-minutes>div{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:8px;padding:12px 0 9px}
 .turath-qasida .qs-minutes button{border:1.400px solid var(--q-filet);border-radius:12px;background:var(--q-carte);color:var(--q-encre);font-weight:600}
 .turath-qasida .qs-minutes button[aria-pressed=true]{border-color:#c8a24e;background:#0e4d36;color:#f1d694}
-.qs-bornes{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px;margin-bottom:10px}
+.qs-bornes{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));align-items:end;gap:12px;margin-bottom:10px}
 .qs-bornes label{display:grid;gap:6px;color:var(--q-doux);font-size:14px}
 .qs-bornes select{min-height:48px;width:100%;padding:0 12px;border:1.400px solid var(--q-filet);border-radius:12px;background:var(--q-carte);color:var(--q-texte);font:600 17px/1 var(--q-sans)}
 /* Le petit lecteur */
@@ -294,14 +298,27 @@ dialog.qs-feuille>:is(.qs-or,.qs-lien){width:100%;margin-top:8px}
 #qs-mini .qs-rond{border:0;background:none;color:#ead9ae}
 body:has(#qs-mini>a) #oe-mini{display:none}
 /* Le petit message de l'application se pose au-dessus de ce qui occupe déjà le bas de l'écran. */
-body:has(.qs-console) .status{bottom:calc(176px + env(safe-area-inset-bottom))!important;z-index:24}
+/* Un avis passant monte au-dessus de la console, et de ce qui s'y touche. */
+body:has(.qs-dessus>button:not([hidden])){--qs-pile:66px}
+body:has(#qs-retour:not([hidden])+button:not([hidden])){--qs-pile:120px}
+body:has(.qs-console) .status{bottom:calc(176px + var(--qs-pile,0px) + env(safe-area-inset-bottom))!important;z-index:24}
 body:has(.qs-bas) .status{bottom:calc(204px + env(safe-area-inset-bottom))!important;z-index:24}
 body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!important;z-index:31}
 @media(max-width:900px){body:has(#qs-mini>a) .shell .workspace>main{padding-bottom:196px}}
 @media(min-width:901px){body:has(.qs-bas) .status{bottom:136px!important}body:has(#qs-mini>a) .status{bottom:90px!important}#qs-mini{left:246px;right:24px;bottom:18px}body:has(#qs-mini>a) .shell .workspace>main{padding-bottom:110px}.qs-console{border-radius:20px 20px 0 0;margin-inline:0}.qs-fixe,.qs-bas{margin-inline:0}.qs-fixe>.qs-haut,.qs-bascule,.qs-bas{padding-inline:4px}.qs-haut,.qs-tete{margin-inline:0;padding-inline:4px}}
 @media(max-width:600px){body[data-space=qasaid] .workspace>.top{display:none}}
 @media(min-width:700px){dialog.qs-feuille{margin:auto;border-bottom:1.500px solid #c8a24e;border-radius:22px}}
-/* « l » pour large, « s » pour un téléphone, « p » pour un petit téléphone, « t » pour un très petit : la place réelle, affichage agrandi compris (ui.js, jauge) */
+/* Téléphone couché ou écran partagé : la console se serre, sur une seule rangée quand la largeur le permet, et l'en-tête défile avec le texte */
+@media(max-height:500px){
+.qs-lecture .qs-fixe{position:static}
+.qs-console{padding-block:8px calc(8px + env(safe-area-inset-bottom))}.qs-console>.pt-coins,.qs-console:before{display:none}
+.turath-qasida .qs-lire{width:50px;height:50px}.qs-lire>i{width:48px;height:48px}
+.qs-lecture:not([data-l~=e]) .qs-console{display:flex;align-items:center;gap:14px}
+.qs-lecture:not([data-l~=e]) .qs-console>.qs-fil-temps{flex:1;min-width:0;order:1}
+.qs-lecture:not([data-l~=e]) .qs-console .qs-rang{margin:0}
+body:has(.qs-console) .status{bottom:calc(82px + var(--qs-pile,0px) + env(safe-area-inset-bottom))!important}
+}
+/* « l » pour large, « s » pour un téléphone, « e » quand la console ne tient plus sur une rangée, « p » pour un petit téléphone, « t » pour un très petit : la place réelle, affichage agrandi compris (ui.js, jauge) */
 [data-l~=l] .qs-une{padding:30px 34px 28px}
 [data-l~=l] .qs-vers{padding-inline:22px}
 [data-l~=l] .qs-vers.qs-actif{padding-inline:28px}
@@ -314,7 +331,8 @@ body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!im
 .turath-qasida[data-l~=s] .qs-choisie{flex:1 1 0;justify-content:flex-start;padding-inline:14px 13px}
 [data-l~=s] .qs-choisie>.qs-s:last-of-type{margin-left:auto}
 [data-l~=s] .qs-choisie>.qs-nom{display:grid;line-height:1.180}
-[data-l~=s] .qs-nom>em{color:#f1d694;font-size:11.500px}
+/* Sur une seule ligne : ce qui n'y tient pas passe dessous, hors de vue, sans couper un mot. */
+[data-l~=s] .qs-nom>em{display:flex;flex-wrap:wrap;height:1.180em;overflow:hidden;color:#f1d694;font-size:11.500px;white-space:pre}
 [data-l~=s] .qs-nom>em:after{content:none}
 [data-l~=s] .qs-nom i{display:inline}
 [data-l~=s] .qs-nom>b{overflow:hidden;font-weight:600;text-overflow:ellipsis}
@@ -325,7 +343,8 @@ body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!im
 [data-l~=p] .qs-puces{gap:6px}
 [data-l~=p] .qs-carte .qs-prete{padding-inline:8px;font-size:12px}
 [data-l~=p] .qs-console{padding-inline:20px}
-[data-l~=p] .qs-voix:has(.qs-roue) .qs-egal{display:none}
+/* Pas la place pour l'égaliseur et l'anneau : la voix qui récite montre l'égaliseur, son pourcentage est déjà écrit sous le nom. */
+.turath-qasida[data-l~=p] .qs-voix:not(.qs-sonne):has(.qs-roue) .qs-egal,.turath-qasida[data-l~=p] .qs-sonne .qs-roue{display:none}
 [data-l~=t] .qs-pilule:not(.qs-choisie,.qs-poche)>.qs-s{display:none}
 [data-l~=t] .qs-sync{padding:0 10px;font-size:13px}
 [data-l~=t] .qs-vers.qs-actif{padding-inline:17px}
@@ -349,6 +368,8 @@ body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!im
 [data-l~=m] .qs-carte>a:first-child{gap:8px;padding-left:2px}
 [data-l~=m] .qs-carte .qs-etoile{width:40px;height:40px}
 [data-l~=m] .qs-voix{flex-wrap:wrap}
+[data-l~=m] .qs-carte{flex-wrap:wrap;justify-content:flex-end}
+[data-l~=m] .qs-carte>a:first-child{flex:1 0 100%}
 [data-l~=m] .qs-voix>div{flex:1 1 60%}
 [data-l~=m] .qs-voix>.qs-cote{margin-left:auto}
 [data-l~=m] .qs-rubrique{flex-wrap:wrap}

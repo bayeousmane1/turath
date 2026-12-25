@@ -1,16 +1,22 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const C=require('./coeur.js'),Q=require('./cache.js'),ici=path.join(__dirname,'exemple'),lire=f=>fs.readFileSync(path.join(ici,f));
+const C=require('./coeur.js'),Q=require('./cache.js'),ici=path.join(__dirname,'exemple'),faits=new Map,lire=f=>faits.get(f)||fs.readFileSync(path.join(ici,f));
 const cat=C.catalogue(JSON.parse(lire('catalogue.json'))),q=cat.par.get('exemple-jardin'),f=C.fiche(JSON.parse(lire(q.fiche.fichier)),q),voix=id=>C.deplier(f.voix.find(v=>v.id===id));
 const SITE='https://voix.exemple/',pause=ms=>new Promise(r=>setTimeout(r,ms));
+/* Une voix longue, faite d'octets quelconques : seuls comptent ici les plages demandées, leur ordre et leur contrôle. */
+function longue(n,taille){
+ const tete=600,b=Buffer.alloc(tete+n*taille);for(let i=0;i<b.length;i++)b[i]=i*7+(i>>8)*13&255;
+ const l=Array.from({length:n},(_,i)=>{const de=tete+i*taille;return[i*5000,taille,require('node:crypto').createHash('sha256').update(b.subarray(de,de+taille)).digest('hex').slice(0,32),i,1]});
+ const v={id:'longue',nom:'Voix longue',style:'kurel',duree:n*5000,octets:b.length,depot:'turath-qasaid-audio',fichier:`voix/longue-${n}-${taille}.weba`,tete:b.subarray(0,tete).toString('base64'),reperes:l.map((_,i)=>[i*5000,i,1]),morceaux:l};
+ faits.set(v.fichier,b);return C.deplier(v)
+}
 /* Un tiroir en mémoire, et un site joué : demandes partielles, coupures, fichier abîmé, serveur ancien. */
 function tiroir(o={}){const m=new Map,g=new Map;return{m,g,cles:async()=>[...m.keys()],lire:async k=>m.get(k),ranger:async(k,b)=>{if(o.plein?.())throw Error('QuotaExceededError');m.set(k,b)},oter:async l=>l.forEach(k=>m.delete(k)),
  fiches:async()=>[...g.values()],fiche:async id=>g.get(id),rangerFiche:async x=>{g.set(x.f.id,structuredClone(x))},oterFiche:async id=>{g.delete(id)}}}
-function reseau({coupe=()=>false,abime=()=>false,partiel=true,refusePlage=false,lent=0,absent=()=>false,pas=4000}={}){
+function reseau({coupe=()=>false,abime=()=>false,partiel=true,refusePlage=false,lent=0,absent=()=>false,panne=()=>false,pas=4000}={}){
  const l=[];let ouvertes=0;const s={l,max:0,octets:0,demander:async(u,o={})=>{
   const nom=u.slice(SITE.length),plage=/^bytes=(\d+)-(\d+)$/.exec(o.headers?.Range||''),n=l.length;l.push({nom,a:plage?+plage[1]:0,b:plage?+plage[2]+1:null,priorite:o.priority,methode:o.method||'GET'});
   if(o.signal?.aborted)throw new DOMException('','AbortError');
-  if(refusePlage&&plage)throw new TypeError('Failed to fetch');
-  if(o.method==='HEAD')return new Response(null,{status:200});
+  if(panne(n)||refusePlage&&plage)throw new TypeError('Failed to fetch');
   if(absent(nom))return new Response('',{status:404});
   let b=Buffer.from(lire(nom));if(abime(nom,n)){b=Buffer.from(b);b[b.length>>1]^=1;if(plage)b[+plage[1]+20]^=1}
   const x=plage&&partiel?b.subarray(+plage[1],+plage[2]+1):b;let k=0;ouvertes++;s.max=Math.max(s.max,ouvertes);let fini=false;const fermer=()=>{if(!fini){fini=true;ouvertes--}};
@@ -24,7 +30,8 @@ function reseau({coupe=()=>false,abime=()=>false,partiel=true,refusePlage=false,
  }};return s
 }
 const creer=(r,m=tiroir(),plus={})=>Object.assign(Q.creer({magasin:m,site:()=>SITE,demander:r.demander,attendre:async()=>{await pause(1)},...plus}),{m});
-const boire=async(c,d,i,arret=new AbortController().signal)=>{const l=[];for await(const u of c.flux(d,i,{arret}))l.push(u);return Buffer.concat(l)};
+const boire=async(c,d,i,arret=new AbortController().signal,presse=false)=>{const l=[];for await(const u of c.flux(d,i,{arret,presse}))l.push(u);return Buffer.concat(l)};
+const toucher=(c,d,i)=>boire(c,d,i,undefined,true),jusqua=async f=>{for(let k=0;k<4000&&!f();k++)await pause(1);a.ok(f(),String(f))};
 const vrai=(d,i)=>lire(d.v.fichier).subarray(d.m[i].a,d.m[i].b);
 
 test('toucher un vers ne demande que ses octets, et le garde après contrôle',async()=>{
@@ -85,19 +92,110 @@ test('rien d’abîmé n’est gardé ni rendu comme entier',async()=>{
  c=creer(reseau({abime:(nom,n)=>n===0}));await a.rejects(boire(c,d,1),/faux/);a.ok((await boire(c,d,1)).equals(vrai(d,1)));
  c=creer(reseau({absent:()=>true}));await a.rejects(boire(c,d,1),/absent/)
 });
-test('un serveur ou un navigateur sans demande partielle : le fichier entier sert, et rien ne se perd au passage',async()=>{
- const d=voix('voix-a');let r=reseau({partiel:false}),c=creer(r);a.ok((await boire(c,d,3)).equals(vrai(d,3)));a.deepEqual(d.m.map(m=>c.gardes.has(m.cle)),[true,true,true,true,false,false,false,false]);
+test('un site qui envoie toujours le fichier entier : rien ne se perd au passage, et il n’est pas relu à chaque vers',async()=>{
+ const d=voix('voix-a'),r=reseau({partiel:false}),c=creer(r);a.ok((await boire(c,d,3)).equals(vrai(d,3)));a.deepEqual(d.m.map(m=>c.gardes.has(m.cle)),[true,true,true,true,false,false,false,false]);
  for(const i of [0,1,2])a.ok(Buffer.from(c.m.m.get(d.m[i].cle)).equals(vrai(d,i)));
- r=reseau({refusePlage:true,partiel:false});c=creer(r);a.ok((await boire(c,d,2)).equals(vrai(d,2)));a.equal(c.plages,false);a.equal(r.l.filter(x=>x.b).length,2);a.equal(await c.telecharger('x',d),true)
+ for(let i=4;i<d.m.length;i++){await c.preparer(d,i);a.ok((await toucher(c,d,i)).equals(vrai(d,i)))}
+ a.equal(c.plages,false);a.ok(r.l.length<=4,'demandes : '+r.l.length)
 });
-test('appareil plein : on écoute encore, le téléchargement s’arrête et le dit',async()=>{
- let plein=true;const c=creer(reseau(),tiroir({plein:()=>plein})),d=voix('voix-a');a.ok((await boire(c,d,0)).equals(vrai(d,0)));a.equal(c.gardes.size,0);a.equal(c.pleine,true);
+test('un navigateur trop ancien pour les demandes partielles : le fichier vient en entier, une seule fois, pour l’écoute comme pour le téléchargement',async()=>{
+ for(const ensemble of [false,true]){
+  const d=voix('voix-a'),tout=lire(d.v.fichier).length,r=reseau({refusePlage:true,partiel:false,lent:1}),c=creer(r),t=ensemble&&c.telecharger('x',d);
+  c.preparer(d,2);a.ok((await toucher(c,d,2)).equals(vrai(d,2)));a.equal(c.plages,false);if(t)a.equal(await t,true);
+  for(let i=3;i<d.m.length;i++){await c.preparer(d,i);a.ok((await toucher(c,d,i)).equals(vrai(d,i)))}
+  a.equal(await c.telecharger('x',d),true);a.equal(c.etat('x',d).etat,'prete');
+  // Trois essais partiels, deux regards sur le site, et un seul fichier.
+  const entieres=r.l.filter(x=>x.b===null);a.ok(entieres.every(x=>x.methode==='GET'));a.equal(entieres.length,3,`ensemble ${ensemble}`);a.ok(r.octets<=tout+8000,`${r.octets} octets reçus pour un fichier de ${tout}`)
+ }
+});
+test('une longue coupure n’est pas prise pour un vieux navigateur : au retour du réseau, seuls les octets du vers sont demandés',async()=>{
+ for(const duree of [2,3,5,9]){
+  let r=reseau({panne:n=>n<duree}),c=creer(r);const d=voix('voix-a');a.ok((await toucher(c,d,6)).equals(vrai(d,6)));
+  a.equal(c.plages,true,'coupure de '+duree);a.ok(r.octets<=d.m[6].octets,r.octets+' octets');
+  // Le site a déjà répondu par morceaux : aucune coupure ne le fait plus oublier, même quand seules les demandes partielles échouent un moment.
+  r=reseau();let mauvais=false;const site={demander:(u,o)=>{if(mauvais&&o.headers?.Range)return Promise.reject(new TypeError('Failed to fetch'));return r.demander(u,o)}};
+  c=creer(site);await toucher(c,d,0);mauvais=true;const p=toucher(c,d,5);await pause(40);mauvais=false;a.ok((await p).equals(vrai(d,5)));a.equal(c.plages,true);a.equal(r.l.filter(x=>x.b===null).length,0)
+ }
+});
+test('mettre en pause pendant que l’on regarde si le site répond : l’arrêt est immédiat',async()=>{
+ const d=voix('voix-a');let vus=0;
+ const site={demander:(u,o)=>o.headers?.Range?Promise.reject(new TypeError('Failed to fetch')):(vus++,new Promise((_,non)=>o.signal?.addEventListener('abort',()=>non(new DOMException('','AbortError')))))};
+ // Comme dans l'application, l'attente avant un nouvel essai guette un arrêt à venir, pas un arrêt déjà fait.
+ const attendre=(ms,arret)=>new Promise(ok=>{const t=setTimeout(ok,ms);arret.addEventListener('abort',()=>{clearTimeout(t);ok()})}),c=creer(site,undefined,{attendre});
+ const t=c.telecharger('x',d);await jusqua(()=>vus);a.equal(await Promise.race([c.suspendre('x').then(()=>t),pause(300)]),false);a.equal(c.etat('x',d).file,'pause')
+});
+test('un vers touché pendant un téléchargement n’attend pas son tour, et les deux suivants non plus',async()=>{
+ const d=voix('voix-a'),r=reseau({lent:4,pas:1200}),c=creer(r),t=c.telecharger('x',d);await jusqua(()=>r.octets>1200);
+ a.equal(r.l.length,1,'une seule demande apporte tout');c.preparer(d,6);a.ok((await toucher(c,d,6)).equals(vrai(d,6)));
+ a.deepEqual([r.l[1].a,r.l[1].b,r.l[1].priorite],[d.m[6].a,d.m[6].b,'high']);a.ok(!c.gardes.has(d.m[4].cle),'servi avant ce qui le précédait');
+ a.equal(await t,true);a.equal(c.etat('x',d).etat,'prete');
+ const s=reseau({lent:4,pas:1200}),e=creer(s),u=e.telecharger('x',d);await jusqua(()=>s.octets>1200);await e.preparer(d,4);
+ a.deepEqual(s.l.slice(1).map(x=>[x.a,x.b,x.priorite]),[[d.m[4].a,d.m[4].b,'high'],[d.m[5].a,d.m[6].b,'low']],'le vers voulu, puis N+1 et N+2, se demandent à part');a.equal(await u,true)
+});
+test('le vers touché passe devant même quand rien n’a été préparé avant lui',async()=>{
+ const d=longue(40,20000),r=reseau({lent:2,pas:10000}),c=creer(r),t=c.telecharger('x',d);await jusqua(()=>r.octets>20000);
+ a.ok((await toucher(c,d,17)).equals(vrai(d,17)));a.ok(r.l.some(x=>x.a===d.m[17].a&&x.b===d.m[17].b&&x.priorite==='high'));a.ok(!c.gardes.has(d.m[15].cle),'servi avant ce qui le précède');a.equal(await t,true)
+});
+test('une voix longue, quand le fichier ne vient qu’en entier : un seul passage, même en écoutant pendant qu’elle se télécharge',async()=>{
+ for(const ecoute of [false,true]){
+  const d=longue(40,20000),tout=lire(d.v.fichier).length,r=reseau({refusePlage:true,partiel:false,pas:40000}),c=creer(r),t=c.telecharger('x',d);
+  if(ecoute)for(const i of [3,30]){await c.preparer(d,i);a.ok((await toucher(c,d,i)).equals(vrai(d,i)))}
+  a.equal(await t,true);a.ok(r.octets<=tout+200000,`${ecoute} : ${r.octets} octets pour un fichier de ${tout}`)
+ }
+});
+test('celui qui attend un vers le reçoit d’où il arrive d’abord',async()=>{
+ const d=voix('voix-a'),r=reseau({lent:6,pas:900}),c=creer(r),t=c.telecharger('x',d);await jusqua(()=>r.octets>900);
+ const lu=boire(c,d,6);await pause(5);await c.preparer(d,5);a.ok((await lu).equals(vrai(d,6)));a.ok(!c.gardes.has(d.m[4].cle),'le vers est arrivé avant ceux qui le précèdent');a.equal(await t,true)
+});
+test('toucher encore, ou « lecture », réveille tout de suite une demande endormie',async()=>{
+ for(const geste of ['toucher','insister']){
+  let panne=true;const d=voix('voix-a'),r=reseau({panne:()=>panne}),c=creer(r,undefined,{attendre:(ms,arret)=>new Promise(ok=>arret.addEventListener('abort',ok))});
+  const p=toucher(c,d,3);await jusqua(()=>r.l.length===1);await pause(20);a.equal(r.l.length,1,'elle dort');panne=false;
+  if(geste==='toucher')a.ok((await toucher(c,d,3)).equals(vrai(d,3)));else c.insister();a.ok((await p).equals(vrai(d,3)))
+ }
+});
+test('écouter partout pendant un téléchargement ne l’arrête jamais',async()=>{
+ for(let graine=1;graine<=25;graine++){
+  let x=graine;const n=k=>(x=x*1103515245+12345&0x7fffffff)%k,d=voix('groupe-2'),r=reseau({lent:1,pas:2500}),c=creer(r),t=c.telecharger('x',d),l=[];
+  for(let k=0;k<12;k++){const i=n(d.m.length);c.preparer(d,i);l.push(toucher(c,d,i).then(b=>a.ok(b.equals(vrai(d,i)))));await pause(n(6))}
+  a.equal(await t,true,'graine '+graine+' : '+c.etat('x',d).erreur);await Promise.all(l);a.equal(c.etat('x',d).etat,'prete');a.ok(r.max<=6)
+ }
+});
+test('annuler un téléchargement laisse ce qui a été écouté pendant ce temps, de quelque façon que ce soit arrivé',async()=>{
+ const d=longue(40,20000),r=reseau({lent:2,pas:5000}),c=creer(r),t=c.telecharger('x',d);await jusqua(()=>c.gardes.has(d.m[1].cle));
+ await toucher(c,d,1);  // déjà là, apporté par le téléchargement
+ await jusqua(()=>r.octets%20000>5000);const ici=d.m.findIndex(m=>!c.gardes.has(m.cle)),avant=r.l.length;await toucher(c,d,ici);a.equal(r.l.length,avant,'il était en train d’arriver');
+ await toucher(c,d,ici+4);a.equal(r.l.length,avant+1,'demandé à part');await jusqua(()=>c.gardes.has(d.m[ici+6].cle));  // puis le téléchargement repasse dessus
+ await c.annuler('x');a.equal(await t,false);a.deepEqual([...c.m.m.keys()].sort(),[1,ici,ici+4].map(i=>d.m[i].cle).sort())
+});
+test('« Tout effacer » arrête d’abord ce qui se télécharge et ce qui attend son tour : rien ne revient',async()=>{
+ const r=reseau({lent:3}),c=creer(r),A=voix('voix-a'),B=voix('voix-b'),l=[c.telecharger('A',A),c.telecharger('B',B)];await c.preparer(B,0);await jusqua(()=>c.gardes.size>1);await c.vider();
+ a.deepEqual(await Promise.all(l),[false,false]);await pause(60);a.deepEqual([c.gardes.size,c.m.m.size,c.etat('A',A).file,c.etat('B',B).file],[0,0,'','']);
+ await c.preparer(A,0);const p=c.effacer('A',A);await p;await pause(40);a.equal(c.m.m.size,0)
+});
+test('appareil plein : on écoute encore, sans tout redemander ; le téléchargement s’arrête et le dit',async()=>{
+ let plein=true;const r=reseau(),c=creer(r,tiroir({plein:()=>plein})),d=voix('voix-a');a.ok((await boire(c,d,0)).equals(vrai(d,0)));a.equal(c.gardes.size,0);a.equal(c.pleine,true);
+ await c.preparer(d,0);await pause(20);const n=r.l.length;for(const i of [0,1,2,0]){await c.preparer(d,0);a.ok((await toucher(c,d,i)).equals(vrai(d,i)))}a.equal(r.l.length,n,'relu en mémoire');
+ plein=false;await boire(c,d,1);await pause(5);a.deepEqual([...c.m.m.keys()],[d.m[1].cle],'la place est revenue');await c.effacer('x',d);plein=true;
  a.equal(await c.telecharger('x',d),false);a.equal(c.etat('x',d).erreur,'place');plein=false;a.equal(await c.telecharger('x',d),true)
 });
 test('la fiche : gardée, remise à jour, encore là sans Internet',async()=>{
  const m=tiroir(),r=reseau(),c=creer(r,m);a.equal((await c.fiche(q)).titre,f.titre);await c.fiche(q);a.equal(r.l.length,1);
  const plusTard={...q,fiche:{...q.fiche,sha256:'0'.repeat(64),fichier:'qasaid/exemple-jardin-00000000.json'}},mort=creer({demander:async()=>{throw new TypeError('hors ligne')}},m);
- a.equal((await mort.fiche(plusTard)).titre,f.titre,'l’ancienne sert encore');await a.rejects(mort.fiche(cat.par.get('exemple-barque')),/réseau/)
+ const vieille=await mort.fiche(plusTard);a.deepEqual([vieille.titre,mort.ancienne(vieille)],[f.titre,true],'l’ancienne sert encore, et se dit ancienne');await a.rejects(mort.fiche(cat.par.get('exemple-barque')),/réseau/);
+ a.equal(c.ancienne(await c.fiche(q)),false);a.ok(C.fiche(vieille),'elle reste valable')
+});
+test('une voix republiée pendant son téléchargement : il s’arrête, et dit que le fichier n’est plus là',async()=>{
+ const m=tiroir(),d=voix('voix-a'),c=creer(reseau({lent:3}),m);await c.fiche(q);const t=c.telecharger('x',d);await jusqua(()=>c.gardes.size>1);
+ const g=m.g.get(q.id),neuve=structuredClone(g);for(const v of neuve.f.voix)if(v.id==='voix-a'){v.sha256='1'.repeat(64);v.fichier='voix/exemple-jardin-voix-a-11111111.weba';for(const x of v.morceaux)x[2]='2'+x[2].slice(1)}
+ m.g.set(q.id,neuve);await c.menage();a.equal(await t,false);a.deepEqual([c.telecharges.size,m.m.size],[0,0])
+});
+test('une voix retirée du catalogue s’en va de l’appareil, les autres restent',async()=>{
+ const m=tiroir(),c=creer(reseau(),m),A=voix('voix-a'),B=voix('voix-b');await c.fiche(q);await c.telecharger('A',A);await c.telecharger('B',B);
+ await c.accorder({par:new Map([[q.id,q]])});a.equal(m.m.size,A.m.length+B.m.length,'rien ne bouge si rien n’est retiré');
+ await c.accorder({par:new Map([[q.id,{...q,voix:q.voix.filter(v=>v.id!=='voix-a')}]])});
+ a.deepEqual([...m.m.keys()].sort(),B.m.map(x=>x.cle).sort());a.deepEqual((await c.fiches())[0].voix.map(v=>v.id),f.voix.map(v=>v.id).filter(v=>v!=='voix-a'));
+ a.deepEqual((await c.resume()).l.map(x=>x.v.id),['voix-b'])
 });
 test('place occupée, voix effacée, morceaux devenus inutiles',async()=>{
  const m=tiroir(),c=creer(reseau(),m),A=voix('voix-a'),B=voix('voix-b');await c.fiche(q);await c.telecharger('A',A);await boire(c,B,0);

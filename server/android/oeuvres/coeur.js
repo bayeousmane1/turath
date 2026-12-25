@@ -27,14 +27,16 @@ function verifier(f){
  return f
 }
 const plier=s=>s.normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu,'').replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+/* Une étoile, une barre ou une tabulation sépare toujours. Des points de suspension ne séparent qu'entre deux moitiés, dans une ligne qui n'a rien d'autre :
+   ailleurs, ils font partie du texte. */
 function decouper(s,mode='auto'){
- const blocs=s.replace(/\r/g,'').trim().split(/\n[ \t]*\n+/),sep=/\*{1,3}|…|\||\t/;
+ const blocs=s.replace(/\r/g,'').trim().split(/\n[ \t]*\n+/),franc=/\*{1,3}|\||\t/,sep=/\*{1,3}|\||\t|…(?=\s*\S)/,ar=x=>/\p{Script=Arabic}/u.test(x);
  return blocs.flatMap(b=>{
  const l=b.split('\n').map(x=>x.trim()).filter(Boolean),out=[];
  while(l.length){
- const v=l.shift().split(sep).map(x=>x.trim());
- if(v.length===1)v.push(mode!=='ligne'&&l.length&&!sep.test(l[0])?l.shift():'');
- if(mode==='auto'&&l.length&&l.length<=5-v.length&&!l.some(x=>sep.test(x))&&(blocs.length>1||/\p{Script=Arabic}/u.test(v[0])&&!/\p{Script=Arabic}/u.test(l[0])))v.push(...l.splice(0));
+ const tete=l.shift();let s=franc.test(tete)?franc:sep;const v=tete.split(s).map(x=>x.trim());
+ if(v.length===1){if(mode!=='ligne'&&l.length&&!sep.test(l[0])){v.push(l.shift());s=franc}else v.push('')}
+ if(mode==='auto'&&l.length&&l.length<=5-v.length&&!l.some(x=>(ar(v[0])&&!ar(x)?franc:s).test(x))&&(blocs.length>1||ar(v[0])&&!ar(l[0])))v.push(...l.splice(0));
  while(v.length<5)v.push('');
  out.push(v)
  }return out
