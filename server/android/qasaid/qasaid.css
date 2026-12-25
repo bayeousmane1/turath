@@ -115,6 +115,7 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-choisie>.qs-s:last-of-type{margin-left:-1px}
 .qs-choisie>small{flex:none;padding:5px 9px;border-radius:99px;background:#ffffff26;color:#f1d694;font:600 12.500px/1.100 var(--q-sans)}
 .qs-poche>span,.qs-poche>span>span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.qs-poche>.qs-mot{gap:0}
 .turath-qasida .qs-poche{flex:0 0 auto;margin-left:auto;border-color:var(--q-menthe-b);background:var(--q-menthe);color:var(--q-menthe-t);font-variant-numeric:tabular-nums}
 .t-page.turath-qasida .qs-astuce{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0;padding:10px 14px;border-radius:12px;background:var(--q-sable);color:var(--q-encre);font:550 14px/1.350 var(--q-sans)}
 .qs-astuce>.qs-s{color:var(--q-or)}

@@ -423,7 +423,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     site.demandes.clear()
     geste('suivre').click()
     jusque("document.querySelector('#qs-page.qs-joue')")
-    expect(q.locator('.qs-poche')).to_have_text(re.compile('Hors- ligne'))
+    expect(q.locator('.qs-poche')).to_have_text(re.compile('Hors-ligne'))
     q.locator('#qs-v7 .qs-touche').click()
     vers(7)
     js('__vite(4)')

@@ -108,7 +108,7 @@ function bascule(f,v){
   ?`<a class="qs-pilule qs-choisie" href="#qasaid/${e(f.id)}/voix" aria-current="true"${nomDit(`Voix choisie : ${C.STYLES[s].nom}, ${v.nom}. Changer de voix`)}>${signe(s,20)}<span class="qs-nom"><em>${C.STYLES[s].nom}<i> · ${pl(c.voix,'voix','voix')}</i></em><b>${e(v.nom)}</b></span>${signe('bas',12)}<small>${pl(c.voix,'voix','voix')}</small></a>`
   :bouton('bascule:'+s,signe(s,20)+`<span>${C.STYLES[s].nom}</span>`,'qs-pilule',nomDit(`Passer à une voix ${C.STYLES[s].nom}, au même vers`))).join('')
 }
-const poche=(f,e1)=>`<a class="qs-pilule qs-poche" href="#qasaid/${e(f.id)}/voix"${nomDit(e1.etat==='prete'?'Cette voix est gardée en entier sur l’appareil':`Cache automatique : ${e1.pour} % de cette voix est gardé sur l’appareil`)}><span>${e1.file==='en-cours'?`${signe('stock',16)}<span>${e1.pour} %</span>`:e1.etat==='prete'?`Hors- <span>ligne ${signe('valide',14)}</span>`:`Cache <span>auto ${signe('valide',14)}</span>`}</span></a>`;
+const poche=(f,e1)=>`<a class="qs-pilule qs-poche" href="#qasaid/${e(f.id)}/voix"${nomDit(e1.etat==='prete'?'Cette voix est gardée en entier sur l’appareil':`Cache automatique : ${e1.pour} % de cette voix est gardé sur l’appareil`)}><span${e1.etat==='prete'?' class="qs-mot"':''}>${e1.file==='en-cours'?`${signe('stock',16)}<span>${e1.pour} %</span>`:e1.etat==='prete'?`Hors-<span>ligne ${signe('valide',14)}</span>`:`Cache <span>auto ${signe('valide',14)}</span>`}</span></a>`;
 const chiffre=v=>String(v).replace('.',',');
 const vitesse=v=>chiffre(Number.isInteger(v)||v===1.1||v===.9?v.toFixed(1):v)+'×';
 const console_=(d,r,coins)=>`<section class="qs-console" aria-label="Lecture">${coins}<p class="qs-dit" id="qs-dit" role="status"></p>
