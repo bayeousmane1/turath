@@ -124,7 +124,7 @@ def premier_temps(navigateur, iphone, site, captures):
     p = cx.new_page()
     p.set_default_timeout(9000)
     p.on('pageerror', lambda e: erreurs.append(str(e)))
-    p.on('console', lambda m: erreurs.append(m.text[:240]) if m.type == 'error' else None)
+    p.on('console', lambda m: erreurs.append(f"{m.text[:240]} · {m.location['url'][:160]}") if m.type == 'error' else None)
     js = p.evaluate
     avis = lambda mots: attendre(p, f"document.body.innerText.includes({json.dumps(mots)})")
     aller = lambda h, pret: (js('h=>{location.hash=h}', h), attendre(p, pret))

@@ -212,6 +212,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Sur iPhone : invitation à installer (avec le chemin par Safari depuis un autre navigateur), pas de saut de zoom à la saisie, enregistrement des fichiers par la feuille de partage dans l'application installée, message clair si le système est trop ancien (iOS 16.4 au moins).
 - Wirds : hors de l'application Android, le catalogue publié se reçoit aussi par l'édition web.
 - Qibla : sur iPhone, Safari ne donne la boussole qu'après un accord. Un bouton « Activer la boussole », posé sur le cadran, le demande ; un refus est expliqué, et l'accord est retenu tant que l'application reste ouverte.
+- La page ne demande plus d'images qui n'existent pas : en lisant d'avance le texte du programme, le navigateur prenait parfois un modèle d'image pour une vraie adresse.
 - Restent propres à l'application Android : le Direct intelligent et la récitation au micro (moteur embarqué), les rappels et notifications, le Kamil sans Internet, la diffusion sur une télé, le Cercle, la synchronisation des wirds.
 
 ### Vérifications

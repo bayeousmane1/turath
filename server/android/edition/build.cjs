@@ -5,7 +5,10 @@ const json=n=>JSON.stringify(JSON.parse(lire(n))).replace(/</g,'\\u003c');
 // La traduction d'aperçu est réservée à un usage non commercial : la version publiable part sans elle.
 const donnees=`const QuranData=${json('quran-data.json')};\nconst QuranPreview=${process.env.TURATH_COMMERCIAL==='1'?'{}':json('quran-preview-nc.json')};\n`;
 const MODULES=['acoustic-match.js','quran-core.js','live-core.js','asr-text.js','fragment-guard.js','fragment-guard-intelligent.js','live-assist.js','live-intelligent.js','live.js','quran.js','app.js'];
-const style=lire('style.css'),script=donnees+MODULES.map(lire).join('\n;\n').replace('/*@@MODULES@@*/','');
+// Pendant qu'il attend un programme (web.js, dans l'édition iPhone), le navigateur lit la suite en avance pour y trouver de quoi charger : il prendrait
+// pour de vraies images celles que nos modules écrivent (« <img src="${…}"> »). Première lettre codée : même texte pour le programme, plus rien à charger.
+const discret=s=>s.replace(/<(img|source|video|link|script|style|meta|base)\b/gi,(_,t)=>`<\\u${t.charCodeAt(0).toString(16).padStart(4,'0')}${t.slice(1)}`);
+const style=lire('style.css'),script=discret(donnees+MODULES.map(lire).join('\n;\n').replace('/*@@MODULES@@*/',''));
 const page=lire('template.html').replace('__SCRIPT_HASH__',empreinte(script)).replace('__STYLE_HASH__',empreinte(style)).replace('__STYLE__',()=>style).replace('__SCRIPT__',()=>script);
 const sortie=path.join(racine,'dist');
 fs.mkdirSync(sortie,{recursive:true});

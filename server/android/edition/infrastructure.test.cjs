@@ -10,6 +10,13 @@ test('la page porte les empreintes exactes de son code et de ses styles',()=>{
   assert(!/<(?:script|link|img)\b[^>]*(?:src|href)=["']https?:/i.test(html));
   assert(!html.includes('unsafe-inline')&&!html.includes('unsafe-eval')&&!html.includes('@@')&&!html.includes('__SCRIPT'));
 });
+test('le navigateur ne trouve rien à charger dans le texte du programme',()=>{
+  const code=lire('dist/index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.deepEqual(code.match(/<(?:img|source|video|link|script|style|meta|base)\b[^>]{0,60}/gi),null);
+  // Les images des modules y sont toujours, écrites autrement : pour le programme, c'est le même texte.
+  const codees=code.match(/<\\u0069mg\b/g);assert(codees&&codees.length>=10);
+  assert.equal(vm.runInNewContext('`<\\u0069mg src="${1+1}">`'),'<img src="2">');
+});
 test('aucune ancienne rubrique ne revient dans la page',()=>{
   const html=lire('dist/index.html');
   for(const x of ['Ateliers du patrimoine','Régie verticale','projection.html','AtelierSpace','MediaEdition','FondsCore','QuranStudy','studio-audio'])assert(!html.includes(x),x);
