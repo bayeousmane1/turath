@@ -7,6 +7,7 @@ const C=typeof module==='object'?require('./coeur.js'):QasaidCoeur,W=typeof modu
 const TYPE='audio/webm; codecs="opus"',LONG=1e5,DERRIERE=30,DEVANT=45,CACHE=75,MUET=3e3,TAUX=32e3;
 const quand=(o,n,ms)=>new Promise(ok=>{const t=ms&&setTimeout(ok,ms);o.addEventListener(n,()=>{clearTimeout(t);ok()},{once:true})});
 const octets=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+const taire=a=>{a.removeAttribute('src');a.load()};  // sans son attaché, rien d'ancien ne peut se remettre à sonner
 const duree=y=>(y.d.m[y.i].fin-y.d.m[y.i].debut)/1000;
 /* Un iPhone n'a que la variante « gérée » du flux continu. */
 const flux=()=>[globalThis.MediaSource,globalThis.ManagedMediaSource].find(S=>{try{return S?.isTypeSupported(TYPE)}catch{return false}}),possible=()=>!!flux();
@@ -72,7 +73,7 @@ function continu(a,{cache,suite,echec}){
   if(voix!==y.d)await op(n,()=>{sb.appendBuffer(octets(y.d.v.tete));voix=y.d});
   await op(n,()=>{sb.timestampOffset=+(x.o-m.debut/1000).toFixed(6)});
   const recu=[],verser=async()=>{while(recu.length&&n===g){const u=recu.shift();await op(n,()=>{entame=true;sb.appendBuffer(u)});enjamber()}};
-  for await(const u of cache.flux(y.d,y.i,{arret:arret.signal})){if(n!==g)return;recu.push(u);if(!prudent&&x.o-a.currentTime<1)await verser()}
+  for await(const u of cache.flux(y.d,y.i,{arret:arret.signal,presse:x.o-a.currentTime<1})){if(n!==g)return;recu.push(u);if(!prudent&&x.o-a.currentTime<1)await verser()}
   await verser();if(n!==g)return;
   entame=false;
   const t=a.currentTime-DERRIERE;while(l.length>1&&l[0].fin<t)l.shift();
@@ -100,7 +101,8 @@ function continu(a,{cache,suite,echec}){
   jouer,couper,enjamber,eveiller:()=>reveiller(),
   position(){const x=l[courant()];if(!x)return null;const m=x.d.m[x.i];return{...x,ms:Math.max(m.debut,Math.min(m.fin-1,m.debut+(a.currentTime-x.o)*1000))}},
   avance:()=>l.length?bout-a.currentTime:0,
-  lacher(){g++;arret?.abort();l=[];ms=null}
+  recompter(){const x=l[courant()];if(x)x.tour=1},pret:()=>true,
+  lacher(){g++;arret?.abort();l=[];ms=null;taire(a)}
  }
 }
 
@@ -114,27 +116,28 @@ function simple(a,{cache,suite,echec,fin,voulu,attendre,ecouter}){
   let t;const muet=new Promise((_,non)=>{t=setTimeout(non,MUET,Error('muet'))});
   try{return W.wav([(await Promise.race([new OfflineAudioContext(1,1,TAUX).decodeAudioData(b),muet])).getChannelData(0)],TAUX)}finally{clearTimeout(t)}
  };
- async function charger(y,signal){
+ async function charger(y,signal,presse){
   const t=octets(y.d.v.tete),b=new Uint8Array(t.length+y.d.m[y.i].octets);b.set(t);let n=t.length;
-  for await(const u of cache.flux(y.d,y.i,{arret:signal})){b.set(u,n);n+=u.length}
+  for await(const u of cache.flux(y.d,y.i,{arret:signal,presse})){b.set(u,n);n+=u.length}
   b.fill(0,t.length+10,t.length+14);  // l'heure du morceau dans l'enregistrement : il commence ici à zéro
   if(decode)try{return new Blob([await decoder(b.slice().buffer)],{type:'audio/wav'})}catch{decode=false}
   return new Blob([b],{type:'audio/webm'})
  }
  async function aller(n,y,decalage){
-  const pret=apres&&apres.i===y.i&&apres.d===y.d?apres.b:charger(y,arret.signal);x=y;apres=null;ou=decalage;
+  const pret=apres&&apres.i===y.i&&apres.d===y.d?apres.b:charger(y,arret.signal,true);x=y;apres=null;ou=decalage;
   const lent=setTimeout(()=>{if(n===g)attendre()},250),b=await pret.finally(()=>clearTimeout(lent));if(n!==g)return;
   if(url)URL.revokeObjectURL(url);a.src=url=URL.createObjectURL(b);if(decalage)a.currentTime=decalage;ou=null;
   if(voulu())a.play().catch(()=>{});
   const z=suite(y);if(z){apres={i:z.i,d:z.d,b:charger(z,arret.signal)};apres.b.catch(()=>{})}
  }
  const partir=(n,y,k)=>aller(n,y,k).catch(e=>{if(n===g&&e.name!=='AbortError')echec(e)});
- ecouter(a,'ended',()=>{if(!x)return;const z=suite(x);if(z)partir(g,z,0);else fin()});
+ ecouter(a,'ended',()=>{if(!x||ou!==null)return;const z=suite(x);if(z)partir(g,z,0);else fin()});
  return{
-  jouer(y,ou){const n=++g;arret?.abort();arret=new AbortController;apres=null;a.pause();partir(n,y,(ou-y.d.m[y.i].debut)/1000)},
+  jouer(y,ou){const n=++g;arret?.abort();arret=new AbortController;apres=null;a.pause();taire(a);partir(n,y,(ou-y.d.m[y.i].debut)/1000)},
   couper(){apres=null},enjamber(){},eveiller(){},avance:()=>0,
   position(){if(!x)return null;const m=x.d.m[x.i];return{...x,ms:Math.max(m.debut,Math.min(m.fin-1,m.debut+(ou??a.currentTime??0)*1000))}},
-  lacher(){g++;arret?.abort();x=null;apres=null}
+  recompter(){if(x)x={...x,tour:1}},pret:()=>ou===null,
+  lacher(){g++;arret?.abort();x=null;apres=null;taire(a)}
  }
 }
 
@@ -142,9 +145,11 @@ function simple(a,{cache,suite,echec,fin,voulu,attendre,ecouter}){
    sur.etat(état) : vide, attente, lecture, pause, fin ; sur.lieu(place) : un autre morceau ou l'autre moitié ; sur.temps(place) : à chaque image ;
    sur.regles() : une boucle vient de finir ; sur.echec(raison) : « absent », « faux » ou « lecture ». */
 function creer({cache,audio=new Audio,sur={},repli=!possible()}){
- const a=audio;let regles={fois:1,sans:false,boucle:null},x=null,charge=false,voulu=false,sourd=true,fini='',lieu='',heure=0,dormir=false,panne=null,image=0;  // « panne » : le passage que l'on vient de reprendre après un échec
- // Un lecteur fermé n'écoute plus rien : le même élément audio, déjà permis par un geste, peut servir au suivant.
- const vie=new AbortController,ecouter=(o,n,h)=>o.addEventListener?.(n,h,{signal:vie.signal});
+ const a=audio;let regles={fois:1,sans:false,boucle:null},x=null,charge=false,voulu=false,sourd=true,fini='',lieu='',heure=0,reveil=0,dormir=false,coupe=false,panne=null,image=0;  // « panne » : le passage que l'on vient de reprendre après un échec
+ // « coupe » : le système a pris le son (appel, message vocal, autre application) sans que la personne ait mis en pause ; il peut le rendre.
+ // Un lecteur fermé n'écoute plus rien : le même élément audio, déjà permis par un geste, peut servir au suivant. Les écouteurs se retirent un à un :
+ // un vieux navigateur ne connaît pas le signal qui les retirerait tous, et Node en oublie.
+ const postes=[],ecouter=(o,n,h)=>{o.addEventListener?.(n,h);postes.push([o,n,h])};
  a.preload='auto';a.preservesPitch=true;if('webkitPreservesPitch' in a)a.webkitPreservesPitch=true;
  const suite=y=>{
   const z=C.suivant(y.d,y,regles);
@@ -181,8 +186,8 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  }
  function arreter(p=position()){voulu=false;if(p)x={d:p.d,i:p.i,tour:p.tour,ms:p.ms};charge=false;a.pause();sortie.lacher();dire()}
  function tic(){
-  const p=position();if(!p)return;
-  if(heure&&!dormir&&Date.now()>=heure){dormir=true;sortie.couper()}
+  const p=position();if(!p||fini)return;  // à la fin, l'écran reste sur ce qui vient d'être dit ; la place, elle, est déjà revenue au début
+  if(voulu&&heure&&!dormir&&Date.now()>=heure){dormir=true;sortie.couper()}
   const k=p.i+'/'+p.tour+'/'+p.moitie;
   if(k!==lieu){
    const morceau=lieu.split('/')[0]!==String(p.i);lieu=k;
@@ -194,30 +199,43 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  }
  const battre=()=>{cancelAnimationFrame(image);if(etat()==='lecture'&&!document.hidden)image=requestAnimationFrame(()=>{tic();battre()})};
  ecouter(a,'timeupdate',()=>{sortie.eveiller();if(document.hidden||!voulu)tic()});
- ecouter(a,'playing',()=>{sourd=false;dire()});
+ ecouter(a,'playing',()=>{
+  if(!voulu&&charge&&!a.paused){if(!coupe)return a.pause();voulu=true}  // le son est rendu : la récitation reprend, sauf si l'on a mis en pause entre-temps
+  coupe=sourd=false;dire()
+ });
  ecouter(a,'waiting',()=>{sourd=true;dire();if(charge)sortie.enjamber()});
  // Le système peut couper le son lui-même (appel, autre application) : on le voit ici.
- ecouter(a,'pause',()=>{if(voulu&&a.paused&&!a.ended&&charge&&!repli){voulu=false;dire()}});
+ ecouter(a,'pause',()=>{if(voulu&&a.paused&&!a.ended&&charge&&sortie.pret()){voulu=false;coupe=true;dire()}});
  ecouter(a,'ended',()=>{if(!repli&&charge)terminer()});
  ecouter(a,'error',()=>{if(charge&&a.error)echec(Error('lecture'))});
  ecouter(document,'visibilitychange',()=>{sortie.eveiller();tic();battre()});
- ecouter(globalThis,'turath-son',ev=>{if(ev.detail!=='qasaid'&&voulu)pause()});
- function pause(){if(!voulu)return;voulu=false;a.pause();dire()}
- function reprendre(){if(!x)return;if(!charge)return lancer(x.d,x.i,x.ms,x.tour);voulu=true;fini='';jouerSon();dire()}
+ ecouter(globalThis,'turath-son',ev=>{if(ev.detail!=='qasaid')pause()});
+ function pause(){coupe=false;if(!voulu)return;voulu=false;a.pause();dire()}
+ /* Une minuterie passée pendant une pause est oubliée quand on relance : la suite se dit de nouveau. */
+ const echue=()=>{if(heure&&Date.now()>=heure){heure=0;if(dormir){dormir=false;if(charge)sortie.couper()}}};
+ function reprendre(){if(!x)return;echue();cache.insister?.();if(!charge)return lancer(x.d,x.i,x.ms,x.tour);voulu=true;fini='';jouerSon();dire()}
  return{
   audio:a,continu:!repli,etat,position,pause,reprendre,arreter:()=>arreter(),
-  jouer:(d,i,ms)=>{panne=null;lancer(d,i,ms)},
+  jouer:(d,i,ms)=>{panne=null;echue();lancer(d,i,ms)},
   basculer(){voulu?pause():reprendre()},
   /* Prendre le droit de faire du bruit dans le geste même, quand le texte et les repères ne sont pas encore là. */
   amorcer(){if(!charge)a.play()?.catch(()=>{})},
   /* Se placer sans lancer le son : à l'ouverture, ou quand on change de voix à l'arrêt. */
   viser(d,i,ms){a.pause();voulu=false;charge=false;fini='';sortie.lacher();x={d,i,tour:1,ms:ms??d.m[i].debut};lieu='';tic();dire()},
   aller(d,ms){const i=C.morceauA(d,ms);if(voulu)this.jouer(d,i,ms);else this.viser(d,i,ms)},
-  regler(r){regles={...regles,...r};if(charge)sortie.couper()},
+  regler(r){
+   const neuve='boucle' in r&&r.boucle!==regles.boucle;regles={...regles,...r};
+   if(neuve){if(x)x={...x,tour:1};if(charge)sortie.recompter()}  // un passage se compte depuis sa première fois
+   if(charge)sortie.couper()
+  },
   vitesse(v){a.defaultPlaybackRate=a.playbackRate=v},
-  minuterie(minutes){heure=minutes?Date.now()+minutes*6e4:0;if(dormir){dormir=false;if(charge)sortie.couper()}},
-  get heure(){return heure},get regles(){return regles},get avance(){return sortie.avance()},
-  fermer(){arreter();cancelAnimationFrame(image);x=null;regles={fois:1,sans:false,boucle:null};heure=0;dormir=false;vie.abort();a.removeAttribute('src');a.load()}
+  minuterie(minutes){
+   heure=minutes?Date.now()+minutes*6e4:0;clearInterval(reveil);
+   // Sans réseau, le son n'avance plus et rien ne regarde l'heure : on la surveille ici, pour que la voix ne reparte pas en pleine nuit.
+   if(heure)reveil=setInterval(()=>{if(!heure)clearInterval(reveil);else if(Date.now()>=heure&&etat()==='attente'){heure=0;dormir=false;arreter()}},5e3);
+   if(dormir){dormir=false;if(charge)sortie.couper()}},
+  get heure(){return heure&&!voulu&&Date.now()>=heure?0:heure},get regles(){return regles},get avance(){return sortie.avance()},
+  fermer(){arreter();clearInterval(reveil);cancelAnimationFrame(image);x=null;regles={fois:1,sans:false,boucle:null};heure=0;dormir=false;for(const[o,n,h]of postes.splice(0))o.removeEventListener?.(n,h);a.removeAttribute('src');a.load()}
  }
 }
 return{creer,possible,TYPE}

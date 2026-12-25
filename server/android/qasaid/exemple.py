@@ -54,7 +54,7 @@ def main(dossier, debit=12):
             sons[v] = wav(y)
             pistes.append(dict(id=v, nom=nom, duree=len(y) // 16, type='audio/wav', octets=len(sons[v]), sha256=preparer.empreinte(sons[v]), reperes=reperes))
         f = dict(schema='turath-oeuvre-1', id=cle, maitre=maitre, titre=titre, arabe=arabe, genre='poeme', statut='a-relire', parties=parties, vers=[[*v, ''] for v in vers],
-                 source=dict(texte='Texte d’essai écrit pour TURÂTH, sans valeur religieuse ni littéraire.'), pistes=pistes)
+                 source=dict(texte='Texte d’essai écrit pour TURÂTH, sans valeur religieuse ni littéraire.', traduction='Traduction et phonétique écrites avec le texte d’essai.'), pistes=pistes)
         p = dict(id=cle, maitre=maitre, une=not i, voix=[dict(de=v, id=v, nom=nom, style=style, source='Son de synthèse, sans voix humaine.', accord='Fabriqué pour les essais de l’application.') for v, nom, style, _ in voix])
         print(titre)
         preparer.ajouter(Path(dossier), f, sons, p, debit, exemple=True, du='2026-01-01')

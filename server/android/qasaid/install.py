@@ -46,6 +46,8 @@ def pont(s):
 def projet(s):
     """Le service qui garde la récitation en vie écran éteint, avec ses boutons dans l'avis."""
     s = once(s, "'KamilRecepteur.java',", "'KamilRecepteur.java','QasaidService.java','QasaidPont.java','QasaidRegles.java',")
+    # Savoir s'il y a du réseau (sans rien demander à la personne) : la page propose alors tout de suite une voix gardée.
+    s = once(s, '<application android:label=', '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n<application android:label=')
     return once(s, '<service android:name=".NativeAudioService"', '''<service android:name=".QasaidService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
 <service android:name=".NativeAudioService"''')
 

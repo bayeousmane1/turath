@@ -36,7 +36,7 @@ const tuile=(dedans,css='')=>`<svg class="qs-etoile ${css}" viewBox="0 0 44 44" 
 const ONDELETTE='<path class="qs-trait" d="M11.500 20.500v3M14.500 18.500v7M17.500 15.500v13M20.500 18v8M23.500 13.500v17M26.500 17v10M29.500 18.500v7M32.500 20.500v3"/>';
 const dans=(n,t=20)=>`<svg x="${22-t/2}" y="${22-t/2}" width="${t}" height="${t}" viewBox="0 0 24 24" class="qs-trait"><path d="${TRAITS[n]}"/></svg>`;
 const badge=n=>`<span class="qs-badge"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="${ETOILE}"/><path class="qs-trait" d="M22 6l4.600 4.600H33.400V17.400L38 22l-4.600 4.600v6.800H26.600L22 38l-4.600-4.600H10.600V26.600L6 22l4.600-4.600V10.600H17.400Z"/></svg><b>${n>9?n:'0'+n}</b></span>`;
-/* L'égaliseur de la voix qui récite : quatre barres, immobiles à l'arrêt et pour qui préfère moins de mouvement. */
+/* L'égaliseur de la voix qui récite : des barres, immobiles à l'arrêt et pour qui préfère moins de mouvement. */
 const egaliseur='<span class="qs-egal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 
 /* ---- Les médaillons ---- */
@@ -105,13 +105,14 @@ const piedActif=(i,marque)=>`<div class="qs-act-bas"><span class="qs-sync">${sig
 function bascule(f,v){
  const c=C.compter(f.voix);
  return ['kurel','rajass'].filter(s=>c[s]).map(s=>s===v.style
-  ?`<a class="qs-pilule qs-choisie" href="#qasaid/${e(f.id)}/voix" aria-current="true"${nomDit(`Voix choisie : ${C.STYLES[s].nom}, ${v.nom}. Changer de voix`)}>${signe(s,20)}<span class="qs-nom"><em>${C.STYLES[s].nom}<i> · ${pl(c.voix,'voix','voix')}</i></em><b>${e(v.nom)}</b></span>${signe('bas',12)}<small>${pl(c.voix,'voix','voix')}</small></a>`
+  ?`<a class="qs-pilule qs-choisie" href="#qasaid/${e(f.id)}/voix" aria-current="true"${nomDit(`Voix choisie : ${C.STYLES[s].nom}, ${v.nom}. Changer de voix`)}>${signe(s,20)}<span class="qs-nom"><em>${C.STYLES[s].nom}<i> · ${pl(c.voix,'voix','voix')}</i>${c.voix>1?'<i> en tout</i>':''}</em><b>${e(v.nom)}</b></span>${signe('bas',12)}<small>${pl(c.voix,'voix','voix')}</small></a>`
   :bouton('bascule:'+s,signe(s,20)+`<span>${C.STYLES[s].nom}</span>`,'qs-pilule',nomDit(`Passer à une voix ${C.STYLES[s].nom}, au même vers`))).join('')
 }
 const poche=(f,e1)=>`<a class="qs-pilule qs-poche" href="#qasaid/${e(f.id)}/voix"${nomDit(e1.etat==='prete'?'Cette voix est gardée en entier sur l’appareil':`Cache automatique : ${e1.pour} % de cette voix est gardé sur l’appareil`)}><span${e1.etat==='prete'?' class="qs-mot"':''}>${e1.file==='en-cours'?`${signe('stock',16)}<span>${e1.pour} %</span>`:e1.etat==='prete'?`Hors-<span>ligne ${signe('valide',14)}</span>`:`Cache <span>auto ${signe('valide',14)}</span>`}</span></a>`;
 const chiffre=v=>String(v).replace('.',',');
 const vitesse=v=>chiffre(Number.isInteger(v)||v===1.1||v===.9?v.toFixed(1):v)+'×';
-const console_=(d,r,coins)=>`<section class="qs-console" aria-label="Lecture">${coins}<p class="qs-dit" id="qs-dit" role="status"></p>
+/* Au-dessus de la console, de bas en haut : ce qu'il y a à dire, une voix gardée quand le réseau manque, le retour au vers. Seule une coupure s'annonce au lecteur d'écran, sans couvrir la récitation. */
+const console_=(d,r,coins)=>`<section class="qs-console" aria-label="Lecture">${coins}<div class="qs-dessus"><button type="button" id="qs-retour" data-qs="retour" hidden></button><button type="button" id="qs-secours" data-qs="" hidden></button><p class="qs-dit" id="qs-dit"></p><p class="qs-annonce" id="qs-annonce" role="status"></p></div>
  <div class="qs-fil-temps"><output id="qs-t">${C.temps(0)}</output><div class="qs-onde"><canvas></canvas><span><canvas></canvas></span><input type="range" id="qs-curseur" min="0" max="${d.duree}" step="100" value="0"${nomDit('Place dans la récitation')}><b id="qs-bulle" hidden></b></div><span>${C.temps(d.duree)}</span></div>
  <div class="qs-rang">${bouton('fois',signe('boucle',19)+'<span></span>','qs-puce')}${bouton('pas:-1',signe('avant',27),'qs-saut',nomDit('Vers précédent'))}${bouton('lire',`<i>${signe('jouer',31)}</i>`,'qs-lire',nomDit('Écouter'))}${bouton('pas:1',signe('apres',27),'qs-saut',nomDit('Vers suivant'))}${bouton('vitesse','<span></span>','qs-puce')}</div></section>`;
 const entete=(retour,ou,titre,sous,droite)=>`<header class="qs-haut"><a class="qs-rond" href="${e(retour)}"${nomDit(ou)}>${signe('retour',22)}</a><div><h1>${e(titre)}</h1><p>${sous}</p></div>${droite}</header>`;
@@ -121,11 +122,12 @@ const provenance=f=>`<details class="qs-dou"><summary>D’où viennent ce texte 
 /* ---- Voix & Hors-ligne ---- */
 const anneau=(p,dedans)=>`<svg class="qs-anneau-p" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19.500"/><circle cx="22" cy="22" r="19.500" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 22 22)"/></svg>${dedans}`;
 const POURQUOI={faux:'reçu abîmé, à reprendre',absent:'pas en ligne pour l’instant',place:'plus de place sur l’appareil','réseau':'connexion coupée'};
-/* Ce que dit la ligne sous le nom : la durée d'abord, puis l'état. */
-function etatVoix(v,x){
- const debut=[v.origine,'Vers par vers',C.minutes(v.duree)].filter(Boolean),mo=C.mo(x.poids);
+/* Ce que dit la ligne sous le nom : si elle récite, la durée, puis l'état. */
+function etatVoix(v,x,joue=false){
+ const debut=[joue&&'En lecture',v.origine,'Vers par vers',C.minutes(v.duree)].filter(Boolean),mo=C.mo(x.poids);
  return [...debut,x.etat==='prete'?'100 % hors-ligne ✓':x.file==='attente'?'en attente':x.file==='en-cours'?(x.coupee?`connexion coupée, reprend seule · ${x.pour} %`:`téléchargement ${x.pour} %`):x.file==='pause'?`en pause à ${x.pour} %`:x.file==='arret'?(POURQUOI[x.erreur]||'arrêté')+` · ${x.pour} %`:x.n?`${mo} · ${x.pour} % gardés`:mo].join(' · ')
 }
+/* Toucher une voix la choisit ; toucher celle qui est choisie l'écoute, ou la met en pause. */
 /* Une clé qui ne change que si la carte doit être refaite ; les pourcentages, eux, se mettent à jour sur place. */
 const cleVoix=(v,x,choisie,joue)=>[choisie,choisie&&joue,x.etat,x.file,x.erreur,x.n>0].join('/');
 function voix(v,x,choisie,joue,coins){
@@ -133,8 +135,8 @@ function voix(v,x,choisie,joue,coins){
  const cote=x.etat==='prete'?(choisie?`<span class="qs-verifie"${nomDit('Gardée en entier sur l’appareil')} role="img"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="${VERIFIE}"/><path class="qs-trait" d="M14.500 22.500l5.500 5.500 10-11"/></svg></span>`:horsLigne())
   :marche||file==='pause'||file==='arret'||x.n?bouton((marche?'pause:':'garder-voix:')+v.id,anneau(x.pour,`<b>${marche||file==='pause'||!file?`<span>${x.pour}</span>%`:signe('recommencer',18)}</b>`),'qs-roue',nomDit(marche?`Mettre en pause le téléchargement de ${v.nom}`:`Reprendre le téléchargement de ${v.nom}, ${long}`))
   :bouton('garder-voix:'+v.id,`<i>${signe('stock',21)}</i>`,'qs-petit',nomDit(`Télécharger ${v.nom}, ${long}`));
- return `<article class="qs-voix${choisie?' qs-emeraude':''}" data-voix="${e(v.id)}" data-cle="${e(cleVoix(v,x,choisie,joue))}">${choisie?coins:''}${bouton('voix:'+v.id,'','qs-touche',enfonce(choisie)+nomDit(`${choisie?'Voix choisie : ':'Choisir '}${C.STYLES[v.style].nom}, ${v.nom}`))}
- ${tuile(dans(v.style==='kurel'?'groupe':'rajass'),'qs-creuse')}<div><strong>${e(v.nom)}</strong><small class="qs-ligne">${e(etatVoix(v,x))}</small>${marche||file==='pause'||file==='arret'?`<span class="qs-gestes">${bouton((marche?'pause:':'garder-voix:')+v.id,marche?'Pause':'Reprendre')}${bouton('annuler:'+v.id,'Annuler')}</span>`:''}</div>
+ return `<article class="qs-voix${choisie?' qs-emeraude':''}${choisie&&joue?' qs-sonne':''}" data-voix="${e(v.id)}" data-cle="${e(cleVoix(v,x,choisie,joue))}">${choisie?coins:''}${bouton(choisie?'battre':'voix:'+v.id,'','qs-touche',enfonce(choisie)+nomDit(`${choisie?'Voix choisie : ':'Choisir '}${C.STYLES[v.style].nom}, ${v.nom}${choisie?joue?'. Mettre en pause':'. Écouter':''}`))}
+ ${tuile(dans(v.style==='kurel'?'groupe':'rajass'),'qs-creuse')}<div><strong>${e(v.nom)}</strong><small class="qs-ligne">${e(etatVoix(v,x,choisie&&joue))}</small>${marche||file==='pause'||file==='arret'?`<span class="qs-gestes">${bouton((marche?'pause:':'garder-voix:')+v.id,marche?'Pause':'Reprendre')}${bouton('annuler:'+v.id,'Annuler')}</span>`:''}</div>
  <span class="qs-cote">${choisie?egaliseur:''}${cote}</span></article>`
 }
 const NOMS_VOIX=c=>({tous:`Tous (${c.voix})`,...(c.kurel?{kurel:`Kurel · Groupe (${c.kurel})`}:{}),...(c.rajass?{rajass:`Rajass · Solo (${c.rajass})`}:{})});

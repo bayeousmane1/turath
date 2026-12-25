@@ -15,7 +15,10 @@ def replace(path,old,new):
     assert s.count(old)==1,(str(path),old)
     path.write_text(s.replace(old,new),encoding='utf-8')
 # Separate applicationId: never replace stable TURATH or its private local data.
-replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Cercle"')
+# Depuis Android 16, le geste Retour n'appelle plus onBackPressed, sauf refus explicite : sans lui, Retour quitterait l'application au lieu de fermer une feuille.
+replace(src/'AndroidManifest.xml','android:label="TURÂTH"','android:label="TURÂTH Cercle" android:enableOnBackInvokedCallback="false"')
+# Brancher ou détacher un clavier ne recharge pas la page : la lecture en cours et la saisie restent.
+replace(src/'AndroidManifest.xml','android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"','android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"')
 replace(src/'AndroidManifest.xml','<activity android:name=".PdfActivity" android:exported="false"/>','<activity android:name=".PdfActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>\n<activity android:name=".CommunityActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="org.turath.cercle" android:host="auth"/></intent-filter></activity>')
 shutil.copyfile(server/'android/CommunityActivity.java',java/'CommunityActivity.java')
 from edition.native_edition import install

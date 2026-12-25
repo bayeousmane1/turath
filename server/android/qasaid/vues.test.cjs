@@ -28,10 +28,17 @@ test('ce que disent les écrans',()=>{
  a.equal((pages.vers.match(/lang="ar" dir="rtl"/g)||[]).length,1);a.equal((pages.vers.match(/class="qs-seul"/g)||[]).length,1);
  // Une qaṣîda qui n'a qu'un style ne propose pas l'autre ; ses voix sont comptées juste.
  const seul={...f,voix:[voix('k1','kurel','Un')]};a.ok(!V.bascule(seul,seul.voix[0]).includes('bascule:rajass'));a.ok(V.bascule(f,f.voix[0]).includes('bascule:rajass'));
+ a.ok(V.bascule(f,f.voix[0]).includes('<em>Kurel<i> · 5 voix</i><i> en tout</i></em>'));a.ok(!V.bascule(seul,seul.voix[0]).includes('en tout'));
  a.deepEqual(V.NOMS_VOIX(C.compter(f.voix)),{tous:'Tous (5)',kurel:'Kurel · Groupe (3)',rajass:'Rajass · Solo (2)'});a.deepEqual(V.NOMS_VOIX(C.compter(seul.voix)),{tous:'Tous (1)',kurel:'Kurel · Groupe (1)'});
  const dit=x=>V.etatVoix({...f.voix[0],origine:undefined},x).replace(/\u00a0|\u202f/g,' ');
  a.equal(dit(etats.neuve),'Vers par vers · 1 min · 0,9 Mo');a.equal(dit(etats.partielle),'Vers par vers · 1 min · 0,9 Mo · 33 % gardés');a.equal(dit(etats.cours),'Vers par vers · 1 min · téléchargement 33 %');
  a.equal(dit(etats.pause),'Vers par vers · 1 min · en pause à 33 %');a.equal(dit(etats.arret),'Vers par vers · 1 min · plus de place sur l’appareil · 33 %');a.equal(dit(etats.prete),'Vers par vers · 1 min · 100 % hors-ligne ✓');
+ a.ok(V.etatVoix(f.voix[0],etats.neuve,true).startsWith('En lecture · '));
+ // Toucher une voix la choisit ; toucher celle qui est choisie l'écoute, ou la met en pause.
+ const carte=(choisie,joue)=>V.voix({...f.voix[0],nom:'Un'},etats.partielle,choisie,joue,'').match(/data-qs="([^"]+)"[^>]*aria-label="([^"]+)"/).slice(1);
+ a.deepEqual(carte(false,false),['voix:k1','Choisir Kurel, Un']);a.deepEqual(carte(true,false),['battre','Voix choisie : Kurel, Un. Écouter']);a.deepEqual(carte(true,true),['battre','Voix choisie : Kurel, Un. Mettre en pause']);
+ // Un lecteur d'écran n'est interrompu que par une coupure, pas par chaque mot affiché au-dessus de l'onde.
+ a.deepEqual([...pages.console.matchAll(/id="([a-z-]+)" role="status"/g)].map(x=>x[1]),['qs-annonce']);
  a.equal([.75,.9,1,1.1,1.25].map(V.vitesse).join(' '),'0,75× 0,9× 1,0× 1,1× 1,25×')
 });
 test('les médaillons sont des ornements, toujours les mêmes pour un maître',()=>{

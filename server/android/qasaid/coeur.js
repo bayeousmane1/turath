@@ -170,7 +170,7 @@ function preparer(d,i,vers=2){
 }
 
 /* ---- Chercher et filtrer ---- */
-const plier=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\p{M}ـʿʾʼ‘’'`´]/gu,'').replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/œ/g,'oe').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const plier=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\p{M}ـʿʾʼ‘’'`´]/gu,'').replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/œ/g,'oe').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 /* Le même titre s'écrit de bien des façons (Jazbul Qulûb, Diazboul Khouloub) : on compare alors les seules consonnes, par familles de sons. */
 const sons=s=>plier(s).replace(/[^a-z ]/g,'').replace(/d[iy]?(?=[iy]?a)j?|dj/g,m=>m==='d'?'d':'j').replace(/dh/g,'z').replace(/(sh|ch|th|c(?=[ei]))/g,'s').replace(/(kh|gh|q|c|x)/g,'k').replace(/ph/g,'f').replace(/[aeiouyhw ]/g,'').replace(/(.)\1+/g,'$1');
 function trouve(mots,...ou){
@@ -208,7 +208,8 @@ function memoire(o){
  if(entier(r.taille,20,44))m.regles.taille=r.taille;
  return m
 }
-/* Une sauvegarde rejoint ce qui est là : le plus récent l'emporte pour la place, rien de marqué n'est perdu. */
+/* Une sauvegarde rejoint ce qui est là : le plus récent l'emporte pour la place, rien de marqué n'est perdu, et un réglage jamais touché ici reprend celui de la
+   sauvegarde ; sauf « simple », qui dépend de l'appareil. */
 function reunir(a,b){
  const m=memoire(a),n=memoire(b);
  for(const [id,x] of Object.entries(n.q)){
@@ -218,6 +219,8 @@ function reunir(a,b){
   const l=[...new Set([...(x.marques||[]),...(y.marques||[])])].sort((p,q)=>p-q);if(l.length)z.marques=l;
   m.q[id]=z
  }
+ const zero=neuf().regles;
+ for(const k of ['vitesse','fois','sans','phon','trad','wolof','taille'])if(m.regles[k]===zero[k]&&n.regles[k]!==undefined)m.regles[k]=n.regles[k];
  return m
 }
 const avancee=(vers,n)=>Math.round(100*(vers+1)/n);

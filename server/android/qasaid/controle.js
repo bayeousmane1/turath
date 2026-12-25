@@ -5,8 +5,10 @@ const QasaidControle=(()=>{
 const attendre=ms=>new Promise(ok=>setTimeout(ok,ms)),sec=ms=>(ms/1000).toFixed(2).replace('.',',')+' s',ms=x=>Math.round(x)+' ms';
 /* Une réserve en mémoire, oubliée en partant : l'essai part toujours du réseau, et ne se mêle pas aux voix gardées. */
 function tiroir(){const m=new Map;return{cles:async()=>[],lire:async k=>m.get(k),ranger:async(k,b)=>{m.set(k,b)},oter:async l=>l.forEach(k=>m.delete(k)),fiches:async()=>[],fiche:async()=>null,rangerFiche:async()=>{},oterFiche:async()=>{}}}
-let son=null,suivi=0;
-function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,cache,fermerSon,C,V}){
+let son=null,suivi=0,tenu=false,tenir=()=>{};
+function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,fermerSon,annoncer,continuer,C,V}){
+ // L'essai « écran éteint » passe par le même service qu'une vraie récitation : c'est lui, sur Android, qui tient le son en vie.
+ tenir=oui=>{if(oui!==tenu){tenu=oui;annoncer(oui?{etat:'lecture',titre:'Vérification de l’appareil',sous:'Écran éteint'}:{etat:'arret'})}};
  const moi=++suivi,la=()=>moi===suivi&&p.isConnected&&ecran().id==='essai',l=[];let exemple=null,d=null,voix=null;
  son?.fermer();son=null;
  p.innerHTML=`${V.defs}${V.entete('#qasaid','Retour aux qaṣâ’id','Vérifier cet appareil','La lecture vers par vers, essayée ici','')}
@@ -58,13 +60,22 @@ function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,cache,fermerSon,C,V}){
   r=debut('Vers après vers');const a=await ecouter(x,3,{repli:!flux});if(!la())return;
   if(a.erreur)r('non',a.erreur==='trop long'?'le son n’est pas venu, ou s’est arrêté':'le son n’a pas pu être lu ('+a.erreur+')');
   else r(a.trous>250?'info':'oui',`premier son en ${ms(a.premier)}, ${a.trous>60?'attente en route : '+ms(a.trous):'aucune coupure'}`);
+  if(!a.erreur&&flux&&continuer())debut('Lecture simple')('oui','elle n’est plus nécessaire : la lecture sans coupure est de retour');
   if(!a.erreur){
    r=debut('Déjà écouté');const avant=demandes,b=await ecouter(x,1,{repli:!flux});if(!la())return;r(b.erreur||demandes>avant?'non':'oui',b.erreur?'le vers gardé n’a pas été relu':demandes>avant?'le vers a été redemandé au site':`relu sur l’appareil, sans Internet, en ${ms(b.premier)}`);
    if(flux){r=debut('Lecture simple, en secours');const c=await ecouter(x,1,{repli:true});if(!la())return;r(c.erreur?'info':'oui',c.erreur?'ne marche pas ici, mais elle n’est pas nécessaire':'marche aussi')}
   }
   r=debut('Place sur l’appareil');
-  try{const e=await navigator.storage.estimate(),libre=e.quota-e.usage,garde=await navigator.storage.persisted?.();r(libre>3e8?'oui':'info',`${libre>=1e9?(libre/1e9).toFixed(1).replace('.',',')+' Go':C.mo(libre)} pour l’application${garde?', que le système n’efface pas':''}`)}
-  catch{r('info','l’appareil ne dit pas combien')}
+  // La place annoncée par un navigateur n'est qu'un plafond : on range vraiment quelques millions d'octets, on les relit, on les efface.
+  const reserve=QasaidCache.tiroir(),cle='essai-de-place';
+  try{
+   const b=new Uint8Array(4e6),t=performance.now();for(let i=0;i<b.length;i+=65536)crypto.getRandomValues(b.subarray(i,i+65536));
+   await reserve.ranger(cle,b.buffer);const x=new Uint8Array(await reserve.lire(cle)),juste=x.length===b.length&&x.every((o,i)=>o===b[i]),duree=performance.now()-t;
+   const garde=await navigator.storage?.persisted?.().catch(()=>false);
+   r(juste?'oui':'non',juste?`${C.mo(b.length)} rangés, relus et effacés en ${ms(duree)}${garde?' ; le système ne reprendra pas cette place de lui-même':''}`:'ce qui est rangé ne se relit pas')
+  }catch{r('non','l’appareil refuse de garder un son : il est plein, ou la navigation est privée')}
+  finally{await reserve.oter([cle]).catch(()=>{})}
+  if(!la())return;
   suite(`<h2 class="qs-titre">Et à l’oreille</h2><p class="qs-aide">Le même son va passer à 1,25× puis à 0,75×. La hauteur doit rester la même : ni plus aigu, ni plus grave.</p>${V.bouton('controle:vitesse',`${V.signe('jouer',18)} Écouter`,'qs-or')}${V.bouton('controle:passer','Passer','qs-lien')}`)
  }
  async function vitesse(){
@@ -81,6 +92,7 @@ function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,cache,fermerSon,C,V}){
  async function eteindre(){
   fermerSon();const x=QasaidCache.creer({magasin:tiroir(),site:n=>SITE+n+'/'}),flux=QasaidMoteur.possible();let cache=0,vu=0,lu=0,avant=0;
   const s=QasaidMoteur.creer({cache:x,audio:voix,repli:!flux});son=s;
+  tenir(true);
   s.regler({boucle:C.boucle(d,0,Math.min(3,Math.max(...d.premiers.keys())),Infinity,0)});s.jouer(d,C.depart(d,0));
   // Le son entendu écran éteint, additionné pas à pas : l'horloge du son dit la vérité même si la page s'est endormie.
   const pas=()=>{const t=voix.currentTime,e=t-avant;if(cache&&!vu&&e>0&&e<40)lu+=e*1000;avant=t};
@@ -93,7 +105,7 @@ function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,cache,fermerSon,C,V}){
   const r=debut('Écran éteint');r(lu>vu-1500?'oui':'non',`${sec(lu)} de son en ${sec(vu)}`);bilan()
  }
  function bilan(){
-  son?.fermer();son=null;const non=l.filter(x=>x.r==='non').length;
+  son?.fermer();son=null;tenir(false);const non=l.filter(x=>x.r==='non').length;
   suite(`<p class="qs-aide"><strong>${non?V.pl(non,'essai à regarder de près','essais à regarder de près'):'Tout ce qui a été essayé marche sur cet appareil.'}</strong><br>${V.e(appareil())}</p>${V.bouton('controle:partager',`${V.signe('partager',18)} Partager ce résultat`,'qs-or')}${V.bouton('controle:lancer','Recommencer','qs-lien')}`)
  }
  agir=op=>({lancer,vitesse,passer:nuit,nuit:eteindre,finir:bilan,meme:()=>reponse(true),autre:()=>reponse(false),partager:()=>partager(compte(),'Vérification de l’appareil'),
@@ -101,6 +113,8 @@ function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,cache,fermerSon,C,V}){
  pret();if(!exemple)actualiser(true).then(()=>{if(la())pret()})
 }
 let agir=()=>{};
-const quitter=()=>{suivi++;son?.fermer();son=null};
-return{ouvrir,quitter,agir:op=>agir(op)}
+const quitter=()=>{suivi++;son?.fermer();son=null;tenir(false)};
+/* Un bouton de l'avis ou d'un casque pendant l'essai « écran éteint ». */
+const commander=c=>{if(tenu&&['pause','arret'].includes(c))agir('finir')};
+return{ouvrir,quitter,commander,agir:op=>agir(op)}
 })();

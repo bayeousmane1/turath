@@ -14,6 +14,7 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  }
  function synchroniser(){reprendre();dessiner()}
  function dessiner(){
+ $('.oe-atelier header small').textContent=x.f.titre+' · '+t.nom;
  $('#oe-page').classList.toggle('oe-oreille',oreille>=0);if(oreille>=0)return verifier();
  $('#oe-ecoute').hidden=!r.length;
  $('#oe-rang').textContent=attendu<v.length?'Vers '+(attendu+1)+' sur '+v.length:'Calage terminé';
@@ -25,7 +26,7 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  }
  function ouvrir(){
  reprendre();
- $('#oe-page').innerHTML=`<div class="oe-atelier"><header class="oe-entete">${lien(x.f.id,'‹ Lire')}<div><h1>Caler le son</h1><small>${e(x.f.titre)} · ${e(t.nom)}</small></div>${bouton('export','Envoyer','Envoyer cette œuvre')}</header>
+ $('#oe-page').innerHTML=`<div class="oe-atelier"><header class="oe-entete">${lien(x.f.id,'‹ Lire')}<div><h1>Caler le son</h1><small></small></div>${bouton('export','Envoyer','Envoyer cette œuvre')}</header>
  <div class="oe-etape"><strong id="oe-rang"></strong><label><input id="oe-auto" type="checkbox" checked> Aide au calage</label></div><div id="oe-attendu"></div>
  ${bouton('cal-oreille','Vérifier à l’oreille','Vérifier chaque début de vers à l’oreille').replace('<button','<button id="oe-ecoute"')}
  <details><summary>Corriger les repères <span id="oe-total"></span></summary><label>Insérer le vers<input id="oe-ins" type="number" min="1" value="1"></label>${bouton('cal-insert','Insérer ici')}<div id="oe-reperes"></div></details></div>
@@ -60,7 +61,7 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  if(op==='cal-avant')oreille=Math.max(0,oreille-1);
  if(op==='cal-juste'){
  x.verifie={...x.verifie,[t.id]:r[d[oreille]][0]};await M.sauver(x);
- if(++oreille>=d.length){a.pause();oreille=-1;delete x.verifie[t.id];await M.sauver(x);notice('Tous les débuts sont vérifiés. Tu peux envoyer l’œuvre.');return synchroniser()}
+ if(++oreille>=d.length){a.pause();oreille=-1;delete x.verifie[t.id];t.nom=t.nom.replace(/ · à (vérifier|caler)/,' · vérifiée');await M.sauver(x);const reste=x.f.pistes.filter(p=>p.nom.includes('à vérifier'));notice(reste.length?'Cette voix est vérifiée. Il reste à vérifier : '+reste.map(p=>p.nom.split(' · ')[0]).join(', ')+'.':'Tous les débuts sont vérifiés. Tu peux envoyer l’œuvre.');return synchroniser()}
  }
  dessiner();return ecouter()
  }
@@ -85,6 +86,10 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  historique.push(avant);if(historique.length>12)historique.shift()
  }
  if(['cal-aide','cal-undo','cal-remove'].includes(op))proposition=null;
+ if(t.nom.includes(' · vérifiée')){  // un repère a bougé après coup : l'oreille repart de lui
+ const k=r.findIndex((m,j)=>String(m)!==String(avant[j])),faits=(k<0?r:r.slice(0,k)).filter(m=>m[2]!==2);
+ t.nom=t.nom.replace(' · vérifiée',' · à vérifier');x.verifie={...x.verifie,[t.id]:faits.pop()?.[0]??-1}
+ }
  reprendre();dessiner();await M.sauver(x)
  }
  function surveiller(){if(oreille>=0){if(!a.paused&&L.ms()>=fin)a.pause();return}if(!a.paused&&L.ms()-dernier>delai*2){a.pause();notice('Pause pour retrouver le vers.')}}

@@ -1,11 +1,25 @@
+import hashlib
 import io
 import json
 import wave
 import random
 import math
+import zipfile
 
 
 from controles import THEMES, attendre, lisible, poser_theme
+
+
+def vent(graine):
+    """Douze secondes d'un souffle irrégulier, entrecoupé de pauses."""
+    b = io.BytesIO()
+    with wave.open(b, 'wb') as w:
+        w.setparams((1,1,8000,0,'NONE',''))
+        rng = random.Random(graine)
+        w.writeframes(bytes(128 if i%16000 < 1600 else
+            128 + int(rng.uniform(-1,1) * (4+30*abs(math.sin(i/2900))*abs(math.sin(i/690))))
+            for i in range(96000)))
+    return b.getvalue()
 
 
 def check_oeuvres(browser, route, entry, width, height, capture):
@@ -32,15 +46,7 @@ def check_oeuvres(browser, route, entry, width, height, capture):
         p.fill('#oe-'+k,v)
     click('sauver')
     click('joindre')
-    b = io.BytesIO()
-    with wave.open(b, 'wb') as w:
-        w.setparams((1,1,8000,0,'NONE',''))
-        # Souffle irrégulier entrecoupé de pauses.
-        rng = random.Random(4)
-        w.writeframes(bytes(128 if i%16000 < 1600 else
-            128 + int(rng.uniform(-1,1) * (4+30*abs(math.sin(i/2900))*abs(math.sin(i/690))))
-            for i in range(96000)))
-    p.set_input_files('#oe-son', dict(name='vent.wav',mimeType='audio/wav',buffer=b.getvalue()))
+    p.set_input_files('#oe-son', dict(name='vent',mimeType='application/octet-stream',buffer=vent(4)))
     click('attacher')
     p.wait_for_selector('a[href$="/caler"]')
     snap('avant')
@@ -116,6 +122,51 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     p.set_input_files('#oe-fichier',fichier)
     p.wait_for_selector('#oe-voix')
     assert p.locator('#oe-voix option').count()==1
+
+    # Une voix préparée ailleurs arrive pendant que l'œuvre est ouverte : elle s'ajoute, s'ouvre, et devient « vérifiée » une fois jugée jusqu'au bout.
+    with zipfile.ZipFile(fichier) as z:
+        f = json.loads(z.read('oeuvre.json'))
+    assert [t['type'] for t in f['pistes']] == ['audio/wav'], 'le format se lit dans le son, pas dans ce que dit l’appareil'
+    son = vent(5)
+    f['pistes'] = [dict(id='groupe-exact', nom='Groupe · à vérifier', duree=12000, type='audio/wav', octets=len(son), sha256=hashlib.sha256(son).hexdigest(),
+                        reperes=[[400, 0, 1], [2500, 1, 1], [5000, 2, 1]])]
+    envoi = io.BytesIO()
+    with zipfile.ZipFile(envoi, 'w') as z:
+        z.writestr('oeuvre.json', json.dumps(f))
+        z.writestr('groupe-exact.audio', son)
+    p.evaluate("location.hash='oeuvres/ajouter'")
+    click('mode:2')
+    p.set_input_files('#oe-fichier', dict(name='recu.zip', mimeType='application/zip', buffer=envoi.getvalue()))
+    attendre(p, "document.querySelectorAll('#oe-voix option').length===2")
+    voix = p.evaluate("[...document.querySelector('#oe-voix').options].map(o=>o.text+(o.selected?' *':''))")
+    assert voix == ['Solo', 'Groupe · à vérifier *'], voix
+    click('plus')
+    p.locator('#oe-dialog a[href$="/caler"]').click()
+    rang = lambda n: attendre(p, f"document.querySelector('#oe-rang').textContent==='Début {n} sur 3'")
+    titre = lambda t: attendre(p, f"document.querySelector('.oe-atelier header small').textContent.endsWith('Groupe · {t}')")
+    titre('à vérifier')
+    click('cal-oreille')
+    for n in 1, 2, 3:
+        rang(n)
+        click('cal-juste')
+    titre('vérifiée')
+    # Un repère déplacé ensuite remet la voix « à vérifier » : l'oreille repart de lui.
+    p.locator('.oe-atelier summary').click()
+    click('cal-plus:1')
+    titre('à vérifier')
+    click('cal-oreille')
+    for n in 2, 3:
+        rang(n)
+        click('cal-juste')
+    titre('vérifiée')
+    # Dans l'application Android, le texte et les repères partent sans rien demander ; les sons restent.
+    p.evaluate("window.TurathSave={postMessage:s=>{window.copie=s}}")
+    click('export')
+    attendre(p, '!!window.copie')
+    parti = json.loads(p.evaluate('window.copie'))
+    assert [t['nom'] for t in parti['pistes']] == ['Solo', 'Groupe · vérifiée'] and parti['pistes'][1]['reperes'][1] == [2600, 1, 1], parti['pistes']
+    assert not p.locator('#oe-dialog').count()
+    p.evaluate("delete window.TurathSave;delete window.copie")
     p.evaluate("location.hash='oeuvres/ajouter'")
     p.fill('#oe-colle', 'فِي الْحَدِيقَةِ * وَرْدَةٌ | Fī al-ḥadīqati wardatun | Dans le jardin, une rose.\nعَلَى الْغُصْنِ * عُصْفُورٌ | ʿAlā al-ghuṣni ʿuṣfūrun | Sur la branche, un oiseau.\nفِي السَّمَاءِ * سَحَابَةٌ | Fī as-samāʾi saḥābatun | Dans le ciel, un nuage.')
     click('apercu')

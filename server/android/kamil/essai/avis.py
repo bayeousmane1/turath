@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Les notifications du Khatm Kamil, les rappels du Dollu et du carnet de douas, l'écoute écran éteint (qaṣâ’id, Écoute & Trajet), exécutés sur Android 15 :
-les vrais fichiers Java de l'application. Le Kamil y parle à un serveur d'essai ; les rappels et l'écoute ne quittent pas l'appareil.
+"""Les notifications du Khatm Kamil, les rappels du Dollu et du carnet de douas, l'écoute écran éteint (qaṣâ’id, Écoute & Trajet) et les fichiers enregistrés
+par la page, exécutés sur Android 15 : les vrais fichiers Java de l'application. Le Kamil y parle à un serveur d'essai ; le reste ne quitte pas l'appareil.
 
 Android tourne ici dans une machine Java (Robolectric). Il faut Java 17, Maven et Node ; le premier passage télécharge environ 400 Mo.
 Usage : python3 avis.py [port]
@@ -19,6 +19,7 @@ DOLLU = KAMIL.parent / 'dollu'
 QASAID = KAMIL.parent / 'qasaid'
 ECOUTE = KAMIL.parent / 'ecoute'
 DOUAS = KAMIL.parent / 'douas'
+EDITION = KAMIL.parent / 'edition'
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8931
 # Android 15 en deux exemplaires : l'original pour compiler, et celui que Robolectric sait exécuter.
 ANDROID = {'api': 'org.robolectric:android-all:15-robolectric-12650502', 'moteur': 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7'}
@@ -107,7 +108,7 @@ def main():
         for f in [*KAMIL.glob('Kamil*.java'), *(DOLLU / n for n in ('DolluRegles.java', 'DolluRappel.java', 'DolluPont.java')),
                   *(QASAID / n for n in ('QasaidRegles.java', 'QasaidPont.java', 'QasaidService.java')),
                   *(ECOUTE / n for n in ('EcouteRegles.java', 'EcoutePont.java', 'EcouteService.java')),
-                  *(DOUAS / n for n in ('DouasRegles.java', 'DouasPont.java', 'DouasRappel.java'))]:
+                  *(DOUAS / n for n in ('DouasRegles.java', 'DouasPont.java', 'DouasRappel.java')), EDITION / 'ReaderExport.java']:
             texte = f.read_text(encoding='utf-8')
             for marque, valeur in (('__URL__', f'http://127.0.0.1:{PORT}'), ('__CLE__', 'essai'), ('__PAGE__', f'http://127.0.0.1:{PORT}/')):
                 texte = texte.replace(marque, valeur)
@@ -117,6 +118,7 @@ def main():
         shutil.copy(QASAID / 'QasaidServiceTest.java', app)
         shutil.copy(ECOUTE / 'EcouteServiceTest.java', app)
         shutil.copy(DOUAS / 'DouasRappelTest.java', app)
+        shutil.copy(EDITION / 'ReaderExportTest.java', app)
         chemin = os.pathsep.join([str(classes), cp, str(jar)])
         lancer('javac', '-encoding', 'UTF-8', '-nowarn', '-d', classes, '-cp', chemin, *src.rglob('*.java'))
         serveur = subprocess.Popen(['node', str(ICI / 'serveur_avis.cjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
@@ -124,10 +126,10 @@ def main():
             assert serveur.stdout.readline().strip() == 'pret'
             lancer('java', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', f'-Dessai=http://127.0.0.1:{PORT}', '-Drobolectric.offline=true',
                    f'-Drobolectric.dependency.dir={d / "moteur"}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest', 'org.turath.app.DolluRappelTest',
-                   'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest')
+                   'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest', 'org.turath.app.ReaderExportTest')
         finally:
             serveur.terminate()
-    print(f'PASS notifications du Khatm Kamil, rappels du Dollu et du carnet de douas, écoute écran éteint sur Android 15 ({time.time() - t0:.0f} s)')
+    print(f'PASS notifications du Khatm Kamil, rappels du Dollu et du carnet de douas, écoute écran éteint, fichiers enregistrés sur Android 15 ({time.time() - t0:.0f} s)')
 
 
 if __name__ == '__main__':

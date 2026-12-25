@@ -232,6 +232,11 @@ function choisir(i){
  x.place=i;if(L.courant()===x)L.viser(i);
  actualiser(x,t?.reperes.find(r=>r[1]===i&&r[0]===L.ms())||[0,i,0]);suivre(true);return M.sauver(x)
 }
+/* Le format se lit dans les premiers octets : le nom que donne l'appareil varie, ou manque. */
+async function sorte(b){
+ const o=new Uint8Array(await b.slice(0,12).arrayBuffer()),m=String.fromCharCode(...o);
+ return m.slice(4,8)==='ftyp'?'audio/mp4':m.startsWith('OggS')?'audio/ogg':m.startsWith('RIFF')?'audio/wav':m.startsWith('fLaC')?'audio/flac':m.startsWith('\x1a\x45\xdf\xa3')?'audio/webm':o[0]===255&&(o[1]&246)===240?'audio/aac':'audio/mpeg'
+}
 async function joindre(b,d,nom){
  if(!b||!nom||b.size>5e7)throw Error('Choisis un son de 50 Mo au plus et donne un nom à la voix.');
  const a=new Audio(),url=URL.createObjectURL(b);
@@ -240,7 +245,7 @@ async function joindre(b,d,nom){
  const sha256=await C.sha(b);
  let p=d.f.pistes.find(p=>p.sha256===sha256);
  if(!p){
- p={id:crypto.randomUUID(),nom,sha256,duree:Math.round(a.duration*1000),octets:b.size,type:b.type,reperes:[]};
+ p={id:crypto.randomUUID(),nom,sha256,duree:Math.round(a.duration*1000),octets:b.size,type:await sorte(b),reperes:[]};
  C.verifier({...d.f,pistes:[...d.f.pistes,p]});d.f.pistes.push(p)
  }
  await M.ajouter(p,b);d.voix=p.id;L.fermer();await M.sauver(d);route()
@@ -249,7 +254,10 @@ async function joindre(b,d,nom){
 async function recevoir(b){
  if(!b)return;
  const f=await OeuvresZip.lire(b,C,M);
- await M.sauver(M.reunir(await M.fiche(f.id),M.neuf(f),true));location.hash='oeuvres/'+f.id
+ if(L.courant()?.f.id===f.id)L.fermer();  // sinon l'exemplaire tenu par le lecteur effacerait ce qui vient d'arriver
+ const ici=await M.fiche(f.id),d=M.reunir(ici,M.neuf(f),true),neuve=d.f.pistes.find(p=>!ici?.f.pistes.some(q=>q.id===p.id));
+ if(neuve)d.voix=neuve.id;  // on ouvre la voix qui vient d'arriver : c'est elle qu'il faut vérifier
+ await M.sauver(d);location.hash='oeuvres/'+f.id
 }
 function repetition(i){
  index=i;dialogue(`<h2>Répéter</h2><label>Du vers<input id="oe-a" type="number" min="1" value="${i+1}"></label><label>Au vers<input id="oe-b" type="number" min="1" value="${i+1}"></label>${[3,5,Infinity].map(n=>bouton('fois:'+n,n===Infinity?'Sans fin':'× '+n)).join('')}${bouton('suite','Arrêter la répétition')}`)
@@ -285,7 +293,8 @@ async function action(b){
  case 'lire':lectureDemandee=k;location.hash='oeuvres/'+k;return;
  case 'joindre':dialogue('<label>Nom de la voix<input id="oe-nom" value="Solo"></label>'+choisirFichier('oe-son','audio/*','Choisir l’enregistrement','50 Mo au plus')+bouton('attacher','Joindre le son'));return;
  case 'attacher':return joindre($('#oe-son').files[0],x,val('nom'));
- case 'export':return dialogue(bouton('sans','Sans le son')+bouton('avec','Avec le son'));
+ // L'application Android n'enregistre que le texte et les repères : ils partent sans rien demander.
+ case 'export':if(!(nativeEdition&&window.TurathSave))return dialogue(bouton('sans','Sans le son')+bouton('avec','Avec le son'));
  case 'sans':fin();return download(fichier(x.f)+'.json',JSON.stringify(x.f));
  case 'avec':fin();return download(fichier(x.f)+'.zip',await OeuvresZip.ecrire(x.f,M),'application/zip');
  case 'supprimer':{
@@ -385,7 +394,7 @@ async function ouvrir({titre,arabe,auteur,texte}){
  if(d)location.hash='oeuvres/'+d.f.id;return !!d
 }
 ajouterRubrique();
-function ajouterRubrique(){inscrire('oeuvres',{nom:'Khassaïdes et œuvres',onglet:'patrimoine',page,mount,cherche,carnet,garde:M.garde})}
+function ajouterRubrique(){inscrire('oeuvres',{nom:'Khassaïdes et œuvres',onglet:'patrimoine',page,mount,cherche,carnet,garde:{...M.garde,rendre:async d=>{if(L.courant())L.fermer();return M.garde.rendre(d)}}})}
 const fiche=async id=>(await tous()).find(d=>d.f.id===id)?.f;
 return {liste:async()=>(await tous()).map(d=>d.f),fiche,vers:async id=>(await fiche(id))?.vers,ouvrir,maitre:nom}
 })(ajouter);

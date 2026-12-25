@@ -138,12 +138,17 @@ jobs:
           path: turath-v041/web/
           if-no-files-found: error
           retention-days: 10
+      - name: Qaṣâ'id, préparation des voix de bout en bout (sons de synthèse, d'une fiche au dépôt contrôlé)
+        run: |
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy==2.5.3
+          python server/android/qasaid/preparer_test.py
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository
           key: maven-${{ hashFiles('server/android/kamil/essai/avis.py') }}
           restore-keys: maven-
-      - name: Khatm Kamil et Dollu, notifications et rappels exécutés sur Android 15
+      - name: Notifications, rappels, écoute écran éteint et fichiers enregistrés, exécutés sur Android 15
         run: python3 server/android/kamil/essai/avis.py
       - name: Khatm Kamil, module SQL sur une base PostgreSQL d'essai
         run: |

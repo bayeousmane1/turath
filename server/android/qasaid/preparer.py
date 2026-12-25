@@ -1,31 +1,42 @@
 """Prépare les voix des Qaṣâ’id des Cheikhs : du texte et des enregistrements reçus jusqu'au dépôt que l'application écoute.
 
-    python3 preparer.py proposer fiche.json | œuvre.zip [--voix nom] [--fois n]   des repères à vérifier : une œuvre .zip à ouvrir dans l'application
-    python3 preparer.py comparer vérifiée.json proposée.zip                       la justesse des repères proposés, une fois vérifiés à l'oreille
-    python3 preparer.py publier vérifiée.json fiche.json <dépôt des voix>         coupe aux vers, contrôle, et met à jour le catalogue
+    python3 preparer.py proposer fiche.json | œuvre.json | œuvre.zip [--voix nom] [--fois n] [--a-caler]
+                                                             des repères à vérifier : une œuvre .zip à ouvrir dans l'application
+    python3 preparer.py comparer vérifiée.json proposée.zip  la justesse des repères proposés, une fois vérifiés à l'oreille
+    python3 preparer.py publier vérifiée.json fiche.json <dépôt des voix>
+                                                             coupe aux vers, contrôle, et met à jour le catalogue
+    python3 preparer.py retirer <qaṣîda> <dépôt des voix> [--voix identifiant]
+                                                             retire une qaṣîda entière, ou une seule de ses voix
 
 On part du texte et des sons reçus, rangés à côté de la fiche, ou d'une œuvre envoyée par l'application (Livres › Œuvres › … › Envoyer cette œuvre).
+Une œuvre envoyée sans ses sons les retrouve à côté d'elle, tels qu'ils ont été enregistrés ou dans le .zip rendu par « proposer ».
 La fiche dit d'où vient chaque chose :
     {"id": "…", "maitre": "cheikh-…", "voie": "…", "une": true,
      "titre": "…", "arabe": "…", "texte": "vers.txt", "source": {"texte": "…", "traduction": "…"},          (inutiles si l'on part d'une œuvre)
      "voix": [{"fichier": "voix.mp3" ou "de": "nom de la voix dans l'œuvre", "id": "…", "nom": "…", "style": "kurel" ou "rajass",
                "origine": "…", "source": "…", "accord": "…"}]}
+Une voix peut dire aussi : "debut", la seconde où commence le premier vers quand une annonce ou un prélude le précède ;
+"partielle": true, si l'enregistrement ne dit pas tous les vers ; "depot", le dépôt où la ranger quand le premier est plein.
 
 Le son est encodé une seule fois (Opus, mono), par « proposer » : ce que l'oreille vérifie dans l'application est, paquet pour paquet, ce qui sera publié.
 C'est aussi une question de justesse : dans un MP3 à débit variable, un lecteur qui saute à un instant tombe à côté d'une seconde ou davantage ;
 le fichier rendu ici porte sa table des temps, et le saut y est exact. À la publication, les morceaux commencent aux vers : l'application ne demande
 que les octets du vers touché, et l'écoute suivie reste sans coupure. Déplacer un repère ne change que les morceaux voisins.
-Il faut ffmpeg et numpy. Rien n'est publié sans source ni accord, et rien ne l'est que l'application refuserait (controler.cjs)."""
+Il faut ffmpeg, Node et numpy. Rien n'est publié sans source, sans accord ou sans vérification à l'oreille, ni que l'application refuserait (controler.cjs)."""
 import argparse
 import base64
 import hashlib
 import html
 import io
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
@@ -34,106 +45,232 @@ import numpy as np
 import webm
 
 ICI = Path(__file__).resolve().parent
+PREMIER = 'turath-qasaid-audio'      # le catalogue, les fiches et les premières voix ; les dépôts suivants (-2 à -9) n'ont que des voix
 DEPOTS = 900e6           # un dépôt servi par GitHub Pages reste sous 1 Go : au-delà, un second dépôt prend la suite
 FICHIER = 95e6           # GitHub refuse un fichier de plus de 100 Mio
-EXACT, A_VERIFIER = '-exact', ' · à vérifier'      # ce qui distingue la voix rendue par « proposer » de l'enregistrement reçu
-nu = lambda p: (p['id'].removesuffix(EXACT)[:70], p['nom'].removesuffix(A_VERIFIER)[:200])
+# Ce qui distingue la voix rendue par « proposer » de l'enregistrement reçu, et où en est son calage (l'application écrit « vérifiée » elle-même).
+EXACT, A_VERIFIER, A_CALER, VERIFIEE = '-exact', ' · à vérifier', ' · à caler', ' · vérifiée'
+ETATS = re.compile(f'({A_VERIFIER}|{A_CALER}|{VERIFIEE}| \\(reçue\\))$')
 court = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 empreinte = lambda b: hashlib.sha256(b).hexdigest()
+motif = lambda erreur: (re.findall(r'^\w*Error: (.*)', erreur, re.M) or [erreur.strip()[-300:]])[0]      # la phrase utile d'une erreur de Node
+
+
+def clair(e):
+    return f'« {Path(e.filename).name} » est introuvable' if isinstance(e, FileNotFoundError) else str(e)
+
+
+@contextmanager
+def pour(voix, fichier=''):
+    """Avec cinq voix dans la fiche, une erreur doit dire laquelle est en cause."""
+    try:
+        yield
+    except (AssertionError, SystemExit, OSError) as e:
+        raise SystemExit(f"{voix}{f' ({fichier})' if fichier else ''} : {clair(e)}") from None
+
+
+def origine(t):
+    """L'identifiant et le nom de départ d'une voix : sans la marque de l'outil, ni le « -2 » et le « (reçue) » que l'application ajoute à une deuxième version."""
+    i, n = t['id'], t['nom']
+    while m := ETATS.search(n):
+        n = n[:m.start()]
+        if 'reçue' in m[0]:
+            i = re.sub(r'-\d+$', '', i)
+    return i.removesuffix(EXACT), n
+
+
+def lister(l):
+    return ', '.join(f"{t['id']} ({t['nom']}, {t['duree'] // 1000} s, {len(t['reperes'])} repères)" for t in l)
+
+
+# ---- Lire ce qui a été reçu ----
+
+def lire(fichier):
+    b = fichier.read_bytes()
+    try:
+        return b.decode('utf-16' if b[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig')
+    except UnicodeDecodeError:
+        raise SystemExit(f'{fichier.name} n’est pas un texte en UTF-8 : enregistre-le de nouveau en choisissant « UTF-8 ».') from None
+
+
+def lire_json(fichier):
+    try:
+        return json.loads(lire(fichier))
+    except json.JSONDecodeError as e:
+        raise SystemExit(f'{fichier.name} : guillemet, virgule ou accolade à revoir, ligne {e.lineno}, colonne {e.colno}.') from None
 
 
 def ouvrir(chemin):
     """(œuvre, {identifiant de voix: octets du son}) d'un envoi .zip ou .json, ou d'une fiche posée à côté du texte et des sons reçus."""
     chemin = Path(chemin)
-    b = chemin.read_bytes()
     sons = {}
-    if b[:2] == b'PK':
-        with zipfile.ZipFile(io.BytesIO(b)) as z:
-            assert z.testzip() is None, 'archive abîmée'
+    if chemin.read_bytes()[:2] == b'PK':
+        assert zipfile.is_zipfile(chemin), f'{chemin.name} est abîmé ou incomplet : envoie-le de nouveau'
+        with zipfile.ZipFile(chemin) as z:
+            assert z.testzip() is None, f'{chemin.name} est abîmé : envoie-le de nouveau'
+            assert 'oeuvre.json' in z.namelist(), f'{chemin.name} n’est pas une œuvre de l’application'
             f = json.loads(z.read('oeuvre.json'))
             for p in f['pistes']:
                 if p['id'] + '.audio' in z.namelist():
                     sons[p['id']] = z.read(p['id'] + '.audio')
     else:
-        f = json.loads(b)
+        f = lire_json(chemin)
         if 'schema' not in f:
             return composer(chemin.parent, f)
-        for s in chemin.parent.iterdir():      # une œuvre vérifiée revient sans ses sons : ils sont restés dans l'envoi d'origine, à côté
-            if s.suffix == '.zip':
-                with zipfile.ZipFile(s) as z:
-                    for i in z.infolist():
-                        for p in f['pistes']:
-                            if p['id'] not in sons and i.file_size == p['octets'] and empreinte(z.read(i)) == p['sha256']:
-                                sons[p['id']] = z.read(i)
-    assert f.get('schema') == 'turath-oeuvre-1' and f['vers'], 'ce n’est pas une œuvre de l’application'
+
+        def reconnaitre(taille, octets):
+            for p in f['pistes']:
+                if p['id'] not in sons and p['octets'] == taille and empreinte(b := octets()) == p['sha256']:
+                    sons[p['id']] = b
+        for s in sorted(chemin.parent.iterdir()):
+            if s.suffix.lower() == '.zip':
+                try:
+                    with zipfile.ZipFile(s) as z:
+                        for i in z.infolist():
+                            reconnaitre(i.file_size, lambda: z.read(i))
+                except zipfile.BadZipFile:
+                    print(f'{s.name} est abîmé ou incomplet : laissé de côté')
+            elif s.is_file():
+                reconnaitre(s.stat().st_size, s.read_bytes)
+    assert f.get('schema') == 'turath-oeuvre-1' and f['vers'], f'{chemin.name} n’est pas une œuvre de l’application'
     for p in f['pistes']:
-        if p['id'] in sons:
-            assert empreinte(sons[p['id']]) == p['sha256'], ('son différent de celui de la fiche', p['nom'])
+        assert p['id'] not in sons or empreinte(sons[p['id']]) == p['sha256'], f"le son de « {p['nom']} » n’est pas celui de l’œuvre"
     return f, sons
+
+
+def decouper(fichier):
+    """Les vers d'un texte, avec le découpage de l'application."""
+    r = subprocess.run(['node', '-e', "console.log(JSON.stringify(require(process.argv[1]).decouper(require('fs').readFileSync(0,'utf8'))))", str(ICI.parent / 'oeuvres/coeur.js')],
+                       input=lire(fichier), capture_output=True, text=True, encoding='utf-8')
+    assert r.returncode == 0, motif(r.stderr)
+    vers = json.loads(r.stdout)
+    trop = [str(i) for i, v in enumerate(vers, 1) if len(v) > 5]
+    assert not trop, f"{fichier.name} : plus de cinq colonnes au vers {', '.join(trop[:8])} : une seule barre verticale entre deux colonnes"
+    return vers
 
 
 def composer(dossier, p):
     """Une œuvre faite du texte et des sons reçus, avec le découpage en vers de l'application (une ligne par vers, ou deux)."""
-    regles = ICI.parent / 'oeuvres' / 'coeur.js'
-    vers = json.loads(subprocess.run(['node', '-e', f'const C=require({json.dumps(str(regles))});let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(C.decouper(s))))'],
-                                     input=(dossier / p['texte']).read_text(encoding='utf-8'), capture_output=True, text=True, check=True).stdout)
+    manque = [k for k in ('id', 'titre', 'maitre', 'texte', 'voix') if not p.get(k)]
+    assert not manque, 'il manque dans la fiche : ' + ', '.join(manque)
+    identifiants(p)
     f = {'schema': 'turath-oeuvre-1', 'id': p['id'], 'titre': p['titre'], 'arabe': p.get('arabe', ''), 'maitre': p['maitre'], 'genre': 'poeme', 'statut': 'a-relire',
-         'source': p['source'], 'vers': vers, 'parties': p.get('parties', []), 'pistes': []}
+         'source': p.get('source') or {}, 'vers': decouper(dossier / p['texte']), 'parties': p.get('parties', []), 'pistes': []}
     sons = {}
     for v in p['voix']:
-        s = (dossier / v['fichier']).read_bytes()
-        f['pistes'].append({'id': v['id'], 'nom': v['nom'], 'duree': len(decoder(s)) // 16, 'type': 'audio/mpeg', 'octets': len(s), 'sha256': empreinte(s), 'reperes': []})
-        sons[v['id']] = s
+        with pour(v.get('nom') or v['id'], v.get('fichier')):
+            assert v.get('nom') and v.get('fichier'), 'il manque « nom » ou « fichier » dans la fiche'
+            assert type(v.get('debut', 0)) in (int, float), '« debut » est un nombre de secondes, par exemple 8.5'
+            s = (dossier / v['fichier']).read_bytes()
+            f['pistes'].append({'id': v['id'], 'nom': v['nom'], 'duree': len(decoder(s)) // 16, 'type': 'audio/mpeg', 'octets': len(s), 'sha256': empreinte(s),
+                                'reperes': [[round(v['debut'] * 1000), 0, 1]] if 'debut' in v else []})
+            sons[v['id']] = s
     return f, sons
 
 
-def ffmpeg(entree, *options):
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-i', 'pipe:0', *options, 'pipe:1'], input=entree, capture_output=True)
-    assert r.returncode == 0 and r.stdout, r.stderr.decode()[-600:]
-    return r.stdout
+def identifiants(p):
+    """Des noms de fichiers et des adresses en seront faits : lettres minuscules sans accent, chiffres et tirets."""
+    assert 1 <= len(p['voix']) <= 5, f"une qaṣîda a de une à cinq voix : la fiche en a {len(p['voix'])}"
+    noms = [p['id'], *(w.get('id') or '' for w in p['voix'])]
+    for n in noms:
+        assert re.fullmatch('[a-z0-9][a-z0-9-]{1,59}', n) and n not in ('cache', 'essai', 'cheikh'), \
+            f'l’identifiant « {n} » ne convient pas : de 2 à 60 lettres minuscules sans accent, chiffres et tirets, sans espace (ni « cache », « essai », « cheikh »)'
+    assert len(set(noms[1:])) == len(p['voix']), 'deux voix portent le même identifiant : ' + ', '.join(noms[1:])
+
+
+def ffmpeg(son, *options, mots='error'):
+    """Le son passe par un vrai fichier : un M4A de téléphone range souvent sa table à la fin, et il faut pouvoir y revenir."""
+    with tempfile.NamedTemporaryFile() as t:
+        t.write(son)
+        t.flush()
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-v', mots, '-i', t.name, '-vn', '-ac', '1', *options], capture_output=True)
+    assert r.returncode == 0, 'ce fichier n’est pas un son lisible (' + (r.stderr.decode(errors='replace').strip().splitlines() or ['ffmpeg'])[-1][:200] + ')'
+    return r
 
 
 def decoder(son):
-    return np.frombuffer(ffmpeg(son, '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le'), np.float32)
+    x = np.frombuffer(ffmpeg(son, '-ar', '16000', '-f', 'f32le', 'pipe:1').stdout, np.float32)
+    assert len(x) >= 16000, 'ce fichier ne contient presque aucun son'
+    return x
 
 
 # ---- Proposer et comparer ----
 
+def admise(f):
+    """L'application contrôle une œuvre en l'ouvrant, sans dire ce qui la gêne : l'outil le fait avant elle, en le nommant."""
+    cle = lambda s: re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,79}', s or '')
+    for quoi, i in [('de l’œuvre', f['id']), *(('d’une voix', p['id']) for p in f['pistes'])]:
+        assert cle(i), f'l’identifiant {quoi}, « {i} », n’est pas pris par l’application : seulement des lettres sans accent, des chiffres et des tirets, sans espace'
+    assert (f['source'].get('texte') or '').strip(), 'la source du texte manque : remplis « source.texte » dans la fiche'
+    for nom, v in (('titre', f['titre']), ('maitre', f['maitre']), ('arabe', f.get('arabe') or '')):
+        assert len(v) <= 240, f'« {nom} » fait {len(v)} signes : l’application en accepte 240'
+    for i, v in enumerate(f['vers'], 1):
+        assert v[0].strip(), f'vers {i} : sa première moitié est vide'
+        assert 2 <= len(v) <= 5, f'vers {i} : il a {len(v)} colonnes, l’application en accepte cinq'
+    r = subprocess.run(['node', '-e', "require(process.argv[1]).verifier(JSON.parse(require('fs').readFileSync(0,'utf8')))", str(ICI.parent / 'oeuvres/coeur.js')],
+                       input=court(f), capture_output=True, text=True, encoding='utf-8')
+    assert r.returncode == 0, 'l’application refuserait cette œuvre : ' + motif(r.stderr)
+
+
+def a_proposer(f, sons, voulue):
+    """Les voix à caler : pas celles que l'oreille a déjà vérifiées, ni la proposition d'avant quand l'enregistrement d'origine est là."""
+    l = [p for p in f['pistes'] if p['id'] in sons]
+    assert l, 'aucun son : pose à côté de l’œuvre les enregistrements d’origine, ou le « ….zip » rendu par « proposer »'
+    if voulue:
+        l = [p for p in l if voulue in (p['id'], p['nom'])] or [p for p in l if voulue in origine(p)]
+        assert l, f'aucune voix « {voulue} » avec son son dans cette œuvre : ' + lister(f['pistes'])
+    else:
+        faites, ici = {origine(p)[0] for p in f['pistes'] if VERIFIEE in p['nom']}, {p['id'] for p in l}
+        l = [p for p in l if origine(p)[0] not in faites and (origine(p)[0] == p['id'] or origine(p)[0] not in ici)]
+        assert l, 'toutes les voix sont déjà vérifiées : écris --voix pour en refaire une'
+    assert len({origine(p)[0] for p in l}) == len(l), 'plusieurs versions de la même voix : choisis avec --voix parmi ' + lister(l)
+    return l
+
+
 def proposer(o):
     import reperes
     f, sons = ouvrir(o.oeuvre)
-    voix = [p for p in f['pistes'] if p['id'] in sons and (not o.voix or o.voix in (p['id'], p['nom']))]
-    assert voix, 'aucun son dans cet envoi : choisis « avec les voix » dans l’application'
-    ajout, exacts = [], {}
-    dire = lambda s: print('   ', s)
+    voix = a_proposer(f, sons, o.voix)
+    admise({**f, 'pistes': []})              # avant le long calcul
+    ajout, exacts, n = [], {}, len(f['vers'])
+    noter = lambda s: print('   ', s)
     for p in voix:
-        n = len(f['vers'])
-        opus, paquets = une_fois(sons[p['id']], o.debit)
-        duree = len(paquets) * 20
-        tete, corps, index = webm.assembler(opus, paquets, list(range(0, duree, 5000)))
-        exact = tete + b''.join(corps) + index
-        x = decoder(exact)
-        try:
-            r, doute, info = reperes.proposer(x, n, p['reperes'], o.fois, dire)
-        except SystemExit as e:
-            if not p['reperes']:
-                raise
-            print(f"{p['nom']} : {e} Ils sont laissés de côté (un MP3 à débit variable décale ce que l’on cale après un saut).")
-            r, doute, info = reperes.proposer(x, n, (), o.fois, dire)
-        r = [x for i, x in enumerate(r) if x[0] < duree and (not i or x[0] > r[i - 1][0])]
-        cle, nom = nu(p)
-        exacts[cle + EXACT] = exact
-        ajout.append({'id': cle + EXACT, 'nom': nom + A_VERIFIER, 'duree': duree, 'type': 'audio/webm', 'octets': len(exact), 'sha256': empreinte(exact), 'reperes': r, 'onde': onde(x, 128)})
-        a_revoir = [(q, x) for q, x in zip(doute, [y for y in r if y[2] != 2]) if q > .45]
+        with pour(p['nom']):
+            opus, paquets = une_fois(sons[p['id']], o.debit)
+            duree = len(paquets) * 20
+            tete, corps, index = webm.assembler(opus, paquets, list(range(0, duree, 5000)))
+            exact = tete + b''.join(corps) + index
+            x, r, doute = decoder(exact), [], []
+            if not o.a_caler:
+                try:
+                    r, doute, info = reperes.proposer(x, n, p['reperes'], o.fois, noter)
+                except SystemExit as e:
+                    if not p['reperes']:
+                        raise
+                    print(f"{p['nom']} : {e} Ils sont laissés de côté (un MP3 à débit variable décale ce que l’on cale après un saut).")
+                    r, doute, info = reperes.proposer(x, n, (), o.fois, noter)
+            r = [m for i, m in enumerate(r) if m[0] < duree and (not i or m[0] > r[i - 1][0])]
+        cle, nom = origine(p)
+        cle, nom = cle[:70] + EXACT, nom[:200] + (A_CALER if o.a_caler else A_VERIFIER)
+        exacts[cle] = exact
+        ajout.append({'id': cle, 'nom': nom, 'duree': duree, 'type': 'audio/webm', 'octets': len(exact), 'sha256': empreinte(exact), 'reperes': r, 'onde': onde(x, 128)})
+        if o.a_caler:
+            print(f"{p['nom']} : {duree / 1000:.0f} s, à caler au doigt")
+            continue
+        a_revoir = sorted(((q, m) for q, m in zip(doute, [y for y in r if y[2] != 2]) if q > .45), reverse=True)
         print(f"{p['nom']} : {len(doute)} passages pour {n} vers, chaque vers {info['fois']} fois, moitiés de {info['demi'][0]:.1f} s et {info['demi'][1]:.1f} s"
-              + (f", retard du doigt retiré {info['biais'] * 1000:.0f} ms" if p['reperes'] else ''))
-        print('    à écouter d’abord :', ', '.join(f"{'refrain' if x[1] < 0 else 'vers ' + str(x[1] + 1)} à {x[0] // 60000}:{x[0] // 1000 % 60:02}" for q, x in sorted(a_revoir, reverse=True)[:12]) or 'rien de particulier')
-    sortie = Path(o.sortie or Path(o.oeuvre).with_name(f['id'] + '-a-verifier.zip'))
+              + (f", retard du doigt retiré {info['biais'] * 1000:.0f} ms" if info['biais'] else ''))
+        print('    à écouter d’abord :', ', '.join(f"{'refrain' if m[1] < 0 else 'vers ' + str(m[1] + 1)} à {m[0] // 60000}:{m[0] // 1000 % 60:02}" for q, m in a_revoir[:12]) or 'rien de particulier')
+        if max(doute) > .55 and sum(m[2] == 1 for m in p['reperes']) < 3:      # ce que ce seuil laisse passer et arrête à tort : python3 essai.py
+            print('    RÉSULTAT INCERTAIN : tout peut être décalé. Relance avec --a-caler, cale au doigt les trois premiers vers dans l’application, puis repars de l’œuvre renvoyée.')
+    sortie = Path(o.sortie or Path(o.oeuvre).with_name(f['id'] + (f'-{origine(voix[0])[0]}' if o.voix else '') + ('-a-caler.zip' if o.a_caler else '-a-verifier.zip')))
+    f = {**f, 'pistes': ajout}
+    admise(f)
     with zipfile.ZipFile(sortie, 'w') as z:    # sans compression, comme les envois de l'application
-        z.writestr('oeuvre.json', court({**f, 'pistes': ajout}))
+        z.writestr('oeuvre.json', court(f))
         for cle, son in exacts.items():
             z.writestr(cle + '.audio', son)
-    print(f'À ouvrir dans l’application (Œuvres › Ajouter › Fichier reçu), {sortie.stat().st_size / 1e6:.1f} Mo :', sortie)
+    print(f'À ouvrir dans l’application (Livres › Œuvres › Ajouter › Œuvre reçue), {sortie.stat().st_size / 1e6:.1f} Mo :', sortie)
 
 
 def ecarts(verifies, proposes):
@@ -151,23 +288,24 @@ def ecarts(verifies, proposes):
 
 def comparer(o):
     f, g = ouvrir(o.verifiee)[0], ouvrir(o.proposee)[0]
-    for p in f['pistes']:
-        for q in g['pistes']:
-            if p['sha256'] == q['sha256'] and p['reperes'] and q['reperes'] and p['reperes'] != q['reperes']:
-                e = ecarts(p['reperes'], q['reperes'])
-                x = np.array([abs(v) if v is not None else 1e9 for v in e.values()])
-                print(f"{q['nom']} contre {p['nom']} : {len(x)} débuts, {np.mean(x <= 150) * 100:.0f} % justes à 0,15 s, "
-                      f"écart médian {np.median(x):.0f} ms, neuf sur dix sous {np.percentile(x, 90):.0f} ms, absents {int((x > 1e8).sum())}")
-                pires = sorted(((v, k) for k, v in e.items() if v is not None and abs(v) > 150), key=lambda t: -abs(t[0]))[:10]
-                if pires:
-                    print('    les plus loin :', ', '.join(f'vers {k[0] + 1}{" (reprise)" if k[1] else ""} {v:+} ms' for v, k in pires))
+    faites = [p for p in f['pistes'] if VERIFIEE in p['nom']] or f['pistes']
+    paires = [(p, q) for p in faites for q in g['pistes'] if p['sha256'] == q['sha256'] and p['reperes'] and q['reperes']]
+    assert paires, 'rien à comparer : ces deux fichiers n’ont aucun enregistrement commun qui porte des repères'
+    for p, q in paires:
+        e = ecarts(p['reperes'], q['reperes'])
+        x = np.array([abs(v) if v is not None else 1e9 for v in e.values()])
+        print(f"{q['nom']} contre {p['nom']} : {len(x)} débuts, {np.mean(x <= 150) * 100:.0f} % justes à 0,15 s, "
+              f"écart médian {np.median(x):.0f} ms, neuf sur dix sous {np.percentile(x, 90):.0f} ms, absents {int((x > 1e8).sum())}")
+        pires = sorted(((v, k) for k, v in e.items() if v is not None and abs(v) > 150), key=lambda t: -abs(t[0]))[:10]
+        if pires:
+            print('    les plus loin :', ', '.join(f'vers {k[0] + 1}{" (reprise)" if k[1] else ""} {v:+} ms' for v, k in pires))
 
 
-# ---- Publier ----
+# ---- Couper ----
 
 def niveau(son):
     """Le gain qui amène la voix au niveau commun, sans rien changer d'autre : ni compression, ni filtre."""
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-i', 'pipe:0', '-vn', '-ac', '1', '-af', 'loudnorm=print_format=json', '-f', 'null', '-'], input=son, capture_output=True)
+    r = ffmpeg(son, '-af', 'loudnorm=print_format=json', '-f', 'null', '-', mots='info')
     m = json.loads(re.search(rb'\{[^{}]*"input_i"[^{}]*\}', r.stderr).group())
     fort, crete = float(m['input_i']), float(m['input_tp'])
     return 0. if fort < -60 else round(min(-18 - fort, -1.5 - crete), 2)
@@ -179,6 +317,7 @@ def coupes(x, reperes):
     n = len(x) // 320
     e = np.sqrt((x[:n * 320].reshape(n, 320) ** 2).mean(1) + 1e-12)
     e = np.convolve(np.pad(e, 1, 'edge'), [.25, .5, .25], 'valid')
+    calme = .1 * np.sqrt((x[np.abs(x) > .1 * np.abs(x).max()] ** 2).mean())      # une vraie respiration : vingt décibels sous le chant
     l, avant = [], 0
     for ms, v, marque in reperes:
         if marque == 2:
@@ -186,6 +325,8 @@ def coupes(x, reperes):
             continue
         a, b = max(int(np.ceil(max(avant + 40, ms - 260) / 20)), 0), max(ms // 20 - 2, 0)
         k = a + int(np.argmin(e[a:b + 1] * (1 + .15 * (b - np.arange(a, b + 1)) / 13))) if a < b < n else max(min(ms // 20, n - 1), 0)
+        if a < b < n and e[k] > calme:         # aucune respiration : on coupe juste avant le repère que l'oreille a jugé
+            k = b
         if l and k * 20 <= l[-1][0]:
             k = l[-1][0] // 20 + 1
         l.append([k * 20, v, int(marque == 1 or v >= 0 and (not l or l[-1][1] != v))])
@@ -209,8 +350,8 @@ def une_fois(son, debit=40):
     """(OpusHead, paquets). Un son déjà encodé ici est repris tel quel : il ne l'est jamais deux fois."""
     if son[:4] == b'\x1aE\xdf\xa3' and b'TURATH' in son[:300]:
         return webm.relire(son)
-    return webm.paquets_ogg(ffmpeg(son, '-vn', '-ac', '1', '-ar', '48000', '-af', f'volume={niveau(son)}dB', '-c:a', 'libopus', '-b:a', f'{debit}k', '-vbr', 'on',
-                                   '-frame_duration', '20', '-application', 'audio', '-f', 'ogg'))
+    return webm.paquets_ogg(ffmpeg(son, '-ar', '48000', '-af', f'volume={niveau(son)}dB', '-c:a', 'libopus', '-b:a', f'{debit}k', '-vbr', 'on',
+                                   '-frame_duration', '20', '-application', 'audio', '-f', 'ogg', 'pipe:1').stdout)
 
 
 def encoder(son, reperes, debit=40):
@@ -220,7 +361,7 @@ def encoder(son, reperes, debit=40):
     l = [m for m in coupes(x, reperes) if m[0] < len(paquets) * 20]
     tete, corps, index = webm.assembler(opus, paquets, [m[0] for m in l])
     fichier = tete + b''.join(corps) + index
-    assert webm.relire(fichier) == (opus, paquets), 'relecture'
+    assert webm.relire(fichier) == (opus, paquets), 'le fichier écrit ne se relit pas à l’identique'
     y = decoder(fichier)
     for t in np.linspace(.1, .85, 5) * min(len(x), len(y)):      # le son publié tombe au même instant que l'original
         a, b = x[int(t):int(t) + 32000], y[int(t):int(t) + 32000]
@@ -228,42 +369,144 @@ def encoder(son, reperes, debit=40):
             c = np.fft.irfft(np.fft.rfft(b, 65536) * np.conj(np.fft.rfft(a, 65536)))
             d = int(np.argmax(np.abs(c)))
             d = d - 65536 if d > 32768 else d
-            assert abs(d) <= 160, f'décalage de {d / 16:.0f} ms'
+            assert abs(d) <= 160, f'le son publié serait décalé de {d / 16:.0f} ms'
     m = [[d, len(c), empreinte(c)[:32], v, k] for (d, v, k), c in zip(l, corps)]
     return fichier, tete, m, len(paquets) * 20, onde(x)
 
 
+# ---- Publier et retirer ----
+
+def suites(depot):
+    """Les dépôts qui prennent la suite du premier, rangés à côté de lui."""
+    return sorted(depot.parent.glob(PREMIER + '-[2-9]'))
+
+
+def lier(de, vers):
+    """Un fichier de voix ne change jamais sous un même nom : un lien évite de le recopier."""
+    if vers.endswith('.weba'):
+        try:
+            return os.link(de, vers)
+        except OSError:                        # ce disque n'a pas de liens
+            pass
+    shutil.copy2(de, vers)
+
+
+@contextmanager
+def atelier(chemin):
+    """Une copie des dépôts, où tout se prépare et se contrôle : un refus ou une coupure ne touche à rien.
+    Ce qui est bon est rendu ensuite, le catalogue en dernier, et la copie du catalogue rangée dans l'application suit."""
+    vrai = Path(chemin).resolve()
+    assert (vrai / '.git').exists(), f'{chemin} n’est pas un dépôt'
+    assert vrai not in suites(vrai), f'le catalogue est dans le premier dépôt : donne {PREMIER}, pas {vrai.name}'
+    with tempfile.TemporaryDirectory(dir=vrai.parent) as t:
+        depots = {Path(t) / d.name: d for d in [*suites(vrai), vrai] if (d / '.git').exists()}
+        for neuf, d in depots.items():
+            shutil.copytree(d, neuf, ignore=shutil.ignore_patterns('.git'), copy_function=lier)
+        yield Path(t) / vrai.name
+        fichiers = lambda d: {x.relative_to(d) for x in d.rglob('*') if x.is_file() and '.git' not in x.relative_to(d).parts}
+        for neuf, d in depots.items():
+            for n in sorted(fichiers(neuf), key=lambda n: n.name == 'catalogue.json'):
+                (d / n).parent.mkdir(exist_ok=True)
+                if not (d / n).exists() or not (d / n).samefile(neuf / n) and (d / n).read_bytes() != (neuf / n).read_bytes():
+                    shutil.copyfile(neuf / n, d / n)
+        for neuf, d in depots.items():
+            for n in fichiers(d) - fichiers(neuf):
+                (d / n).unlink()
+    shutil.copyfile(vrai / 'catalogue.json', ICI / 'catalogue.json')
+
+
 def publier(o):
     f, sons = ouvrir(o.oeuvre)
-    p = json.loads(Path(o.fiche).read_text(encoding='utf-8'))
-    ajouter(Path(o.depot), f, sons, p, o.debit, copie=ICI / 'catalogue.json')
+    p = lire_json(Path(o.fiche))
+    if 'texte' in p:                           # la fiche et son texte l'emportent : c'est là que l'on corrige
+        vers = decouper(Path(o.fiche).parent / p['texte'])
+        assert len(vers) == len(f['vers']), f"le texte de la fiche a {len(vers)} vers et l’œuvre calée {len(f['vers'])} : les repères ne vont plus avec, repars de « proposer »"
+        f['vers'] = vers
+    f.update({k: p[k] for k in ('titre', 'arabe', 'source', 'relecteur', 'parties') if k in p})
+    with atelier(o.depot) as depot:
+        ajouter(depot, f, sons, p, o.debit)
 
 
-def ajouter(depot, f, sons, p, debit=40, copie=None, exemple=False, du=None):
+def retirer(o):
+    """Une qaṣîda, ou une seule de ses voix, quitte le site ; elle quitte ensuite les appareils à la première lecture du catalogue."""
+    with atelier(o.depot) as depot:
+        avant = catalogue(depot)
+        q = next((q for q in avant['qasaid'] if q['id'] == o.id), None)
+        assert q, f'« {o.id} » n’est pas dans ce dépôt : ' + (', '.join(q['id'] for q in avant['qasaid']) or 'il est vide')
+        lignes = []
+        if o.voix:
+            f = json.loads((depot / q['fiche']['fichier']).read_text(encoding='utf-8'))
+            reste = [v for v in f['voix'] if o.voix not in (v['id'], v['nom'])]
+            assert len(reste) < len(f['voix']), f'aucune voix « {o.voix} » : ' + ', '.join(f"{v['id']} ({v['nom']})" for v in f['voix'])
+            assert reste, 'c’est sa seule voix : retire la qaṣîda entière, sans --voix'
+            lignes = [inscrire(depot, {**f, 'voix': reste}, q.get('une'))]
+        clore(depot, avant, [y for x in avant['qasaid'] for y in (lignes if x is q else [x])])
+    print('Retiré ici. Envoie le dépôt : le site et les appareils suivront. L’historique public garde l’ancien fichier tant qu’on ne l’a pas purgé (docs/QASAID.md).')
+
+
+def limites(f, p):
+    """Les longueurs que l'application accepte (coeur.js), dites champ par champ avant d'encoder quoi que ce soit."""
+    def dire(o, champ, n, ou, requis=True):
+        s = o.get(champ) if isinstance(o, dict) else None
+        if isinstance(s, str):
+            s = o[champ] = ' '.join(s.split())
+        assert not requis or s, f'« {champ} » manque {ou}'
+        assert not s or isinstance(s, str) and len(s) <= n, f'« {champ} » {ou} fait {len(str(s))} signes : l’application en accepte {n}'
+    dire(p, 'maitre', 80, 'dans la fiche'), dire(p, 'voie', 60, 'dans la fiche', False)
+    dire(f, 'titre', 120, 'dans l’œuvre'), dire(f, 'arabe', 200, 'dans l’œuvre', False), dire(f, 'relecteur', 200, 'dans l’œuvre', False)
+    for champ in ('texte', 'traduction', 'droits'):
+        dire(f.get('source'), champ, 1000, 'dans la source', champ == 'texte')
+    assert not any(any(v[3:]) for v in f['vers']) or f['source'].get('traduction'), 'ce texte porte une traduction : dis d’où elle vient dans « source.traduction »'
+    for w in p['voix']:
+        ou = f"pour la voix « {w.get('nom') or w['id']} »"
+        dire(w, 'nom', 80, ou), dire(w, 'origine', 80, ou, False), dire(w, 'source', 600, ou), dire(w, 'accord', 600, ou)
+        assert w.get('style') in ('kurel', 'rajass'), f'« style » {ou} : kurel (un groupe) ou rajass (une seule personne)'
+        assert re.fullmatch(PREMIER + '(-[2-9])?', w.get('depot', PREMIER)), f'« depot » {ou} : {PREMIER}, ou {PREMIER}-2 à -9'
+
+
+def choisir(f, w):
+    """La voix de l'œuvre dont parle la fiche. L'application en garde parfois plusieurs versions : celle que l'outil a rendue passe avant l'enregistrement
+    d'origine, et celle que l'oreille a vérifiée avant les autres. Dans le doute, on demande : publier la mauvaise serait une fausse attribution."""
+    de = w.get('de') or w['id']
+    l = [t for t in f['pistes'] if de in (t['id'], t['nom'], *origine(t))]
+    assert l, f'aucune voix « {de} » dans l’œuvre renvoyée : ' + lister(f['pistes'])
+    l = [t for t in l if t['id'] != origine(t)[0]] or l
+    l = [t for t in l if t['id'] == de] or [t for t in l if VERIFIEE in t['nom']] or l
+    assert len(l) == 1, f'plusieurs voix répondent à « {de} » : {lister(l)}. Écris l’identifiant de la bonne dans "de".'
+    return l[0]
+
+
+def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
     """Range une qaṣîda dans le dépôt : ses voix, sa fiche, le catalogue et la page d'accueil."""
-    assert 1 <= len(p['voix']) <= 5, 'une qaṣîda a de une à cinq voix'
-    noms = [p['id'], *(w['id'] for w in p['voix'])]
-    assert all(re.fullmatch('[a-z0-9][a-z0-9-]{1,59}', n) and n not in ('cache', 'essai', 'cheikh') for n in noms) and len(set(noms[1:])) == len(noms) - 1, ('identifiants', noms)
+    identifiants(p)
+    limites(f, p)
     for d in ('voix', 'qasaid'):
         (depot / d).mkdir(parents=True, exist_ok=True)
-    voix, garde = [], set()
+    voix = []
     for w in p['voix']:
-        de = w.get('de', w['id'])              # la voix vérifiée d'abord, si l'enregistrement d'origine est là aussi
-        t = next((t for t in sorted(f['pistes'], key=lambda t: not t['id'].endswith(EXACT)) if de in (t['id'], t['nom'], *nu(t))), None)
-        assert t and t['id'] in sons, ('voix absente de l’envoi', de)
-        assert w.get('source', '').strip() and w.get('accord', '').strip() and w['style'] in ('kurel', 'rajass'), ('source, accord ou style manquant', de)
-        dits = {v for _, v, k in t['reperes'] if v >= 0 and k == 1}
-        assert dits, ('voix sans repère', de)
-        fichier, tete, m, duree, o = encoder(sons[t['id']], t['reperes'], debit)
-        sha = empreinte(fichier)
-        assert len(fichier) < FICHIER, ('fichier trop lourd', de)
-        nom = f"voix/{p['id']}-{w['id']}-{sha[:8]}.weba"
-        (depot / nom).write_bytes(fichier)
-        garde.add(nom)
+        with pour(w['nom']):
+            t, ou = choisir(f, w), w.get('depot', PREMIER)
+            assert exemple or t['id'] != origine(t)[0], f"« {t['nom']} » est l’enregistrement d’origine : passe-le par « proposer », et vérifie à l’oreille la voix qu’il rend"
+            assert exemple or VERIFIEE in t['nom'], f"« {t['nom']} » n’a pas été vérifiée à l’oreille jusqu’au bout : fais-le dans l’application, puis renvoie l’œuvre"
+            assert t['id'] in sons, f"le son de « {t['nom']} » n’est pas là : pose à côté de l’œuvre vérifiée le fichier « ….zip » rendu par « proposer »"
+            dits = {v for _, v, k in t['reperes'] if v >= 0 and k == 1}
+            assert dits, 'aucun repère'
+            tus = [str(i + 1) for i in range(len(f['vers'])) if i not in dits]
+            assert not tus or w.get('partielle'), f'{len(tus)} vers sans repère ({", ".join(tus[:12])}) : cale-les, ou écris "partielle": true si l’enregistrement ne les dit pas'
+            fichier, tete, m, duree, o = encoder(sons[t['id']], t['reperes'], debit)
+            assert len(fichier) < FICHIER, f'{len(fichier) / 1e6:.0f} Mo : trop lourd pour un seul fichier'
+            sha = empreinte(fichier)
+            nom = f"voix/{p['id']}-{w['id']}-{sha[:8]}.weba"
+            la = depot if ou == PREMIER else depot.parent / ou
+            assert la.is_dir(), f'le dépôt {ou} n’est pas à côté de {depot.name}'
+            (la / 'voix').mkdir(exist_ok=True)
+            (la / nom).unlink(missing_ok=True)
+            (la / nom).write_bytes(fichier)
         voix.append({'id': w['id'], 'nom': w['nom'], 'style': w['style'], **({'origine': w['origine']} if w.get('origine') else {}), 'duree': duree, 'octets': len(fichier),
-                     'source': w['source'], 'accord': w['accord'], 'depot': w.get('depot', 'turath-qasaid-audio'), 'fichier': nom, 'sha256': sha,
+                     'source': w['source'], 'accord': w['accord'], 'depot': ou, 'fichier': nom, 'sha256': sha,
                      'tete': base64.b64encode(tete).decode(), 'reperes': [r for r in t['reperes'] if r[0] < duree], 'morceaux': m, 'onde': o})
         print(f"  {w['nom']} : {duree / 1000:.0f} s, {len(fichier) / 1e6:.2f} Mo, {len(dits)} vers sur {len(f['vers'])}, {len(m)} morceaux")
+    assert len({v['sha256'] for v in voix}) == len(voix), 'le même enregistrement est donné pour deux voix'
     vers = []
     for v in f['vers']:
         v = list(v)
@@ -274,39 +517,51 @@ def ajouter(depot, f, sons, p, debit=40, copie=None, exemple=False, du=None):
          **({'arabe': f['arabe']} if f.get('arabe') else {}), 'source': {k: s for k, s in f['source'].items() if s},
          **({'relecteur': f['relecteur']} if f.get('relecteur') else {}), **({'exemple': True} if exemple else {}),
          **({'parties': f['parties']} if f.get('parties') else {}), 'vers': vers, 'voix': voix}
-    b = court(q).encode()
-    nom = f"qasaid/{p['id']}-{empreinte(b)[:8]}.json"
-    (depot / nom).write_bytes(b)
-    garde.add(nom)
-    # Les fichiers d'avant s'en vont : ce qui est déjà gardé sur un appareil l'est par morceau, et ne se perd pas.
-    motif = re.compile(rf"(voix/{re.escape(p['id'])}-({'|'.join(re.escape(w['id']) for w in p['voix'])})-[0-9a-f]{{8}}\.weba|qasaid/{re.escape(p['id'])}-[0-9a-f]{{8}}\.json)")
-    for d in ('voix', 'qasaid'):
-        for vieux in (depot / d).iterdir():
-            if motif.fullmatch(f'{d}/{vieux.name}') and f'{d}/{vieux.name}' not in garde:
-                vieux.unlink()
-    ligne = {'id': p['id'], 'maitre': p['maitre'], **({'voie': p['voie']} if p.get('voie') else {}), 'titre': f['titre'], **({'arabe': f['arabe']} if f.get('arabe') else {}),
-             'vers': len(vers), **({'une': True} if p.get('une') else {}), **({'exemple': True} if exemple else {}),
-             'fiche': {'fichier': nom, 'octets': len(b), 'sha256': empreinte(b)},
-             'voix': [{k: v[k] for k in ('id', 'nom', 'style', 'origine', 'duree', 'octets') if k in v} for v in voix]}
+    avant, ligne = catalogue(depot), inscrire(depot, q, p.get('une'))
+    l = [ligne if x['id'] == p['id'] else {k: v for k, v in x.items() if k != 'une' or not p.get('une')} for x in avant['qasaid']]      # une seule à la une
+    clore(depot, avant, l if ligne in l else [*l, ligne], du)
+
+
+def catalogue(depot):
     c = depot / 'catalogue.json'
-    avant = json.loads(c.read_text(encoding='utf-8')) if c.exists() else {'du': '', 'qasaid': []}
-    l = [ligne if x['id'] == p['id'] else x for x in avant['qasaid']]
-    if ligne not in l:
-        l.append(ligne)
+    return json.loads(c.read_text(encoding='utf-8')) if c.exists() else {'du': '', 'qasaid': []}
+
+
+def inscrire(depot, q, une=False):
+    """Écrit une fiche sous un nom qui porte son empreinte, et rend sa ligne du catalogue."""
+    b = court(q).encode()
+    nom = f"qasaid/{q['id']}-{empreinte(b)[:8]}.json"
+    (depot / nom).write_bytes(b)
+    return {**{k: q[k] for k in ('id', 'maitre', 'voie', 'titre', 'arabe') if k in q}, 'vers': len(q['vers']), **({'une': True} if une else {}),
+            **({'exemple': True} if q.get('exemple') else {}), 'fiche': {'fichier': nom, 'octets': len(b), 'sha256': empreinte(b)},
+            'voix': [{k: v[k] for k in ('id', 'nom', 'style', 'origine', 'duree', 'octets') if k in v} for v in q['voix']]}
+
+
+def clore(depot, avant, l, du=None):
+    """Écrit le catalogue et la page d'accueil, retire de chaque dépôt ce que plus rien n'annonce, le pèse, et contrôle le tout."""
     if l != avant['qasaid']:
         jour = du or date.today().isoformat()
         # Deux publications le même jour restent dans l'ordre : l'application garde toujours la plus récente.
         d = avant['du'] if avant['du'] >= jour else ''
         avant['du'] = jour if not d else f"{d[:10]}.{int(d[11:] or 0) + 1:02}"
-    texte = f'{{"v":1,"du":"{avant["du"]}","qasaid":[\n' + ',\n'.join(map(court, l)) + '\n]}\n'
-    c.write_text(texte, encoding='utf-8')
+    (depot / 'catalogue.json').write_text(f'{{"v":1,"du":"{avant["du"]}","qasaid":[\n' + ',\n'.join(map(court, l)) + '\n]}\n', encoding='utf-8')
     (depot / 'index.html').write_text(accueil(depot, l), encoding='utf-8')
     (depot / '.nojekyll').write_text('')
-    poids = sum(x.stat().st_size for x in depot.rglob('*') if x.is_file() and '.git' not in x.parts)
-    assert poids < DEPOTS, 'ce dépôt est plein : ouvre turath-qasaid-audio-2, et indique "depot" dans la fiche des voix suivantes'
-    subprocess.run(['node', str(ICI / 'controler.cjs'), str(depot)], check=True)
-    if copie:
-        copie.write_text(texte, encoding='utf-8')
+    annonces = [(PREMIER, x['fiche']['fichier']) for x in l]
+    annonces += [(v['depot'], v['fichier']) for x in l for v in json.loads((depot / x['fiche']['fichier']).read_text(encoding='utf-8'))['voix']]
+    for d in [depot, *suites(depot)]:
+        nom = PREMIER if d == depot else d.name
+        for x in [*d.glob('voix/*'), *d.glob('qasaid/*')]:
+            if (nom, f'{x.parent.name}/{x.name}') not in annonces:
+                x.unlink()
+        poids = sum(x.stat().st_size for x in d.rglob('*') if x.is_file() and '.git' not in x.relative_to(d).parts)
+        plein = f'{nom} pèse {poids / 1e6:.0f} Mo, pour {DEPOTS / 1e6:.0f} au plus'
+        assert poids < DEPOTS, f'{plein} : ouvre le dépôt suivant ({PREMIER}-2, puis -3…) à côté de lui, et indique-le par "depot" pour les nouvelles voix de la fiche'
+        if poids > DEPOTS * .88:
+            print(f'{plein} : prépare le dépôt suivant.')
+    r = subprocess.run(['node', str(ICI / 'controler.cjs'), str(depot)], capture_output=True, text=True, encoding='utf-8')
+    assert r.returncode == 0, motif(r.stderr)
+    print(r.stdout.strip())
 
 
 def accueil(depot, l):
@@ -352,6 +607,7 @@ def main():
     p.add_argument('oeuvre')
     p.add_argument('--voix')
     p.add_argument('--fois', type=int)
+    p.add_argument('--a-caler', action='store_true')
     p.add_argument('--debit', type=int, default=40)
     p.add_argument('--sortie')
     p.set_defaults(agir=proposer)
@@ -365,8 +621,18 @@ def main():
     p.add_argument('depot')
     p.add_argument('--debit', type=int, default=40)
     p.set_defaults(agir=publier)
+    p = s.add_parser('retirer')
+    p.add_argument('id')
+    p.add_argument('depot')
+    p.add_argument('--voix')
+    p.set_defaults(agir=retirer)
     o = a.parse_args()
-    o.agir(o)
+    try:
+        o.agir(o)
+    except (AssertionError, FileNotFoundError) as e:
+        if not e.args:
+            raise
+        raise SystemExit(f'Refusé : {clair(e)}') from None
 
 
 if __name__ == '__main__':
