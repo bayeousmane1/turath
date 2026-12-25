@@ -1,7 +1,7 @@
 /* Calendrier spirituel : les règles, sans navigateur. Les dates d'essai sont celles que la presse sénégalaise a rapportées ;
    les dates personnelles sont inventées. */
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('./coeur.js');
+const C=require('./coeur.js'),L=require('./lune.cjs');
 
 const J=C.jourIso,I=C.iso;
 const le=(a,mo,j,h=12,mi=0)=>new Date(a,mo-1,j,h,mi,0,0).getTime();
@@ -280,6 +280,11 @@ test('les rappels : deux jours avant à 9 h précises, à l’heure du télépho
  const e=C.net({traditions:{mouride:true}}),t=le(2026,12,24,10,31),l=C.rappels(e,t);
  assert.deepEqual(l[0],{id:'c00',date:'2027-01-03',heure:'09:00',vers:'evenement/kazu-rajab',titre:'Kazu Rajab dans 2 jours',texte:'nuit du mardi 5 au mercredi 6 janvier · date calculée'});
  assert.equal(C.instant(J('2027-01-03'),'09:00'),le(2027,1,3,9,0));
+ // Quand le croissant sera difficile à voir, le rappel le dit aussi ; une date réglée sur l'annonce n'a plus besoin de réserve.
+ const f=C.vide(),ram=C.rappels(f,t)[0],oram=C.prochaine(f,ev(f,'ramadan'),J('2026-12-24'));
+ assert.deepEqual(ram,{id:'c00',date:'2027-02-07',heure:'09:00',vers:'evenement/ramadan',titre:'Début du Ramadan dans 2 jours',texte:'mardi 9 février · date calculée, à un jour près'});
+ assert.equal(C.rappels(C.regler(f,C.rang(oram.an,9),-1,oram.repere),t)[0].texte,'lundi 8 février');
+ for(const x of C.rappels(tout({delais:[7,2,0]}),t))assert.ok(x.titre.length<=60&&x.texte.length<=90&&x.texte.length>3,JSON.stringify(x));
  assert.deepEqual(l.map(x=>x.date),['2027-01-03','2027-07-21','2027-12-23'],'Kazu Rajab, le Grand Magal, puis le Kazu Rajab suivant');
  // Une minute avant l'heure, le rappel du jour est encore à venir ; à l'heure dite, il est passé.
  assert.equal(C.rappels(e,le(2027,1,3,8,59))[0].date,'2027-01-03');
@@ -492,4 +497,39 @@ test('le catalogue : des repères propres, des faits sans consigne',()=>{
   assert.ok(h.jour===x.jour||(x.jour===30&&h.jour===29));
   assert.equal(o.fin-o.debut,x.forme==='jour'?0:1);
  }
+});
+
+test('la Lune dessinée suit la vraie : nouvelle à chaque conjonction calculée, pleine au milieu',()=>{
+  let pire=0;
+  for(let k=222;k<=952;k++){
+    const f=C.phase(L.nouvelleLune(k)*864e5),e=Math.min(f,1-f);
+    pire=Math.max(pire,e);
+  }
+  // La lunaison moyenne s'écarte de la vraie de quatorze heures au plus : deux centièmes de tour.
+  assert.ok(pire<.025,`écart de ${pire.toFixed(4)} tour`);
+  // Le soir du 24 décembre 2026 (14 Rajab), la Lune est pleine ; huit jours plus tôt, c'est le premier quartier.
+  const f=C.phase(Date.UTC(2026,11,24,19));
+  assert.ok(f>.47&&f<.56,`pleine lune : ${f.toFixed(3)}`);
+  const q=C.phase(Date.UTC(2026,11,16,19));
+  assert.ok(q>.2&&q<.3,`premier quartier : ${q.toFixed(3)}`);
+  assert.ok(C.phase(0)>=0&&C.phase(0)<1&&C.phase(-1e13)>=0&&C.phase(-1e13)<1);
+});
+
+test('les années suivantes d’un temps fort, pour préparer un voyage',()=>{
+  const e=tout(),j0=J('2026-12-24'),o=C.prochaine(e,ev(e,'magal'),j0),l=C.suivantes(e,o);
+  assert.equal(I(o.debut),'2027-07-23');
+  assert.deepEqual(l.map(x=>x.an),[1450,1451]);
+  // Dix-huit Safar : onze jours plus tôt chaque année, à un jour près.
+  l.reduce((avant,x)=>{const d=avant.debut-x.debut;assert.ok(d===-354||d===-355||d===-353,`écart ${d}`);return x},o);
+  assert.equal(C.suivantes(e,o,3).length,3);
+  // Une date annoncée chaque année, ou notée une seule fois, n'a pas de suite connue.
+  const p=C.persoPoser(e,{nom:'Ziarra de la famille',date:'2027-03-06',forme:'jour'});
+  assert.deepEqual(C.suivantes(p.etat,C.prochaine(p.etat,C.trouver(p.etat,p.id),j0)),[]);
+  assert.deepEqual(C.suivantes(e,null),[]);
+  // Une date à soi qui revient chaque année lunaire en a une.
+  const r=C.persoPoser(e,{nom:'Gamou du dahira',mois:5,jour:10,forme:'nuit'}),or=C.prochaine(r.etat,C.trouver(r.etat,r.id),j0);
+  assert.equal(C.suivantes(r.etat,or).length,2);
+  // En fin de table, la suite s'arrête sans erreur.
+  const fin=C.prochaine(e,ev(e,'magal'),J('2076-06-01'));
+  assert.ok(C.suivantes(e,fin,5).length<5);
 });

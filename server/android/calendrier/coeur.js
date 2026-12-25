@@ -21,6 +21,8 @@ const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],
 const MOIS_G=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const MOIS_B=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const MOIS=['Muharram','Safar','Rabîʿ al-Awwal','Rabîʿ ath-Thânî','Jumâdâ al-Ûlâ','Jumâdâ ath-Thâniya','Rajab','Chaabane','Ramadan','Chawwâl','Dhul-Qiʿda','Dhul-Hijja'];
+/* Les mêmes mois, en court, pour tenir dans un insigne. */
+const MOIS_C=['Muharram','Safar','Rabîʿ I','Rabîʿ II','Jumâdâ I','Jumâdâ II','Rajab','Chaabane','Ramadan','Chawwâl','Dhul-Qiʿda','Dhul-Hijja'];
 const premier=n=>n===1?'1er':String(n);
 const parts=j=>{const d=new Date(j*864e5);return {a:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate()}};
 /* « mardi 5 janvier 2027 » (long), « mardi 5 janvier » (court), « mar. 5 janv. 2027 » (bref). */
@@ -234,6 +236,11 @@ function tenue(etat,ev,an){
  return o;
 }
 /* La prochaine tenue : celle dont le dernier jour n'est pas passé. */
+/* Les fois suivantes d'un temps fort qui revient chaque année lunaire : pour qui prépare un voyage longtemps à l'avance. */
+const suivantes=(etat,o,n=2)=>o?.an==null?[]:Array.from({length:n},(_,i)=>tenue(etat,o.ev,o.an+i+1)).filter(Boolean);
+/* L'âge de la Lune, de 0 (nouvelle lune) à 1 (la suivante) ; 0,5 : pleine lune. D'après la lunaison moyenne : juste à une demi-journée près,
+   assez pour dessiner la Lune du soir, pas pour annoncer un croissant (pour cela, voir lune.cjs). */
+const phase=ms=>{const f=((ms/864e5-10962.59766)/29.530588861)%1;return f<0?f+1:f};
 function prochaine(etat,ev,j0){
  if(!ev.mois){const o=tenue(etat,ev,0);return o&&o.fin>=j0?o:null}
  const h=hegire(j0,etat);
@@ -367,7 +374,7 @@ function rappels(etat,maintenant){
   const l=parJour.get(j),seul=l.length===1,{t,d}=l[0];
   return {id:'c'+i.toString(36).padStart(2,'0'),date:iso(j),heure:etat.heure,vers:seul?'evenement/'+t.ev.id:'',
    titre:(seul?titreRappel(t,d):`${l.length} temps forts approchent`).slice(0,60),
-   texte:(seul?quand(t,'court')+(t.source==='calcul'?' · date calculée':''):l.map(x=>x.t.ev.nom).join(' · ')).slice(0,90)};
+   texte:(seul?quand(t,'court')+(t.source==='calcul'?' · '+sure(t):''):l.map(x=>x.t.ev.nom).join(' · ')).slice(0,90)};
  });
 }
 /* Sur l'accueil : les temps forts dont la cloche est en route et qui arrivent dans les deux jours, ou qui ont lieu. */
@@ -406,10 +413,10 @@ function agenda(etat,maintenant,id){
  return o.map(plierLigne).join('\r\n')+'\r\n';
 }
 
-return {MOIS,JOURS,SIGLES,TRADITIONS,PERSO,EVENEMENTS,OUTILS,DELAIS,FORMES,NOM,LIEU,MAX_PERSO,ECART,N,R0,
+return {MOIS,MOIS_C,JOURS,SIGLES,TRADITIONS,PERSO,EVENEMENTS,OUTILS,DELAIS,FORMES,NOM,LIEU,MAX_PERSO,ECART,N,R0,
  jourDe,iso,jourIso,aujourdhui,semaineDe,direJour,jourCourt,jourLong,dateH,premier,rang,suivi,debuts,hegire,leJour,unMois,
  heure,propre,vide,net,reunir,change,active,tousLes,trouver,tradition,sonne,basculer,cloche,delai,regler,annoncer,persoPoser,persoOter,
- repereDe,tenue,prochaine,visibles,aVenir,prochain,ceJour,semaine,grille,dans,quand,dateHegire,origine,sure,pastille,pl,resume,partage,annonces,
+ repereDe,tenue,prochaine,suivantes,phase,visibles,aVenir,prochain,ceJour,semaine,grille,dans,quand,dateHegire,origine,sure,pastille,pl,resume,partage,annonces,
  instant,titreRappel,rappels,proches,declic,agenda};
 })();
 if(typeof module==='object')module.exports=CalendrierCoeur;
