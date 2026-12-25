@@ -1,0 +1,137 @@
+/* Direct · la page de garde (direct/install.py) : un bouton, une ligne, trois modes. Tout le reste est dans les feuilles. */
+@keyframes dg-bat{0%,100%{transform:scaleY(.560)}50%{transform:scaleY(1)}}
+@keyframes dg-tourne{to{transform:rotate(360deg)}}
+@keyframes dg-respire{0%,100%{opacity:.380}50%{opacity:.780}}
+@keyframes dg-eclat{0%,100%{opacity:.120;transform:scale(.550)}50%{opacity:.950;transform:scale(1)}}
+@keyframes dg-monte{from{transform:translateY(28px);opacity:0}}
+@keyframes dg-entre{from{opacity:0;transform:scale(.940)}}
+.dg-cache{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* L'en-tête : le retour, le nom, les sessions et les réglages. */
+body[data-space=direct] .live-shell .live-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:2px 0 8px;letter-spacing:0;container-type:inline-size}
+.live-head .dg-nom{grid-column:2;min-width:0;text-align:center;font-size:clamp(11.500px,3.850cqw,19px);font-weight:800;letter-spacing:.170em;color:#e6c98a;white-space:nowrap}
+.dg-nom b{font-weight:inherit}.dg-nom i{font-style:normal}
+.live-head>.dg-rond{grid-column:1;justify-self:start}
+.live-head .dg-outils{grid-column:3;justify-self:end;display:flex;gap:10px}
+body[data-space=direct] .live-shell a.dg-rond,body[data-space=direct] .live-shell button.dg-rond{flex:none;width:48px;height:48px;min-height:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:#0f4a3bcc;border:1px solid #d8b67250;color:#ecd398;box-shadow:inset 0 1px 0 #ffffff14,0 6px 18px #00000040}
+.dg-rond svg{width:23px;height:23px}
+body[data-space=direct] .live-shell .dg-rond:active{background:#16604c}
+
+/* La garde : tout l'écran, de l'en-tête à la barre du bas. Un treillis d'or dans deux coins, une lueur au centre. */
+body[data-space=direct] .q-space:has(.live-shell.live-garde){display:flex;flex-direction:column;
+ background:radial-gradient(86% 54% at 50% 41%,#125c46 0,#0c4635 40%,#07301f00 80%),
+  linear-gradient(to bottom left,#07301f00 0,#07301fd9 17%,#07301f 31%,#07301f 69%,#07301fd9 83%,#07301f00 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88' fill='none' stroke='%23d8b672' stroke-opacity='.420' stroke-width='1'%3E%3Crect x='26' y='26' width='36' height='36'/%3E%3Crect x='26' y='26' width='36' height='36' transform='rotate(45 44 44)'/%3E%3Cpath d='M44 0v18.500M44 69.500V88M0 44h18.500M69.500 44H88M0 0l26 26M88 0L62 26M0 88l26-26M88 88L62 62'/%3E%3C/svg%3E") 50% 0/88px 88px,
+  #07301f}
+/* --lv-zoom : l'agrandissement de l'affichage basse vision. Les hauteurs se comptent dans l'écran agrandi, pour que la garde tienne toujours d'un seul tenant. */
+body[data-space=direct] .q-space:has(.live-shell.live-garde){min-height:calc(100dvh/var(--lv-zoom,1) - 70px)}
+@media(min-width:901px){body[data-space=direct] .q-space:has(.live-shell.live-garde){min-height:calc(100dvh/var(--lv-zoom,1))}}
+body[data-space=direct] .live-shell.live-garde{flex:1;width:100%;display:flex;flex-direction:column;padding-bottom:0;container-type:inline-size;--dg-h:calc(100dvh/var(--lv-zoom,1));--dg-w:min(107cqw,var(--dg-h)*.560,580px)}
+body[data-space=direct] .live-shell.live-garde>.live-stage{order:1;flex:1;min-height:calc(var(--dg-w)*.900)!important;display:flex;align-items:center;justify-content:center;background:none;gap:0}
+.live-shell.live-garde>.live-reader-tools,.live-shell.live-garde>#t-track,.live-shell.live-garde>#live-feed,.live-shell.live-garde>#live-review,.live-shell.live-garde .live-statusbar,.live-shell.live-garde .t-signal,.live-shell.live-garde .live-dock{display:none!important}
+.live-shell.live-garde #live-current,.live-shell.live-garde .t-meter{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.live-shell:not(.live-garde) .dg-aura,.live-shell:not(.live-garde)>.dg-indice,.live-shell:not(.live-garde)>.dg-modes,.live-shell:not(.live-garde)>#dg-revoir{display:none!important}
+
+/* L'étoile, les cercles et l'onde. */
+.dg-aura{position:absolute;left:50%;top:50%;width:var(--dg-w);height:var(--dg-w);margin:calc(var(--dg-w)*-.500) 0 0 calc(var(--dg-w)*-.500);overflow:visible;pointer-events:none;animation:dg-entre .700s ease-out both}
+.dg-aura circle,.dg-aura rect{fill:none}
+.dg-aura .dg-lueur{fill:url(#dg-lueur);animation:dg-respire 5.200s ease-in-out infinite}
+.dg-c1{stroke:#5fbf98;stroke-width:1.200;opacity:.130}
+.dg-c1b{stroke-width:1.600;opacity:.260}
+.dg-c2{stroke:#4fb58c;stroke-width:3.400;opacity:.740;filter:drop-shadow(0 0 6px #58c79a99)}
+.dg-c3{stroke:#e3c27c;stroke-width:1.300;opacity:.620}
+.dg-etoile{stroke:#e0be78;stroke-width:1.700;opacity:.780;transform-origin:0 0;animation:dg-tourne 160s linear infinite}
+.dg-etoile .dg-fin{stroke-width:1;opacity:.550}
+.dg-onde .dg-b{transform-box:fill-box;transform-origin:center;animation:dg-bat 2.400s ease-in-out infinite}
+.dg-onde .dg-b:nth-child(11n+1){animation-delay:-.150s}.dg-onde .dg-b:nth-child(11n+2){animation-delay:-.450s}.dg-onde .dg-b:nth-child(11n+3){animation-delay:-.750s}
+.dg-onde .dg-b:nth-child(11n+4){animation-delay:-1.050s}.dg-onde .dg-b:nth-child(11n+5){animation-delay:-1.350s}.dg-onde .dg-b:nth-child(11n+6){animation-delay:-1.650s}
+.dg-onde .dg-b:nth-child(11n+7){animation-delay:-1.950s}.dg-onde .dg-b:nth-child(11n+8){animation-delay:-.300s}.dg-onde .dg-b:nth-child(11n+9){animation-delay:-.900s}
+.dg-onde .dg-b:nth-child(11n+10){animation-delay:-1.500s}
+.dg-aura .dg-pt{fill:#e6c682;stroke:none}
+.dg-aura .dg-e{fill:#f3d892;transform-box:fill-box;transform-origin:center;animation:dg-eclat 3.600s ease-in-out infinite}
+.dg-e:nth-child(2){animation-delay:-.900s}.dg-e:nth-child(3){animation-delay:-1.700s}.dg-e:nth-child(4){animation-delay:-2.500s}.dg-e:nth-child(5){animation-delay:-.400s}.dg-e:nth-child(6){animation-delay:-3.100s}.dg-e:nth-child(7){animation-delay:-2.100s}
+
+/* Le bouton : un disque d'or serti dans un anneau de métal. */
+body[data-space=direct] .live-shell.live-garde .live-orbit{position:relative;z-index:2;padding:calc(var(--dg-w)*.013);border:0;border-radius:50%;
+ background:conic-gradient(from 200deg,#fff3cc,#b98a36 16%,#f6dfa4 30%,#9c7426 48%,#f9e7b6 62%,#b98a36 80%,#fff3cc);
+ box-shadow:0 0 0 1px #5d441699,0 calc(var(--dg-w)*.036) calc(var(--dg-w)*.100) #000000a6,0 0 calc(var(--dg-w)*.210) #f3d18a57}
+.live-shell.live-garde .live-orbit::before,.live-shell.live-garde .live-orbit::after{inset:calc(var(--dg-w)*-.004);border:2px solid #ecd092}
+body[data-space=direct] .live-shell.live-garde .live-mic{position:relative;width:calc(var(--dg-w)*.440);height:calc(var(--dg-w)*.440);min-height:0;gap:calc(var(--dg-w)*.012);border:0;border-radius:50%;color:#0a3a2e;
+ font-size:clamp(11.500px,calc(var(--dg-w)*.062),34px);font-weight:800;letter-spacing:.010em;white-space:nowrap;
+ background:radial-gradient(circle at 36% 22%,#fff9e2 0,#f8e0a4 30%,#e2bc70 62%,#bd8f3e 100%);
+ box-shadow:inset 0 calc(var(--dg-w)*-.018) calc(var(--dg-w)*.040) #91692694,inset 0 calc(var(--dg-w)*.010) calc(var(--dg-w)*.028) #fffbe9d9,inset 0 0 0 1px #8f6a2266;
+ transition:transform .160s ease;-webkit-tap-highlight-color:transparent}
+.live-shell.live-garde .live-mic::before{content:"";position:absolute;inset:5.500%;border-radius:50%;border:1.500px solid #fff8e1b3;box-shadow:inset 0 0 0 1px #9a742a38,0 0 0 1px #9a742a26;pointer-events:none}
+.live-shell.live-garde .live-mic:active{transform:scale(.960)}
+.live-shell.live-garde .live-mic svg{width:calc(var(--dg-w)*.150);height:calc(var(--dg-w)*.150)}
+
+/* La ligne d'indice, la dernière écoute, les trois modes. */
+.live-shell.live-garde>.dg-indice{order:2;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto;padding:0 8px;max-width:36ch;min-height:2.700em;text-align:center;color:#c9ddd3;font-size:clamp(14.500px,4.400cqw,18px);line-height:1.350}
+.dg-indice svg{flex:none;width:17px;height:17px;color:#dcbc76}
+.dg-indice.dg-alerte{color:#ffdcae}.dg-indice.dg-alerte svg{display:none}
+body[data-space=direct] .live-shell button.dg-lien{order:2;align-self:center;min-height:44px;margin:2px auto 0;padding:0 14px;border:0;background:none;color:#ecd398;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.live-shell.live-garde>.dg-modes{order:3;display:flex;align-items:stretch;align-self:center;margin:clamp(10px,var(--dg-h)*.024,22px) auto clamp(14px,var(--dg-h)*.046,44px);padding:5px;max-width:100%;border-radius:99px;background:#0b392dd9;border:1px solid #d8b6724d;box-shadow:0 14px 34px #00000059,inset 0 1px 0 #ffffff12}
+body[data-space=direct] .live-shell .dg-modes .dg-mode{position:relative;display:flex;align-items:center;gap:clamp(6px,2.400cqw,9px);min-height:52px;padding:0 clamp(9px,4.700cqw,26px);border:0;border-radius:99px;background:none;color:#f4f0e3;font-size:clamp(13.500px,4.600cqw,18px);font-weight:600;text-decoration:none;white-space:nowrap}
+.dg-modes .dg-mode svg{flex:none;width:22px;height:22px;color:#e4c582}
+.dg-modes .dg-mode+.dg-mode::before{content:"";position:absolute;left:-1px;top:26%;bottom:26%;width:1px;background:#d8b67240}
+body[data-space=direct] .live-shell .dg-modes .dg-mode[aria-pressed=true]{background:linear-gradient(150deg,#f8e4b0,#dab56a);color:#0a3a2e}
+.dg-modes .dg-mode[aria-pressed=true] svg{color:#0a3a2e}
+.dg-modes .dg-mode[aria-pressed=true]::before,.dg-modes .dg-mode[aria-pressed=true]+.dg-mode::before{display:none}
+body[data-space=direct] .live-shell .dg-modes .dg-mode:active{background:#16604c}
+
+/* Après l'écoute : le même bouton, plus petit, au-dessus des passages retrouvés. */
+body[data-space=direct] .live-shell:not(.live-garde):not(.live-active):not(.live-prayer)>.live-stage{min-height:0!important;padding:14px 0 18px;background:none}
+.live-shell:not(.live-garde):not(.live-active) .t-signal{display:none}
+.live-shell:not(.live-garde):not(.live-active):not(.live-prayer) #live-current:not(.dg-alerte){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.live-shell:not(.live-garde):not(.live-active):not(.live-prayer) #live-current.dg-alerte{margin:12px auto 0;max-width:36ch;text-align:center;color:#ffdcae;font-size:15px;line-height:1.350}
+body[data-space=direct] .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-orbit{padding:4px;border:0;background:conic-gradient(from 200deg,#fff3cc,#b98a36 16%,#f6dfa4 30%,#9c7426 48%,#f9e7b6 62%,#b98a36 80%,#fff3cc);box-shadow:0 12px 30px #00000080,0 0 46px #f3d18a40}
+body[data-space=direct] .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-mic{width:112px;height:112px;gap:4px;font-size:15px;font-weight:800;color:#0a3a2e;background:radial-gradient(circle at 36% 22%,#fff9e2 0,#f8e0a4 30%,#e2bc70 62%,#bd8f3e 100%);box-shadow:inset 0 -5px 12px #91692694,inset 0 3px 9px #fffbe9d9}
+.live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-mic svg{width:32px;height:32px}
+.live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-orbit::before,.live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-orbit::after{inset:-2px}
+/* Sous un verset retrouvé : « Lire le verset » et « Apprendre ce passage » se touchent du doigt comme le bouton voisin. */
+body[data-space=direct] .live-shell .live-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #4f746b;border-radius:99px;color:#f1e3bd;text-decoration:none}
+/* La carte « Revoir la séance » : son texte sombre sur son fond clair, comme dessiné. */
+body[data-space=direct] .live-shell a.t-recap{color:#123d34}
+
+/* Les feuilles : sessions, réglages, aide. En bas sur un téléphone, au centre sur un grand écran. */
+.live-shell dialog.dg-feuille{width:min(600px,100vw/var(--lv-zoom,1));max-width:calc(100vw/var(--lv-zoom,1));max-height:min(88dvh/var(--lv-zoom,1),780px);margin:auto auto 0;padding:0 20px max(22px,env(safe-area-inset-bottom));border:1px solid #d8b6724d;border-bottom:0;border-radius:28px 28px 0 0;background:#0b3027;color:#f5f4e9;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -18px 60px #000000a0}
+.live-shell dialog.dg-feuille[open]{animation:dg-monte .260s ease-out}
+.live-shell dialog.dg-feuille::backdrop{background:#02130ecc}
+.dg-f-tete{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -20px 4px;padding:16px 20px 10px;background:#0b3027}
+.dg-f-tete::before{content:"";position:absolute;left:50%;top:7px;width:44px;height:4px;margin-left:-22px;border-radius:9px;background:#d8b67255}
+.dg-f-tete h2{margin:6px 0 0;font:600 clamp(19px,5vw/var(--lv-zoom,1),24px)/1.200 var(--book);color:#fff7e2}
+.dg-feuille h3{margin:22px 0 4px;font-size:12px;font-weight:800;letter-spacing:.170em;text-transform:uppercase;color:#e6c98a}
+.dg-feuille .live-settings,.dg-feuille .live-history{margin:0;padding:0;border:0;background:none}
+.dg-feuille .q-note,.dg-feuille p{color:#cfe1d9;line-height:1.500}
+/* Une ligne : son nom à gauche, son interrupteur à droite. */
+body[data-space=direct] .live-shell .dg-feuille .dg-ligne,.dg-feuille label.q-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;margin:0;padding:8px 0;border:0;border-bottom:1px solid #ffffff17;border-radius:0;background:none;color:#f5f4e9;font-size:16px;font-weight:500;line-height:1.300;text-align:left}
+body[data-space=direct] .live-shell .dg-feuille .dg-ligne::after,.dg-feuille label.q-toggle input{content:"";flex:none;width:48px;height:28px;margin:0;border-radius:99px;-webkit-appearance:none;appearance:none;background:radial-gradient(circle at 14px 50%,#e9efe9 0 10px,#0000 10.700px) #315a4f;box-shadow:inset 0 0 0 1px #ffffff26;transition:background-color .160s}
+body[data-space=direct] .live-shell .dg-feuille .dg-ligne[aria-pressed=true]{background:none;color:#f5f4e9}
+body[data-space=direct] .live-shell .dg-feuille .dg-ligne[aria-pressed=true]::after,.dg-feuille label.q-toggle input:checked{background:radial-gradient(circle at 34px 50%,#0a3a2e 0 10px,#0000 10.700px) #e3c27c}
+.dg-feuille label.q-toggle input:focus-visible{outline:2px solid #f3d892;outline-offset:3px}
+.dg-feuille label.q-toggle[hidden]{display:none}
+.dg-feuille label.dg-service{display:flex;flex-direction:column;gap:6px;margin:0;padding:12px 0;border-bottom:1px solid #ffffff17;font-size:13px;font-weight:600;color:#b9d2c8}
+.dg-feuille label.dg-service select{width:100%;min-height:48px;padding:0 12px;border:1px solid #42675e;border-radius:14px;background:#0f3d33;color:#f5f4e9;font-size:16px;font-weight:500}
+.dg-feuille label.dg-service #dg-service-nom{display:none}
+.dg-feuille label.dg-seul select{display:none}
+.dg-feuille label.dg-seul #dg-service-nom{display:block;color:#f5f4e9;font-size:15px;font-weight:600;line-height:1.350}
+.dg-feuille #live-mic-settings>.q-note{margin:14px 0 6px;font-size:13.500px}
+.dg-feuille #live-diag{font-size:12.500px;color:#9fbdb1}
+.dg-feuille details.dg-avance{margin-top:18px;padding:0 14px;border:1px solid #42675e;border-radius:16px}
+.dg-feuille details.dg-avance[open]{padding-bottom:14px}
+.dg-feuille details.dg-avance>summary{min-height:52px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.dg-feuille details.dg-avance label{display:block;margin:10px 0;font-size:14px;color:#cfe1d9}
+.dg-feuille details.dg-avance textarea,.dg-feuille details.dg-avance input[type=file]{display:block;width:100%;margin-top:6px}
+.dg-feuille details.dg-avance button{margin:4px 6px 4px 0}
+.dg-feuille .live-history button{margin:6px 8px 0 0}
+.dg-feuille [hidden]{display:none!important}
+body[data-space=direct] .live-shell dialog button.dg-lien{display:block;margin:14px auto 0}
+@media(min-width:700px){.live-shell dialog.dg-feuille{margin:auto;border-bottom:1px solid #d8b6724d;border-radius:28px}.dg-f-tete::before{display:none}}
+/* Écrans étroits, ou interface agrandie : les boutons se resserrent, le nom passe sur deux lignes, puis s'efface ; la barre des modes garde ses trois mots. */
+@container (max-width:336px){body[data-space=direct] .live-shell a.dg-rond,body[data-space=direct] .live-shell button.dg-rond{width:44px;height:44px;min-height:44px}.live-head .dg-outils{gap:6px}}
+@container (max-width:304px){.live-head .dg-nom{font-size:11.500px;line-height:1.300;letter-spacing:.150em;white-space:normal}.dg-nom b{display:block}.dg-nom i{display:none}}
+@container (max-width:222px){.live-head .dg-nom{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+@container (max-width:336px){.dg-modes .dg-mode svg{width:20px;height:20px}}
+@container (max-width:280px){.dg-modes .dg-mode svg{display:none}}
+@media(max-height:560px){body[data-space=direct] .live-shell.live-garde{--dg-w:min(70cqw,var(--dg-h)*.620,420px)}}
+@media(prefers-reduced-motion:reduce){.dg-aura,.dg-aura *,.live-shell dialog.dg-feuille[open]{animation:none!important}}

@@ -29,6 +29,8 @@ body.fam-sub .fam-back{display:inline-flex;position:fixed;z-index:900;left:max(1
 body:has(#wird-space) .fam-back,body:has(.live-shell) .fam-back{display:none!important}
 /* Affichage basse vision (affichage.js) */
 html.lv-zoom body{zoom:var(--lv-zoom,1)}
+/* L'écran agrandi compte sa hauteur dans la page agrandie : une page courte ne défile pas pour rien. */
+html.lv-zoom .shell{min-height:calc(100vh/var(--lv-zoom,1))}@media(min-width:901px){html.lv-zoom .sidebar{height:calc(100dvh/var(--lv-zoom,1))}}
 html.lv-zoom .live-shell.live-prayer,html.lv-zoom #wird-space .wr-mat{zoom:calc(1 / var(--lv-zoom,1))}
 html.lv-contrast{filter:contrast(1.35) saturate(1.1)}
 html.lv-bold body{font-weight:600}

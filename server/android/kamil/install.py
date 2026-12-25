@@ -29,13 +29,6 @@ def app(s):
     return module(s, "ajouter('kamil',{page:Kamil.page,mount:Kamil.mount,accueil:Kamil.raccourci,onglet:'quran/live-intelligent'});")
 
 
-def direct(s):
-    lien = ('${intelligent?\'<a class="km-direct" href="#kamil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">'
-            '<path d="M12 2l2.900 3h4.100v4.100L22 12l-3 2.900V19h-4.100L12 22l-2.900-3H5v-4.100L2 12l3-2.900V5h4.100z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg>'
-            'Khatm Kamil : le Coran en assemblée</a>\':\'\'}')
-    return once(s, '</header><section class="live-intro">', '</header>' + lien + '<section class="live-intro">')
-
-
 def activity(s):
     s = once(s, 'private QiblaSensors qibla;', 'private QiblaSensors qibla; private KamilBridge kamil;')
     s = once(s, 'qibla.install();', 'qibla.install();kamil=new KamilBridge(this,web);kamil.install();')
@@ -90,7 +83,6 @@ def main():
         (root / nom).write_text(pont(texte) if nom == 'KamilBridge.java' else texte, encoding='utf-8')
     for nom, change in {
         'app.js': app,
-        'live.js': direct,
         'MainActivity.java': activity,
         'android-project.py': project,
         'style.css': lambda s: s + '\n' + lire('vues.css') + '\n' + lire('kamil.css'),

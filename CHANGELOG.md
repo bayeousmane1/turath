@@ -166,7 +166,11 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Onglets de versions d'un même wird, onglets d'affichage Les deux / Arabe / Phonétique / Traduction / Feuillet ; traduction facultative dans les carnets (5ᵉ colonne à l'import).
 
 ### Direct et mode Prière
-- Écran Direct repensé : grand bouton d'écoute, pastille « en direct » avec minuteur, bandeau d'écoute en bas (onde selon le niveau du micro, sourate et verset, arrêt), verset reconnu mis en avant, versets suivants grisés et marqués « non reconnus ».
+- Page de garde du Direct refaite : un grand bouton doré « Démarrer », une onde, une seule ligne d'aide et trois accès (Khatm, Prière, TV). Tout le reste a quitté l'écran : les réglages et la confidentialité d'un côté, les sessions gardées de l'autre, derrière deux boutons ronds en haut.
+- « Prière » et « TV » se choisissent avant de démarrer : l'écoute s'ouvre directement dans le mode choisi.
+- Un micro refusé ou un service vocal qui ne répond pas se lit en clair sous le bouton. Une écoute sans rien de reconnu ramène à la page de garde ; après une vraie écoute, « Revoir la dernière écoute » la rouvre.
+- En affichage agrandi, la page de garde tient à l'écran sans défilement et les feuilles de réglages restent entières.
+- Pendant l'écoute : pastille « en direct » avec minuteur, bandeau d'écoute en bas (onde selon le niveau du micro, sourate et verset, arrêt), verset reconnu mis en avant, versets suivants grisés et marqués « non reconnus ».
 - Mode Prière en plein écran : la taille du texte s'ajuste pour que le verset tienne entier et se lise de loin, téléphone ou tablette posés au sol ; écran maintenu allumé.
 - Wirds : « Plein écran » pour le zikr, texte au maximum et grand compteur ou chapelet.
 - Wirds sur Android : option « Compter avec les touches de volume » (désactivée par défaut) ; sinon les touches règlent le son comme d'habitude.
