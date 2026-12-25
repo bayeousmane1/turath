@@ -158,6 +158,8 @@ const WirdSpace=(()=>{
  const seal8=()=>'<svg class="wr-seal8" viewBox="0 0 120 120" aria-hidden="true"><path class="a" d="M60 6l15 39 39 15-39 15-15 39-15-39L6 60l39-15z"/><path class="b" d="M22 22h76v76H22z" transform="rotate(45 60 60)"/><path class="b" d="M22 22h76v76H22z"/><circle class="c" cx="60" cy="60" r="11"/></svg>';
  const hue=k=>{let h=0;for(const c of String(k))h=(h*31+c.codePointAt(0))%360;return h};
  const android=()=>location.hostname==='appassets.androidplatform.net';
+ // Outside the Android app (iPhone, browser), the web edition fetches the published catalogue itself.
+ const webCatalog=()=>!android()&&typeof window!=='undefined'&&window.TurathWeb&&window.TurathWeb.wirds||null;
  const norm=s=>String(s||'').toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'');
  const ago=t=>{if(!t)return 'jamais';const d=Math.round((Date.now()-t)/864e5);return d<1?'aujourd’hui':d<2?'hier':'il y a '+d+' jours'};
  // A catalogue wird and its versions show as one card; private carnets keep their own card.
@@ -186,7 +188,7 @@ const WirdSpace=(()=>{
  }
  function importer(){return `<label class="wr-b line wr-file">${ic('upload',18)} Importer un carnet<input id="wr-import" type="file" accept=".json,application/json" aria-label="Importer un carnet JSON"></label>`}
  function refresh(){
-   if(!android())return '<small class="wr-cat-note">Le catalogue se reçoit dans l’application Android TURÂTH.</small>';
+   if(!android()&&!webCatalog())return '<small class="wr-cat-note">Le catalogue se reçoit dans l’application Android TURÂTH.</small>';
    return btn('catalog',fetching?'<span class="wr-spin" aria-hidden="true"></span> Réception…':ic('sync',18)+(mem.catalogAt?' Mettre à jour':' Recevoir le catalogue'),'',fetching?'gold':'gold',fetching?'Réception du catalogue en cours':'',!!fetching);
  }
  function resumeCard(){
@@ -619,11 +621,12 @@ function contents(){
    }
    case 'voie':voie=v;$('#wr-items').innerHTML=libraryList();tint();root.querySelectorAll('.wr-chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('is',on);c.setAttribute('aria-pressed',on)});break;
    case 'catalog':{
-     // The Android app fetches the published catalogue after this tap; nothing about the reader is sent.
-     C.need(android(),'Le catalogue se reçoit dans l’application Android TURÂTH.');
+     // The Android app (or the web edition) fetches the published catalogue after this tap; nothing about the reader is sent.
+     const web=webCatalog();
+     C.need(android()||web,'Le catalogue se reçoit dans l’application Android TURÂTH.');
      const ticket=fetching=Date.now();paint();
      setTimeout(()=>{if(fetching===ticket){fetching=0;notice='Le catalogue ne répond pas. Vérifie la connexion puis réessaie.';paint()}},60000);
-     location.href='/actions/wird-catalog';
+     if(web)web();else location.href='/actions/wird-catalog';
      break;
    }
    case 'copy':{

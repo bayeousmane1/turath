@@ -70,6 +70,15 @@ const Qibla=(()=>{
     buzz(40);slowPaint();return true;
   }
   const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+  // Sur iPhone, hors de l'application, Safari ne donne la boussole qu'après un accord. Il se demande sur un geste ;
+  // une fois donné, il vaut jusqu'à la fermeture de l'application, et la demande répond alors sans rien afficher.
+  const mustAsk=()=>!bridge()&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
+  let motion='';
+  function ask(){
+    if(!mustAsk()||motion==='ok'||motion==='demande')return;
+    const before=motion;motion='demande';
+    DeviceOrientationEvent.requestPermission().then(r=>r==='granted'?'ok':'refus',()=>before).then(m=>{motion=m;slowPaint()});
+  }
 
   /* ---- Capteurs ---- */
   function receive(ev){
@@ -102,6 +111,7 @@ const Qibla=(()=>{
       sens.native=true;send({action:'start'});
     }else{
       addEventListener('deviceorientationabsolute',webPose);addEventListener('deviceorientation',webPose);
+      ask();
     }
   }
   function stop(){
@@ -166,7 +176,7 @@ const Qibla=(()=>{
         <g class="qb-kaaba" transform="translate(0 -160)"><circle r="29" fill="#0c5140" stroke="#f0cf86" stroke-width="3.500"/><circle r="24.500" fill="none" stroke="#f0cf86" stroke-width=".8" opacity=".6"/><g class="qb-up"><g transform="scale(1.12)">${kaaba}</g></g></g></svg>
       <svg class="qb-layer" viewBox="-200 -200 400 400" aria-hidden="true"><path d="M-9-199.500h18L0-185z" fill="#0c4537" stroke="#fbe9bd" stroke-width="1.500"/>
         <g fill="#d6ab56" stroke="#7a5519" stroke-width=".6">${seal(47,.84)}</g><circle r="35" fill="#0b4436" stroke="#f3d694" stroke-width="3"/><text class="qb-deg" y="5"></text><text class="qb-wind" y="21"></text></svg>
-    </div></div>`;
+    </div><button type="button" class="qb-main qb-ask" data-qb="boussole" hidden>${ic('aim')} Activer la boussole</button></div>`;
   }
   const cards=()=>`<div class="qb-cards"><div class="qb-info"><span class="qb-ico">${ic('pin',22)}</span><span><small>Distance</small><b class="qb-km"></b></span></div><button type="button" class="qb-info" data-qb="calage"><span class="qb-ico">${ic('aim',22)}</span><span><small>Précision</small><b class="qb-prec"></b><em class="qb-err"></em></span></button></div>`;
   function body(){
@@ -209,6 +219,7 @@ const Qibla=(()=>{
       $('.qb-prec').textContent=fresh?C.grade(fresh.deg):'Sans boussole';$('.qb-err').textContent=fresh?'± '+Math.max(1,Math.round(fresh.deg))+'°'+(lock?' · calé':''):'';
       $('.qb-prec').closest('.qb-info').dataset.grade=fresh?C.grade(fresh.deg):'';
       $('.qb-hint').textContent=hint(fresh,s);
+      $('.qb-ask').hidden=!!fresh||!mustAsk()||motion!=='';
     }
     if(view==='ciel')paintSky();
     if(view==='carte')paintWay();
@@ -216,6 +227,7 @@ const Qibla=(()=>{
     loop();
   }
   function hint(pr,s){
+    if(!pr&&mustAsk()&&motion!=='ok')return motion==='refus'?'La boussole est refusée. iOS garde ce choix jusqu’à la fermeture complète de TURÂTH : ferme-le, rouvre-le, puis autorise. En attendant, ouvre « Ciel ».':'Sur iPhone, la boussole attend ton accord : touche « Activer la boussole », puis « Autoriser ».';
     if(!pr)return 'Le haut de l’écran est le nord. '+(s.alt>4?'Avec le soleil, ouvre « Ciel » : la direction se trouve sans boussole.':'Ouvre « Ciel » pour t’orienter avec la lune ou les étoiles.');
     if(pr.cause==='metal')return 'Un métal ou un aimant dévie la boussole. Éloigne-toi, retire la coque, ou cale-toi sur le soleil.';
     if(pr.cause==='calibrage')return 'Boussole à recaler : dessine des 8 en l’air avec l’appareil.';
@@ -516,11 +528,11 @@ const Qibla=(()=>{
 
   /* ---- Gestes ---- */
   function click(ev){
+    if(!sens.at&&mem.place)ask();
     const v=ev.target.closest('[data-qb-view]');if(v){view=v.dataset.qbView;repaint();return}
     const b=ev.target.closest('[data-qb]');
     if(!b){if(ev.target.matches('.qb-sheet'))closeSheet();return}
     const a=b.dataset.qb;
-    if(!sens.at&&typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&!bridge())DeviceOrientationEvent.requestPermission().catch(()=>{});
     if(a==='gps')locate();else if(a==='lieu')placeSheet();else if(a==='calage')tuneSheet();else if(a==='fermer')closeSheet();
     else if(a==='ville')choose(found[+b.dataset.i]);
     else if(a==='ciel'){closeSheet();view='ciel';repaint()}

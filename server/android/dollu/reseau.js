@@ -3,6 +3,8 @@ const DolluReseau=(()=>{
 'use strict';
 const LIEN='__LIEN__';
 const pont=()=>window.TurathDollu||null;
+/* Hors de l'application Android (iPhone, navigateur) : l'édition web fournit le lien avec le serveur et garde l'écran allumé. */
+const web=()=>window.TurathWeb||null;
 let serie=0;const attentes=new Map();
 function brancher(){
  const p=pont();if(!p||p.onmessage)return;
@@ -19,7 +21,9 @@ const MOTS={busy:'Trop de partages ont été créés aujourd’hui. Réessaie pl
 const dire=e=>MOTS[e]||MOTS.bad;
 /* Un échange avec la fonction du Dollu. Rend la réponse du serveur ; une panne de réseau devient {e:'reseau'}. */
 async function appel(action,d){
- let o;try{o=await demander({op:'rpc',b:JSON.stringify({p_action:action,p_data:d})})}catch(err){if(!pont())throw err;return{e:'reseau'}}
+ const b=JSON.stringify({p_action:action,p_data:d});let o;
+ if(!pont()&&web()){try{return JSON.parse(await web().appel('dollu',b))}catch{return{e:'reseau'}}}
+ try{o=await demander({op:'rpc',b})}catch(err){if(!pont())throw err;return{e:'reseau'}}
  if(!o.ok)return{e:'reseau'};
  try{return JSON.parse(o.r)}catch{return{e:'reseau'}}
 }
@@ -28,6 +32,6 @@ const partager=texte=>demander({op:'partager',texte});
 const copier=async texte=>{if(pont())return demander({op:'copier',texte});await navigator.clipboard.writeText(texte)};
 /* Les rappels sonnent grâce à Android, même application fermée. */
 const rappels=(l,demande)=>demander({op:'rappels',l,demande:!!demande});
-const veille=oui=>{if(pont())demander({op:'ecran',veille:!!oui}).catch(()=>{})};
+const veille=oui=>{if(pont())demander({op:'ecran',veille:!!oui}).catch(()=>{});else if(web())web().veille(!!oui)};
 return{LIEN,appel,dire,natif,partager,copier,rappels,veille}
 })();

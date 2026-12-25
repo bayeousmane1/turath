@@ -1,6 +1,6 @@
 # TURÂTH · تراث
 
-**Lire, écouter, comprendre et transmettre le patrimoine soufi, sur Android et sur le web, hors connexion.**
+**Lire, écouter, comprendre et transmettre le patrimoine soufi, sur Android, sur iPhone et sur le web, hors connexion.**
 
 [![Compilation Android](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml/badge.svg?branch=atelier-0.9)](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml)
 
@@ -37,6 +37,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 - **Interface** : JavaScript sans framework, PWA hors connexion, politique de sécurité (CSP) stricte.
 - **Android** : application native en Java autour de la même interface, reconnaissance vocale embarquée avec sherpa-onnx.
+- **iPhone et iPad** : la même interface, installée depuis Safari sur l'écran d'accueil. Ce que l'application confie au téléphone (serveur, partage, hors connexion) y est fait par le navigateur ; l'édition est contrôlée dans WebKit, le moteur de Safari.
 - **Serveur** : PostgreSQL sur Supabase, règles d'accès par ligne, fonctions SQL testées, connexion par e-mail, Google ou Facebook, double authentification pour l'administration.
 - **Qualité** : plus de 300 tests automatisés, puis un parcours complet dans un vrai navigateur à quatre tailles d'écran (360, 393, 800 et 1 280 px).
 - **Rigueur documentaire** : chaque avis attribué à un commentateur s'appuie sur un extrait arabe. La compilation échoue si l'extrait ne se trouve pas, mot pour mot, dans son livre.
@@ -57,8 +58,11 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 2. Télécharger l'artefact **TURATH-Android-0.9.0-preview** (il faut être connecté à GitHub).
 3. Ouvrir l'APK sur le téléphone ou la tablette. Il s'installe à côté des versions précédentes.
 
+**Sur iPhone et iPad**, rien à télécharger : ouvrir <https://bayeousmane1.github.io/turath/app/> dans Safari, toucher **Partager**, puis **Sur l'écran d'accueil**. Le [guide iPhone](docs/IPHONE.md) dit ce qui marche et ce qui demande encore l'application Android.
+
 ## Pour aller plus loin
 
+- [TURÂTH sur iPhone et iPad : installation, ce qui marche, limites](docs/IPHONE.md)
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
 - [Séance de dahira : guide](docs/SEANCE.md) et [page des invités](https://bayeousmane1.github.io/turath/s/)
 - [Mushaf Warsh : guide et format des livrets](docs/MUSHAF.md) et [site des livrets](https://bayeousmane1.github.io/turath-mushaf-warsh/)

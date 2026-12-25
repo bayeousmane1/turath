@@ -1,0 +1,23 @@
+name: TURATH - Édition web en ligne
+on:
+  workflow_dispatch:
+  push:
+    branches: [atelier-0.9]
+    paths:
+      - .github/workflows/verify-web-edition.yml
+      - docs/app/**
+      - server/android/web/edition.py
+      - server/android/community-config.mjs
+permissions:
+  contents: read
+concurrency:
+  group: turath-web-edition-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  edition_web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chaque fichier en ligne a l'empreinte attendue, rien ne manque, rien ne traîne
+        run: python3 server/android/web/edition.py --verifie docs/app

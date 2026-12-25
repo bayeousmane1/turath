@@ -3,6 +3,8 @@ const SeanceReseau=(()=>{
 'use strict';
 const SITE='__SITE__';
 const pont=()=>window.TurathSeance||null;
+/* Hors de l'application Android (iPhone, navigateur) : l'édition web fournit le lien avec le serveur et garde l'écran allumé. */
+const web=()=>window.TurathWeb||null;
 let serie=0;const attentes=new Map();
 function brancher(){
  const p=pont();if(!p||p.onmessage)return;
@@ -19,7 +21,9 @@ const MOTS={busy:'Trop de séances ont été créées aujourd’hui. Réessaie d
 const dire=e=>MOTS[e]||MOTS.bad;
 /* Un échange avec la fonction de la Séance. Rend la réponse du serveur ; une panne de réseau devient {e:'reseau'}. */
 async function appel(action,d){
- let o;try{o=await demander({op:'rpc',b:JSON.stringify({p_action:action,p_data:d})})}catch(err){if(!pont())throw err;return{e:'reseau'}}
+ const b=JSON.stringify({p_action:action,p_data:d});let o;
+ if(!pont()&&web()){try{return JSON.parse(await web().appel('seance',b))}catch{return{e:'reseau'}}}
+ try{o=await demander({op:'rpc',b})}catch(err){if(!pont())throw err;return{e:'reseau'}}
  if(!o.ok)return{e:'reseau'};
  try{return JSON.parse(o.r)}catch{return{e:'reseau'}}
 }
@@ -32,6 +36,6 @@ const copier=async texte=>{if(pont())return demander({op:'copier',texte});await 
 /* Le rendez-vous s'ouvre dans l'agenda du téléphone, prérempli : la personne n'a plus qu'à l'enregistrer. */
 const agenda=(r,c)=>demander({op:'agenda',c,titre:r.titre,lieu:r.lieu,debut:r.debut,fin:r.fin,entier:r.entier,regle:r.regle});
 /* L'écran reste allumé tant que le QR Code est affiché à l'entrée. */
-const veille=oui=>{if(pont())demander({op:'ecran',veille:!!oui}).catch(()=>{})};
+const veille=oui=>{if(pont())demander({op:'ecran',veille:!!oui}).catch(()=>{});else if(web())web().veille(!!oui)};
 return{lien,page,appel,dire,natif,partager,copier,agenda,veille}
 })();

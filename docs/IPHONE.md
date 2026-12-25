@@ -1,0 +1,90 @@
+# TURÂTH sur iPhone et iPad
+
+TURÂTH s'ouvre sur iPhone dans Safari, puis s'installe sur l'écran d'accueil comme une application : son icône, le plein écran, et la lecture sans Internet. C'est la même interface que sur Android.
+
+**L'adresse : <https://bayeousmane1.github.io/turath/app/>**
+
+Il faut iOS 16.4 ou plus récent. Rien à télécharger sur l'App Store, aucun compte.
+
+![Sur iPhone : l'invitation à installer, la Qibla, une Séance et le QR Code d'un Kamil](images/iphone.jpg)
+
+## Installer en quatre gestes
+
+1. Ouvre l'adresse dans **Safari**.
+2. Touche **Partager** : le carré avec une flèche vers le haut. Sur les iOS récents, il est parfois rangé sous « ••• ».
+3. Choisis **Sur l'écran d'accueil**, puis **Ajouter**.
+4. Ouvre TURÂTH depuis sa nouvelle icône.
+
+La première fois, laisse l'application ouverte une minute avec Internet : elle range ce qu'il lui faut pour marcher hors connexion (environ 20 Mo), puis elle le dit.
+
+Installe **avant** de t'en servir. Sur iPhone, Safari et l'application installée ne partagent pas leurs données : des notes prises dans Safari ne suivent pas dans l'application. Pour les faire passer de l'un à l'autre, ou d'un téléphone à l'autre : menu **Plus**, **Paramètres**, « Sauvegarder / Restaurer mes favoris et notes ».
+
+## Ce qui marche sur iPhone
+
+| Espace | Sur iPhone |
+|---|---|
+| **Coran** | Lecture, traduction, récitants (l'audio demande Internet, comme sur Android). |
+| **Explication** | Tout le Coran, hors connexion. |
+| **Mushaf Warsh** | Les livrets se téléchargent d'un appui et se lisent sans Internet. |
+| **Khatm Kamil** | Créer un Kamil, afficher le QR Code, suivre les parts, rejoindre avec un code, envoyer le bilan. |
+| **Séance de dahira** | Préparer la fiche, créer le lien et le QR Code, passer les étapes en direct, ajouter à l'agenda. |
+| **Mes Dollu et Distribution Qaṣâ'id** | Créer, lire, partager, suivre les pages d'un guide. |
+| **Wirds** | Recevoir le catalogue publié, lire, compter, créer ses propres wirds. |
+| **Qibla** | Boussole, ciel, carte et vue à travers la caméra. Sur iPhone, la boussole demande ton accord : touche **Activer la boussole**, posé sur le cadran, puis **Autoriser**. L'accord vaut tant que l'application reste ouverte. |
+| **Livres, Khassaïdes et œuvres** | Lire, importer un PDF ou un texte, annoter. |
+| **Studio de répétition** | Boucle entre deux repères, vitesse, PDF en continu. L'essai au micro reste à confirmer sur l'appareil. |
+| **Patrimoine Soufi, cartes à partager, recherche, affichage agrandi, mode familial, sauvegarde** | Comme sur Android. |
+
+Le partage passe par la feuille de partage de l'iPhone (WhatsApp, Messages, AirDrop, « Enregistrer dans Fichiers »). L'impression passe par AirPrint.
+
+## Ce qui demande encore l'application Android
+
+- **Direct intelligent** et **récitation au micro dans Apprentissage**. Le moteur qui reconnaît la récitation est embarqué dans l'application Android ; un navigateur ne peut pas le faire tourner. Sur iPhone, Apprentissage s'utilise en touchant les mots pour les révéler.
+- **Rappels et notifications** (Dollu, demandes du Kamil quand l'écran est fermé).
+- **Kamil sans Internet** par le Wi-Fi du téléphone, et la diffusion sur une télé.
+- **Le Cercle**, et la connexion Google ou Facebook.
+- **Synchronisation des wirds** entre appareils, et compter avec les touches de volume.
+
+Ces points demandent une application native pour iPhone, publiée sur l'App Store. L'édition décrite ici en est la base : même interface, mêmes données.
+
+## Mises à jour
+
+Elles se font seules. Une nouvelle version se télécharge en silence pendant que tu utilises l'application, et prend la place **à l'ouverture suivante** : jamais au milieu d'une lecture, d'une saisie ou d'un enregistrement. Chaque fichier est contrôlé avant d'être gardé ; une version incomplète n'est jamais installée.
+
+## Tes données
+
+- Tout reste sur ton iPhone, sauf ce que tu choisis de partager (un Kamil, un Dollu, une Séance), comme sur Android.
+- **Supprimer l'icône efface les données de l'application.** Fais une sauvegarde avant.
+- Dans Safari, sans installation, iOS peut effacer les données d'un site resté sept jours sans visite. Une fois l'application installée, ce délai ne s'applique plus.
+
+## Ce qui est vérifié, et ce qui ne l'est pas
+
+À chaque compilation, l'édition est contrôlée :
+
+- à la taille d'un iPhone 14, avec un serveur joué sur place par les règles mêmes de l'application : créer une Séance, un Kamil, partager un Dollu, recevoir le catalogue des wirds, partager, copier, ajouter à l'agenda, imprimer, invitation à installer, accord pour la boussole (donné, refusé, retenu) ;
+- hors connexion : tout se range, l'application redémarre sans réseau, une nouvelle version remplace l'ancienne sans mélange, un fichier inattendu est refusé ;
+- dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, mise en place du mode hors connexion.
+
+Ce moteur n'est pas un iPhone. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets à l'écoute, la feuille de partage, l'ajout à l'agenda, l'écran qui reste allumé, le téléchargement des gros livrets du mushaf.
+
+## Pour qui construit l'application
+
+L'édition web est **dérivée** de la page de l'application Android, sans la modifier (`server/android/web/`) :
+
+| Fichier | Rôle |
+|---|---|
+| `ponts.js` | Ce que l'application confie au téléphone, fait par le navigateur : appels au serveur, partage, écran allumé, installation, mode hors connexion. |
+| `sw.js` | Le mode hors connexion : chaque fichier est gardé avec son empreinte, et refusé si elle ne correspond pas. |
+| `web.css` | Les quelques styles propres à l'édition. |
+| `edition.py` | Construit, contrôle et publie l'édition. |
+| `check_web.py`, `check_webkit.py` | Les contrôles décrits plus haut. |
+
+```sh
+python3 server/android/web/edition.py <dossier>/turath-v041                    # construit <dossier>/turath-v041/web
+python3 server/android/web/check_web.py <dossier>/turath-v041                  # iPhone 14, serveur joué, hors connexion
+python3 server/android/web/check_webkit.py <dossier>/turath-v041               # moteur de Safari (paquets webkit2gtk-driver et xvfb)
+python3 server/android/web/edition.py <dossier>/turath-v041 --publie docs/app  # met en ligne
+python3 server/android/web/edition.py --verifie docs/app                       # contrôle ce qui est en ligne
+```
+
+La page de l'édition n'appelle que quatre adresses du serveur (Kamil, Dollu, Séance, catalogue des wirds), avec la clé publique, et sa politique de sécurité n'en autorise aucune autre. Tant que l'édition est une version d'essai, elle demande aux moteurs de recherche de ne pas la référencer.

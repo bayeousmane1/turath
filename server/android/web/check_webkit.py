@@ -1,0 +1,121 @@
+"""L'édition web dans le moteur de Safari (WebKit).
+
+    python3 server/android/web/check_webkit.py <dossier>/turath-v041 [dossier des captures]
+
+La page démarre, chaque rubrique du menu s'affiche sans erreur ni débordement, le Coran et une explication se lisent,
+puis toute l'application se range pour le hors connexion. Le serveur n'est pas appelé."""
+import json
+import re
+import shutil
+import sys
+import threading
+import time
+import http.server
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'livres')]
+import edition  # noqa: E402
+from check_livres import pdf  # noqa: E402
+from check_web import Site  # noqa: E402
+from webkit import WebKit  # noqa: E402
+
+# Après le démarrage : toute erreur, toute demande refusée par la politique de sécurité est retenue.
+TEMOINS = """window.__err=[];window.__csp=[];
+addEventListener('error',e=>__err.push(String(e.message||e.type)+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||0)));
+addEventListener('unhandledrejection',e=>__err.push('promesse : '+String(e.reason&&e.reason.message||e.reason)));
+document.addEventListener('securitypolicyviolation',e=>__csp.push(e.violatedDirective+' '+e.blockedURI));"""
+VU = """const m=document.querySelector('#main');return{espace:document.body.dataset.space||'',lettres:(m.innerText||'').trim().length,
+ large:document.documentElement.scrollWidth-innerWidth,err:window.__err.splice(0),csp:window.__csp.splice(0),titre:((m.querySelector('h1,h2')||{}).textContent||'').trim().slice(0,40)}"""
+# Le lecteur de PDF, appelé comme l'application l'appelle : un document de trois pages s'ouvre, sa deuxième page se dessine et se lit.
+PDF = """const fin=arguments[arguments.length-1],octets=new Uint8Array(arguments[0]),ici=n=>new URL('./vendor/'+n,location.href.split('#')[0]).href;
+import(ici('pdf.mjs')).then(async lib=>{
+ lib.GlobalWorkerOptions.workerSrc=ici('pdf.worker.mjs');
+ const doc=await lib.getDocument({data:octets,isEvalSupported:false,useWasm:false,disableFontFace:true,enableXfa:false,cMapUrl:ici('cmaps/'),cMapPacked:true,standardFontDataUrl:ici('standard_fonts/')}).promise;
+ const page=await doc.getPage(2),v=page.getViewport({scale:1}),toile=document.createElement('canvas');toile.width=v.width;toile.height=v.height;
+ await page.render({canvasContext:toile.getContext('2d'),viewport:v,canvas:toile}).promise;
+ const px=toile.getContext('2d').getImageData(0,0,toile.width,toile.height).data;let encre=0;for(let i=3;i<px.length;i+=4)if(px[i]>128&&px[i-3]<128)encre++;
+ fin({pages:doc.numPages,texte:(await page.getTextContent()).items.map(x=>x.str).join(''),encre})
+}).catch(e=>fin({erreur:String(e&&e.message||e)}))"""
+MOYENS = """return{partage:typeof navigator.share,veille:typeof navigator.wakeLock,enregistreur:typeof MediaRecorder,
+ formats:typeof MediaRecorder==='function'?['audio/mp4','audio/webm','audio/webm;codecs=opus'].filter(t=>MediaRecorder.isTypeSupported(t)):[],
+ dictee:typeof (window.SpeechRecognition||window.webkitSpeechRecognition),boussole:typeof DeviceOrientationEvent,position:typeof navigator.geolocation,
+ base:typeof indexedDB,presse:typeof (navigator.clipboard||{}).writeText,memoire:typeof (navigator.storage||{}).persist}"""
+
+
+def main(args):
+    base = Path(args[0]).resolve()
+    captures = Path(args[1]).resolve() if len(args) > 1 else None
+    if captures:
+        captures.mkdir(parents=True, exist_ok=True)
+    assert shutil.which('WebKitWebDriver') and shutil.which('Xvfb'), 'Il manque le moteur de Safari : apt-get install webkit2gtk-driver xvfb'
+    web = base / 'web-essai-webkit'
+    serveur = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)
+    site = f'http://127.0.0.1:{serveur.server_address[1]}/'
+    edition.construire(base, site, web)
+    fichiers = json.loads(re.search(r',FICHIERS=(\{.*?\});', (web / 'sw.js').read_text(encoding='utf-8'))[1])
+    Site.racines = {'/app/': web, '/k/': ICI.parents[2] / 'docs' / 'k'}
+    threading.Thread(target=serveur.serve_forever, daemon=True).start()
+    w = WebKit()
+    photo = lambda nom: captures and w.photo(str(captures / f'webkit-{nom}.png'))
+    try:
+        w.aller(site + 'app/')
+        w.attendre("!!document.querySelector('#main h1,#main h2')&&!!window.TurathWeb&&!!window.TurathKamil")
+        assert 'Erreur de démarrage' not in w.js("return document.querySelector('#main').innerText")
+        moteur = w.js('return navigator.userAgent')
+        assert 'AppleWebKit' in moteur and 'Chrome' not in moteur, moteur
+        w.js(TEMOINS)
+        largeur = w.js('return innerWidth')
+        photo('accueil')
+
+        # ── Chaque rubrique du menu s'ouvre, a du contenu, ne déborde pas et ne lève aucune erreur ──
+        liens = w.js("return [...new Set([...document.querySelectorAll('#main-nav a,.mobile-nav a')].map(a=>a.getAttribute('href')).filter(h=>/^#[a-z]/.test(h||'')))]")
+        assert len(liens) >= 12, liens
+        vues = {}
+        for lien in liens:
+            w.js('location.hash=arguments[0]', lien)
+            time.sleep(.7)
+            w.attendre("(document.querySelector('#main').innerText||'').trim().length>20")
+            v = w.js(VU)
+            assert not v['err'] and not v['csp'] and v['large'] <= 1 and v['lettres'] > 20, (lien, v)
+            vues[lien] = v['titre']
+        photo('derniere-rubrique')
+
+        # ── Le Coran s'affiche en arabe, puis l'explication d'un verset se charge depuis ses fichiers ──
+        w.js("location.hash='#quran/1:1'")
+        w.attendre(r"document.body.dataset.space==='quran'&&/[\u0600-\u06ff]{4}/.test(document.querySelector('#main').innerText)")
+        time.sleep(.6)
+        photo('coran')
+        assert w.asynchrone("const fin=arguments[arguments.length-1];fetch('tafsir/1.json').then(r=>r.json()).then(j=>fin(!!j),()=>fin(false))") is True
+        lu = w.asynchrone(PDF, list(pdf(3)))
+        assert lu.get('pages') == 3 and lu.get('texte') == 'Page 2' and lu.get('encre', 0) > 200, lu
+        for lien in ('#qibla', '#kamil', '#seance/nouvelle', '#dollu'):
+            w.js('location.hash=arguments[0]', lien)
+            time.sleep(1)
+            v = w.js(VU)
+            assert not v['err'] and not v['csp'] and v['large'] <= 1, (lien, v)
+            photo(lien.strip('#').replace('/', '-'))
+
+        # ── Hors connexion : le mode se met en place et tout finit rangé, fichier par fichier ──
+        w.attendre("!!navigator.serviceWorker&&!!navigator.serviceWorker.controller", 20)
+        compte = "const fin=arguments[arguments.length-1];caches.open('turath-app-1').then(c=>c.keys()).then(k=>fin(k.length),()=>fin(-1))"
+        limite = time.time() + 90
+        while (n := w.asynchrone(compte)) != len(fichiers):
+            assert time.time() < limite, ('rangés', n, 'sur', len(fichiers))
+            time.sleep(1)
+        range_ = w.asynchrone("const fin=arguments[arguments.length-1];caches.open('turath-app-1').then(c=>c.match(location.href.split('#')[0].replace(/[^/]*$/,'')+'qibla/lieux.json',{ignoreSearch:true})).then(r=>fin(!!r&&r.ok),()=>fin(false))")
+        assert range_ is True
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'], v
+        moyens = w.js(MOYENS)
+        print('moteur :', w.caps.get('browserName'), w.caps.get('browserVersion'), '| fenêtre :', largeur, 'px')
+        print('moyens de ce moteur sur Linux (ceux de l’iPhone diffèrent) :', json.dumps(moyens, ensure_ascii=False, sort_keys=True))
+        print(f'PASS édition web dans le moteur de Safari : {len(vues)} rubriques sans erreur ni débordement, Coran, explication et PDF lus, {len(fichiers)} fichiers rangés hors connexion')
+    finally:
+        w.fermer()
+        serveur.shutdown()
+        shutil.rmtree(web, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

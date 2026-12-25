@@ -1,0 +1,52 @@
+'use strict';
+/* TURÂTH, édition web : l'application reste disponible hors connexion.
+   Chaque fichier est gardé sous son empreinte : une nouvelle version ne retélécharge que ce qui a changé, n'accepte que des fichiers
+   intacts, et ne remplace l'ancienne qu'une fois son cœur complet. */
+const CACHE='turath-app-1',VERSION='__VERSION__',COEUR=__COEUR__,FICHIERS=__FICHIERS__;
+const base=self.registration.scope;
+const connu=n=>Object.prototype.hasOwnProperty.call(FICHIERS,n);
+const cle=n=>base+n+'?e='+FICHIERS[n];
+function nom(u){
+ if(!u.startsWith(base))return null;
+ let n=u.slice(base.length).split(/[?#]/)[0];
+ try{n=decodeURI(n)}catch(e){return null}
+ return n===''?'index.html':n
+}
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+/* Va chercher un fichier et le refuse s'il n'est pas celui de cette version (un serveur qui sert encore l'ancienne, un envoi coupé). */
+async function chercher(n){
+ const r=await fetch(base+n,{cache:'no-cache',credentials:'omit'});
+ if(!r.ok)throw Error('absent');
+ const corps=await r.arrayBuffer();
+ if(hex(await crypto.subtle.digest('SHA-256',corps)).slice(0,16)!==FICHIERS[n])throw Error('empreinte');
+ return new Response(corps,{status:200,headers:{'Content-Type':r.headers.get('Content-Type')||'application/octet-stream','Content-Length':String(corps.byteLength)}})
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const c=await caches.open(CACHE);
+ await Promise.all(COEUR.map(async n=>{if(!await c.match(cle(n)))await c.put(cle(n),await chercher(n))}))
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const c=await caches.open(CACHE),bons=new Set(Object.keys(FICHIERS).map(cle));
+ await Promise.all((await c.keys()).filter(q=>!bons.has(q.url)).map(q=>c.delete(q)));
+ await self.clients.claim()
+})()));
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET')return;
+ const n=nom(e.request.url);
+ if(n===null||!connu(n))return;
+ e.respondWith((async()=>{
+  const c=await caches.open(CACHE),deja=await c.match(cle(n));
+  if(deja)return deja;
+  const r=await chercher(n);
+  e.waitUntil(c.put(cle(n),r.clone()).catch(()=>{}));
+  return r
+ })())
+});
+self.addEventListener('message',e=>{
+ const m=e.data||{};
+ if(m.t==='maintenant'){self.skipWaiting();return}
+ if(m.t==='manque'&&e.ports[0])e.waitUntil((async()=>{
+  const c=await caches.open(CACHE),la=new Set((await c.keys()).map(q=>q.url)),tous=Object.keys(FICHIERS);
+  e.ports[0].postMessage({t:'manque',v:VERSION,total:tous.length,l:tous.filter(n=>!la.has(cle(n)))})
+ })())
+});

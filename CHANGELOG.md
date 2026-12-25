@@ -191,6 +191,16 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 
 - Affichage (menu Plus → Affichage) : toute l'interface en grand (115 %, 130 % ou 150 %), contraste renforcé, texte plus épais. Le mode Prière et le plein écran des wirds gardent leur taille calculée.
 
+### iPhone et iPad
+- TURÂTH s'ouvre sur iPhone dans Safari et s'installe sur l'écran d'accueil : <https://bayeousmane1.github.io/turath/app/>. Même interface que sur Android, plein écran, lecture sans Internet. Guide : `docs/IPHONE.md`.
+- L'édition est dérivée de la page de l'application Android, sans la modifier. Ce que l'application confie au téléphone est fait par le navigateur : appels au serveur (Khatm Kamil, Dollu, Séance, catalogue des wirds), feuille de partage, copie, impression, fichier d'agenda, écran qui reste allumé.
+- Hors connexion : chaque fichier est gardé avec son empreinte et refusé si elle ne correspond pas. Une nouvelle version se télécharge à côté et prend la place à l'ouverture suivante, jamais au milieu d'une saisie ou d'un enregistrement.
+- Sur iPhone : invitation à installer (avec le chemin par Safari depuis un autre navigateur), pas de saut de zoom à la saisie, enregistrement des fichiers par la feuille de partage dans l'application installée, message clair si le système est trop ancien (iOS 16.4 au moins).
+- Wirds : hors de l'application Android, le catalogue publié se reçoit aussi par l'édition web.
+- Qibla : sur iPhone, Safari ne donne la boussole qu'après un accord. Un bouton « Activer la boussole », posé sur le cadran, le demande ; un refus est expliqué, et l'accord est retenu tant que l'application reste ouverte.
+- Restent propres à l'application Android : le Direct intelligent et la récitation au micro (moteur embarqué), les rappels et notifications, le Kamil sans Internet, la diffusion sur une télé, le Cercle, la synchronisation des wirds.
+
 ### Vérifications
+- Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
 - Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
 - Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).
