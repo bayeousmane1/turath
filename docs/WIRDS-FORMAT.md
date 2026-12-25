@@ -17,7 +17,7 @@ Pour corriger un wird déjà publié, utilise **Remplacer le fichier** sur sa ca
 
 ## Deux formats acceptés
 
-- **Carnet TURÂTH (.json)**, exporté depuis l’atelier de l’onglet Wirds. Il garde ses feuillets (pages scannées).
+- **Carnet TURÂTH (.json)** : un wird écrit dans l’onglet **Créer** des Wirds, puis exporté depuis sa fiche avec **Exporter ce wird**. Un carnet qui contient des feuillets (pages scannées) les garde.
 - **Fichier texte (.txt ou .tsv)**, à écrire dans n’importe quel éditeur ou à exporter d’un tableur.
 
 ## Le fichier texte
@@ -79,3 +79,15 @@ En cas d’erreur, rien n’est publié et le Cercle indique le numéro de la li
 ## Ce que l’application ne fait pas
 
 Le catalogue présente des textes et des repères. Il ne délivre aucune autorisation de pratique, n’attribue aucune note et ne compte aucune série de jours. Les objectifs de régularité restent facultatifs et désactivés par défaut.
+
+## Écrire un wird sur son appareil
+
+L’onglet **Créer** des Wirds sert à écrire un wird privé, sans fichier :
+
+1. Donne un nom au wird.
+2. Écris chaque passage dans sa carte et règle son nombre de répétitions. L’intitulé, la phonétique et la traduction sont facultatifs. **Coller plusieurs lignes** accepte le même format que le fichier texte : `Nombre | Intitulé | Texte | Phonétique | Traduction`.
+3. Choisis le rythme, puis touche **Vérifier mon wird** : un aperçu montre chaque passage avant l’enregistrement.
+
+Le brouillon reste sur l’appareil tant que le wird n’est pas enregistré. Un wird enregistré ne change plus : pour le corriger, ouvre sa fiche et touche **Dupliquer pour le modifier**. La même fiche propose **Exporter ce wird**, qui donne le carnet `.json` à publier.
+
+Avant d’exporter un wird destiné au catalogue, ouvre **Origine du texte** et indique la voie et la source. Sans cela, il est rangé dans « Mes carnets », avec la mention « Saisi sur cet appareil ».

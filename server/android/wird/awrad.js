@@ -1,10 +1,10 @@
 /* A self-contained, no-network practice reader. All imported strings are plain text. */
 const WirdSpace=(()=>{
  'use strict';
- const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:false,touch:false,awake:false,volume:false,skip:true});
+ const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',draftKey='turath.awrad.brouillon.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:false,touch:false,awake:false,volume:false,skip:true});
  const e=s=>String(s??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
  const ic=(key,size=21)=>{
-   const paths={info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.6v.4',expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',sync:'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 3.5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20.5v-5h5',reset:'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',vibrate:'M8 3.5h8v17H8z M4 8v8M20 8v8',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
+   const paths={up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5m4-5v5',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.6v.4',expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',sync:'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 3.5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20.5v-5h5',reset:'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',vibrate:'M8 3.5h8v17H8z M4 8v8M20 8v8',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
    return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
  };
  function art(kind='dawn'){
@@ -21,7 +21,7 @@ const WirdSpace=(()=>{
  const fmtHour=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  const timeLabel=d=>d===C.iso()?'Aujourd’hui':format(d,{day:'numeric',month:'short'});
  const options=(set,cur)=>Object.entries(set).map(([v,n])=>`<option value="${e(v)}"${v===cur?' selected':''}>${e(n)}</option>`).join('');
- let voie='',aboutFrom='',lastAt='',fetching=0,root,standalone=false,mem=blank(),day,tab,books=[],draft=null,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
+ let voie='',aboutFrom='',lastAt='',fetching=0,root,standalone=false,mem=blank(),day,tab,books=[],draft=null,veille=0,sel=null,stage=null,infoId='',previous='home',returnTab='home',preview=null,view='',focus=false,mat=false,prep=0,detail=false,pageNumber=1,zoom=100,search='',logOffset=0,notice='',lock=null,token=0,db=null,available=true,persistent=true,cached='',editSource=null;
  const $=s=>root.querySelector(s),book=id=>books.find(b=>b.id===id),selected=()=>book(mem.selected)||books[0];
  function load(){
    try{
@@ -63,7 +63,7 @@ const WirdSpace=(()=>{
  async function mount(container,embedded=null){
    release();const gen=++token;
    if(!container){root=null;return}
-   root=container;standalone=!!embedded;load();day=C.iso();notice='';sel=stage=draft=preview=editSource=null;search='';logOffset=0;
+   root=container;standalone=!!embedded;load();day=C.iso();notice='';sel=stage=preview=editSource=null;draft=reprendre();search='';logOffset=0;
    root.innerHTML='<div class="wr-splash">Ouverture de tes wirds…</div>';
    const local=embedded?await C.unpack(embedded):[];
    let added=[];
@@ -80,12 +80,14 @@ const WirdSpace=(()=>{
    };
    root.onchange=ev=>{
      const f=ev.target;
+     if(tab==='edit')collect();
      if(f.id==='wr-import'&&f.files?.[0]){const file=f.files[0];f.value='';importFile(file).catch(x=>alertUser(x.message))}
      if(f.id==='wr-calendar'&&C.date(f.value)&&f.value<=C.iso()){day=f.value;go('home')}
      if(f.id==='wr-goal'){mem.goal=Math.max(0,Math.min(7,+f.value||0));save();paint(true)}
    };
    root.oninput=ev=>{
      if(ev.target.id==='wr-search'){search=ev.target.value;$('#wr-items').innerHTML=libraryList();tint()}
+     if(tab==='edit'){clearTimeout(veille);veille=setTimeout(()=>{if(tab==='edit'&&root?.isConnected)collect()},250)}
    };
    paint();
  }
@@ -113,7 +115,7 @@ const WirdSpace=(()=>{
      lock=hold;hold.addEventListener('release',()=>{if(lock===hold)lock=null});
    }catch{if(mem.awake&&!mat){mem.awake=false;save();alertUser('Écran actif indisponible sur cet appareil.')}}
  }
- const navs=[['shelf','shelf','Wirds'],['home','home','Aujourd’hui'],['log','log','Suivi'],['edit','add','Atelier']];
+ const navs=[['shelf','shelf','Wirds'],['home','home','Aujourd’hui'],['log','log','Suivi'],['edit','add','Créer']];
  function nav(){return '<nav class="wr-nav" aria-label="Wirds">'+navs.filter(([to])=>(to!=='log'&&to!=='home')||mem.track).map(([to,icon,label])=>btn('tab',ic(icon)+'<span>'+label+'</span>',to,tab===to?'is':'')).join('')+'</nav>'}
  const back=(to,label)=>btn('back',ic('back',18)+e(label),to,'plain');
  const message=()=>`<div class="wr-store" role="status">${persistent?'':'Sauvegarde sur cet appareil indisponible. Garde cette fenêtre ouverte.'}</div><div class="wr-error" role="alert"></div>`;
@@ -179,7 +181,7 @@ const WirdSpace=(()=>{
    const own=pool.filter(b=>!b.catalog);
    const seal=k=>e([...k.trim()][0]?.toLocaleUpperCase('fr')||'✧');
    return [...groups].map(([k,arr])=>{const fam=families(arr);return `<section class="wr-voie" data-h="${hue(k)}"><header><span class="wr-seal" data-l="${seal(k)}" aria-hidden="true"></span><div><h2>${e(k)}</h2><small>${fam.length} wird${fam.length>1?'s':''}</small></div></header><div class="wr-grid">${fam.map(wirdCard).join('')}</div></section>`}).join('')
-     +(own.length?`<section class="wr-voie own"><header><span class="wr-seal">${ic('book',18)}</span><div><h2>Mes carnets</h2><small>Importés sur cet appareil</small></div></header><div class="wr-grid">${families(own).map(wirdCard).join('')}</div></section>`:'')
+     +(own.length?`<section class="wr-voie own"><header><span class="wr-seal">${ic('book',18)}</span><div><h2>Mes carnets</h2><small>Créés ou reçus sur cet appareil</small></div></header><div class="wr-grid">${families(own).map(wirdCard).join('')}</div></section>`:'')
      +(!groups.size&&!own.length&&books.length?'<p class="wr-copy">Aucun wird pour cette recherche.</p>':'');
  }
  function importer(){return `<label class="wr-b line wr-file">${ic('upload',18)} Importer un carnet<input id="wr-import" type="file" accept=".json,application/json" aria-label="Importer un carnet JSON"></label>`}
@@ -217,7 +219,7 @@ const WirdSpace=(()=>{
      <div class="wr-block wr-copy"><strong>Transmission et repères</strong><p>${e(b.info||'Garde la référence de ton recueil et les indications de ton guide.')}</p>${b.time?`<p>${e(b.time)}</p>`:''}<small>${e(b.source)}</small></div>
      ${b.steps.some(s=>s.warn)?'<p class="wr-note">Certaines lignes appellent une vérification. La page source accompagne chaque note.</p>':''}
      ${mem.track?`<h3>Mon rythme</h3><div class="wr-stack">${b.modes.map(m=>btn('use',ic(m==='pair'?'sun':'book',19)+e(C.modes[m]),m,m===mode(b,today())?'main':'line')).join('')}</div><p class="wr-foot">Le choix du rythme commence aujourd’hui. Les journées précédentes conservent leurs repères.</p>`:`<p class="wr-foot">Envie de suivre tes séances, matin et soir ou selon un objectif ? ${btn('choose-open','Activer le suivi','','plain')}</p>`}
-     ${b.private&&!b.catalog?btn('copy','Dupliquer dans l’atelier','','line')+' '+btn('export','Exporter ce wird',b.id,'line'):''}
+     ${b.private&&!b.catalog?btn('copy','Dupliquer pour le modifier','','line')+' '+btn('export','Exporter ce wird',b.id,'line'):''}
      ${b.private&&!b.bundled&&!b.catalog?btn('remove','Retirer ce carnet','','danger'):''}`;
  }
 function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
@@ -364,28 +366,63 @@ function contents(){
     <p>Sur clavier, utilise la barre d’espace pour compter, la flèche gauche pour revenir et la flèche droite pour avancer après le dernier compte.</p>
     ${mem.track?btn('erase','Effacer mon suivi sur cet appareil','','danger'):''}`;
  }
+ /* Créer un wird : un nom, des passages (texte et nombre de répétitions), un rythme. Le reste est facultatif. */
+ const pasVide=()=>({n:'1',name:'',ar:'',ph:'',tr:''});
+ const ecrit=t=>!!(t.ar||t.ph||t.tr||t.name);
+ const entame=()=>!!draft&&!!(draft.title||draft.steps?.some(ecrit));
+ // Le brouillon reste sur l'appareil tant que le wird n'est pas enregistré : quitter l'écran ne coûte rien.
+ function garder(){try{entame()?localStorage.setItem(draftKey,JSON.stringify(draft)):localStorage.removeItem(draftKey)}catch{}}
+ function reprendre(){
+   try{
+     const x=JSON.parse(localStorage.getItem(draftKey)||'null'),mot=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+     if(!x||typeof x!=='object'||!Array.isArray(x.steps))return null;
+     return {title:mot(x.title,100),group:mot(x.group,110),source:mot(x.source,400),time:mot(x.time,850),mode:mot(x.mode,12),clone:x.clone===true,
+       steps:x.steps.slice(0,200).filter(t=>t&&typeof t==='object').map(t=>({n:mot(t.n,5),name:mot(t.name,100),ar:mot(t.ar,4400),ph:mot(t.ph,4400),tr:mot(t.tr,4400)}))};
+   }catch{return null}
+ }
+ function ebauche(){
+   draft||={};
+   if(!Object.hasOwn(C.modes,draft.mode)||draft.mode==='week')draft.mode='pair';
+   if(!Array.isArray(draft.steps)||!draft.steps.length)draft.steps=[pasVide()];
+   return draft;
+ }
+ function passage(t,i,n){
+   const no=i+1;
+   return `<div class="wr-pas" data-i="${i}"><div class="wr-pas-tete"><span class="wr-pas-no" aria-hidden="true">${no}</span><b>Passage ${no}</b>${n>1?btn('pas-haut',ic('up',18),i,'round mini','Monter le passage '+no,!i)+btn('pas-bas',ic('down',18),i,'round mini','Descendre le passage '+no,i===n-1)+btn('pas-retire',ic('trash',18),i,'round mini','Retirer le passage '+no):''}</div>
+     <textarea class="wr-pas-ar" dir="auto" rows="3" maxlength="4400" aria-label="Texte du passage ${no}" placeholder="Texte à lire">${e(t.ar)}</textarea>
+     <div class="wr-pas-fois"><span id="wr-fois-${i}">Répétitions</span><span class="wr-pas-compte">${btn('pas-moins',ic('minus',18),i,'round','Une répétition de moins, passage '+no)}<input class="wr-pas-n" inputmode="numeric" type="number" min="1" max="10000" value="${e(t.n)}" aria-labelledby="wr-fois-${i}">${btn('pas-plus',ic('add',18),i,'round','Une répétition de plus, passage '+no)}</span></div>
+     <details class="wr-pas-plus"${t.name||t.ph||t.tr?' open':''}><summary>Intitulé, phonétique, traduction</summary>
+      <label>Intitulé <small>Facultatif</small><input class="wr-pas-nom" maxlength="100" value="${e(t.name)}" placeholder="Passage ${no}"></label>
+      <label>Phonétique <small>Facultative</small><textarea class="wr-pas-ph" dir="auto" rows="2" maxlength="4400">${e(t.ph)}</textarea></label>
+      <label>Traduction <small>Facultative</small><textarea class="wr-pas-tr" rows="2" maxlength="4400">${e(t.tr)}</textarea></label></details></div>`;
+ }
  function editor(){
-   const x=draft||{};
-   return `${title('Atelier des wirds','Créer un carnet')}<p>Utilise un texte que tu peux conserver. Les carnets restent privés. Indique la version et la personne auprès de qui la vérifier.</p>
-     <div class="wr-block wr-copy wr-stack">
-      <label>Titre<input id="wr-title" maxlength="100" value="${e(x.title)}" placeholder="Nom du wird et version"></label>
-      <label>Fonds ou transmission<input id="wr-group" list="wr-groups" maxlength="110" value="${e(x.group)}" placeholder="Choisir ou écrire un fonds"></label>
+   const x=ebauche(),n=x.steps.length,rythmes=Object.entries(C.modes).filter(([k])=>k!=='week');
+   return `<div class="wr-hero wr-creer">${pattern('wr-star-c')}<div><div class="wr-tag">Créer</div><h1>Ton wird, passage par passage</h1><p>Il reste privé, sur cet appareil, et se lit hors connexion.</p></div><span class="wr-plume" aria-hidden="true">${ic('edit',34)}</span></div>
+     <label class="wr-nom">Nom du wird<input id="wr-title" maxlength="100" value="${e(x.title)}" placeholder="Par exemple : Wird du matin" autocomplete="off"></label>
+     <h3>Passages</h3>
+     <div class="wr-pas-liste">${x.steps.map((t,i)=>passage(t,i,n)).join('')}</div>
+     ${n<200?btn('pas-ajoute',ic('add',18)+' Ajouter un passage','','line wide ajout'):''}
+     <details class="wr-plusieurs"><summary>Coller plusieurs lignes</summary><small>Une ligne par passage : Nombre | Intitulé | Texte | Phonétique | Traduction. Les deux dernières colonnes sont facultatives ; les tabulations d’un tableur conviennent aussi.</small>
+      <textarea dir="auto" rows="4" id="wr-lines" aria-label="Lignes à ajouter" placeholder="3 | Ouverture | Texte à lire"></textarea>${btn('pas-colle','Ajouter ces lignes','','line wide')}</details>
+     <h3>Rythme</h3><div class="wr-chips wr-rythmes" role="group" aria-label="Rythme">${rythmes.map(([k,v])=>`<button type="button" class="wr-chip${x.mode===k?' is':''}" data-w="rythme" data-v="${k}" aria-pressed="${x.mode===k}">${e(v)}</button>`).join('')}</div>
+     <details class="wr-origine"${x.group||x.source||x.time?' open':''}><summary>Origine du texte <small>Facultatif</small></summary>
+      <label>Voie ou recueil<input id="wr-group" list="wr-groups" maxlength="110" value="${e(x.group)}" placeholder="Mes carnets"></label>
       <datalist id="wr-groups">${L.groups.map(g=>'<option value="'+e(g)+'"></option>').join('')}</datalist>
-      <label>Source ou cote<input id="wr-source" maxlength="400" value="${e(x.source)}"></label>
-      <label>Rythme<select id="wr-mode">${options(Object.fromEntries(Object.entries(C.modes).filter(([k])=>k!=='week')),x.mode||'pair')}</select></label>
-      <label>Indication d’horaire <small>Facultative</small><input id="wr-time" maxlength="850" value="${e(x.time)}"></label>
-      <label>Un passage par ligne <small>Nombre | Intitulé | Texte | Phonétique facultative | Traduction facultative</small><textarea dir="auto" rows="8" id="wr-lines" placeholder="1 | Ouverture | Texte à lire&#10;3 | Suite | Texte | Phonétique">${e(x.lines)}</textarea></label>
-      <small>Copie tes lignes depuis un tableau séparé par des tabulations ou des barres verticales. Jusqu’à 200 passages. Un changement crée une nouvelle édition.</small>
-      ${x.clone?'<div class="wr-note">Copie texte seule. Les fac-similés, les alertes et le suivi ne sont pas repris. Vérifie chaque ligne avant de la conserver.</div>':''}
-      ${btn('draft','Vérifier le carnet','','main wide')}
-     </div><h3>Recevoir un carnet</h3>${importer()}<p class="wr-foot">Fichier JSON de 8 Mio maximum. Les carnets exportés ne contiennent aucune donnée de séance.</p>`;
+      <label>Source <small>Le livre, ou la personne auprès de qui le vérifier</small><input id="wr-source" maxlength="400" value="${e(x.source)}" placeholder="Saisi sur cet appareil"></label>
+      <label>Quand le lire <small>Facultatif</small><input id="wr-time" maxlength="850" value="${e(x.time)}"></label></details>
+     ${x.clone?'<div class="wr-note">Copie du texte seul. Les fac-similés, les alertes et le suivi ne sont pas repris. Vérifie chaque passage avant de le conserver.</div>':''}
+     ${btn('draft','Vérifier mon wird '+ic('next',16),'','gold wide creer')}
+     ${btn('pas-vide','Effacer ce brouillon','','plain wide'+(entame()?'':' absent'))}
+     <div class="wr-recu"><div><b>Tu as reçu un wird ?</b><small>Un fichier TURÂTH (JSON), reçu en privé.</small></div>${importer()}</div>`;
  }
  function confirmImport(){
-   return `${back(stage.from,'Retour')}${title('Aperçu privé',stage.list.length>1?'Vérifier les carnets':'Vérifier le carnet')}
-    ${stage.list.map(b=>`<div class="wr-block wr-copy"><b>${e(b.title)}</b><p>${e(b.group)} · ${badge(b)} · ${b.pages.length} p.</p>
+   const mien=!!stage.mien;
+   return `${back(stage.from,mien?'Modifier':'Retour')}${title('Aperçu privé',mien?'Vérifier mon wird':stage.list.length>1?'Vérifier les carnets':'Vérifier le carnet')}
+    ${stage.list.map(b=>`<div class="wr-block wr-copy"><b>${e(b.title)}</b><p>${e(b.group)} · ${badge(b)}${mien?' · '+e(C.modes[b.modes[0]]):''}${b.pages.length?' · '+b.pages.length+' p.':''}</p>
     <small>${e(b.source)}</small>${book(b.id)?'<p>Déjà présent · conservé tel quel</p>':''}
-    <details><summary>Passages et nombres</summary>${b.steps.map((t,i)=>`<div class="wr-inspect"><b>${i+1}. ${e(t.name)} · × ${t.n}</b>${t.warn?'<p>'+e(t.warn)+'</p>':''}<p dir="auto">${e(t.ar)}</p><p dir="auto">${e(t.ph)}</p></div>`).join('')}</details></div>`).join('')}
-    <p>Aucune édition ne sera remplacée. Vérifie les indications avec ton exemplaire.</p>
+    <details${mien?' open':''}><summary>Passages et nombres</summary>${b.steps.map((t,i)=>`<div class="wr-inspect"><b>${i+1}. ${e(t.name)} · × ${t.n}</b>${t.warn?'<p>'+e(t.warn)+'</p>':''}<p dir="auto">${e(t.ar)}</p><p dir="auto">${e(t.ph)}</p>${t.tr?'<p>'+e(t.tr)+'</p>':''}</div>`).join('')}</details></div>`).join('')}
+    <p>${mien?'Relis chaque passage et son nombre. Une fois enregistré, un wird ne change plus : pour le corriger, on le duplique.':'Aucune édition ne sera remplacée. Vérifie les indications avec ton exemplaire.'}</p>
     ${btn('install',stage.list.every(b=>book(b.id))?'Ouvrir le carnet':'Enregistrer et ouvrir','','main wide')}${btn('exportStage','Sauvegarder le fichier JSON','','plain wide')}`;
  }
  function render(){
@@ -470,6 +507,7 @@ function contents(){
    C.need(file.size<=8*1024*1024,'Ce fichier dépasse 8 Mio.');
    const list=await C.unpack(await file.text());
    if(gen!==token||!root?.isConnected)return;
+   if(tab==='edit')collect();
    stage={list,from:tab};go('import');
  }
  function record(action,v){
@@ -484,9 +522,16 @@ function contents(){
    a.href=url;a.download='TURATH-wirds.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
  }
  function collect(){
-   const value=k=>$('#wr-'+k).value.trim();
-   draft={title:value('title'),group:value('group'),source:value('source'),mode:value('mode'),time:value('time'),lines:value('lines'),clone:draft?.clone};
+   if(!$('#wr-title'))return;
+   const value=k=>$('#wr-'+k).value.trim(),lu=(c,k)=>c.querySelector('.wr-pas-'+k).value.trim();
+   draft={title:value('title'),group:value('group'),source:value('source'),mode:ebauche().mode,time:value('time'),clone:draft.clone,
+     steps:[...root.querySelectorAll('.wr-pas')].map(c=>({n:lu(c,'n'),name:lu(c,'nom'),ar:lu(c,'ar'),ph:lu(c,'ph'),tr:lu(c,'tr')}))};
+   garder();$('[data-w="pas-vide"]')?.classList.toggle('absent',!entame());
  }
+ // Une faute dans l'écran « Créer » : le champ en cause reçoit le curseur, le message s'affiche en haut.
+ function exiger(ok,why,champ){if(!ok){root.querySelector(champ)?.focus();throw Error(why)}}
+ // Après un geste sur la liste des passages : on redessine sans bouger, et le curseur va où le geste mène.
+ function passages(vers){garder();paint(true);const x=vers&&root.querySelector(vers);if(x){x.focus({preventScroll:true});x.scrollIntoView({block:'nearest'})}}
  function stepCount(action){
    const before=sel.s,idx=before.at;
    if(action==='inc'&&before.counts[idx]>=sel.steps[idx].n)return;
@@ -515,7 +560,7 @@ function contents(){
  let changing=false;
  async function run(a,v){
    if(changing||!root?.isConnected)return;
-   if(tab==='edit')collect();
+   if(tab==='edit'){collect();const x=$('.wr-error');if(x)x.textContent=''}
    if(a==='tab'||a==='back'){
      if(a==='tab'&&v==='home')day=today();
      if(v==='shelf')search='';
@@ -581,15 +626,56 @@ function contents(){
      location.href='/actions/wird-catalog';
      break;
    }
-   case 'baye':draft={group:L.groups[2]};go('edit');break;
    case 'copy':{
      const x=book(infoId);
-     C.need(!x.steps.some(t=>t.warn||!t.ar),'Pour préserver les réserves de cette édition, crée une nouvelle transcription depuis la source.');
-     draft={title:x.title+' · copie',group:x.group,source:x.source,mode:x.modes[0],time:x.time,lines:x.steps.map(t=>[t.n,t.name,t.ar,t.ph].join(' | ')).join('\n'),clone:true};go('edit');break;
+     C.need(!x.steps.some(t=>t.warn||!(t.ar||t.ph)),'Pour préserver les réserves de cette édition, crée une nouvelle transcription depuis la source.');
+     if(entame()&&!confirm('Un brouillon est en cours dans « Créer ». Le remplacer par une copie de ce wird ?'))return;
+     draft={title:x.title+' · copie',group:x.group,source:x.source,mode:x.modes[0],time:x.time,steps:x.steps.map((t,i)=>({n:String(t.n),name:t.name==='Passage '+(i+1)?'':t.name,ar:t.ar,ph:t.ph,tr:t.tr||''})),clone:true};garder();go('edit');break;
    }
+   case 'rythme':
+     C.need(Object.hasOwn(C.modes,v)&&v!=='week');draft.mode=v;garder();
+     root.querySelectorAll('.wr-rythmes .wr-chip').forEach(c=>{const on=c.dataset.v===v;c.classList.toggle('is',on);c.setAttribute('aria-pressed',on)});break;
+   case 'pas-moins':case 'pas-plus':{
+     const f=root.querySelectorAll('.wr-pas-n')[+v],n=parseInt(f.value,10);
+     f.value=n>0?Math.max(1,Math.min(10000,n+(a==='pas-plus'?1:-1))):1;collect();break;
+   }
+   case 'pas-ajoute':
+     C.need(draft.steps.length<200,'Un wird compte 200 passages au plus.');
+     draft.steps.push(pasVide());passages('.wr-pas:last-child .wr-pas-ar');break;
+   case 'pas-retire':{
+     const i=+v,t=draft.steps[i];
+     if((t.ar||t.ph||t.tr||t.name)&&!confirm('Retirer le passage '+(i+1)+' et son texte ?'))return;
+     draft.steps.splice(i,1);passages('.wr-pas:nth-child('+Math.min(i+1,draft.steps.length)+') .wr-pas-ar');break;
+   }
+   case 'pas-haut':case 'pas-bas':{
+     const i=+v,j=i+(a==='pas-bas'?1:-1);
+     if(j<0||j>=draft.steps.length)return;
+     [draft.steps[i],draft.steps[j]]=[draft.steps[j],draft.steps[i]];
+     passages('.wr-pas:nth-child('+(j+1)+') [data-w="'+(j&&j<draft.steps.length-1?a:a==='pas-bas'?'pas-haut':'pas-bas')+'"]');break;
+   }
+   case 'pas-colle':{
+     const lus=C.parse($('#wr-lines').value.replace(/\t/g,'|')).map(t=>({n:String(t.n),name:t.name,ar:t.ar,ph:t.ph,tr:t.tr||''}));
+     const garde=draft.steps.filter(ecrit);
+     C.need(garde.length+lus.length<=200,'Un wird compte 200 passages au plus.');
+     draft.steps=[...garde,...lus];passages('.wr-pas:nth-child('+(garde.length+1)+') .wr-pas-ar');break;
+   }
+   case 'pas-vide':
+     if(!confirm('Effacer le nom et tous les passages de ce brouillon ?'))return;
+     draft=null;garder();paint();break;
    case 'draft':{
-     const x={...draft,modes:[draft.mode],steps:C.parse(draft.lines.replace(/\t/g,'|'))};
-     stage={list:await C.unpack(JSON.stringify(await C.pack([x]))),from:'edit'};go('import');break;
+     // Les cartes laissées vides ne comptent pas ; sans intitulé, un passage porte son numéro.
+     // Les marques invisibles de sens d'écriture, venues d'un copier-coller, sont retirées : l'affichage suit déjà le texte.
+     const net=v=>v.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim(),ecrits=draft.steps.filter(ecrit),nom=net(draft.title);
+     exiger(nom,'Donne un nom à ton wird.','#wr-title');
+     exiger(ecrits.length,'Écris le texte d’au moins un passage.','.wr-pas-ar');
+     const steps=ecrits.map((t,i)=>{
+       const no=draft.steps.indexOf(t)+1,carte='.wr-pas:nth-child('+no+') ',r={name:net(t.name)||'Passage '+(i+1),n:+t.n,ar:net(t.ar),ph:net(t.ph)},tr=net(t.tr);
+       exiger(r.ar||r.ph,'Passage '+no+' : écris le texte à lire.',carte+'.wr-pas-ar');
+       exiger(/^[1-9]\d{0,4}$/.test(t.n)&&r.n<=10000,'Passage '+no+' : le nombre de répétitions va de 1 à 10 000.',carte+'.wr-pas-n');
+       if(tr)r.tr=tr;return r;
+     });
+     const x={title:nom,group:net(draft.group)||'Mes carnets',source:net(draft.source)||'Saisi sur cet appareil',time:net(draft.time),modes:[draft.mode],steps};
+     stage={list:await C.unpack(JSON.stringify(await C.pack([x]))),from:'edit',mien:true};go('import');break;
    }
    case 'install':{
      const added=stage.list.filter(x=>!book(x.id)),chosen=stage.list[0];changing=true;
@@ -598,7 +684,8 @@ function contents(){
          await transaction('readwrite',s=>{for(const x of added)s.put(x)});
          books.unshift(...added);
        }
-       activate(chosen);stage=draft=null;day=today();go('home');
+       activate(chosen);if(stage.mien){draft=null;garder()}stage=null;day=today();
+       if(mem.track)go('home');else{infoId=chosen.id;aboutFrom='';go('info')}
      }finally{changing=false}
      break;
    }

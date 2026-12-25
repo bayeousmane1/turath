@@ -164,6 +164,8 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Choix au premier lancement : lecture seule (rien n'est gardé), suivi sur l'appareil, ou synchronisation par le compte du Cercle.
 - Chapelet (krouss) ou compteur, vibration, remise à zéro confirmée, objectif hebdomadaire facultatif et désactivé par défaut.
 - Onglets de versions d'un même wird, onglets d'affichage Les deux / Arabe / Phonétique / Traduction / Feuillet ; traduction facultative dans les carnets (5ᵉ colonne à l'import).
+- Onglet « Créer » (l'ancien « Atelier »), redessiné : un nom, puis une carte par passage avec son texte et son nombre de répétitions, réglé par deux boutons. Intitulé, phonétique et traduction restent repliés tant qu'on n'en a pas besoin. Les passages se montent, se descendent, se retirent ; plusieurs lignes copiées d'un tableur deviennent des cartes d'un coup. Le rythme se choisit d'une pastille, l'origine du texte est facultative.
+- Le brouillon reste sur l'appareil tant que le wird n'est pas enregistré : quitter l'écran ne fait rien perdre. S'il manque quelque chose, le message dit quoi et le curseur va dans le champ. Un aperçu déplié précède l'enregistrement, et « Dupliquer pour le modifier » rouvre un wird privé dans « Créer ».
 
 ### Direct et mode Prière
 - Page de garde du Direct refaite : un grand bouton doré « Démarrer », une onde, une seule ligne d'aide et trois accès (Khatm, Prière, TV). Tout le reste a quitté l'écran : les réglages et la confidentialité d'un côté, les sessions gardées de l'autre, derrière deux boutons ronds en haut.
