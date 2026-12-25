@@ -115,6 +115,19 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Ailleurs dans l'application, un petit lecteur reste en bas de l'écran. La lecture se tait sur les écrans qui écoutent au micro et cède la place aux autres lecteurs de l'application.
 - Mode familial : « Écouter » fait partie des actions proposées. Les listes sont dans le fichier unique de sauvegarde.
 
+### Lecture du Coran
+- La page des versets est refaite (`docs/LECTURE.md`). L'ancienne rangée de boutons au-dessus du texte a disparu : il reste un en-tête de trois gestes (retour, « Aa », casque), le bandeau de la sourate, les versets et un petit lecteur en bas de l'écran.
+- En-tête : le nom de la sourate et le repère « Juz · Hizb · Page », qui suit la lecture au fil du défilement. Bandeau : le nom en arabe, « Mecquoise · 7 versets », puis « Versets 21 à 40 sur 286 » plus loin dans la sourate.
+- Versets : la référence dans une étoile, trois gestes (écouter, garder, envoyer en image), l'arabe puis le sens. Toucher un verset le choisit, sans refaire la page : il se pose sur une carte, avec « Explication » et « Note ».
+- Trois feuilles reçoivent les réglages. « Aa » : ambiance (Auto, Ivoire, Émeraude, Lapis, Nuit), taille, disposition, ce que l'on montre. Le nom de la sourate : sa fiche, « Aller au verset », les sourates voisines. Le casque : récitant, vitesse, répétition, enchaînement, écoute immersive, Écoute & Trajet.
+- Lecteur réduit : écouter ou pause, récitant et verset, avancement, vitesse d'un appui. Sans récitant choisi, le premier appui le demande, puis lit le verset voulu. Le bouton du verset en cours met en pause et reprend.
+- Disposition « Page » : la page du mushaf en texte continu. Toucher un verset ouvre sa fiche (le sens et les gestes) au-dessus du lecteur, sans quitter la page ; pendant l'écoute, le verset lu s'éclaire dans le texte sans que la page soit refaite.
+- Le bas de page dit où il mène : la suite de la sourate, ou la sourate voisine à son premier verset. Un long verset s'ouvre à son début.
+- Le texte du Coran passe tel quel : il n'est ni redessiné, ni retouché, ni coupé. Le signe de fin de verset gagne en contraste sur fond clair.
+- Écran étroit ou texte agrandi : le repère de l'en-tête et le lecteur gardent leur place.
+- Au clavier, entrer dans un verset le choisit : « Explication » et « Note » deviennent atteignables. Le défilement accompagné s'efface quand l'appareil demande moins d'animations.
+- Mode familial : sous le lecteur, la bande du bouton « Accueil » reste unie. Feuilles du Coran : le bouton qui referme garde sa taille au doigt, quelle que soit la police de l'appareil.
+
 ### Carnet de douas
 - Nouvel espace « Carnet de douas » (menu Plus, ligne de l'accueil) : tes intentions, écrites avec tes mots, pour qui tu les fais, et le moment où y revenir (`docs/DOUAS.md`).
 - TURÂTH n'y écrit aucune doua et n'y compte rien : ni série, ni score. Un verset du Coran peut être joint ; il est toujours montré en entier, avec sa référence. La note d'un verset, dans le lecteur du Coran, propose d'en faire une intention.
@@ -242,5 +255,6 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
 - Écoute & Trajet : 27 essais des règles et du lecteur, service Android essayé sur un Android 15 simulé, écran contrôlé à quatre tailles avec des récitants joués par l'essai. Non vérifié sur un téléphone réel : le son des récitants et le silence entre deux versets, la lecture écran éteint sur un long trajet, les boutons du casque et de la voiture.
 - Carnet de douas : 24 essais des règles, les mêmes instants de rappel recalculés du côté Android, 10 essais des notifications et de l'écran protégé sur un Android 15 simulé, écrans contrôlés à quatre tailles et dans les trois thèmes, édition iPhone (fichier d'agenda, masquage, chiffrement dans le moteur de Safari). Non vérifié sur un téléphone réel : une notification reçue en veille et après un redémarrage, l'aperçu masqué des applications récentes, le fichier d'agenda ouvert par l'iPhone.
+- Lecture du Coran : 12 essais des règles, page contrôlée à quatre tailles, dans les trois thèmes et l'ambiance Nuit, en texte agrandi, avec un récitant joué par l'essai ; le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque. Non vérifié sur un téléphone réel : le son des récitants en ligne.
 - Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
 - Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).

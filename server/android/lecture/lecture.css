@@ -1,0 +1,235 @@
+/* Lecture du Coran : la page des versets (lecture/lecteur.js). L'en-tête, le bandeau de la sourate, les versets, le lecteur réduit, les feuilles. */
+.q-space,.q-modal{--ql-or:#cfae6b;--ql-band-a:#0e231c;--ql-band-b:#183b2f;--ql-band-ink:#f3dca0;--ql-ombre:#000000a6;--ql-voile:#171b1aeb}
+.q-ivory{--ql-or:#b58a3c;--ql-band-a:#0b3829;--ql-band-b:#15573f;--ql-ombre:#5d4a1f4d;--ql-voile:#faf4e7ee}
+.q-emerald{--ql-or:#dcbc74;--ql-band-a:#081f18;--ql-band-b:#0c3528;--ql-voile:#102f26eb}
+.q-lapis{--ql-or:#dfbf78;--ql-band-a:#0c172b;--ql-band-b:#19335a;--ql-voile:#14233beb}
+
+/* La page tient tout l'écran : l'en-tête reste en haut, le lecteur reste en bas. */
+.q-space:has(>.ql){padding:0;border:0;border-radius:0;max-width:none;min-height:0}
+.workspace:has(.ql) main{padding:0}
+.workspace:has(.ql)>footer{display:none}
+.ql{--ql-marge:clamp(14px,3.4vw,30px);--ql-barre:0px;display:flex;flex-direction:column;max-width:820px;min-height:calc(100dvh/var(--lv-zoom,1) - var(--ql-barre));margin:0 auto;padding:0 var(--ql-marge);color:var(--q-ink)}
+/* Sur un téléphone, la barre de l'application occupe le bas de l'écran : la page s'arrête au-dessus d'elle. */
+@media(max-width:900px){
+ .workspace:has(.ql) main{padding:0 0 calc(63px + max(6px,env(safe-area-inset-bottom)))}
+ .ql{--ql-barre:calc(63px + max(6px,env(safe-area-inset-bottom)))}
+}
+.ql [hidden]{display:none!important}
+.ql-cache{position:absolute!important;width:1px;height:1px;margin:0!important;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* En-tête : retour, sourate et repère, affichage, écoute. */
+.ql .q-reader-head{position:sticky;top:0;z-index:12;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:0 calc(-1*var(--ql-marge));padding:max(8px,env(safe-area-inset-top)) max(10px,calc(var(--ql-marge) - 4px)) 8px;background:var(--ql-voile);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.ql .ql-rond{display:grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;max-width:none;padding:0;border:1px solid var(--q-line);border-radius:50%;background:var(--q-panel);color:var(--q-ink);text-decoration:none;box-shadow:0 8px 18px -14px var(--ql-ombre)}
+.ql .ql-rond b{font:700 1.04rem/1 var(--book,Georgia,serif)}
+.ql .ql-outils{display:flex;gap:8px}
+.ql .q-reader-title{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:50px;padding:2px 4px;border:0;border-radius:16px;background:none;color:var(--q-ink);text-align:center}
+.ql .q-reader-title strong{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;color:var(--q-ink);font:700 1.2rem/1.25 system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.ql .q-reader-title .ql-chevron{flex:none;color:var(--q-gold)}
+.ql .ql-repere{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;color:var(--q-gold);font-size:.78rem;font-weight:600;white-space:nowrap}
+.ql .ql-repere:before,.ql .ql-repere:after{content:"";flex:0 1 26px;min-width:8px;height:1px;background:var(--ql-or)}
+/* Écran étroit ou texte agrandi : le repère garde toute sa place, sans ses filets, sur deux lignes s'il le faut. */
+.ql .q-reader-head{container:ql-tete/inline-size}
+@container ql-tete (max-width:345px){
+ .ql .ql-repere:before,.ql .ql-repere:after{display:none}
+ .ql .ql-repere{display:block;font-size:.74rem;line-height:1.25;white-space:normal;text-wrap:balance}
+ .ql .ql-outils{gap:5px}
+ .ql .q-reader-title strong{font-size:1.1rem}
+}
+
+/* Bandeau de la sourate : son nom, d'or sur vert profond, dans un cadre à double filet. */
+.ql-bandeau{position:relative;isolation:isolate;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:8px 0 4px;padding:20px 16px 17px;border:1px solid var(--ql-or);border-radius:22px;overflow:hidden;color:var(--ql-band-ink);text-align:center;background:radial-gradient(120% 150% at 50% -10%,var(--ql-band-b),var(--ql-band-a) 74%);box-shadow:0 20px 36px -26px var(--ql-ombre)}
+.ql-bandeau:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88' fill='none' stroke='%23d8b672' stroke-opacity='.5' stroke-width='1'%3E%3Crect x='26' y='26' width='36' height='36'/%3E%3Crect x='26' y='26' width='36' height='36' transform='rotate(45 44 44)'/%3E%3Cpath d='M44 0v18.5M44 69.5V88M0 44h18.5M69.5 44H88M0 0l26 26M88 0L62 26M0 88l26-26M88 88L62 62'/%3E%3C/svg%3E") center/58px;-webkit-mask:radial-gradient(70% 120% at 50% 50%,#0000 42%,#000 100%);mask:radial-gradient(70% 120% at 50% 50%,#0000 42%,#000 100%)}
+.ql-bandeau:after{content:"";position:absolute;inset:5px;z-index:-1;border:1px solid #ecd39366;border-radius:17px}
+.ql .ql-bandeau h1{margin:0;color:var(--ql-band-ink);font:400 clamp(2rem,8.6vw,2.8rem)/1.45 TC,"Scheherazade New","Noto Naskh Arabic","Amiri",serif;letter-spacing:0}
+.ql .ql-bandeau p{margin:0;color:#ecd9a8;font-size:.9rem;letter-spacing:.02em}
+.ql-rosace{flex:none;fill:none;stroke:var(--ql-band-ink);stroke-width:1.1;opacity:.92}
+.ql-rosace circle{fill:var(--ql-band-ink);stroke:none}
+.ql-bandeau.ql-mince{padding:8px 14px 9px;border-radius:18px}
+.ql-bandeau.ql-mince:after{border-radius:13px}
+.ql .ql-mince h1{font-size:clamp(1.4rem,5.6vw,1.75rem);line-height:1.5}
+.ql .ql-mince p{font-size:.8rem}
+.ql-mince .ql-rosace{width:24px;height:24px}
+.ql .q-basmala{margin:14px 0 0!important;color:var(--q-gold)!important;font:400 calc(var(--q-size)*.86)/1.9 TC,"Scheherazade New","Noto Naskh Arabic",serif;font-size:min(calc(var(--q-size)*.86),9.6vw);text-align:center;letter-spacing:0}
+
+/* Versets : l'étoile et sa référence à gauche, trois gestes à droite, l'arabe au centre, le sens dessous. */
+.ql #q-passages{padding:8px 0 0}
+.ql .q-verse{position:relative;margin:0;padding:8px clamp(8px,2.6vw,22px) 30px;border:1px solid #0000;border-left-width:3px;border-radius:20px;background:none;scroll-margin:80px 0 160px;transition:background-color .25s,border-color .25s,box-shadow .25s}
+.ql .q-verse.q-current{background:var(--q-panel);border-color:var(--q-line);border-left-color:var(--q-accent);box-shadow:0 18px 36px -28px var(--ql-ombre)}
+.ql .q-verse.q-playing{background:var(--q-strong);border-color:var(--q-accent)}
+.ql .q-verse-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px}
+.ql .q-verse-ref{position:relative;display:grid;place-items:center;flex:none;width:52px;height:52px;color:var(--q-ink);font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:0}
+.ql .q-verse-ref.ql-long{font-size:.64rem}
+.ql .q-verse-ref b{position:relative;font-weight:700}
+.ql-etoile{position:absolute;inset:0;width:100%;height:100%;fill:var(--q-bg);stroke:var(--ql-or);stroke-width:1.5;stroke-linejoin:round}
+.ql-etoile circle{fill:none;stroke-width:.7;opacity:.6}
+.q-current .ql-etoile{fill:var(--q-panel)}
+.q-playing .ql-etoile{fill:var(--q-strong)}
+.ql .q-verse-gestes{display:flex;gap:2px}
+.ql .q-verse-gestes button{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--q-muted)}
+.ql .q-verse-gestes button[aria-pressed=true]{background:none;border:0;color:var(--q-gold)}
+.ql .q-verse-gestes button[aria-pressed=true] svg{fill:currentColor}
+.ql .q-playing .q-verse-gestes [data-q=play]{color:var(--q-accent)}
+.ql .ql-lire,.ql .ql-pause{display:grid;place-items:center}
+.ql .q-verse .ql-pause,.ql .q-playing:not(.ql-en-pause) .ql-lire{display:none}
+.ql .q-playing:not(.ql-en-pause) .ql-pause{display:grid}
+@media(hover:hover){.ql .q-verse-gestes button:hover,.ql .ql-rond:hover{background:var(--q-strong)}}
+.ql .q-ar{margin:8px 0 4px!important;color:var(--q-ink);font-family:TC,"Scheherazade New","Noto Naskh Arabic","Amiri",serif;font-size:min(var(--q-size),11.4vw);line-height:2.05;text-align:center;text-wrap:pretty;letter-spacing:0}
+.ql .q-ayah-number{color:var(--q-gold);white-space:nowrap}
+/* Sur un téléphone, la même taille choisie s'affiche un peu plus fin : la basmala tient sur une ligne. */
+@media(max-width:430px){.ql .q-verse .q-ar{font-size:calc(var(--q-size)*.92)}}
+@media(max-width:375px){.ql .q-verse .q-ar{font-size:calc(var(--q-size)*.86)}}
+.ql .q-fr{max-width:37em;margin:4px auto 0!important;color:var(--q-ink);color:color-mix(in srgb,var(--q-ink) 86%,var(--q-bg));font-size:1.02rem;font-weight:450;line-height:1.65;text-align:center;text-wrap:pretty}
+.ql .q-ph{max-width:37em;margin:8px auto 0!important;text-align:center}
+/* Les deux gestes du verset courant chevauchent le bas de sa carte : rien ne bouge quand on change de verset. */
+.ql .q-verse-actions{position:absolute;left:0;right:0;bottom:-23px;z-index:2;display:none;justify-content:center;gap:10px;margin:0}
+.ql .q-current .q-verse-actions{display:flex}
+.ql .q-verse-actions button{display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:46px;margin:0;padding:0 18px;border:1px solid var(--q-line);border-radius:99px;background:var(--q-bg);color:var(--q-ink);font-size:.9rem;font-weight:650;box-shadow:0 10px 20px -14px var(--ql-ombre)}
+.ql .q-verse-actions .q-explain{border-color:#0000;background:var(--q-accent);color:var(--q-bg)}
+.ql .q-verse-actions .ql-ecrite{border-color:var(--ql-or);color:var(--q-gold)}
+.ql-filet{display:flex;align-items:center;gap:12px;height:46px;margin:0 clamp(18px,9vw,90px);color:var(--ql-or)}
+.ql-filet:before,.ql-filet:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#0000,currentColor)}
+.ql-filet:after{background:linear-gradient(270deg,#0000,currentColor)}
+.ql-filet svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.3}
+.ql-filet circle{fill:currentColor;stroke:none}
+.q-current+.ql-filet{visibility:hidden}
+
+/* La page de texte, à la façon d'une page du mushaf. */
+.ql .q-page-text{margin:6px 0 30px;padding:16px clamp(12px,3.6vw,26px);border:1px solid var(--q-line);border-radius:20px;background:var(--q-panel);line-height:2.25;text-align:justify}
+.ql .q-page-text button{display:inline;min-height:0;padding:0 3px;border:0;border-radius:8px;background:none;color:var(--q-ink);font:400 min(var(--q-size),10.4vw)/2.25 TC,"Scheherazade New","Noto Naskh Arabic","Amiri",serif;text-align:right}
+.ql .q-page-text .q-page-active{background:var(--q-strong);color:var(--q-accent)}
+.ql .q-page-text button span{color:var(--q-gold);font-size:1em}
+.ql .q-page-chapter{margin:.4rem 0;padding:.3rem .5rem;border-block:1px solid var(--ql-or);color:var(--q-gold);font:400 1.5rem/1.7 TC,"Scheherazade New","Noto Naskh Arabic",serif;text-align:center}
+.ql .q-page-chapter p{margin:0;color:var(--q-gold);font-size:1.25rem}
+/* Dans une page de texte, la fiche du verset touché : son sens et ses gestes. Elle se tient au-dessus du lecteur tant qu'on lit la page. */
+.ql[data-mode=page]{--ql-lecteur:92px}
+.ql[data-mode=page] .q-page-text{margin-bottom:14px}
+.ql[data-mode=page] .q-page-text button{scroll-margin:96px 0 150px}
+.ql[data-mode=page] .q-verse .q-ar{display:none}
+.ql[data-mode=page] .q-verse{padding-bottom:14px}
+.ql[data-mode=page] .q-verse-actions{position:static;margin:14px 0 0}
+.ql .ql-fermer{display:none}
+.ql.ql-apercu .q-verse{position:sticky;bottom:calc(var(--ql-barre) + var(--ql-lecteur));z-index:10;max-height:min(44dvh,420px);overflow:auto;overscroll-behavior:contain;background:var(--q-panel);border-color:var(--q-line);border-left-color:var(--q-accent);box-shadow:0 -14px 40px -18px var(--ql-ombre),0 18px 36px -28px var(--ql-ombre);animation:ql-monte .22s ease-out}
+.ql.ql-apercu .q-verse .ql-fermer{display:grid}
+.ql.ql-apercu .q-page-text button{scroll-margin-bottom:calc(min(44dvh,420px) + var(--ql-barre) + var(--ql-lecteur) + 14px)}
+@keyframes ql-monte{from{transform:translateY(16px);opacity:0}}
+
+/* La suite de la lecture, puis les sources. */
+.ql .q-page-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:38px 0 4px}
+.ql .ql-suite{display:flex;align-items:center;gap:8px;min-width:0;min-height:58px;padding:8px 12px;border:1px solid var(--q-line);border-radius:18px;background:var(--q-panel);color:var(--q-ink);text-align:left}
+.ql .ql-suite>span{display:grid;flex:1;min-width:0}
+.ql .ql-suite small{color:var(--q-muted);font-size:.74rem;line-height:1.3}
+.ql .ql-suite b{overflow:hidden;font-size:.95rem;font-weight:650;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.ql .ql-suite.ql-apres{border-color:var(--ql-or);text-align:right}
+.ql .ql-suite .ql-chevron{flex:none;color:var(--q-gold)}
+.ql .q-sourcebar{margin:14px 0 6px;padding:0;color:var(--q-muted);font-size:.76rem;line-height:1.5;text-align:center}
+.ql .q-sourcebar a{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;font-weight:600}
+.ql .ql-quitter{margin:12px 0 4px;text-align:center}
+.ql .ql-quitter button{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:99px}
+
+/* Le lecteur réduit : il reste au bas de l'écran, au-dessus de la barre de l'application. */
+.ql-pied{position:sticky;bottom:var(--ql-barre);z-index:11;margin:auto calc(-1*var(--ql-marge)) 0;padding:22px var(--ql-marge) 10px;background:linear-gradient(180deg,#0000,var(--q-bg) 26px);pointer-events:none}
+.ql-pied>*{pointer-events:auto}
+/* Mode familial : la barre du bas a laissé sa place au bouton « Accueil » ; sous le lecteur, la bande reste unie. */
+body.fam-sub .ql-pied:after{content:"";position:absolute;inset:100% 0 auto;height:var(--ql-barre);background:var(--q-bg);pointer-events:auto}
+.ql .q-player{position:relative;bottom:auto;display:flex;align-items:center;gap:8px;margin:0;padding:8px 6px 8px 10px;border:1px solid #d2ab57;border-radius:22px;background:linear-gradient(112deg,#06281a,#0e4d36);color:#fdf6e3;box-shadow:0 18px 30px -16px #001a10d9}
+.q-lapis .ql .q-player{background:linear-gradient(112deg,#0b1730,#1b3c69)}
+.ql .q-player button{border:0;background:none;color:inherit}
+.ql .q-player .q-play-main{display:grid;place-items:center;flex:none;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border-radius:50%;background:linear-gradient(180deg,#f4dc9c,#d2ab57);color:#06281a;font-size:1rem}
+.ql .q-player .q-play-main svg{fill:currentColor}
+/* Sur le vert profond du lecteur, le contour du clavier passe à l'or clair. */
+.ql .q-player :focus-visible{outline-color:#f3dca0}
+.ql .ql-son{display:grid;flex:1;gap:3px;min-width:0}
+.ql .q-player .ql-son-titre{display:flex;align-items:baseline;gap:6px;min-width:0;margin:0;color:#fdf6e3;font-size:.9rem;line-height:1.3}
+.ql .ql-son-titre span{min-width:0;overflow:hidden;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.ql .ql-son-titre strong{flex:none;color:#edd491;font-size:.84rem;font-weight:600}
+.ql .ql-son-titre strong:before{content:"·";margin-right:6px;color:#d9e6dc}
+/* Lecteur étroit : le verset passe avant le nom du récitant, que la feuille « Écoute » redit. */
+.ql .q-player{container:ql-lecteur/inline-size}
+@container ql-lecteur (max-width:300px){.ql .ql-son-titre span,.ql .ql-son-titre strong:before{display:none}}
+.ql .q-timeline{display:flex;align-items:center;gap:8px;margin:0;color:#d9e6dc;font-size:.74rem;font-variant-numeric:tabular-nums}
+.ql .ql-temps{flex:none;white-space:nowrap}
+.ql .ql-vide .ql-temps{display:none}
+.ql #q-seek{--ql-fait:0%;flex:1;min-width:0;height:22px;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+.ql #q-seek::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,#e9c871 var(--ql-fait),#ffffff3d var(--ql-fait))}
+.ql #q-seek::-moz-range-track{height:3px;border-radius:3px;background:linear-gradient(90deg,#e9c871 var(--ql-fait),#ffffff3d var(--ql-fait))}
+.ql #q-seek::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-5px;border:0;border-radius:50%;background:#f4dc9c;box-shadow:0 0 0 3px #e9c87133}
+.ql #q-seek::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#f4dc9c}
+.ql #q-seek:disabled{cursor:default}
+.ql #q-seek:disabled::-webkit-slider-thumb{opacity:0}
+.ql #q-seek:disabled::-moz-range-thumb{opacity:0}
+.ql .ql-voisins{display:none}
+.ql .ql-voisins button,.ql .ql-plus{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%}
+.ql .ql-pastille{position:relative;z-index:0;display:grid;place-items:center;flex:none;min-width:48px;height:44px;min-height:44px;padding:0 2px;font-size:.84rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ql .ql-pastille:before{content:"";position:absolute;z-index:-1;width:46px;height:28px;border:1px solid #e9c87180;border-radius:99px;background:#ffffff14}
+.ql .ql-plus{flex:none;color:#edd491}
+@media(min-width:560px){.ql .ql-voisins{display:flex}.ql .q-player{gap:10px;padding:9px 10px 9px 12px}}
+@media(max-width:379px){.ql .q-player{gap:5px}.ql .ql-temps{display:none}}
+/* Quand Écoute & Trajet garde son lecteur au bas de l'écran, celui des versets lui laisse la place tant qu'il n'a rien à jouer, puis se pose au-dessus. */
+body:has(#ec-mini>a) .ql-pied:has(.ql-vide){display:none}
+body:has(#ec-mini>a) .ql[data-mode=page]:has(.ql-pied .ql-vide){--ql-lecteur:10px}
+body:has(#ec-mini>a) .ql{--ql-barre:calc(150px + env(safe-area-inset-bottom))}
+@media(min-width:901px){body:has(#ec-mini>a) .ql{--ql-barre:86px}}
+
+/* Écoute immersive : trois grands versets, celui que l'on entend au milieu. */
+.ql .q-immersive-card .q-ar{font-size:clamp(31px,7vw,56px)}
+
+/* Les feuilles : la sourate, l'affichage, l'écoute, le récitant. Elles montent du bas sur un téléphone. */
+.q-modal:has(.ql-feuille){width:min(560px,100%);max-width:100%}
+/* Le bouton qui referme une feuille garde sa taille au doigt, quelle que soit la police de l'appareil. */
+.q-modal .q-modal-head button{min-width:46px;min-height:46px}
+.q-modal:has(.ql-feuille) .q-modal-head{padding:14px 12px 12px 18px}
+.q-modal:has(.ql-feuille) .q-modal-head button{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:50%}
+.q-modal:has(.ql-feuille) .q-modal-body{padding:16px 18px max(20px,env(safe-area-inset-bottom))}
+@media(max-width:700px){.q-modal:has(.ql-feuille){margin:auto auto 0;border-bottom:0;border-radius:26px 26px 0 0}}
+.ql-feuille{display:grid;gap:16px}
+.q-modal .ql-feuille p{margin:0}
+.ql-reglage{display:grid;gap:8px}
+.ql-reglage>span{color:var(--q-muted);font-size:.84rem;font-weight:650}
+.ql-choix{display:flex;flex-wrap:wrap;gap:6px}
+.q-modal .ql-choix button{flex:1 1 0;min-width:54px;min-height:46px;padding:6px 10px;border-radius:14px;font-size:.92rem;font-weight:600}
+.ql-teintes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.q-modal .ql-teinte{display:grid;justify-items:center;align-content:center;gap:6px;min-width:0;min-height:80px;padding:8px 0 6px;border-color:#0000;border-radius:16px;background:none;font-size:.76rem;font-weight:600}
+.q-modal .ql-teinte[aria-pressed=true]{border-color:var(--q-accent);background:var(--q-strong)}
+.ql-teinte i{display:block;width:40px;height:40px;border:2px solid var(--q-gold);border-radius:50%;background:linear-gradient(135deg,var(--q-bg) 58%,var(--q-accent) 58%)}
+.ql-teinte i.q-night{--q-bg:#171b1a;--q-accent:#a1e2bb;--q-gold:#e0c58c}
+.ql-taille{display:flex;align-items:center;gap:10px}
+.ql-taille span{flex:none;color:var(--q-gold);font:400 1.1rem/1 TC,"Noto Naskh Arabic",serif}
+.ql-taille span:nth-of-type(2){font-size:1.9rem}
+.q-modal .ql-taille input{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;accent-color:var(--q-accent)}
+.ql-reglage output{float:right;color:var(--q-muted);font-weight:500;font-variant-numeric:tabular-nums}
+.q-modal .ql-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;padding:8px 12px 8px 16px;border:1px solid var(--q-line);border-radius:18px;background:var(--q-panel);color:var(--q-ink);text-align:left;text-decoration:none}
+.ql-ligne>span{display:grid;min-width:0}
+.ql-ligne small{color:var(--q-muted);font-size:.76rem}
+.ql-ligne b{overflow:hidden;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.ql-ligne .ql-chevron{flex:none;color:var(--q-gold)}
+.q-modal .ql-ou{color:var(--q-muted);font-size:.9rem;text-align:center}
+.ql-transport{display:flex;align-items:center;justify-content:center;gap:20px}
+.q-modal .ql-transport button{display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%}
+.q-modal .ql-transport .q-play-main{width:68px;height:68px;border:0;background:linear-gradient(180deg,#f4dc9c,#d2ab57);color:#06281a}
+.ql-transport .q-play-main svg{fill:currentColor}
+.ql-autres{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q-modal .ql-autres button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 10px;border-radius:16px;font-size:.9rem;font-weight:650;line-height:1.25}
+.q-modal .ql-dit{min-height:1.4em;color:var(--q-gold);font-size:.86rem;text-align:center}
+.q-modal .ql-dit:empty{display:none}
+/* La fiche de la sourate. */
+.q-modal .ql-fiche .ql-nom{margin:0!important;color:var(--q-gold);font:400 clamp(2.1rem,9vw,2.8rem)/1.5 TC,"Scheherazade New","Noto Naskh Arabic",serif;text-align:center}
+.q-modal .ql-sens{margin-top:-12px;color:var(--q-muted);text-align:center}
+.ql-fiche .q-info{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.ql-fiche .q-info div{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--q-line);border-radius:14px;background:var(--q-panel)}
+.ql-fiche .q-info dt{font-size:.76rem}
+.ql-fiche .q-info dd{font-size:1.05rem;font-weight:700;text-align:left}
+.ql-aller{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px 10px 10px 16px;border:1px solid var(--q-line);border-radius:18px;background:var(--q-panel)}
+.ql-aller>span{display:grid;min-width:0}
+.q-modal .ql-aller label{color:var(--q-ink);font-size:.95rem;font-weight:650}
+.ql-aller>span small{color:var(--q-muted);font-size:.78rem}
+.q-modal .ql-aller input{width:78px;text-align:center;font-variant-numeric:tabular-nums}
+.ql-aller>small{grid-column:1/-1;color:var(--q-gold);font-size:.86rem}
+.ql-aller>small:empty{display:none}
+.ql-voisines{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q-modal .ql-voisines a{display:flex;align-items:center;gap:8px;min-width:0;min-height:58px;padding:8px 12px;border:1px solid var(--q-line);border-radius:18px;background:var(--q-panel);color:var(--q-ink);text-decoration:none}
+.ql-voisines a>span{display:grid;flex:1;min-width:0}
+.ql-voisines small{color:var(--q-muted);font-size:.74rem}
+.ql-voisines b{overflow:hidden;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
+.ql-voisines .ql-apres{text-align:right}
+.ql-voisines .ql-chevron{flex:none;color:var(--q-gold)}
+@media(prefers-reduced-motion:reduce){.ql .q-verse{transition:none}.ql.ql-apercu .q-verse{animation:none}}

@@ -22,3 +22,10 @@ def propre(code, *permis):
 def module(app, code, *permis):
     """Ajoute un module à la coque, après ceux déjà posés."""
     return once(app, MARQUE, propre(code, *permis) + '\n' + MARQUE)
+
+
+def fonction(texte, nom, neuve):
+    """Remplace une fonction de premier niveau (son en-tête commence une ligne) par une nouvelle, ou la retire."""
+    a = texte.index(f'\nfunction {nom}(') + 1
+    b = min(x for x in (texte.find('\n' + m, a) for m in ('function ', 'async function ', 'const ', 'let ')) if x > 0)
+    return texte[:a] + neuve + texte[b:].lstrip('\n') if not neuve else texte[:a] + neuve + texte[b:]
