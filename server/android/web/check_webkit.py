@@ -100,6 +100,8 @@ def main(args):
         w.js("location.hash='#quran/2:3'")
         w.attendre("location.hash==='#quran/2:3'&&!!document.querySelector('.ql-outils [data-q=prefs]')")
         regler('page')
+        # Une image de plus : la page a fini de venir au verset ouvert avant que le contrôle ne la fasse défiler.
+        assert w.asynchrone("const fin=arguments[arguments.length-1];requestAnimationFrame(()=>requestAnimationFrame(()=>fin(true)))") is True
         w.js("const e=document.querySelector('.q-page-text [data-i=\"12\"]');scrollBy(0,e.getBoundingClientRect().bottom-innerHeight+230);e.click()")
         w.attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:5'")
         w.attendre(RANGE)

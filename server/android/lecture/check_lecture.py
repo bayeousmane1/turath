@@ -59,9 +59,18 @@ def check_lecture(browser, route, entry, width, height, capture):
         assert not trop, (ou, width, trop)
         lisible(p, racine, (ou, width))
 
+    def image():
+        """Une image de plus à l'écran : ce que le lecteur remet à l'image suivante, venir au verset ouvert, est fait."""
+        js("new Promise(fin=>requestAnimationFrame(()=>requestAnimationFrame(()=>fin(1))))")
+
+    def immobile():
+        """La page ne défile plus : trois relevés identiques, à 120 ms d'écart."""
+        js("new Promise(fin=>{let y=NaN,n=0;const voir=()=>{n=scrollY===y?n+1:0;y=scrollY;n>1?fin(1):setTimeout(voir,120)};voir()})")
+
     def ouvrir(cle, mode='verse'):
         js(f"location.hash='#quran/{cle}'")
         attendre(f"location.hash==='#quran/{cle}'&&document.querySelector('.ql')?.dataset.mode==='{mode}'&&!!document.querySelector('#q-v-'+__lc.rang('{cle}'))")
+        image()
 
     def feuille(titre=None):
         if titre:
@@ -206,7 +215,7 @@ def check_lecture(browser, route, entry, width, height, capture):
 
     # ---- Un long verset s'ouvre à son début ----
     ouvrir('2:282')
-    p.wait_for_timeout(250)
+    immobile()
     r = js("(()=>{const r=document.querySelector('#q-v-'+__lc.rang('2:282')).getBoundingClientRect();return [r.top,r.height,innerHeight]})()")
     assert r[1] > r[2] * .72 and -2 <= r[0] < r[2] * .4, ('long verset', r)
     assert p.locator(f"#q-v-{js('__lc.rang(\"2:282\")')}").evaluate(ARABE) == js("__lc.arabe('2:282')"), 'le verset de la dette, entier'
@@ -333,25 +342,31 @@ def check_lecture(browser, route, entry, width, height, capture):
     haut = js("document.querySelector('.ql-bandeau').getBoundingClientRect().top")
     assert 0 <= haut < height / 2, ('la page suivante s’ouvre en haut', haut)
     # Un verset court touché en bas de l'écran, là où sa fiche va s'ouvrir : il remonte se ranger juste au-dessus d'elle.
+    # Sa place est relevée au moment même du toucher : c'est elle que la règle regarde, quoi qui ait fait défiler la page avant.
     ouvrir('114:1', 'page')
     court = js("__lc.rang('114:4')")
-    js(f"scrollBy(0,document.querySelector('.q-page-text [data-i=\"{court}\"]').getBoundingClientRect().bottom-innerHeight+230)")
-    avant = js(f"document.querySelector('.q-page-text [data-i=\"{court}\"]').getBoundingClientRect().bottom")
+    js(f"""(()=>{{const e=document.querySelector('.q-page-text [data-i="{court}"]');scrollBy(0,e.getBoundingClientRect().bottom-innerHeight+230);
+      document.addEventListener('click',()=>{{const r=e.getBoundingClientRect();window.__touche={{haut:r.top,bas:r.bottom}}}},{{capture:true,once:true}})}})()""")
     p.locator(f'.q-page-text [data-i="{court}"]').click()
     attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/114:4'")
     attendre(RANGE)
-    p.wait_for_timeout(250)
-    g = js(PLACE)
-    couvert = avant > g['fiche'] - 12
-    assert couvert or width > 393, ('la fiche s’ouvre sur le verset touché', avant, g)
-    assert not couvert or abs(g['bas'] - (g['fiche'] - 14)) <= 2, ('verset court rangé au-dessus de sa fiche', avant, g)
+    immobile()
+    g, touche = js(PLACE), js('window.__touche')
+    assert touche['bas'] > g['fiche'] - 13, ('la fiche s’ouvre sur le verset touché', touche, g)
+    assert abs(g['bas'] - (g['fiche'] - 14)) <= 2, ('verset court rangé au-dessus de sa fiche', touche, g)
     tient('verset court et sa fiche')
+    # Le verset d'avant, lisible au-dessus : sa fiche remplace l'autre, et la page ne bouge pas.
+    y = js('scrollY')
+    p.locator(f'.q-page-text [data-i="{court - 1}"]').click()
+    attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/114:3'")
+    immobile()
+    assert js(RANGE) and js('scrollY') == y, ('verset déjà lisible : la page ne bouge pas', y, js('scrollY'), js(PLACE))
     # Un verset plus haut que la place libre : il est pris à son début, sous l'en-tête, et sa fin se lit en faisant défiler.
     ouvrir('2:282', 'page')
     p.locator(f".q-page-text [data-i=\"{js('__lc.rang(\"2:282\")')}\"]").click()
     attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:282'")
     attendre(RANGE)
-    p.wait_for_timeout(250)
+    immobile()
     g = js(PLACE)
     assert abs(g['haut'] - g['tete'] - 30) <= 2 and g['bas'] > g['fiche'], ('verset long pris à son début', g)
     p.locator('.q-verse.q-current [data-q=fiche-fermer]').click()

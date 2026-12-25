@@ -50,5 +50,5 @@ Ces réglages sont propres au Coran et restent sur ton appareil.
 ## Vérifications
 
 - Règles sans écran : 14 essais (`server/android/lecture/lecture.test.cjs`).
-- Dans un navigateur, à quatre tailles d'écran (`server/android/lecture/check_lecture.py`) : l'en-tête, le bandeau, les trois feuilles, « Aller au verset », le choix d'un verset au doigt et au clavier, l'écoute avec un récitant joué par l'essai, la page de texte et sa fiche (un verset court, un verset plus long que l'écran, le verset lu pendant l'écoute), les trois thèmes et l'ambiance Nuit, le texte agrandi. Le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque.
+- Dans un navigateur, à quatre tailles d'écran (`server/android/lecture/check_lecture.py`) : l'en-tête, le bandeau, les trois feuilles, « Aller au verset », le choix d'un verset au doigt et au clavier, l'écoute avec un récitant joué par l'essai, la page de texte et sa fiche (un verset court touché là où elle s'ouvre, un verset déjà lisible qui ne bouge pas, un verset plus long que l'écran, le verset lu pendant l'écoute), les trois thèmes et l'ambiance Nuit, le texte agrandi. Le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque.
 - Non vérifié sur un téléphone réel : le son des récitants en ligne.
