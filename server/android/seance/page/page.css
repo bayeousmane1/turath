@@ -1,0 +1,33 @@
+/* La page des invités : claire, lisible au soleil, sans rien à installer. */
+html{--panel:#fffdf9;--text:#172a22;--muted:#56655c;--line:#e4d9c2;--soft:#f3ecdc;--accent:#0e4d36;--gold:#a8802a;--bg:#faf6ec;background:#faf6ec;color:#172a22;font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Arabic',sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh}
+*{box-sizing:border-box}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit}
+:focus-visible{outline:2px solid #0e4d36;outline-offset:2px}
+.pg-marque{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;padding:10px 16px 8px;color:#56655c;font-size:.9rem}
+.pg-marque b{font:700 1.050rem Georgia,'Noto Serif',serif;letter-spacing:.12em;color:#0e4d36}
+.pg-marque>span{flex:1;min-width:0}
+#pg-langues{display:flex;gap:6px}
+#pg-langues button{min-width:44px;min-height:44px;border-radius:11px;border:1px solid #e4d9c2;background:#fffdf9;color:#172a22;font-weight:700;font-size:.85rem;cursor:pointer;padding:0 8px}
+#pg-langues button[aria-pressed=true]{background:#0e4d36;border-color:#c8a24e;color:#fffaf0}
+#app{display:block;max-width:760px;margin:0 auto;padding:0 16px 44px}
+.pg-entree,.pg-rien{max-width:460px;margin:8vh auto 0;display:grid;gap:14px}
+.pg-rien{justify-items:center;text-align:center}
+.pg-entree h2,.pg-rien h2{font:600 1.700rem/1.2 Georgia,'Noto Serif',serif}
+.pg-entree form{display:grid;gap:12px}
+.pg-entree input{min-height:52px;border:1.500px solid #c8a24e;border-radius:12px;padding:8px 14px;background:#fffdf9;color:#172a22;font:700 1.300rem ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;text-align:center;width:100%}
+.pg-entree p,.pg-rien p,.pg-attend{color:#56655c}
+.pg-attend{text-align:center;padding:14vh 8px 0}
+.pg-alerte{margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px solid #d9b25c;background:#fbf3dc;color:#4a3a10;line-height:1.4}
+.pg-pied{margin:18px 0 0;text-align:center;font-size:.88rem;color:#56655c}
+.pg-cache{position:fixed;left:-999px;top:0;width:1px;height:1px;opacity:0}
+#avis{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:90;display:grid;justify-items:center;pointer-events:none}
+#avis p{max-width:560px;background:#083324;color:#fff;border:1px solid #c8a24e;border-radius:12px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+noscript{display:block;max-width:460px;margin:8vh auto;padding:0 16px;text-align:center}
+/* De droite à gauche : l'étoile et la flèche changent de côté. */
+[dir=rtl] .sn-etoile{right:auto;left:-38px}
+[dir=rtl] .sn-puce{padding-right:0;padding-left:64px}
+[dir=rtl] .sn-or .sn-ic:last-child{transform:scaleX(-1)}
+[dir=rtl] .sn-puce,[dir=rtl] .sn-etiq,[dir=rtl] .sn-prog h2,[dir=rtl] .sn-reperes em{letter-spacing:0}
+[dir=rtl] .sn-etapes{padding:6px 10px 6px 14px}

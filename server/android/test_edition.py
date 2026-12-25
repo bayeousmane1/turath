@@ -14,6 +14,7 @@ from apprendre.check_apprendre import check_apprendre
 from oeuvres.check_oeuvres import check_oeuvres
 from studio.check_studio import check_studio
 from dollu.check_dollu import check_dollu
+from seance.check_seance import check_seance
 from cartes.check_cartes import check_cartes
 from direct.check_direct import check_direct
 from patrimoine.check_patrimoine import check_patrimoine
@@ -108,6 +109,7 @@ with sync_playwright() as pw:
         check_oeuvres(browser,route,entry,width,height,capture)
         check_studio(browser,route,entry,width,height,capture)
         check_dollu(browser,route,entry,width,height,capture)
+        check_seance(browser,route,entry,width,height,capture)
         check_cartes(browser,route,entry,width,height,capture)
         check_direct(browser,route,entry,width,height,capture)
         check_apprendre(browser,route,entry,width,height,capture)

@@ -1,0 +1,60 @@
+/* Séance : ce que l'application et la page des invités habillent de la même façon. Émeraude et or, dans tous les thèmes. */
+.sn,.sn-fiche,.sn-gestes,.sn-dialogue,.pg-rien,.pg-entree{--sn-or:#c8a24e;--sn-or2:#e5c77b;--sn-carte:var(--panel,#fffdf9);--sn-encre:var(--text,#172a22);--sn-gris:var(--muted,#56655c);--sn-trait:var(--line,#e4d9c2);--sn-doux:var(--soft,#f3ecdc);--sn-vif:var(--accent,#0e4d36);--sn-dore:var(--gold,#805f28)}
+.sn-ic{flex:none}
+.sn-fiche{display:grid;gap:16px;color:var(--sn-encre)}
+.sn-fiche h1,.sn-fiche h2,.sn-fiche p,.sn-fiche ul,.sn-fiche ol{margin:0;padding:0;list-style:none}
+
+/* L'en-tête : le nom de la séance, quand, où, et le mot d'accueil. */
+.sn-heros{position:relative;overflow:hidden;border-radius:20px;padding:24px 22px 22px;color:#f6f1e2;border:1.500px solid var(--sn-or);background:radial-gradient(120% 90% at 88% 0%,rgba(229,199,123,.18),transparent 55%),linear-gradient(160deg,#11593f,#083324 78%);box-shadow:0 10px 28px rgba(8,51,36,.26)}
+.sn-etoile{position:absolute;top:-38px;right:-38px;width:176px;height:176px;color:#e5c77b;opacity:.22;pointer-events:none}
+.sn-puce{position:relative;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#ecd391;overflow-wrap:anywhere;padding-right:64px}
+.sn-heros h1{position:relative;margin-top:8px;font:600 clamp(1.650rem,6.500vw,2.300rem)/1.15 Georgia,'Noto Serif',serif;color:#fffaf0;overflow-wrap:anywhere}
+.sn-reperes{position:relative;display:grid;gap:8px;margin-top:16px}
+.sn-reperes li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 9px;font-size:1rem;line-height:1.35;color:#f1e9d6}
+.sn-reperes .sn-ic{margin-top:2px;color:#e5c77b}
+.sn-reperes span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sn-reperes em{flex:none;font-style:normal;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;background:#e5c77b;color:#2b2206}
+.sn-mot{position:relative;margin-top:14px;padding-top:12px;border-top:1px solid rgba(229,199,123,.3);font:italic 1rem/1.5 Georgia,'Noto Serif',serif;color:#f1e9d6;overflow-wrap:anywhere}
+
+/* En ce moment : l'étape en cours, et ce qu'elle ouvre. */
+.sn-moment{display:grid;gap:10px;border:1.500px solid var(--sn-or);border-radius:18px;padding:18px 18px 16px;background:var(--sn-carte);box-shadow:0 6px 18px rgba(120,90,20,.12)}
+.sn-etiq{display:flex;align-items:center;gap:9px;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sn-vif)}
+.sn-etiq i{width:10px;height:10px;border-radius:50%;background:#c8a24e;box-shadow:0 0 0 0 rgba(200,162,78,.6);animation:sn-pouls 2s ease-out infinite}
+@keyframes sn-pouls{to{box-shadow:0 0 0 11px rgba(200,162,78,0)}}
+.sn-moment h2{font:600 clamp(1.350rem,5.200vw,1.750rem)/1.2 Georgia,'Noto Serif',serif;overflow-wrap:anywhere}
+.sn-quoi,.sn-suite,.sn-patience{color:var(--sn-gris);line-height:1.45}
+.sn-suite{font-size:.95rem;overflow-wrap:anywhere}
+.sn-patience{border:1px dashed var(--sn-trait);border-radius:12px;padding:10px 12px;font-size:.95rem}
+.sn-or,.sn-ouvrir,.sn-contour{font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.2;-webkit-tap-highlight-color:transparent}
+.sn-or{min-height:52px;border-radius:14px;padding:12px 18px;border:1px solid #b8913a;background:linear-gradient(180deg,#ecd391,#cba651);color:#2b2206;font-weight:700;font-size:1.050rem;box-shadow:0 2px 0 #a8842f,0 6px 14px rgba(120,90,20,.22)}
+.sn-or span{min-width:0;overflow-wrap:anywhere}
+.sn-or:active{transform:translateY(1px);box-shadow:0 1px 0 #a8842f}
+.sn-or[disabled]{opacity:.55;pointer-events:none}
+
+/* Le programme : une ligne du temps, l'étape en cours en émeraude. */
+.sn-prog{display:grid;gap:10px}
+.sn-prog h2{font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sn-gris)}
+.sn-etapes{display:grid;border:1px solid var(--sn-trait);border-radius:18px;background:var(--sn-carte);padding:6px 14px 6px 10px}
+.sn-e{position:relative;display:flex;align-items:center;gap:12px;padding:8px 0;min-height:60px}
+.sn-e+.sn-e{border-top:1px solid var(--sn-trait)}
+.sn-pt{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 1rem/1 system-ui,sans-serif;border:1.500px solid var(--sn-trait);background:var(--sn-carte);color:var(--sn-encre);padding:0}
+button.sn-pt{cursor:pointer;border-color:var(--sn-or);-webkit-tap-highlight-color:transparent}
+.sn-cours .sn-pt{background:#0e4d36;border-color:#c8a24e;color:#fffaf0;box-shadow:0 0 0 3px rgba(200,162,78,.3)}
+.sn-fait .sn-pt{background:var(--sn-doux);color:var(--sn-vif)}
+.sn-corps{flex:1;min-width:0;display:grid;gap:2px}
+.sn-corps b{font-weight:650;font-size:1.050rem;line-height:1.3;overflow-wrap:anywhere}
+.sn-corps small{font-size:.88rem;color:var(--sn-gris);overflow-wrap:anywhere}
+.sn-fait .sn-corps b{font-weight:500;color:var(--sn-gris)}
+.sn-cours .sn-corps small{color:var(--sn-vif);font-weight:650}
+.sn-ouvrir{flex:none;min-height:44px;border-radius:999px;padding:8px 16px;border:1px solid var(--sn-or);background:transparent;color:var(--sn-encre);font-weight:650;font-size:.95rem}
+.sn-attente{flex:none;font-size:.82rem;color:var(--sn-gris);border:1px dashed var(--sn-trait);border-radius:999px;padding:5px 11px}
+
+/* Les deux gestes de tout le monde. */
+.sn-gestes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.sn-contour{min-height:48px;border-radius:12px;padding:10px 14px;border:1px solid var(--sn-or);background:var(--sn-carte);color:var(--sn-encre);font-weight:650}
+.sn-contour span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){.sn-heros{padding:20px 16px 18px}.sn-moment{padding:16px 14px 14px}.sn-etapes{padding:4px 10px 4px 8px}.sn-e{gap:9px}.sn-ouvrir{padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){.sn-etiq i{animation:none}}
+/* Un nom écrit dans l'autre sens de lecture garde l'alignement de la page. */
+.sn-fiche [dir=auto]{text-align:left}
+[dir=rtl] .sn-fiche [dir=auto]{text-align:right}

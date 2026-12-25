@@ -66,6 +66,8 @@ final class DolluPont {
                 JSONObject o=new JSONObject(brut);
                 page=reply;
                 int i=o.optInt("i");String op=o.optString("op");
+                // Laisser l'écran s'éteindre de nouveau est toujours permis : la demande arrive juste après avoir quitté le lecteur.
+                if("ecran".equals(op)&&!o.optBoolean("veille")){host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);dire(rep(i));return;}
                 if(!surEcran()){refuser(i,"ecran");return;}
                 switch(op){
                     case "rpc":rpc(i,o.optString("b"));break;

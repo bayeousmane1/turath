@@ -89,6 +89,15 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Les pages partagées s'effacent à l'arrêt du partage, ou après 14 jours sans activité (`server/sql/community-dollu.sql`, `docs/DOLLU.md`).
 - Studio de répétition : « Se tester » répondait « Le micro n'est pas disponible » alors que le micro était autorisé. L'autorisation Android qui manquait est déclarée.
 
+### Séance de dahira
+- Nouvel espace « Séance de dahira » (menu Plus) : le programme d'une soirée sur une seule fiche, avec le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id qu'elle ouvre (`docs/SEANCE.md`).
+- Un seul lien et un seul QR Code pour tout : les invités ouvrent une page web légère, sans application ni compte, en français, en anglais ou en arabe. Le QR Code s'affiche en grand pour l'entrée, écran maintenu allumé.
+- En direct : l'organisateur dit quelle étape commence, d'un bouton ou en touchant son numéro ; elle passe en tête chez chacun, avec le bouton de ce qu'elle ouvre.
+- Rattacher un Kamil, un Dollu ou une distribution : parmi les tiens, ou par un code ou un lien collé. Le lien de la séance ne change jamais, même après une modification.
+- Invitation prête pour WhatsApp, ajout à l'agenda du téléphone (répétition chaque semaine comprise), nombre d'appareils qui ont ouvert la fiche.
+- Une séance reçue se garde et se relit sans réseau ; celle du jour s'affiche tout en haut de l'accueil. Un changement fait sans connexion part au retour du réseau.
+- Les séances sont dans le fichier unique de sauvegarde : le même lien reste modifiable après un changement de téléphone.
+
 ### Cartes à partager
 - « Partager en image » : un verset, un passage d'un livre, un vers d'une œuvre ou une étape du Patrimoine devient une image prête pour un statut WhatsApp, une story ou un message (`docs/CARTES.md`).
 - Trois formats (Statut, Portrait, Carré) et trois jeux de couleurs (Émeraude, Nuit, Ivoire), avec ou sans la traduction. L'aperçu est la vraie carte ; les choix sont gardés.

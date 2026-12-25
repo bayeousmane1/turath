@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZDu9oANZjCcpQ6SaRnqGTiExTaoZ3ych3kJxis7MXQ0='; style-src 'sha256-BIf/xCyGQKIiVaZXcJpGQFU23007GdT+bmG0iVnei4Y='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#083324">
+<title>Séance</title>
+<meta name="description" content="Le programme de la séance, le Khatm Kamil, le Dollu et la Distribution Qaṣâ’id sur une seule page. Sans application, sans compte.">
+<meta property="og:title" content="Séance · TURÂTH">
+<meta property="og:description" content="Tout le programme sur un seul lien. Sans application, sans compte.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%230e4d36' stroke='%23c8a24e' stroke-width='2' d='M20 1l5.6 5.6h8v8l5.4 5.4-5.4 5.4v8h-8L20 39l-5.6-5.6h-8v-8L1 20l5.4-5.4v-8h8z'/%3E%3C/svg%3E">
+<style>.sn,.sn-fiche,.sn-gestes,.sn-dialogue,.pg-rien,.pg-entree{--sn-or:#c8a24e;--sn-or2:#e5c77b;--sn-carte:var(--panel,#fffdf9);--sn-encre:var(--text,#172a22);--sn-gris:var(--muted,#56655c);--sn-trait:var(--line,#e4d9c2);--sn-doux:var(--soft,#f3ecdc);--sn-vif:var(--accent,#0e4d36);--sn-dore:var(--gold,#805f28)}
+.sn-ic{flex:none}
+.sn-fiche{display:grid;gap:16px;color:var(--sn-encre)}
+.sn-fiche h1,.sn-fiche h2,.sn-fiche p,.sn-fiche ul,.sn-fiche ol{margin:0;padding:0;list-style:none}
+.sn-heros{position:relative;overflow:hidden;border-radius:20px;padding:24px 22px 22px;color:#f6f1e2;border:1.500px solid var(--sn-or);background:radial-gradient(120% 90% at 88% 0%,rgba(229,199,123,.18),transparent 55%),linear-gradient(160deg,#11593f,#083324 78%);box-shadow:0 10px 28px rgba(8,51,36,.26)}
+.sn-etoile{position:absolute;top:-38px;right:-38px;width:176px;height:176px;color:#e5c77b;opacity:.22;pointer-events:none}
+.sn-puce{position:relative;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#ecd391;overflow-wrap:anywhere;padding-right:64px}
+.sn-heros h1{position:relative;margin-top:8px;font:600 clamp(1.650rem,6.500vw,2.300rem)/1.15 Georgia,'Noto Serif',serif;color:#fffaf0;overflow-wrap:anywhere}
+.sn-reperes{position:relative;display:grid;gap:8px;margin-top:16px}
+.sn-reperes li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 9px;font-size:1rem;line-height:1.35;color:#f1e9d6}
+.sn-reperes .sn-ic{margin-top:2px;color:#e5c77b}
+.sn-reperes span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sn-reperes em{flex:none;font-style:normal;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;background:#e5c77b;color:#2b2206}
+.sn-mot{position:relative;margin-top:14px;padding-top:12px;border-top:1px solid rgba(229,199,123,.3);font:italic 1rem/1.5 Georgia,'Noto Serif',serif;color:#f1e9d6;overflow-wrap:anywhere}
+.sn-moment{display:grid;gap:10px;border:1.500px solid var(--sn-or);border-radius:18px;padding:18px 18px 16px;background:var(--sn-carte);box-shadow:0 6px 18px rgba(120,90,20,.12)}
+.sn-etiq{display:flex;align-items:center;gap:9px;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sn-vif)}
+.sn-etiq i{width:10px;height:10px;border-radius:50%;background:#c8a24e;box-shadow:0 0 0 0 rgba(200,162,78,.6);animation:sn-pouls 2s ease-out infinite}
+@keyframes sn-pouls{to{box-shadow:0 0 0 11px rgba(200,162,78,0)}}
+.sn-moment h2{font:600 clamp(1.350rem,5.200vw,1.750rem)/1.2 Georgia,'Noto Serif',serif;overflow-wrap:anywhere}
+.sn-quoi,.sn-suite,.sn-patience{color:var(--sn-gris);line-height:1.45}
+.sn-suite{font-size:.95rem;overflow-wrap:anywhere}
+.sn-patience{border:1px dashed var(--sn-trait);border-radius:12px;padding:10px 12px;font-size:.95rem}
+.sn-or,.sn-ouvrir,.sn-contour{font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.2;-webkit-tap-highlight-color:transparent}
+.sn-or{min-height:52px;border-radius:14px;padding:12px 18px;border:1px solid #b8913a;background:linear-gradient(180deg,#ecd391,#cba651);color:#2b2206;font-weight:700;font-size:1.050rem;box-shadow:0 2px 0 #a8842f,0 6px 14px rgba(120,90,20,.22)}
+.sn-or span{min-width:0;overflow-wrap:anywhere}
+.sn-or:active{transform:translateY(1px);box-shadow:0 1px 0 #a8842f}
+.sn-or[disabled]{opacity:.55;pointer-events:none}
+.sn-prog{display:grid;gap:10px}
+.sn-prog h2{font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sn-gris)}
+.sn-etapes{display:grid;border:1px solid var(--sn-trait);border-radius:18px;background:var(--sn-carte);padding:6px 14px 6px 10px}
+.sn-e{position:relative;display:flex;align-items:center;gap:12px;padding:8px 0;min-height:60px}
+.sn-e+.sn-e{border-top:1px solid var(--sn-trait)}
+.sn-pt{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 1rem/1 system-ui,sans-serif;border:1.500px solid var(--sn-trait);background:var(--sn-carte);color:var(--sn-encre);padding:0}
+button.sn-pt{cursor:pointer;border-color:var(--sn-or);-webkit-tap-highlight-color:transparent}
+.sn-cours .sn-pt{background:#0e4d36;border-color:#c8a24e;color:#fffaf0;box-shadow:0 0 0 3px rgba(200,162,78,.3)}
+.sn-fait .sn-pt{background:var(--sn-doux);color:var(--sn-vif)}
+.sn-corps{flex:1;min-width:0;display:grid;gap:2px}
+.sn-corps b{font-weight:650;font-size:1.050rem;line-height:1.3;overflow-wrap:anywhere}
+.sn-corps small{font-size:.88rem;color:var(--sn-gris);overflow-wrap:anywhere}
+.sn-fait .sn-corps b{font-weight:500;color:var(--sn-gris)}
+.sn-cours .sn-corps small{color:var(--sn-vif);font-weight:650}
+.sn-ouvrir{flex:none;min-height:44px;border-radius:999px;padding:8px 16px;border:1px solid var(--sn-or);background:transparent;color:var(--sn-encre);font-weight:650;font-size:.95rem}
+.sn-attente{flex:none;font-size:.82rem;color:var(--sn-gris);border:1px dashed var(--sn-trait);border-radius:999px;padding:5px 11px}
+.sn-gestes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.sn-contour{min-height:48px;border-radius:12px;padding:10px 14px;border:1px solid var(--sn-or);background:var(--sn-carte);color:var(--sn-encre);font-weight:650}
+.sn-contour span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){.sn-heros{padding:20px 16px 18px}.sn-moment{padding:16px 14px 14px}.sn-etapes{padding:4px 10px 4px 8px}.sn-e{gap:9px}.sn-ouvrir{padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){.sn-etiq i{animation:none}}
+.sn-fiche [dir=auto]{text-align:left}
+[dir=rtl] .sn-fiche [dir=auto]{text-align:right}
+html{--panel:#fffdf9;--text:#172a22;--muted:#56655c;--line:#e4d9c2;--soft:#f3ecdc;--accent:#0e4d36;--gold:#a8802a;--bg:#faf6ec;background:#faf6ec;color:#172a22;font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Arabic',sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh}
+*{box-sizing:border-box}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit}
+:focus-visible{outline:2px solid #0e4d36;outline-offset:2px}
+.pg-marque{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;padding:10px 16px 8px;color:#56655c;font-size:.9rem}
+.pg-marque b{font:700 1.050rem Georgia,'Noto Serif',serif;letter-spacing:.12em;color:#0e4d36}
+.pg-marque>span{flex:1;min-width:0}
+#pg-langues{display:flex;gap:6px}
+#pg-langues button{min-width:44px;min-height:44px;border-radius:11px;border:1px solid #e4d9c2;background:#fffdf9;color:#172a22;font-weight:700;font-size:.85rem;cursor:pointer;padding:0 8px}
+#pg-langues button[aria-pressed=true]{background:#0e4d36;border-color:#c8a24e;color:#fffaf0}
+#app{display:block;max-width:760px;margin:0 auto;padding:0 16px 44px}
+.pg-entree,.pg-rien{max-width:460px;margin:8vh auto 0;display:grid;gap:14px}
+.pg-rien{justify-items:center;text-align:center}
+.pg-entree h2,.pg-rien h2{font:600 1.700rem/1.2 Georgia,'Noto Serif',serif}
+.pg-entree form{display:grid;gap:12px}
+.pg-entree input{min-height:52px;border:1.500px solid #c8a24e;border-radius:12px;padding:8px 14px;background:#fffdf9;color:#172a22;font:700 1.300rem ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;text-align:center;width:100%}
+.pg-entree p,.pg-rien p,.pg-attend{color:#56655c}
+.pg-attend{text-align:center;padding:14vh 8px 0}
+.pg-alerte{margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px solid #d9b25c;background:#fbf3dc;color:#4a3a10;line-height:1.4}
+.pg-pied{margin:18px 0 0;text-align:center;font-size:.88rem;color:#56655c}
+.pg-cache{position:fixed;left:-999px;top:0;width:1px;height:1px;opacity:0}
+#avis{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:90;display:grid;justify-items:center;pointer-events:none}
+#avis p{max-width:560px;background:#083324;color:#fff;border:1px solid #c8a24e;border-radius:12px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+noscript{display:block;max-width:460px;margin:8vh auto;padding:0 16px;text-align:center}
+[dir=rtl] .sn-etoile{right:auto;left:-38px}
+[dir=rtl] .sn-puce{padding-right:0;padding-left:64px}
+[dir=rtl] .sn-or .sn-ic:last-child{transform:scaleX(-1)}
+[dir=rtl] .sn-puce,[dir=rtl] .sn-etiq,[dir=rtl] .sn-prog h2,[dir=rtl] .sn-reperes em{letter-spacing:0}
+[dir=rtl] .sn-etapes{padding:6px 10px 6px 14px}</style>
+</head>
+<body>
+<header class="pg-marque"><b>TURÂTH</b><span id="pg-quoi">Séance</span><nav id="pg-langues" aria-label="Langue · Language · اللغة"></nav></header>
+<main id="app"></main><div id="avis" role="status" aria-live="polite"></div>
+<noscript>Activez JavaScript pour ouvrir cette séance.</noscript>
+<script>const SeanceCoeur=(()=>{'use strict';
+const MAX_ETAPES=24,SORTES=['','k','d','q'],JOURS=['SU','MO','TU','WE','TH','FR','SA'];
+const non=e=>({e});
+const texte=(s,n)=>[...String(s==null?'':s).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()].slice(0,n).join('');
+const lien=s=>/https?:|www\.|\.[a-z]{2,}\//i.test(s);
+const jeton=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{22,64}$/.test(s);
+const repere=s=>typeof s==='string'&&/^[a-z0-9]{6,12}$/.test(s);
+const code=s=>typeof s==='string'&&/^[A-HJKMNP-Z2-9]{6}$/.test(s);
+const heure=s=>typeof s==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(s);
+function date(s){
+const m=typeof s==='string'&&/^(20[2-9][0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.exec(s);
+if(!m)return false;
+const mois=+m[2];
+return +m[3]<=(mois===2?(+m[1]%4===0?29:28):[4,6,9,11].indexOf(mois)>=0?30:31);
+}
+const extraire=s=>{const m=/(?:^|[^A-Z0-9])([A-HJKMNP-Z2-9]{6})$/.exec(String(s==null?'':s).trim().toUpperCase());return m?m[1]:''};
+const hasard=(n,alea=Math.random)=>Array.from({length:n},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(alea()*31)]).join('');
+function secret(){const b=new Uint8Array(24);crypto.getRandomValues(b);return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const chaine=v=>v==null?'':typeof v==='string'?v:null;
+function fiche(x){
+if(!x||typeof x!=='object'||Array.isArray(x))return null;
+const t=chaine(x.t),g=chaine(x.g),l=chaine(x.l),n=chaine(x.n),d=chaine(x.d),h=chaine(x.h),j=x.j==null?-1:x.j;
+if([t,g,l,n,d,h].indexOf(null)>=0||!Number.isInteger(j)||j<-1||j>6||!Array.isArray(x.e)||x.e.length<1||x.e.length>MAX_ETAPES)return null;
+const f={t:texte(t,60),g:texte(g,60),l:texte(l,80),n:texte(n,240),d,j,h,e:[]};
+if([...f.t].length<2||[f.t,f.g,f.l,f.n].some(lien)||(d&&!date(d))||(h&&!heure(h))||(d&&j!==-1))return null;
+const vus={};
+for(const y of x.e){
+if(!y||typeof y!=='object'||Array.isArray(y))return null;
+const et=chaine(y.t),eh=chaine(y.h),k=chaine(y.k),c=chaine(y.c);
+if([et,eh,k,c].indexOf(null)>=0||!repere(y.id)||vus[y.id]||SORTES.indexOf(k)<0||(eh&&!heure(eh))||(c&&(!code(c)||!k)))return null;
+const titre=texte(et,60);
+if(!titre||lien(titre))return null;
+vus[y.id]=1;f.e.push({id:y.id,t:titre,h:eh,k,c});
+}
+return f;
+}
+const neuve=(alea)=>({t:'',g:'',l:'',n:'',d:'',j:-1,h:'',e:[['Ouverture',''],['Khatm Kamil','k'],['Dollu','d'],['Distribution Qaṣâ’id','q'],['Douas de clôture','']].map(([t,k])=>({id:hasard(8,alea),t,h:'',k,c:''}))});
+const serveur={
+creer:(d,c)=>{const f=fiche(d&&d.f);return !d||!jeton(d.admin)||!f?non('bad'):{c,admin:d.admin,v:1,cur:'',f}},
+etat:(S,chef)=>({c:S.c,v:S.v,cur:S.cur,f:S.f,chef:chef?1:0}),
+poser(S,d){const f=fiche(d.f);if(d.admin!==S.admin||!f)return non('bad');S.f=f;if(!f.e.some(x=>x.id===S.cur))S.cur='';S.v++;return serveur.etat(S,true)},
+pointer(S,d){if(d.admin!==S.admin||typeof d.id!=='string'||(d.id&&!S.f.e.some(x=>x.id===d.id)))return non('bad');S.cur=d.id;S.v++;return serveur.etat(S,true)}
+};
+const rang=(f,cur)=>{if(cur)for(let i=0;i<f.e.length;i++)if(f.e[i].id===cur)return i;return -1};
+const suivante=(f,cur)=>{const i=rang(f,cur);return i+1<f.e.length?f.e[i+1].id:''};
+const briques=f=>f.e.filter(x=>x.k);
+const p2=n=>('0'+n).slice(-2);
+const jourLocal=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const midi=jour=>{const m=jour.split('-');return new Date(+m[0],+m[1]-1,+m[2],12)};
+function quand(f,maintenant){
+const auj=jourLocal(maintenant);
+if(f.d)return{sorte:'date',jour:f.d,aujourdhui:f.d===auj,passe:f.d<auj};
+if(f.j>=0){const d=midi(auj),ecart=(f.j-d.getDay()+7)%7;d.setDate(d.getDate()+ecart);return{sorte:'semaine',jour:jourLocal(d),aujourdhui:ecart===0,passe:false}}
+return null;
+}
+function direQuand(f,maintenant,langue,mots){
+const q=quand(f,maintenant);
+if(!q)return f.h;
+const d=midi(q.jour),dire=o=>{try{return new Intl.DateTimeFormat(langue,o).format(d)}catch(err){return q.jour}};
+const s=q.sorte==='semaine'?mots.chaque(dire({weekday:'long'}))
+:dire(d.getFullYear()===new Date(maintenant).getFullYear()?{weekday:'long',day:'numeric',month:'long'}:{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+return s.charAt(0).toUpperCase()+s.slice(1)+(f.h?' · '+f.h:'');
+}
+const octets=c=>{const p=c.codePointAt(0);return p<0x80?1:p<0x800?2:p<0x10000?3:4};
+function plier(ligne){
+const o=[];let cours='',n=0;
+for(const c of ligne){const k=octets(c);if(n+k>73){o.push(cours);cours=' ';n=1}cours+=c;n+=k}
+o.push(cours);return o.join('\r\n');
+}
+function agenda(f,c,adresse,maintenant){
+const q=quand(f,maintenant);if(!q||!code(c))return'';
+const m=q.jour.split('-'),nu=s=>s.replace(/[\\;,]/g,x=>'\\'+x),t=new Date(maintenant);
+const l=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//TURATH//Seance//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:seance-'+c+'@turath',
+'DTSTAMP:'+t.getUTCFullYear()+p2(t.getUTCMonth()+1)+p2(t.getUTCDate())+'T'+p2(t.getUTCHours())+p2(t.getUTCMinutes())+p2(t.getUTCSeconds())+'Z'];
+if(f.h)l.push('DTSTART:'+m.join('')+'T'+f.h.replace(':','')+'00','DURATION:PT2H');
+else{const fin=midi(q.jour);fin.setDate(fin.getDate()+1);l.push('DTSTART;VALUE=DATE:'+m.join(''),'DTEND;VALUE=DATE:'+jourLocal(fin).replace(/-/g,''))}
+if(q.sorte==='semaine')l.push('RRULE:FREQ=WEEKLY;BYDAY='+JOURS[f.j]);
+l.push('SUMMARY:'+nu(f.t+(f.g?' · '+f.g:'')));
+if(f.l)l.push('LOCATION:'+nu(f.l));
+l.push('DESCRIPTION:'+nu(adresse),'URL:'+adresse,'END:VEVENT','END:VCALENDAR');
+return l.map(plier).join('\r\n')+'\r\n';
+}
+function rendezvous(f,maintenant){
+const q=quand(f,maintenant);if(!q)return null;
+const m=q.jour.split('-').map(Number),r={titre:f.t+(f.g?' · '+f.g:''),lieu:f.l,entier:!f.h,regle:q.sorte==='semaine'?'FREQ=WEEKLY;BYDAY='+JOURS[f.j]:''};
+if(f.h){const h=f.h.split(':');r.debut=new Date(m[0],m[1]-1,m[2],+h[0],+h[1]).getTime();r.fin=r.debut+7200000}
+else{r.debut=Date.UTC(m[0],m[1]-1,m[2]);r.fin=r.debut+86400000}
+return r;
+}
+const INVITE={programme:'Programme',k:['Khatm Kamil'],d:['Dollu'],q:['Distribution Qaṣâ’id'],virgule:', ',unLien:' : un seul lien, sans application.'};
+function invitation(f,adresse,quandDit,mots){
+const m=mots||INVITE,sans=s=>s.replace(/[*_~`]/g,''),l=['*'+sans(f.t)+'*'+(f.g?' · '+sans(f.g):'')];
+if(quandDit)l.push(quandDit);
+if(f.l)l.push(f.l);
+const vus=[];
+for(const x of briques(f))if(vus.indexOf(m[x.k][0])<0)vus.push(m[x.k][0]);
+l.push('',[m.programme].concat(vus).join(m.virgule)+m.unLien,adresse);
+return l.join('\n');
+}
+return{MAX_ETAPES,texte,lien,jeton,repere,code,heure,date,extraire,hasard,secret,fiche,neuve,serveur,rang,suivante,briques,jourLocal,quand,direQuand,agenda,plier,rendezvous,invitation};
+})();
+const SeanceVues=(C=>{'use strict';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const TRACES={
+horloge:'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+lieu:'M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+fleche:'M5 12h14M13 6l6 6-6 6',
+retour:'M19 12H5M11 6l-6 6 6 6',
+coche:'M5 12.500l4.500 4.500L19 7.500',
+agenda:'M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 12v5M9.500 14.500h5',
+partager:'M12 15V3M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7',
+k:'M12 6.500C10 5 7.500 4.500 4 5v13c3.500-.500 6 0 8 1.500 2-1.500 4.500-2 8-1.500V5c-3.500-.500-6 0-8 1.500zM12 6.500V19.500',
+d:'M8 4h9a1 1 0 0 1 1 1v12M6 7h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM8 11h5M8 14h5',
+q:'M12 4v4M12 8c-3 0-6 2-6 5v1h12v-1c0-3-3-5-6-5zM6 14l-2 6M18 14l2 6M12 14v6',
+qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z',
+plus:'M12 5v14M5 12h14',
+crayon:'M4 20l1-4L16.500 4.500a1.500 1.500 0 0 1 2 0l1 1a1.500 1.500 0 0 1 0 2L8 19zM14.500 6.500l3 3',
+copier:'M9 9h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM5 15H4.500A1.500 1.500 0 0 1 3 13.500v-9A1.500 1.500 0 0 1 4.500 3h9A1.500 1.500 0 0 1 15 4.500V5',
+haut:'M6 14l6-6 6 6',bas:'M6 10l6 6 6-6',croix:'M6 6l12 12M18 6L6 18',
+oeil:'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+corbeille:'M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10 11v5M14 11v5'
+};
+const ic=(n,t)=>`<svg class="sn-ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TRACES[n]}"/></svg>`;
+const ETOILE='<svg class="sn-etoile" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.200"><rect x="26" y="26" width="68" height="68"/><rect x="26" y="26" width="68" height="68" transform="rotate(45 60 60)"/><circle cx="60" cy="60" r="27"/><circle cx="60" cy="60" r="48"/></g></svg>';
+const FR={langue:'fr',seance:'Séance',moment:'En ce moment',ensuite:'Ensuite',deux:' : ',programme:'Programme',ouvrir:'Ouvrir',bientot:'Bientôt',aujourdhui:'Aujourd’hui',fait:'Terminée',cours:'En cours',
+chaque:j=>'Chaque '+j,
+k:['Khatm Kamil','Prendre une part du Coran et la lire','Ouvrir le Khatm Kamil'],
+d:['Dollu','Lire le Dollu ensemble, page après page','Ouvrir le Dollu'],
+q:['Distribution Qaṣâ’id','Choisir la qaṣîda à réciter','Ouvrir la distribution'],
+attente:'Le lien sera ajouté ici dès qu’il sera prêt.',agenda:'Ajouter à mon agenda',partager:'Partager',passer:t=>'Passer à : '+t};
+function fiche(E,o){
+const f=E.f,m=o.mots,i=C.rang(f,E.cur),q=C.quand(f,o.maintenant),dit=C.direQuand(f,o.maintenant,m.langue,m),cours=i>=0?f.e[i]:null,apres=i>=0&&i+1<f.e.length?f.e[i+1]:null;
+const brique=(x,grand)=>!x.k?'':x.c?`<a class="${grand?'sn-or':'sn-ouvrir'}" href="${esc(o.ouvrir(x.k,x.c))}">${grand?ic(x.k,20)+'<span>'+esc(m[x.k][2])+'</span>'+ic('fleche',18):esc(m.ouvrir)}</a>`
+:grand?`<p class="sn-patience">${esc(m.attente)}</p>`:`<span class="sn-attente">${esc(m.bientot)}</span>`;
+const etape=(x,n)=>{
+const etat=i<0?'avenir':n<i?'fait':n===i?'cours':'avenir',signe=etat==='fait'?ic('coche',17):String(n+1),meme=x.k&&x.t.trim().toLowerCase()===m[x.k][0].toLowerCase(),sous=[x.h,x.k?m[x.k][meme?1:0]:'',etat==='cours'?m.cours:''].filter(Boolean);
+return `<li class="sn-e sn-${etat}"${etat==='cours'?' aria-current="step"':''}>${o.chef?`<button type="button" class="sn-pt" data-sn="ici" data-id="${x.id}" aria-label="${esc(m.passer(x.t))}"${etat==='cours'?' aria-pressed="true"':''}>${signe}</button>`:`<span class="sn-pt">${signe}</span>`}
+<div class="sn-corps"><b dir="auto">${esc(x.t)}</b>${sous.length?`<small>${esc(sous.join(' · '))}</small>`:''}</div>${brique(x,false)}</li>`};
+return `<article class="sn-fiche"><header class="sn-heros">${ETOILE}<p class="sn-puce">${esc(m.seance)}${f.g?' · <span dir="auto">'+esc(f.g)+'</span>':''}</p><h1 dir="auto">${esc(f.t)}</h1>
+${dit||f.l?`<ul class="sn-reperes">${dit?`<li>${ic('horloge',18)}<span>${esc(dit)}</span>${q&&q.aujourdhui?`<em>${esc(m.aujourdhui)}</em>`:''}</li>`:''}${f.l?`<li>${ic('lieu',18)}<span dir="auto">${esc(f.l)}</span></li>`:''}</ul>`:''}
+${f.n?`<p class="sn-mot" dir="auto">${esc(f.n)}</p>`:''}</header>
+${cours?`<section class="sn-moment"><p class="sn-etiq"><i></i>${esc(m.moment)}</p><h2 dir="auto">${esc(cours.t)}</h2>${cours.k?`<p class="sn-quoi">${esc(m[cours.k][1])}</p>`:''}${brique(cours,true)}${apres?`<p class="sn-suite">${esc(m.ensuite+m.deux)}<span dir="auto">${esc(apres.t)}</span></p>`:''}</section>`:''}
+<section class="sn-prog"><h2>${esc(m.programme)}</h2><ol class="sn-etapes">${f.e.map(etape).join('')}</ol></section></article>`;
+}
+const gestes=(E,o)=>`<div class="sn-gestes">${C.quand(E.f,o.maintenant)?`<button type="button" class="sn-contour" data-sn="agenda">${ic('agenda',19)}<span>${esc(o.mots.agenda)}</span></button>`:''}<button type="button" class="sn-contour" data-sn="partager">${ic('partager',19)}<span>${esc(o.mots.partager)}</span></button></div>`;
+return{esc,ic,ETOILE,FR,fiche,gestes};
+})(SeanceCoeur);
+var SeanceLangues={
+fr:{langue:'fr',sens:'ltr',sigle:'FR',nom:'Français',seance:'Séance',moment:'En ce moment',ensuite:'Ensuite',deux:' : ',programme:'Programme',ouvrir:'Ouvrir',bientot:'Bientôt',aujourdhui:'Aujourd’hui',fait:'Terminée',cours:'En cours',
+chaque:function(j){return'Chaque '+j},
+k:['Khatm Kamil','Prendre une part du Coran et la lire','Ouvrir le Khatm Kamil'],
+d:['Dollu','Lire le Dollu ensemble, page après page','Ouvrir le Dollu'],
+q:['Distribution Qaṣâ’id','Choisir la qaṣîda à réciter','Ouvrir la distribution'],
+attente:'Le lien sera ajouté ici dès qu’il sera prêt.',agenda:'Ajouter à mon agenda',partager:'Partager',passer:function(t){return'Passer à : '+t},
+virgule:', ',unLien:' : un seul lien, sans application.',
+entreeT:'Ouvrir une séance',entreeP:'Écris le code de 6 signes reçu avec le lien ou le QR Code.',incomplet:'Ce lien est incomplet. Écris le code de 6 signes.',forme:'Ce code n’a pas la bonne forme : 6 lettres ou chiffres.',codeL:'Code de la séance',
+ouverture:'Ouverture…',disparueT:'Cette séance n’existe plus',disparueP:'Son organisateur l’a supprimée, ou le code est faux.',autre:'Ouvrir une autre séance',
+panneT:'Pas de connexion',panneP:'La séance s’ouvrira dès qu’Internet reviendra.',reessayer:'Réessayer',ancienne:'Pas de connexion : voici la dernière version reçue.',copie:'Lien copié.',
+pied:'Cette page se met à jour toute seule pendant la séance.'},
+en:{langue:'en',sens:'ltr',sigle:'EN',nom:'English',seance:'Gathering',moment:'Happening now',ensuite:'Next',deux:': ',programme:'Programme',ouvrir:'Open',bientot:'Soon',aujourdhui:'Today',fait:'Done',cours:'In progress',
+chaque:function(j){return'Every '+j},
+k:['Khatm Kamil','Take a part of the Quran and read it','Open the Khatm Kamil'],
+d:['Dollu','Read the Dollu together, page by page','Open the Dollu'],
+q:['Qaṣâ’id distribution','Choose the qaṣîda you will recite','Open the distribution'],
+attente:'The link will appear here as soon as it is ready.',agenda:'Add to my calendar',partager:'Share',passer:function(t){return'Go to: '+t},
+virgule:', ',unLien:': one link, no app needed.',
+entreeT:'Open a gathering',entreeP:'Type the 6-character code you received with the link or the QR code.',incomplet:'This link is incomplete. Type the 6-character code.',forme:'This code does not look right: 6 letters or digits.',codeL:'Gathering code',
+ouverture:'Opening…',disparueT:'This gathering no longer exists',disparueP:'Its organiser deleted it, or the code is wrong.',autre:'Open another gathering',
+panneT:'No connection',panneP:'The gathering will open as soon as the Internet is back.',reessayer:'Try again',ancienne:'No connection: this is the last version received.',copie:'Link copied.',
+pied:'This page updates by itself during the gathering.'},
+ar:{langue:'ar',sens:'rtl',sigle:'ع',nom:'العربية',seance:'مجلس',moment:'الآن',ensuite:'بعد ذلك',deux:': ',programme:'البرنامج',ouvrir:'افتح',bientot:'قريبًا',aujourdhui:'اليوم',fait:'انتهت',cours:'جارية',
+chaque:function(j){return'كل يوم '+j.replace(/^ال/,'')},
+k:['Khatm Kamil','خذ نصيبًا من القرآن واقرأه','افتح الختمة'],
+d:['Dollu','قراءة جماعية للكتاب، صفحة بعد صفحة','افتح القراءة'],
+q:['توزيع القصائد','اختر القصيدة التي ستنشدها','افتح التوزيع'],
+attente:'سيُضاف الرابط هنا عندما يكون جاهزًا.',agenda:'أضِف إلى تقويمي',partager:'مشاركة',passer:function(t){return'انتقل إلى: '+t},
+virgule:'، ',unLien:': رابط واحد، دون تطبيق.',
+entreeT:'افتح مجلسًا',entreeP:'اكتب الرمز المكوّن من 6 خانات الذي وصلك مع الرابط أو رمز QR.',incomplet:'هذا الرابط ناقص. اكتب الرمز المكوّن من 6 خانات.',forme:'هذا الرمز غير صحيح: 6 حروف أو أرقام.',codeL:'رمز المجلس',
+ouverture:'جارٍ الفتح…',disparueT:'هذا المجلس لم يعد موجودًا',disparueP:'حذفه منظِّمه، أو أنّ الرمز خاطئ.',autre:'افتح مجلسًا آخر',
+panneT:'لا يوجد اتصال',panneP:'سيُفتح المجلس عند عودة الإنترنت.',reessayer:'أعد المحاولة',ancienne:'لا يوجد اتصال: هذه آخر نسخة وصلت.',copie:'تم نسخ الرابط.',
+pied:'تتحدّث هذه الصفحة تلقائيًا أثناء المجلس.'}
+};
+(function(){'use strict';
+var C=SeanceCoeur,V=SeanceVues,T=SeanceLangues,LOCAL=location.hostname==='127.0.0.1',API=LOCAL?'/api':'https://fsktclgccjayztlmorwy.supabase.co/rest/v1/rpc/community_seance',CLE='sb_publishable_mrW3ghPrIQi8P0X499AtAw_iNzOV2ab';
+var app=document.getElementById('app'),zoneAvis=document.getElementById('avis'),zoneLangues=document.getElementById('pg-langues');
+var code='',etat=null,frais=false,panne=false,minuteur=0,minuteurAvis=0,L;
+function garde(k,v){try{if(v===undefined)return localStorage.getItem('seance.'+k)||'';if(v===null)localStorage.removeItem('seance.'+k);else localStorage.setItem('seance.'+k,v)}catch(e){}return''}
+function appareil(){var d=garde('dev');if(!C.jeton(d)){d=C.secret();garde('dev',d)}return d}
+function avis(m){clearTimeout(minuteurAvis);zoneAvis.innerHTML='<p>'+V.esc(m)+'</p>';minuteurAvis=setTimeout(function(){zoneAvis.innerHTML=''},4200)}
+function appel(action,d){
+return fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:CLE},body:JSON.stringify({p_action:action,p_data:d})})
+.then(function(r){if(!r.ok)throw Error('http');return r.json()}).catch(function(){return{e:'reseau'}})
+}
+function langue(){var g=garde('lang'),n=(navigator.language||'').slice(0,2);return T[g]?g:n==='ar'||n==='en'?n:'fr'}
+function parler(l){
+L=T[l];document.documentElement.lang=L.langue;document.documentElement.dir=L.sens;
+zoneLangues.innerHTML=['fr','en','ar'].map(function(k){return'<button type="button" data-l="'+k+'" lang="'+k+'" aria-label="'+T[k].nom+'" aria-pressed="'+(k===l)+'">'+T[k].sigle+'</button>'}).join('');
+}
+var adresse=function(c){return location.href.split('#')[0]+'#'+c};
+var ouvrirBrique=function(k,c){return'../'+(k==='k'?'k':'d')+'/#'+c};
+function titre(t){document.title=t;document.getElementById('pg-quoi').textContent=L.seance}
+function peindre(){
+var o={mots:L,maintenant:Date.now(),ouvrir:ouvrirBrique,chef:false};
+titre(etat.f.t);
+app.innerHTML=(panne?'<p class="pg-alerte" role="status">'+V.esc(L.ancienne)+'</p>':'')+V.fiche(etat,o)+V.gestes(etat,o)+'<p class="pg-pied">'+V.esc(L.pied)+'</p>';
+}
+function message(t,p,bouton,geste){
+titre(L.seance);
+app.innerHTML='<div class="pg-rien"><h2>'+V.esc(t)+'</h2><p>'+V.esc(p)+'</p>'+(bouton?'<button type="button" class="sn-contour" data-sn="'+geste+'">'+V.esc(bouton)+'</button>':'')+'</div>';
+}
+function entree(texte){
+clearTimeout(minuteur);code='';etat=null;titre(L.seance);
+app.innerHTML='<div class="pg-entree"><h2>'+V.esc(L.entreeT)+'</h2><p>'+V.esc(texte||L.entreeP)+'</p>'
++'<form><input name="c" maxlength="160" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-label="'+V.esc(L.codeL)+'" required><button class="sn-or"><span>'+V.esc(L.ouvrir)+'</span>'+V.ic('fleche',18)+'</button></form></div>';
+}
+function montrer(){if(etat)peindre();else if(panne)message(L.panneT,L.panneP,L.reessayer,'reessayer');else app.innerHTML='<p class="pg-attend">'+V.esc(L.ouverture)+'</p>'}
+function proche(){var q=etat&&C.quand(etat.f,Date.now());return !!etat&&(C.rang(etat.f,etat.cur)>=0||!!(q&&q.aujourdhui))}
+function suivre(){
+var c=code,d={c:c,dev:appareil()};
+clearTimeout(minuteur);if(!c)return;
+if(frais&&etat)d.v=etat.v;
+appel('get',d).then(function(r){
+if(c!==code)return;
+if(r.e==='gone'){garde('fiche.'+c,null);etat=null;message(L.disparueT,L.disparueP,L.autre,'autre');return}
+if(r.e){if(!panne){panne=true;montrer()}}
+else{
+var f=r.f&&C.fiche(r.f),etait=panne;panne=false;
+if(f){etat={c:c,v:r.v,cur:C.rang(f,r.cur)>=0?r.cur:'',f:f};frais=true;garde('fiche.'+c,JSON.stringify(etat));peindre()}
+else if(etait)montrer();
+}
+if(!document.hidden)minuteur=setTimeout(suivre,panne?8000:proche()?12000:30000);
+});
+}
+function ouvrir(){
+var brut=decodeURIComponent(location.hash.slice(1)),c=brut.toUpperCase(),vu=null,f;
+clearTimeout(minuteur);etat=null;frais=false;panne=false;
+if(!brut){entree();return}
+if(!C.code(c)){entree(L.incomplet);return}
+code=c;
+try{vu=JSON.parse(garde('fiche.'+c))}catch(e){}
+f=vu&&C.fiche(vu.f);
+if(f)etat={c:c,v:+vu.v||0,cur:C.rang(f,vu.cur)>=0?vu.cur:'',f:f};
+montrer();suivre();
+}
+function copier(t){
+function fait(){avis(L.copie)}
+function ancien(){var z=document.createElement('textarea');z.value=t;z.setAttribute('readonly','');z.className='pg-cache';document.body.appendChild(z);z.select();try{document.execCommand('copy');fait()}catch(e){}document.body.removeChild(z)}
+if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(fait,ancien);else ancien();
+}
+var GESTES={
+partager:function(){
+var t=C.invitation(etat.f,adresse(code),C.direQuand(etat.f,Date.now(),L.langue,L),L);
+if(navigator.share)navigator.share({title:etat.f.t,text:t}).catch(function(){});else copier(adresse(code));
+},
+agenda:function(){
+var t=C.agenda(etat.f,code,adresse(code),Date.now()),a=document.createElement('a');if(!t)return;
+a.href=window.URL&&URL.createObjectURL?URL.createObjectURL(new Blob([t],{type:'text/calendar'})):'data:text/calendar;charset=utf-8,'+encodeURIComponent(t);
+a.download='seance.ics';a.className='pg-cache';document.body.appendChild(a);a.click();document.body.removeChild(a);
+},
+reessayer:function(){panne=false;montrer();suivre()},
+autre:function(){if(location.hash)location.hash='';else entree()}
+};
+document.addEventListener('click',function(e){
+var b=e.target.closest('[data-sn],[data-l]');if(!b)return;
+if(b.getAttribute('data-l')){garde('lang',b.getAttribute('data-l'));parler(b.getAttribute('data-l'));if(code)montrer();else entree();return}
+if(GESTES[b.getAttribute('data-sn')]&&(etat||!/partager|agenda/.test(b.getAttribute('data-sn'))))GESTES[b.getAttribute('data-sn')]();
+});
+document.addEventListener('submit',function(e){
+e.preventDefault();var c=C.extraire(e.target.c.value);
+if(!c){avis(L.forme);return}
+if(location.hash.slice(1)===c)ouvrir();else location.hash=c;
+});
+window.addEventListener('hashchange',ouvrir);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&code)suivre()});
+window.addEventListener('online',function(){if(code)suivre()});
+parler(langue());ouvrir();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+})();</script>
+</body>
+</html>

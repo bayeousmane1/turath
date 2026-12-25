@@ -7,6 +7,7 @@ function accueil(){
   const court=RACCOURCIS.filter(([c])=>present(c)).slice(0,6);
   return `<section class="t-home">
     <div class="t-day"><time>${e(date)}</time><a href="#trouver">${icon('search',18)} Rechercher</a></div>
+    ${[...espaces.values()].map(x=>x.aujourdhui?.()||'').join('')}
     <section class="daily-hero t-hero">${skyline('touba')}
       <div class="t-copy"><p class="t-kicker">${commence?'Reprendre le Coran':'Le Saint Coran'}</p>
         <h1>${e(s.name)}</h1>
