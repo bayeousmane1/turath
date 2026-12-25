@@ -3,7 +3,7 @@
     python3 server/android/web/check_webkit.py <dossier>/turath-v041 [dossier des captures]
 
 La page démarre, chaque rubrique du menu s'affiche sans erreur ni débordement, le Coran et une explication se lisent,
-le carnet de douas se chiffre et se rouvre, puis toute l'application se range pour le hors connexion. Le serveur n'est pas appelé."""
+un verset touché dans une page de texte se range au-dessus de sa fiche, le carnet de douas se chiffre et se rouvre, puis toute l'application se range pour le hors connexion. Le serveur n'est pas appelé."""
 import json
 import re
 import shutil
@@ -14,8 +14,9 @@ import http.server
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
-sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'livres')]
+sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'livres'), str(ICI.parent / 'lecture')]
 import edition  # noqa: E402
+from check_lecture import RANGE  # noqa: E402
 from check_livres import pdf  # noqa: E402
 from check_web import Site  # noqa: E402
 from webkit import WebKit  # noqa: E402
@@ -89,6 +90,25 @@ def main(args):
         assert w.asynchrone("const fin=arguments[arguments.length-1];fetch('tafsir/1.json').then(r=>r.json()).then(j=>fin(!!j),()=>fin(false))") is True
         lu = w.asynchrone(PDF, list(pdf(3)))
         assert lu.get('pages') == 3 and lu.get('texte') == 'Page 2' and lu.get('encre', 0) > 200, lu
+        # ── Affichage « Page » : le verset touché en bas de l'écran se range au-dessus de sa fiche, dans ce moteur aussi ──
+        def regler(disposition):
+            w.js("document.querySelector('.ql-outils [data-q=prefs]').click()")
+            w.attendre("document.querySelector('#q-modal').open")
+            w.js("document.querySelector('#q-modal [data-q=pref][data-k=layout][data-v='+arguments[0]+']').click();document.querySelector('#q-modal [data-q=close].q-primary').click()", disposition)
+            w.attendre(f"document.querySelector('.ql').dataset.mode==='{disposition}'&&!document.querySelector('#q-modal').open")
+
+        w.js("location.hash='#quran/2:3'")
+        w.attendre("location.hash==='#quran/2:3'&&!!document.querySelector('.ql-outils [data-q=prefs]')")
+        regler('page')
+        w.js("const e=document.querySelector('.q-page-text [data-i=\"12\"]');scrollBy(0,e.getBoundingClientRect().bottom-innerHeight+230);e.click()")
+        w.attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:5'")
+        w.attendre(RANGE)
+        time.sleep(.4)
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'] and v['large'] <= 1, ('page de texte', v)
+        photo('coran-page')
+        w.js("document.querySelector('.q-verse.q-current [data-q=fiche-fermer]').click()")
+        regler('verse')
         for lien in ('#qibla', '#kamil', '#seance/nouvelle', '#dollu', '#ecoute'):
             w.js('location.hash=arguments[0]', lien)
             time.sleep(1)
@@ -147,7 +167,7 @@ def main(args):
         moyens = w.js(MOYENS)
         print('moteur :', w.caps.get('browserName'), w.caps.get('browserVersion'), '| fenêtre :', largeur, 'px')
         print('moyens de ce moteur sur Linux (ceux de l’iPhone diffèrent) :', json.dumps(moyens, ensure_ascii=False, sort_keys=True))
-        print(f'PASS édition web dans le moteur de Safari : {len(vues)} rubriques sans erreur ni débordement, Coran, explication et PDF lus, {len(fichiers)} fichiers rangés hors connexion')
+        print(f'PASS édition web dans le moteur de Safari : {len(vues)} rubriques sans erreur ni débordement, Coran, page de texte, explication et PDF lus, {len(fichiers)} fichiers rangés hors connexion')
     finally:
         w.fermer()
         serveur.shutdown()

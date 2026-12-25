@@ -9,6 +9,11 @@ from controles import THEMES, attendre as patienter, lisible
 VOIX = 'https://verses.quran.foundation/Alafasy/mp3/'
 GARDE = 'turath-quran-private-v1'
 # Ce qui dépasse de l'écran, s'il y a lieu.
+# Affichage « Page » : le verset de la fiche est lisible, entier entre l'en-tête et elle ; trop haut pour y tenir, il est pris à son début.
+RANGE = """(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),v=q('.q-page-text .q-page-active'),f=q('.q-verse.q-current'),t=q('.q-reader-head');
+  return v.height<=f.top-14-(t.bottom+30)+1?v.top>=t.bottom-1&&v.bottom<=f.top-13:Math.abs(v.top-t.bottom-30)<=2})()"""
+PLACE = """(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),v=q('.q-page-text .q-page-active');
+  return {haut:v.top,bas:v.bottom,tete:q('.q-reader-head').bottom,fiche:q('.q-verse.q-current').top}})()"""
 DEBORDE = """()=>{const l=innerWidth;
  const o=[...document.querySelectorAll('#quran-space *,#q-modal *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>l+1||r.left<-1)});
  if(!o.length&&document.documentElement.scrollWidth<=l+1)return null;
@@ -293,8 +298,8 @@ def check_lecture(browser, route, entry, width, height, capture):
     r = js("""(()=>{const f=document.querySelector('.q-verse.q-current').getBoundingClientRect(),l=document.querySelector('.q-player').getBoundingClientRect(),
       t=document.querySelector('.q-reader-head').getBoundingClientRect();return {haut:f.top,bas:f.bottom,lecteur:l.top,tete:t.bottom,hauteur:innerHeight}})()""")
     assert r['haut'] >= r['tete'] - 1 and r['bas'] <= r['lecteur'] + 1 and r['bas'] > r['hauteur'] * .45, ('fiche à l’écran', r)
-    # Le verset touché reste lisible : il se range au-dessus de sa fiche.
-    attendre("(()=>{const v=document.querySelector('.q-page-text .q-page-active').getBoundingClientRect(),f=document.querySelector('.q-verse.q-current').getBoundingClientRect();return v.bottom<=f.top+2})()")
+    # Le verset touché reste lisible : il se range au-dessus de sa fiche, quel que soit le moteur du navigateur.
+    attendre(RANGE)
     tient('fiche du verset')
     if entier:
         vue('page')
@@ -314,6 +319,9 @@ def check_lecture(browser, route, entry, width, height, capture):
     attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='2:5'", 9000)
     assert js("[...document.querySelectorAll('.q-page-text .q-page-active')].map(b=>b.dataset.i)") == ['12'] and js("document.querySelector('.q-page-text').temoin") == 3
     assert js("document.querySelector('.ql').classList.contains('ql-apercu')") and courant() == '2:5'
+    # Le suivi range le verset lu au-dessus de la fiche, au lieu de l'amener au milieu de l'écran, où elle le couvrirait.
+    assert prefs()['follow']
+    attendre(RANGE)
     p.locator('.q-player [data-q=toggle-play]').click()
     attendre("!document.querySelector('.q-player').classList.contains('ql-joue')")
     # La page suivante s'ouvre en haut, fiche refermée.
@@ -324,6 +332,31 @@ def check_lecture(browser, route, entry, width, height, capture):
     assert texte('.ql-bandeau p') == 'Page 3 du mushaf'
     haut = js("document.querySelector('.ql-bandeau').getBoundingClientRect().top")
     assert 0 <= haut < height / 2, ('la page suivante s’ouvre en haut', haut)
+    # Un verset court touché en bas de l'écran, là où sa fiche va s'ouvrir : il remonte se ranger juste au-dessus d'elle.
+    ouvrir('114:1', 'page')
+    court = js("__lc.rang('114:4')")
+    js(f"scrollBy(0,document.querySelector('.q-page-text [data-i=\"{court}\"]').getBoundingClientRect().bottom-innerHeight+230)")
+    avant = js(f"document.querySelector('.q-page-text [data-i=\"{court}\"]').getBoundingClientRect().bottom")
+    p.locator(f'.q-page-text [data-i="{court}"]').click()
+    attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/114:4'")
+    attendre(RANGE)
+    p.wait_for_timeout(250)
+    g = js(PLACE)
+    couvert = avant > g['fiche'] - 12
+    assert couvert or width > 393, ('la fiche s’ouvre sur le verset touché', avant, g)
+    assert not couvert or abs(g['bas'] - (g['fiche'] - 14)) <= 2, ('verset court rangé au-dessus de sa fiche', avant, g)
+    tient('verset court et sa fiche')
+    # Un verset plus haut que la place libre : il est pris à son début, sous l'en-tête, et sa fin se lit en faisant défiler.
+    ouvrir('2:282', 'page')
+    p.locator(f".q-page-text [data-i=\"{js('__lc.rang(\"2:282\")')}\"]").click()
+    attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:282'")
+    attendre(RANGE)
+    p.wait_for_timeout(250)
+    g = js(PLACE)
+    assert abs(g['haut'] - g['tete'] - 30) <= 2 and g['bas'] > g['fiche'], ('verset long pris à son début', g)
+    p.locator('.q-verse.q-current [data-q=fiche-fermer]').click()
+    attendre("!document.querySelector('.ql').classList.contains('ql-apercu')")
+    ouvrir('2:6', 'page')
 
     # ---- Un seul verset à la fois ----
     disposition('focus')

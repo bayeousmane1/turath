@@ -30,7 +30,7 @@ Ces réglages sont propres au Coran et restent sur ton appareil.
 ## Trois dispositions
 
 - **Versets.** Vingt versets à la fois, l'un sous l'autre, avec leur sens.
-- **Page.** La page du mushaf en texte continu. Touche un verset : sa fiche s'ouvre au-dessus du lecteur, avec son sens et ses gestes, sans quitter la page. Touche-le encore, ou la croix, pour la refermer. Pendant l'écoute, le verset lu s'éclaire dans le texte.
+- **Page.** La page du mushaf en texte continu. Touche un verset : sa fiche s'ouvre au-dessus du lecteur, avec son sens et ses gestes, sans quitter la page, et le verset se range juste au-dessus d'elle pour rester lisible. Un verset trop long pour y tenir est pris à son début : sa fin se lit en faisant défiler. Touche-le encore, ou la croix, pour refermer la fiche. Pendant l'écoute, le verset lu s'éclaire dans le texte, et reste au-dessus de la fiche si elle est ouverte.
 - **Un verset.** Un seul verset à l'écran, pour s'y arrêter.
 
 ## Écouter
@@ -49,6 +49,6 @@ Ces réglages sont propres au Coran et restent sur ton appareil.
 
 ## Vérifications
 
-- Règles sans écran : 12 essais (`server/android/lecture/lecture.test.cjs`).
-- Dans un navigateur, à quatre tailles d'écran (`server/android/lecture/check_lecture.py`) : l'en-tête, le bandeau, les trois feuilles, « Aller au verset », le choix d'un verset au doigt et au clavier, l'écoute avec un récitant joué par l'essai, la page de texte et sa fiche, les trois thèmes et l'ambiance Nuit, le texte agrandi. Le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque.
+- Règles sans écran : 14 essais (`server/android/lecture/lecture.test.cjs`).
+- Dans un navigateur, à quatre tailles d'écran (`server/android/lecture/check_lecture.py`) : l'en-tête, le bandeau, les trois feuilles, « Aller au verset », le choix d'un verset au doigt et au clavier, l'écoute avec un récitant joué par l'essai, la page de texte et sa fiche (un verset court, un verset plus long que l'écran, le verset lu pendant l'écoute), les trois thèmes et l'ambiance Nuit, le texte agrandi. Le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque.
 - Non vérifié sur un téléphone réel : le son des récitants en ligne.

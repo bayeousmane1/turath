@@ -35,6 +35,16 @@ function voisins({mode='verse',debut,fin,total=6236,sourate,page}){
 /* Ce que l'on lit : le dernier verset dont le haut a passé la ligne de lecture. « hauts » va en croissant. */
 function enVue(hauts,ligne){let k=0;for(let j=0;j<hauts.length;j++){if(hauts[j]<=ligne)k=j;else break}return k}
 
+/* Affichage « Page » : le verset de la fiche doit rester lisible entre l'en-tête et elle. Tout est dans la même unité.
+   Rend '' s'il l'est déjà, 'end' pour le ranger juste au-dessus de sa fiche, 'start' pour le prendre à son début :
+   quand il dépasse sous l'en-tête, ou quand il est trop haut pour tenir en entier. */
+function ranger({haut,bas,tete,fiche,air=30,marge=14}){
+  const debut=tete+air,fin=fiche-marge;
+  if(haut>=tete-1&&bas<=fin+1)return '';
+  if(bas-haut>fin-debut)return 'start';
+  return bas>fin?'end':'start';
+}
+
 /* L'avancement d'un son, entre 0 et 1, même quand sa durée n'est pas encore connue. */
 const avance=(instant,duree)=>Number.isFinite(duree)&&duree>0&&Number.isFinite(instant)?Math.min(1,Math.max(0,instant/duree)):0;
 const duree=t=>Number.isFinite(t)&&t>0?`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';
@@ -43,6 +53,6 @@ const duree=t=>Number.isFinite(t)&&t>0?`${Math.floor(t/60)}:${String(Math.floor(
 const vitesseSuivante=v=>{const k=VITESSES.indexOf(Number(v));return k<0?1:VITESSES[(k+1)%VITESSES.length]};
 const dire=v=>String(v).replace('.',',')+'×';
 
-return {PAS,VITESSES,REPRISES,chiffres,etoile,repere,voisins,enVue,avance,duree,vitesseSuivante,dire};
+return {PAS,VITESSES,REPRISES,chiffres,etoile,repere,voisins,enVue,ranger,avance,duree,vitesseSuivante,dire};
 })();
 if(typeof module==='object')module.exports=LectureCoeur;

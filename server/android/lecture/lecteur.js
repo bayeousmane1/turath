@@ -34,13 +34,27 @@ function glisse(){return matchMedia('(prefers-reduced-motion:reduce)').matches?'
 function ficher(i){
  if(i===selected&&fiche){fermerFiche();return}
  fiche=true;choisir(i);$('#quran-space .ql')?.classList.add('ql-apercu');
- // Le verset touché reste lisible au-dessus de sa fiche.
- requestAnimationFrame(()=>$('#q-passages .q-page-active')?.scrollIntoView({block:'nearest',behavior:glisse()}));
+ requestAnimationFrame(()=>degager());
 }
 function fermerFiche(){fiche=false;$('#quran-space .ql')?.classList.remove('ql-apercu')}
-/* Le verset voulu vient au milieu de l'écran ; s'il est plus haut que l'écran, on le prend à son début. Dans une page de texte, c'est le verset dans le texte. */
+/* Le verset de la fiche reste lisible entre l'en-tête et elle. Le choix se fait ici, et non avec « nearest » :
+   tous les moteurs ne comptent pas la marge de défilement pour décider s'il faut bouger. Le navigateur fait ensuite défiler,
+   avec pour marges la hauteur réelle de l'en-tête et celle de la fiche. Rend vrai si la fiche est là. */
+function degager(allure=glisse()){
+ const ql=$('#quran-space .ql'),v=$('#q-passages .q-page-active'),f=$('#q-passages .q-verse'),t=$('#quran-space .q-reader-head');
+ if(!fiche||!ql||!v||!f)return false;
+ ql.style.setProperty('--ql-fiche',f.offsetHeight+'px');if(t)ql.style.setProperty('--ql-tete',t.offsetHeight+'px');
+ // La fiche arrive en glissant : sa place est celle d'après le glissement.
+ const a=v.getBoundingClientRect(),glissement=new DOMMatrixReadOnly(getComputedStyle(f).transform).m42||0;
+ const bloc=LC.ranger({haut:a.top,bas:a.bottom,tete:t?t.getBoundingClientRect().bottom:0,fiche:f.getBoundingClientRect().top-glissement});
+ if(bloc)v.scrollIntoView({block:bloc,behavior:allure});
+ return true;
+}
+/* Le verset voulu vient au milieu de l'écran ; s'il est plus haut que l'écran, on le prend à son début. Dans une page de texte, c'est le verset dans le texte ;
+   et quand sa fiche est ouverte, il se range au-dessus d'elle : au milieu de l'écran, elle le couvrirait. */
 function montrer(i,allure='instant'){
- const haut=i===rangeStart,e=haut?$('#quran-space'):state.prefs.layout==='page'?$('#q-passages .q-page-active'):$('#q-v-'+i);
+ const page=state.prefs.layout==='page';if(page&&degager(allure))return;
+ const haut=i===rangeStart,e=haut?$('#quran-space'):page?$('#q-passages .q-page-active'):$('#q-v-'+i);
  if(e)e.scrollIntoView({block:haut||e.offsetHeight>innerHeight*.72?'start':'center',behavior:allure});
 }
 /* Le verset par lequel le bouton du lecteur commence : le verset courant s'il est à l'écran, sinon celui que l'on lit. */

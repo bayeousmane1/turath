@@ -103,6 +103,34 @@ test('le verset que l’on lit est le dernier à avoir passé la ligne de lectur
   assert.equal(L.enVue([],300),0);
 });
 
+test('le verset de la fiche se range entre l’en-tête et elle, sans bouger s’il est déjà lisible',()=>{
+  // Un écran de 852 de haut : l'en-tête finit à 66, la fiche commence à 470.
+  const ecran={tete:66,fiche:470};
+  // Déjà lisible : rien ne bouge, même tout près de l'en-tête ou de la fiche.
+  assert.equal(L.ranger({...ecran,haut:120,bas:300}),'');
+  assert.equal(L.ranger({...ecran,haut:66,bas:456}),'');
+  // Couvert par la fiche, et assez court pour tenir : il remonte juste au-dessus d'elle.
+  assert.equal(L.ranger({...ecran,haut:300,bas:520}),'end');
+  assert.equal(L.ranger({...ecran,haut:400,bas:458}),'end');
+  // Son début est sous l'en-tête : on le reprend à son début.
+  assert.equal(L.ranger({...ecran,haut:-40,bas:200}),'start');
+  // Trop haut pour tenir entre les deux (360 de place) : on le prend à son début, la fin se lit en faisant défiler.
+  assert.equal(L.ranger({...ecran,haut:271,bas:671}),'start');
+  assert.equal(L.ranger({...ecran,haut:-900,bas:900}),'start');
+  // Juste la place qu'il faut : il tient encore.
+  assert.equal(L.ranger({...ecran,haut:300,bas:660}),'end');
+  assert.equal(L.ranger({...ecran,haut:300,bas:661}),'start');
+});
+
+test('après s’être rangé, le verset ne bouge plus',()=>{
+  const ecran={tete:66,fiche:470,air:30,marge:14};
+  // Rangé au-dessus de la fiche : son bas est à 14 d'elle.
+  assert.equal(L.ranger({...ecran,haut:236,bas:456}),'');
+  // Pris à son début : son haut est à 30 sous l'en-tête, même si la fiche couvre sa fin.
+  assert.equal(L.ranger({...ecran,haut:96,bas:496}),'start');
+  assert.equal(L.ranger({...ecran,haut:96,bas:456}),'');
+});
+
 test('l’avancement d’un son reste entre 0 et 1, même sans durée connue',()=>{
   assert.equal(L.avance(3,12),.25);
   assert.equal(L.avance(0,12),0);

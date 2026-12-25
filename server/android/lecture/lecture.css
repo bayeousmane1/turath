@@ -103,14 +103,14 @@
 /* Dans une page de texte, la fiche du verset touché : son sens et ses gestes. Elle se tient au-dessus du lecteur tant qu'on lit la page. */
 .ql[data-mode=page]{--ql-lecteur:92px}
 .ql[data-mode=page] .q-page-text{margin-bottom:14px}
-.ql[data-mode=page] .q-page-text button{scroll-margin:96px 0 150px}
+.ql[data-mode=page] .q-page-text button{scroll-margin:calc(var(--ql-tete,66px) + 30px) 0 150px}
 .ql[data-mode=page] .q-verse .q-ar{display:none}
 .ql[data-mode=page] .q-verse{padding-bottom:14px}
 .ql[data-mode=page] .q-verse-actions{position:static;margin:14px 0 0}
 .ql .ql-fermer{display:none}
 .ql.ql-apercu .q-verse{position:sticky;bottom:calc(var(--ql-barre) + var(--ql-lecteur));z-index:10;max-height:min(44dvh,420px);overflow:auto;overscroll-behavior:contain;background:var(--q-panel);border-color:var(--q-line);border-left-color:var(--q-accent);box-shadow:0 -14px 40px -18px var(--ql-ombre),0 18px 36px -28px var(--ql-ombre);animation:ql-monte .22s ease-out}
 .ql.ql-apercu .q-verse .ql-fermer{display:grid}
-.ql.ql-apercu .q-page-text button{scroll-margin-bottom:calc(min(44dvh,420px) + var(--ql-barre) + var(--ql-lecteur) + 14px)}
+.ql.ql-apercu .q-page-text button{scroll-margin-bottom:calc(var(--ql-fiche,min(44dvh,420px)) + var(--ql-barre) + var(--ql-lecteur) + 14px)}
 @keyframes ql-monte{from{transform:translateY(16px);opacity:0}}
 
 /* La suite de la lecture, puis les sources. */
