@@ -318,6 +318,7 @@ def check_douas(browser, route, entry, width, height, capture):
     p.locator('#do-feuille [data-do^="reprendre:"]').click()
     affiche('Elle est revenue parmi tes intentions.')
     affiche('Rien ici pour le moment.', '#do-page')
+    feuille()
     js("history.back()")
     attendre("location.hash==='#douas'&&!!document.querySelector('.do-scene')")
     voir(T1)
