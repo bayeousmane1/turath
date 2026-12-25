@@ -3,7 +3,7 @@ Android (rappels, écran protégé, partage) est joué par la page ; l'heure est
 Les intentions de l'essai sont inventées. Le verset joint est celui de l'application, comparé à celui du lecteur du Coran."""
 import json
 
-from controles import THEMES, attendre as patienter, lisible, poser_theme
+from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
 
 T1 = 'Que l’examen de juin se passe bien pour Awa'
 T2 = 'La santé de ma mère, qu’elle retrouve ses forces'
@@ -68,6 +68,8 @@ def check_douas(browser, route, entry, width, height, capture):
         attendre(f"!!document.querySelector('#do-feuille')?.open==={json.dumps(titre is not None)}")
         if titre:
             attendre(f"document.querySelector('#do-feuille h2')?.textContent==={json.dumps(titre)}")
+        else:
+            pose(p)
 
     def tient(ou, racine='#do-page'):
         assert not erreurs, (ou, erreurs)
@@ -267,6 +269,7 @@ def check_douas(browser, route, entry, width, height, capture):
     attendre("document.querySelector('.do-l-rang').textContent==='2 sur 2'")
     p.go_back()
     attendre("!document.querySelector('#do-lire').open")
+    pose(p)
     assert js('location.hash') == '#douas'
     attendre("(o=>o.secret===true&&o.veille===false)(TurathDouas.dits.filter(o=>o.op==='ecran').pop())")
     geste('onglet:vendredi')
@@ -279,6 +282,7 @@ def check_douas(browser, route, entry, width, height, capture):
         vue('recueil-verset')
     geste('finir', '#do-lire', 1)
     attendre("!document.querySelector('#do-lire').open")
+    pose(p)
 
     # ---- Une intention ouverte : l'ordre, la confier, la dire exaucée, la ranger, la supprimer ----
     geste('onglet:fajr')
@@ -314,6 +318,7 @@ def check_douas(browser, route, entry, width, height, capture):
     p.locator('#do-feuille [data-do^="reprendre:"]').click()
     affiche('Elle est revenue parmi tes intentions.')
     affiche('Rien ici pour le moment.', '#do-page')
+    feuille()
     js("history.back()")
     attendre("location.hash==='#douas'&&!!document.querySelector('.do-scene')")
     voir(T1)
@@ -582,6 +587,7 @@ def check_douas(browser, route, entry, width, height, capture):
     feuille('Effacer tout le carnet')
     geste('tout-effacer', '#do-feuille')
     affiche('Le carnet est effacé.')
+    feuille()
     attendre("location.hash==='#douas'&&!!document.querySelector('.do-bienvenue')")
     assert not brut() and dits('rappels')[-1]['l'] == []
     ouvrir('parametres', "!!document.querySelector('#rg-fichier')")
@@ -732,8 +738,36 @@ def check_douas(browser, route, entry, width, height, capture):
         vue('agrandi')
     p.go_back()
     attendre("!document.querySelector('#do-lire').open")
+    pose(p)
     ouvrir('affichage', "!!document.querySelector('input[name=lv-zoom]')")
     p.locator('input[name=lv-zoom][value="1"]').check()
+
+    # ---- Changer d'écran à l'instant où une feuille se referme ----
+    # La feuille rend son pas d'historique en se refermant, et ce retour n'est pas immédiat : il ne doit pas défaire le changement
+    # d'écran fait entre-temps. Ici le changement part du même instant que la fermeture, ce qu'une machine lente produit d'elle-même.
+    carnet("!!document.querySelector('#do-page .do-scene')")
+    geste('ecrire')
+    feuille('Écrire une intention')
+    assert js('(history.state||{}).douas') == 1
+    js("document.querySelector('#do-feuille').addEventListener('close',()=>{location.hash='#douas/reglages'},{once:true})")
+    geste('fermer', '#do-feuille')
+    attendre("location.hash==='#douas/reglages'&&!!document.querySelector('#do-page .do-bloc')&&!(history.state||{}).douas")
+    p.wait_for_timeout(350)
+    assert js('location.hash') == '#douas/reglages' and js("!!document.querySelector('#do-page .do-bloc')"), 'le changement d’écran tient'
+    p.go_back()
+    attendre("location.hash==='#douas'&&!!document.querySelector('#do-page .do-scene')")
+    assert not js("document.querySelector('#do-feuille').open") and not js('(history.state||{}).douas'), 'un seul retour ramène au carnet'
+    # Rouverte à l'instant où elle se referme, la feuille reste ouverte, et le retour arrière la referme encore.
+    geste('ecrire')
+    feuille('Écrire une intention')
+    js("document.querySelector('#do-feuille').addEventListener('close',()=>{document.querySelector('#do-page [data-do=ecrire]').click()},{once:true})")
+    geste('fermer', '#do-feuille')
+    p.wait_for_timeout(450)
+    feuille('Écrire une intention')
+    assert js('location.hash') == '#douas' and js('(history.state||{}).douas') == 1
+    p.go_back()
+    feuille()
+    assert js('location.hash') == '#douas' and js("!!document.querySelector('#do-page .do-scene')")
 
     # ---- Le mode familial n'ouvre pas le carnet ----
     ouvrir('famille', "!!document.querySelector('input[value=quran]')")

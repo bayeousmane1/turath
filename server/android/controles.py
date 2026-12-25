@@ -29,6 +29,15 @@ def attendre(page, condition, delai=6000):
     raise AssertionError('Jamais vrai : ' + condition + (' | affiché : ' + message if message else ''))
 
 
+# Une feuille refermée rend son pas d'historique, et ce retour n'est pas immédiat (pasDeFeuille, dans la coque).
+# Une personne ne peut rien faire dans cet intervalle, un essai si : avant de poursuivre, il attend que le retour soit arrivé.
+POSE = "!!document.querySelector('dialog[open]')||!['douas','douasLire','ecoute','carte','qasaid'].some(k=>(history.state||{})[k])"
+
+
+def pose(page):
+    attendre(page, POSE)
+
+
 def poser_theme(page, theme):
     """La coque remet le thème choisi à chaque changement d'écran : on le maintient le temps du contrôle."""
     page.evaluate("""t=>{window.__t&&__t.disconnect();const h=document.documentElement,f=()=>{if(h.dataset.theme!==t)h.dataset.theme=t};f();

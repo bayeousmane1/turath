@@ -12,7 +12,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 | Espace | Contenu |
 |---|---|
-| **Coran** | Lecture, traduction et récitants. |
+| **Coran** | Une page de lecture épurée : le nom de la sourate, les versets et leur sens, un petit lecteur. Trois dispositions (versets, page de texte, un verset), cinq ambiances, récitants, et les réglages à un appui. |
 | **Apprentissage** | Apprendre un passage et le réciter au micro : les mots se révèlent au fil de la voix, l'application souffle quand on bloque, signale ce qui reste à vérifier et fait revenir chaque verset au bon jour. Hafs et Warsh. |
 | **Mushaf Warsh** | La version imprimée, page par page, avec chaque verset sous le doigt. Les livrets se téléchargent d'un appui, un par juz, et se lisent sans Internet. |
 | **Explication** | Un résumé croisé en français de seize commentaires classiques, verset par verset, avec leurs divergences. Tout le Coran est couvert (6 236 versets). |
@@ -66,6 +66,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 - [TURÂTH sur iPhone et iPad : installation, ce qui marche, limites](docs/IPHONE.md)
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
+- [Lecture du Coran : la page des versets](docs/LECTURE.md)
 - [Écoute & Trajet : guide](docs/ECOUTE.md)
 - [Carnet de douas : guide, code et limites](docs/DOUAS.md)
 - [Séance de dahira : guide](docs/SEANCE.md) et [page des invités](https://bayeousmane1.github.io/turath/s/)

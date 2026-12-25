@@ -326,18 +326,17 @@ function mini(){
 }
 
 /* ---- Les feuilles ---- */
-let boite=null,pasPris=false,adresseF='';
+let boite=null,pasF=null;
 function feuille(){
  if(boite)return boite;
  const d=boite=document.createElement('dialog');
  d.id='ec-feuille';d.className='ec-feuille';document.body.append(d);
  d.addEventListener('click',ev=>{const r=d.getBoundingClientRect();if(ev.target===d&&(ev.clientY<r.top||ev.clientX<r.left||ev.clientX>r.right||ev.clientY>r.bottom))fermer()});
- d.addEventListener('close',()=>{feuilleNom='';mots='';d.replaceChildren();if(pasPris){pasPris=false;if(location.hash===adresseF)history.back()}});
+ d.addEventListener('close',()=>{feuilleNom='';mots='';d.replaceChildren();pasF.rendre()});
  d.addEventListener('input',ev=>{if(ev.target.id==='ec-mots'){mots=ev.target.value;peindreListe()}});
  d.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ec-nom'){ev.preventDefault();actes.garder()}});
  // Le bouton Retour d'Android referme la feuille, au lieu de quitter l'écran qui est dessous.
- addEventListener('popstate',()=>{if(d.open){pasPris=false;d.close()}});
- addEventListener('hashchange',()=>{pasPris=false;if(d.open)d.close()});
+ pasF=pasDeFeuille('ecoute',d);
  return d;
 }
 function ouvrir(nom,titre,dedans,tete=''){
@@ -345,7 +344,7 @@ function ouvrir(nom,titre,dedans,tete=''){
  feuilleNom=nom;
  d.setAttribute('aria-label',titre);
  d.innerHTML=`<div class="ec-f-tete"><div class="ec-f-titre"><h2>${e(titre)}</h2>${touche('fermer',signe('croix',20),'ec-f-fin',dit('Fermer'))}</div>${tete}</div>${dedans}`;
- if(!d.open){d.showModal();try{history.pushState({...(history.state||{}),ecoute:1},'');pasPris=true;adresseF=location.hash}catch{pasPris=false}}
+ if(!d.open){d.showModal();pasF.prendre()}
  d.scrollTop=0;
 }
 function fermer(){if(boite?.open)boite.close()}

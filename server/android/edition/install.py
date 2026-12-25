@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 from direct import controls  # noqa: E402
 from epure import epurer  # noqa: E402
-from pose import MARQUE, module, once  # noqa: E402
+from pose import MARQUE, fonction, module, once  # noqa: E402
 from stage import stage  # noqa: E402
 
 LIVRES = [f'../livres/{n}.js' for n in ('coeur', 'formats', 'magasin', 'planches', 'ui')]
@@ -27,13 +27,6 @@ ESSAIS_RETIRES = 'core studio learn practice heritage research atlas facsimile'.
 
 def lire(nom):
     return (HERE / nom).read_text(encoding='utf-8')
-
-
-def fonction(s, nom, neuve):
-    """Remplace une fonction de premier niveau, écrite sur une ligne."""
-    a = s.index(f'\nfunction {nom}(') + 1
-    b = min(x for x in (s.find('\n' + m, a) for m in ('function ', 'async function ', 'const ', 'let ')) if x > 0)
-    return s[:a] + neuve + s[b:].lstrip('\n') if not neuve else s[:a] + neuve + s[b:]
 
 
 def quran(s):

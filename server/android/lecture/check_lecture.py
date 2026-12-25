@@ -1,0 +1,398 @@
+"""La page des versets dans le navigateur : en-tête, bandeau, versets, feuilles, lecteur réduit, page de texte.
+Les récitants sont joués par l'essai : rien ne sort sur le réseau. Le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque."""
+import json
+import re
+import struct
+
+from controles import THEMES, attendre as patienter, lisible
+
+VOIX = 'https://verses.quran.foundation/Alafasy/mp3/'
+GARDE = 'turath-quran-private-v1'
+# Ce qui dépasse de l'écran, s'il y a lieu.
+DEBORDE = """()=>{const l=innerWidth;
+ const o=[...document.querySelectorAll('#quran-space *,#q-modal *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>l+1||r.left<-1)});
+ if(!o.length&&document.documentElement.scrollWidth<=l+1)return null;
+ return o.filter(e=>!o.some(x=>x!==e&&e.contains(x))).slice(0,5).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' « '+e.textContent.trim().slice(0,24)+' »')}"""
+# Le texte arabe d'une carte, sans le signe de fin de verset que la page ajoute.
+ARABE = "e=>e.querySelector('.q-ar').firstChild.textContent.trim()"
+
+
+def silence(ms):
+    """Un son WAV muet : il dure juste ce qu'il faut à l'essai."""
+    n = 8 * ms
+    return b'RIFF' + struct.pack('<I', 36 + n) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, 8000, 8000, 1, 8) + b'data' + struct.pack('<I', n) + b'\x80' * n
+
+
+def check_lecture(browser, route, entry, width, height, capture):
+    p = browser.new_page(viewport=dict(width=width, height=height), locale='fr-FR', service_workers='block', has_touch=True)
+    erreurs, demandes, son = [], [], {'octets': silence(1500)}
+    p.on('pageerror', lambda e: erreurs.append(str(e)))
+    p.on('console', lambda m: erreurs.append(m.text[:200]) if m.type == 'error' else None)
+    p.route('**/*', route)
+
+    def voix(r):
+        demandes.append(r.request.url)
+        r.fulfill(status=200, headers={'content-type': 'audio/wav', 'cache-control': 'no-store'}, body=son['octets'])
+
+    p.route(re.compile(r'^https://verses\.quran\.foundation/'), voix)
+    p.set_default_timeout(8000)
+    p.add_init_script("document.addEventListener('securitypolicyviolation',e=>(window.__refus=window.__refus||[]).push(e.violatedDirective+' '+e.blockedURI))")
+    js, entier = p.evaluate, width == 393
+    vue = lambda n: capture(p, f'lc-{n}-{width}')
+    texte = lambda s: ' '.join(p.locator(s).first.text_content().split())
+    prefs = lambda: js(f"JSON.parse(localStorage.getItem('{GARDE}')).prefs")
+    courant = lambda: js("document.querySelector('.q-verse.q-current .q-verse-ref b')?.textContent||''")
+    lu = lambda: js("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent||''")
+
+    def attendre(condition, delai=8000):
+        patienter(p, condition, delai)
+
+    def tient(ou, racine='#quran-space'):
+        assert not erreurs, (ou, erreurs)
+        assert not js('window.__refus||null'), (ou, js('window.__refus'))
+        trop = js(DEBORDE)
+        assert not trop, (ou, width, trop)
+        lisible(p, racine, (ou, width))
+
+    def ouvrir(cle, mode='verse'):
+        js(f"location.hash='#quran/{cle}'")
+        attendre(f"location.hash==='#quran/{cle}'&&document.querySelector('.ql')?.dataset.mode==='{mode}'&&!!document.querySelector('#q-v-'+__lc.rang('{cle}'))")
+
+    def feuille(titre=None):
+        if titre:
+            attendre(f"document.querySelector('#q-modal')?.open&&document.querySelector('#q-modal-title')?.textContent==={json.dumps(titre)}")
+        else:
+            attendre("!document.querySelector('#q-modal')?.open")
+
+    def regler(cle, valeur):
+        """Un réglage choisi dans la feuille ouverte."""
+        p.locator(f'#q-modal [data-q=pref][data-k={cle}][data-v="{valeur}"]').click()
+        attendre(f"document.querySelector('#q-modal [data-q=pref][data-k={cle}][data-v=\"{valeur}\"]')?.getAttribute('aria-pressed')==='true'")
+
+    def disposition(mode):
+        p.locator('.ql-outils [data-q=prefs]').click()
+        feuille('Affichage')
+        regler('layout', mode)
+        p.locator('#q-modal [data-q=close].q-primary').click()
+        feuille()
+        attendre(f"document.querySelector('.ql')?.dataset.mode==='{mode}'")
+
+    # ---- La page s'ouvre : un en-tête de trois gestes, le bandeau de la sourate, les versets ----
+    p.goto(entry + '#quran/1:1')
+    attendre("!!document.querySelector('.ql .q-verse.q-current')")
+    # Le texte embarqué par l'application, pour comparer ce qui est affiché.
+    js("""window.__lc=(()=>{const c=QuranData,rang=k=>{const [s,a]=k.split(':').map(Number);return c.surahs[s-1].start+a-1};
+      return {rang,arabe:k=>c.text[rang(k)-1],nombre:c.text.length}})()""")
+    assert js('__lc.nombre') == 6236 and js("__lc.rang('2:255')") == 262
+    tete = js("""(()=>{const h=document.querySelector('.q-reader-head');return {retour:h.querySelector('a.q-back').getAttribute('href'),
+      titre:h.querySelector('.q-reader-title strong').textContent.trim(),repere:h.querySelector('#q-repere').textContent.replace(/\u00a0/g,' '),
+      outils:[...h.querySelectorAll('.ql-outils button')].map(b=>b.getAttribute('aria-label'))}})()""")
+    assert tete == {'retour': '#quran', 'titre': 'Al-Fatiha', 'repere': 'Juz 1 · Hizb 1 · Page 1', 'outils': ['Affichage', 'Écoute']}, tete
+    assert texte('.ql-bandeau p') == 'Mecquoise · 7 versets' and texte('.ql-bandeau h1').startswith('سورة ')
+    # L'ancienne barre d'outils a quitté la page : ses réglages sont dans les feuilles.
+    assert not js("!!document.querySelector('.q-reader-tools,.q-meta,[data-q=jump],[data-q=layout],#quran-space select')")
+    dit = js("document.querySelector('#quran-space').innerText")
+    for ancien in ('Mode versets', 'Aller au verset', 'Écoute immersive', 'Écoute & Trajet', 'Affichage', 'Toutes les sourates', 'Juz 1 |'):
+        assert ancien not in dit, ancien
+    cartes = js("[...document.querySelectorAll('#q-passages .q-verse')].map(e=>[e.querySelector('.q-verse-ref b').textContent,e.classList.contains('q-current')])")
+    assert cartes == [[f'1:{n}', n == 1] for n in range(1, 8)], cartes
+    # Le texte de chaque verset est celui de l'application, entier.
+    for n in range(1, 8):
+        assert p.locator(f'#q-v-{n}').evaluate(ARABE) == js(f"__lc.arabe('1:{n}')"), n
+    assert js("[...document.querySelectorAll('#q-passages .q-ayah-number')].map(e=>e.textContent)") == ['۝' + c for c in '١٢٣٤٥٦٧']
+    assert not js("!!document.querySelector('.q-basmala')"), 'la Fâtiha porte sa basmala comme premier verset'
+    # Les gestes « Explication » et « Note » ne se montrent que sur le verset courant.
+    assert js("[...document.querySelectorAll('#q-passages .q-verse-actions')].map(e=>getComputedStyle(e).display)") == ['flex'] + ['none'] * 6
+    assert [' '.join(t.split()) for t in p.locator('.q-verse.q-current .q-verse-actions button').all_text_contents()] == ['Explication', 'Note']
+    assert texte('#q-reciter-label') == 'Récitant à choisir' and texte('#q-playing-label') == 'Verset 1:1'
+    assert js("document.querySelector('.q-player').classList.contains('ql-vide')&&document.querySelector('#q-seek').disabled")
+    tient('ouverture')
+    if entier:
+        vue('versets')
+
+    # ---- Toucher un verset le choisit, sans refaire la page ----
+    js("document.querySelector('#q-passages').temoin=1")
+    p.locator('#q-v-3 .q-fr').click()
+    attendre("location.hash==='#quran/1:3'")
+    assert courant() == '1:3' and js("document.querySelector('#q-passages').temoin") == 1, 'la page n’est pas refaite'
+    assert texte('#q-playing-label') == 'Verset 1:3' and js(f"JSON.parse(localStorage.getItem('{GARDE}')).last") == '1:3'
+    p.locator('#q-v-3 [data-q=bookmark]').click()
+    attendre("document.querySelector('#q-v-3 [data-q=bookmark]').getAttribute('aria-pressed')==='true'")
+    assert js(f"JSON.parse(localStorage.getItem('{GARDE}')).saved") == ['1:3']
+    p.locator('#q-v-3 [data-q=bookmark]').click()
+    attendre("document.querySelector('#q-v-3 [data-q=bookmark]').getAttribute('aria-pressed')==='false'")
+    # Au clavier, entrer dans un verset le choisit aussi : ses deux actions deviennent atteignables.
+    p.locator('#q-v-3 [data-q=bookmark]').focus()
+    p.keyboard.press('Shift+Tab')
+    assert js("document.activeElement.dataset.q") == 'play' and courant() == '1:3'
+    for _ in range(5):
+        p.keyboard.press('Tab')
+    attendre("location.hash==='#quran/1:4'")
+    assert courant() == '1:4' and js("document.activeElement.closest('.q-verse').id") == 'q-v-4' and js("document.activeElement.dataset.q") == 'play'
+    assert js("document.querySelector('#q-passages').temoin") == 1, 'la page n’est pas refaite au clavier'
+    for _ in range(3):
+        p.keyboard.press('Tab')
+    assert js("document.activeElement.dataset.q") == 'explain' and js("document.activeElement.closest('.q-verse').id") == 'q-v-4'
+    p.locator('#q-v-3 .q-fr').click()
+    attendre("location.hash==='#quran/1:3'")
+
+    # ---- La feuille « Affichage » : ambiance, taille, disposition, ce que l'on montre ----
+    p.locator('.ql-outils [data-q=prefs]').click()
+    feuille('Affichage')
+    tient('feuille affichage', '#q-modal')
+    if entier:
+        vue('affichage')
+    for ambiance in ('night', 'emerald', 'lapis', 'ivory'):
+        regler('theme', ambiance)
+        attendre(f"document.querySelector('#quran-space').classList.contains('q-{ambiance}')&&document.querySelector('#q-modal').classList.contains('q-{ambiance}')")
+        tient('feuille affichage, ' + ambiance, '#q-modal')
+    regler('theme', 'auto')
+    p.locator('#q-modal [data-qp=size]').evaluate("e=>{e.value=46;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}")
+    attendre("document.querySelector('#quran-space').style.getPropertyValue('--q-size')==='46px'&&document.querySelector('#q-size-label').textContent==='46'")
+    p.locator('#q-modal [data-qp=size]').evaluate("e=>{e.value=38;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}")
+    attendre("document.querySelector('#q-size-label').textContent==='38'")
+    # On garde toujours au moins un des trois affichages.
+    p.locator('#q-modal [data-qp=fr]').uncheck()
+    attendre("!document.querySelector('#q-passages .q-fr')")
+    p.locator('#q-modal [data-qp=ar]').click()
+    attendre("document.querySelector('#q-prefs-dit').textContent==='Garde au moins un des trois affichages.'")
+    assert js("document.querySelector('#q-modal [data-qp=ar]').checked&&!!document.querySelector('#q-passages .q-ar')")
+    p.locator('#q-modal [data-qp=fr]').check()
+    attendre("!!document.querySelector('#q-passages .q-fr')")
+    p.locator('#q-modal [data-q=close].q-primary').click()
+    feuille()
+
+    # ---- La fiche de la sourate, derrière le titre : aller à un verset, sourates voisines ----
+    p.locator('.q-reader-title').click()
+    feuille('Al-Fatiha')
+    assert js("[...document.querySelectorAll('#q-modal .q-info dd')].map(e=>e.textContent)")[:3] == ['1', '7', 'Mecquoise']
+    tient('fiche de la sourate', '#q-modal')
+    if entier:
+        vue('sourate')
+    p.fill('#q-jump', '99')
+    p.locator('#q-aller button[type=submit]').click()
+    attendre("document.querySelector('#q-aller-dit').textContent==='Cette sourate compte 7 versets.'")
+    assert js("document.querySelector('#q-modal').open") and courant() == '1:3'
+    p.fill('#q-jump', '5')
+    p.press('#q-jump', 'Enter')
+    feuille()
+    attendre("location.hash==='#quran/1:5'")
+    assert courant() == '1:5'
+    p.locator('.q-reader-title').click()
+    feuille('Al-Fatiha')
+    voisines = js("[...document.querySelectorAll('#q-modal .ql-voisines>*')].map(e=>[e.tagName,e.getAttribute('href'),e.querySelector('b')?.textContent||''])")
+    assert voisines == [['SPAN', None, ''], ['A', '#quran/2:1', 'Al-Baqara']], voisines
+    p.locator('#q-modal .ql-voisines a').click()
+    attendre("location.hash==='#quran/2:1'&&!document.querySelector('#q-modal')?.open&&document.querySelector('.q-reader-title strong').textContent.trim()==='Al-Baqara'")
+    assert texte('.ql-bandeau p') == 'Médinoise · 286 versets' and texte('#q-repere') == 'Juz 1 · Hizb 1 · Page 2'
+    # Hors de la Fâtiha et d'at-Tawba, la basmala ouvre la sourate, entière.
+    assert texte('.q-basmala') == js("__lc.arabe('1:1')")
+    assert js("document.querySelectorAll('#q-passages .q-verse').length") == 20
+    # Le bas de page dit où il mène : la sourate d'avant, la suite de celle-ci.
+    suite = js("[...document.querySelectorAll('.q-page-nav button')].map(b=>[b.dataset.q,b.querySelector('small')?.textContent||'',b.querySelector('b').textContent])")
+    assert suite == [['range-prev', 'Sourate précédente', 'Al-Fatiha'], ['range-next', '', 'Versets 21 à 40']], suite
+    tient('début d’une sourate')
+    p.locator('.q-page-nav [data-q=range-next]').click()
+    attendre("location.hash==='#quran/2:21'")
+    assert texte('.ql-bandeau p') == 'Versets 21 à 40 sur 286' and js("document.querySelector('.ql-bandeau').classList.contains('ql-mince')")
+    assert not js("!!document.querySelector('.q-basmala')") and courant() == '2:21'
+    haut = js("document.querySelector('.ql-bandeau').getBoundingClientRect().top")
+    assert 0 <= haut < height / 2, ('la suite s’ouvre en haut de page', haut)
+
+    # ---- Un long verset s'ouvre à son début ----
+    ouvrir('2:282')
+    p.wait_for_timeout(250)
+    r = js("(()=>{const r=document.querySelector('#q-v-'+__lc.rang('2:282')).getBoundingClientRect();return [r.top,r.height,innerHeight]})()")
+    assert r[1] > r[2] * .72 and -2 <= r[0] < r[2] * .4, ('long verset', r)
+    assert p.locator(f"#q-v-{js('__lc.rang(\"2:282\")')}").evaluate(ARABE) == js("__lc.arabe('2:282')"), 'le verset de la dette, entier'
+    tient('long verset')
+
+    # ---- La feuille « Écoute » : récitant, vitesse, répétition, enchaînement ----
+    ouvrir('1:1')
+    p.locator('.ql-outils [data-q=ecoute]').click()
+    feuille('Écoute')
+    assert 'Choisir un récitant' in texte('#q-modal [data-q=select-reciter]') and texte('#q-ou') == 'Al-Fatiha · verset 1'
+    tient('feuille écoute', '#q-modal')
+    if entier:
+        vue('ecoute')
+    regler('speed', '1.25')
+    pastille = texte('.q-player [data-q=vitesse]')
+    assert pastille == texte('#q-modal [data-k=speed][data-v="1.25"]') and prefs()['speed'] == 1.25
+    regler('speed', '1')
+    regler('mode', 'chain')
+    regler('repeat', '1')
+    p.locator('#q-modal .q-modal-head [data-q=close]').click()
+    feuille()
+    # La pastille du lecteur fait défiler les vitesses.
+    p.locator('.q-player [data-q=vitesse]').click()
+    attendre(f"JSON.parse(localStorage.getItem('{GARDE}')).prefs.speed===1.25")
+    assert texte('.q-player [data-q=vitesse]') == pastille
+    for _ in range(4):
+        p.locator('.q-player [data-q=vitesse]').click()
+    attendre(f"JSON.parse(localStorage.getItem('{GARDE}')).prefs.speed===1")
+
+    # ---- Écouter : sans récitant choisi, le premier appui le demande, puis lit le verset voulu ----
+    p.locator('#q-v-2 [data-q=play]').click()
+    feuille('Choisir le récitant')
+    tient('feuille récitant', '#q-modal')
+    p.locator('#q-modal [data-q=choose-reciter][data-reciter=afasy]').click()
+    attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='1:2'&&document.querySelector('.q-player').classList.contains('ql-joue')")
+    assert demandes and demandes[-1] == VOIX + '001002.mp3', demandes[-3:]
+    assert texte('#q-reciter-label') == 'Alafasy' and texte('#q-playing-label') == 'Verset 1:2' and courant() == '1:2'
+    assert not js("document.querySelector('#q-modal').open") and not js("document.querySelector('#q-seek').disabled")
+    assert js("document.querySelector('#q-v-2 [data-q=play]').getAttribute('aria-label')") == 'Mettre en pause le verset 1:2'
+    # Le bouton du verset en cours met en pause, puis reprend.
+    p.locator('#q-v-2 [data-q=play]').click()
+    attendre("document.querySelector('#q-v-2').classList.contains('ql-en-pause')&&!document.querySelector('.q-player').classList.contains('ql-joue')")
+    assert js("document.querySelector('#q-v-2 [data-q=play]').getAttribute('aria-label')") == 'Reprendre le verset 1:2'
+    assert js("document.querySelector('.q-player [data-q=toggle-play]').getAttribute('aria-label')") == 'Écouter'
+    tient('verset en pause')
+    js("document.querySelector('#q-passages').temoin=2")
+    p.locator('#q-v-2 [data-q=play]').click()
+    attendre("document.querySelector('.q-player').classList.contains('ql-joue')")
+    if entier:
+        vue('lecture')
+    # À la fin du verset, le suivant s'enchaîne : il devient le verset courant, sans que la page soit refaite.
+    attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='1:3'", 9000)
+    assert courant() == '1:3' and js("document.querySelector('#q-passages').temoin") == 2 and VOIX + '001003.mp3' in demandes
+    assert js("document.querySelectorAll('.q-verse.q-playing').length") == 1 and texte('#q-playing-label') == 'Verset 1:3'
+    # Le bouton du lecteur réduit met en pause et reprend.
+    p.locator('.q-player [data-q=toggle-play]').click()
+    attendre("!document.querySelector('.q-player').classList.contains('ql-joue')")
+    en_pause = lu()
+    p.wait_for_timeout(400)
+    assert lu() == en_pause, 'en pause, la lecture n’avance plus'
+    # Quitter la page arrête le son.
+    js("location.hash='#quran'")
+    attendre("!document.querySelector('.ql')")
+    n = len(demandes)
+    p.wait_for_timeout(1900)
+    assert len(demandes) == n, 'plus rien n’est demandé après avoir quitté la lecture'
+
+    # ---- Une page de texte : le verset touché ouvre sa fiche au-dessus du lecteur, sans quitter la page ----
+    ouvrir('2:3')
+    disposition('page')
+    attendre("!!document.querySelector('.ql[data-mode=page] .q-page-text')")
+    assert texte('.ql-bandeau p') == 'Page 2 du mushaf'
+    page = js("[...document.querySelectorAll('.q-page-text [data-q=page-verse]')].map(b=>[Number(b.dataset.i),b.classList.contains('q-page-active')])")
+    assert page == [[8 + k, k == 2] for k in range(5)], page
+    for k in range(1, 6):
+        assert p.locator(f'.q-page-text [data-i="{7 + k}"]').evaluate('e=>e.firstChild.textContent.trim()') == js(f"__lc.arabe('2:{k}')"), k
+    # Sous la page, la fiche du verset courant : le sens et les gestes, sans redire l'arabe.
+    assert js("document.querySelectorAll('#q-passages .q-verse').length") == 1 and courant() == '2:3'
+    assert js("getComputedStyle(document.querySelector('.q-verse .q-ar')).display") == 'none' and not js("document.querySelector('.ql').classList.contains('ql-apercu')")
+    tient('page de texte')
+    js("document.querySelector('.q-page-text').temoin=3;scrollTo(0,0)")
+    p.locator('.q-page-text [data-i="12"]').click()
+    attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:5'")
+    p.wait_for_timeout(300)
+    assert courant() == '2:5' and js("document.querySelector('.q-page-text').temoin") == 3, 'la page de texte n’est pas refaite'
+    assert js("[...document.querySelectorAll('.q-page-text .q-page-active')].map(b=>b.dataset.i)") == ['12']
+    assert len(texte('.q-verse.q-current .q-fr')) > 20
+    # La fiche tient à l'écran, entre l'en-tête et le lecteur.
+    r = js("""(()=>{const f=document.querySelector('.q-verse.q-current').getBoundingClientRect(),l=document.querySelector('.q-player').getBoundingClientRect(),
+      t=document.querySelector('.q-reader-head').getBoundingClientRect();return {haut:f.top,bas:f.bottom,lecteur:l.top,tete:t.bottom,hauteur:innerHeight}})()""")
+    assert r['haut'] >= r['tete'] - 1 and r['bas'] <= r['lecteur'] + 1 and r['bas'] > r['hauteur'] * .45, ('fiche à l’écran', r)
+    # Le verset touché reste lisible : il se range au-dessus de sa fiche.
+    attendre("(()=>{const v=document.querySelector('.q-page-text .q-page-active').getBoundingClientRect(),f=document.querySelector('.q-verse.q-current').getBoundingClientRect();return v.bottom<=f.top+2})()")
+    tient('fiche du verset')
+    if entier:
+        vue('page')
+    # Toucher encore le même verset la referme ; un autre la rouvre ; sa croix la referme.
+    p.locator('.q-page-text [data-i="12"]').click()
+    attendre("!document.querySelector('.ql').classList.contains('ql-apercu')")
+    p.locator('.q-page-text [data-i="11"]').click()
+    attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:4'")
+    p.locator('.q-verse.q-current [data-q=fiche-fermer]').click()
+    attendre("!document.querySelector('.ql').classList.contains('ql-apercu')")
+    assert courant() == '2:4'
+    # L'écoute éclaire le verset lu dans la page, sans la refaire, et la fiche le suit.
+    p.locator('.q-page-text [data-i="11"]').click()
+    attendre("document.querySelector('.ql').classList.contains('ql-apercu')")
+    p.locator('.q-verse.q-current [data-q=play]').click()
+    attendre("document.querySelector('.q-player').classList.contains('ql-joue')&&document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='2:4'")
+    attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='2:5'", 9000)
+    assert js("[...document.querySelectorAll('.q-page-text .q-page-active')].map(b=>b.dataset.i)") == ['12'] and js("document.querySelector('.q-page-text').temoin") == 3
+    assert js("document.querySelector('.ql').classList.contains('ql-apercu')") and courant() == '2:5'
+    p.locator('.q-player [data-q=toggle-play]').click()
+    attendre("!document.querySelector('.q-player').classList.contains('ql-joue')")
+    # La page suivante s'ouvre en haut, fiche refermée.
+    suite = js("[...document.querySelectorAll('.q-page-nav button')].map(b=>b.querySelector('b').textContent)")
+    assert suite == ['Page 1', 'Page 3'], suite
+    p.locator('.q-page-nav [data-q=range-next]').click()
+    attendre("location.hash==='#quran/2:6'&&!document.querySelector('.ql').classList.contains('ql-apercu')")
+    assert texte('.ql-bandeau p') == 'Page 3 du mushaf'
+    haut = js("document.querySelector('.ql-bandeau').getBoundingClientRect().top")
+    assert 0 <= haut < height / 2, ('la page suivante s’ouvre en haut', haut)
+
+    # ---- Un seul verset à la fois ----
+    disposition('focus')
+    assert js("document.querySelectorAll('#q-passages .q-verse').length") == 1 and texte('.ql-bandeau p') == 'Verset 6 sur 286'
+    suite = js("[...document.querySelectorAll('.q-page-nav button')].map(b=>b.querySelector('b').textContent)")
+    assert suite == ['Verset 5', 'Verset 7'], suite
+    tient('un verset')
+    disposition('verse')
+
+    # ---- L'écoute immersive se lance depuis la feuille « Écoute », et se quitte d'un bouton ----
+    ouvrir('1:1')
+    p.locator('.q-player [data-q=ecoute]').click()
+    feuille('Écoute')
+    p.locator('#q-modal [data-q=audio-focus]').click()
+    attendre("document.querySelector('.ql').classList.contains('ql-immersif')&&!document.querySelector('#q-modal').open&&!!document.querySelector('#q-immersive .q-immersive-card.active')")
+    assert js("document.querySelector('#q-passages').hidden&&!document.querySelector('.ql-bandeau')")
+    tient('écoute immersive')
+    p.locator('.ql-quitter [data-q=audio-focus]').click()
+    attendre("!document.querySelector('.ql').classList.contains('ql-immersif')&&!!document.querySelector('.ql-bandeau')")
+
+    # ---- Les thèmes de l'application, et l'ambiance « Nuit » propre au Coran ----
+    # Le thème est choisi dans les Paramètres, comme le fait le lecteur : en « Auto », le Coran le suit.
+    def theme_appli(theme):
+        js("location.hash='#parametres'")
+        attendre("!!document.querySelector('[data-rg-theme]')")
+        p.locator(f'[data-rg-theme={theme}]').click()
+        attendre(f"document.documentElement.dataset.theme==='{theme}'")
+
+    for theme in (*THEMES[1:], THEMES[0]):
+        theme_appli(theme)
+        ouvrir('1:1')
+        attendre(f"document.querySelector('#quran-space').classList.contains('q-{theme}')")
+        tient('thème ' + theme)
+        if entier:
+            vue('theme-' + theme)
+    p.locator('.ql-outils [data-q=prefs]').click()
+    feuille('Affichage')
+    regler('theme', 'night')
+    p.locator('#q-modal [data-q=close].q-primary').click()
+    feuille()
+    attendre("document.querySelector('#quran-space').classList.contains('q-night')")
+    tient('ambiance nuit')
+    if entier:
+        vue('nuit')
+    p.locator('.ql-outils [data-q=prefs]').click()
+    feuille('Affichage')
+    regler('theme', 'auto')
+    p.locator('#q-modal [data-q=close].q-primary').click()
+    feuille()
+
+    # ---- Texte agrandi (basse vision) : rien ne déborde, le lecteur reste à l'écran ----
+    js("location.hash='#affichage'")
+    attendre("!!document.querySelector('input[name=lv-zoom]')")
+    p.locator('input[name=lv-zoom][value="1.3"]').check()
+    ouvrir('1:1')
+    assert js("document.documentElement.classList.contains('lv-zoom')")
+    r = js("(()=>{const l=document.querySelector('.q-player').getBoundingClientRect();return [l.left,l.right,l.bottom,innerWidth,innerHeight]})()")
+    assert r[0] >= -1 and r[1] <= r[3] + 1 and r[2] <= r[4] + 1, ('lecteur agrandi', r)
+    # Dans l'en-tête, le repère tient entre le retour et les deux boutons, sans être coupé.
+    r = js("""(()=>{const b=e=>document.querySelector(e).getBoundingClientRect(),m=document.querySelector('#q-repere'),t=document.createRange();t.selectNodeContents(m);const x=t.getBoundingClientRect();
+      return {gauche:x.left,droite:x.right,retour:b('.q-reader-head .q-back').right,outils:b('.ql-outils').left}})()""")
+    assert r['gauche'] >= r['retour'] - 1 and r['droite'] <= r['outils'] + 1, ('repère agrandi', r)
+    assert texte('#q-playing-label') == 'Verset 1:1' and js("document.querySelector('#q-playing-label').getBoundingClientRect().width") > 40
+    assert not js(DEBORDE), ('agrandi', js(DEBORDE))
+    if entier:
+        vue('agrandi')
+    js("location.hash='#affichage'")
+    attendre("!!document.querySelector('input[name=lv-zoom]')")
+    p.locator('input[name=lv-zoom][value="1"]').check()
+    assert not erreurs, erreurs
+    p.close()
+    print(f'PASS page des versets {width}x{height}', flush=True)

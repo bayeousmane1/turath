@@ -6,7 +6,7 @@ import json
 import re
 import struct
 
-from controles import THEMES, attendre as patienter, lisible, poser_theme
+from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
 
 HAFS, WARSH = 'https://verses.quran.foundation/', 'https://everyayah.com/data/warsh/'
 MINSHAWI, DOSARY = HAFS + 'Minshawi/Murattal/mp3/', WARSH + 'warsh_ibrahim_aldosary_128kbps/'
@@ -109,6 +109,8 @@ def check_ecoute(browser, route, entry, width, height, capture):
 
     def feuille(ouverte=True):
         attendre(f"!!document.querySelector('#ec-feuille')?.open==={json.dumps(ouverte)}")
+        if not ouverte:
+            pose(p)
 
     def tient(ou, racine='#ec-page'):
         assert not erreurs, (ou, erreurs)
@@ -483,11 +485,14 @@ def check_ecoute(browser, route, entry, width, height, capture):
     assert js("__sons.every(a=>a.paused)")
 
     # ---- Depuis le lecteur du Coran : la sourate ouverte part dans l'écoute ----
+    # L'entrée est dans la feuille « Écoute » de la page des versets, que le casque de l'en-tête ouvre.
     ouvrir('quran/36:1')
-    attendre("!!document.querySelector('.q-reader-tools [data-ec]')")
+    attendre("!!document.querySelector('.ql-outils [data-q=ecoute]')")
+    p.locator('.ql-outils [data-q=ecoute]').click()
+    attendre("!!document.querySelector('#q-modal[open] [data-ec=\"ecouter:s:36\"]')")
     voix.demandes.clear()
-    p.locator('.q-reader-tools [data-ec="ecouter:s:36"]').click()
-    attendre("location.hash==='#ecoute'")
+    p.locator('#q-modal [data-ec="ecouter:s:36"]').click()
+    attendre("location.hash==='#ecoute'&&!document.querySelector('dialog[open]')")
     devient('lecture')
     assert js("document.querySelector('#ec-file li[aria-current] strong').textContent") == texte('#ec-titre')
     assert garde()['file'][garde()['i']] == {'t': 's', 's': 36, 'de': 1, 'a': 83} and voix.versets()[:2] == ['001001', '036001'], voix.versets()

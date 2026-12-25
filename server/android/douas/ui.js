@@ -207,18 +207,17 @@ function peindre(){
 function peindreListe(){const z=$('#do-liste'),m=lu();if(z&&m)z.innerHTML=listes(m,Date.now())}
 
 /* ---- Les feuilles ---- */
-let boite=null,pasPris=false,adresseF='';
+let boite=null,pasF=null;
 function feuille(){
  if(boite)return boite;
  const d=boite=document.createElement('dialog');
  d.id='do-feuille';d.className='do-feuille';document.body.append(d);
  d.addEventListener('click',ev=>{const r=d.getBoundingClientRect();if(ev.target===d&&(ev.clientY<r.top||ev.clientX<r.left||ev.clientX>r.right||ev.clientY>r.bottom))fermer()});
- d.addEventListener('close',()=>{feuilleNom='';brouillon=null;d.replaceChildren();if(pasPris){pasPris=false;if(location.hash===adresseF)history.back()}});
+ d.addEventListener('close',()=>{feuilleNom='';brouillon=null;d.replaceChildren();pasF.rendre()});
  d.addEventListener('input',ev=>{if(ev.target.id==='do-v-mots')peindreVersets(ev.target.value)});
  d.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target.dataset.do;if(f)agir(f,ev.target)});
  // Le bouton Retour d'Android referme la feuille, au lieu de quitter l'écran qui est dessous.
- addEventListener('popstate',()=>{if(d.open){pasPris=false;d.close()}});
- addEventListener('hashchange',()=>{pasPris=false;if(d.open)d.close()});
+ pasF=pasDeFeuille('douas',d);
  return d;
 }
 function ouvrir(nom,titre,dedans,retour=''){
@@ -226,7 +225,7 @@ function ouvrir(nom,titre,dedans,retour=''){
  feuilleNom=nom;
  d.setAttribute('aria-label',titre);
  d.innerHTML=`<div class="do-f-tete">${retour?touche(retour,signe('recul',20),'do-f-fin',dit('Revenir')):''}<h2>${e(titre)}</h2>${touche('fermer',signe('croix',20),'do-f-fin',dit('Fermer'))}</div>${dedans}`;
- if(!d.open){d.showModal();try{history.pushState({...(history.state||{}),douas:1},'');pasPris=true;adresseF=location.hash}catch{pasPris=false}}
+ if(!d.open){d.showModal();pasF.prendre()}
  d.scrollTop=0;
 }
 function fermer(){if(boite?.open)boite.close()}
@@ -339,18 +338,17 @@ function feuilleAttente(){
 }
 
 /* ---- Le recueillement : une intention à la fois, en grand, sans rien autour ---- */
-let salle=null,pasLu=false,adresseL='',doigt=null;
+let salle=null,pasL=null,doigt=null;
 function salleDe(){
  if(salle)return salle;
  const d=salle=document.createElement('dialog');
  d.id='do-lire';d.className='do-lire';document.body.append(d);
- d.addEventListener('close',()=>{lecture=null;d.replaceChildren();eveil=false;ecranNatif();if(pasLu){pasLu=false;if(location.hash===adresseL)history.back()}});
+ d.addEventListener('close',()=>{lecture=null;d.replaceChildren();eveil=false;ecranNatif();pasL.rendre()});
  d.addEventListener('keydown',ev=>{if(ev.key==='ArrowRight')pas(1);else if(ev.key==='ArrowLeft')pas(-1)});
  // Glisser du doigt : l'intention suivante, ou la précédente.
  d.addEventListener('pointerdown',ev=>{doigt={x:ev.clientX,y:ev.clientY}});
  d.addEventListener('pointerup',ev=>{const o=doigt;doigt=null;if(!o)return;const dx=ev.clientX-o.x,dy=ev.clientY-o.y;if(Math.abs(dx)>70&&Math.abs(dy)<60)pas(dx<0?1:-1)});
- addEventListener('popstate',()=>{if(d.open){pasLu=false;d.close()}});
- addEventListener('hashchange',()=>{pasLu=false;if(d.open)d.close()});
+ pasL=pasDeFeuille('douasLire',d);
  return d;
 }
 function recueillir(ids,titre,ton){
@@ -358,7 +356,7 @@ function recueillir(ids,titre,ton){
  const d=salleDe();
  lecture={ids,k:0,titre,ton};
  peindreLecture();
- if(!d.open){d.showModal();try{history.pushState({...(history.state||{}),douas:2},'');pasLu=true;adresseL=location.hash}catch{pasLu=false}}
+ if(!d.open){d.showModal();pasL.prendre()}
  eveil=true;ecranNatif();
 }
 function peindreLecture(){

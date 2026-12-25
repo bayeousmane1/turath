@@ -3,7 +3,7 @@ Android est joué par la page. Le verset est celui du lecteur de l'application ;
 import base64
 import struct
 
-from controles import THEMES, attendre as patienter, lisible, poser_theme
+from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
 
 # Android, joué par la page : il reçoit les images une à une, puis la demande d'envoi ou d'enregistrement.
 PONT = """window.__cartes={images:{},ops:[]};
@@ -172,6 +172,7 @@ def check_cartes(browser, route, entry, width, height, capture):
     pret('portrait/nuit/1')
     js('history.back()')
     attendre("!document.querySelector('.ca-feuille').open")
+    pose(p)
     assert js('location.hash') == '#quran/112:2' and js('JSON.stringify(history.state)') == avant
     assert js("document.querySelector('.q-verse.q-current [data-q=partager]')") is not None
     # Elle se rouvre avec les mêmes choix, et le texte seul part comme avant.
@@ -217,6 +218,7 @@ def check_cartes(browser, route, entry, width, height, capture):
     # Le retour arrière ne laisse pas la feuille ouverte sur un autre écran.
     js("location.hash='quran/112:2'")
     attendre("!document.querySelector('.ca-feuille').open")
+    pose(p)
 
     # ---- Sans Android (navigateur, et demain l'iPhone) : le partage du système reçoit les fichiers ----
     js("window.__pont=window.TurathCartes;delete window.TurathCartes;navigator.canShare=d=>!!(d&&d.files&&d.files.length);delete window.__fichiers")
@@ -255,6 +257,7 @@ def check_cartes(browser, route, entry, width, height, capture):
     assert js('__texte').startswith('Un pêcheur salue de loin, la main levée.') and 'Promenade d’essai' in js('__texte')
     # Un mot plus large que la carte n'est jamais coupé : la carte n'est pas faite, et le texte seul reste proposé.
     attendre("!document.querySelector('.ca-feuille').open")
+    pose(p)
     p.locator('.lr-p .lr-num').nth(4).click()
     p.locator('#lr-feuille [data-lr=image]').click()
     attendre("document.querySelector('.ca-feuille[open] .ca-refus')")
@@ -265,6 +268,7 @@ def check_cartes(browser, route, entry, width, height, capture):
     vue('refus')
     p.locator('.ca-feuille [data-ca=fermer]').click()
     attendre("!document.querySelector('.ca-feuille').open")
+    pose(p)
 
     # ---- Un vers d'une œuvre : ses deux hémistiches, chacun sur sa ligne ----
     p.goto(entry + '#oeuvres')
