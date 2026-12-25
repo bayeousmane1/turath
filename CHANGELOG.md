@@ -115,6 +115,16 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Ailleurs dans l'application, un petit lecteur reste en bas de l'écran. La lecture se tait sur les écrans qui écoutent au micro et cède la place aux autres lecteurs de l'application.
 - Mode familial : « Écouter » fait partie des actions proposées. Les listes sont dans le fichier unique de sauvegarde.
 
+### Carnet de douas
+- Nouvel espace « Carnet de douas » (menu Plus, ligne de l'accueil) : tes intentions, écrites avec tes mots, pour qui tu les fais, et le moment où y revenir (`docs/DOUAS.md`).
+- TURÂTH n'y écrit aucune doua et n'y compte rien : ni série, ni score. Un verset du Coran peut être joint ; il est toujours montré en entier, avec sa référence. La note d'un verset, dans le lecteur du Coran, propose d'en faire une intention.
+- Moments : Fajr, Vendredi, Nuit, et jusqu'à douze moments à soi (jours et heure choisis ; aucune heure de prière n'est calculée). Le carnet s'ouvre sur l'onglet du moment.
+- Une date qui compte (examen, voyage) fait passer l'intention en tête ce jour-là. « Me recueillir » montre les intentions une à une, en plein écran, écran allumé.
+- « Elle a été exaucée » : c'est le lecteur qui le dit, avec un mot de gratitude s'il veut. Ranger, reprendre, changer l'ordre, confier à un proche par le partage du téléphone.
+- Privé : rien n'est envoyé ; le carnet n'est ni dans la recherche, ni dans le Cercle, ni dans le mode familial. Un code peut le fermer : il est alors chiffré sur l'appareil (AES-GCM 256, clé tirée du code par PBKDF2-SHA-256), se referme seul, et un code oublié ne se retrouve pas.
+- Sur Android : rappel discret à l'heure d'un moment ou d'une date (« TURÂTH — C'est le moment que tu as choisi. »), sans jamais montrer une intention, reposé après un redémarrage ; l'écran du carnet est protégé des captures et de l'aperçu des applications récentes. Sur iPhone : le rappel passe par l'agenda.
+- Le carnet part dans le fichier unique de sauvegarde, chiffré s'il a un code.
+
 ### Séance de dahira
 - Nouvel espace « Séance de dahira » (menu Plus) : le programme d'une soirée sur une seule fiche, avec le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id qu'elle ouvre (`docs/SEANCE.md`).
 - Un seul lien et un seul QR Code pour tout : les invités ouvrent une page web légère, sans application ni compte, en français, en anglais ou en arabe. Le QR Code s'affiche en grand pour l'entrée, écran maintenu allumé.
@@ -225,10 +235,11 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Wirds : hors de l'application Android, le catalogue publié se reçoit aussi par l'édition web.
 - Qibla : sur iPhone, Safari ne donne la boussole qu'après un accord. Un bouton « Activer la boussole », posé sur le cadran, le demande ; un refus est expliqué, et l'accord est retenu tant que l'application reste ouverte.
 - La page ne demande plus d'images qui n'existent pas : en lisant d'avance le texte du programme, le navigateur prenait parfois un modèle d'image pour une vraie adresse.
-- Restent propres à l'application Android : le Direct intelligent et la récitation au micro (moteur embarqué), les rappels et notifications, le Kamil sans Internet, la diffusion sur une télé, le Cercle, la synchronisation des wirds.
+- Restent propres à l'application Android : le Direct intelligent et la récitation au micro (moteur embarqué), les rappels et notifications (le carnet de douas passe par l'agenda sur iPhone), le Kamil sans Internet, la diffusion sur une télé, le Cercle, la synchronisation des wirds.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
 - Écoute & Trajet : 27 essais des règles et du lecteur, service Android essayé sur un Android 15 simulé, écran contrôlé à quatre tailles avec des récitants joués par l'essai. Non vérifié sur un téléphone réel : le son des récitants et le silence entre deux versets, la lecture écran éteint sur un long trajet, les boutons du casque et de la voiture.
+- Carnet de douas : 24 essais des règles, les mêmes instants de rappel recalculés du côté Android, 10 essais des notifications et de l'écran protégé sur un Android 15 simulé, écrans contrôlés à quatre tailles et dans les trois thèmes, édition iPhone (fichier d'agenda, masquage, chiffrement dans le moteur de Safari). Non vérifié sur un téléphone réel : une notification reçue en veille et après un redémarrage, l'aperçu masqué des applications récentes, le fichier d'agenda ouvert par l'iPhone.
 - Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
 - Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).

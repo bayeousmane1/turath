@@ -7,6 +7,7 @@ de sa politique de sécurité ; le partage, la copie, l'agenda, l'impression et 
 Second temps : tout se range pour le hors connexion, l'application redémarre sans réseau, une nouvelle version remplace l'ancienne
 sans mélange, et un fichier qui n'est pas celui attendu est refusé.
 Le serveur est joué sur place : aucune donnée ne part vers la vraie base. Les noms sont inventés, sans texte religieux."""
+import datetime
 import functools
 import http.server
 import json
@@ -404,6 +405,77 @@ def premier_temps(navigateur, iphone, site, captures):
     assert attendre(p, "location.hash==='#ecoute'&&__veilles.includes(0)"), js("__veilles")
     js("__gestes.stop()")
     assert attendre(p, "navigator.mediaSession.playbackState==='none'") and dit()[1:] == [None, None] and not js("Object.values(__gestes).some(Boolean)"), dit()
+
+    # ── Carnet de douas : sans notification possible, le rappel passe par l'agenda du téléphone ; aucune intention ne sort de l'appareil ──
+    intention = 'Une intention d’essai, gardée ici seulement'
+    dans3 = datetime.date.today() + datetime.timedelta(days=3)
+    aller('#douas', "!!document.querySelector('#do-page .do-bienvenue')")
+    p.locator('#do-page [data-do="commencer"]').click()
+    assert attendre(p, "document.querySelector('#do-page .do-scene h2')?.textContent==='Ton carnet est prêt'")
+    p.locator('#do-page [data-do="ecrire"]').click()
+    assert attendre(p, "!!document.querySelector('#do-feuille')?.open")
+    p.fill('#do-t', intention)
+    p.locator('#do-feuille [data-do="quand:fajr"]').click()
+    p.fill('#do-date', dans3.isoformat())
+    p.fill('#do-alerte-h', '09:30')
+    p.locator('#do-feuille button[type=submit]').click()
+    assert attendre(p, "!document.querySelector('#do-feuille')?.open&&document.querySelectorAll('#do-page .do-carte').length===1")
+    aller('#douas/reglages', "!!document.querySelector('#do-page .do-bloc')")
+    assert 'le rappel passe par ton agenda' in p.locator('#do-page').inner_text() and not p.locator('#do-page [data-do="m-rappel"]').count()
+    p.locator('#do-page [data-do="moment:fajr"]').click()
+    assert attendre(p, "document.querySelector('#do-feuille h2')?.textContent==='Fajr'")
+    assert not p.locator('#do-feuille [data-do="m-rappel"],#do-feuille [data-do^="agenda:"]').count(), 'ni notification, ni agenda sans heure'
+    p.fill('#do-m-heure', '05:40')
+    p.locator('#do-feuille button[type=submit]').click()
+    assert attendre(p, "!document.querySelector('#do-feuille')?.open")
+    p.locator('#do-page [data-do="moment:fajr"]').click()
+    assert attendre(p, "!!document.querySelector('#do-feuille [data-do=\"agenda:fajr\"]')")
+    with p.expect_download() as recu:
+        p.locator('#do-feuille [data-do="agenda:fajr"]').click()
+    fiche_fajr = Path(recu.value.path()).read_bytes().decode('utf-8')
+    assert recu.value.suggested_filename == 'turath-rappel.ics' and avis('Ouvre ce fichier pour l’ajouter à ton agenda.')
+    assert fiche_fajr.startswith('BEGIN:VCALENDAR\r\n') and '\r\nRRULE:FREQ=DAILY\r\n' in fiche_fajr and '\r\nSUMMARY:TURÂTH\r\n' in fiche_fajr, fiche_fajr
+    assert re.search(r'\r\nDTSTART:\d{8}T054000\r\n', fiche_fajr) and '\r\nDESCRIPTION:C’est le moment que tu as choisi.\r\n' in fiche_fajr, fiche_fajr
+    assert 'intention' not in fiche_fajr.lower() and 'Fajr' not in fiche_fajr, 'le rendez-vous discret ne nomme ni le carnet ni le moment'
+    p.keyboard.press('Escape')
+    assert attendre(p, "!document.querySelector('#do-feuille')?.open")
+    p.locator('#do-page [data-do="discret:0"]').click()
+    p.locator('#do-page [data-do="moment:fajr"]').click()
+    with p.expect_download() as recu:
+        p.locator('#do-feuille [data-do="agenda:fajr"]').click()
+    assert '\r\nSUMMARY:Carnet de douas · Fajr\r\n' in Path(recu.value.path()).read_bytes().decode('utf-8')
+    p.keyboard.press('Escape')
+    assert attendre(p, "!document.querySelector('#do-feuille')?.open")
+    p.locator('#do-page [data-do="discret:1"]').click()
+    # La date notée : un seul rendez-vous, au jour et à l'heure choisis, sans un mot de l'intention.
+    aller('#douas', "!!document.querySelector('#do-page .do-carte')")
+    p.locator('#do-page .do-carte').first.click()
+    assert attendre(p, "!!document.querySelector('#do-feuille [data-do^=\"agenda-date:\"]')")
+    with p.expect_download() as recu:
+        p.locator('#do-feuille [data-do^="agenda-date:"]').click()
+    fiche_date = Path(recu.value.path()).read_bytes().decode('utf-8')
+    assert f"\r\nDTSTART:{dans3.strftime('%Y%m%d')}T093000\r\n" in fiche_date and 'RRULE' not in fiche_date and '\r\nSUMMARY:TURÂTH\r\n' in fiche_date, fiche_date
+    assert intention not in fiche_date and 'essai' not in fiche_date
+    # La confier à un proche : c'est la personne qui l'envoie, par le partage du téléphone, et rien d'autre ne part.
+    js("__partages.length=0")
+    p.locator('#do-feuille [data-do^="confier:"]').click()
+    assert attendre(p, "__partages.length===1") and intention in js("__partages[0].texte") and not js("__partages[0].fichiers")
+    p.keyboard.press('Escape')
+    assert attendre(p, "!document.querySelector('#do-feuille')?.open")
+    # Le recueillement garde l'écran allumé, par le moyen du navigateur ; l'application cachée, plus rien ne se lit.
+    js("__veilles.length=0")
+    p.locator('#do-page [data-do="recueillir"]').click()
+    assert attendre(p, "!!document.querySelector('#do-lire')?.open&&__veilles.includes(1)"), js("__veilles")
+    assert p.locator('#do-lire .do-l-texte').text_content() == intention
+    photo('douas')
+    js("v=>{Object.defineProperty(document,'visibilityState',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}", 'hidden')
+    assert attendre(p, "document.documentElement.classList.contains('do-voile')") and js("getComputedStyle(document.querySelector('#do-lire .do-l-texte')).visibility") == 'hidden'
+    js("v=>{Object.defineProperty(document,'visibilityState',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}", 'visible')
+    assert attendre(p, "!document.documentElement.classList.contains('do-voile')")
+    p.keyboard.press('Escape')
+    assert attendre(p, "!document.querySelector('#do-lire')?.open&&__veilles.includes(0)"), js("__veilles")
+    assert not any('douas' in a['nom'] for a in appels), 'le carnet n’appelle aucun serveur'
+    js("localStorage.removeItem('turath.douas.1')")
 
     # ── Installée sur l'écran d'accueil : pas d'invitation, et un fichier à garder part par la feuille de partage ──
     js("sessionStorage.setItem('installee','1');localStorage.removeItem('turath.web.1')")

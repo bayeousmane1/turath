@@ -61,8 +61,8 @@ def install(app):
     // The Cercle hands back the merged wird progress after a sync the reader started.
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
         if(s!=null&&s.length()<900000&&web!=null)web.evaluateJavascript("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")",null);
-        // Khatm Kamil: a tapped notification opens its Kamil.
-        String k=DolluPont.vise(i,KamilBridge.vise(i));if(!k.isEmpty()&&web!=null)web.evaluateJavascript("location.hash="+org.json.JSONObject.quote(k),null);}
+        // A tapped notification opens its screen: a Kamil, a Dollu, or the notebook at the moment it was set for.
+        String k=DouasPont.vise(i,DolluPont.vise(i,KamilBridge.vise(i)));if(!k.isEmpty()&&web!=null)web.evaluateJavascript("location.hash="+org.json.JSONObject.quote(k),null);}
     // Wirds: the reader may count with the volume keys. The page answers whether it counted;
     // otherwise the key keeps its usual role. Only on the local wird space.
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e){

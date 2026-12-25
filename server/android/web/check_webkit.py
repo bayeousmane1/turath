@@ -3,7 +3,7 @@
     python3 server/android/web/check_webkit.py <dossier>/turath-v041 [dossier des captures]
 
 La page démarre, chaque rubrique du menu s'affiche sans erreur ni débordement, le Coran et une explication se lisent,
-puis toute l'application se range pour le hors connexion. Le serveur n'est pas appelé."""
+le carnet de douas se chiffre et se rouvre, puis toute l'application se range pour le hors connexion. Le serveur n'est pas appelé."""
 import json
 import re
 import shutil
@@ -95,6 +95,43 @@ def main(args):
             v = w.js(VU)
             assert not v['err'] and not v['csp'] and v['large'] <= 1, (lien, v)
             photo(lien.strip('#').replace('/', '-'))
+
+        # ── Carnet de douas : fermé par un code, il est chiffré avec les moyens de Safari, se referme et se rouvre ──
+        ecrit = 'Une intention d’essai pour le moteur de Safari'
+        saisir = "const i=document.querySelector(arguments[0]);i.value=arguments[1];i.dispatchEvent(new Event('input',{bubbles:true}))"
+        toucher = "const b=document.querySelector(arguments[0]);b.scrollIntoView({block:'center'});b.click()"
+        garde = "return localStorage.getItem('turath.douas.1')||''"
+        w.js("location.hash='#douas'")
+        w.attendre("!!document.querySelector('#do-page .do-bienvenue')")
+        w.js(toucher, '#do-page [data-do="code:poser"]')
+        w.attendre("!!document.querySelector('#do-feuille #do-c1')")
+        w.js(saisir, '#do-c1', '2468')
+        w.js(saisir, '#do-c2', '2468')
+        w.js(toucher, '#do-feuille button[type=submit]')
+        w.attendre("document.body.innerText.includes('Le carnet est maintenant fermé par ton code.')")
+        assert '"coffre"' in w.js(garde) and '"carnet"' not in w.js(garde)
+        w.js("location.hash='#douas'")
+        w.attendre("!!document.querySelector('#do-page [data-do=\"ecrire\"]')")
+        w.js(toucher, '#do-page [data-do="ecrire"]')
+        w.attendre("!!document.querySelector('#do-feuille #do-t')")
+        w.js(saisir, '#do-t', ecrit)
+        w.js(toucher, '#do-feuille button[type=submit]')
+        w.attendre("document.querySelectorAll('#do-page .do-carte').length===1")
+        assert ecrit in w.js("return document.querySelector('#do-page').innerText") and ecrit not in w.js(garde) and 'essai' not in w.js(garde), 'rien de lisible sur l’appareil'
+        photo('douas')
+        w.js(toucher, '#do-page [data-do="refermer"]')
+        w.attendre("!!document.querySelector('#do-page .do-porte')")
+        assert ecrit not in w.js("return document.body.innerText")
+        w.js(saisir, '#do-code', '0000')
+        w.js(toucher, '#do-ouvrir button[type=submit]')
+        w.attendre("(document.querySelector('#do-alerte')||{}).innerText==='Ce n’est pas ce code.'")
+        w.js(saisir, '#do-code', '2468')
+        w.js(toucher, '#do-ouvrir button[type=submit]')
+        w.attendre("document.querySelectorAll('#do-page .do-carte').length===1")
+        assert ecrit in w.js("return document.querySelector('#do-page').innerText")
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'] and v['large'] <= 1, ('carnet de douas', v)
+        w.js("localStorage.removeItem('turath.douas.1');localStorage.removeItem('turath.douas.porte')")
 
         # ── Hors connexion : le mode se met en place et tout finit rangé, fichier par fichier ──
         w.attendre("!!navigator.serviceWorker&&!!navigator.serviceWorker.controller", 20)

@@ -67,6 +67,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 - [TURÂTH sur iPhone et iPad : installation, ce qui marche, limites](docs/IPHONE.md)
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
 - [Écoute & Trajet : guide](docs/ECOUTE.md)
+- [Carnet de douas : guide, code et limites](docs/DOUAS.md)
 - [Séance de dahira : guide](docs/SEANCE.md) et [page des invités](https://bayeousmane1.github.io/turath/s/)
 - [Mushaf Warsh : guide et format des livrets](docs/MUSHAF.md) et [site des livrets](https://bayeousmane1.github.io/turath-mushaf-warsh/)
 - [Qaṣâ'id des Cheikhs : guide, format et préparation des voix](docs/QASAID.md)

@@ -33,6 +33,7 @@ Installe **avant** de t'en servir. Sur iPhone, Safari et l'application installé
 | **Qibla** | Boussole, ciel, carte et vue à travers la caméra. Sur iPhone, la boussole demande ton accord : touche **Activer la boussole**, posé sur le cadran, puis **Autoriser**. L'accord vaut tant que l'application reste ouverte. |
 | **Qaṣâ'id des Cheikhs** | Suivre et écouter vers par vers, changer de voix, garder une voix hors connexion, comme sur Android. L'écran verrouillé montre le vers et le commande. |
 | **Écoute & Trajet** | Sourates, juz et sons de l'appareil à la suite, grand écran, listes gardées. L'écran verrouillé montre la piste et la commande. La minuterie de sommeil arrête le son à l'heure choisie, sans le baisser petit à petit : l'iPhone ne le permet pas à une page. |
+| **Carnet de douas** | Écrire, ranger par moment, se recueillir écran allumé, fermer par un code (carnet chiffré). Le rappel passe par l'agenda : « Ajouter à mon agenda ». |
 | **Livres, Khassaïdes et œuvres** | Lire, importer un PDF ou un texte, annoter. |
 | **Studio de répétition** | Boucle entre deux repères, vitesse, PDF en continu. L'essai au micro reste à confirmer sur l'appareil. |
 | **Patrimoine Soufi, cartes à partager, recherche, affichage agrandi, mode familial, sauvegarde** | Comme sur Android. |
@@ -42,7 +43,8 @@ Le partage passe par la feuille de partage de l'iPhone (WhatsApp, Messages, AirD
 ## Ce qui demande encore l'application Android
 
 - **Direct intelligent** et **récitation au micro dans Apprentissage**. Le moteur qui reconnaît la récitation est embarqué dans l'application Android ; un navigateur ne peut pas le faire tourner. Sur iPhone, Apprentissage s'utilise en touchant les mots pour les révéler.
-- **Rappels et notifications** (Dollu, demandes du Kamil quand l'écran est fermé).
+- **Rappels et notifications** (Dollu, carnet de douas, demandes du Kamil quand l'écran est fermé). Le carnet de douas passe par l'agenda de l'iPhone.
+- **Écran protégé des captures** dans le carnet de douas : une page ne peut pas l'empêcher. Le carnet se masque seulement quand on quitte l'application.
 - **Kamil sans Internet** par le Wi-Fi du téléphone, et la diffusion sur une télé.
 - **Le Cercle**, et la connexion Google ou Facebook.
 - **Synchronisation des wirds** entre appareils, et compter avec les touches de volume.
@@ -63,11 +65,11 @@ Elles se font seules. Une nouvelle version se télécharge en silence pendant qu
 
 À chaque compilation, l'édition est contrôlée :
 
-- à la taille d'un iPhone 14, avec un serveur joué sur place par les règles mêmes de l'application : créer une Séance, un Kamil, partager un Dollu, recevoir le catalogue des wirds, partager, copier, ajouter à l'agenda, imprimer, écouter un vers d'une qaṣîda et le commander depuis l'écran verrouillé, enchaîner les sourates d'Écoute & Trajet et passer d'une piste à l'autre depuis l'écran verrouillé, invitation à installer, accord pour la boussole (donné, refusé, retenu) ;
+- à la taille d'un iPhone 14, avec un serveur joué sur place par les règles mêmes de l'application : créer une Séance, un Kamil, partager un Dollu, recevoir le catalogue des wirds, partager, copier, ajouter à l'agenda, imprimer, écouter un vers d'une qaṣîda et le commander depuis l'écran verrouillé, enchaîner les sourates d'Écoute & Trajet et passer d'une piste à l'autre depuis l'écran verrouillé, tenir un carnet de douas (fichier d'agenda sans aucune intention, écran allumé, masquage), invitation à installer, accord pour la boussole (donné, refusé, retenu) ;
 - hors connexion : tout se range, l'application redémarre sans réseau, une nouvelle version remplace l'ancienne sans mélange, un fichier inattendu est refusé ;
-- dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, mise en place du mode hors connexion.
+- dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, carnet de douas chiffré par un code puis rouvert, mise en place du mode hors connexion.
 
-Ce moteur n'est pas un iPhone. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets et des vers à l'écoute, écran allumé puis éteint (Qaṣâ'id, Écoute & Trajet), la feuille de partage, l'ajout à l'agenda, l'écran qui reste allumé, le téléchargement des gros livrets du mushaf.
+Ce moteur n'est pas un iPhone. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets et des vers à l'écoute, écran allumé puis éteint (Qaṣâ'id, Écoute & Trajet), la feuille de partage, l'ajout à l'agenda, l'écran qui reste allumé, le masquage du carnet de douas quand on quitte l'application, le téléchargement des gros livrets du mushaf.
 
 ## Pour qui construit l'application
 
