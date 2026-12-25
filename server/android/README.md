@@ -14,6 +14,7 @@ L'interface est une seule page, construite à partir d'une coque et d'espaces in
 | `qasaid/` | Qaṣâ'id des Cheikhs : récitation suivie vers par vers, une à cinq voix, voix gardées sans Internet, outil de préparation des enregistrements (`docs/QASAID.md`) |
 | `studio/` | Studio de répétition : pages, audio de référence, passages, coupes, essais, retours, partage Android (`docs/STUDIO.md`) |
 | `dollu/` | Mes Dollu et Distribution Qaṣâ'id : recueils, planning et rappels, partage suivi, répartition, page des invités (`docs/DOLLU.md`) |
+| `ecoute/` | Écoute & Trajet : sourates, juz et sons de l'appareil à la suite, écran éteint, casque, grand écran, minuterie de sommeil (`docs/ECOUTE.md`) |
 | `seance/` | Séance de dahira : la fiche d'une soirée, un seul lien pour le Kamil, le Dollu et la distribution, l'étape en direct, page des invités (`docs/SEANCE.md`) |
 | `tafsir/` | Explication des versets |
 | `qibla/` | Direction de la Qibla |
@@ -47,8 +48,9 @@ Le fichier du flux est la référence : archive vérifiée par empreinte, instal
 3. **Paramètres** : sauvegarder, puis restaurer le fichier sur un autre appareil.
 4. **Direct** : refuser puis autoriser le micro, vérifier l'arrêt et le passage en arrière-plan. La reconnaissance reste expérimentale et ne juge pas la récitation.
 5. **Qaṣâ'id** : tout en bas de l'onglet, « Vérifier cet appareil » essaie la lecture vers par vers, la vitesse et l'écoute écran éteint.
-6. Qibla, Khatm Kamil et Mushaf Warsh : voir leurs guides dans `docs/`.
-7. **Cercle** : il vit dans une page séparée, avec une seule destination réseau et sans accès au micro. Réglages : `docs/CERCLE-OUVERT.md`.
+6. **Écoute & Trajet** : lancer un juz, éteindre l'écran dix minutes, commander au casque, puis régler la minuterie de sommeil sur 15 minutes et écouter la baisse du son.
+7. Qibla, Khatm Kamil et Mushaf Warsh : voir leurs guides dans `docs/`.
+8. **Cercle** : il vit dans une page séparée, avec une seule destination réseau et sans accès au micro. Réglages : `docs/CERCLE-OUVERT.md`.
 
 ## Avant une diffusion sur le Play Store
 

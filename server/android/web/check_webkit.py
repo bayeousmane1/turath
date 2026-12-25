@@ -89,7 +89,7 @@ def main(args):
         assert w.asynchrone("const fin=arguments[arguments.length-1];fetch('tafsir/1.json').then(r=>r.json()).then(j=>fin(!!j),()=>fin(false))") is True
         lu = w.asynchrone(PDF, list(pdf(3)))
         assert lu.get('pages') == 3 and lu.get('texte') == 'Page 2' and lu.get('encre', 0) > 200, lu
-        for lien in ('#qibla', '#kamil', '#seance/nouvelle', '#dollu'):
+        for lien in ('#qibla', '#kamil', '#seance/nouvelle', '#dollu', '#ecoute'):
             w.js('location.hash=arguments[0]', lien)
             time.sleep(1)
             v = w.js(VU)

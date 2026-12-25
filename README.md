@@ -25,6 +25,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Qaṣâ'id des Cheikhs** | Des qaṣâ'id publiées avec leur source, à suivre vers par vers : toucher un vers lance sa récitation. De une à cinq voix, Kurel (groupe) ou Rajass (solo), et l'on passe de l'une à l'autre au même vers. Ce qui a été écouté reste sans Internet, et une voix entière se télécharge d'un appui. |
 | **Studio de répétition** | Pour le Kourel : la qaṣîda (PDF ou photos) et l’audio de référence côte à côte. Passages nommés liés aux pages, boucle A↔B, vitesse sans changer la voix, coupes sans rien effacer, essai au micro comparé à la référence, vocaux du Djeuwrign épinglés, envoi sur WhatsApp. Tout reste sur l’appareil. |
 | **Mes Dollu et Distribution Qaṣâ'id** | Tes recueils à réciter, avec planning et rappels. Un Dollu se partage par lien ou QR : les lecteurs suivent tes pages, sans application. Les qaṣâ'id d'un cercle se répartissent sans qu'une récitation soit donnée deux fois. |
+| **Écoute & Trajet** | Pour la voiture, les transports ou la nuit : sourates, juz et sons de l'appareil s'enchaînent seuls, écran éteint, et se commandent au casque. Grand écran à trois très gros boutons, minuterie de sommeil qui baisse doucement le son, listes gardées. |
 | **Séance de dahira** | Le programme d'une soirée sur une seule fiche : un seul lien et un seul QR Code ouvrent le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id. L'organisateur dit quelle étape commence ; elle s'affiche chez chacun, sans application ni compte. |
 | **Cartes à partager** | Un verset, un vers ou une étape de vie devient une image soignée, prête pour un statut WhatsApp ou une story. Le texte n'est jamais coupé ni retouché, et l'image est fabriquée sur l'appareil. |
 | **Livres et khassaïdes** | Tes textes à toi : PDF, Word, EPUB, texte ou photos de pages. Lecture simple, signets, notes, récitation jointe. |
@@ -65,6 +66,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 - [TURÂTH sur iPhone et iPad : installation, ce qui marche, limites](docs/IPHONE.md)
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
+- [Écoute & Trajet : guide](docs/ECOUTE.md)
 - [Séance de dahira : guide](docs/SEANCE.md) et [page des invités](https://bayeousmane1.github.io/turath/s/)
 - [Mushaf Warsh : guide et format des livrets](docs/MUSHAF.md) et [site des livrets](https://bayeousmane1.github.io/turath-mushaf-warsh/)
 - [Qaṣâ'id des Cheikhs : guide, format et préparation des voix](docs/QASAID.md)

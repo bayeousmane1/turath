@@ -103,6 +103,18 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Les pages partagées s'effacent à l'arrêt du partage, ou après 14 jours sans activité (`server/sql/community-dollu.sql`, `docs/DOLLU.md`).
 - Studio de répétition : « Se tester » répondait « Le micro n'est pas disponible » alors que le micro était autorisé. L'autorisation Android qui manquait est déclarée.
 
+### Écoute & Trajet
+- Nouvel espace « Écoute & Trajet » (menu Plus, carte de l'accueil, bouton dans le lecteur du Coran) : pour la voiture, les transports ou la nuit (`docs/ECOUTE.md`).
+- Une liste à suivre faite de sourates, de juz (une piste par sourate traversée), de tout le Coran dans l'ordre, et des sons gardés sur l'appareil : voix de « Khassaïdes et œuvres », récitations jointes à un livre. La lecture passe seule d'une piste à la suivante.
+- Les sourates s'enchaînent verset par verset, avec la basmala en tête. Huit récitants en lecture de Hafs, trois en lecture de Warsh ; aucune adresse nouvelle n'est jointe.
+- Écran éteint : sur Android, un avis porte la piste et ses commandes (précédente, pause, suivante, fermer), le casque et la voiture commandent par fil ou Bluetooth, un casque débranché ou un appel met en pause. Sur iPhone, l'écran verrouillé montre la piste et la commande.
+- Grand écran : fond noir, titre en grand, trois très gros boutons, l'heure. L'écran y reste allumé, s'assombrit au repos, et se dispose en largeur quand le téléphone est couché.
+- Minuterie de sommeil : 15, 30, 45 ou 60 minutes, ou la fin de la piste. Le son baisse pendant la dernière minute, et la reprise se fait là où il a commencé à baisser, même après plusieurs courtes sourates.
+- Répétition de la liste ou de la piste, saut d'un verset ou de 15 secondes, listes gardées sous un nom (douze au plus), reprise au même verset après fermeture.
+- Réseau : une coupure courte fait attendre, puis la lecture reprend seule ; sans réseau depuis trois minutes, elle se met en pause. Un verset introuvable avec une voix est passé et nommé à l'écran.
+- Ailleurs dans l'application, un petit lecteur reste en bas de l'écran. La lecture se tait sur les écrans qui écoutent au micro et cède la place aux autres lecteurs de l'application.
+- Mode familial : « Écouter » fait partie des actions proposées. Les listes sont dans le fichier unique de sauvegarde.
+
 ### Séance de dahira
 - Nouvel espace « Séance de dahira » (menu Plus) : le programme d'une soirée sur une seule fiche, avec le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id qu'elle ouvre (`docs/SEANCE.md`).
 - Un seul lien et un seul QR Code pour tout : les invités ouvrent une page web légère, sans application ni compte, en français, en anglais ou en arabe. Le QR Code s'affiche en grand pour l'entrée, écran maintenu allumé.
@@ -217,5 +229,6 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
+- Écoute & Trajet : 27 essais des règles et du lecteur, service Android essayé sur un Android 15 simulé, écran contrôlé à quatre tailles avec des récitants joués par l'essai. Non vérifié sur un téléphone réel : le son des récitants et le silence entre deux versets, la lecture écran éteint sur un long trajet, les boutons du casque et de la voiture.
 - Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
 - Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).

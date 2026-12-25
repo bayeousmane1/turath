@@ -6,6 +6,7 @@ const Famille=(()=>{
     {id:'apprendre',label:'Apprendre',hint:'Mémoriser le Coran',href:'#apprendre',open:['apprendre'],icon:'apprendre'},
     {id:'direct',label:'Direct',hint:'Suivre une récitation',href:'#quran/live-intelligent',open:['quran/live-intelligent','quran/live'],icon:'live'},
     {id:'wirds',label:'Mes wirds',hint:'Lecture et chapelet',href:'#wirds',open:['wirds'],icon:'star'},
+    {id:'ecoute',label:'Écouter',hint:'Sourates à la suite',href:'#ecoute',open:['ecoute'],icon:'casque'},
     {id:'qibla',label:'Qibla',hint:'Trouver la direction',href:'#qibla',open:['qibla'],icon:'qibla'},
     {id:'livres',label:'Mes livres',hint:'Khassaïdes et textes',href:'#livres',open:['livres'],icon:'library'},
     {id:'patrimoine',label:'Patrimoine Soufi',hint:'La vie des maîtres',href:'#patrimoine',open:['patrimoine','livres'],icon:'arche'}

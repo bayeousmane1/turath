@@ -20,9 +20,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ICI = Path(__file__).resolve().parent
-sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'wird'), str(ICI.parent / 'dollu'), str(ICI.parent / 'qasaid')]
+sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'wird'), str(ICI.parent / 'dollu'), str(ICI.parent / 'qasaid'), str(ICI.parent / 'ecoute')]
 import edition  # noqa: E402
 from check_dollu import COEUR as COEUR_DOLLU, PONT as PONT_DOLLU  # noqa: E402
+from check_ecoute import Recitants  # noqa: E402
 from check_qasaid import BARQUE, DEPOT as SITE_DES_VOIX, Site as SiteDesVoix  # noqa: E402
 from check_seance import COEUR, PONT  # noqa: E402
 from check_wird import catalogue as catalogue_wirds  # noqa: E402
@@ -371,6 +372,36 @@ def premier_temps(navigateur, iphone, site, captures):
     js("__gestes.play()")
     assert attendre(p, "navigator.mediaSession.playbackState==='playing'")
     photo('qasaid')
+    js("__gestes.stop()")
+    assert attendre(p, "navigator.mediaSession.playbackState==='none'") and dit()[1:] == [None, None] and not js("Object.values(__gestes).some(Boolean)"), dit()
+
+    # ── Écoute & Trajet : les sourates s'enchaînent ; l'écran verrouillé montre la piste et la commande, piste par piste ──
+    recitants = Recitants()
+    cx.route(re.compile(r'^https://(verses\.quran\.foundation|everyayah\.com)/'), recitants.repondre)
+    aller('#ecoute/juz/30', "location.hash==='#ecoute'&&!!document.querySelector('#ec-scene')")
+    assert dit() == ['none', None, None] and not recitants.demandes, (dit(), recitants.demandes)
+    titre = p.locator('#ec-titre').text_content()
+    p.locator('#ec-jouer').click()
+    assert attendre(p, "navigator.mediaSession.playbackState==='playing'"), dit()
+    assert dit()[1] == titre and dit()[2].endswith(' · Muhammad Siddiq al-Minshawi'), dit()
+    assert js("navigator.mediaSession.metadata.album") == 'TURÂTH · Écoute & Trajet'
+    # Sur iPhone, un saut de quelques secondes prendrait la place de « piste suivante » : seules les commandes de piste sont posées.
+    assert sorted(js("Object.keys(__gestes).filter(n=>__gestes[n])")) == ['nexttrack', 'pause', 'play', 'previoustrack', 'stop'], js("Object.keys(__gestes).filter(n=>__gestes[n])")
+    assert recitants.versets()[:2] == ['001001', '078001'], recitants.versets()
+    js("__gestes.pause()")
+    assert attendre(p, "navigator.mediaSession.playbackState==='paused'") and attendre(p, "document.querySelector('#ec-scene').dataset.etat==='pause'")
+    js("__gestes.nexttrack()")
+    assert attendre(p, f"navigator.mediaSession.metadata.title!=={json.dumps(titre)}"), dit()
+    assert p.locator('#ec-rang').text_content() == 'Piste 2 / 37' and dit()[1] == p.locator('#ec-titre').text_content(), dit()
+    js("__gestes.play()")
+    assert attendre(p, "navigator.mediaSession.playbackState==='playing'")
+    # Le grand écran garde l'écran allumé, par le moyen du navigateur ; en le quittant, l'écran peut s'éteindre.
+    js("__veilles.length=0")
+    p.locator('#ec-page [data-ec="entrer"]').click()
+    assert attendre(p, "location.hash==='#ecoute/grand'&&__veilles.includes(1)"), js("__veilles")
+    photo('ecoute')
+    p.locator('#ec-page [data-ec="sortir"]').click()
+    assert attendre(p, "location.hash==='#ecoute'&&__veilles.includes(0)"), js("__veilles")
     js("__gestes.stop()")
     assert attendre(p, "navigator.mediaSession.playbackState==='none'") and dit()[1:] == [None, None] and not js("Object.values(__gestes).some(Boolean)"), dit()
 
