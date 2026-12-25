@@ -16,6 +16,7 @@ from studio.check_studio import check_studio
 from dollu.check_dollu import check_dollu
 from seance.check_seance import check_seance
 from cartes.check_cartes import check_cartes
+from qasaid.check_qasaid import check_qasaid
 from direct.check_direct import check_direct
 from patrimoine.check_patrimoine import check_patrimoine
 from urllib.parse import urlparse
@@ -111,6 +112,7 @@ with sync_playwright() as pw:
         check_dollu(browser,route,entry,width,height,capture)
         check_seance(browser,route,entry,width,height,capture)
         check_cartes(browser,route,entry,width,height,capture)
+        check_qasaid(browser,route,entry,width,height,capture)
         check_direct(browser,route,entry,width,height,capture)
         check_apprendre(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)

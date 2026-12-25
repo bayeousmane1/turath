@@ -51,6 +51,33 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     click('cal-next')
     click('jouer')
     snap('atelier')
+    # Vérifier à l'oreille : chaque début s'écoute seul, se corrige de 0,1 s, et la place est retenue.
+    lire = "()=>new Promise(ok=>{const o=indexedDB.open('turath-oeuvres-1');o.onsuccess=()=>{const q=o.result.transaction('textes').objectStore('textes').getAll();q.onsuccess=()=>{o.result.close();const x=q.result.find(x=>x.f.titre==='Le jardin au matin');ok({r:x.f.pistes[0].reperes.map(r=>r[0]),v:x.verifie||{}})}}})"
+    avant = p.evaluate(lire)['r']
+    assert len(avant) == 2, avant
+    click('cal-oreille')
+    attendre(p, "document.querySelector('#oe-rang').textContent==='Début 1 sur 2'")
+    assert p.locator('#oe-attendu .oe-actif').count() == 1 and not p.locator('.oe-touches').is_visible()
+    p.wait_for_selector('.oe-juge [data-oe=cal-juste]')
+    lisible(p, '#oe-page', ('ivory', 'oreille', width), '.oe-carte')
+    snap('oreille')
+    click('cal-juste')
+    attendre(p, "document.querySelector('#oe-rang').textContent==='Début 2 sur 2'")
+    click('cal-tard')
+    attendre(p, "document.querySelector('.oe-instant').textContent.length>3")
+    p.wait_for_timeout(300)
+    apres = p.evaluate(lire)
+    assert apres['r'] == [avant[0], avant[1] + 100] and list(apres['v'].values()) == [avant[0]], (avant, apres)
+    click('cal-fini')
+    assert p.locator('.oe-touches').is_visible()
+    click('cal-oreille')
+    attendre(p, "document.querySelector('#oe-rang').textContent==='Début 2 sur 2'")
+    click('cal-tot')
+    p.wait_for_timeout(300)
+    assert p.evaluate(lire)['r'] == avant
+    click('cal-juste')
+    attendre(p, "document.querySelector('#status').textContent.includes('Tous les débuts sont vérifiés')")
+    assert p.locator('.oe-touches').is_visible() and p.evaluate(lire)['v'] == {}
     p.locator('#oe-page header a').first.click()
     click('vers:0')
     click('jouer')

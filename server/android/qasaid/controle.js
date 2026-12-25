@@ -1,0 +1,106 @@
+/* « Vérifier cet appareil » : ce que la lecture vers par vers demande, essayé pour de vrai sur l'appareil, avec les sons d'essai publiés sur le site des voix.
+   Rien n'est envoyé : la personne lit le résultat, et peut le copier ou le partager elle-même. */
+const QasaidControle=(()=>{
+'use strict';
+const attendre=ms=>new Promise(ok=>setTimeout(ok,ms)),sec=ms=>(ms/1000).toFixed(2).replace('.',',')+' s',ms=x=>Math.round(x)+' ms';
+/* Une réserve en mémoire, oubliée en partant : l'essai part toujours du réseau, et ne se mêle pas aux voix gardées. */
+function tiroir(){const m=new Map;return{cles:async()=>[],lire:async k=>m.get(k),ranger:async(k,b)=>{m.set(k,b)},oter:async l=>l.forEach(k=>m.delete(k)),fiches:async()=>[],fiche:async()=>null,rangerFiche:async()=>{},oterFiche:async()=>{}}}
+let son=null,suivi=0;
+function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,cache,fermerSon,C,V}){
+ const moi=++suivi,la=()=>moi===suivi&&p.isConnected&&ecran().id==='essai',l=[];let exemple=null,d=null,voix=null;
+ son?.fermer();son=null;
+ p.innerHTML=`${V.defs}${V.entete('#qasaid','Retour aux qaṣâ’id','Vérifier cet appareil','La lecture vers par vers, essayée ici','')}
+ <p class="qs-exemple">${V.signe('info',19)} Les sons de cet essai sont des sons de synthèse, pas une récitation.</p>
+ <p class="qs-aide">Quelques essais, moins d’une minute, avec Internet et le son allumé.</p>
+ <ol class="qs-essais" id="qs-essais"></ol><div id="qs-suite"></div>`;
+ const suite=h=>{const z=$('#qs-suite');if(z&&la())z.innerHTML=h};
+ const dessiner=()=>{const z=$('#qs-essais');if(z&&la())z.innerHTML=l.map(x=>`<li class="qs-e-${x.r}">${x.r==='court'?'<i class="qs-tourne"></i>':V.signe(x.r==='oui'?'valide':x.r==='non'?'croix':'info',20)}<span><strong>${V.e(x.t)}</strong><small>${V.e(x.m)}</small></span></li>`).join('')};
+ const debut=(t,m='…')=>{const x={t,m,r:'court'};l.push(x);dessiner();return(r,m)=>{x.r=r;x.m=m;dessiner()}};
+ const appareil=()=>{
+  const u=navigator.userAgent,v=/Chrome\/(\d+)/.exec(u)?.[1],a=/Android (\d+)/.exec(u)?.[1],i=/(iPhone|iPad).* OS (\d+)_(\d+)/.exec(u),s=/Version\/(\d+\.\d+).* Safari/.exec(u)?.[1];
+  return[a?'Android '+a:i?`${i[1]} · iOS ${i[2]}.${i[3]}`:'Navigateur',v?'moteur '+v:s?'Safari '+s:''].filter(Boolean).join(' · ')
+ };
+ const compte=()=>['TURÂTH · vérification de la lecture vers par vers',appareil(),...l.map(x=>`${{oui:'OK',non:'NON',info:'—',court:'…'}[x.r]} ${x.t} : ${x.m}`)].join('\n');
+ function pret(){
+  const e=cat().l.filter(q=>q.exemple);exemple=e[0]||null;
+  suite(exemple?V.bouton('controle:lancer',`${V.signe('jouer',18)} Lancer la vérification`,'qs-or'):`<div class="qs-rien"><p><strong>Les sons d’essai ne sont pas encore en ligne.</strong></p><p>La vérification marchera dès que le site des voix sera ouvert.</p>${V.bouton('controle:relire','Réessayer','qs-lien')}</div>`)
+ }
+ /* Écouter plusieurs vers de suite, et mesurer l'attente, les trous et l'avance prise. */
+ async function ecouter(x,combien,reglages={}){
+  const m={premier:0,trous:0,vers:[],erreur:'',fin:false},t0=performance.now();let attend=0;
+  const s=QasaidMoteur.creer({cache:x,audio:voix,repli:reglages.repli===true,sur:{
+   etat(e){if(e==='lecture'){if(!m.premier)m.premier=performance.now()-t0;else if(attend)m.trous+=performance.now()-attend;attend=0}else if(e==='attente'&&m.premier)attend=performance.now()},
+   lieu(q){if(q.vers>=0&&m.vers.at(-1)!==q.vers)m.vers.push(q.vers)},echec(r){m.erreur=r}}});
+  son=s;s.vitesse(reglages.vitesse||1);s.jouer(d,C.depart(d,reglages.de||0));
+  const debut=performance.now(),limite=combien*9000+12000;
+  while(la()&&!m.erreur&&m.vers.length<=combien&&s.etat()!=='fin'&&performance.now()-debut<limite)await attendre(40);
+  m.duree=performance.now()-t0-m.premier;const q=s.position();m.lu=q?q.ms-d.m[C.depart(d,reglages.de||0)].debut:0;
+  s.fermer();son=null;
+  if(m.vers.length<=combien&&!m.erreur)m.erreur='trop long';return m
+ }
+ async function lancer(){
+  if(!exemple)return;fermerSon();l.length=0;
+  suite(`<p class="qs-aide">${V.signe('kurel',18)} Écoute : tu dois entendre une suite de sons, sans coupure.</p>`);
+  // Le droit de faire du bruit se prend dans ce geste, pour l'élément qui servira ensuite ; les sons viendront après les premières vérifications.
+  voix=new Audio;voix.play().catch(()=>{});
+  let r=debut('Lecture sans coupure');const flux=QasaidMoteur.possible();r(flux?'oui':'info',flux?'le navigateur de l’appareil sait enchaîner les vers':'pas de flux continu : lecture simple, un vers après l’autre');
+  r=debut('Texte et repères');
+  try{const f=await prendre(exemple),v=f.voix.find(v=>v.style==='kurel')||f.voix[0];d=C.deplier(v);r('oui',`${f.vers.length} vers d’essai, ${f.voix.length} voix`)}
+  catch(e){r('non',e.message==='réseau'?'pas de connexion au site des voix':'le texte d’essai n’a pas pu s’ouvrir');return bilan()}
+  if(!la())return;
+  r=debut('Un vers à la fois');let plages=false;
+  try{
+   const m=d.m[1],t=performance.now(),x=await fetch(SITE+d.v.depot+'/'+d.v.fichier,{headers:{Range:`bytes=${m.a}-${m.b-1}`},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'}),b=await x.arrayBuffer();
+   plages=x.status===206&&b.byteLength===m.octets;r(plages?'oui':'info',plages?`${m.octets} octets reçus sur ${d.v.octets}, en ${ms(performance.now()-t)}`:'le site envoie le fichier entier : ça marche, mais la première écoute attend plus')
+  }catch{r('info','demande partielle refusée : la voix entière sera téléchargée')}
+  if(!la())return;
+  let demandes=0;const x=QasaidCache.creer({magasin:tiroir(),site:n=>SITE+n+'/',demander:(u,o)=>{demandes++;return fetch(u,o)}});
+  r=debut('Vers après vers');const a=await ecouter(x,3,{repli:!flux});if(!la())return;
+  if(a.erreur)r('non',a.erreur==='trop long'?'le son n’est pas venu, ou s’est arrêté':'le son n’a pas pu être lu ('+a.erreur+')');
+  else r(a.trous>250?'info':'oui',`premier son en ${ms(a.premier)}, ${a.trous>60?'attente en route : '+ms(a.trous):'aucune coupure'}`);
+  if(!a.erreur){
+   r=debut('Déjà écouté');const avant=demandes,b=await ecouter(x,1,{repli:!flux});if(!la())return;r(b.erreur||demandes>avant?'non':'oui',b.erreur?'le vers gardé n’a pas été relu':demandes>avant?'le vers a été redemandé au site':`relu sur l’appareil, sans Internet, en ${ms(b.premier)}`);
+   if(flux){r=debut('Lecture simple, en secours');const c=await ecouter(x,1,{repli:true});if(!la())return;r(c.erreur?'info':'oui',c.erreur?'ne marche pas ici, mais elle n’est pas nécessaire':'marche aussi')}
+  }
+  r=debut('Place sur l’appareil');
+  try{const e=await navigator.storage.estimate(),libre=e.quota-e.usage,garde=await navigator.storage.persisted?.();r(libre>3e8?'oui':'info',`${libre>=1e9?(libre/1e9).toFixed(1).replace('.',',')+' Go':C.mo(libre)} pour l’application${garde?', que le système n’efface pas':''}`)}
+  catch{r('info','l’appareil ne dit pas combien')}
+  suite(`<h2 class="qs-titre">Et à l’oreille</h2><p class="qs-aide">Le même son va passer à 1,25× puis à 0,75×. La hauteur doit rester la même : ni plus aigu, ni plus grave.</p>${V.bouton('controle:vitesse',`${V.signe('jouer',18)} Écouter`,'qs-or')}${V.bouton('controle:passer','Passer','qs-lien')}`)
+ }
+ async function vitesse(){
+  fermerSon();suite('<p class="qs-aide">Écoute…</p>');
+  const x=QasaidCache.creer({magasin:tiroir(),site:n=>SITE+n+'/'}),flux=QasaidMoteur.possible(),s=QasaidMoteur.creer({cache:x,audio:voix,repli:!flux});son=s;s.jouer(d,C.depart(d,0));
+  for(let t=0;t<9000&&la()&&s.etat()!=='lecture';t+=60)await attendre(60);
+  await attendre(2500);s.vitesse(1.25);await attendre(3500);s.vitesse(.75);await attendre(3500);s.fermer();if(son===s)son=null;if(!la())return;
+  suite(`<p class="qs-aide"><strong>La hauteur du son est-elle restée la même ?</strong></p><div class="qs-duo qs-reponses">${V.bouton('controle:meme','Oui, la même','qs-or')}${V.bouton('controle:autre','Non, elle a changé','qs-contour')}</div>`)
+ }
+ function reponse(ok){debut('Vitesse 0,75× et 1,25×')(ok?'oui':'non',ok?'même hauteur':'la hauteur du son change');nuit()}
+ function nuit(){
+  suite(`<h2 class="qs-titre">Écran éteint</h2><p class="qs-aide">Touche « Commencer », éteins l’écran avec le bouton de l’appareil, attends 30 secondes, puis rallume-le.</p>${V.bouton('controle:nuit',`${V.signe('lune',18)} Commencer`,'qs-or')}${V.bouton('controle:finir','Passer','qs-lien')}`)
+ }
+ async function eteindre(){
+  fermerSon();const x=QasaidCache.creer({magasin:tiroir(),site:n=>SITE+n+'/'}),flux=QasaidMoteur.possible();let cache=0,vu=0,lu=0,avant=0;
+  const s=QasaidMoteur.creer({cache:x,audio:voix,repli:!flux});son=s;
+  s.regler({boucle:C.boucle(d,0,Math.min(3,Math.max(...d.premiers.keys())),Infinity,0)});s.jouer(d,C.depart(d,0));
+  // Le son entendu écran éteint, additionné pas à pas : l'horloge du son dit la vérité même si la page s'est endormie.
+  const pas=()=>{const t=voix.currentTime,e=t-avant;if(cache&&!vu&&e>0&&e<40)lu+=e*1000;avant=t};
+  const vue=()=>{pas();if(document.hidden){cache=Date.now();lu=0}else if(cache)vu=Date.now()-cache};
+  voix.addEventListener('timeupdate',pas);
+  document.addEventListener('visibilitychange',vue);
+  suite(`<p class="qs-aide">${V.signe('lune',18)} Le son joue. Éteins l’écran, attends 30 secondes, puis rallume-le.</p>${V.bouton('controle:finir','Arrêter','qs-lien')}`);
+  while(la()&&!vu&&son===s)await attendre(200);
+  document.removeEventListener('visibilitychange',vue);voix.removeEventListener('timeupdate',pas);if(son!==s)return;s.fermer();son=null;if(!la()||!vu)return;
+  const r=debut('Écran éteint');r(lu>vu-1500?'oui':'non',`${sec(lu)} de son en ${sec(vu)}`);bilan()
+ }
+ function bilan(){
+  son?.fermer();son=null;const non=l.filter(x=>x.r==='non').length;
+  suite(`<p class="qs-aide"><strong>${non?V.pl(non,'essai à regarder de près','essais à regarder de près'):'Tout ce qui a été essayé marche sur cet appareil.'}</strong><br>${V.e(appareil())}</p>${V.bouton('controle:partager',`${V.signe('partager',18)} Partager ce résultat`,'qs-or')}${V.bouton('controle:lancer','Recommencer','qs-lien')}`)
+ }
+ agir=op=>({lancer,vitesse,passer:nuit,nuit:eteindre,finir:bilan,meme:()=>reponse(true),autre:()=>reponse(false),partager:()=>partager(compte(),'Vérification de l’appareil'),
+  relire:()=>{suite('<p class="qs-aide">Un instant…</p>');actualiser(true).then(pret)}}[op]?.());
+ pret();if(!exemple)actualiser(true).then(()=>{if(la())pret()})
+}
+let agir=()=>{};
+const quitter=()=>{suivi++;son?.fermer();son=null};
+return{ouvrir,quitter,agir:op=>agir(op)}
+})();

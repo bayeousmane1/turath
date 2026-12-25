@@ -108,7 +108,7 @@ def check_dollu(browser, route, entry, width, height, capture):
 
     p.goto(entry + '#dollu')
     p.wait_for_selector('.dl-accueil')
-    assert [' '.join(x.split()) for x in p.locator('#dl .lr-onglets a').all_text_contents()] == ['Patrimoine', 'Œuvres', 'Studio', 'Dollu', 'Fichiers']
+    assert [' '.join(x.split()) for x in p.locator('#dl .lr-onglets a').all_text_contents()] == ['Patrimoine', 'Œuvres', 'Qaṣâ’id', 'Studio', 'Dollu', 'Fichiers']
     assert texte('#dl .lr-onglets a[aria-current="page"]') == 'Dollu' and texte('.dl-segment a[aria-current]') == 'Mes Dollu'
     tient('accueil')
     themes('accueil')

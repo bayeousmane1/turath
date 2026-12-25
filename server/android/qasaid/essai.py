@@ -1,0 +1,84 @@
+"""Des chants d'essai : sons de synthèse, sans parole et sans personne, dont on connaît les repères à la milliseconde.
+Ils servent au jeu d'exemple et à mesurer la justesse des repères proposés ; ce ne sont jamais des récitations.
+
+Tous les vers ont le même mètre et le même air, avec des voyelles différentes ; une reprise redit les mêmes voyelles."""
+import numpy as np
+
+F = 16000
+VOYELLES = np.array([[730, 1090, 2440], [270, 2290, 3010], [300, 870, 2240], [570, 840, 2410], [530, 1840, 2480], [440, 1020, 2240]], float)
+METRE = [1, 2, 2, 1, 2, 2, 2, 1, 2, 3]      # brèves et longues d'une moitié de vers
+AIRS = [[0, 2, 4, 4, 5, 4, 2, 4, 2, 0], [4, 5, 7, 7, 5, 4, 5, 4, 2, 0]]
+
+
+def syllabe(hz, avant, voyelle, duree, alea, souffle):
+    """Une syllabe chantée : attaque, voyelle, légère ondulation, et la fin qui baisse."""
+    n = int(duree * F)
+    t = np.arange(n) / F
+    glisse = avant * (hz / avant) ** np.clip(t / .05, 0, 1)
+    f0 = glisse * (1 + .006 * np.sin(2 * np.pi * 5.3 * t + alea.uniform(0, 6)))
+    phase = 2 * np.pi * np.cumsum(f0) / F + alea.uniform(0, 6)
+    k = np.arange(1, int(3800 / hz) + 1)[:, None]
+    formants = sum(a * np.exp(-((k * hz - f) / l) ** 2) for f, l, a in zip(voyelle, (110, 160, 260), (1, .6, .25))) + .02
+    y = ((formants / k ** .35) * np.sin(k * phase)).sum(0)
+    y += souffle * alea.normal(0, 1, n) * np.exp(-t / .03)
+    attaque, fin = alea.uniform(.018, .045), min(.09, duree / 3)
+    return y * np.clip(t / attaque, 0, 1) * np.clip((duree - t) / fin, 0, 1) ** .7
+
+
+def voix(syllabes, tonique, alea, personnes=1, souffle=.05):
+    """Une moitié de vers, par une personne ou par un groupe : chacun un peu décalé et un peu à côté."""
+    total = sum(d for *_, d in syllabes)
+    y = np.zeros(int((total + .2) * F))
+    for p in range(personnes):
+        ecart = 0 if personnes == 1 else alea.normal(0, .02)
+        hauteur = tonique * 2 ** ((0 if personnes == 1 else alea.normal(0, .12)) / 12) * (1 if p % 3 else 1 if personnes == 1 else .5)
+        t, avant = max(0, ecart), None
+        for note, voyelle, duree in syllabes:
+            hz = hauteur * 2 ** (note / 12)
+            s = syllabe(hz, avant or hz * .97, voyelle * alea.normal(1, .02), duree, alea, souffle)
+            i = int(t * F)
+            y[i:i + len(s)] += s[:len(y) - i]
+            t, avant = t + duree, hz
+    return y / personnes ** .6
+
+
+def chant(vers=8, style='rajass', graine=1, pas=.17, reprises=0, refrain=0, intro=0., pauses=(.10, .45), liberte=.05, bruit=.002, echo=0., tonique=None, tuile=0.):
+    """Rend (son 16 kHz, repères exacts). reprises : fois où chaque vers est redit ; refrain : un refrain tous les n vers ;
+    liberte : écart d'une syllabe à l'autre ; echo : réverbération ; tuile : chevauchement d'un passage sur le suivant, en secondes."""
+    alea = np.random.default_rng(graine)
+    tonique = tonique or alea.uniform(150, 210)
+    paroles = [[VOYELLES[alea.integers(0, 6, len(METRE))] for _ in range(2)] for _ in range(vers)]
+    rappel = [VOYELLES[alea.integers(0, 6, len(METRE))]]
+    y, r, place = [], [], intro
+    allure = 1.
+
+    def poser(moities, marque, v, personnes, airs):
+        nonlocal place, allure
+        allure = float(np.clip(allure + alea.normal(0, .012), .9, 1.12))
+        for h, (mots, air) in enumerate(zip(moities, airs)):
+            syl = [(n, m, max(.09, d * pas * allure * alea.normal(1, liberte))) for n, m, d in zip(air, mots, METRE)]
+            r.append((place, v, marque if not h else 2))
+            y.append((place, voix(syl, tonique, alea, personnes)))
+            place += sum(d for *_, d in syl) + alea.uniform(*pauses) * (.6 if h == 0 and len(moities) > 1 else 1)
+        place -= tuile
+
+    for v in range(vers):
+        poser(paroles[v], 1, v, 1 if style == 'rajass' or reprises else 6, AIRS)
+        for _ in range(reprises):
+            poser(paroles[v], 0, v, 6 if style == 'kurel' else 1, AIRS)
+        if refrain and v % refrain == refrain - 1 and v < vers - 1:
+            poser(rappel, 0, -1, 6 if style == 'kurel' else 1, [[7, 7, 5, 4, 5, 7, 9, 7, 5, 4]])
+    son = np.zeros(int((place + .8) * F))
+    for t, s in y:
+        i = int(t * F)
+        son[i:i + len(s)] += s[:len(son) - i]
+    if intro:
+        d = np.arange(int(max(0, intro - .7) * F)) / F
+        son[int(.2 * F):int(.2 * F) + len(d)] += .5 * np.sin(2 * np.pi * tonique * d) * np.clip(d / .3, 0, 1) * np.clip((d[-1] - d) / .5, 0, 1) if len(d) else 0
+    if echo:
+        queue = alea.normal(0, 1, int(.9 * F)) * np.exp(-np.arange(int(.9 * F)) / F / .22)
+        n = len(son) + len(queue)
+        son = son + echo * np.fft.irfft(np.fft.rfft(son, n) * np.fft.rfft(queue / np.sqrt((queue ** 2).sum()), n), n)[:len(son)]
+    son = son + bruit * alea.normal(0, 1, len(son)) * np.abs(son).max()
+    son *= .5 / np.abs(son).max()
+    return son.astype(np.float32), [[int(round(t * 1000)), v, m] for t, v, m in r]

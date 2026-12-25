@@ -14,6 +14,8 @@ Choisis Ajouter, puis un livre en texte, un texte collé ou un fichier reçu. S�
 
 Laisse les colonnes inutilisées vides. Vérifie l’aperçu, corrige les lignes et renseigne le titre, le maître et la source. Pour joindre un enregistrement, touche « ＋ Son », nomme la voix et choisis le fichier (50 Mo maximum).
 
+Une œuvre reçue que tu as déjà la complète : ses voix et ses repères s’ajoutent aux tiens, et rien de ce que tu avais n’est perdu.
+
 Touche un vers pour le retrouver dans un son calé. Le bouton … permet de garder un vers, de le copier ou de prendre une note. Pour apprendre un passage, touche ↻ et choisis ses deux bornes. Fais défiler le texte pour suspendre le suivi.
 
 ## Apprendre, retrouver, supprimer
@@ -27,10 +29,16 @@ Touche un vers pour le retrouver dans un son calé. Le bouton … permet de gard
 
 Lance le son. Au début du vers affiché, touche « Vers suivant ». Marque ensuite sa seconde moitié, ses reprises ou une pause. Sur un WAV PCM simple, une proposition peut apparaître après un silence. Touche-la pour accepter. Dans « Corriger les repères », écoute un début et déplace-le par pas de 0,1 seconde.
 
+« Vérifier à l’oreille » fait entendre chaque début, l’un après l’autre. Réponds « Juste », ou touche « Plus tôt » ou « Plus tard » : le début se rejoue aussitôt. Tu peux t’arrêter et reprendre au même endroit une autre fois.
+
+Un MP3 à débit variable trompe les lecteurs qui sautent d’un endroit à l’autre : l’écart peut dépasser une seconde. Cale-le en écoute suivie, sans saut, ou pars d’un fichier M4A, Ogg ou MP3 à débit constant.
+
 ## Conserver et transmettre
 
 La sauvegarde garde le texte, les repères et le carnet. Conserve les enregistrements à part. Tu peux rattacher le même fichier après restauration. « Envoyer cette œuvre » propose le texte et les repères seuls (JSON), ou une archive ZIP avec les voix disponibles. Les notes personnelles restent privées. Vérifie les droits de diffusion et la source avant de transmettre.
 
 ## Administration
 
-Cette version locale ne publie rien. Un responsable doit contrôler le texte, ses sources et les droits des voix avant toute diffusion. Seule une relecture humaine justifie le statut relu. Aucune opération sur la base de production n’est nécessaire.
+Cette rubrique ne publie rien. Un responsable doit contrôler le texte, ses sources et les droits des voix avant toute diffusion. Seule une relecture humaine justifie le statut relu. Aucune opération sur la base de production n’est nécessaire.
+
+Une œuvre calée peut devenir une qaṣîda publiée, que chacun écoute vers par vers : la méthode est dans `docs/QASAID.md`.

@@ -20,9 +20,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ICI = Path(__file__).resolve().parent
-sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'wird'), str(ICI.parent / 'dollu')]
+sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'wird'), str(ICI.parent / 'dollu'), str(ICI.parent / 'qasaid')]
 import edition  # noqa: E402
 from check_dollu import COEUR as COEUR_DOLLU, PONT as PONT_DOLLU  # noqa: E402
+from check_qasaid import BARQUE, DEPOT as SITE_DES_VOIX, Site as SiteDesVoix  # noqa: E402
 from check_seance import COEUR, PONT  # noqa: E402
 from check_wird import catalogue as catalogue_wirds  # noqa: E402
 from controles import attendre as patienter  # noqa: E402
@@ -349,6 +350,29 @@ def premier_temps(navigateur, iphone, site, captures):
     assert r['joindre']['ok'] and js("__ouvert") == ['https://wa.me/221700000000?text=Bonsoir%20%C3%A0%20tous'], js("__ouvert")
     assert r['faux']['e'] == 'bad' and r['imprimer']['ok'] and js("__imprime") == 'Affiche - Essai' and r['long']['e'] == 'bad', r
     assert attendre(p, "__veilles.includes(1)"), 'écran allumé'
+
+    # ── Qaṣâ'id : un vers touché s'entend, dans les limites de la politique de la page ; l'écran verrouillé le montre et le commande ──
+    voix = SiteDesVoix(publie=False)
+    cx.route(SITE_DES_VOIX + '**', voix.repondre)
+    js("()=>{window.__gestes={};const f=MediaSession.prototype.setActionHandler;MediaSession.prototype.setActionHandler=function(n,g){__gestes[n]=g;f.call(this,n,g)}}")
+    dit = lambda: js("(m=>[m.playbackState,m.metadata&&m.metadata.title,m.metadata&&m.metadata.artist])(navigator.mediaSession)")
+    aller(f'#qasaid/{BARQUE}', "document.querySelectorAll('.qs-vers').length===4")
+    assert dit() == ['none', None, None], dit()
+    p.locator('.qs-vers').nth(1).click(position={'x': 40, 'y': 20})
+    titre, nom = voix.fiches[BARQUE]['titre'], voix.fiches[BARQUE]['voix'][0]['nom']
+    assert attendre(p, "navigator.mediaSession.playbackState==='playing'") and dit() == ['playing', titre, f'Vers 2 / 4 · {nom}'], dit()
+    assert voix.voix() and all(plage for _, plage in voix.voix()), 'seulement les octets des vers voulus'
+    js("__gestes.pause()")
+    assert attendre(p, "navigator.mediaSession.playbackState==='paused'")
+    js("__gestes.nexttrack()")
+    assert attendre(p, "navigator.mediaSession.metadata.artist.startsWith('Vers 3 / 4')"), dit()
+    js("__gestes.seekto({seekTime:0})")
+    assert attendre(p, "navigator.mediaSession.metadata.artist.startsWith('Vers 1 / 4')"), dit()
+    js("__gestes.play()")
+    assert attendre(p, "navigator.mediaSession.playbackState==='playing'")
+    photo('qasaid')
+    js("__gestes.stop()")
+    assert attendre(p, "navigator.mediaSession.playbackState==='none'") and dit()[1:] == [None, None] and not js("Object.values(__gestes).some(Boolean)"), dit()
 
     # ── Installée sur l'écran d'accueil : pas d'invitation, et un fichier à garder part par la feuille de partage ──
     js("sessionStorage.setItem('installee','1');localStorage.removeItem('turath.web.1')")

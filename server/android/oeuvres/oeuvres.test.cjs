@@ -17,3 +17,23 @@ for(const sep of ['***','*','…','|','\t','\n'])test('séparation '+JSON.string
 test('colonnes et recherche',()=>{a.deepEqual(C.decouper('a|b|c|d|e')[0],['a','b','c','d','e']);a.equal(C.plier('Été رِيح rīḥ'),'ete ريح rih')});
 test('refus',async()=>{for(const changer of [x=>x.id='../',x=>x.source.texte='',x=>x.vers=[],x=>x.vers[0][1]=1,x=>x.statut='relu',x=>x.pistes[0].reperes.reverse(),x=>x.pistes[0].reperes[0][1]=2,x=>x.pistes[0].url='x']){let x=structuredClone(f);changer(x);a.throws(()=>C.verifier(x))}await a.rejects(C.controler(p,new Blob(['x'])))});
 test('restauration répétée',()=>{const x=M.neuf(f);x.notes[1]='Rose';x.favoris=[0];x.positions.vent=50;const y=JSON.parse(JSON.stringify(x));a.deepEqual(M.reunir(M.reunir(null,y),y),x)});
+test('voix et repères reçus pour une œuvre déjà là',()=>{
+ const s=(id,h,reperes,plus)=>({...p,id,nom:id,sha256:h.repeat(64),reperes,...plus}),avec=(...pistes)=>M.neuf(C.verifier({...structuredClone(f),pistes})),noms=x=>x.f.pistes.map(p=>[p.id,p.reperes.length]);
+ const long=[[50,0,1],[300,1,1],[600,-1,0]],court=[[50,0,1]],autre=[[70,0,1],[310,1,1]];
+ // Une voix que l'appareil n'avait pas est ajoutée, dans les deux sens de lecture.
+ a.deepEqual(noms(M.reunir(avec(),avec(s('kurel','a',long)),true)),[['kurel',3]]);
+ a.deepEqual(noms(M.reunir(avec(s('solo','b',court)),avec(s('kurel','a',long)),true)),[['solo',1],['kurel',3]]);
+ // Même son : la version la plus complète reste, d'où qu'elle vienne.
+ a.deepEqual(noms(M.reunir(avec(s('kurel','a',court)),avec(s('kurel','a',long)),true)),[['kurel',3]]);
+ a.deepEqual(noms(M.reunir(avec(s('kurel','a',long)),avec(s('kurel','a',court)),true)),[['kurel',3]]);
+ // Deux calages différents : l'envoi reçu arrive à côté, une sauvegarde rendue ne double rien.
+ const ici=avec(s('kurel','a',long)),deux=M.reunir(ici,avec(s('kurel','a',autre)),true);
+ a.deepEqual(noms(deux),[['kurel',3],['kurel-2',2]]);a.equal(deux.f.pistes[1].nom,'kurel (reçue)');
+ a.deepEqual(noms(M.reunir(deux,avec(s('kurel','a',autre)),true)),[['kurel',3],['kurel-2',2]]);
+ a.deepEqual(noms(M.reunir(ici,avec(s('kurel','a',autre)))),[['kurel',3]]);
+ // Un autre son sous le même nom n'est jamais perdu.
+ a.deepEqual(noms(M.reunir(ici,avec(s('kurel','c',court)))),[['kurel',3],['kurel-2',1]]);
+ // La place et la voix choisie ici restent.
+ ici.voix='kurel';ici.positions.kurel=60;ici.place=1;const y=M.reunir(ici,avec(s('solo','b',court)),true);
+ a.equal(y.voix,'kurel');a.equal(y.positions.kurel,60);a.equal(y.place,1);a.deepEqual(noms(ici),[['kurel',3]])
+});

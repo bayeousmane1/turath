@@ -249,7 +249,7 @@ async function joindre(b,d,nom){
 async function recevoir(b){
  if(!b)return;
  const f=await OeuvresZip.lire(b,C,M);
- await M.sauver(M.reunir(await M.fiche(f.id),M.neuf(f)));location.hash='oeuvres/'+f.id
+ await M.sauver(M.reunir(await M.fiche(f.id),M.neuf(f),true));location.hash='oeuvres/'+f.id
 }
 function repetition(i){
  index=i;dialogue(`<h2>Répéter</h2><label>Du vers<input id="oe-a" type="number" min="1" value="${i+1}"></label><label>Au vers<input id="oe-b" type="number" min="1" value="${i+1}"></label>${[3,5,Infinity].map(n=>bouton('fois:'+n,n===Infinity?'Sans fin':'× '+n)).join('')}${bouton('suite','Arrêter la répétition')}`)

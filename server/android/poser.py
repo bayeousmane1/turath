@@ -8,11 +8,11 @@ import sys
 import tempfile
 
 ICI = Path(__file__).resolve().parent
-RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'direct', 'seance']
+RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'qasaid', 'direct', 'seance']
 ESSAIS = ['wird/wird.test.cjs', 'edition/sauvegarde.test.cjs', 'livres/livres.test.cjs',
           'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs',
           'oeuvres/oeuvres.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs', 'dollu/dollu.test.cjs',
-          'cartes/cartes.test.cjs', 'seance/seance.test.cjs']
+          'cartes/cartes.test.cjs', 'qasaid/qasaid.test.cjs', 'qasaid/cache.test.cjs', 'qasaid/moteur.test.cjs', 'qasaid/vues.test.cjs', 'seance/seance.test.cjs']
 
 
 def lancer(*commande, **env):
@@ -37,6 +37,9 @@ def main():
             # Les règles des cartes à partager (écrans permis, images acceptées), de même.
             lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('CartesRegles.java', 'CartesReglesTest.java')])
             lancer('java', '-cp', d, 'org.turath.app.CartesReglesTest')
+            # Les règles de l'écoute écran éteint (écrans permis, commandes, titres), de même.
+            lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('QasaidRegles.java', 'QasaidReglesTest.java')])
+            lancer('java', '-cp', d, 'org.turath.app.QasaidReglesTest')
             # Les règles de la Séance (écrans permis, actions, rendez-vous confié à l'agenda), de même.
             lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('SeanceRegles.java', 'SeanceReglesTest.java')])
             lancer('java', '-cp', d, 'org.turath.app.SeanceReglesTest')

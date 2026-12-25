@@ -237,6 +237,7 @@ jobs:
               assert {f"assets/www/kamil/site/{n}" for n in ("index.html","coran.woff2",*(f"t/{r}{i:02}.txt" for r in "hw" for i in range(1,61)))} <= names
               assert sum(n.startswith("assets/www/tafsir/") for n in names) == 114
               assert not any(n.endswith(".pages") or "mushaf-warsh" in n for n in names), "aucune page de mushaf dans l'application"
+              assert not any(n.endswith(".weba") or "qasaid" in n for n in names), "aucun son de qaṣîda dans l'application"
               assert {"assets/www/qibla/lieux.json", "assets/www/qibla/monde.json"} <= names
               assert b"quranenc.com" not in apk.read("assets/www/index.html").split(b"<style",1)[0]
               assert b"connect-src https://fsktclgccjayztlmorwy.supabase.co" in apk.read("assets/community/index.html")

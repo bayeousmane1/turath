@@ -7,6 +7,7 @@ Un verset, un vers d'un de tes textes ou une étape de vie du Patrimoine devient
 - **Coran.** Le bouton d'envoi, sous chaque verset, ouvre « Partager en image ».
 - **Livres.** Touche le numéro d'un passage, puis « En image ».
 - **Khassaïdes et œuvres.** Touche « … » à côté d'un vers, puis « En image ».
+- **Qaṣâ'id des Cheikhs.** Le vers en cours porte un bouton de partage.
 - **Patrimoine Soufi.** Chaque étape de vie a son bouton « En image ».
 
 La feuille montre la vraie carte, en plus petit. Pour le Coran, les livres et les œuvres, « Envoyer le texte seul » garde l'ancien envoi en texte.

@@ -22,6 +22,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Wirds** | Catalogue par voie, lecture guidée, chapelet lumineux, reprise là où l'on s'était arrêté. |
 | **Patrimoine Soufi** | Douze maîtres, leurs vies étape par étape, leurs œuvres, leurs lignées et une carte de leurs voyages. Aucun portrait, et les dates incertaines sont signalées. |
 | **Khassaïdes et œuvres** | Un poème vers par vers, avec phonétique et traductions, et la voix qui le suit : le vers récité s’éclaire. Répétition d’un passage, plusieurs voix, calage du son à la main, envoi à un proche. Les textes et les sons sont les tiens. |
+| **Qaṣâ'id des Cheikhs** | Des qaṣâ'id publiées avec leur source, à suivre vers par vers : toucher un vers lance sa récitation. De une à cinq voix, Kurel (groupe) ou Rajass (solo), et l'on passe de l'une à l'autre au même vers. Ce qui a été écouté reste sans Internet, et une voix entière se télécharge d'un appui. |
 | **Studio de répétition** | Pour le Kourel : la qaṣîda (PDF ou photos) et l’audio de référence côte à côte. Passages nommés liés aux pages, boucle A↔B, vitesse sans changer la voix, coupes sans rien effacer, essai au micro comparé à la référence, vocaux du Djeuwrign épinglés, envoi sur WhatsApp. Tout reste sur l’appareil. |
 | **Mes Dollu et Distribution Qaṣâ'id** | Tes recueils à réciter, avec planning et rappels. Un Dollu se partage par lien ou QR : les lecteurs suivent tes pages, sans application. Les qaṣâ'id d'un cercle se répartissent sans qu'une récitation soit donnée deux fois. |
 | **Séance de dahira** | Le programme d'une soirée sur une seule fiche : un seul lien et un seul QR Code ouvrent le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id. L'organisateur dit quelle étape commence ; elle s'affiche chez chacun, sans application ni compte. |
@@ -66,6 +67,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
 - [Séance de dahira : guide](docs/SEANCE.md) et [page des invités](https://bayeousmane1.github.io/turath/s/)
 - [Mushaf Warsh : guide et format des livrets](docs/MUSHAF.md) et [site des livrets](https://bayeousmane1.github.io/turath-mushaf-warsh/)
+- [Qaṣâ'id des Cheikhs : guide, format et préparation des voix](docs/QASAID.md)
 - [Explication des versets : méthode et limites](docs/TAFSIR.md)
 - [Qibla : méthode et précision](docs/QIBLA.md)
 - [Cercle ouvert : installation et réglages](docs/CERCLE-OUVERT.md)

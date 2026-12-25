@@ -143,6 +143,16 @@ body[data-space=oeuvres] .workspace>footer,body[data-space=oeuvres]:has(.oe-fixe
 .oe-touches button{padding:6px 2px;font-size:13px}
 .oe-zone [data-oe=cal-next]{width:100%;font-size:20px;min-height:56px}
 #oe-aide button{width:100%;background:var(--oe-pale);color:var(--gold);margin-top:5px}
+/* Vérifier à l'oreille : les touches du calage s'effacent devant trois gestes. */
+.oe-zone #oe-ecoute{display:flex;width:100%;min-height:52px;margin:4px 0 12px}
+.oe-juge{display:none}
+.oe-oreille :is(.oe-touches,.oe-commandes,#oe-aide,#oe-ecoute,details,.oe-etape label,.oe-barre>[data-oe=cal-next]){display:none}
+.oe-oreille .oe-juge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.oe-juge p{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+.oe-zone .oe-juge button{padding:6px 4px;font-size:14px;line-height:1.25}
+.oe-zone .oe-juge [data-oe=cal-juste]{grid-column:2/4;min-height:56px;border:0;background:#064832;color:#fff1c8;font-size:18px}
+.oe-juge [data-oe=cal-fini]{grid-column:1/-1;border:0;background:none}
+.oe-instant{margin:10px 0;text-align:center;color:var(--gold);font-variant-numeric:tabular-nums}
 .oe-zone summary{cursor:pointer;min-height:46px;padding:12px;font-weight:600}
 #oe-total{color:var(--gold);float:right;font-size:13px}
 #oe-reperes>div{display:grid;grid-template-columns:1fr 54px 54px 44px;gap:5px;margin:6px auto}

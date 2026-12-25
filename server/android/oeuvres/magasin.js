@@ -18,18 +18,30 @@ async function agir(n,op,...args){
 const liste=()=>agir('textes','getAll'),fiche=id=>agir('textes','get',id),sauver=x=>agir('textes','put',x,x.f.id);
 const son=p=>agir('sons','get',p.sha256),ajouter=async(p,b)=>agir('sons','put',await C.controler(p,b),p.sha256);
 const neuf=f=>({f:C.verifier(f),notes:{},favoris:[],positions:{},voix:'',ouvert:0,place:0});
-function reunir(a,x){
+/* Les voix reçues rejoignent celles d'ici. Pour un même son, les repères les plus complets l'emportent quand ils contiennent les autres ;
+   deux calages différents restent côte à côte : rien de ce qui a été calé n'est remplacé en silence. */
+const contient=(a,b)=>{const l=new Set(a.map(String));return b.every(r=>l.has(String(r)))};
+function voix(ici,recues,recu){
+ const l=ici.map(p=>({...p}));
+ for(const p of recues){
+ if(l.some(t=>t.sha256===p.sha256&&contient(t.reperes,p.reperes)))continue;
+ const t=l.find(t=>t.id===p.id),meme=t?.sha256===p.sha256;
+ if(meme&&contient(p.reperes,t.reperes)){t.reperes=p.reperes;if(p.onde)t.onde=p.onde;continue}
+ if(meme&&!recu||l.length>=16)continue;
+ let k=1,id=p.id;while(l.some(t=>t.id===id))id=p.id.slice(0,76)+'-'+ ++k;
+ l.push(k>1?{...p,id,nom:p.nom.slice(0,225)+' (reçue)'}:p)
+ }
+ return l
+}
+function reunir(a,x,recu){
  const b=neuf(x.f),n=x.f.vers.length-1,ok=i=>C.entier(i,0,n);
  if(a&&JSON.stringify(a.f.vers)!==JSON.stringify(x.f.vers))throw Error('Une autre version porte déjà ce nom. Ton texte est conservé.');
+ if(a)b.f={...a.f,pistes:voix(a.f.pistes,x.f.pistes,recu)};
  for(const d of [x,a].filter(Boolean)){
- if(d!==x)b.f=d.f;
  for(const [k,v] of Object.entries(d.notes||{}))if(ok(+k)&&String(+k)===k&&typeof v==='string'&&v.length<=5000)b.notes[k]=v;
  for(const i of d.favoris||[])if(ok(i)&&!b.favoris.includes(i))b.favoris.push(i);
- for(const p of d.f.pistes){
- if(!b.f.pistes.some(t=>t.id===p.id))b.f.pistes.push(p);
- if(C.entier(d.positions?.[p.id],0,p.duree))b.positions[p.id]=d.positions[p.id]
- }
- if(d.f.pistes.some(p=>p.id===d.voix))b.voix=d.voix;
+ for(const p of b.f.pistes)if(C.entier(d.positions?.[p.id],0,p.duree))b.positions[p.id]=d.positions[p.id];
+ if(b.f.pistes.some(p=>p.id===d.voix))b.voix=d.voix;
  if(ok(d.place))b.place=d.place;
  if(Number.isSafeInteger(d.ouvert))b.ouvert=d.ouvert;
  if(d.garde===true)b.garde=true;

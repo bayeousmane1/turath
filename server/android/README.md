@@ -11,6 +11,7 @@ L'interface est une seule page, construite à partir d'une coque et d'espaces in
 | `edition/` | La coque (`coquille.js`), l'accueil, la recherche, les favoris et notes, les paramètres et la sauvegarde, le Coran, le Direct, l'affichage et le mode familial |
 | `livres/` | Livres et khassaïdes ajoutés par le lecteur |
 | `oeuvres/` | Khassaïdes et œuvres : texte vers par vers, voix synchronisée, calage (`docs/OEUVRES.md`) |
+| `qasaid/` | Qaṣâ'id des Cheikhs : récitation suivie vers par vers, une à cinq voix, voix gardées sans Internet, outil de préparation des enregistrements (`docs/QASAID.md`) |
 | `studio/` | Studio de répétition : pages, audio de référence, passages, coupes, essais, retours, partage Android (`docs/STUDIO.md`) |
 | `dollu/` | Mes Dollu et Distribution Qaṣâ'id : recueils, planning et rappels, partage suivi, répartition, page des invités (`docs/DOLLU.md`) |
 | `seance/` | Séance de dahira : la fiche d'une soirée, un seul lien pour le Kamil, le Dollu et la distribution, l'étape en direct, page des invités (`docs/SEANCE.md`) |
@@ -35,7 +36,7 @@ python3 server/android/verifier.py /tmp/turath livres    # essaie une seule rubr
 
 La liste des rubriques et de leurs essais est dans `poser.py`. Les captures arrivent dans `/tmp/turath/captures`.
 
-Le fichier du flux est la référence : archive vérifiée par empreinte, installation des espaces, tests Node, construction, puis `test_edition.py`, la recette complète dans un navigateur à 360, 393, 800 et 1 280 px. Aucune étape ne contacte la production : le micro, le site des livrets et le serveur du Cercle y sont joués.
+Le fichier du flux est la référence : archive vérifiée par empreinte, installation des espaces, tests Node, construction, puis `test_edition.py`, la recette complète dans un navigateur à 360, 393, 800 et 1 280 px. Aucune étape ne contacte la production : le micro, le site des livrets, celui des voix et le serveur du Cercle y sont joués.
 
 `test-community-emulator.yml` installe l'APK compilé sur un émulateur neuf, sans réseau : accueil, Cercle, Direct, PDF, un livre ajouté puis retrouvé après redémarrage, et la fenêtre de sauvegarde.
 
@@ -45,8 +46,9 @@ Le fichier du flux est la référence : archive vérifiée par empreinte, instal
 2. **Livres** : ajouter un PDF et un texte collé, poser un signet, joindre un enregistrement.
 3. **Paramètres** : sauvegarder, puis restaurer le fichier sur un autre appareil.
 4. **Direct** : refuser puis autoriser le micro, vérifier l'arrêt et le passage en arrière-plan. La reconnaissance reste expérimentale et ne juge pas la récitation.
-5. Qibla, Khatm Kamil et Mushaf Warsh : voir leurs guides dans `docs/`.
-6. **Cercle** : il vit dans une page séparée, avec une seule destination réseau et sans accès au micro. Réglages : `docs/CERCLE-OUVERT.md`.
+5. **Qaṣâ'id** : tout en bas de l'onglet, « Vérifier cet appareil » essaie la lecture vers par vers, la vitesse et l'écoute écran éteint.
+6. Qibla, Khatm Kamil et Mushaf Warsh : voir leurs guides dans `docs/`.
+7. **Cercle** : il vit dans une page séparée, avec une seule destination réseau et sans accès au micro. Réglages : `docs/CERCLE-OUVERT.md`.
 
 ## Avant une diffusion sur le Play Store
 

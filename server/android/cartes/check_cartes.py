@@ -66,10 +66,10 @@ def check_cartes(browser, route, entry, width, height, capture):
     def dites():
         return js("[...document.querySelectorAll('#ca-scene canvas')].map(c=>c.getAttribute('aria-label'))")
 
-    def toucher(geste, puis):
+    def toucher(geste, puis, delai=8000):
         js("document.querySelector('#ca-scene').removeAttribute('data-essai')")
         p.locator(f'.ca-feuille [data-ca={geste}]').click()
-        attendre(puis)
+        attendre(puis, delai)
         attendre("!document.querySelector('.ca-feuille').classList.contains('ca-occupe')")
 
     def envoyees(format_, nombre):
@@ -210,7 +210,7 @@ def check_cartes(browser, route, entry, width, height, capture):
         assert all(encre(i)[2] > 120 for i in range(n))
     tenue('long')
     vue('long')
-    toucher('envoyer', 'window.__cartes.envoi&&__cartes.envoi.nombre>1')
+    toucher('envoyer', 'window.__cartes.envoi&&__cartes.envoi.nombre>1', 30000)  # une dizaine de grandes images à préparer
     n = js('__cartes.envoi.nombre')
     assert js('__cartes.ops').count('image') >= n
     envoyees('carre', n)

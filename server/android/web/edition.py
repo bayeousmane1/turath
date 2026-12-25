@@ -7,8 +7,9 @@
     python3 server/android/web/edition.py --verifie docs/app                       contrôle une édition déjà publiée
 
 L'application Android n'ouvre aucune connexion depuis sa page : ses appels passent par le téléphone. Ici, la page appelle
-elle-même quatre fonctions du serveur (Kamil, Dollu, Séance, catalogue des wirds) ; sa politique de sécurité n'autorise
-que ces quatre adresses. Tant que l'édition est une version d'essai, elle demande aux moteurs de recherche de ne pas la référencer.
+elle-même quatre fonctions du serveur (Kamil, Dollu, Séance, catalogue des wirds) ; sa politique de sécurité n'ajoute
+que ces quatre adresses à celles de l'application (les livrets du mushaf et les voix des qaṣâ'id). Tant que l'édition est une
+version d'essai, elle demande aux moteurs de recherche de ne pas la référencer.
 """
 import base64
 import hashlib
@@ -28,7 +29,10 @@ TETE = ('<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-
         '<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">')
 VUE = '<meta name="viewport" content="width=device-width, initial-scale=1">'
 COULEUR = '<meta name="theme-color" content="#123c32">'
-LIENS = "connect-src 'self' https://bayeousmane1.github.io/turath-mushaf-warsh/;"
+# Ce que la page de l'application joint déjà elle-même : les livrets du mushaf, puis les voix des qaṣâ'id (voir qasaid/install.py).
+PUBLICS = ['https://bayeousmane1.github.io/turath-mushaf-warsh/', 'https://bayeousmane1.github.io/turath-qasaid-audio/']
+PUBLICS += [f'https://bayeousmane1.github.io/turath-qasaid-audio-{n}/' for n in range(2, 10)]
+LIENS = "connect-src 'self' " + ' '.join(PUBLICS) + ';'
 
 
 def empreinte(octets):
@@ -140,7 +144,7 @@ def construire(base, site, web=None):
     return web
 
 
-def verifier(web, essai=False):
+def verifier(web, essai=False, ancienne=False):
     """Une édition complète et cohérente : chaque fichier a l'empreinte que le mode hors connexion attend, rien ne manque, rien ne traîne."""
     page = (web / 'index.html').read_text(encoding='utf-8')
     (i, j), (k, l) = blocs(page)
@@ -150,9 +154,12 @@ def verifier(web, essai=False):
         assert interdit not in regle, interdit
     config = reglages()
     liens = re.search(r"connect-src ([^;]*);", regle)[1].split()
-    assert liens[:2] == ["'self'", 'https://bayeousmane1.github.io/turath-mushaf-warsh/'], liens
-    n = 2 + len(RUBRIQUES)
-    assert liens[2:n] == [config['url'] + '/rest/v1/rpc/community_' + r for r in RUBRIQUES] and len(liens) == n + 1 and liens[n].endswith('/k/'), liens
+    # Une édition mise en ligne avant l'onglet des qaṣâ'id ne nomme que les livrets ; celle que l'on construit nomme tout.
+    publics = PUBLICS if liens[1:1 + len(PUBLICS)] == PUBLICS or not ancienne else PUBLICS[:1]
+    m = 1 + len(publics)
+    n = m + len(RUBRIQUES)
+    assert liens[:m] == ["'self'"] + publics, liens
+    assert liens[m:n] == [config['url'] + '/rest/v1/rpc/community_' + r for r in RUBRIQUES] and len(liens) == n + 1 and liens[n].endswith('/k/'), liens
     assert essai and liens[n].startswith('http://127.0.0.1:') or liens[n] == SITE + 'k/', liens[n]
     assert page.count('<script') == 2 and '<script src="web.js"></script>' in page
     sw = (web / 'sw.js').read_text(encoding='utf-8')
@@ -176,7 +183,7 @@ def verifier(web, essai=False):
 
 def main(args):
     if args[:1] == ['--verifie']:
-        return verifier(Path(args[1]).resolve())
+        return verifier(Path(args[1]).resolve(), ancienne=True)
     base = Path(args[0]).resolve()
     site = args[args.index('--site') + 1] if '--site' in args else SITE
     assert re.fullmatch(r'https?://[A-Za-z0-9.:-]+/([A-Za-z0-9._-]+/)*', site), site
