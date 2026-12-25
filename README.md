@@ -27,6 +27,8 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Mes Dollu et Distribution Qaṣâ'id** | Tes recueils à réciter, avec planning et rappels. Un Dollu se partage par lien ou QR : les lecteurs suivent tes pages, sans application. Les qaṣâ'id d'un cercle se répartissent sans qu'une récitation soit donnée deux fois. |
 | **Écoute & Trajet** | Pour la voiture, les transports ou la nuit : sourates, juz et sons de l'appareil s'enchaînent seuls, écran éteint, et se commandent au casque. Grand écran à trois très gros boutons, minuterie de sommeil qui baisse doucement le son, listes gardées. |
 | **Séance de dahira** | Le programme d'une soirée sur une seule fiche : un seul lien et un seul QR Code ouvrent le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id. L'organisateur dit quelle étape commence ; elle s'affiche chez chacun, sans application ni compte. |
+| **Calendrier spirituel** | La date de l'hégire, et les temps forts de l'année au Sénégal : fêtes islamiques, Magal, Gamou, Appel des Layènes. Cinq traditions à choisir librement, ses propres dates, des rappels deux jours avant. Les dates sont calculées pour le ciel du Sénégal et dites comme telles : l'annonce fait foi. |
+| **Carnet de douas** | Tes intentions, écrites avec tes mots, rangées par moment. Rien n'est envoyé, et un code peut fermer le carnet : il est alors chiffré sur l'appareil. |
 | **Cartes à partager** | Un verset, un vers ou une étape de vie devient une image soignée, prête pour un statut WhatsApp ou une story. Le texte n'est jamais coupé ni retouché, et l'image est fabriquée sur l'appareil. |
 | **Livres et khassaïdes** | Tes textes à toi : PDF, Word, EPUB, texte ou photos de pages. Lecture simple, signets, notes, récitation jointe. |
 | **Favoris et notes** | Tout ce que tu as gardé au même endroit, et un seul fichier pour sauvegarder ou restaurer. |
@@ -69,6 +71,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 - [Lecture du Coran : la page des versets](docs/LECTURE.md)
 - [Écoute & Trajet : guide](docs/ECOUTE.md)
 - [Carnet de douas : guide, code et limites](docs/DOUAS.md)
+- [Calendrier spirituel : temps forts, rappels, calcul des dates et limites](docs/CALENDRIER.md)
 - [Séance de dahira : guide](docs/SEANCE.md) et [page des invités](https://bayeousmane1.github.io/turath/s/)
 - [Mushaf Warsh : guide et format des livrets](docs/MUSHAF.md) et [site des livrets](https://bayeousmane1.github.io/turath-mushaf-warsh/)
 - [Qaṣâ'id des Cheikhs : guide, format et préparation des voix](docs/QASAID.md)

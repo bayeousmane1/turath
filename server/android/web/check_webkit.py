@@ -3,7 +3,9 @@
     python3 server/android/web/check_webkit.py <dossier>/turath-v041 [dossier des captures]
 
 La page démarre, chaque rubrique du menu s'affiche sans erreur ni débordement, le Coran et une explication se lisent,
-un verset touché dans une page de texte se range au-dessus de sa fiche, le carnet de douas se chiffre et se rouvre, puis toute l'application se range pour le hors connexion. Le serveur n'est pas appelé."""
+un verset touché dans une page de texte se range au-dessus de sa fiche, le carnet de douas se chiffre et se rouvre,
+le calendrier donne la date de l'hégire et son fichier d'agenda, puis toute l'application se range pour le hors connexion.
+Le serveur n'est pas appelé."""
 import json
 import re
 import shutil
@@ -154,6 +156,41 @@ def main(args):
         v = w.js(VU)
         assert not v['err'] and not v['csp'] and v['large'] <= 1, ('carnet de douas', v)
         w.js("localStorage.removeItem('turath.douas.1');localStorage.removeItem('turath.douas.porte')")
+
+        # ── Calendrier spirituel : la date de l'hégire, la fiche d'un temps fort et le fichier d'agenda, dans ce moteur aussi ──
+        w.js("location.hash='#calendrier'")
+        w.attendre("!!document.querySelector('#cl-page .cl-phare')&&document.querySelectorAll('#cl-page .cl-jours .cl-case').length===7")
+        tete = w.js("return document.querySelector('#cl-page .cl-tete p').textContent")
+        assert re.fullmatch(r'(1er|\d{1,2}) \S+( \S+)? 14\d\d · Calendrier lunaire', tete), tete
+        assert w.js("return document.querySelectorAll('#cl-page .cl-jours [aria-current=date]').length") == 1
+        nom = w.js("return document.querySelector('#cl-page .cl-phare .cl-nom').textContent")
+        time.sleep(.4)
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'] and v['large'] <= 1, ('calendrier', v)
+        photo('calendrier')
+        w.js(toucher, '#cl-page .cl-phare')
+        w.attendre("!!document.querySelector('#cl-feuille')&&document.querySelector('#cl-feuille').open")
+        assert w.js("return document.querySelector('#cl-feuille h2').textContent") == nom
+        assert 'annonce fait foi' in w.js("return document.querySelector('#cl-feuille .cl-origine').textContent")
+        photo('calendrier-fiche')
+        w.js(toucher, '#cl-feuille [data-cl="fermer"]')
+        w.attendre("!document.querySelector('#cl-feuille').open")
+        w.js("location.hash='#calendrier/rappels'")
+        w.attendre("!!document.querySelector('#cl-page .cl-agenda')")
+        w.js(toucher, '#cl-page [data-cl="tradition:mouride"]')
+        w.attendre("(JSON.parse(localStorage.getItem('turath.calendrier.1')||'{}').traditions||{}).mouride===true")
+        # Le fichier d'agenda est retenu au passage, sans laisser le moteur ouvrir un téléchargement.
+        w.js("window.__ics=null;const o=URL.createObjectURL,c=HTMLAnchorElement.prototype.click;window.__rendre=()=>{URL.createObjectURL=o;HTMLAnchorElement.prototype.click=c};"
+             "URL.createObjectURL=b=>{window.__ics=b;return o.call(URL,b)};HTMLAnchorElement.prototype.click=function(){}")
+        w.js(toucher, '#cl-page [data-cl="agenda"]')
+        w.attendre("!!window.__ics")
+        ics = w.asynchrone("const fin=arguments[arguments.length-1];window.__ics.text().then(fin,()=>fin(''))")
+        w.js("window.__rendre()")
+        assert ics.startswith('BEGIN:VCALENDAR\r\n') and 'SUMMARY:Grand Magal de Touba' in ics and ics.count('BEGIN:VEVENT') >= 9, ics[:300]
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'] and v['large'] <= 1, ('mes rappels', v)
+        photo('calendrier-rappels')
+        w.js("localStorage.removeItem('turath.calendrier.1');localStorage.removeItem('turath.calendrier.vu')")
 
         # ── Hors connexion : le mode se met en place et tout finit rangé, fichier par fichier ──
         w.attendre("!!navigator.serviceWorker&&!!navigator.serviceWorker.controller", 20)

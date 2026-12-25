@@ -14,7 +14,9 @@ T7 = 'La maison à finir avant la saison des pluies'
 T8 = 'Un toit solide pour la famille de Fatou'
 AMI = 'L’ami "Kéba" <i>'
 MERCI = 'Elle a réussi, avec mention.'
-TEXTES = (T1, T2, T3, T5, T6, T7, T8, MERCI, AMI, 'mère', 'Moussa', 'Awa')
+# Les mots cherchés dans ce qui est chiffré portent un signe absent du base64 (espace, accent) ou sont assez longs :
+# trois lettres seules, comme « Awa », s'y trouvent par hasard une fois sur cinquante.
+TEXTES = (T1, T2, T3, T5, T6, T7, T8, MERCI, AMI, 'mère', 'Moussa', ' Awa')
 CODE, CODE2 = '2468', 'matin-clair-7'
 MERCREDI, VENDREDI, SAMEDI = '2026-12-23T14:00:00Z', '2026-12-25T05:10:00Z', '2026-12-26T05:10:00Z'
 
