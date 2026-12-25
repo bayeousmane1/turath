@@ -14,6 +14,7 @@ from apprendre.check_apprendre import check_apprendre
 from oeuvres.check_oeuvres import check_oeuvres
 from studio.check_studio import check_studio
 from dollu.check_dollu import check_dollu
+from cartes.check_cartes import check_cartes
 from patrimoine.check_patrimoine import check_patrimoine
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -106,6 +107,7 @@ with sync_playwright() as pw:
         check_oeuvres(browser,route,entry,width,height,capture)
         check_studio(browser,route,entry,width,height,capture)
         check_dollu(browser,route,entry,width,height,capture)
+        check_cartes(browser,route,entry,width,height,capture)
         check_apprendre(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)
         check_kamil(browser,route,entry,width,height,capture)

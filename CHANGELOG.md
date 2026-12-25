@@ -89,6 +89,13 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Les pages partagées s'effacent à l'arrêt du partage, ou après 14 jours sans activité (`server/sql/community-dollu.sql`, `docs/DOLLU.md`).
 - Studio de répétition : « Se tester » répondait « Le micro n'est pas disponible » alors que le micro était autorisé. L'autorisation Android qui manquait est déclarée.
 
+### Cartes à partager
+- « Partager en image » : un verset, un passage d'un livre, un vers d'une œuvre ou une étape du Patrimoine devient une image prête pour un statut WhatsApp, une story ou un message (`docs/CARTES.md`).
+- Trois formats (Statut, Portrait, Carré) et trois jeux de couleurs (Émeraude, Nuit, Ivoire), avec ou sans la traduction. L'aperçu est la vraie carte ; les choix sont gardés.
+- Le texte n'est jamais retouché ni coupé : un verset long passe sur plusieurs cartes numérotées, une marque de pause ne commence jamais une ligne, un vers garde ses lignes. La traduction porte le nom de son auteur.
+- « Envoyer » ouvre les applications d'Android ; « Enregistrer » range l'image dans la galerie, dossier TURATH, sans autorisation à demander. Rien ne quitte l'appareil avant ce choix.
+- Dans le Coran, le bouton d'envoi d'un verset ouvre désormais cette feuille ; « Envoyer le texte seul » garde l'ancien envoi.
+
 ### Patrimoine Soufi
 - Nouvelle rubrique dans l'onglet Livres : 12 maîtres du Sénégal, d'Afrique de l'Ouest, du Maghreb et d'Orient, avec leur vie, 54 étapes à lire une à une, leurs œuvres, leurs lieux et les sources.
 - Atlas hors connexion : 32 lieux, le voyage de chaque vie, le chemin des voies jusqu'au Sénégal, six lignées et une frise des époques.

@@ -8,10 +8,11 @@ import sys
 import tempfile
 
 ICI = Path(__file__).resolve().parent
-RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu']
+RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes']
 ESSAIS = ['wird/wird.test.cjs', 'edition/sauvegarde.test.cjs', 'livres/livres.test.cjs',
           'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs',
-          'oeuvres/oeuvres.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs', 'dollu/dollu.test.cjs']
+          'oeuvres/oeuvres.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs', 'dollu/dollu.test.cjs',
+          'cartes/cartes.test.cjs']
 
 
 def lancer(*commande, **env):
@@ -33,6 +34,9 @@ def main():
             # Les règles du Dollu (écrans permis, actions, prochain rappel), de même.
             lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('DolluRegles.java', 'DolluReglesTest.java')])
             lancer('java', '-cp', d, 'org.turath.app.DolluReglesTest')
+            # Les règles des cartes à partager (écrans permis, images acceptées), de même.
+            lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('CartesRegles.java', 'CartesReglesTest.java')])
+            lancer('java', '-cp', d, 'org.turath.app.CartesReglesTest')
         return
     # La page des participants est livrée construite : elle doit correspondre à ses sources.
     lancer(sys.executable, ICI / 'kamil/build_page.py', '--verifie')

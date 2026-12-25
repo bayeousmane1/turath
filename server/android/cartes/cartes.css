@@ -1,0 +1,44 @@
+/* Cartes à partager : la feuille d'aperçu (cartes/ui.js). Les couleurs des cartes elles-mêmes sont dans coeur.js. */
+.ca-feuille{width:min(560px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;padding:22px clamp(16px,4vw,28px) max(20px,env(safe-area-inset-bottom));border:0;border-radius:26px 26px 0 0;background:var(--panel);color:var(--text);overflow:auto;overscroll-behavior:contain}
+.ca-feuille::backdrop{background:#04120fb8}
+.ca-feuille[open]{animation:ca-monte .220s ease-out}
+@keyframes ca-monte{from{transform:translateY(28px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ca-feuille[open]{animation:none}}
+@media(min-width:760px){.ca-feuille{margin:auto;border-radius:26px}}
+.ca-feuille h2{font:500 24px/1.250 var(--book);margin:0 52px 12px 0;overflow-wrap:anywhere}
+.ca-feuille .ca-fermer{position:sticky;top:-8px;z-index:1;float:right;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:-6px -6px 0 0;padding:0;border:0;border-radius:50%;background:var(--soft);color:var(--text)}
+.ca-scene{clear:both;display:flex;gap:14px;min-height:140px;margin:0 -4px;padding:6px 4px 16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px}
+.ca-scene::-webkit-scrollbar{display:none}
+.ca-scene:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ca-carte{flex:none;width:auto;height:auto;max-width:100%;max-height:max(200px,min(46dvh,500px,94dvh - 428px));border-radius:16px;box-shadow:0 10px 24px #07181238,0 1px 3px #07181229;scroll-snap-align:center}
+.ca-carte:first-child{margin-inline-start:auto}
+.ca-carte:last-child{margin-inline-end:auto}
+.ca-compte{margin:-8px 0 2px;text-align:center;color:var(--muted);font:500 13.500px/1.4 system-ui,sans-serif}
+.ca-refus{margin:auto;max-width:34ch;text-align:center;font:500 16px/1.5 system-ui,sans-serif}
+.ca-choix{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+.ca-choix>b{flex:none;min-width:76px;color:var(--gold);font:700 12px/1.4 system-ui,sans-serif;letter-spacing:.100em;text-transform:uppercase}
+.ca-puce{position:relative;display:inline-flex}
+.ca-puce input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ca-puce span{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 15px;border:1px solid var(--line);border-radius:23px;background:var(--bg);font:600 15px/1.2 system-ui,sans-serif}
+.ca-puce input:checked+span{border-color:var(--accent);background:var(--accent);color:var(--bg)}
+.ca-puce input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.ca-teinte span{position:relative;width:44px;padding:0;border-width:2px;border-radius:50%;background:none}
+.ca-teinte span::after{content:"";position:absolute;inset:4px;border:2px solid #d9b55c;border-radius:50%}
+.ca-teinte input:checked+span{border-width:3px;border-color:var(--accent);background:none}
+.ca-t-emeraude span::after{background:#0e4a37}
+.ca-t-nuit span::after{background:#111b1d}
+.ca-t-ivoire span::after{background:#fdf9ee;border-color:#96690f}
+.ca-bascule{display:flex;align-items:center;gap:12px;min-height:44px;margin:8px 0 0;font:600 15px/1.3 system-ui,sans-serif}
+.ca-bascule input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.ca-actes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.ca-actes button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:50px;padding:8px 12px;border-radius:25px;font:700 16px/1.2 system-ui,sans-serif}
+.ca-actes button:not(.primary){border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.ca-actes button:disabled{opacity:.450}
+.ca-actes svg{flex:none}
+.ca-feuille .ca-lien{display:block;min-height:44px;margin:2px auto 0;padding:8px 14px;border:0;background:none;color:var(--accent);font:600 15px/1.2 system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.ca-etat{min-height:21px;margin:4px 0 0;text-align:center;color:var(--muted);font:500 14px/1.5 system-ui,sans-serif}
+.ca-occupe .ca-actes,.ca-occupe .ca-choix,.ca-occupe .ca-bascule,.ca-occupe .ca-lien{opacity:.550;pointer-events:none}
+/* Petit téléphone : les deux gestes restent côte à côte et tout tient sans défiler ; les deux titres, dits par ailleurs, laissent la place. */
+@media(max-width:380px){.ca-choix>b,.ca-actes button:not(.primary) svg{display:none}.ca-actes{gap:8px}.ca-actes button{padding-inline:8px}}
+/* Dans une étape du Patrimoine : le lieu et « En image », côte à côte. */
+.ca-rang{display:flex;flex-wrap:wrap;gap:8px}
