@@ -159,4 +159,5 @@ html:not([data-theme=ivory]) .lr .lr-danger{color:#ff9c91}
 @media(prefers-reduced-motion:reduce){.lr-feuille[open],.lr-eclat{animation:none}}
 
 .lr-onglets::-webkit-scrollbar{display:none}
-@media(max-width:480px){.lr-onglets{gap:2px}.lr-onglets a{font-size:13px;gap:5px;padding:6px 5px}.lr-onglets svg{display:none}}
+@media(max-width:480px){.lr-onglets{gap:2px;overflow:hidden}.lr-onglets a{display:block;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:13px;line-height:32px;padding:6px 3px}.lr-onglets svg{display:none}}
+@media(max-width:380px){.lr-onglets a{font-size:12.500px;padding:6px 2px}}
