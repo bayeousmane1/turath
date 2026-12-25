@@ -253,6 +253,8 @@ def proposer(x, vers, reperes=(), fois=None, dire=lambda s: None):
             n = q * vers
             # Deux départs : libre, puis sur la toute première attaque ; le découpage le mieux noté l'emporte.
             l2 = [_chercher(t, w, hors, dessin, [0, 1] * n, f, [T / n / 2] * 3) for f in ([{0: (main[0][0], .45)}] if main else [{}, {0: (t[0], .1)}])]
+            if main and not any(l2):           # un lecteur affiche la seconde entière : « 0:08 » veut dire entre 8 et 9
+                l2 = [_chercher(t, w, hors, dessin, [0, 1] * n, {0: (main[0][0] + .6, .6)}, [T / n / 2] * 3)]
             s = max([x for x in l2 if x], key=lambda x: x['note'], default=None)
             if not s:
                 continue
@@ -262,7 +264,7 @@ def proposer(x, vers, reperes=(), fois=None, dire=lambda s: None):
             l.append((redites if moities < .35 and redites > .35 else -moities if q == 1 else -1, q, s))
             dire(f"chaque vers {q} fois : air {s['air'].mean():.2f}, respirations {s['souffle'].mean():.2f}, mots redits {redites:+.2f}, moitiés {moities:+.2f}")
         if not l:
-            raise SystemExit('Aucun découpage possible : cale au doigt les trois premiers vers, reprises comprises.')
+            raise SystemExit('Aucun découpage possible : cale au doigt les trois premiers vers, avec leurs reprises et le refrain qui les suit.')
         _, q, s = max(l, key=lambda e: e[0])
         suite = [(v, int(k == 0)) for v in range(vers) for k in range(q)]
     else:

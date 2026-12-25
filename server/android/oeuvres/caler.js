@@ -16,7 +16,7 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  function dessiner(){
  $('.oe-atelier header small').textContent=x.f.titre+' · '+t.nom;
  $('#oe-page').classList.toggle('oe-oreille',oreille>=0);if(oreille>=0)return verifier();
- $('#oe-ecoute').hidden=!r.length;
+ $('#oe-ecoute').hidden=!debuts().length;
  $('#oe-rang').textContent=attendu<v.length?'Vers '+(attendu+1)+' sur '+v.length:'Calage terminé';
  $('#oe-total').textContent=r.length+' repère'+(r.length===1?'':'s');
  $('#oe-attendu').innerHTML=attendu<v.length?carte(v[attendu],attendu).replace('oe-vers','oe-vers oe-actif')+(v[attendu+1]?carte(v[attendu+1],attendu+1):''):'<p>Tous les vers sont repérés.</p>';
@@ -53,7 +53,7 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  t.onde=btoa(s);if($('#oe-attendu'))onde();await M.sauver(x)
  }
  async function action(op,i){
- if(op==='cal-oreille'){a.pause();const d=debuts(),k=d.findIndex(j=>r[j][0]>(x.verifie?.[t.id]??-1));oreille=Math.max(0,k);dessiner();return ecouter()}
+ if(op==='cal-oreille'){const d=debuts(),k=d.findIndex(j=>r[j][0]>(x.verifie?.[t.id]??-1));if(!d.length)return;a.pause();oreille=k<0?d.length-1:k;dessiner();return ecouter()}
  if(oreille>=0){
  const d=debuts();
  if(op==='cal-fini'){a.pause();oreille=-1;return synchroniser()}
@@ -82,13 +82,17 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  if(niveaux&&$('#oe-auto').checked)for(let k=Math.floor(ms/20);k>0&&k*20>ms-550;k--)if(niveaux[k]>5&&niveaux[k-1]<3){proposition=[m,k*20];break}
  if(op==='cal-next'&&ms-dernier>800)delai=ms-dernier
  }
+ for(const m of r)if(m[1]>=0&&!m[2]&&!r.some(q=>q[1]===m[1]&&q[2]===1))m[2]=1;  // retiré puis remis, un vers garde son début
+ // …et ce début est le premier énoncé : une reprise posée juste avant lui (les secondes moitiés mises à part) échange sa marque avec la sienne.
+ for(let j=r.length-1;j>=0;j--){const m=r[j],q=r.slice(j+1).find(q=>q[2]!==2);if(m[1]>=0&&!m[2]&&q&&q[1]===m[1]&&q[2]===1){m[2]=1;q[2]=0}}
  try{C.verifier(x.f)}catch{r.length=0;for(const m of avant)r.push(m);return notice('Laisse un écart entre les repères.')}
  historique.push(avant);if(historique.length>12)historique.shift()
  }
  if(['cal-aide','cal-undo','cal-remove'].includes(op))proposition=null;
- if(t.nom.includes(' · vérifiée')){  // un repère a bougé après coup : l'oreille repart de lui
- const k=r.findIndex((m,j)=>String(m)!==String(avant[j])),faits=(k<0?r:r.slice(0,k)).filter(m=>m[2]!==2);
- t.nom=t.nom.replace(' · vérifiée',' · à vérifier');x.verifie={...x.verifie,[t.id]:faits.pop()?.[0]??-1}
+ const fini=t.nom.includes(' · vérifiée'),fait=x.verifie?.[t.id];
+ if(fini||fait!==undefined){  // un repère déjà jugé a bougé : l'oreille repart de lui
+ const k=r.findIndex((m,j)=>String(m)!==String(avant[j])),ici=(k<0?r:r.slice(0,k)).filter(m=>m[2]!==2).pop()?.[0]??-1;
+ t.nom=t.nom.replace(' · vérifiée',' · à vérifier');if(fini||ici<fait)x.verifie={...x.verifie,[t.id]:ici}
  }
  reprendre();dessiner();await M.sauver(x)
  }

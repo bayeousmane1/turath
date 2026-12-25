@@ -133,7 +133,11 @@ if __name__ == '__main__':
         r = dict(zip(taches, p.map(mesurer, taches, chunksize=1)))
     for s in SITUATIONS:
         print(s.ljust(44), ' | '.join(f"{a} : {np.mean([r[s, g][i][0] for g in range(n)]):4.0%}, entiers {sum(r[s, g][i][0] == 1 for g in range(n))}/{n}" for i, a in enumerate(AIDES)))
+    # Mal calé : moins de neuf débuts justes sur dix. « RÉSULTAT INCERTAIN » suit le seuil de preparer.py : un doute de 0,55, ou de 0,7 quand trois débuts
+    # sont déjà posés au doigt ; au-delà de 0,45, un passage est donné à écouter d'abord.
     for i, a in enumerate(AIDES):
-        faux, bons = ([d for x in r.values() for j, d in [x[i]] if (j < .9) == f] for f in (True, False))
-        print(f"{a} : {len(faux)} chants mal calés, dont {sum(d > .55 for d in faux)} annoncés incertains et {sum(d > .45 for d in faux)} avec un passage à écouter d’abord ; "
-              f"{len(bons)} bien calés, dont {sum(d > .55 for d in bons)} annoncés incertains à tort")
+        seuil = .7 if i == 2 else .55
+        faux, presque, bons = ([d for x in r.values() for j, d in [x[i]] if bas <= j < haut] for bas, haut in ((0, .9 - 1e-9), (.9 - 1e-9, 1), (.9 - 1e-9, 2)))
+        print(f"{a} : {len(faux)} chants mal calés, dont {sum(d > seuil for d in faux)} annoncés incertains et {sum(d > .45 for d in faux)} avec un passage à écouter d’abord ; "
+              f"{len(bons)} bien calés, dont {sum(d > seuil for d in bons)} annoncés incertains à tort ; "
+              f"parmi eux, {len(presque)} gardent un début faux, dont {sum(d > .45 for d in presque)} avec un passage à écouter d’abord")

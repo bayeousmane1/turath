@@ -27,7 +27,8 @@ function voix(ici,recues,recu,deja){
  const l=ici.map(p=>({...p}));
  for(const p of recues){
  if(deja.has(marque(p))&&l.some(t=>t.sha256===p.sha256))continue;
- if(l.some(t=>t.sha256===p.sha256&&contient(t.reperes,p.reperes)))continue;
+ const vide=recu&&!p.reperes.length&&p.nom.includes(' · à caler');  // l'outil la rend sans repère, exprès : elle se range à côté de la voix déjà calée
+ if(l.some(t=>t.sha256===p.sha256&&contient(t.reperes,p.reperes)&&!(vide&&t.reperes.length)))continue;
  const t=l.find(t=>t.id===p.id),meme=t?.sha256===p.sha256;
  if(meme&&contient(p.reperes,t.reperes)){t.reperes=p.reperes;if(p.onde)t.onde=p.onde;continue}
  if(meme&&!recu||l.length>=16)continue;
@@ -41,7 +42,7 @@ function reunir(a,x,recu){
  if(a&&JSON.stringify(a.f.vers)!==JSON.stringify(x.f.vers))throw Error('Une autre version porte déjà ce nom. Ton texte est conservé.');
  const deja=new Set([...(a?.recus||[]),...(!recu&&x.recus||[])]);
  if(a)b.f={...a.f,pistes:voix(a.f.pistes,x.f.pistes,recu,new Set(a.recus))};
- if(recu)for(const p of x.f.pistes)if(p.reperes.length)deja.add(marque(p));
+ if(recu)for(const p of x.f.pistes)deja.add(marque(p));
  if(deja.size)b.recus=[...deja].slice(-200);
  for(const d of [x,a].filter(Boolean)){
  for(const [k,v] of Object.entries(d.notes||{}))if(ok(+k)&&String(+k)===k&&typeof v==='string'&&v.length<=5000)b.notes[k]=v;

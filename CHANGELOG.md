@@ -60,23 +60,24 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 
 ### Khassaïdes et œuvres
 - Nouvel espace dans Livres : une œuvre se lit vers par vers, avec phonétique, français et wolof au choix. Texte collé, pris dans « Mes fichiers » ou reçu d’un proche ; la source est obligatoire.
-- Une ou plusieurs voix par œuvre (50 Mo par enregistrement). Le vers récité s’éclaire et reste au centre ; toucher un vers y amène le son. Répétition d’un passage 3 fois, 5 fois ou sans fin, vitesse, petit lecteur qui suit à l’accueil et dans Livres.
+- Une ou plusieurs voix par œuvre (50 Mo par enregistrement). Le vers récité s’éclaire et reste au centre ; toucher un vers y amène le son. Répétition d’un passage 3 fois, 5 fois ou sans fin, vitesse, petit lecteur qui suit à l’accueil et dans Livres (sauf Qaṣâ’id, Studio et Dollu).
 - Atelier de calage : on marque le début de chaque vers en écoutant, puis on corrige au dixième de seconde. Sur un WAV simple, les silences proposent un repère.
 - Envoi d’une œuvre en un fichier, avec ou sans ses voix ; les notes restent privées. Dans l’application Android, le texte et les repères s’enregistrent enfin où l’on veut (le bouton n’y faisait rien). La sauvegarde garde textes, repères et notes, pas les enregistrements.
 - « Apprendre ce texte » envoie l’œuvre dans l’Apprentissage. Depuis le Patrimoine Soufi, une œuvre s’ouvre si son texte est là ; sinon sa fiche s’affiche, sans texte inventé.
 - « Vérifier à l’oreille » : chaque début de vers se fait entendre, l’un après l’autre ; on répond « Juste » ou on le déplace d’un dixième de seconde. La place est retenue. Une voix à vérifier devient « vérifiée » au dernier « Juste », et le redemande si un repère bouge ensuite.
 - Une œuvre reçue que l’on a déjà la complète : ses voix et ses repères s’ajoutent, sans effacer ceux qui étaient là.
+- Les deux moitiés d’un vers se séparent aussi par l’étoile d’un texte arabe, ou par trois points tapés entre elles.
 - Aucune œuvre n’est fournie avec l’application, et rien n’est publié en ligne. Guide : `docs/OEUVRES.md`.
 
 ### Qaṣâ’id des Cheikhs
 - Nouvel onglet dans l’espace Livres : des qaṣâ’id publiées, à suivre vers par vers. Le vers récité s’éclaire, sa moitié en cours passe à l’or, et toucher un vers fait partir sa récitation tout de suite, en ne demandant que ce vers.
-- De une à cinq voix par qaṣîda, Kurel (récitée par un groupe) ou Rajass (récitée par une seule personne). Passer de l’une à l’autre reprend au même vers. Les reprises d’un groupe sont reconnues, et peuvent être sautées.
+- De une à cinq voix par qaṣîda, Kurel (récitée par un groupe) ou Rajass (récitée par une seule personne). Passer de l’une à l’autre reprend au même vers. Les reprises d’un groupe sont reconnues, et peuvent être sautées. Une voix peut ne dire qu’une partie du texte : elle l’annonce, et la page le dit quand on touche un vers qu’elle ne récite pas, ou quand on passe à elle sur un tel vers.
 - Écoute suivie sans coupure, chaque vers une, trois ou cinq fois, passage répété, vitesse de 0,75× à 1,25× sans changer la hauteur, minuterie de sommeil, écoute écran éteint avec ses boutons.
 - Hors connexion : ce qui a été écouté reste sur l’appareil, et une voix entière se télécharge d’un appui, avec son poids. Pause, reprise au dernier octet, annulation, place occupée et effacement voix par voix. Si le réseau manque en pleine écoute, une voix gardée se propose au même vers.
 - Accueil par cheikh, avec des médaillons sans portrait, filtres Kurel et Rajass, recherche qui ignore accents et signes, reprise au vers où l’on était, partage d’un vers en image.
 - « Vérifier cet appareil » essaie la lecture, la vitesse et l’écran éteint avec des sons de synthèse, et dit ce qui marche.
 - Chaque voix porte son nom, sa source et l’accord de diffusion, visibles sous le texte. Aucun son ni texte n’est fourni avec l’application : ils viennent d’un site public séparé, et chaque morceau est contrôlé avant d’être gardé. Seules adresses ajoutées : ce site et ses huit suites possibles.
-- Outil de préparation : il propose les débuts de vers et les reprises d’un enregistrement, dit quand il doute, et ne publie qu’une voix vérifiée à l’oreille dans l’application. Il sait aussi retirer une voix. Guide, format et mesures : `docs/QASAID.md`.
+- Outil de préparation : il propose les débuts de vers et les reprises d’un enregistrement, dit quand il doute, et ne publie qu’une voix vérifiée à l’oreille dans l’application. Il sait aussi retirer une voix, en ajouter une après coup, et caler un enregistrement qui s’arrête avant la fin du texte. Guide, format et mesures : `docs/QASAID.md`.
 - Les six onglets de l’espace Livres passent sur deux rangées quand l’écran est trop étroit pour une seule.
 - Sur iPhone aussi, avec le vers en cours et ses commandes sur l’écran verrouillé, et une lecture simple de secours pour les Safari qui n’enchaînent pas les vers. Essayé dans le moteur de Safari, pas encore sur un vrai iPhone.
 

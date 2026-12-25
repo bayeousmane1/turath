@@ -12,15 +12,16 @@ L'application n'embarque ni texte ni son de qaṣîda. Elle les demande à un si
 | Toucher Kurel ou Rajass | Passer à une voix de ce style, au même vers |
 | Toucher le nom de la voix | Voir les une à cinq voix, en choisir une autre, la télécharger. Toucher la voix déjà choisie la met en pause, ou la relance |
 | ×1, ×3, ×5 | Chaque vers est dit une, trois ou cinq fois |
-| Les deux flèches croisées, sur le vers en cours | Répéter un passage, d'un vers à un autre, 3 à 20 fois ou sans fin |
+| Les deux flèches en boucle, sur le vers en cours | Répéter un passage, d'un vers à un autre, 3 à 20 fois ou sans fin |
 | 0,75× à 1,25× | Ralentir ou accélérer sans changer la hauteur de la voix |
 | Glisser sur l'onde | Aller à un instant ; le vers s'annonce pendant le geste |
 | Faire défiler le texte | Suspendre le suivi ; « Revenir au vers N » le reprend |
 | Aa | Taille du texte, phonétique, traduction, wolof, reprises, minuterie de sommeil |
 
 - Un groupe reprend souvent un vers : la reprise est marquée comme telle, et « Sauter les reprises » ne garde que la première fois. Pendant un refrain, le vers qui vient d'être dit reste affiché, sans moitié dorée. À la fin, l'écran reste sur le dernier vers.
+- Une voix peut ne dire qu'une partie du texte. La page des voix l'annonce (« 7 vers sur 10 »). Toucher un vers qu'elle ne dit pas ne récite rien à sa place : la page le dit, comme elle le dit quand on change de voix sur un tel vers.
 - La minuterie (15, 30, 45 ou 60 minutes) laisse finir le vers commencé.
-- Écran éteint, un avis Android garde la récitation en vie, avec ses boutons : vers précédent, pause, vers suivant, fermer. Le toucher ramène à l'application déjà ouverte. La récitation se met en pause quand on débranche les écouteurs, et pour un appel (Android 12 et suivants). L'avis se retire après dix minutes de pause. Sur iPhone, l'écran verrouillé montre la récitation en cours, avec les mêmes commandes.
+- Écran éteint, un avis Android garde la récitation en vie, avec ses boutons : vers précédent, pause, vers suivant, fermer. Tant que la voix avance, la page le lui redit toutes les cinq minutes ; sans nouvelle d'elle depuis un quart d'heure, Android laisse l'appareil se rendormir. Le toucher ramène à l'application déjà ouverte. La récitation se met en pause quand on débranche les écouteurs, même si un appel ou un message l'avait déjà interrompue. Après un message ou une annonce, elle reprend seule ; après un appel (Android 12 et suivants), elle attend qu'on touche « Écouter ». L'avis se retire après dix minutes de pause, et la récitation ne repart plus sans lui. Sur iPhone, l'écran verrouillé montre la récitation en cours, avec les mêmes commandes.
 - Le petit lecteur suit à l'accueil, dans Livres (sauf Studio et Dollu), le Patrimoine, les Favoris, la Recherche et les Paramètres. Ailleurs (Coran, micro, wirds, Écoute & Trajet, douas), la récitation se tait.
 - Un vers se partage en image (`docs/CARTES.md`). Une qaṣîda ou un vers marqué se retrouve dans « Favoris et notes ».
 - La sauvegarde garde la place dans chaque qaṣîda, la voix choisie, les favoris et les réglages, jamais les sons.
@@ -30,14 +31,14 @@ L'application n'embarque ni texte ni son de qaṣîda. Elle les demande à un si
 - Chaque vers écouté reste sur l'appareil, et les deux suivants se préparent en fond. Un petit nuage marque les vers qui ne sont pas encore gardés.
 - Une voix entière se télécharge d'un appui, poids annoncé : trois demandes à la fois au plus, une seule voix à la fois, les autres attendent leur tour. Le vers que l'on touche passe toujours devant.
 - Une coupure ne perd rien : la suite reprend au dernier octet reçu, toute seule. On peut mettre en pause, reprendre (seul ce qui manque est redemandé) ou annuler (l'appareil redevient comme avant, sauf ce qui avait été écouté).
-- Sans Internet, une qaṣîda s'ouvre sur une voix gardée en entier, si elle en a une. Si le réseau manque en pleine écoute, un bouton propose cette voix gardée, au même vers. Sinon la récitation attend, et se met en pause au bout de cinq minutes pour ne pas tenir l'appareil éveillé.
+- Sans Internet, une qaṣîda s'ouvre sur une voix gardée en entier, si elle en a une. Si le réseau manque en pleine écoute, un bouton propose cette voix gardée, au même vers ; si elle ne récite pas ce vers, la page le dit. Sinon la récitation attend, et se met en pause au bout de cinq minutes pour ne pas tenir l'appareil éveillé.
 - « Voix gardées » montre la place occupée, voix par voix, et efface celle que l'on veut.
 - Rien n'est rangé sans contrôle : chaque morceau porte son empreinte, vérifiée à l'arrivée. Un morceau abîmé est redemandé, puis refusé. Il ne gêne pas le vers que l'on écoute : la voix ne s'arrête qu'arrivée à lui, reste dessus, et la page le dit.
 - Une qaṣîda ou une voix retirée du site quitte aussi l'appareil à la lecture suivante du catalogue. Une voix corrigée remplace l'ancienne sans quitter le vers en cours.
 
 ## Vérifier un appareil
 
-Tout en bas de l'onglet, « Vérifier cet appareil » essaie pour de vrai, avec des sons de synthèse : l'enchaînement sans coupure, la demande d'un seul vers, la relecture sans Internet, le rangement de quatre millions d'octets, la vitesse sans changement de hauteur et l'écoute écran éteint. Il faut une minute et Internet. Le résultat se partage en texte.
+Tout en bas de l'onglet, « Vérifier cet appareil » essaie pour de vrai, avec des sons de synthèse : l'enchaînement sans coupure, la demande d'un seul vers, la relecture sans Internet, le rangement de quatre millions d'octets, la vitesse sans changement de hauteur et l'écoute écran éteint. Il faut une minute et Internet. Le résultat se partage en texte. Ces sons sont ceux du jeu d'essai, gardé sur le site des voix pour cela.
 
 Si un appareil ne sait pas enchaîner les vers en un flux continu, l'application passe d'elle-même à une lecture simple : les vers sont décodés d'avance et se jouent l'un après l'autre, avec un très court silence entre deux. Une vérification réussie rend plus tard la lecture sans coupure à un appareil qui ne l'avait pas. S'il ne sait pas demander une partie de fichier à un autre site, la voix entière est téléchargée, et le premier vers se fait entendre dès son arrivée.
 
@@ -45,6 +46,8 @@ Si un appareil ne sait pas enchaîner les vers en un flux continu, l'application
 
 Les voix ont leur propre dépôt public, `turath-qasaid-audio`, servi par GitHub Pages. Il contient `catalogue.json`, une fiche par qaṣîda (`qasaid/`), un fichier par voix (`voix/`) et une page d'accueil qui nomme chaque voix, sa source et l'accord reçu.
 
+- Pour l'ouvrir : un dépôt public sur GitHub, puis Settings › Pages › Deploy from a branch › `main`, dossier racine. Le site répond quelques minutes après un envoi. Un dépôt supprimé puis recréé demande d'activer Pages à nouveau.
+- Le jeu d'essai reste sur le site : deux textes sans rapport avec la religion et des sons de synthèse, marqués « exemple ». « Vérifier cet appareil » s'en sert. L'onglet ne le montre, sous « Pour essayer », que tant qu'aucune vraie qaṣîda n'est publiée. `python3 server/android/qasaid/exemple.py <dépôt des voix>` l'y remet, sans toucher aux vraies qaṣâ'id ni à celle qui est à la une.
 - L'application relit le catalogue à l'ouverture de l'onglet, au plus toutes les dix minutes : une nouvelle qaṣîda paraît sans nouvelle version de l'application. Sans Internet la première fois, elle le dit et propose « Réessayer ».
 - Le nom d'un fichier contient son empreinte : un ancien catalogue ne peut pas recevoir un mauvais fichier.
 - L'application ne peut joindre que ces dépôts : la politique de sécurité de la page l'impose. Sur Android, un filtre limite en plus aux trois sortes de fichiers, `catalogue.json`, `qasaid/….json` et `voix/….weba`. Savoir s'il y a du réseau est la seule permission ajoutée ; elle ne demande rien à la personne.
@@ -60,17 +63,28 @@ Il faut son texte avec sa source, et de une à cinq voix : pour chacune, l'enreg
  "voix": [{"fichier": "voix.mp3", "id": "…", "nom": "…", "style": "kurel", "origine": "…", "source": "…", "accord": "…"}]}
 ```
 
-`vers.txt` suit le format des Œuvres (`docs/OEUVRES.md`) : une ligne par vers, moitiés séparées par une étoile, ou cinq colonnes. La source du texte couvre aussi la phonétique ; une traduction demande la sienne. Une voix peut dire en plus :
+`vers.txt` suit le format des Œuvres (`docs/OEUVRES.md`) : une ligne par vers, moitiés séparées par une étoile, ou cinq colonnes. La source du texte couvre aussi la phonétique ; une traduction demande la sienne. La fiche peut dire en plus :
+
+| Champ | Sens |
+|---|---|
+| `"maitre"` | L'identifiant du maître, ou son nom, tels que les écrit `server/android/patrimoine/maitres.json`. Un maître absent de cette liste s'écrit en toutes lettres ; un identifiant inconnu est refusé |
+| `"voie": "…"` | Sa voie, quand l'application ne la connaît pas déjà : elle paraît sur la qaṣîda à la une et sert à la recherche |
+| `"une": true` | La qaṣîda mise en avant en haut de l'onglet, tant que la personne n'en a écouté aucune ; une seule à la fois |
+| `"parties": [[0, "…"], [12, "…"]]` | Les titres de parties : le rang du vers où chacune commence, compté à partir de 0 |
+| `"relecteur": "…"` | Qui a relu le texte |
+| `"source": {"droits": "…"}` | À qui appartient le texte, ou la permission reçue |
+
+Titre, maître, sources, relecture, droits et accords se lisent dans l'application, sous le texte. Une voix peut dire en plus :
 
 | Champ | Quand |
 |---|---|
-| `"debut": 8.5` | Une annonce ou un prélude précède le premier vers : la seconde où il commence |
-| `"partielle": true` | L'enregistrement ne dit pas tous les vers |
+| `"debut": 8.5` | Une annonce ou un prélude précède le premier vers : la seconde où il commence, à la demi-seconde près. La seconde entière qu'affiche un lecteur (« 0:08 ») ne suffit que si rien ne s'entend dans la seconde et demie qui précède le vers ; après une annonce parlée, écris-la au dixième (« 8.7 ») |
+| `"partielle": true` | L'enregistrement ne dit pas tous les vers. S'il s'arrête avant la fin du texte, `proposer … --jusqua 7` nomme le dernier vers dit, avec `--voix` si les autres voix disent tout. S'il saute des vers au milieu, on cale au doigt tous les vers dits dans `…-a-caler.zip`, on les vérifie à l'oreille, et on publie sans repasser par `proposer` |
 | `"de": "…"` | La fiche part d'une œuvre de l'application : le nom de la voix dans cette œuvre |
 | `"depot": "turath-qasaid-audio-2"` | Le premier dépôt est plein |
 
 1. **Proposer les repères.** `python3 server/android/qasaid/preparer.py proposer fiche.json` encode chaque voix une fois, cherche le début de chaque vers, de sa seconde moitié et de ses reprises, et rend une œuvre légère, `…-a-verifier.zip`. Il dit les passages à écouter d'abord. On peut aussi partir d'une œuvre déjà calée au doigt et envoyée par l'application.
-2. **Si le résultat est annoncé incertain**, ou si un groupe chante un refrain ou laisse les vers se chevaucher : `proposer … --a-caler` rend la même œuvre sans repère, `…-a-caler.zip`. On y cale au doigt les trois premiers vers dans l'application, on renvoie l'œuvre, et `proposer` repart de ces trois points.
+2. **Si le résultat est annoncé incertain**, ou si un groupe chante un refrain ou laisse les vers se chevaucher : `proposer … --a-caler` rend la même œuvre sans repère, `…-a-caler.zip`. Ouverte dans l'application, elle ajoute à l'œuvre une voix « · à caler ». On y cale au doigt les trois premiers vers, avec leurs reprises (« Encore le même ») et le refrain qui les suit (« Refrain ou silence »), on renvoie l'œuvre, et `proposer` repart de ces points. L'œuvre renvoyée porte alors deux versions de la même voix : l'outil les nomme avec leur nombre de repères, et `--voix` suivi de l'identifiant choisit celle qui vient d'être calée.
 3. **Vérifier à l'oreille.** Dans l'application : Livres › Œuvres › Ajouter › Œuvre reçue, puis … › Caler le son › Vérifier à l'oreille. Chaque début se fait entendre ; on répond « Juste », ou on l'avance ou le recule d'un dixième de seconde. La place est retenue d'une fois sur l'autre.
 4. **Renvoyer** l'œuvre, texte et repères seuls (… › Envoyer cette œuvre). Le fichier se pose à côté du `…-a-verifier.zip`, qui a gardé les sons. `preparer.py comparer` dit alors combien des repères proposés étaient justes.
 5. **Publier.** `python3 server/android/qasaid/preparer.py publier vérifiée.json fiche.json <dépôt des voix>` coupe aux vers, contrôle tout avec les règles mêmes de l'application, met à jour le catalogue et la page d'accueil du site, et range ici une copie du catalogue. Il reste à envoyer les deux dépôts.
@@ -85,9 +99,16 @@ Le nom d'une voix dit où elle en est :
 
 L'outil ne publie qu'une voix vérifiée. Il refuse une sixième voix, une voix sans source, sans accord ou dont un vers n'a pas de repère, et nomme ce qui manque. Un refus ne change rien aux dépôts. Corriger un repère plus tard ne change que les deux morceaux voisins : le reste de la voix, déjà gardé sur les appareils, n'est pas redemandé.
 
+### Corriger, ajouter une voix
+
+- Une lettre du texte : on la corrige dans `vers.txt`, à côté de la fiche, sans changer le nombre de vers, et on republie avec la même œuvre vérifiée. Les sons ne changent pas.
+- Un repère : on le déplace dans l'application (… › Caler le son), on reprend « Vérifier à l'oreille » de ce repère jusqu'au dernier « Juste », on renvoie l'œuvre, et on republie.
+- Une voix de plus : `proposer fiche.json --voix <la nouvelle>`, puis les étapes 3 à 5 pour cette seule voix. Si le texte a été corrigé depuis, on supprime d'abord l'œuvre dans l'application, avant d'ouvrir le nouveau `.zip`. À la publication, une voix de la fiche absente de l'œuvre renvoyée reste comme elle est déjà publiée, et l'outil le dit.
+- La fiche doit nommer l'enregistrement que l'oreille a vérifié : l'outil refuse un fichier d'une autre durée.
+
 ### Retirer une voix
 
-`python3 server/android/qasaid/preparer.py retirer <qaṣîda> <dépôt des voix> [--voix identifiant]`, puis envoyer les deux dépôts. Le site cesse de la servir en quelques minutes, et elle quitte chaque appareil à sa lecture suivante du catalogue.
+`python3 server/android/qasaid/preparer.py retirer <qaṣîda> <dépôt des voix> [--voix identifiant]`, puis envoyer les deux dépôts. Le site cesse de la servir en quelques minutes, et elle quitte chaque appareil à sa lecture suivante du catalogue. Il faut aussi l'ôter de la fiche : la publication suivante la remettrait en ligne.
 
 L'historique public du dépôt garde l'ancien fichier. Pour qu'il disparaisse aussi, il faut recommencer cet historique : une branche `main` neuve, sans passé, avec le contenu du jour. GitHub peut garder quelque temps l'ancien envoi pour qui en connaît l'adresse exacte ; supprimer le dépôt et le recréer sous le même nom l'efface tout de suite.
 
@@ -110,7 +131,8 @@ Un début est dit juste à 0,15 seconde près. Mesures sur 240 récitations **de
 
 - Si quelque chose précède le premier vers, il faut dire où il commence.
 - Avec un refrain ou des vers qui se chevauchent, trois vers au doigt sont la première étape, pas un recours.
-- L'outil sait en général qu'il s'est trompé : 45 des 47 récitations mal calées sans aide sont annoncées incertaines. Il doute aussi à tort de 19 des 193 bien calées. Avec trois vers au doigt, 8 récitations sur 240 restent mal calées, dont une sans aucun passage signalé.
+- « Mal calée » veut dire : moins de neuf débuts justes sur dix. Sans aide, l'outil sait en général qu'il s'est trompé : 45 des 47 récitations mal calées sont annoncées incertaines. Il doute aussi à tort de 19 des 193 autres, dont 9 gardent un début faux.
+- Avec trois vers au doigt, 226 récitations sur 240 sont entièrement justes ; 8 restent mal calées et 6 gardent un début faux. L'outil ne les annonce pas incertaines : il donne des passages à écouter d'abord, pour 12 de ces 14. Les 2 autres ne se découvrent qu'à l'écoute. C'est pourquoi chaque début se vérifie à l'oreille, jusqu'au dernier.
 
 Ce ne sont pas de vraies récitations. La justesse sur une vraie voix sera mesurée avec la première qaṣîda, et un repère n'est tenu pour juste qu'une fois vérifié à l'oreille.
 
@@ -145,7 +167,7 @@ L'application contrôle le catalogue et chaque fiche champ par champ (`coeur.js`
 | `Qasaid*.java` | L'écoute écran éteint |
 | `preparer.py`, `reperes.py`, `webm.py`, `controler.cjs` | La préparation des voix : l'outil, les repères proposés, le fichier coupé aux vers, le contrôle d'un dépôt |
 | `essai.py` | Des récitations de synthèse dont on connaît les vrais débuts, et la mesure de justesse |
-| `exemple.py`, `exemple/` | Le jeu d'essai : textes sans rapport avec la religion, sons de synthèse, tout y est marqué « exemple ». Il n'est pas dans l'application |
+| `exemple.py`, `exemple/` | Le jeu d'essai : textes sans rapport avec la religion, sons de synthèse, tout y est marqué « exemple ». Il n'est pas dans l'application : elle le lit sur le site des voix |
 
 **Pourquoi une rubrique à part.** « Khassaïdes & Œuvres » est le carnet de chacun : ses textes, ses enregistrements, sur son appareil. Les Qaṣâ'id sont publiées, avec leurs sources et leurs accords, et leurs sons viennent d'un site. Les mêmes données servent aux deux : le découpage en vers, les repères, le calage et l'envoi d'une œuvre sont ceux des Œuvres, qui restent l'atelier où une qaṣîda se prépare.
 
@@ -154,9 +176,10 @@ L'application contrôle le catalogue et chaque fiche champ par champ (`coeur.js`
 - `qasaid.test.cjs`, `cache.test.cjs`, `vues.test.cjs` : règles, refus, cache coupé, repris, annulé ou plein, textes hostiles.
 - `moteur.test.cjs` : cinq cents enchaînements de gestes tirés au hasard, avec un réseau capricieux. La voix suit toujours, et ne reste jamais bloquée (`ENCHAINEMENTS=20000` pour un long essai). Puis les pannes : un vers abîmé ou absent, un décodeur qui tombe. Tout ce qui est bon s'entend, une seule reprise, et un message. Enfin ce que Safari fait autrement : le flux « géré » de l'iPhone, un flux qui ne s'ouvre pas, un décodeur qui refuse ou se tait.
 - `web/check_web.py` : sur l'édition iPhone, un vers touché s'entend, et l'écran verrouillé le montre et le commande (`docs/IPHONE.md`).
-- `check_qasaid.py` : le parcours complet dans la page livrée, à 360, 393, 800 et 1 280 px, avec un site joué : écoute, voix, panne, reprise, effacement, partage, affichage agrandi, trois thèmes.
-- `QasaidReglesTest.java` et `QasaidServiceTest.java` : l'avis d'écoute, ses boutons, l'appel, les écouteurs débranchés, deux fenêtres ouvertes, sur Android 15.
-- `preparer_test.py` : l'outil de bout en bout sur des sons de synthèse, d'une fiche à un dépôt contrôlé, avec chaque refus, un second dépôt, une voix retirée. Il faut ffmpeg, Node et numpy.
+- `check_qasaid.py` : le parcours complet dans la page livrée, à 360, 393, 800 et 1 280 px, avec un site joué : écoute, voix, panne, reprise, effacement, partage, affichage agrandi, trois thèmes. Puis ce qui change en route : une liste de la veille, une voix qui ne dit qu'une partie du texte, un texte publié à nouveau pendant l'écoute, un appareil qui ne sait plus lire le flux.
+- `QasaidReglesTest.java`, en Java ordinaire, et `QasaidServiceTest.java`, sur Android 15 : l'avis d'écoute, ses boutons, l'appel, les écouteurs débranchés, deux fenêtres ouvertes.
+- `preparer_test.py` : l'outil de bout en bout sur des sons de synthèse, d'une fiche à un dépôt contrôlé, avec la plupart de ses refus, un second dépôt, une voix retirée, une voix ajoutée après coup. Il faut ffmpeg, Node et numpy.
+- Devant le vrai site, avec le jeu d'essai : le catalogue lu, un seul vers demandé (réponse partielle, empreinte juste), l'écoute suivie, une voix gardée puis écoutée sans Internet, « Vérifier cet appareil ». Cet essai se fait à la main, dans un navigateur : la recette ne joint pas Internet. Après une publication, « Vérifier cet appareil » le refait depuis l'application.
 
 ## Limites
 

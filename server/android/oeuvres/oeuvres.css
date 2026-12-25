@@ -174,7 +174,7 @@ body[data-space=oeuvres] .workspace>footer,body[data-space=oeuvres]:has(.oe-fixe
 .oe-bloc :is([data-oe=apercu],[data-oe=sauver],select){width:100%}
 .oe-bloc .oe-extrait{display:grid;grid-template-columns:24px minmax(0,1fr) 18px;width:100%;margin-bottom:8px;text-align:start;padding:12px 8px;line-height:1.55;font:17px/1.6 var(--book)}
 .oe-extrait small{color:var(--gold)}
-.oe-zone [hidden]{display:none}
+.oe-zone [hidden],.oe-zone #oe-ecoute[hidden]{display:none}
 .oe-atelier header :is(a,button){padding-inline:7px}
 @media(max-width:420px){
  .oe-zone .oe-outils:has([data-oe=ph]) [data-oe=stock]{font-size:0;gap:0}

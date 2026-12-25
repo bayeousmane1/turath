@@ -32,9 +32,11 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
  const gardes=new Set,recus=new Map,telecharges=new Map,fond=new Set;
  // « plages » : demander seulement les octets voulus ; « sur » : le site l'a déjà fait au moins une fois, une coupure n'en fait donc plus douter ;
  // « entiers » : combien de fois il a répondu par le fichier entier à une telle demande.
- let urgences=0,plages=true,sur=false,entiers=0,pleine=false,coupee=false;
+ let urgences=0,enRoute=0,plages=true,sur=false,entiers=0,pleine=false,coupee=false;
  const pret=magasin.cles().then(l=>{for(const k of l)gardes.add(k)},()=>{});
  /* Plus de place sur l'appareil : ce qui vient d'arriver reste en mémoire, pour s'écouter et se réécouter, huit millions d'octets au plus. */
+ /* Une fiche qui n'a pas trouvé sa place attend ici : sans elle, une voix gardée ne se rouvrirait pas sans Internet. */
+ const volantes=new Map,poser=g=>magasin.rangerFiche(g).then(()=>{if(volantes.get(g.f.id)===g)volantes.delete(g.f.id);return true},()=>{volantes.set(g.f.id,g);return false});
  const secours=new Map;let abrites=0;
  const abriter=(k,b)=>{if(secours.has(k))return;secours.set(k,b);abrites+=b.byteLength;for(const v of secours.keys()){if(abrites<=8e6)break;oublier(v)}};
  const oublier=k=>{const b=secours.get(k);if(b){secours.delete(k);abrites-=b.byteLength}};
@@ -46,7 +48,7 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
  async function finir(x){
   const b=new Uint8Array(x.m.octets);let n=0;for(const u of x.l){b.set(u,n);n+=u.length}
   if((await L.empreinte(b)).slice(0,32)!==x.m.cle)throw Error('faux');
-  try{await magasin.ranger(x.m.cle,b.buffer);if(!gardes.has(x.m.cle)){gardes.add(x.m.cle);x.note?.(x.m.cle)}oublier(x.m.cle);pleine=false}
+  try{await magasin.ranger(x.m.cle,b.buffer);if(!gardes.has(x.m.cle)){gardes.add(x.m.cle);x.note?.(x.m.cle)}oublier(x.m.cle);pleine=false;for(const g of volantes.values())await poser(g)}
   catch{pleine=true;abriter(x.m.cle,b.buffer)}
   x.fini=true;if(recus.get(x.m.cle)===x)recus.delete(x.m.cle);reveiller(x);change()
  }
@@ -55,7 +57,7 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
     Une coupure n'efface rien : la suite est redemandée à partir du dernier octet reçu, autant de fois qu'il le faut, jusqu'à l'arrêt.
     De chaque morceau on sait combien passent avant lui (« devant »), et l'on peut réveiller tout de suite une demande qui attendait le retour du réseau (« secouer »). */
  async function course(d,l,{arret,priorite,note}){
-  const X=l.m.map(m=>{const x=nouvelle(m,note),avant=recus.get(m.cle);recus.set(m.cle,x);if(avant)reveiller(avant);return x}),mode=plages;let k=0,echecs=0,refait=false,sonde=false,debout=()=>{};
+  const X=l.m.map(m=>{const x=nouvelle(m,note),avant=recus.get(m.cle);recus.set(m.cle,x);if(avant)reveiller(avant);return x}),mode=plages;let k=0,echecs=0,refait=false,sonde=false,debout=()=>{};enRoute++;
   X.forEach((x,i)=>{x.devant=()=>i-k;x.secouer=()=>{echecs=0;debout()}});
   try{
    while(k<X.length){
@@ -86,6 +88,7 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
     }finally{clearTimeout(garde);arret.removeEventListener('abort',stop)}
    }
   }catch(e){abandonner(X,e);throw e}
+  finally{if(!--enRoute&&coupee){coupee=false;change()}}  // plus rien n'est demandé : on ne sait plus si le réseau manque
  }
  /* Le site répond, mais pas à une demande partielle : ce navigateur, trop ancien, ne sait pas la faire à un autre site. Il recevra le fichier entier.
     Une demande simple, refermée dès que le site a répondu : l'application ne laisse passer que celles-là. */
@@ -124,7 +127,7 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
    for(let lu=0;;){
     const abri=secours.get(m.cle);
     if(abri){  // la place a pu revenir
-     magasin.ranger(m.cle,abri).then(()=>{gardes.add(m.cle);oublier(m.cle);pleine=false;change()},()=>{});
+     magasin.ranger(m.cle,abri).then(async()=>{gardes.add(m.cle);oublier(m.cle);pleine=false;for(const g of volantes.values())await poser(g);change()},()=>{});  // et le texte qui attendait sa place avec lui
      yield new Uint8Array(abri,lu);return
     }
     if(gardes.has(m.cle)){
@@ -201,7 +204,7 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
     for(;;){
      const mode=plages,file=mode?C.lots(d,{has:k=>!manque({cle:k})}):[{m:d.m.filter(manque)}].filter(l=>l.m.length);
      if(!file.length){
-      if(d.m.every(m=>gardes.has(m.cle)))break;
+      if(d.m.every(m=>gardes.has(m.cle))){const g=[...volantes.values()].find(g=>g.f.voix.some(v=>v.fichier===d.v.fichier));if(g&&!await poser(g))throw Error('place');break}  // prête, donc avec son texte
       await new Promise(ok=>setTimeout(ok,120));if(arret.aborted)throw arrete();if(pleine)throw Error('place');continue  // un morceau écouté en ce moment finit d'arriver
      }
      const suites=await Promise.allSettled(Array.from({length:Math.min(FILE,file.length)},async()=>{
@@ -230,6 +233,7 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
  /* Où en est une voix, octets en chemin compris. */
  function etat(nom,d){
   const t=telecharges.get(nom),e=C.etat(d,gardes,t?.etat==='en-cours');let n=e.octets;
+  if(e.etat==='prete'&&[...volantes.values()].some(g=>g.f.voix.some(v=>v.fichier===d.v.fichier)))e.etat=t?.etat==='en-cours'?'en-cours':'partielle';  // ses sons sont là, pas encore son texte
   for(const m of d.m){const x=recus.get(m.cle);if(x)n+=x.n}
   return{...e,recu:n,pour:e.etat==='prete'?100:Math.min(99,Math.floor(100*n/e.poids)),file:t?.etat||'',erreur:t?.erreur||'',coupee:coupee&&t?.etat==='en-cours'}
  }
@@ -238,11 +242,11 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
  const valide=(g,q)=>{const f=g&&C.fiche(g.f);return f&&f.id===q.id?f:null};
  async function fiche(q,{arret=new AbortController().signal}={}){
   const g=await magasin.fiche(q.id).catch(()=>null),ici=valide(g,q);
-  if(ici&&g.sha===q.fiche.sha256)return ici;
+  if(ici&&g.sha===q.fiche.sha256&&C.fiche(ici,q))return ici;  // une voix retirée puis remise : la fiche gardée, raccourcie, ne va plus avec le catalogue
   try{
    const b=await L.telecharger(site('turath-qasaid-audio')+q.fiche.fichier,{octets:q.fiche.octets,sha256:q.fiche.sha256},{arret,demander,silence:ici?6e3:15e3,attendre:async(ms,s)=>{if(ici||ms>4e3||globalThis.navigator?.onLine===false)throw Error('réseau');await attendre(ms,s)}});
    const f=C.fiche(JSON.parse(await b.text()),q);if(!f)throw Error('faux');
-   const range=await magasin.rangerFiche({sha:q.fiche.sha256,f}).then(()=>true,()=>false);if(ici&&range)await menage();
+   const range=await poser({sha:q.fiche.sha256,f});if(ici&&range)await menage();
    return f
   }catch(e){if(ici&&e.name!=='AbortError'){anciennes.add(ici);return ici}throw e}
  }
@@ -251,8 +255,8 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
  const fiches=async()=>(await magasin.fiches().catch(()=>[])).map(g=>C.fiche(g.f)).filter(Boolean);
  /* Les morceaux qu'aucune fiche ne connaît plus (repère déplacé, voix remplacée) rendent leur place ; le téléchargement d'un fichier remplacé s'arrête. */
  async function menage(){
-  await pret;const connus=new Set,fichiers=new Set;
-  for(const f of await fiches())for(const v of f.voix){fichiers.add(v.fichier);for(const m of v.morceaux)connus.add(m[2])}
+  await pret;const connus=new Set,fichiers=new Set,l=await magasin.fiches().catch(()=>null);if(!l)return;  // sans la liste des fiches, on ne sait pas ce qui sert encore : rien n'est effacé
+  for(const f of [...l.map(g=>C.fiche(g.f)).filter(Boolean),...[...volantes.values()].map(g=>g.f)])for(const v of f.voix){fichiers.add(v.fichier);for(const m of v.morceaux)connus.add(m[2])}
   for(const[nom,t]of[...telecharges])if(!fichiers.has(t.d.v.fichier)){t.parti=true;await suspendre(nom);if(telecharges.get(nom)===t)telecharges.delete(nom)}
   await oter([...gardes].filter(k=>!connus.has(k)))
  }

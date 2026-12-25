@@ -4,7 +4,7 @@ Dans Livres, ouvre Œuvres. Touche un maître pour filtrer les titres. Une fiche
 
 ## Ajouter et lire
 
-Choisis Ajouter, puis un livre en texte, un texte collé ou un fichier reçu. Sépare les deux moitiés d’un vers par une étoile. Dans une ligne sans étoile, ni barre verticale, ni tabulation, des points de suspension entre deux morceaux les séparent aussi ; à la fin d’une ligne, ils restent dans le texte. Tu peux aussi écrire une ligne par vers avec cinq colonnes séparées par une barre verticale, dans cet ordre.
+Choisis Ajouter, puis un livre en texte, un texte collé ou un fichier reçu. Sépare les deux moitiés d’un vers par une étoile : celle du clavier, ou celle d’un texte arabe (٭, ۞ et leurs semblables). Dans une ligne sans étoile, ni barre verticale, ni tabulation, des points de suspension entre deux morceaux, en un signe ou en trois points tapés, les séparent aussi ; à la fin d’une ligne, ils restent dans le texte. En tête de ligne, une étoile ou des points ne séparent rien : ils restent dans le texte. Tu peux aussi écrire une ligne par vers avec cinq colonnes séparées par une barre verticale, dans cet ordre.
 
 1. Première moitié
 2. Seconde moitié
@@ -22,7 +22,7 @@ Touche un vers pour le retrouver dans un son calé. Le bouton … permet de gard
 
 - Dans une œuvre, le bouton … propose « Apprendre ce texte » : le texte passe dans l’Apprentissage, vers par vers, sans sa traduction.
 - Depuis le Patrimoine Soufi, « Lire dans mes livres » ouvre l’œuvre si son texte est là. Sinon, c’est sa fiche qui s’ouvre : TURÂTH la présente sans en reproduire le texte, et « Ajouter le texte » est déjà rempli.
-- Le petit lecteur te suit à l’accueil et dans l’espace Livres. Ailleurs (Apprentissage, Direct, wirds, Coran), le son se met en pause.
+- Le petit lecteur te suit à l’accueil, dans Livres (sauf Qaṣâ’id, Studio et Dollu), le Patrimoine, les Favoris, la Recherche et les Paramètres. Ailleurs (Apprentissage, Direct, wirds, Coran), le son se met en pause.
 - « Supprimer cette œuvre » demande deux appuis. Les notes partent avec elle, et l’enregistrement aussi si aucune autre œuvre ne l’utilise.
 
 ## Caler

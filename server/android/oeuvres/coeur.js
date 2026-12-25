@@ -27,10 +27,11 @@ function verifier(f){
  return f
 }
 const plier=s=>s.normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu,'').replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-/* Une étoile, une barre ou une tabulation sépare toujours. Des points de suspension ne séparent qu'entre deux moitiés, dans une ligne qui n'a rien d'autre :
-   ailleurs, ils font partie du texte. */
+/* Une étoile (celle d'un clavier arabe aussi), une barre ou une tabulation sépare toujours. Des points de suspension, en un signe ou en trois points tapés,
+   ne séparent qu'entre deux moitiés, dans une ligne qui n'a rien d'autre : ailleurs, ils font partie du texte.
+   En tête de ligne, une étoile ou des points ne séparent rien : ils restent dans le texte, au lieu de laisser une première moitié vide. */
 function decouper(s,mode='auto'){
- const blocs=s.replace(/\r/g,'').trim().split(/\n[ \t]*\n+/),franc=/\*{1,3}|\||\t/,sep=/\*{1,3}|\||\t|…(?=\s*\S)/,ar=x=>/\p{Script=Arabic}/u.test(x);
+ const blocs=s.replace(/\r/g,'').trim().split(/\n[ \t]*\n+/),franc=/(?!^)[*٭∗⁎＊✱★☆۞]{1,3}|\||\t/,sep=/(?!^)[*٭∗⁎＊✱★☆۞]{1,3}|\||\t|(?!^)(?:…+|\.{3,})(?=\s*[^\s.…])/,ar=x=>/\p{Script=Arabic}/u.test(x);
  return blocs.flatMap(b=>{
  const l=b.split('\n').map(x=>x.trim()).filter(Boolean),out=[];
  while(l.length){
@@ -59,8 +60,12 @@ function boucle(p,a,b,ms,fois){
  return {debut:r[i][0],fin:r[j]?.[0]??p.duree,reste:fois}
 }
 function retour(b,ms){if(!b||ms<b.fin||b.reste<=1)return false;b.reste--;return true}
+/* Un passage de « Mes livres » (vers, phonétique, traduction) écrit comme une ligne à coller. Le vers d'une seule pièce reçoit une barre de plus, pour que
+   sa seconde moitié reste vide ; celui que le découpage coupera lui-même (retour à la ligne, tabulation, étoile hors de la tête) n'en reçoit pas :
+   la phonétique et la traduction restent dans leurs colonnes. */
+const ligneDeLivre=([s,p,t])=>[s.replace('\n','|')+(/\n|\t|(?!^)[*٭∗⁎＊✱★☆۞]/.test(s)?'':'|'),p,t].join('|');
 async function sha(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')}
 async function controler(p,b){exige(b.size===p.octets&&await sha(b)===p.sha256);return b.slice(0,b.size,p.type)}
-return {verifier,plier,decouper,trouver,passage,boucle,retour,sha,controler,exige,entier}
+return {verifier,plier,decouper,ligneDeLivre,trouver,passage,boucle,retour,sha,controler,exige,entier}
 })();
 if(typeof module==='object')module.exports=OeuvresCoeur;

@@ -113,7 +113,7 @@ const chiffre=v=>String(v).replace('.',',');
 const vitesse=v=>chiffre(Number.isInteger(v)||v===1.1||v===.9?v.toFixed(1):v)+'×';
 /* Au-dessus de la console, de bas en haut : ce qu'il y a à dire, une voix gardée quand le réseau manque, le retour au vers. Seule une coupure s'annonce au lecteur d'écran, sans couvrir la récitation. */
 const console_=(d,r,coins)=>`<section class="qs-console" aria-label="Lecture">${coins}<div class="qs-dessus"><button type="button" id="qs-retour" data-qs="retour" hidden></button><button type="button" id="qs-secours" data-qs="" hidden></button><p class="qs-dit" id="qs-dit"></p><p class="qs-annonce" id="qs-annonce" role="status"></p></div>
- <div class="qs-fil-temps"><output id="qs-t">${C.temps(0)}</output><div class="qs-onde"><canvas></canvas><span><canvas></canvas></span><input type="range" id="qs-curseur" min="0" max="${d.duree}" step="100" value="0"${nomDit('Place dans la récitation')}><b id="qs-bulle" hidden></b></div><span>${C.temps(d.duree)}</span></div>
+ <div class="qs-fil-temps"><output id="qs-t" aria-live="off">${C.temps(0)}</output><div class="qs-onde"><canvas></canvas><span><canvas></canvas></span><input type="range" id="qs-curseur" min="0" max="${d.duree}" step="100" value="0"${nomDit('Place dans la récitation')}><b id="qs-bulle" hidden></b></div><span>${C.temps(d.duree)}</span></div>
  <div class="qs-rang">${bouton('fois',signe('boucle',19)+'<span></span>','qs-puce')}${bouton('pas:-1',signe('avant',27),'qs-saut',nomDit('Vers précédent'))}${bouton('lire',`<i>${signe('jouer',31)}</i>`,'qs-lire',nomDit('Écouter'))}${bouton('pas:1',signe('apres',27),'qs-saut',nomDit('Vers suivant'))}${bouton('vitesse','<span></span>','qs-puce')}</div></section>`;
 const entete=(retour,ou,titre,sous,droite)=>`<header class="qs-haut"><a class="qs-rond" href="${e(retour)}"${nomDit(ou)}>${signe('retour',22)}</a><div><h1>${e(titre)}</h1><p>${sous}</p></div>${droite}</header>`;
 /* D'où viennent le texte et les voix : visible de tous, avec l'accord donné. */
@@ -124,7 +124,7 @@ const anneau=(p,dedans)=>`<svg class="qs-anneau-p" viewBox="0 0 44 44" aria-hidd
 const POURQUOI={faux:'reçu abîmé, à reprendre',absent:'pas en ligne pour l’instant',place:'plus de place sur l’appareil','réseau':'connexion coupée'};
 /* Ce que dit la ligne sous le nom : si elle récite, la durée, puis l'état. */
 function etatVoix(v,x,joue=false){
- const debut=[joue&&'En lecture',v.origine,'Vers par vers',C.minutes(v.duree)].filter(Boolean),mo=C.mo(x.poids);
+ const debut=[joue&&'En lecture',v.origine,x.dits<x.vers?`${x.dits} vers sur ${x.vers}`:'Vers par vers',C.minutes(v.duree)].filter(Boolean),mo=C.mo(x.poids);
  return [...debut,x.etat==='prete'?'100 % hors-ligne ✓':x.file==='attente'?'en attente':x.file==='en-cours'?(x.coupee?`connexion coupée, reprend seule · ${x.pour} %`:`téléchargement ${x.pour} %`):x.file==='pause'?`en pause à ${x.pour} %`:x.file==='arret'?(POURQUOI[x.erreur]||'arrêté')+` · ${x.pour} %`:x.n?`${mo} · ${x.pour} % gardés`:mo].join(' · ')
 }
 /* Toucher une voix la choisit ; toucher celle qui est choisie l'écoute, ou la met en pause. */

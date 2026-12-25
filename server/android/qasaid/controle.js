@@ -9,13 +9,18 @@ let son=null,suivi=0,tenu=false,tenir=()=>{};
 function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,fermerSon,annoncer,continuer,C,V}){
  // L'essai « écran éteint » passe par le même service qu'une vraie récitation : c'est lui, sur Android, qui tient le son en vie.
  tenir=oui=>{if(oui!==tenu){tenu=oui;annoncer(oui?{etat:'lecture',titre:'Vérification de l’appareil',sous:'Écran éteint'}:{etat:'arret'})}};
- const moi=++suivi,la=()=>moi===suivi&&p.isConnected&&ecran().id==='essai',l=[];let exemple=null,d=null,voix=null;
+ const moi=++suivi,la=()=>moi===suivi&&p.isConnected&&ecran().id==='essai',l=[];let exemple=null,d=null,voix=null,tenue=false;
  son?.fermer();son=null;
  p.innerHTML=`${V.defs}${V.entete('#qasaid','Retour aux qaṣâ’id','Vérifier cet appareil','La lecture vers par vers, essayée ici','')}
  <p class="qs-exemple">${V.signe('info',19)} Les sons de cet essai sont des sons de synthèse, pas une récitation.</p>
  <p class="qs-aide">Quelques essais, moins d’une minute, avec Internet et le son allumé.</p>
- <ol class="qs-essais" id="qs-essais"></ol><div id="qs-suite"></div>`;
- const suite=h=>{const z=$('#qs-suite');if(z&&la())z.innerHTML=h};
+ <ol class="qs-essais" id="qs-essais"></ol><div id="qs-suite" role="status"></div>`;
+ /* La suite s'écrit sous les essais : on l'amène sous les yeux, et la main (clavier, lecteur d'écran) sur son premier bouton.
+    Au premier affichage, rien n'est pris ; mais un bouton de la suite qui avait la main (« Réessayer ») la rend au bouton qui le remplace, même après « Un instant… ». */
+ const suite=h=>{
+  const z=$('#qs-suite'),a=document.activeElement;if(!z||!la())return;const dans=z.contains(a),main=dans||a===document.body;if(dans)tenue=true;else if(!main)tenue=false;z.innerHTML=h;
+  const b=(l.length||tenue)&&z.querySelector('button');if(b){if(l.length)b.scrollIntoView({block:'center'});if(main)b.focus({preventScroll:true});tenue=false}
+ };
  const dessiner=()=>{const z=$('#qs-essais');if(z&&la())z.innerHTML=l.map(x=>`<li class="qs-e-${x.r}">${x.r==='court'?'<i class="qs-tourne"></i>':V.signe(x.r==='oui'?'valide':x.r==='non'?'croix':'info',20)}<span><strong>${V.e(x.t)}</strong><small>${V.e(x.m)}</small></span></li>`).join('')};
  const debut=(t,m='…')=>{const x={t,m,r:'court'};l.push(x);dessiner();return(r,m)=>{x.r=r;x.m=m;dessiner()}};
  const appareil=()=>{
@@ -115,6 +120,6 @@ function ouvrir(p,{SITE,AUDIO,cat,actualiser,prendre,fermerSon,annoncer,continue
 let agir=()=>{};
 const quitter=()=>{suivi++;son?.fermer();son=null;tenir(false)};
 /* Un bouton de l'avis ou d'un casque pendant l'essai « écran éteint ». */
-const commander=c=>{if(tenu&&['pause','arret'].includes(c))agir('finir')};
+const commander=c=>{if(!tenu)return false;if(['pause','arret'].includes(c))agir('finir');return true};
 return{ouvrir,quitter,commander,agir:op=>agir(op)}
 })();

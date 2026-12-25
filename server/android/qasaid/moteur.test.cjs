@@ -83,7 +83,8 @@ class Poste extends EventTarget{
  constructor(){super();Object.assign(this,{currentTime:0,paused:true,ended:false,error:null,entendu:[],m:null,n:0,sonne:0})}  // « sonne » : combien de temps on a entendu quelque chose
  set src(v){this.m=v.m;this.currentTime=0;this.ended=false;this.error=null;this.neuf=true;this.n++}
  dire(n){this.dispatchEvent(new Event(n))}
- async play(){this.paused=false} pause(){this.paused=true} removeAttribute(){this.ote=true} load(){if(this.ote){const ailleurs=this.currentTime>0;this.ote=false;this.m=null;this.currentTime=0;this.paused=true;this.ended=false;if(ailleurs)tour().then(()=>this.dire('timeupdate'))}}
+ /* Relancé après sa fin, un élément audio redit depuis le début ce qu'il porte encore. */
+ async play(){if(this.ended&&this.m){this.currentTime=0;this.ended=false;this.neuf=true}this.paused=false} pause(){this.paused=true} removeAttribute(){this.ote=true} load(){if(this.ote){const ailleurs=this.currentTime>0;this.ote=false;this.m=null;this.currentTime=0;this.paused=true;this.ended=false;if(ailleurs)tour().then(()=>this.dire('timeupdate'))}}
  prendre(){this.paused=true;this.dire('pause')} rendre(){this.paused=false;this.dire('playing')}
  passer(s){
   if(this.paused||!this.m||this.ended)return;
@@ -124,6 +125,15 @@ test('une qaṣîda d’un bout à l’autre : chaque morceau une fois, dans l�
   a.deepEqual(x.audio.entendu.map(e=>e.i),[0,1,2,3,4,5,6],String(hidden));a.equal(x.m.etat(),'fin');a.deepEqual([x.audio.sauts,sons,x.rates.length],[0,1,0])
  }
  document.hidden=false
+});
+test('en pause, une page qui se cache ne fait rien demander de plus ; l’écoute reprise, la suite arrive et tout s’entend dans l’ordre',async()=>{
+ const x=lecteur(6),{m,audio}=x;m.jouer(d,1);await ecouter(x,1);m.pause();await tours(30);
+ const avant=x.demandes.length;a.ok(avant<6,'il reste des morceaux à demander');
+ document.hidden=true;annoncer('visibilitychange');await tours(60);
+ a.deepEqual([x.demandes.length,m.etat()],[avant,'pause']);
+ m.reprendre();await ecouter(x,99);
+ a.deepEqual([sansDoubles(audio.entendu),m.etat(),x.rates.length,audio.faute],[[1,2,3,4,5,6],'fin',0,'']);
+ document.hidden=false;m.fermer()
 });
 test('à la fin, l’écran reste sur le dernier passage ; la lecture, elle, reprendra au début',async()=>{
  for(const repli of[false,true]){
@@ -225,6 +235,24 @@ test('lecture simple : la qaṣîda dans l’ordre, la place juste pendant qu’
  a.deepEqual([m.position().i,m.position().ms,m.etat()],[2,d.m[2].debut,'lecture']);
  await new Promise(ok=>setTimeout(ok,300));a.equal(m.etat(),'attente');
  lacher();await tours(5);audio.passer(.5);a.deepEqual([m.etat(),m.position().ms],['lecture',d.m[2].debut+500]);m.arreter()
+});
+test('lecture simple : pause puis « écouter » pendant qu’un vers se fait attendre ne redit pas celui d’avant',async()=>{
+ let lacher;const lent=new Promise(ok=>{lacher=ok}),audio=new Poste;
+ const cache={preparer(){},async*flux(y,i){if(i===2)await lent;yield new Uint8Array([i,0,0])}};
+ const m=Moteur.creer({cache,audio,repli:true,sur:{}});m.jouer(d,1);await tours(5);
+ for(let t=0;t<30;t++){audio.passer(1);await tours(2)}
+ await new Promise(ok=>setTimeout(ok,300));a.deepEqual([audio.entendu.map(p=>p.i),m.etat()],[[1],'attente']);
+ m.pause();await tours(3);a.equal(m.etat(),'pause');m.reprendre();await tours(3);
+ for(let t=0;t<10;t++){audio.passer(1);await tours(2)}
+ a.deepEqual([audio.entendu.map(p=>p.i),m.position().i,m.etat()],[[1],2,'attente'],'rien n’est redit, et l’attente se dit encore');
+ lacher();await tours(5);audio.passer(.5);a.deepEqual([audio.entendu.map(p=>p.i),m.etat()],[[1,2],'lecture']);m.arreter()
+});
+for(const repli of[false,true])test(`un passage répété qui finit sur le dernier vers s’éteint avec la récitation (${repli?'lecture simple':'flux continu'})`,async()=>{
+ let dits=0;const x=lecteur(5,{repli},{regles:()=>dits++}),{m,audio}=x;
+ m.regler({boucle:C.boucle(e,1,2,3,1)});m.jouer(e,1);for(let t=0;t<9&&m.etat()!=='fin';t++)await ecouter(x,99);
+ a.deepEqual([audio.entendu.map(p=>p.i),m.etat(),m.regles.boucle,dits],[[1,2,1,2,1,2],'fin',null,1]);
+ audio.entendu=[];m.jouer(e,0);for(let t=0;t<9&&m.etat()!=='fin';t++)await ecouter(x,99);
+ a.deepEqual([audio.entendu.map(p=>p.i),m.etat()],[[0,1,2],'fin']);m.fermer()
 });
 /* ---- Ce que fait le système, et ce que veut la personne ---- */
 for(const repli of[false,true]){

@@ -11,7 +11,7 @@ function longue(n,taille){
 }
 /* Un tiroir en mémoire, et un site joué : demandes partielles, coupures, fichier abîmé, serveur ancien. */
 function tiroir(o={}){const m=new Map,g=new Map;return{m,g,cles:async()=>[...m.keys()],lire:async k=>m.get(k),ranger:async(k,b)=>{if(o.plein?.())throw Error('QuotaExceededError');m.set(k,b)},oter:async l=>l.forEach(k=>m.delete(k)),
- fiches:async()=>[...g.values()],fiche:async id=>g.get(id),rangerFiche:async x=>{g.set(x.f.id,structuredClone(x))},oterFiche:async id=>{g.delete(id)}}}
+ fiches:async()=>[...g.values()],fiche:async id=>g.get(id),rangerFiche:async x=>{if(o.plein?.()||o.sansFiche?.())throw Error('QuotaExceededError');g.set(x.f.id,structuredClone(x))},oterFiche:async id=>{g.delete(id)}}}
 function reseau({coupe=()=>false,abime=()=>false,partiel=true,refusePlage=false,lent=0,absent=()=>false,panne=()=>false,pas=4000}={}){
  const l=[];let ouvertes=0;const s={l,max:0,octets:0,demander:async(u,o={})=>{
   const nom=u.slice(SITE.length),plage=/^bytes=(\d+)-(\d+)$/.exec(o.headers?.Range||''),n=l.length;l.push({nom,a:plage?+plage[1]:0,b:plage?+plage[2]+1:null,priorite:o.priority,methode:o.method||'GET'});
@@ -203,4 +203,44 @@ test('place occupée, voix effacée, morceaux devenus inutiles',async()=>{
  await c.effacer('A',A);r=await c.resume();a.deepEqual(r.l.map(x=>x.v.id),['voix-b']);a.equal(m.m.size,1);
  m.m.set('f'.repeat(32),new ArrayBuffer(4));const c2=creer(reseau(),m);await c2.menage();a.deepEqual([...m.m.keys()],[B.m[0].cle]);
  await c2.accorder({par:new Map([['exemple-jardin',q]])});a.equal(m.m.size,1);await c2.accorder({par:new Map});a.equal(m.m.size+m.g.size,0)
+});
+test('appareil plein à la première ouverture : le texte attend sa place, et une voix ne se dit prête qu’avec lui',async()=>{
+ let plein=true;const m=tiroir({plein:()=>plein}),c=creer(reseau(),m),d=voix('voix-a');
+ a.equal((await c.fiche(q)).titre,f.titre);a.equal(m.g.size,0,'pas de place pour le texte');
+ a.equal(await c.telecharger('x',d),false);a.equal(c.etat('x',d).erreur,'place');
+ plein=false;a.equal(await c.telecharger('x',d),true);a.equal(m.g.size,1,'rangé avec la voix');
+ const mort=creer({demander:async()=>{throw new TypeError('hors ligne')}},m);a.equal((await mort.fiche(q)).titre,f.titre,'la qaṣîda s’ouvre sans Internet');
+ // Les sons trouvent leur place, le texte toujours pas : la voix s'arrête sur « plus de place », au lieu de se dire prête sans lui.
+ let refus=true;const m2=tiroir({sansFiche:()=>refus}),c2=creer(reseau(),m2);await c2.fiche(q);
+ a.equal(await c2.telecharger('x',d),false);a.equal(c2.etat('x',d).erreur,'place');a.deepEqual([m2.m.size,m2.g.size],[d.m.length,0]);
+ a.deepEqual([c2.etat('x',d).etat,c2.etat('x',d).pour],['partielle',99],'pas prête sans son texte');
+ refus=false;a.equal(await c2.telecharger('x',d),true);a.equal(m2.g.size,1);a.deepEqual([c2.etat('x',d).etat,c2.etat('x',d).pour],['prete',100])
+});
+test('appareil plein à la première ouverture : la place revenue, réécouter range aussi le texte',async()=>{
+ let plein=true;const m=tiroir({plein:()=>plein}),r=reseau(),c=creer(r,m),d=voix('voix-a');await c.fiche(q);
+ for(const x of d.m)await boire(c,d,x.i);a.deepEqual([m.m.size,m.g.size,c.pleine],[0,0,true]);const n=r.l.length;
+ plein=false;for(const x of d.m)await boire(c,d,x.i);await jusqua(()=>m.m.size===d.m.length&&m.g.size===1);a.equal(r.l.length,n,'rien n’est redemandé');
+ a.equal(c.etat('x',d).etat,'prete');
+ const mort=creer({demander:async()=>{throw new TypeError('hors ligne')}},m);a.equal((await mort.fiche(q)).titre,f.titre,'la qaṣîda s’ouvre sans Internet')
+});
+test('un texte qui attend sa place compte pour le ménage, et se range dès qu’un morceau a pu l’être',async()=>{
+ let refus=true;const m=tiroir({sansFiche:()=>refus}),c=creer(reseau(),m),d=voix('voix-a');await c.fiche(q);
+ await boire(c,d,0);await pause(5);a.deepEqual([m.m.size,m.g.size],[1,0]);
+ await c.menage();a.equal(m.m.size,1,'ses morceaux ne sont pas pris pour des restes');
+ refus=false;await boire(c,d,1);await jusqua(()=>m.g.size===1);await c.menage();a.equal(m.m.size,2)
+});
+test('le ménage n’efface rien quand la liste des textes ne se lit pas',async()=>{
+ const m=tiroir(),c=creer(reseau(),m),d=voix('voix-a');await c.fiche(q);await c.telecharger('x',d);
+ const liste=m.fiches;m.fiches=async()=>{throw Error('base perdue')};await c.menage();a.equal(m.m.size,d.m.length);
+ m.fiches=liste;await c.menage();a.equal(m.m.size,d.m.length)
+});
+test('une voix retirée puis remise telle quelle revient dans le texte gardé',async()=>{
+ const m=tiroir(),r=reseau(),c=creer(r,m),toutes=f.voix.map(v=>v.id);await c.fiche(q);
+ await c.accorder({par:new Map([[q.id,{...q,voix:q.voix.filter(v=>v.id!=='voix-a')}]])});a.deepEqual((await c.fiches())[0].voix.map(v=>v.id),toutes.filter(v=>v!=='voix-a'));
+ a.deepEqual((await c.fiche(q)).voix.map(v=>v.id),toutes);a.equal(r.l.length,2,'le texte est redemandé');
+ await c.fiche(q);a.equal(r.l.length,2,'puis il sert de nouveau tel quel')
+});
+test('une coupure ne se dit plus quand plus rien n’est demandé',async()=>{
+ const c=creer(reseau({panne:()=>true})),d=voix('voix-a'),arret=new AbortController,l=boire(c,d,0,arret.signal).then(()=>'reçu',e=>e.name);
+ await jusqua(()=>c.coupee);arret.abort();a.equal(await l,'AbortError');await jusqua(()=>!c.coupee)
 });

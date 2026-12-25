@@ -1,6 +1,6 @@
 """Prépare les voix des Qaṣâ’id des Cheikhs : du texte et des enregistrements reçus jusqu'au dépôt que l'application écoute.
 
-    python3 preparer.py proposer fiche.json | œuvre.json | œuvre.zip [--voix nom] [--fois n] [--a-caler]
+    python3 preparer.py proposer fiche.json | œuvre.json | œuvre.zip [--voix nom] [--fois n] [--jusqua n] [--a-caler]
                                                              des repères à vérifier : une œuvre .zip à ouvrir dans l'application
     python3 preparer.py comparer vérifiée.json proposée.zip  la justesse des repères proposés, une fois vérifiés à l'oreille
     python3 preparer.py publier vérifiée.json fiche.json <dépôt des voix>
@@ -16,7 +16,7 @@ La fiche dit d'où vient chaque chose :
      "voix": [{"fichier": "voix.mp3" ou "de": "nom de la voix dans l'œuvre", "id": "…", "nom": "…", "style": "kurel" ou "rajass",
                "origine": "…", "source": "…", "accord": "…"}]}
 Une voix peut dire aussi : "debut", la seconde où commence le premier vers quand une annonce ou un prélude le précède ;
-"partielle": true, si l'enregistrement ne dit pas tous les vers ; "depot", le dépôt où la ranger quand le premier est plein.
+"partielle": true, si l'enregistrement ne dit pas tous les vers (« --jusqua 7 » s'il s'arrête au vers 7) ; "depot", le dépôt où la ranger quand le premier est plein.
 
 Le son est encodé une seule fois (Opus, mono), par « proposer » : ce que l'oreille vérifie dans l'application est, paquet pour paquet, ce qui sera publié.
 C'est aussi une question de justesse : dans un MP3 à débit variable, un lecteur qui saute à un instant tombe à côté d'une seconde ou davantage ;
@@ -232,7 +232,7 @@ def proposer(o):
     f, sons = ouvrir(o.oeuvre)
     voix = a_proposer(f, sons, o.voix)
     admise({**f, 'pistes': []})              # avant le long calcul
-    ajout, exacts, n = [], {}, len(f['vers'])
+    ajout, exacts, n = [], {}, min(o.jusqua or len(f['vers']), len(f['vers']))
     noter = lambda s: print('   ', s)
     for p in voix:
         with pour(p['nom']):
@@ -249,6 +249,7 @@ def proposer(o):
                         raise
                     print(f"{p['nom']} : {e} Ils sont laissés de côté (un MP3 à débit variable décale ce que l’on cale après un saut).")
                     r, doute, info = reperes.proposer(x, n, (), o.fois, noter)
+                    p = {**p, 'reperes': []}   # rien n'a servi de ce qui était posé
             r = [m for i, m in enumerate(r) if m[0] < duree and (not i or m[0] > r[i - 1][0])]
         cle, nom = origine(p)
         cle, nom = cle[:70] + EXACT, nom[:200] + (A_CALER if o.a_caler else A_VERIFIER)
@@ -261,8 +262,10 @@ def proposer(o):
         print(f"{p['nom']} : {len(doute)} passages pour {n} vers, chaque vers {info['fois']} fois, moitiés de {info['demi'][0]:.1f} s et {info['demi'][1]:.1f} s"
               + (f", retard du doigt retiré {info['biais'] * 1000:.0f} ms" if info['biais'] else ''))
         print('    à écouter d’abord :', ', '.join(f"{'refrain' if m[1] < 0 else 'vers ' + str(m[1] + 1)} à {m[0] // 60000}:{m[0] // 1000 % 60:02}" for q, m in a_revoir[:12]) or 'rien de particulier')
-        if max(doute) > .55 and sum(m[2] == 1 for m in p['reperes']) < 3:      # ce que ce seuil laisse passer et arrête à tort : python3 essai.py
-            print('    RÉSULTAT INCERTAIN : tout peut être décalé. Relance avec --a-caler, cale au doigt les trois premiers vers dans l’application, puis repars de l’œuvre renvoyée.')
+        poses = sum(m[2] == 1 for m in p['reperes'])
+        if max(doute) > (.55 if poses < 3 else .7):      # ce que ce seuil laisse passer et arrête à tort : python3 essai.py
+            print('    RÉSULTAT INCERTAIN : tout peut être décalé. ' + ('Marque aussi au doigt les reprises et le refrain, jusqu’au vers qui les suit' if poses > 2 else
+                  'Relance avec --a-caler, cale au doigt les trois premiers vers dans l’application, avec leurs reprises et le refrain qui les suit') + ', puis repars de l’œuvre renvoyée.')
     sortie = Path(o.sortie or Path(o.oeuvre).with_name(f['id'] + (f'-{origine(voix[0])[0]}' if o.voix else '') + ('-a-caler.zip' if o.a_caler else '-a-verifier.zip')))
     f = {**f, 'pistes': ajout}
     admise(f)
@@ -418,6 +421,8 @@ def atelier(chemin):
 def publier(o):
     f, sons = ouvrir(o.oeuvre)
     p = lire_json(Path(o.fiche))
+    # Une œuvre faite par « proposer fiche.json » porte l'identifiant de sa fiche ; celle qui est née dans l'application en a un tiré au sort.
+    assert f['id'] == p.get('id') or re.fullmatch('[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', f['id']), f"la fiche parle de « {p.get('id')} » et l’œuvre renvoyée de « {f['id']} » : ce ne sont pas les mêmes"
     if 'texte' in p:                           # la fiche et son texte l'emportent : c'est là que l'on corrige
         vers = decouper(Path(o.fiche).parent / p['texte'])
         assert len(vers) == len(f['vers']), f"le texte de la fiche a {len(vers)} vers et l’œuvre calée {len(f['vers'])} : les repères ne vont plus avec, repars de « proposer »"
@@ -425,6 +430,14 @@ def publier(o):
     f.update({k: p[k] for k in ('titre', 'arabe', 'source', 'relecteur', 'parties') if k in p})
     with atelier(o.depot) as depot:
         ajouter(depot, f, sons, p, o.debit)
+        q = next(x for x in catalogue(depot)['qasaid'] if x['id'] == p['id'])
+        durees = {v['id']: v['duree'] for v in q['voix']}
+        for w in p['voix']:                    # rien ne sort de l'atelier si la fiche nomme un autre enregistrement que celui que l'oreille a vérifié
+            son = Path(o.fiche).parent / (w.get('fichier') or '')
+            if son.is_file():
+                with pour(w['nom'], son.name):
+                    d = len(decoder(son.read_bytes())) // 16
+                    assert abs(d - durees[w['id']]) < 500, f"cet enregistrement dure {d / 1000:.1f} s, et celui qui a été vérifié {durees[w['id']] / 1000:.1f} s : ce n’est pas le même, repars de « proposer »"
 
 
 def retirer(o):
@@ -433,14 +446,18 @@ def retirer(o):
         avant = catalogue(depot)
         q = next((q for q in avant['qasaid'] if q['id'] == o.id), None)
         assert q, f'« {o.id} » n’est pas dans ce dépôt : ' + (', '.join(q['id'] for q in avant['qasaid']) or 'il est vide')
-        lignes = []
+        lignes, f = [], json.loads((depot / q['fiche']['fichier']).read_text(encoding='utf-8'))
+        for v in f['voix']:
+            if (not o.voix or o.voix in (v['id'], v['nom'])) and v['depot'] != PREMIER:
+                assert (depot.parent / v['depot']).is_dir(), f"le son de « {v['nom']} » est dans {v['depot']}, qui n’est pas à côté de {depot.name} : il resterait en ligne"
         if o.voix:
-            f = json.loads((depot / q['fiche']['fichier']).read_text(encoding='utf-8'))
             reste = [v for v in f['voix'] if o.voix not in (v['id'], v['nom'])]
             assert len(reste) < len(f['voix']), f'aucune voix « {o.voix} » : ' + ', '.join(f"{v['id']} ({v['nom']})" for v in f['voix'])
             assert reste, 'c’est sa seule voix : retire la qaṣîda entière, sans --voix'
             lignes = [inscrire(depot, {**f, 'voix': reste}, q.get('une'))]
         clore(depot, avant, [y for x in avant['qasaid'] for y in (lignes if x is q else [x])])
+    if o.voix:
+        print('Ôte aussi cette voix de la fiche : la prochaine publication la remettrait en ligne.')
     print('Retiré ici. Envoie le dépôt : le site et les appareils suivront. L’historique public garde l’ancien fichier tant qu’on ne l’a pas purgé (docs/QASAID.md).')
 
 
@@ -453,6 +470,9 @@ def limites(f, p):
         assert not requis or s, f'« {champ} » manque {ou}'
         assert not s or isinstance(s, str) and len(s) <= n, f'« {champ} » {ou} fait {len(str(s))} signes : l’application en accepte {n}'
     dire(p, 'maitre', 80, 'dans la fiche'), dire(p, 'voie', 60, 'dans la fiche', False)
+    connus = {m[k]: m['id'] for m in json.loads((ICI.parent / 'patrimoine/maitres.json').read_text(encoding='utf-8'))['maitres'] for k in ('id', 'nom')}
+    p['maitre'] = connus.get(p['maitre'], p['maitre'])
+    assert p['maitre'] in connus or not re.fullmatch('[a-z0-9-]+', p['maitre']), f"« maitre » : l’application ne connaît pas « {p['maitre']} ». Elle connaît : " + ', '.join(sorted({*connus.values()}))
     dire(f, 'titre', 120, 'dans l’œuvre'), dire(f, 'arabe', 200, 'dans l’œuvre', False), dire(f, 'relecteur', 200, 'dans l’œuvre', False)
     for champ in ('texte', 'traduction', 'droits'):
         dire(f.get('source'), champ, 1000, 'dans la source', champ == 'texte')
@@ -471,7 +491,9 @@ def choisir(f, w):
     l = [t for t in f['pistes'] if de in (t['id'], t['nom'], *origine(t))]
     assert l, f'aucune voix « {de} » dans l’œuvre renvoyée : ' + lister(f['pistes'])
     l = [t for t in l if t['id'] != origine(t)[0]] or l
-    l = [t for t in l if t['id'] == de] or [t for t in l if VERIFIEE in t['nom']] or l
+    l = [t for t in l if t['id'] == de] or l
+    if len({origine(t)[0] for t in l}) == 1:   # deux versions d'un même enregistrement, et non deux enregistrements du même nom
+        l = [t for t in l if VERIFIEE in t['nom']] or l
     assert len(l) == 1, f'plusieurs voix répondent à « {de} » : {lister(l)}. Écris l’identifiant de la bonne dans "de".'
     return l[0]
 
@@ -482,14 +504,21 @@ def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
     limites(f, p)
     for d in ('voix', 'qasaid'):
         (depot / d).mkdir(parents=True, exist_ok=True)
-    voix = []
+    voix, avant = [], catalogue(depot)
+    deja = next((json.loads((depot / x['fiche']['fichier']).read_text(encoding='utf-8')) for x in avant['qasaid'] if x['id'] == p['id']), {'vers': [], 'voix': []})
     for w in p['voix']:
+        v = next((v for v in deja['voix'] if v['id'] == w['id'] and len(deja['vers']) == len(f['vers'])), None)
+        if v and not any((w.get('de') or w['id']) in (t['id'], t['nom'], *origine(t)) for t in f['pistes']):
+            v = {k: x for k, x in v.items() if k != 'origine'}
+            voix.append({**v, **{k: w[k] for k in ('nom', 'style', 'origine', 'source', 'accord') if w.get(k)}})
+            print(f"  {w['nom']} : absente de l’œuvre renvoyée, gardée comme elle est déjà publiée")
+            continue
         with pour(w['nom']):
             t, ou = choisir(f, w), w.get('depot', PREMIER)
             assert exemple or t['id'] != origine(t)[0], f"« {t['nom']} » est l’enregistrement d’origine : passe-le par « proposer », et vérifie à l’oreille la voix qu’il rend"
             assert exemple or VERIFIEE in t['nom'], f"« {t['nom']} » n’a pas été vérifiée à l’oreille jusqu’au bout : fais-le dans l’application, puis renvoie l’œuvre"
             assert t['id'] in sons, f"le son de « {t['nom']} » n’est pas là : pose à côté de l’œuvre vérifiée le fichier « ….zip » rendu par « proposer »"
-            dits = {v for _, v, k in t['reperes'] if v >= 0 and k == 1}
+            dits = {v for _, v, k in t['reperes'] if v >= 0 and k != 2}      # comme « coupes » : la première fois qu'un vers est dit est son énoncé, quelle que soit la marque
             assert dits, 'aucun repère'
             tus = [str(i + 1) for i in range(len(f['vers'])) if i not in dits]
             assert not tus or w.get('partielle'), f'{len(tus)} vers sans repère ({", ".join(tus[:12])}) : cale-les, ou écris "partielle": true si l’enregistrement ne les dit pas'
@@ -517,8 +546,9 @@ def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
          **({'arabe': f['arabe']} if f.get('arabe') else {}), 'source': {k: s for k, s in f['source'].items() if s},
          **({'relecteur': f['relecteur']} if f.get('relecteur') else {}), **({'exemple': True} if exemple else {}),
          **({'parties': f['parties']} if f.get('parties') else {}), 'vers': vers, 'voix': voix}
-    avant, ligne = catalogue(depot), inscrire(depot, q, p.get('une'))
-    l = [ligne if x['id'] == p['id'] else {k: v for k, v in x.items() if k != 'une' or not p.get('une')} for x in avant['qasaid']]      # une seule à la une
+    ligne = inscrire(depot, q, p.get('une'))
+    # Une seule à la une parmi les vraies, une seule parmi les exemples : refaire le jeu d'essai ne retire pas sa marque à une vraie qaṣîda.
+    l = [ligne if x['id'] == p['id'] else {k: v for k, v in x.items() if k != 'une' or not p.get('une') or bool(x.get('exemple')) != exemple} for x in avant['qasaid']]
     clore(depot, avant, l if ligne in l else [*l, ligne], du)
 
 
@@ -565,17 +595,21 @@ def clore(depot, avant, l, du=None):
 
 
 def accueil(depot, l):
-    """La page publique du dépôt, sans script : chaque qaṣîda, ses voix, leur source et l'accord reçu."""
+    """La page publique du dépôt, sans script : chaque qaṣîda, ses voix, leur source et l'accord reçu. Le jeu d'essai vient après, sous son propre titre."""
     e = html.escape
-    mo = lambda o: f'{o / 1e6:.1f}'.replace('.', ',')
-    blocs = ''
-    for q in l:
+    # Durées et poids se disent comme dans l'application : « 39 s », « 12 min », « 73 ko », « 4,1 Mo ».
+    duree = lambda ms: f'{int(ms / 1000 + .5)}\u00a0s' if ms < 60000 else f'{int(ms / 60000 + .5)}\u00a0min'
+    poids = lambda o: f'{max(1, int(o / 1000 + .5))}\u00a0ko' if o < 1e5 else (f'{o / 1e6:.1f}'.replace('.', ',') if o < 9.95e6 else str(int(o / 1e6 + .5))) + '\u00a0Mo'
+
+    def bloc(q):
         f = json.loads((depot / q['fiche']['fichier']).read_text(encoding='utf-8'))
-        voix = ''.join(f"<li><b>{e(v['nom'])}</b> <i>{'Kurel · groupe' if v['style'] == 'kurel' else 'Rajass · solo'}</i><span>{round(v['duree'] / 60000) or 1} min · {mo(v['octets'])} Mo</span>"
+        voix = ''.join(f"<li><b>{e(v['nom'])}</b> <i>{'Kurel · groupe' if v['style'] == 'kurel' else 'Rajass · solo'}</i><span>{duree(v['duree'])} · {poids(v['octets'])}</span>"
                        f"<p>{e(v['source'])}<br>{e(v['accord'])}</p></li>" for v in f['voix'])
-        blocs += (f"<section><h2>{e(f['titre'])}</h2>" + (f"<p class=\"ar\" lang=\"ar\" dir=\"rtl\">{e(f['arabe'])}</p>" if f.get('arabe') else '')
-                  + ("<p class=\"ex\">Exemple : texte d’essai et sons de synthèse, qui ne sont pas une récitation.</p>" if f.get('exemple') else '')
-                  + f"<p>{len(f['vers'])} vers. Texte : {e(f['source']['texte'])}</p><ul>{voix}</ul></section>")
+        return (f"<section><h2>{e(f['titre'])}</h2>" + (f"<p class=\"ar\" lang=\"ar\" dir=\"rtl\">{e(f['arabe'])}</p>" if f.get('arabe') else '')
+                + ("<p class=\"ex\">Exemple : texte d’essai et sons de synthèse, qui ne sont pas une récitation.</p>" if f.get('exemple') else '')
+                + f"<p>{len(f['vers'])} vers. Texte : {e(f['source']['texte'])}</p><ul>{voix}</ul></section>")
+    vraies, essais = [q for q in l if not q.get('exemple')], [q for q in l if q.get('exemple')]
+    blocs = ''.join(map(bloc, vraies)) + ('<h3>Pour vérifier un appareil</h3>' if vraies and essais else '') + ''.join(map(bloc, essais))
     return f'''<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -591,11 +625,12 @@ section{{margin:22px 0;padding:22px 24px;border:1px solid #e3d5b0;border-radius:
 h2{{font:700 24px/1.3 Georgia,serif;color:#0e4d36;margin:0}}.ar{{font:400 26px/1.7 "Amiri","Noto Naskh Arabic",serif;margin:4px 0;color:#7a5a1c}}
 .ex{{padding:8px 14px;border-radius:12px;background:#f6ead0;color:#5b4210}}
 ul{{list-style:none;padding:0;margin:14px 0 0}}li{{padding:12px 0;border-top:1px solid #eee4cc}}li i{{font-style:normal;color:#7a5a1c;margin-left:8px}}li span{{float:right;color:#5d5a4b}}li p{{margin:4px 0 0;color:#5d5a4b;font-size:15px}}
+h3{{font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7a5a1c;margin:34px 4px 0}}
 footer{{margin:30px 0;color:#5d5a4b;font-size:15px}}
 </style></head><body><main>
 <header><h1>Qaṣâ’id des Cheikhs</h1><p>Les voix que l’application TURÂTH fait entendre vers par vers, et garde sans Internet. Gratuit.</p></header>
 {blocs or '<section><p>Aucune qaṣîda publiée pour l’instant.</p></section>'}
-<footer><p>Chaque enregistrement est publié avec l’accord indiqué, pour l’écoute dans TURÂTH. Pour tout autre usage, demandez-le aux personnes concernées.</p></footer>
+<footer><p>Chaque enregistrement est publié avec l’accord indiqué, pour l’écoute dans TURÂTH. Pour tout autre usage, demande-le aux personnes concernées.</p></footer>
 </main></body></html>
 '''
 
@@ -607,6 +642,7 @@ def main():
     p.add_argument('oeuvre')
     p.add_argument('--voix')
     p.add_argument('--fois', type=int)
+    p.add_argument('--jusqua', type=int)       # le dernier vers que dit l'enregistrement, s'il s'arrête avant la fin du texte
     p.add_argument('--a-caler', action='store_true')
     p.add_argument('--debit', type=int, default=40)
     p.add_argument('--sortie')

@@ -1,6 +1,7 @@
 """La préparation des voix, de bout en bout, sur des sons de synthèse : ce que l'outil rend, ce qu'il refuse, et ce qu'il laisse intact.
 
     python3 preparer_test.py            (il faut ffmpeg, Node et numpy ; une demi-minute)"""
+import html
 import json
 import shutil
 import subprocess
@@ -15,6 +16,7 @@ sys.path.insert(0, str(ICI))
 import essai                      # noqa: E402
 import exemple                    # noqa: E402
 import preparer                   # noqa: E402
+import reperes                    # noqa: E402
 
 VERS = ['Le jardin se réveille * sous un voile de brume | | Texte d’essai', 'Le vent traverse * les branches du pommier | | Texte d’essai',
         'La pluie dessine * des cercles dans la mare | | Texte d’essai', 'Le soir descend * sur le toit de la grange | | Texte d’essai']
@@ -150,6 +152,9 @@ class Preparer(unittest.TestCase):
         for octets in ('\r\n'.join(VERS).encode('utf-8-sig'), '\r\n'.join(VERS).encode('utf-16')):
             t.write_bytes(octets)
             self.assertEqual(preparer.decouper(t), attendu)
+        for etoile in '٭∗★۞':                 # l'étoile d'un clavier arabe, ou d'une page copiée
+            t.write_text('\n'.join(VERS).replace('*', etoile), encoding='utf-8')
+            self.assertEqual(preparer.decouper(t), attendu, etoile)
         t.write_bytes('\n'.join(VERS).encode('latin-1', 'replace'))
         with self.assertRaisesRegex(SystemExit, 'n’est pas un texte en UTF-8'):
             preparer.decouper(t)
@@ -174,6 +179,56 @@ class Preparer(unittest.TestCase):
         for p, q in zip(g['pistes'], self.proposee['pistes'], strict=True):
             self.assertEqual((p['id'], p['nom'], p['sha256']), (q['id'], q['nom'], q['sha256']), 'le même son, jamais encodé deux fois')
             self.assertLess(max(abs(a[0] - b[0]) for a, b in zip(p['reperes'], q['reperes'], strict=True)), 60)
+
+    def test_le_debut_lu_sur_un_lecteur(self):
+        """Un lecteur affiche la seconde entière : « 0:08 » veut dire entre 8 et 9."""
+        for intro in (3.8, 8.7):
+            y, vrais = essai.chant(vers=len(VERS), style='rajass', graine=8, tonique=190, pas=.105, bruit=.0005, echo=.1, intro=intro)
+            r, _, _ = reperes.proposer(y, len(VERS), [[vrais[0][0] // 1000 * 1000, 0, 1]])
+            for a, b in zip([m[0] for m in vrais if m[2] == 1], [m[0] for m in r if m[2] == 1], strict=True):
+                self.assertLess(abs(a - b), 150, intro)
+
+    def test_un_enregistrement_qui_s_arrete_avant_la_fin(self):
+        y, vrais = essai.chant(vers=3, style='rajass', graine=8, tonique=190, pas=.105, bruit=.0005, echo=.1)
+        (self.recu / 'rajass.wav').write_bytes(exemple.wav(y))
+        p = self.ecrire(self.recu)
+        p['voix'] = [dict(p['voix'][1], partielle=True)]
+        (self.recu / 'fiche.json').write_text(json.dumps(p, ensure_ascii=False), encoding='utf-8')
+        # Sans dire où il s'arrête, l'outil étale les quatre vers du texte sur les trois qui sont dits.
+        self.lancer('proposer', self.recu / 'fiche.json')
+        with zipfile.ZipFile(self.recu / 'essai-pre-a-verifier.zip') as z:
+            self.assertEqual(sorted({r[1] for r in json.loads(z.read('oeuvre.json'))['pistes'][0]['reperes']}), [0, 1, 2, 3])
+        self.lancer('proposer', self.recu / 'fiche.json', '--jusqua', '3')
+        with zipfile.ZipFile(self.recu / 'essai-pre-a-verifier.zip') as z:
+            f = json.loads(z.read('oeuvre.json'))
+        self.assertEqual(sorted({r[1] for r in f['pistes'][0]['reperes']}), [0, 1, 2])
+        for a, b in zip([r[0] for r in vrais if r[2] == 1], [r[0] for r in f['pistes'][0]['reperes'] if r[2] == 1], strict=True):
+            self.assertLess(abs(a - b), 150)
+        f['pistes'][0]['nom'] = f['pistes'][0]['nom'].replace('à vérifier', 'vérifiée')
+        (self.recu / 'verifiee.json').write_text(json.dumps(f, ensure_ascii=False), encoding='utf-8')
+        self.assertIn('3 vers sur 4', self.publier(self.recu / 'verifiee.json'))
+
+    def test_trois_debuts_ne_suffisent_pas_devant_un_refrain(self):
+        """Un refrain tous les trois vers : les trois premiers débuts posés au doigt ne disent pas qu'il existe. L'outil l'annonce, et demande de le marquer."""
+        vers = [f'Première moitié du vers {i} * seconde moitié du vers {i} | | Texte d’essai' for i in range(1, 11)]
+        (self.recu / 'vers.txt').write_text('\n'.join(vers), encoding='utf-8')
+        y, vrais = essai.chant(vers=10, style='kurel', refrain=3, graine=3)
+        (self.recu / 'kurel.wav').write_bytes(exemple.wav(y))
+        p = self.ecrire(self.recu)
+        p['voix'] = p['voix'][:1]
+        f, _ = preparer.composer(self.recu, p)
+        doigt = lambda garder: (self.recu / 'renvoyee.json').write_text(json.dumps({**f, 'pistes': [{**f['pistes'][0], 'reperes': [[r[0] + 120, r[1], r[2]] for r in vrais if garder(r)]}]}, ensure_ascii=False), encoding='utf-8')
+        doigt(lambda r: r[1] in (0, 1, 2) and r[2] == 1)
+        dit = self.lancer('proposer', self.recu / 'renvoyee.json')
+        self.assertIn('RÉSULTAT INCERTAIN : tout peut être décalé. Marque aussi au doigt les reprises et le refrain, jusqu’au vers qui les suit, puis repars de l’œuvre renvoyée.', dit)
+        # Le refrain marqué, et le vers qui le suit : tout se cale, sans annonce.
+        doigt(lambda r: r[0] <= next(m[0] for m in vrais if m[1] == 3) and r[2] != 2)
+        dit = self.lancer('proposer', self.recu / 'renvoyee.json')
+        self.assertNotIn('RÉSULTAT INCERTAIN', dit)
+        with zipfile.ZipFile(self.recu / 'essai-pre-a-verifier.zip') as z:
+            g = json.loads(z.read('oeuvre.json'))
+        for a, b in zip([r[0] for r in vrais if r[2] == 1], [r[0] for r in g['pistes'][0]['reperes'] if r[2] == 1], strict=True):
+            self.assertLess(abs(a - b), 150)
 
     def test_ce_qui_est_deja_verifie_ne_se_repropose_pas(self):
         (self.recu / 'essai-pre-a-verifier.zip').rename(self.recu / 'sons.zip')
@@ -215,6 +270,44 @@ class Preparer(unittest.TestCase):
         self.publier(self.verifier(changer=deplacer))
         self.assertEqual(self.catalogue()[0], c2, 'republier sans rien changer ne change rien')
 
+    def test_une_seule_a_la_une_et_l_exemple_ne_la_prend_pas_a_une_vraie_qasida(self):
+        self.ecrire(self.recu, une=True)
+        self.publier()
+        son, piste = self.sons['rajass'][0], next(x for x in self.proposee['pistes'] if x['nom'].startswith('Rajass'))
+        unes = lambda: {q['id']: q.get('une', False) for q in json.loads((self.depot / 'catalogue.json').read_text(encoding='utf-8'))['qasaid']}
+
+        def exemple_de(cle, titre):
+            f = dict(self.proposee, id=cle, titre=titre, pistes=[dict(id='voix-x', nom='Voix d’essai X', duree=piste['duree'], type='audio/wav', octets=len(son),
+                                                                     sha256=preparer.empreinte(son), reperes=piste['reperes'])])
+            p = dict(id=cle, maitre='Jeu d’essai', une=True, voix=[dict(de='voix-x', id='voix-x', nom='Voix d’essai X', style='rajass', source='Son de synthèse.', accord='Fabriqué pour l’essai.')])
+            preparer.ajouter(self.depot, f, {'voix-x': son}, p, 12, exemple=True, du='2026-01-01')
+            return unes()
+        self.assertEqual(exemple_de('exemple-un', 'Un exemple'), {'essai-pre': True, 'exemple-un': True}, 'la vraie qaṣîda garde sa marque')
+        self.assertEqual(exemple_de('exemple-deux', 'Un autre exemple'), {'essai-pre': True, 'exemple-un': False, 'exemple-deux': True}, 'une seule à la une parmi les exemples')
+        # Et la vraie, publiée à nouveau à la une, ne la retire pas à l'exemple.
+        self.publier()
+        self.assertEqual(unes(), {'essai-pre': True, 'exemple-un': False, 'exemple-deux': True})
+        self.catalogue()
+
+    def test_la_page_publique_du_depot(self):
+        # Le jeu d'essai est déjà publié : la vraie qaṣîda passe devant, lui reste pour vérifier un appareil.
+        shutil.copytree(ICI / 'exemple', self.depot, dirs_exist_ok=True)
+        self.assertIn('Dépôt contrôlé : 3 qaṣîda(s), 8 voix', self.publier())
+        c, f = self.catalogue()
+        page = (self.depot / 'index.html').read_text(encoding='utf-8')
+        ou = [page.index(x) for x in ('<h2>Le pré</h2>', '<h3>Pour vérifier un appareil</h3>', '<h2>Le jardin au matin</h2>', '<h2>La barque du pêcheur</h2>')]
+        self.assertEqual(ou, sorted(ou), 'les vraies d’abord, les essais ensuite, sous leur titre')
+        self.assertEqual(page.count('Exemple : texte d’essai et sons de synthèse'), 2)
+        for v in f['essai-pre']['voix']:
+            for dit in (v['nom'], v['source'], v['accord']):
+                self.assertIn(html.escape(dit), page)
+        self.assertIn('<span>39\u00a0s · 73\u00a0ko</span>', page, 'durée et poids dits comme dans l’application')
+        self.assertNotIn('0,0\u00a0Mo', page)
+        self.assertNotIn('<script', page)
+        # Sans vraie qaṣîda, pas de titre à part.
+        self.lancer('retirer', 'essai-pre', self.depot)
+        self.assertNotIn('<h3>', (self.depot / 'index.html').read_text(encoding='utf-8'))
+
     def test_les_refus_ne_touchent_a_rien(self):
         self.publier()
         self.refuser('n’a pas été vérifiée à l’oreille', self.recu / 'essai-pre-a-verifier.zip')
@@ -246,11 +339,98 @@ class Preparer(unittest.TestCase):
         (self.recu / 'essai-pre-a-verifier.zip').write_bytes(b'PK\x03\x04 coupe')
         self.refuser('n’est pas là', self.verifier())
 
+    def test_les_limites_d_une_qasida(self):
+        """Six voix, deux voix sous le même identifiant, un fichier trop lourd : refusés à « proposer » comme à « publier », sans rien laisser."""
+        p = self.ecrire(self.recu)
+        fiche = lambda voix: (self.recu / 'fiche.json').write_text(json.dumps({**p, 'voix': voix}, ensure_ascii=False), encoding='utf-8')
+        fiche(p['voix'] + [dict(p['voix'][1], id=f'rajass-{i}', nom=f'Rajass {i}') for i in range(3, 7)])
+        self.lancer('proposer', self.recu / 'fiche.json', refus='une qaṣîda a de une à cinq voix : la fiche en a 6')
+        self.refuser('une qaṣîda a de une à cinq voix : la fiche en a 6', self.verifier())
+        fiche([dict(v, id='voix-essai') for v in p['voix']])
+        self.lancer('proposer', self.recu / 'fiche.json', refus='deux voix portent le même identifiant : voix-essai, voix-essai')
+        self.refuser('deux voix portent le même identifiant : voix-essai, voix-essai', self.verifier())
+        lourd = preparer.FICHIER
+        try:
+            preparer.FICHIER = 60e3
+            with self.assertRaisesRegex(SystemExit, 'Kurel d’essai : 0 Mo : trop lourd pour un seul fichier'):
+                with preparer.atelier(self.depot) as d:
+                    f, sons = preparer.ouvrir(self.verifier())
+                    preparer.ajouter(d, f, sons, self.ecrire(self.recu))
+        finally:
+            preparer.FICHIER = lourd
+        self.assertEqual([x.name for x in self.depot.iterdir()], ['.git'])
+
     def test_une_voix_qui_ne_dit_pas_tout(self):
         p = self.ecrire(self.recu)
         p['voix'][1]['partielle'] = True
         (self.recu / 'fiche.json').write_text(json.dumps(p, ensure_ascii=False), encoding='utf-8')
         self.assertIn('3 vers sur 4', self.publier(self.verifier(changer=lambda f: f['pistes'][1].update(reperes=[r for r in f['pistes'][1]['reperes'] if r[1] != 3]))))
+
+    def test_un_vers_retire_puis_remis_garde_son_debut(self):
+        """Une œuvre enregistrée avant que l'application ne remette la marque : la première fois qu'un vers est dit est son énoncé."""
+        def remis(f):
+            for r in f['pistes'][1]['reperes']:
+                if r[1] == 2 and r[2] == 1:
+                    r[2] = 0
+        self.assertIn('Rajass d’essai : 17 s, 0.15 Mo, 4 vers sur 4', self.publier(self.verifier(changer=remis)))
+        v = self.catalogue()[1]['essai-pre']['voix'][1]
+        self.assertEqual([m[-2:] for m in v['morceaux']], [[0, 1], [1, 1], [2, 1], [3, 1]], 'quatre morceaux, chacun l’énoncé de son vers')
+
+    def test_l_oeuvre_d_une_qasida_et_la_fiche_d_une_autre(self):
+        """Leurs voix portent souvent les mêmes identifiants : rien ne doit passer sous le titre, la source et l'accord d'une autre."""
+        self.ecrire(self.recu, id='essai-autre', titre='Un autre')
+        self.refuser('la fiche parle de « essai-autre » et l’œuvre renvoyée de « essai-pre » : ce ne sont pas les mêmes', self.verifier())
+        # Une œuvre née dans l'application porte un identifiant tiré au sort : elle va avec la fiche que l'on donne.
+        self.publier(self.verifier(changer=lambda f: f.update(id='0f8fad5b-d9cb-469f-a165-70867728950e')))
+        self.assertEqual([q['id'] for q in self.catalogue()[0]['qasaid']], ['essai-autre'])
+        # L'enregistrement remplacé dans la fiche après la vérification : ce n'est plus celui que l'oreille a jugé.
+        self.ecrire(self.recu)
+        y, _ = essai.chant(vers=len(VERS) + 1, style='kurel', graine=7, tonique=160, pas=.105, bruit=.0005, echo=.1)
+        (self.recu / 'kurel.wav').write_bytes(exemple.wav(y))
+        self.refuser('Kurel d’essai (kurel.wav) : cet enregistrement dure', self.verifier())
+
+    def test_ajouter_une_voix_sans_tout_reverifier(self):
+        """Le texte corrigé, l'œuvre refaite ne porte que la nouvelle voix : celles qui sont déjà publiées restent comme elles sont."""
+        def seule(f):
+            f['pistes'] = [p for p in f['pistes'] if p['nom'].startswith('Rajass')]
+        # À la première publication, rien n'est encore publié : la voix manque.
+        self.refuser('Kurel d’essai : aucune voix « kurel-essai » dans l’œuvre renvoyée', self.verifier(changer=seule))
+        self.publier()
+        f = self.catalogue()[1]['essai-pre']
+        (self.recu / 'vers.txt').write_text('\n'.join(VERS).replace('pommier', 'poirier'), encoding='utf-8')
+        p = self.ecrire(self.recu)
+        p['voix'][0]['accord'] = 'Accord redit après coup.'
+        (self.recu / 'fiche.json').write_text(json.dumps(p, ensure_ascii=False), encoding='utf-8')
+        dit = self.publier(self.verifier(changer=seule))
+        self.assertIn('Kurel d’essai : absente de l’œuvre renvoyée, gardée comme elle est déjà publiée', dit)
+        self.assertIn('Dépôt contrôlé : 1 qaṣîda(s), 2 voix', dit)
+        g = self.catalogue()[1]['essai-pre']
+        self.assertEqual(g['vers'][1][1], 'les branches du poirier')
+        self.assertEqual(g['voix'], [{**f['voix'][0], 'accord': 'Accord redit après coup.'}, f['voix'][1]], 'le son et ses repères restent, ce que dit la fiche suit')
+        # Retirée, elle n'est plus publiée : elle ne revient que vérifiée.
+        self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'kurel-essai')
+        self.refuser('Kurel d’essai : aucune voix « kurel-essai » dans l’œuvre renvoyée', self.verifier(changer=seule))
+
+    def test_deux_enregistrements_du_meme_nom(self):
+        """Deux voix s'appellent « Solo », une seule est vérifiée, et la fiche décrit l'autre : dans le doute, l'outil demande."""
+        def homonymes(f):
+            f['pistes'][0]['nom'], f['pistes'][1]['nom'] = 'Solo · vérifiée', 'Solo · à vérifier'
+        p = self.ecrire(self.recu)
+        fiche = lambda de: (self.recu / 'fiche.json').write_text(json.dumps({**p, 'voix': [dict(p['voix'][1], de=de)]}, ensure_ascii=False), encoding='utf-8')
+        fiche('Solo')
+        self.refuser('Rajass d’essai : plusieurs voix répondent à « Solo » : kurel-essai-exact (Solo · vérifiée', self.verifier(changer=homonymes))
+        fiche('rajass-essai-exact')
+        self.refuser('Rajass d’essai : « Solo · à vérifier » n’a pas été vérifiée à l’oreille', self.verifier(changer=homonymes))
+
+    def test_le_maitre_que_connait_l_application(self):
+        maitre = json.loads((ICI.parent / 'patrimoine/maitres.json').read_text(encoding='utf-8'))['maitres'][0]
+        self.ecrire(self.recu, maitre=maitre['id'] + '-x')
+        self.refuser(f"« maitre » : l’application ne connaît pas « {maitre['id']}-x ». Elle connaît : ", self.verifier())
+        # Écrit en toutes lettres, un maître connu reprend son identifiant : un seul médaillon dans l'onglet, et son filtre trouve la qaṣîda.
+        self.ecrire(self.recu, maitre=maitre['nom'])
+        self.publier()
+        c, f = self.catalogue()
+        self.assertEqual((c['qasaid'][0]['maitre'], f['essai-pre']['maitre']), (maitre['id'], maitre['id']))
 
     def test_plusieurs_versions_d_une_voix(self):
         def deux(f):
@@ -269,11 +449,11 @@ class Preparer(unittest.TestCase):
     def test_retirer(self):
         self.publier()
         self.ecrire(self.recu, id='essai-autre', titre='Un autre', une=True)
-        self.publier()
+        self.publier(self.verifier(changer=lambda f: f.update(id='essai-autre')))
         c, f = self.catalogue()
         self.assertEqual([(q['id'], q.get('une')) for q in c['qasaid']], [('essai-pre', None), ('essai-autre', True)])
         self.assertEqual(len(list((self.depot / 'voix').iterdir())), 4)
-        self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'kurel-essai')
+        self.assertIn('Ôte aussi cette voix de la fiche : la prochaine publication la remettrait en ligne.', self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'kurel-essai'))
         c, f = self.catalogue()
         self.assertEqual([v['id'] for v in f['essai-pre']['voix']], ['rajass-essai'])
         self.assertEqual(sorted(x.name.rsplit('-', 1)[0] for x in (self.depot / 'voix').iterdir()), ['essai-autre-kurel-essai', 'essai-autre-rajass-essai', 'essai-pre-rajass-essai'])
@@ -281,7 +461,7 @@ class Preparer(unittest.TestCase):
         self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'rajass-essai', refus='c’est sa seule voix')
         self.lancer('retirer', 'inconnue', self.depot, refus='« inconnue » n’est pas dans ce dépôt : essai-pre, essai-autre')
         self.assertEqual(avant, image(self.d))
-        self.lancer('retirer', 'essai-pre', self.depot)
+        self.assertNotIn('Ôte aussi', self.lancer('retirer', 'essai-pre', self.depot))
         self.lancer('retirer', 'essai-autre', self.depot)
         self.assertEqual(self.catalogue()[0]['qasaid'], [])
         self.assertEqual([*(self.depot / 'voix').iterdir(), *(self.depot / 'qasaid').iterdir()], [])
@@ -302,6 +482,14 @@ class Preparer(unittest.TestCase):
         r = subprocess.run(['node', str(ICI / 'controler.cjs'), str(self.depot)], capture_output=True, text=True)
         self.assertIn('voix abîmée', r.stderr)
         la.write_bytes(bon)
+        # Le second dépôt n'est pas à côté : le son y resterait en ligne, alors rien n'est retiré.
+        ailleurs = self.d / 'range-ailleurs'
+        second.rename(ailleurs)
+        avant = image(self.d)
+        for options in (['--voix', 'rajass-essai'], []):
+            self.lancer('retirer', 'essai-pre', self.depot, *options, refus='le son de « Rajass d’essai » est dans turath-qasaid-audio-2, qui n’est pas à côté de turath-qasaid-audio : il resterait en ligne')
+        self.assertEqual(avant, image(self.d))
+        ailleurs.rename(second)
         self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'rajass-essai')
         self.assertEqual(list((second / 'voix').iterdir()), [])
 

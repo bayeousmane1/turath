@@ -100,8 +100,9 @@ test('filtres : cheikh, style, mots, téléchargées',()=>{
  a.deepEqual(ids({mots:'grand',nom:()=>'Grand maître'}),['exemple-jardin','exemple-barque'])
 });
 test('un titre se retrouve sous ses diverses écritures',()=>{
- for(const [mots,titre] of [['jazboul qouloub','Jazbul Qulûb'],['diazboul','Jazbul Qulûb'],['matlaboul fawzeyni','Maṭlabul Fawzayni'],['mafatihoul','Mafâtîḥul Bishr'],['massalikoul djinane','Masâlik al-Jinân'],['masalikuljinan','Masâlik al-Jinân'],['khilass','Khilâs adh-Dhahab']])a.ok(C.trouve(mots,titre),mots);
- for(const [mots,titre] of [['tayssir','Jazbul Qulûb'],['ka','Jazbul Qulûb'],['mouqaddima','Masâlik al-Jinân']])a.ok(!C.trouve(mots,titre),mots);a.ok(C.trouve('','x'));
+ // Des titres inventés, faits de mots ordinaires (montagne, lune, cuisine, lampes, chemins, bois, porte).
+ for(const [mots,titre] of [['jabaloul qamar','Jabalul Qamar'],['diabaloul','Jabalul Qamar'],['matbakhoul bayteyni','Maṭbakhul Baytayni'],['masabihoul','Maṣâbîḥul Baḥr'],['massalikoul djibale','Masâlik al-Jibâl'],['masalikuljibal','Masâlik al-Jibâl'],['khachabb','Khashab al-Bâb'],['jabaloul khamar','Jabalul Qamar'],['khachab zahab','Khashab adh-Dhahab'],['filoul jabal','Phîlul Jabal']])a.ok(C.trouve(mots,titre),mots);
+ for(const [mots,titre] of [['tayssir','Jabalul Qamar'],['ka','Jabalul Qamar'],['mouqaddima','Masâlik al-Jibâl']])a.ok(!C.trouve(mots,titre),mots);a.ok(C.trouve('','x'));
  a.ok(C.trouve('الحديقه','في الحديقة'));a.ok(C.trouve('الحديقة','في الحديقه'))  // la fin de mot s'écrit des deux façons
 });
 test('ce qui est retenu : place, voix, marques ; jamais n’importe quoi',()=>{

@@ -99,6 +99,19 @@ public class QasaidServiceTest {
         assertNull(QasaidService.ici());assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld());
     }
 
+    @Test public void lesMemesNouvellesRedonnentUnQuartDHeure(){
+        annoncer("lecture","Le jardin au matin","Vers 2 / 8");
+        naitre();
+        passer(Duration.ofMinutes(14));
+        assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld());
+        // Un vers répété sans fin : la page redit la même chose, et l'appareil reste éveillé.
+        annoncer("lecture","Le jardin au matin","Vers 2 / 8");
+        passer(Duration.ofMinutes(14));
+        assertTrue("un quart d'heure de plus",ShadowPowerManager.getLatestWakeLock().isHeld());
+        passer(Duration.ofMinutes(2));
+        assertFalse("sans nouvelles de la page, l'appareil peut dormir",ShadowPowerManager.getLatestWakeLock().isHeld());
+    }
+
     @Test public void ceQueLaPageDitPendantQueLeServiceNaitNEstPasPerdu(){
         annoncer("lecture","Le jardin au matin","Vers 1 / 8");annoncer("pause","Le jardin au matin","Vers 2 / 8");
         QasaidService s=naitre();
@@ -112,6 +125,15 @@ public class QasaidServiceTest {
         assertTrue("né pour se taire",shadowOf(s).isStoppedBySelf());
     }
 
+    @Test public void unArretAvantLAvisNeTuePasLApplication(){
+        annoncer("lecture","Le jardin au matin","Vers 1 / 8");
+        service=Robolectric.buildService(QasaidService.class,shadowOf(app).getNextStartedService()).create();
+        annoncer("{\"etat\":\"arret\"}",ICI,true);
+        assertFalse("Android ferme l'application d'un service arrêté avant son avis",shadowOf(service.get()).isStoppedBySelf());
+        service.startCommand(0,1);
+        assertNotEquals(0,shadowOf(service.get()).getLastForegroundNotificationId());assertTrue(shadowOf(service.get()).isStoppedBySelf());
+    }
+
     @Test public void dixMinutesDePausePuisLAvisSeRetire(){
         annoncer("lecture","Le jardin au matin","Vers 1 / 8");QasaidService s=naitre();
         passer(Duration.ofMinutes(12));
@@ -123,8 +145,10 @@ public class QasaidServiceTest {
         passer(Duration.ofMinutes(9));
         assertFalse("la reprise efface le compte",shadowOf(s).isStoppedBySelf());
         annoncer("pause","Le jardin au matin","Vers 1 / 8");
+        assertEquals(List.of(),recus);
         passer(Duration.ofMinutes(10).plusSeconds(1));
         assertTrue(shadowOf(s).isStoppedBySelf());
+        assertEquals("sans avis, la voix ne revient pas d'elle-même",List.of("pause"),recus);
     }
 
     @Test public void unCasqueDebrancheOuUnAppelMettentEnPause(){
@@ -133,11 +157,11 @@ public class QasaidServiceTest {
         assertEquals(List.of("pause"),recus);
         annoncer("pause","Le jardin au matin","Vers 1 / 8");
         app.sendBroadcast(new Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY));passer(Duration.ZERO);
-        assertEquals("déjà en pause : rien à dire",1,recus.size());
+        assertEquals("coupée par un appel ou un message : elle ne doit pas revenir dans le haut-parleur",List.of("pause","pause"),recus);
         annoncer("lecture","Le jardin au matin","Vers 1 / 8");
         AudioManager m=app.getSystemService(AudioManager.class);
         m.setMode(AudioManager.MODE_RINGTONE);passer(Duration.ZERO);
-        assertEquals(List.of("pause","pause"),recus);
+        assertEquals(List.of("pause","pause","pause"),recus);
     }
 
     @Test public void lesTouchesDUnCasqueParlentALaPage(){
@@ -178,6 +202,12 @@ public class QasaidServiceTest {
         annoncer("lecture","Le jardin au matin","Vers 2 / 8");
         assertFalse(shadowOf(service.get()).isStoppedBySelf());
         toucher(1);assertEquals(List.of("pause","pause"),recus);
+        // La seconde récite à son tour : l'avis et les commandes passent chez elle.
+        WebViewCompat.recu=null;autre=new QasaidPont(a,w);autre.install();List<String> siens=new ArrayList<>();w.loadUrl(ICI+"/assets/www/index.html#qasaid/exemple-barque");
+        WebViewCompat.recu.onPostMessage(w,new WebMessageCompat("{\"etat\":\"lecture\",\"titre\":\"La barque\",\"sous\":\"Vers 1 / 6\"}"),Uri.parse(ICI),true,new JavaScriptReplyProxy(){@Override public void postMessage(String m){siens.add(m);}});
+        assertEquals("La barque",avis().extras.getString(Notification.EXTRA_TITLE));
+        toucher(1);assertEquals(List.of("pause"),siens);assertEquals("la première ne bouge pas",2,recus.size());
+        autre.close();
     }
 
     @Test public void seulLEcranDUneQasidaPeutDemanderCeService(){

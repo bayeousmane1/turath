@@ -1,6 +1,7 @@
 """Qaṣâ’id des Cheikhs dans la page réellement livrée, avec le jeu d'essai du dépôt : textes sans rapport avec la religion, sons de synthèse.
 Le site des voix est joué ici, demandes partielles comprises : la page l'interroge comme en vrai, avec sa propre politique de sécurité.
 Le jeu d'essai est montré tel quel, marqué comme exemple, puis comme si ses deux textes étaient publiés, et enfin quand tout ne se passe pas bien."""
+import base64
 import hashlib
 import json
 import re
@@ -26,11 +27,25 @@ document.addEventListener('securitypolicyviolation',e=>(window.__refus=window.__
 # Un appareil qui sait qu'il n'a plus Internet, et des patiences raccourcies : cinq minutes d'attente, dix secondes entre deux lectures de la liste.
 ALEAS = """Object.defineProperty(Navigator.prototype,'onLine',{get:()=>!sessionStorage.horsligne});
 {const T=window.setTimeout;window.setTimeout=(f,d,...x)=>T(f,d===3e5?+(sessionStorage.patience||d):d===1e4?200:d,...x)}"""
+# Un appareil dont le lecteur de flux se met à refuser ce qu'on lui donne, dès que l'essai le demande.
+PANNE = """{const P=SourceBuffer.prototype,a=P.appendBuffer;P.appendBuffer=function(b){if(window.__casse)throw new DOMException('refus','InvalidStateError');return a.call(this,b)}}"""
 JOUE = "document.querySelector('#qs-page.qs-joue')"
+# Où en est la page quand une attente échoue : sans cela, un échec rare ne dit pas ce qui manquait.
+ETAT = """()=>JSON.stringify({adresse:location.hash,joue:!!document.querySelector('#qs-page.qs-joue'),actif:document.querySelector('.qs-actif')?.id||'',
+ gardes:[...document.querySelectorAll('.qs-vers')].map(x=>+x.classList.contains('qs-la')).join(''),avis:document.querySelector('#status')?.textContent||'',
+ sons:(window.__sons||[]).map(a=>[+a.paused,+a.currentTime.toFixed(1),a.readyState,a.error?.code||0])})"""
 
 
 def empreinte(b):
     return hashlib.sha256(b).hexdigest()
+
+
+def patienter(page, condition, delai=6000):
+    """Comme controles.attendre ; si rien ne vient, le message dit aussi où en était la page."""
+    try:
+        attendre(page, condition, delai)
+    except AssertionError as e:
+        raise AssertionError(f'{e} | page : {page.evaluate(ETAT)}') from None
 
 
 class Site:
@@ -70,6 +85,44 @@ class Site:
         self.annoncer(ligne)
         self.fichiers['catalogue.json'] = json.dumps(catalogue, ensure_ascii=False).encode()
 
+    def couper(self, q, base, voix, nom, style, quels):
+        """Une voix de plus, faite des paquets de la voix « base » : ses premiers morceaux, donnés pour les vers « quels » (moins de vers, ou un autre ordre).
+        La qaṣîda est publiée à nouveau ; sa fiche d'avant n'est plus sur le site."""
+        v = dict(next(v for v in self.fiches[q]['voix'] if v['id'] == base))
+        opus, paquets = webm.relire(self.fichiers[v['fichier']])
+        m = v['morceaux'][:len(quels)]
+        fin = v['morceaux'][len(quels)][0] if len(quels) < len(v['morceaux']) else v['duree']
+        dit = {x[3]: k for x, k in zip(m, quels)}
+        tete, corps, index = webm.assembler(opus, paquets[:fin // webm.TRAME], [x[0] for x in m])
+        son = tete + b''.join(corps) + index
+        v.update(id=voix, nom=nom, style=style, duree=fin, octets=len(son), sha256=empreinte(son), tete=base64.b64encode(tete).decode(),
+                 fichier=f'voix/{q}-{voix}-{empreinte(son)[:8]}.weba', reperes=[[t, dit[w], k] for t, w, k in v['reperes'] if t < fin],
+                 morceaux=[[x[0], len(c), empreinte(c)[:32], k, x[4]] for x, c, k in zip(m, corps, quels)])
+        self.fiches[q]['voix'].append(v)
+        self.fichiers[v['fichier']] = son
+        catalogue = json.loads(self.fichiers['catalogue.json'])
+        ligne = next(x for x in catalogue['qasaid'] if x['id'] == q)
+        ligne['voix'].append({k: v[k] for k in ('id', 'nom', 'style', 'duree', 'octets')})
+        self.fichiers.pop(ligne['fiche']['fichier'])
+        self.annoncer(ligne)
+        self.fichiers['catalogue.json'] = json.dumps(catalogue, ensure_ascii=False).encode()
+
+    def inserer(self, q, ou):
+        """Le texte est publié à nouveau avec une ligne de plus, à la place « ou » : les voix gardent leurs sons, et les vers qu'elles disent ensuite
+        changent de numéro."""
+        f = self.fiches[q]
+        f['vers'].insert(ou, [*f['vers'][ou][:3], 'Une ligne ajoutée pour l’essai.'])
+        f['parties'] = [[k + (k >= ou and k > 0), nom] for k, nom in f.get('parties', [])]
+        for v in f['voix']:
+            v['reperes'] = [[t, w + (w >= ou), k] for t, w, k in v['reperes']]
+            v['morceaux'] = [[*m[:3], m[3] + (m[3] >= ou), m[4]] for m in v['morceaux']]
+        catalogue = json.loads(self.fichiers['catalogue.json'])
+        ligne = next(x for x in catalogue['qasaid'] if x['id'] == q)
+        ligne['vers'] = len(f['vers'])
+        self.fichiers.pop(ligne['fiche']['fichier'])
+        self.annoncer(ligne)
+        self.fichiers['catalogue.json'] = json.dumps(catalogue, ensure_ascii=False).encode()
+
     def morceaux(self, q, voix):
         """Les plages d'octets annoncées par la fiche : (début, fin, vers, énoncé)."""
         v = next(v for v in self.fiches[q]['voix'] if v['id'] == voix)
@@ -94,13 +147,15 @@ class Site:
         if self.abime and self.abime[0] == nom:  # une plage d'octets qui arrive abîmée
             b = b[:self.abime[1]] + bytes(o ^ 90 for o in b[self.abime[1]:self.abime[2]]) + b[self.abime[2]:]
         suite = dict(status=206, headers={**h, 'content-range': f'bytes {plage[0]}-{plage[1] - 1}/{len(b)}'}, body=b[slice(*plage)]) if plage else dict(status=200, headers=h, body=b)
-        if self.lent and nom.startswith('voix/'):
+        if self.lent and nom.startswith('voix/' if self.lent is True else self.lent):  # les sons, ou les fichiers dont le nom commence ainsi
             return self.suspens.append((r, suite))
         r.fulfill(**suite)
 
-    def lacher(self):
-        self.lent = False
-        while self.suspens:
+    def lacher(self, combien=None):
+        """Rend les réponses retenues, dans l'ordre des demandes. « combien » : seulement les premières, et le site retient toujours."""
+        if combien is None:
+            self.lent = False
+        for _ in range(len(self.suspens) if combien is None else combien):
             r, suite = self.suspens.pop(0)
             r.fulfill(**suite)
 
@@ -162,6 +217,15 @@ def check_exemple(browser, route, entry, width, height, capture):
     geste('revoir').click()
     expect(geste('revoir')).to_be_enabled()
     expect(geste('revoir')).to_have_text('Réessayer')
+    expect(geste('revoir')).to_be_focused()  # au clavier, le bouton garde la main pendant qu'il cherche, et après
+    # « Vérifier cet appareil », toujours sans Internet : son « Réessayer » la garde aussi, d'un essai à l'autre.
+    page.evaluate("location.hash='qasaid/essai'")
+    expect(q.locator('#qs-suite')).to_contain_text('Les sons d’essai ne répondent pas.')
+    geste('controle:relire').focus()
+    page.keyboard.press('Enter')
+    expect(geste('controle:relire')).to_be_focused()
+    page.evaluate("location.hash='qasaid'")
+    expect(q.locator('.qs-rien')).to_contain_text('Il faut Internet pour recevoir la liste des qaṣâ’id.')
     site.coupe = False
     geste('revoir').click()
     expect(q.get_by_role('heading', name='Les qaṣâ’id arrivent une par une')).to_be_visible()
@@ -198,6 +262,11 @@ def check_exemple(browser, route, entry, width, height, capture):
     page.evaluate('__vite(4)')
     page.locator('[data-qs="controle:lancer"]').click()
     expect(page.get_by_role('heading', name='Et à l’oreille')).to_be_visible(timeout=30000)
+    # La suite s'écrit sous les essais : elle est annoncée, la page y descend, et son premier bouton reçoit la main, au-dessus de la barre du bas.
+    expect(page.locator('#qs-suite')).to_have_attribute('role', 'status')
+    expect(geste('controle:vitesse')).to_be_focused()
+    assert page.evaluate("""()=>{const n=document.querySelector('.mobile-nav'),r=n&&getComputedStyle(n).display!=='none'?n.getBoundingClientRect():null,
+     b=document.querySelector('[data-qs="controle:vitesse"]').getBoundingClientRect();return b.top>=0&&b.bottom<=(r&&r.height?r.top:innerHeight)+1}"""), ('la suite se voit sans défiler', width)
     lignes = page.locator('#qs-essais li').evaluate_all('l=>l.map(x=>[x.className.slice(5),x.innerText.replace(/\\s+/g," ")])')
     assert len(lignes) == 8 and all(k == 'oui' for k, _ in lignes), lignes
     dits = ' | '.join(t for _, t in lignes)
@@ -250,7 +319,7 @@ def check_aleas(browser, route, entry, width, height, capture):
     page, erreurs, dehors = ouvrir(browser, route, width, height, site, ALEAS)
     js, q, dit, avis = page.evaluate, page.locator('#qs-page'), page.locator('#qs-dit'), page.locator('#status')
     geste = lambda nom: page.locator(f'[data-qs="{nom}"]')
-    jusque = lambda condition, delai=6000: attendre(page, condition, delai)
+    jusque = lambda condition, delai=6000: patienter(page, condition, delai)
     vers = lambda n, delai=6000: jusque(f"document.querySelector('.qs-actif')?.id==='qs-v{n}'", delai)
 
     def aller(suite=''):
@@ -338,6 +407,26 @@ def check_aleas(browser, route, entry, width, height, capture):
     vers(ici)
     expect(q.locator('.qs-choisie')).to_contain_text('Voix d’essai A')
     expect(secours).to_be_hidden()
+    # Le réseau manque toujours, et un téléchargement demandé maintenant attend son retour. La voix gardée, elle, se récite : la minuterie que l'on
+    # règle se lit au-dessus de l'onde, sans être cachée par cette attente qui ne la regarde pas.
+    aller(f'/{JARDIN}/voix')
+    geste('garder-voix:groupe-1').first.click()
+    expect(q.locator('[data-voix=groupe-1] .qs-ligne')).to_contain_text('connexion coupée, reprend seule')
+    aller(f'/{JARDIN}')
+    geste('reglages').click()
+    geste('minuterie:30').click()
+    page.go_back()
+    expect(page.locator('dialog.qs-feuille')).to_be_hidden()
+    expect(dit).to_have_text('Arrêt dans 30 min')
+    geste('reglages').click()
+    geste('minuterie:0').click()
+    page.go_back()
+    expect(page.locator('dialog.qs-feuille')).to_be_hidden()
+    aller(f'/{JARDIN}/voix')
+    geste('annuler:groupe-1').click()
+    expect(q.locator('[data-voix=groupe-1] .qs-gestes')).to_have_count(0)
+    aller(f'/{JARDIN}')
+    jusque(JOUE)
     # Cinq minutes sans rien recevoir : la récitation se met en pause, et l'appareil peut dormir.
     js('sessionStorage.patience=900')
     js('__vite(4)')
@@ -386,6 +475,258 @@ def check_aleas(browser, route, entry, width, height, capture):
     assert b - f > 250 and f <= t and z <= b, ('couché', f, b, t, z)
     capture(page, f'Qasaid-couche-{width}')
     lisible(page, '#qs-page', ('couché', width))
+    # L'écran partagé, appareil debout : l'avis qui passe se pose juste au-dessus de la console, sans la recouvrir.
+    page.set_viewport_size({'width': min(width, height), 'height': 400})
+    jusque("window.__y===(window.__y=scrollY)")
+    geste('garder').click()
+    expect(avis).to_have_text('Gardée dans Favoris et notes.')
+    page.wait_for_timeout(150)
+    bas, haut = js("[document.querySelector('#status').getBoundingClientRect().bottom,document.querySelector('.qs-dessus').getBoundingClientRect().top]")
+    assert bas <= haut + 1, ('l’avis recouvre la console', bas, haut, width)
+    assert not js('window.__refus||[]') and not erreurs, (js('window.__refus'), erreurs)
+    assert not dehors, dehors
+    page.unroute_all(behavior='ignoreErrors')
+    page.close()
+
+
+NOM_LONG = 'Voix du début, qui ne dit que la première moitié du texte'
+# La taille du texte réglée dans Android, imitée : chaque texte prend sa taille multipliée, les boîtes en pixels ne bougent pas.
+GROSSIR = """F=>{for(const[x,c]of[...document.querySelectorAll('body,body *')].filter(x=>!x.closest('svg')).map(x=>[x,getComputedStyle(x)]).map(([x,c])=>[x,[parseFloat(c.fontSize),c.lineHeight]])){
+ x.style.setProperty('font-size',c[0]*F+'px','important');if(c[1]!=='normal')x.style.setProperty('line-height',parseFloat(c[1])*F+'px','important')}}"""
+
+
+def check_partielle(browser, route, entry, width, height, capture):
+    """Une voix qui ne dit pas tous les vers, publiée depuis la dernière visite : la qaṣîda s'ouvre du premier coup, et la page dit ce que cette voix ne récite pas."""
+    site = Site(True)
+    hier = site.fichiers['catalogue.json'].decode()
+    site.couper(BARQUE, 'voix-c', 'debut', NOM_LONG, 'kurel', [0, 1])
+    site.couper(BARQUE, 'voix-c', 'croisee', 'Voix croisée', 'kurel', [0, 1, 3, 2])  # elle dit le vers 4 avant le vers 3
+    page, erreurs, dehors = ouvrir(browser, route, width, height, site, f"try{{localStorage['turath.qasaid.catalogue']??={json.dumps(hier)}}}catch{{}}")
+    js, q, avis, feuille = page.evaluate, page.locator('#qs-page'), page.locator('#status'), page.locator('dialog.qs-feuille')
+    geste = lambda nom: page.locator(f'[data-qs="{nom}"]')
+    jusque = lambda condition, delai=6000: patienter(page, condition, delai)
+    vers = lambda n, delai=6000: jusque(f"document.querySelector('.qs-actif')?.id==='qs-v{n}'", delai)
+    debut = "+document.querySelector('#qs-curseur').value<3000"
+
+    def aller(suite=''):
+        js('h=>{location.hash=h}', 'qasaid' + suite)
+
+    def voix(nom):
+        aller(f'/{BARQUE}/voix')
+        geste('voix:' + nom).click()
+        aller('/' + BARQUE)
+        expect(q.locator('.qs-console')).to_be_visible()
+
+    # La liste de la veille est sur l'appareil, celle du jour tarde. On touche la qaṣîda sans attendre : sa fiche d'hier n'est plus sur le site,
+    # la page relit la liste, et ouvre la qaṣîda avec ce qu'elle sait désormais, même si la lecture lancée par l'accueil est arrivée la première.
+    site.lent = 'catalogue.json'
+    page.goto(entry + '#qasaid')
+    expect(q.locator('.qs-carte small').first).to_have_text('1 voix · 1 Rajass')
+    q.locator(f'.qs-carte a[href="#qasaid/{BARQUE}"]').click()
+    for _ in range(160):
+        if len(site.suspens) > 1:
+            break
+        page.wait_for_timeout(50)
+    assert len(site.suspens) == 2, ('deux lectures de la liste attendent', site.demandes)
+    site.lacher(1)
+    jusque("localStorage['turath.qasaid.vu']")
+    site.lacher()
+    expect(q.locator('.qs-console')).to_be_visible()
+
+    # Là où l'on choisit la voix, celle qui ne dit que le début l'annonce.
+    aller(f'/{BARQUE}/voix')
+    expect(q.locator('[data-voix=debut] .qs-ligne')).to_contain_text('2 vers sur 4')
+    expect(q.locator('[data-voix=voix-c] .qs-ligne')).to_contain_text('Vers par vers')
+    # Une voix qui dit le vers 4 avant le vers 3. Répéter « du vers 3 au vers 4 » ne se peut pas : la feuille se ferme, et l'avis se lit ; derrière
+    # elle, il ne se verrait pas.
+    voix('croisee')
+    page.locator('.qs-actif [data-qs^="passage:"]').click()
+    expect(feuille).to_be_visible()
+    page.select_option('#qs-de', label='3')
+    page.select_option('#qs-a', label='4')
+    geste('boucler').click()
+    expect(feuille).to_be_hidden()
+    expect(avis).to_have_text('Ces vers ne se suivent pas dans cette voix.')
+    pose(page)
+    # Arrêtée au dernier vers du texte, l'accueil propose de recommencer : « Écouter & Suivre » repart du début, même si cette voix a encore un vers à dire.
+    q.locator('#qs-v4 .qs-touche').click()
+    jusque(JOUE)
+    geste('lire').click()
+    aller()
+    expect(q.locator('.qs-une-ou')).to_have_text('Vers 4 / 4 · Recommencer')
+    page.reload()
+    geste('lancer:' + BARQUE).first.click()
+    jusque(JOUE)
+    assert js(debut), js("document.querySelector('#qs-curseur').value")
+    geste('lire').click()
+
+    # ---- La voix qui ne dit que les deux premiers vers ----
+    voix('debut')
+    expect(q.locator('.qs-choisie')).to_contain_text(NOM_LONG)
+    # Son nom est long : c'est lui qui se coupe, et le mot de l'autre style reste entier.
+    assert js("(n=>n.scrollWidth<=n.clientWidth)(document.querySelector('[data-qs=\"bascule:rajass\"]>span'))"), ('le mot « Rajass » est coupé', width)
+    # Toucher un vers qu'elle ne dit pas : rien ne part, et la page le dit, au lieu de réciter un autre vers sans un mot.
+    q.locator('#qs-v3 .qs-touche').click()
+    expect(avis).to_have_text('Cette voix ne récite pas ce vers.')
+    assert js('__sons.every(a=>a.paused)'), 'rien ne part'
+    # L'autre style dit tout. De son vers 4, on revient à celle-ci : elle se place sur son dernier vers, et la page dit pourquoi.
+    geste('bascule:rajass').click()
+    q.locator('#qs-v4 .qs-touche').click()
+    jusque(JOUE)
+    vers(4)
+    geste('lire').click()
+    jusque('__sons.every(a=>a.paused)')
+    geste('bascule:kurel').click()
+    expect(avis).to_have_text(f'Kurel · {NOM_LONG} : cette voix ne récite pas le vers 4.')
+    vers(2)
+    # Par la page des voix aussi, seule façon de choisir entre deux voix d'un même style : la page dit pourquoi le vers a changé.
+    geste('bascule:rajass').click()
+    expect(avis).to_have_text('Rajass · Voix d’essai C')
+    q.locator('#qs-v4 .qs-touche').click()
+    jusque(JOUE)
+    vers(4)
+    geste('lire').click()
+    jusque('__sons.every(a=>a.paused)')
+    aller(f'/{BARQUE}/voix')
+    geste('voix:debut').click()
+    expect(avis).to_have_text(f'Kurel · {NOM_LONG} : cette voix ne récite pas le vers 4.')
+    aller('/' + BARQUE)
+    vers(2)
+    # L'adresse d'un vers qu'elle ne dit pas : la page le montre et le dit, sans rien réciter à sa place.
+    aller(f'/{BARQUE}/4')
+    expect(avis).to_have_text('Cette voix ne récite pas ce vers.')
+    expect(page.locator('#qs-v4')).to_be_in_viewport()
+    expect(page.locator('#qs-retour')).to_have_text('Revenir au vers 2')
+    assert js("document.querySelector('.qs-actif').id") == 'qs-v2' and not js('!!' + JOUE)
+    # Écoutée jusqu'à son dernier vers, puis l'application rouverte : « Écouter & Suivre » la reprend à son début, pas à ce seul dernier vers.
+    js('__vite(3)')
+    q.locator('#qs-v2 .qs-touche').click()
+    jusque(JOUE)
+    jusque('!' + JOUE, 9000)
+    js('__vite(1)')
+    aller()
+    page.reload()
+    geste('lancer:' + BARQUE).first.click()
+    jusque(JOUE)
+    assert js(debut), js("document.querySelector('#qs-curseur').value")
+    geste('lire').click()
+    # Un écran plus haut que le texte : la console n'est plus collée en bas, elle suit le texte. Les vers raccourcis par « Aa », elle remonte sans
+    # changer de taille, et l'avis qui passe se pose encore juste au-dessus d'elle.
+    page.set_viewport_size({'width': width, 'height': 1700})
+    jusque("window.__y===(window.__y=scrollY)")
+    geste('reglages').click()
+    expect(feuille).to_be_visible()
+    page.locator('[data-qr=phon]').uncheck()
+    page.locator('[data-qr=trad]').uncheck()
+    page.go_back()
+    expect(feuille).to_be_hidden()
+    assert js("document.querySelector('.qs-console').getBoundingClientRect().bottom<innerHeight-100"), 'la console suit le texte'
+    geste('garder').click()
+    expect(avis).to_have_text('Gardée dans Favoris et notes.')
+    page.wait_for_timeout(150)
+    bas, haut = js("[document.querySelector('#status').getBoundingClientRect().bottom,document.querySelector('.qs-dessus').getBoundingClientRect().top]")
+    assert haut - 60 <= bas <= haut + 1, ('l’avis n’est plus juste au-dessus de la console', bas, haut, width)
+    page.set_viewport_size({'width': width, 'height': height})
+    # Le texte agrandi dans les réglages d'Android, jusqu'au double : l'accueil de l'onglet reste à la largeur de l'écran.
+    aller()
+    expect(q.locator('.qs-rubrique')).to_be_visible()
+    js(GROSSIR, 2)
+    assert js('document.documentElement.scrollWidth<=innerWidth+1'), ('texte doublé', js('document.documentElement.scrollWidth'), width)
+    assert not js('window.__refus||[]') and not erreurs, (js('window.__refus'), erreurs)
+    assert not dehors, dehors
+    page.unroute_all(behavior='ignoreErrors')
+    page.close()
+
+
+def check_surprises(browser, route, entry, width, height):
+    """Ce qui change pendant que l'on regarde ou que l'on écoute : une qaṣîda publiée depuis la dernière lecture de la liste, un texte publié à nouveau
+    avec une ligne de plus, puis un appareil qui ne sait plus lire le flux."""
+    site = Site(True)
+    hier = json.loads(site.fichiers['catalogue.json'])
+    hier['qasaid'] = [x for x in hier['qasaid'] if x['id'] != BARQUE]
+    page, erreurs, dehors = ouvrir(browser, route, width, height, site,
+                                   PANNE + f"try{{localStorage['turath.qasaid.catalogue']??={json.dumps(json.dumps(hier, ensure_ascii=False))}}}catch{{}}")
+    js, q, avis, dit, feuille = page.evaluate, page.locator('#qs-page'), page.locator('#status'), page.locator('#qs-dit'), page.locator('dialog.qs-feuille')
+    geste = lambda nom: page.locator(f'[data-qs="{nom}"]')
+    jusque = lambda condition, delai=6000: patienter(page, condition, delai)
+    vers = lambda n, delai=6000: jusque(f"document.querySelector('.qs-actif')?.id==='qs-v{n}'", delai)
+
+    def aller(suite=''):
+        js('h=>{location.hash=h}', 'qasaid' + suite)
+
+    def retenues(n):
+        for _ in range(160):
+            if len(site.suspens) >= n:
+                break
+            page.wait_for_timeout(50)
+        assert len(site.suspens) == n, (n, 'lectures de la liste en attente', site.demandes)
+
+    # La liste gardée date d'hier : la barque n'y est pas encore, et celle du jour tarde. On suit l'adresse de la barque : la page relit la liste. La
+    # lecture lancée par l'accueil arrive la première, celle de la qaṣîda n'apprend alors plus rien de neuf : la qaṣîda s'ouvre quand même.
+    site.lent = 'catalogue.json'
+    page.goto(entry + '#qasaid')
+    expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
+    aller('/' + BARQUE)
+    retenues(2)
+    site.lacher(1)
+    jusque("localStorage['turath.qasaid.vu']")
+    site.lacher()
+    expect(q.locator('.qs-console')).to_be_visible()
+    expect(q.locator('.qs-actif .qs-trad')).to_be_visible()
+
+    # On écoute le vers 3 du jardin, lentement, en répétant les vers 3 et 4. Le texte est publié à nouveau avec une ligne de plus avant eux :
+    # l'enregistrement est le même, et ce que la voix dit en ce moment est devenu le vers 4.
+    aller('/' + JARDIN)
+    expect(page.locator('#qs-v8')).to_be_attached()
+    js('__vite(.1)')
+    q.locator('#qs-v3 .qs-touche').click()
+    jusque(JOUE)
+    vers(3)
+    entendu = q.locator('.qs-actif .qs-trad').inner_text()
+    page.locator('.qs-actif [data-qs^="passage:"]').click()
+    page.select_option('#qs-de', label='3')
+    page.select_option('#qs-a', label='4')
+    geste('boucler').click()
+    expect(feuille).to_be_hidden()
+    expect(dit).to_have_text('Vers 3 à 4 · 1re fois sur 3')
+    site.inserer(JARDIN, 1)
+    # L'accueil relit la liste. Au clavier, la main est sur un filtre quand la nouvelle liste arrive : l'accueil est refait, et la main y reste.
+    js("localStorage.removeItem('turath.qasaid.vu')")
+    site.lent = 'catalogue.json'
+    aller()
+    geste('style:kurel').focus()
+    js("""document.querySelector('[data-qs="style:kurel"]').dataset.avant=1""")
+    retenues(1)
+    site.lacher()
+    jusque("""!document.querySelector('[data-qs="style:kurel"]').dataset.avant""")
+    expect(geste('style:kurel')).to_be_focused()
+    # De retour au texte : l'écran suit ce qui s'entend, le passage répété et la place retenue aussi.
+    aller('/' + JARDIN)
+    expect(page.locator('#qs-ou')).to_have_text('Vers 4 / 9')
+    expect(q.locator('.qs-actif .qs-trad')).to_have_text(entendu)
+    expect(dit).to_have_text('Vers 4 à 5 · 1re fois sur 3')
+    jusque(JOUE)  # la récitation continue : elle reprend dès que le son repart
+    jusque(f"JSON.parse(localStorage['turath.qasaid.1']).q['{JARDIN}'].vers===3")
+    vers(4)
+
+    # ---- L'appareil ne sait plus lire le flux : la lecture simple prend la suite, sans oublier la minuterie ni le passage répété ----
+    geste('reglages').click()
+    geste('minuterie:30').click()
+    page.go_back()
+    expect(feuille).to_be_hidden()
+    expect(dit).to_have_text('Vers 4 à 5 · 1re fois sur 3 · arrêt dans 30 min')
+    js('window.__casse=true')
+    q.locator('#qs-v5 .qs-touche').click()
+    expect(avis).to_have_text('Lecture simple activée pour cet appareil.')
+    vers(5)
+    jusque(JOUE)
+    expect(dit).to_have_text('Vers 4 à 5 · 1re fois sur 3 · arrêt dans 30 min')
+    geste('reglages').click()
+    expect(feuille).to_contain_text('dans 30 min')
+    page.go_back()
+    expect(feuille).to_be_hidden()
+    geste('lire').click()
+    jusque('__sons.every(a=>a.paused)')
     assert not js('window.__refus||[]') and not erreurs, (js('window.__refus'), erreurs)
     assert not dehors, dehors
     page.unroute_all(behavior='ignoreErrors')
@@ -396,6 +737,8 @@ def check_qasaid(browser, route, entry, width, height, capture):
     check_decoupe()
     check_exemple(browser, route, entry, width, height, capture)
     check_aleas(browser, route, entry, width, height, capture)
+    check_partielle(browser, route, entry, width, height, capture)
+    check_surprises(browser, route, entry, width, height)
     site = Site(True)
     page, erreurs, dehors = ouvrir(browser, route, width, height, site)
     js, vue = page.evaluate, lambda n: capture(page, f'Qasaid-{n}-{width}')
@@ -405,7 +748,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
         js('h=>{location.hash=h}', 'qasaid' + suite)
 
     def jusque(condition, delai=6000):
-        attendre(page, condition, delai)
+        patienter(page, condition, delai)
 
     def vers(n, delai=6000):
         """Attend que le vers n soit celui qui se récite."""
@@ -438,6 +781,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     expect(q.locator('.qs-rien')).to_contain_text('Aucune qaṣîda publiée pour l’instant')
     expect(q.locator('.qs-rien a')).to_have_attribute('href', '#patrimoine/cheikh-ibrahim-niass')
     geste('tout').click()
+    expect(geste('style:tous')).to_be_focused()  # la page est refaite : la main va au premier filtre, pas tout en haut
     geste('chercher').click()
     champ = page.locator('#qs-mots')
     expect(champ).to_be_focused()
@@ -495,6 +839,13 @@ def check_qasaid(browser, route, entry, width, height, capture):
       .observe(document.querySelector('#main'),{subtree:true,childList:true,characterData:true})}''')
     q.locator('#qs-v2 .qs-touche').click()
     vers(2)
+    # Un même vers qui dure : cinq minutes après ses dernières nouvelles, la page les redonne au service d'Android, qui sans elles laisserait l'appareil s'endormir.
+    # Le son presque arrêté, rien d'autre ne la fait parler : ni un autre vers, ni l'autre moitié.
+    js('__vite(.07)')
+    redit = js('''()=>new Promise(r=>{const vrai=Date.now,n=TurathQasaid.dits.length,voir=()=>{if(TurathQasaid.dits.length>n){Date.now=vrai;r([TurathQasaid.dits[n-1],TurathQasaid.dits.splice(n,1)[0]])}
+      else requestAnimationFrame(voir)};Date.now=()=>vrai.call(Date)+3e5;voir();setTimeout(()=>{Date.now=vrai;r([TurathQasaid.dits[n-1],null])},2000)})''')
+    js('__vite(4)')
+    assert redit == [{'etat': 'lecture', 'titre': 'Le jardin au matin', 'sous': 'Vers 2 / 8 · Groupe d’essai 1'}] * 2, redit
     vers(3, 9000)
     assert [t for t in js('__dits') if t.startswith('Vers 2 ')] == [f'Vers 2 · {n} fois sur 3' for n in ('1re', '2e', '3e')], js('__dits')
     geste('fois').click()
@@ -533,12 +884,30 @@ def check_qasaid(browser, route, entry, width, height, capture):
     js("()=>{const c=document.querySelector('#qs-curseur');c.value=25500;c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}))}")
     vers(6)
     expect(page.locator('#qs-t')).to_have_text('0:25')
+    expect(page.locator('#qs-t')).to_have_attribute('aria-live', 'off')  # il change à chaque seconde : un lecteur d'écran ne le lit pas tout seul
+    # Au clavier, la main est sur un bouton du vers en cours quand la récitation passe à un autre : elle reste sur ce vers.
+    page.locator('.qs-actif [data-qs^="marquer:"]').focus()
+    js("""document.querySelector('.qs-console [data-qs="pas:-1"]').click()""")
+    vers(5)
+    assert js('document.activeElement.dataset.qs') == 'vers:5', js('document.activeElement.outerHTML.slice(0,90)')
+    js("""document.querySelector('.qs-console [data-qs="pas:1"]').click()""")
+    vers(6)
     # Quand la main mène la page ailleurs, elle ne revient pas toute seule : un bouton le propose.
     page.mouse.move(width // 2, height // 3)
     page.mouse.wheel(0, -900)
     expect(page.locator('#qs-retour')).to_have_text('Revenir au vers 6')
     geste('retour').click()
     expect(page.locator('#qs-retour')).to_be_hidden()
+    # La barre d'espace sur un bouton l'actionne, sans lâcher le vers suivi ; ailleurs, elle fait défiler la page, et le suivi s'arrête.
+    geste('garder').focus()
+    for dit in ('Gardée dans Favoris et notes.', 'Retirée des favoris.'):
+        page.keyboard.press('Space')
+        expect(page.locator('#status')).to_have_text(dit)
+        expect(page.locator('#qs-retour')).to_be_hidden()
+    page.locator('.qs-actif .qs-touche').focus()
+    page.keyboard.press('PageUp')
+    expect(page.locator('#qs-retour')).to_have_text('Revenir au vers 6')
+    geste('retour').click()
 
     # ---- Les réglages, un vers marqué, une qaṣîda gardée, un vers partagé ----
     avant = js("getComputedStyle(document.querySelector('.qs-actif .qs-ar')).fontSize")
@@ -578,6 +947,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     petit = page.locator('#qs-mini')
     expect(petit).to_contain_text('Le jardin au matin')
     expect(petit).to_contain_text(re.compile(r'Vers [67] / 8 · Groupe d’essai 1'))
+    expect(petit.locator('.qs-etoile')).to_be_visible()
     vue('petit-lecteur')
     petit.locator('[data-qs=lire]').click()
     expect(petit.locator('[data-qs=lire]')).to_have_attribute('aria-label', 'Écouter')
@@ -595,6 +965,15 @@ def check_qasaid(browser, route, entry, width, height, capture):
                               ('pause', "!document.querySelector('#qs-page.qs-joue')")):
         js('c=>TurathQasaid.dire(c)', commande)
         jusque(attendu)
+    # « Vérifier cet appareil », ouvert pendant l'écoute, ne prend pas les boutons de l'avis à la récitation.
+    js("TurathQasaid.dire('lire')")
+    jusque(JOUE)
+    aller('/essai')
+    expect(page.locator('#qs-essais')).to_be_attached()
+    js("TurathQasaid.dire('pause')")
+    jusque('__sons.every(a=>a.paused)')
+    aller('/' + JARDIN + '/2')
+    vers(2)
 
     # ---- Voix & Hors-ligne ----
     aller(f'/{JARDIN}/voix')
@@ -602,10 +981,15 @@ def check_qasaid(browser, route, entry, width, height, capture):
     expect(lignes).to_have_count(5)
     expect(q.locator('.qs-titre')).to_have_text(['Kurel · récitation en groupe (3)', 'Rajass · récitation solo (2)'], ignore_case=True)
     expect(q.locator('.qs-segments button')).to_have_text(['Tous (5)', 'Kurel · Groupe (3)', 'Rajass · Solo (2)'])
+    # La place de l'avis qui passe suit la barre du bas, même quand la liste raccourcit sans que la barre change de taille.
+    place = "Math.abs(parseFloat(getComputedStyle(document.body).getPropertyValue('--qs-avis'))-(innerHeight-document.querySelector('#qs-bas').getBoundingClientRect().top+8))<1.5"
+    jusque(place)
     geste('segment:rajass').click()
     expect(lignes).to_have_count(2)
+    jusque(place)
     geste('segment:tous').click()
     page.wait_for_timeout(200)
+    jusque(place)
     vue('voix')
     # Une voix entière : seulement ce qui manque, trois demandes au plus à la fois, une pause, puis la fin.
     une = q.locator('[data-voix=voix-a]')
@@ -621,6 +1005,11 @@ def check_qasaid(browser, route, entry, width, height, capture):
     site.oublier()
     une.locator('.qs-gestes [data-qs="garder-voix:voix-a"]').click()
     expect(une).to_contain_text('100 % hors-ligne ✓')
+    # L'avis qui passe se pose au-dessus de la barre du bas, où qu'elle soit : une liste courte la laisse au milieu de l'écran.
+    expect(page.locator('#status')).to_contain_text('prête hors-ligne')
+    page.wait_for_timeout(150)
+    bas, haut = js("[document.querySelector('#status').getBoundingClientRect().bottom,document.querySelector('#qs-bas').getBoundingClientRect().top]")
+    assert bas <= haut + 1, ('l’avis recouvre le bas de la page des voix', bas, haut, width)
     demandes = [p for n, p in site.voix() if n == fichier_a]
     assert demandes and all(p for p in demandes), demandes
     vue('voix-prete')
@@ -685,9 +1074,52 @@ def check_qasaid(browser, route, entry, width, height, capture):
     geste(f'effacer:{JARDIN}/voix-a').click()
     geste(f'effacer-oui:{JARDIN}/voix-a').click()
     expect(q.locator('.qs-garde')).to_have_count(2)
+    assert (js('document.activeElement.dataset.qs') or '').startswith('effacer:'), 'la liste est refaite : la main passe à une voix qui reste'
     geste('vider').click()
     geste('vider-oui').click()
     expect(q.locator('.qs-rien')).to_contain_text('Aucune voix gardée')
+    # L'application arrive avec une liste plus récente que celle gardée ici, et cette qaṣîda n'y est pas : ce qui en restait sur l'appareil s'en va
+    # dès l'ouverture, même si le site des voix dit ensuite la même chose qu'elle. (La liste de l'application est vide ; celle du site ramène la qaṣîda.)
+    aller('/' + JARDIN + '/2')
+    q.locator('#qs-v2 .qs-touche').click()
+    jusque("document.querySelector('#qs-page.qs-joue') && document.querySelector('#qs-v2').classList.contains('qs-la')")
+    geste('lire').click()
+    aller('/cache')
+    expect(q.locator('.qs-garde')).to_have_count(1)
+    # D'abord l'autre cas : la qaṣîda est retirée, et l'application connaît déjà la liste du jour (elle est arrivée avec elle). Le site dit la même
+    # chose : rien n'est nouveau, et pourtant ce qui restait de cette qaṣîda quitte l'appareil à cette lecture.
+    entiere = site.fichiers['catalogue.json']
+    sans = json.loads(entiere)
+    sans.update(du='2026-01-03', qasaid=[x for x in sans['qasaid'] if x['id'] != JARDIN])
+    site.fichiers['catalogue.json'] = json.dumps(sans, ensure_ascii=False).encode()
+    js("c=>{localStorage['turath.qasaid.catalogue']=c;localStorage.removeItem('turath.qasaid.vu')}", site.fichiers['catalogue.json'].decode())
+    page.reload()
+    expect(q.locator('.qs-garde')).to_have_count(1)
+    lues = sum(nom == 'catalogue.json' for nom, _ in site.demandes)
+    aller()
+    expect(q.locator('.qs-une h2')).to_have_text('La barque du pêcheur')
+    jusque("localStorage['turath.qasaid.vu']")
+    assert sum(nom == 'catalogue.json' for nom, _ in site.demandes) == lues + 1
+    aller('/cache')
+    expect(q.locator('.qs-rien')).to_contain_text('Aucune voix gardée')
+    # Elle est publiée à nouveau, écoutée à nouveau ; puis vient le cas d'une liste gardée plus ancienne que celle de l'application.
+    site.fichiers['catalogue.json'] = json.dumps({**json.loads(entiere), 'du': '2026-01-04'}, ensure_ascii=False).encode()
+    js("localStorage.removeItem('turath.qasaid.vu')")
+    aller()
+    expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
+    aller('/' + JARDIN + '/2')
+    q.locator('#qs-v2 .qs-touche').click()
+    jusque("document.querySelector('#qs-page.qs-joue') && document.querySelector('#qs-v2').classList.contains('qs-la')")
+    geste('lire').click()
+    aller('/cache')
+    expect(q.locator('.qs-garde')).to_have_count(1)
+    js('''()=>{const c=JSON.parse(localStorage['turath.qasaid.catalogue']);c.du='2025-06-01';localStorage['turath.qasaid.catalogue']=JSON.stringify(c);localStorage.removeItem('turath.qasaid.vu')}''')
+    page.reload()
+    expect(q.locator('.qs-rien')).to_contain_text('Aucune voix gardée')
+    aller()
+    expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
+    aller('/' + JARDIN)  # son texte revient avec elle
+    expect(q.locator('.qs-console')).to_be_visible()
 
     # ---- Le reste de l'application le connaît : favoris, recherche, accueil, sauvegarde (la place, jamais les sons) ----
     js("location.hash='carnet'")
@@ -706,6 +1138,19 @@ def check_qasaid(browser, route, entry, width, height, capture):
     copie = js('window.copie')
     gardee = json.loads(copie)['contenu']['qasaid']['q'][JARDIN]
     assert gardee['voix'] == 'voix-b' and gardee['garde'] is True and gardee['marques'] == [5] and len(copie) < 60000, (gardee, len(copie))
+    # Cette sauvegarde, rendue pendant qu'une qaṣîda écoutée est en pause : tout revient, et la qaṣîda s'ouvre comme avant.
+    aller('/' + JARDIN + '/2')
+    q.locator('#qs-v2 .qs-touche').click()
+    jusque(JOUE)
+    geste('lire').click()
+    jusque('__sons.every(a=>a.paused)')
+    js("location.hash='parametres'")
+    page.set_input_files('#rg-fichier', files=[{'name': 'turath.json', 'mimeType': 'application/json', 'buffer': copie.encode()}])
+    page.locator('[data-rg-faire=restaurer]').click()
+    expect(page.locator('#rg-venu')).to_contain_text('Tout est restauré.')
+    aller('/' + JARDIN)
+    expect(q.locator('.qs-console')).to_be_visible()
+    expect(q.locator('#qs-v2 .qs-touche')).to_be_visible()
 
     # ---- Lisible et facile à toucher partout, dans les trois thèmes, puis en affichage agrandi ----
     lieux = ('', f'/{JARDIN}/2', f'/{JARDIN}/voix', '/cache')
@@ -731,6 +1176,16 @@ def check_qasaid(browser, route, entry, width, height, capture):
             if zoom == 1.5 and lieu.endswith('/2'):
                 au_calme()
                 vue('lecture-agrandie')
+    # En affichage agrandi, sur un téléphone, le petit lecteur est étroit : son ornement s'efface, et le titre se lit.
+    aller('/' + JARDIN + '/2')
+    q.locator('#qs-v2 .qs-touche').click()
+    jusque("document.querySelector('#qs-page.qs-joue')")
+    js("location.hash='livres'")
+    expect(petit).to_contain_text('Le jardin au matin')
+    etroit = js("document.querySelector('#qs-mini').clientWidth<=300")
+    assert etroit == (width < 600), (js("document.querySelector('#qs-mini').clientWidth"), width)
+    assert js("getComputedStyle(document.querySelector('#qs-mini .qs-etoile')).display==='none'") == etroit, ('ornement du petit lecteur', width)
+    petit.locator('[data-qs=lire]').click()
     assert not js('window.__refus||[]'), js('window.__refus')
     assert not erreurs, erreurs
     assert not dehors, dehors

@@ -5,7 +5,7 @@ final class QasaidRegles {
     private QasaidRegles(){}
     /** Après dix minutes de pause, l'avis se retire et l'appareil peut dormir. */
     static final long PAUSE=10*60*1000L;
-    /** L'appareil est gardé éveillé un quart d'heure au plus après la dernière nouvelle de la page, qui en donne à chaque vers. */
+    /** L'appareil est gardé éveillé un quart d'heure au plus après la dernière nouvelle de la page, qui en donne à chaque vers, et toutes les cinq minutes quand un même vers dure. */
     static final long EVEIL=15*60*1000L;
     /** Les écrans où une récitation peut continuer de s'entendre : les mêmes que dans la page (ui.js, ACCOMPAGNE). */
     static boolean ecran(String f){

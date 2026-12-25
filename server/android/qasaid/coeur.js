@@ -171,7 +171,7 @@ function preparer(d,i,vers=2){
 
 /* ---- Chercher et filtrer ---- */
 const plier=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\p{M}ـʿʾʼ‘’'`´]/gu,'').replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/œ/g,'oe').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-/* Le même titre s'écrit de bien des façons (Jazbul Qulûb, Diazboul Khouloub) : on compare alors les seules consonnes, par familles de sons. */
+/* Le même titre s'écrit de bien des façons (un « j » se lit aussi « dj » ou « di », un « q » aussi « kh ») : on compare alors les seules consonnes, par familles de sons. */
 const sons=s=>plier(s).replace(/[^a-z ]/g,'').replace(/d[iy]?(?=[iy]?a)j?|dj/g,m=>m==='d'?'d':'j').replace(/dh/g,'z').replace(/(sh|ch|th|c(?=[ei]))/g,'s').replace(/(kh|gh|q|c|x)/g,'k').replace(/ph/g,'f').replace(/[aeiouyhw ]/g,'').replace(/(.)\1+/g,'$1');
 function trouve(mots,...ou){
  const q=plier(mots);if(!q)return true;

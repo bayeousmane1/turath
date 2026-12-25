@@ -68,8 +68,8 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-une progress::-webkit-progress-value{border-radius:99px;background:linear-gradient(90deg,#c99b3c,#f5e09b)}
 .qs-duo{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px}
 .turath-qasida .qs-duo>*{flex:1 1 auto;gap:7px;padding-inline:clamp(9px,2.600vw/var(--lv-zoom,1),20px);font-size:clamp(14px,3.650vw/var(--lv-zoom,1),16px);white-space:nowrap}
-.qs-rubrique{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 4px;min-height:44px}
-.t-page.turath-qasida .qs-rubrique h2{color:var(--q-encre);font:700 14px/1.250 var(--q-sans);letter-spacing:.055em;text-transform:uppercase}
+.qs-rubrique{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 4px;min-height:44px}
+.t-page.turath-qasida .qs-rubrique h2{flex:1 1 130px;color:var(--q-encre);font:700 14px/1.250 var(--q-sans);letter-spacing:.055em;text-transform:uppercase}
 .turath-qasida .qs-rubrique button{margin-right:-13px;padding:0 13px;border:1.400px solid transparent;border-radius:99px;color:var(--q-encre);font:600 14.500px/1 var(--q-sans);white-space:nowrap}
 .turath-qasida .qs-rubrique button[aria-pressed=true]{border-color:var(--q-menthe-b);background:var(--q-menthe);color:var(--q-menthe-t)}
 .qs-liste{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -105,6 +105,7 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-haut .qs-rond[aria-pressed=true]{color:#c39a3f}
 .qs-bascule{display:flex;align-items:center;gap:8px;padding:9px var(--gutter);border-bottom:1px solid var(--q-filet)}
 .turath-qasida .qs-pilule{flex:0 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:0 13px;border:1.400px solid var(--q-filet);border-radius:99px;background:var(--q-carte);color:var(--q-encre);font:550 14px/1 var(--q-sans);white-space:nowrap}
+.turath-qasida .qs-pilule:not(.qs-choisie){flex:none}
 .qs-pilule>span{overflow:hidden;text-overflow:ellipsis;line-height:1.300}
 .qs-nom{min-width:0;text-align:left}
 .qs-nom>b{font-weight:inherit}
@@ -289,6 +290,8 @@ dialog.qs-feuille>:is(.qs-or,.qs-lien){width:100%;margin-top:8px}
 /* Le petit lecteur */
 #qs-mini{position:fixed;z-index:30;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;max-width:620px;margin-inline:auto;padding:6px 8px 6px 10px;border:1.500px solid #d2ab57;border-radius:16px;background:linear-gradient(112deg,#06281a,#0e4d36);color:#fdf6e3;box-shadow:0 12px 26px -12px #002819}
 #qs-mini:empty{display:none}
+#qs-mini{container-type:inline-size}
+@container(max-width:300px){#qs-mini .qs-etoile{display:none}}
 #qs-mini>a{flex:1;min-width:0;display:flex;align-items:center;gap:11px;min-height:48px}
 #qs-mini>a>span{min-width:0;display:grid;gap:2px}
 #qs-mini strong{overflow:hidden;font:700 16px/1.250 var(--book);text-overflow:ellipsis;white-space:nowrap}
@@ -299,13 +302,11 @@ dialog.qs-feuille>:is(.qs-or,.qs-lien){width:100%;margin-top:8px}
 body:has(#qs-mini>a) #oe-mini{display:none}
 /* Le petit message de l'application se pose au-dessus de ce qui occupe déjà le bas de l'écran. */
 /* Un avis passant monte au-dessus de la console, et de ce qui s'y touche. */
-body:has(.qs-dessus>button:not([hidden])){--qs-pile:66px}
-body:has(#qs-retour:not([hidden])+button:not([hidden])){--qs-pile:120px}
-body:has(.qs-console) .status{bottom:calc(176px + var(--qs-pile,0px) + env(safe-area-inset-bottom))!important;z-index:24}
-body:has(.qs-bas) .status{bottom:calc(204px + env(safe-area-inset-bottom))!important;z-index:24}
+body:has(.qs-console) .status{bottom:var(--qs-avis,176px)!important;z-index:24}
+body:has(.qs-bas) .status{bottom:var(--qs-avis,calc(204px + env(safe-area-inset-bottom)))!important;z-index:24}
 body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!important;z-index:31}
 @media(max-width:900px){body:has(#qs-mini>a) .shell .workspace>main{padding-bottom:196px}}
-@media(min-width:901px){body:has(.qs-bas) .status{bottom:136px!important}body:has(#qs-mini>a) .status{bottom:90px!important}#qs-mini{left:246px;right:24px;bottom:18px}body:has(#qs-mini>a) .shell .workspace>main{padding-bottom:110px}.qs-console{border-radius:20px 20px 0 0;margin-inline:0}.qs-fixe,.qs-bas{margin-inline:0}.qs-fixe>.qs-haut,.qs-bascule,.qs-bas{padding-inline:4px}.qs-haut,.qs-tete{margin-inline:0;padding-inline:4px}}
+@media(min-width:901px){body:has(.qs-bas) .status{bottom:var(--qs-avis,136px)!important}body:has(#qs-mini>a) .status{bottom:90px!important}#qs-mini{left:246px;right:24px;bottom:18px}body:has(#qs-mini>a) .shell .workspace>main{padding-bottom:110px}.qs-console{border-radius:20px 20px 0 0;margin-inline:0}.qs-fixe,.qs-bas{margin-inline:0}.qs-fixe>.qs-haut,.qs-bascule,.qs-bas{padding-inline:4px}.qs-haut,.qs-tete{margin-inline:0;padding-inline:4px}}
 @media(max-width:600px){body[data-space=qasaid] .workspace>.top{display:none}}
 @media(min-width:700px){dialog.qs-feuille{margin:auto;border-bottom:1.500px solid #c8a24e;border-radius:22px}}
 /* Téléphone couché ou écran partagé : la console se serre, sur une seule rangée quand la largeur le permet, et l'en-tête défile avec le texte */
@@ -316,7 +317,6 @@ body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!im
 .qs-lecture:not([data-l~=e]) .qs-console{display:flex;align-items:center;gap:14px}
 .qs-lecture:not([data-l~=e]) .qs-console>.qs-fil-temps{flex:1;min-width:0;order:1}
 .qs-lecture:not([data-l~=e]) .qs-console .qs-rang{margin:0}
-body:has(.qs-console) .status{bottom:calc(82px + var(--qs-pile,0px) + env(safe-area-inset-bottom))!important}
 }
 /* « l » pour large, « s » pour un téléphone, « e » quand la console ne tient plus sur une rangée, « p » pour un petit téléphone, « t » pour un très petit : la place réelle, affichage agrandi compris (ui.js, jauge) */
 [data-l~=l] .qs-une{padding:30px 34px 28px}
@@ -372,6 +372,5 @@ body:has(.qs-console) .status{bottom:calc(82px + var(--qs-pile,0px) + env(safe-a
 [data-l~=m] .qs-carte>a:first-child{flex:1 0 100%}
 [data-l~=m] .qs-voix>div{flex:1 1 60%}
 [data-l~=m] .qs-voix>.qs-cote{margin-left:auto}
-[data-l~=m] .qs-rubrique{flex-wrap:wrap}
 [data-l~=m] .qs-duo>*{white-space:normal}
 @media(prefers-reduced-motion:reduce){.turath-qasida *,.turath-qasida :before,.turath-qasida :after{animation:none!important;transition:none!important}}

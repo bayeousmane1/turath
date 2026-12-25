@@ -129,7 +129,7 @@ async function ajouter(){
  $('#oe-livre').onchange=async ev=>{
  const id=ev.target.value;if(!id)return;
  const l=await Livres.texte(id);$('#oe-titre').value=(await Livres.fiche(id)).titre;
- $('#oe-colle').value=l.filter(v=>v[3]!==2).map(([s,p,t])=>[s.replace('\n','|')+(s.includes('\n')?'':'|'),p,t].join('|')).join('\n');apercu()
+ $('#oe-colle').value=l.filter(v=>v[3]!==2).map(C.ligneDeLivre).join('\n');apercu()
  };
  $('#oe-colle').oninput=$('#oe-mode').onchange=()=>{brouillon=[];$('#oe-apercu').innerHTML=''};
  $('#oe-fichier').onchange=ev=>recevoir(ev.target.files[0]).catch(erreur)

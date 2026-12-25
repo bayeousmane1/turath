@@ -15,7 +15,7 @@ const flux=()=>[globalThis.MediaSource,globalThis.ManagedMediaSource].find(S=>{t
 /* ---- Un flux continu (Media Source Extensions) ----
    « suite » dit quel morceau vient après un autre. Les octets que la voix attend sont posés à mesure qu'ils arrivent : elle commence avant la fin du
    téléchargement. Ceux qui arrivent d'avance ne le sont qu'une fois le morceau vérifié : abîmé, il ne gêne pas celui que l'on écoute. */
-function continu(a,{cache,suite,echec}){
+function continu(a,{cache,suite,echec,voulu}){
  // « bout » : là où se pose le prochain morceau ; « haut » : le plus loin où un son a été posé, même s'il n'est plus voulu.
  let ms=null,sb=null,url='',f=Promise.resolve(),g=0,l=[],bout=0,haut=0,voix=null,entame=false,prudent=false,arret=null,reveiller=()=>{};
  a.disableRemotePlayback=true;  // sans quoi la variante « gérée » n'ouvre pas le flux
@@ -62,10 +62,11 @@ function continu(a,{cache,suite,echec}){
    await new Promise(ok=>{reveiller=ok})
   }
  }
- /* Écran allumé : la fin du passage et les deux vers qui suivent. Écran éteint : une bonne minute d'avance, l'appareil réveille moins souvent la page. */
+ /* Écran allumé : la fin du passage et les deux vers qui suivent. Écran éteint pendant l'écoute : une bonne minute d'avance, l'appareil réveille moins
+    souvent la page. En pause, une page qui se cache ne demande rien de plus. */
  function utile(y){
   const x=l[courant()],avance=bout-a.currentTime;
-  if(document.hidden)return avance<CACHE;
+  if(document.hidden&&voulu())return avance<CACHE;
   return avance<DEVANT&&(y.i===x.i||C.preparer(x.d,x.i).includes(y.i)||y.i<x.i)
  }
  async function poser(n,y){
@@ -159,7 +160,8 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  const etat=()=>!x?'vide':fini?'fin':!voulu?'pause':sourd?'attente':'lecture';
  const dire=()=>{sur.etat?.(etat());battre()};
  function terminer(){
-  const p=sortie.position();voulu=false;charge=false;fini=dormir?'nuit':'fin';
+  const p=sortie.position(),B=regles.boucle;if(B&&p&&!dormir&&p.i>=B.x&&p.i<=B.y){regles={...regles,boucle:null};sur.regles?.()}  // la répétition demandée finit avec la récitation
+  voulu=false;charge=false;fini=dormir?'nuit':'fin';
   // Après la fin, on repart du début ; après la minuterie, du vers qui suit.
   const v=p?C.voisin(p.d,p.i,1):-1;x={d:x.d,i:dormir&&v>=0?v:0,tour:1};x.ms=x.d.m[x.i].debut;
   dormir=false;heure=0;sortie.lacher();lieu='';dire()
@@ -170,7 +172,7 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
   if(e.message!=='absent'&&voulu&&p&&(panne?.i!==p.i||panne.d!==p.d)){panne=p;sortie.lacher();return lancer(p.d,p.i,p.ms,p.tour)}
   panne=null;arreter(p);lieu='';tic();sur.echec?.(['absent','faux'].includes(e.message)?e.message:'lecture')
  }
- const sortie=repli?simple(a,{cache,suite,echec,fin:terminer,voulu:()=>voulu,attendre(){sourd=true;dire()},ecouter}):continu(a,{cache,suite,echec});
+ const sortie=repli?simple(a,{cache,suite,echec,fin:terminer,voulu:()=>voulu,attendre(){sourd=true;dire()},ecouter}):continu(a,{cache,suite,echec,voulu:()=>voulu});
  function position(){
   const p=charge&&sortie.position()||x;if(!p)return null;
   const m=p.d.m[p.i];return{...p,vers:m.vers,reprise:m.reprise,moitie:C.moitieA(m,p.ms)}
@@ -180,9 +182,9 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
   sortie.jouer({d,i,tour},x.ms,!!panne);jouerSon();tic();dire()
  }
  /* Dans le geste même : c'est lui qui donne au navigateur le droit de faire du bruit, avant que le premier octet soit là. */
- function jouerSon(){
+ function jouerSon(tout=true){
   globalThis.dispatchEvent?.(new CustomEvent('turath-son',{detail:'qasaid'}));
-  a.play()?.catch(e=>{if(e.name==='NotAllowedError'){voulu=false;dire()}})
+  if(tout)a.play()?.catch(e=>{if(e.name==='NotAllowedError'){voulu=false;dire()}})
  }
  function arreter(p=position()){voulu=false;if(p)x={d:p.d,i:p.i,tour:p.tour,ms:p.ms};charge=false;a.pause();sortie.lacher();dire()}
  function tic(){
@@ -213,7 +215,7 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  function pause(){coupe=false;if(!voulu)return;voulu=false;a.pause();dire()}
  /* Une minuterie passée pendant une pause est oubliée quand on relance : la suite se dit de nouveau. */
  const echue=()=>{if(heure&&Date.now()>=heure){heure=0;if(dormir){dormir=false;if(charge)sortie.couper()}}};
- function reprendre(){if(!x)return;echue();cache.insister?.();if(!charge)return lancer(x.d,x.i,x.ms,x.tour);voulu=true;fini='';jouerSon();dire()}
+ function reprendre(){if(!x)return;echue();cache.insister?.();if(!charge)return lancer(x.d,x.i,x.ms,x.tour);voulu=true;fini='';jouerSon(sortie.pret());dire()}  // en lecture simple, le vers attendu n'est pas encore attaché : lancer l'élément redirait celui d'avant
  return{
   audio:a,continu:!repli,etat,position,pause,reprendre,arreter:()=>arreter(),
   jouer:(d,i,ms)=>{panne=null;echue();lancer(d,i,ms)},

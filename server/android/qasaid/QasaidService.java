@@ -23,13 +23,13 @@ import android.os.PowerManager;
 
 /** Tient la récitation en vie écran éteint, et la montre dans l'avis et sur l'écran de verrouillage : vers précédent, pause, vers suivant, fermer.
  *  Il ne lit aucun son et ne demande pas la parole au système : c'est la page qui récite, et c'est elle qu'Android interrompt.
- *  Il s'arrête avec elle, ou après dix minutes de pause. */
+ *  Il s'arrête avec elle, ou après dix minutes de pause : la page est alors mise en pause pour de bon, et la voix ne revient pas sans avis. */
 public class QasaidService extends Service {
     private static final String CANAL="turath_audio";
     private static final int AVIS=97;
     private static QasaidService ici;
     private final Handler main=new Handler(Looper.getMainLooper());
-    private final Runnable assez=this::finir;
+    private final Runnable assez=()->{QasaidPont.demander("pause");finir();};
     private MediaSession session;
     private PowerManager.WakeLock eveil;
     private BroadcastReceiver casque;
@@ -56,13 +56,13 @@ public class QasaidService extends Service {
         session=new MediaSession(this,"TURATH-qasida");
         session.setCallback(touches);
         session.setActive(true);
-        // Un casque débranché : la récitation ne doit pas partir dans le haut-parleur.
-        casque=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(lit)demander("pause");}};
+        // Un casque débranché : la récitation ne doit pas partir dans le haut-parleur, même quand un appel l'a coupée et qu'elle attend qu'on lui rende le son.
+        casque=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){demander("pause");}};
         IntentFilter f=new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(casque,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(casque,f);
-        // Un appel qui sonne ou qui commence : on se tait, sans demander à savoir qui appelle.
+        // Un appel qui sonne ou qui commence : on se tait, sans demander à savoir qui appelle. Ensuite, la récitation attend qu'on la relance.
         if(Build.VERSION.SDK_INT>=31){
-            appel=mode->{if(lit&&(mode==AudioManager.MODE_RINGTONE||mode==AudioManager.MODE_IN_CALL||mode==AudioManager.MODE_IN_COMMUNICATION))demander("pause");};
+            appel=mode->{if(mode==AudioManager.MODE_RINGTONE||mode==AudioManager.MODE_IN_CALL||mode==AudioManager.MODE_IN_COMMUNICATION)demander("pause");};
             getSystemService(AudioManager.class).addOnModeChangedListener(getMainExecutor(),appel);
         }
     }
