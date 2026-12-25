@@ -8,7 +8,7 @@ function lireChoix(){
  let o={};try{o=JSON.parse(localStorage.getItem(CLE)||'{}')||{}}catch{}
  return {f:C.FORMATS[o.f]?o.f:'statut',s:C.STYLES[o.s]?o.s:'emeraude',fr:o.fr!==false}
 }
-let choix=null,boite=null,x=null,tour=0,atelier=null,pas=false,adresse='';
+let choix=null,boite=null,x=null,tour=0,atelier=null,pasC=null;
 const garderChoix=()=>{try{localStorage.setItem(CLE,JSON.stringify(choix))}catch{}};
 const $=s=>boite.querySelector(s);
 const toile=()=>atelier||(atelier=document.createElement('canvas'));
@@ -47,12 +47,10 @@ function ouvrirBoite(){
   boite.addEventListener('close',()=>{
    tour++;x=null;boite.replaceChildren();if(atelier){atelier.width=atelier.height=0;atelier=null}
    // Refermée sans passer par le retour arrière (touche Échap, texte seul) : on rend le pas d'historique pris à l'ouverture.
-   if(pas){pas=false;if(location.hash===adresse)history.back()}
+   pasC.rendre()
   });
-  // Le retour arrière d'Android referme la feuille et laisse l'écran de lecture en place.
-  addEventListener('popstate',()=>{if(boite.open){pas=false;boite.close()}});
-  // Un changement d'écran ne laisse pas la feuille ouverte.
-  addEventListener('hashchange',()=>{pas=false;if(boite.open)boite.close()});
+  // Le retour arrière d'Android referme la feuille et laisse l'écran de lecture en place ; un changement d'écran ne la laisse pas ouverte.
+  pasC=pasDeFeuille('carte',boite);
   document.body.append(boite)
  }
  return boite
@@ -61,12 +59,12 @@ function ouvrirBoite(){
 function montrer(){
  if(boite.open)return;
  boite.showModal();
- try{history.pushState({...(history.state||{}),carte:1},'');pas=true;adresse=location.hash}catch{pas=false}
+ pasC.prendre();
 }
 function fermer(){
  if(!boite||!boite.open)return;
  // Si la lecture a changé de verset pendant ce temps, on ne revient pas en arrière : la feuille se referme sur place.
- if(pas&&location.hash===adresse)history.back();else{pas=false;boite.close()}
+ if(!pasC.reculer())boite.close()
 }
 const puces=(nom,liste,actuel)=>Object.entries(liste).map(([id,o])=>`<label class="ca-puce"><input type="radio" name="${nom}" value="${id}"${id===actuel?' checked':''}><span>${e(o.nom)}</span></label>`).join('');
 // Les couleurs se choisissent sur une pastille : son nom est dit, pas écrit.

@@ -369,18 +369,17 @@ async function pageCache(){
 }
 
 /* ---- Une feuille qui monte du bas ; le retour d'Android la referme ---- */
-let boite=null,pasPris=false,adresseF='',apres=null;
+let boite=null,pasF=null,apres=null;
 function feuille(html,titre){
  if(!boite){
   boite=document.createElement('dialog');boite.className='qs-feuille turath-qasida';document.body.append(boite);
   boite.addEventListener('click',ev=>{const r=boite.getBoundingClientRect();if(ev.target===boite&&(ev.clientY<r.top||ev.clientX<r.left||ev.clientX>r.right||ev.clientY>r.bottom))fermer()});
-  boite.addEventListener('close',()=>{boite.replaceChildren();const s=apres;apres=null;if(pasPris){pasPris=false;if(location.hash===adresseF)history.back()}if(s)setTimeout(s)});
-  addEventListener('popstate',()=>{if(boite.open){pasPris=false;boite.close()}});
-  addEventListener('hashchange',()=>{pasPris=false;if(boite.open)boite.close()})
+  boite.addEventListener('close',()=>{boite.replaceChildren();const s=apres;apres=null;pasF.rendre();if(s)setTimeout(s)});
+  pasF=pasDeFeuille('qasaid',boite)
  }
  boite.setAttribute('aria-label',titre);
  boite.innerHTML=`<div class="qs-f-tete"><h2>${e(titre)}</h2>${V.bouton('fermer',V.signe('croix',21),'qs-rond',V.nomDit('Fermer'))}</div>${html}`;
- if(!boite.open){boite.showModal();try{history.pushState({...(history.state||{}),qasaid:1},'');pasPris=true;adresseF=location.hash}catch{pasPris=false}}
+ if(!boite.open){boite.showModal();pasF.prendre()}
  boite.scrollTop=0
 }
 function fermer(suite){apres=suite||null;if(boite?.open)boite.close();else if(suite){apres=null;suite()}}

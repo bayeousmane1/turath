@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect
 
-from controles import THEMES, attendre, lisible, poser_theme
+from controles import THEMES, attendre, lisible, pose, poser_theme
 from qasaid import webm
 
 ICI = Path(__file__).resolve().parent
@@ -305,6 +305,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     js('__dits.length=0')
     geste('boucler').click()
     expect(feuille).to_be_hidden()
+    pose(page)
     expect(geste('fois')).to_have_text('2–3')
     vers(4, 15000)
     assert [t for t in js('__dits') if ' à ' in t] == [f'Vers 2 à 3 · {n} fois sur 3' for n in ('1re', '2e', '3e')], js('__dits')
@@ -352,6 +353,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     geste('minuterie:0').click()
     page.go_back()
     expect(feuille).to_be_hidden()
+    pose(page)
     assert js('location.hash') == f'#qasaid/{JARDIN}', js('location.hash')
     geste('marquer:5').click()
     expect(geste('marquer:5')).to_have_attribute('aria-pressed', 'true')
@@ -362,6 +364,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     vue('partage')
     page.locator('[data-ca=fermer]').click()
     expect(page.locator('.ca-feuille')).to_be_hidden()
+    pose(page)
 
     # ---- Le petit lecteur accompagne les écrans voisins, et se tait dans le Coran ----
     geste('lire').click()
@@ -472,6 +475,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     geste(f'effacer:{JARDIN}/voix-a').click()
     expect(feuille).to_contain_text('Effacer cette voix ?')
     geste('fermer').last.click()
+    pose(page)
     expect(q.locator('.qs-garde')).to_have_count(3)
     geste(f'effacer:{JARDIN}/voix-a').click()
     geste(f'effacer-oui:{JARDIN}/voix-a').click()

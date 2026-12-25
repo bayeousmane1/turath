@@ -174,6 +174,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 ### Corrections
 - Cercle Android : l'administrateur peut de nouveau joindre un fichier de wird. L'application bloquait la lecture du fichier.
 - Pages courtes sur tablette : le vide en haut de l'écran est supprimé.
+- Feuilles du carnet de douas, d'Écoute & Trajet, des cartes à partager et des qaṣâ'id : changer d'écran à l'instant où la feuille se referme ne ramène plus à l'écran d'avant. Sur un appareil lent, le pas d'historique rendu par la feuille pouvait arriver après coup et défaire ce changement.
 
 ### Direction de la Qibla
 - Nouvel onglet Qibla, entièrement hors connexion, avec quatre vues : Boussole, Ciel, Carte et Vue RA. « Pratique » reste accessible depuis l'accueil et le menu.

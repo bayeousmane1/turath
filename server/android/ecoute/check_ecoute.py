@@ -6,7 +6,7 @@ import json
 import re
 import struct
 
-from controles import THEMES, attendre as patienter, lisible, poser_theme
+from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
 
 HAFS, WARSH = 'https://verses.quran.foundation/', 'https://everyayah.com/data/warsh/'
 MINSHAWI, DOSARY = HAFS + 'Minshawi/Murattal/mp3/', WARSH + 'warsh_ibrahim_aldosary_128kbps/'
@@ -109,6 +109,8 @@ def check_ecoute(browser, route, entry, width, height, capture):
 
     def feuille(ouverte=True):
         attendre(f"!!document.querySelector('#ec-feuille')?.open==={json.dumps(ouverte)}")
+        if not ouverte:
+            pose(p)
 
     def tient(ou, racine='#ec-page'):
         assert not erreurs, (ou, erreurs)

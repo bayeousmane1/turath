@@ -101,6 +101,47 @@ async function partager(texte,titre='TURÂTH'){
   try{await navigator.clipboard.writeText(texte);notice('C’est copié : colle-le où tu veux.')}catch{notice('L’envoi n’est pas possible ici.')}
 }
 
+/* Une feuille prend un pas d'historique en s'ouvrant : le retour arrière d'Android la referme, au lieu de quitter l'écran qui est dessous.
+   Elle rend ce pas en se refermant, et ce retour-là n'est pas immédiat. Trois cas en découlent, tous réglés ici, pour toutes les feuilles :
+   - on change d'écran avant qu'il arrive : il ramène à l'écran d'avant, et l'on retourne aussitôt là où l'on allait ;
+   - la feuille se rouvre avant qu'il arrive : elle reste ouverte, et reprend son pas ;
+   - la feuille s'est refermée en changeant d'écran : son pas est resté derrière, et le retour arrière le saute. */
+function pasDeFeuille(cle,boite){
+  let pris=false,adresse='',attendu=false,parti='',garde=false,oubli=0;
+  const ici=()=>!!(history.state&&history.state[cle]);
+  const poser=()=>{try{history.pushState({...(history.state||{}),[cle]:1},'');pris=true;adresse=location.hash}catch{pris=false}};
+  const rendu=()=>{attendu=false;parti='';clearTimeout(oubli)};
+  const reculer=()=>{attendu=true;parti='';clearTimeout(oubli);oubli=setTimeout(rendu,4000);history.back()};
+  addEventListener('popstate',()=>{
+    if(attendu){
+      // Un autre écran s'ouvre pendant que le retour est en route : on retient lequel.
+      if(location.hash!==adresse){parti=location.hash;return}
+      const vers=parti;rendu();
+      if(vers){location.hash=vers;return}
+      if(garde){garde=false;if(boite.open){if(!ici())poser();return}}
+    }
+    garde=false;
+    if(boite.open){pris=false;boite.close()}
+    else if(ici())history.back();
+  });
+  addEventListener('hashchange',()=>{
+    if(attendu){if(location.hash!==adresse)parti=location.hash;return}
+    pris=false;if(boite.open)boite.close();
+  });
+  return {
+    /* La feuille s'ouvre. */
+    prendre(){
+      if(attendu)garde=true;
+      else try{const s=history.state;if(s&&s[cle]){const r={...s};delete r[cle];history.replaceState(r,'')}}catch{}
+      poser();
+    },
+    /* La feuille vient de se refermer d'elle-même : son pas est rendu, si l'on est resté sur le même écran. */
+    rendre(){if(!pris)return;pris=false;if(location.hash===adresse&&ici())reculer()},
+    /* Refermer en revenant d'un pas. Faux s'il n'y a pas de pas à rendre : la feuille se referme alors sur place. */
+    reculer(){if(!pris||location.hash!==adresse||!ici())return false;reculer();return true}
+  };
+}
+
 /*@@MODULES@@*/
 
 /* On revient à la page précédente là où on l'avait laissée ; une page ouverte par un lien commence en haut. */
