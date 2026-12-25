@@ -104,6 +104,56 @@ function niveaux(canal,n=POINTS){
  for(let i=0;i<n;i++){let m=0;for(let k=Math.floor(i*pas),f=Math.min(canal.length,Math.max(k+1,Math.floor((i+1)*pas)));k<f;k++){const v=Math.abs(canal[k]);if(v>m)m=v}r[i]=Math.min(255,Math.round(m*255))}
  return r
 }
+/* ---- Onde agrandie, A et B posés au curseur ---- */
+// Le plus fort agrandissement montre environ 8 secondes sur la largeur de l'écran.
+const zoomMax=duree=>borne(Math.round(duree/8000),1,400);
+// Un cran de plus ou de moins : ×1, ×2, ×4, ×8… jusqu'au maximum.
+function cran(zoom,sens,duree){
+ const m=zoomMax(duree);
+ if(sens>0)return Math.min(m,zoom<1.010?2:zoom*2);
+ const v=zoom/2;return v<1.500?1:v
+}
+// L'agrandissement et le début de vue qui montrent juste le passage A–B, avec un peu d'air autour.
+function cadrer(duree,a,b){
+ const zoom=borne(duree/Math.max(2000,(b-a)*1.300),1,zoomMax(duree)),vu=duree/zoom;
+ return {zoom,debut:borne((a+b)/2-vu/2,0,duree-vu)}
+}
+// A ou B posé à l'instant t de la lecture. Rend le passage, ou {e:'ordre'} si B viendrait avant A.
+function poserIci(p,k,t){
+ const d=p.duree,long=Math.max(300,p.b-p.a);t=Math.round(borne(t,0,d));
+ if(k==='a'){
+  if(t<=p.b-300)return {a:t,b:p.b};
+  // A posé après B : le passage garde sa longueur et repart de là.
+  const b=Math.min(d,t+long);return b-t>=300?{a:t,b}:{a:Math.max(0,d-300),b:d}
+ }
+ return t<p.a+300?{e:'ordre'}:{a:p.a,b:t}
+}
+// L'écart entre deux graduations pour qu'elles restent lisibles : `ms` visibles sur `px` de large.
+const PAS=[100,200,500,1000,2000,5000,10000,15000,30000,60000,120000,300000,600000];
+const graduation=(ms,px,ecart=76)=>{const brut=ms/Math.max(1,px/ecart);return PAS.find(v=>v>=brut)||PAS[PAS.length-1]};
+// Le niveau le plus fort entre deux instants, dans une suite de niveaux qui couvre toute la durée.
+function crete(o,duree,t0,t1){
+ const n=o.length;if(!n||!duree)return 0;
+ let i=Math.max(0,Math.floor(t0/duree*n)),m=0;const f=Math.min(n,Math.max(i+1,Math.ceil(t1/duree*n)));
+ for(;i<f;i++)if(o[i]>m)m=o[i];
+ return m
+}
+// mm:ss,d : les dixièmes de seconde, pour viser de près.
+const fin10=ms=>{const d=Math.max(0,Math.round(ms/100));return String(Math.floor(d/600)).padStart(2,'0')+':'+String(Math.floor(d/10)%60).padStart(2,'0')+','+d%10};
+/* La ligne chantée à l'instant t. Chaque passage lié à une page est un point d'appui ; entre deux appuis, la ligne
+   avance régulièrement de l'un vers l'autre. Rend {page,ligne}, ou null avant le premier appui. */
+function suivreVoix(zones,t,ligne=.300){
+ const l=(zones||[]).filter(z=>z.page>0).sort((u,v)=>u.a-v.a);
+ let i=-1;for(let k=0;k<l.length;k++)if(l[k].a<=t)i=k;
+ if(i<0)return null;
+ const z=l[i],n=l[i+1],pz=z.page-1+(z.ligne??ligne),ici={page:z.page,ligne:z.ligne??ligne};
+ if(!n)return ici;
+ const pn=n.page-1+(n.ligne??ligne);
+ // On n'avance que vers le bas de la qaṣîda, et pas à travers un long silence.
+ if(pn<=pz||n.a<=z.a||n.a-z.a>600000)return ici;
+ const pos=pz+(pn-pz)*(t-z.a)/(n.a-z.a),page=Math.floor(pos)+1;
+ return {page,ligne:pos-(page-1)}
+}
 const ecrire64=o=>{let s='';for(const v of o)s+=String.fromCharCode(v);return btoa(s)};
 const lire64=s=>{try{return Uint8Array.from(atob(s||''),c=>c.charCodeAt(0))}catch{return new Uint8Array(0)}};
 /* La part d'une onde entre deux instants, ramenée à n points. */
@@ -175,7 +225,7 @@ function dezipper(o){
 /* ---- Projet ---- */
 function neuf(titre){
  return {schema:SCHEMA,id:cle(),titre:texte(titre,90)||'Nouvelle répétition',kourel:'',cree:Date.now(),ouvert:Date.now(),
-  pages:0,feuilles:[],audio:null,duree:0,onde:'',debut:0,fin:null,coupes:[],zones:[],essais:[],retours:[],vitesse:1,nuit:false,ligne:.3,page:1,zoneActive:'',a:0,b:0,oreille:false,decompte:true,de:''}
+  pages:0,feuilles:[],audio:null,duree:0,onde:'',debut:0,fin:null,coupes:[],zones:[],essais:[],retours:[],vitesse:1,nuit:false,ligne:.3,page:1,vue:0,zoneActive:'',a:0,b:0,oreille:false,decompte:true,de:''}
 }
 /* Tout projet venu d'ailleurs (paquet reçu, sauvegarde) repasse ici : rien d'inattendu n'entre. */
 function verifier(x){
@@ -192,7 +242,7 @@ function verifier(x){
  const lien=id=>zone(p,id)?id:'';
  p.essais=(Array.isArray(x.essais)?x.essais:[]).slice(0,200).map(v=>{const f=fichier(v?.fichier);return f&&BON_ID.test(v.id)?{id:v.id,zone:lien(v.zone),n:borne(ent(v.n)||1,1,9999),date:ent(v.date),duree:borne(ent(v.duree),0,3600e3),debut:Math.max(0,ent(v.debut)),fin:v.fin==null?null:Math.max(0,ent(v.fin)),onde:typeof v.onde==='string'&&v.onde.length<=400?v.onde:'',fichier:f}:null}).filter(Boolean);
  p.retours=(Array.isArray(x.retours)?x.retours:[]).slice(0,200).map(v=>{const f=fichier(v?.fichier);return f&&BON_ID.test(v.id)?{id:v.id,de:texte(v.de,40),zone:lien(v.zone),page:pageSure(p,v.page),note:texte(v.note,240),etat:ETATS.includes(v.etat)?v.etat:ETATS[0],date:ent(v.date),duree:borne(ent(v.duree),0,3600e3),onde:typeof v.onde==='string'&&v.onde.length<=400?v.onde:'',fichier:f}:null}).filter(Boolean);
- p.vitesse=VITESSES.includes(x.vitesse)?x.vitesse:1;p.nuit=x.nuit===true;p.ligne=borne(Number(x.ligne)||0,0,1);p.page=pageSure(p,x.page)||1;
+ p.vitesse=VITESSES.includes(x.vitesse)?x.vitesse:1;p.nuit=x.nuit===true;p.ligne=borne(Number(x.ligne)||0,0,1);p.page=pageSure(p,x.page)||1;p.vue=p.pages?borne(Number(x.vue)||0,0,p.pages):0;
  p.oreille=x.oreille===true;p.decompte=x.decompte!==false;p.de=texte(x.de,40);p.zoneActive=lien(x.zoneActive);p.a=borne(ent(x.a),0,p.duree);p.b=borne(ent(x.b),p.a,p.duree);
  return p
 }
@@ -228,7 +278,7 @@ const resume=p=>[p.pages?p.pages+(p.pages>1?' pages':' page'):'',p.duree?duree(l
 const fichierNom=s=>plier(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'repetition';
 
 return {SCHEMA,VITESSES,ETATS,NOMS_ETATS,ZONES_COURANTES,FONDU,POINTS,borne,texte,plier,cle,coupes,segments,montage,longueur,suite,versMontage,versSource,historique,
- zoneA,nomLibre,poserZone,oterZone,zone,silences,zonesProposees,niveaux,ecrire64,lire64,extrait,monter,wav,zipper,dezipper,neuf,verifier,fichiers,essai,retour,
+ zoneA,nomLibre,poserZone,oterZone,zone,silences,zonesProposees,niveaux,zoomMax,cran,cadrer,poserIci,graduation,crete,fin10,suivreVoix,ecrire64,lire64,extrait,monter,wav,zipper,dezipper,neuf,verifier,fichiers,essai,retour,
  etatSuivant,attente,retourDe,dernierEssai,mmss,duree,legende,resume,fichierNom}
 })();
 if(typeof module==='object')module.exports=StudioCoeur;

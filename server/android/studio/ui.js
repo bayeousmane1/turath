@@ -15,7 +15,8 @@ const I={
  son:'<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>',gauche:'<path d="M14.500 5.500L8 12l6.500 6.500"/>',droite:'<path d="M9.500 5.500L16 12l-6.500 6.500"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',reglages:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800"/>',
  lampe:'<path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.700.600-1 1.300-1 2h-5c0-.700-.300-1.400-1-2z"/>',page:'<path d="M7 3h7l4 4v14H7zM14 3v4h4"/>',
- repons:'<path d="M4 6h10v7H8l-4 3zM20 10v9l-3-2.500h-6"/>'
+ repons:'<path d="M4 6h10v7H8l-4 3zM20 10v9l-3-2.500h-6"/>',moins:'<path d="M5 12h14"/>',
+ cadre:'<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4M9 12h6"/>',etendre:'<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>'
 };
 const ic=(n,t=22)=>`<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const bouton=(k,t,cl='',plus='')=>`<button type="button" data-st="${k}"${cl?` class="${cl}"`:''}${plus}>${t}</button>`;
@@ -53,7 +54,7 @@ function mount(p){
 }
 function fermerProjet(){
  if(!x)return;
- clearTimeout(minuteur);x.micro?.m.annuler();clearInterval(x.micro?.horloge);x.lect.fermer();x.aux.fermer();
+ clearTimeout(minuteur);x.micro?.m.annuler();clearInterval(x.micro?.horloge);x.lect.fermer();x.aux.fermer();x.vues?.disconnect();
  for(const d of x.docs.values())try{d.fermer()}catch{}
  M.sauver(x.p).catch(()=>{});x=null;fermerDialogue()
 }
@@ -76,7 +77,7 @@ async function charger(brut){
  const ids=C.fichiers(p).map(f=>f.id),la=await M.presents(ids),absents=new Set(ids.filter(i=>!la.has(i)));
  p.essais=p.essais.filter(v=>!absents.has(v.fichier.id));p.retours=p.retours.filter(v=>!absents.has(v.fichier.id));
  if(p.b-p.a<300){p.a=0;p.b=Math.min(p.duree,20000)}
- x={p,absents,onglet:'repeter',lect:S.lecteur('studio'),aux:S.lecteur('studio-aux'),docs:new Map(),boucle:!!C.zone(p,p.zoneActive),repons:false,vue:1,large:1,
+ x={p,absents,onglet:'repeter',lect:S.lecteur('studio'),aux:S.lecteur('studio-aux'),docs:new Map(),boucle:!!C.zone(p,p.zoneActive),repons:false,vue:1,zoom:1,gauche:0,libre:false,haute:false,voix:null,pause:0,peintes:new Map(),file:Promise.resolve(),vues:null,
   histo:C.historique({debut:p.debut,fin:p.fin,coupes:p.coupes}),auxId:'',sel:null,micro:null,niveaux:null,onde:C.lire64(p.onde),ab:0};
  x.lect.ecouter({temps:surTemps,etat:surEtat,fin:finLecture,repons:surRepons});
  x.aux.ecouter({etat:surAux,fin:finAux});
@@ -155,94 +156,239 @@ function projet(){
  reglerLecteur();({repeter,couper,retours})[o]()
 }
 const sansSon=()=>`<section class="st-console st-manque"><h2>${x.p.audio?'L’audio de référence n’est pas sur cet appareil':'Ajoute l’audio de référence'}</h2><p>${x.p.audio?'Rajoute-le pour retrouver tes passages et tes coupes.':'L’enregistrement de ton Kourel : MP3, M4A, WAV ou vocal WhatsApp.'}</p>${choisir('audio','Choisir l’audio','st-or',SONS)}</section>`;
-const ondeHtml=(grande,poignees)=>`<div class="st-defile"><div class="st-onde${grande?' st-grande':''}" id="st-onde"><canvas aria-hidden="true"></canvas><div class="st-ab" id="st-ab"></div><div class="st-curseur" id="st-curseur"></div>${poignees.map(([k,t,nom])=>`<div class="st-poignee st-p-${k}" data-p="${k}" role="slider" tabindex="0" aria-label="${nom}" aria-valuemin="0" aria-valuemax="${Math.round(x.p.duree/1000)}">${t}</div>`).join('')}</div></div>`;
+const ondeHtml=(grande,poignees)=>`<div class="st-defile"><div class="st-onde${grande?' st-grande':''}" id="st-onde"><canvas aria-hidden="true"></canvas><div class="st-ab" id="st-ab"></div><div class="st-curseur" id="st-curseur"></div>${poignees.map(([k,t,nom])=>`<div class="st-poignee st-p-${k}" data-p="${k}" role="slider" tabindex="0" aria-label="${nom}" aria-valuemin="0" aria-valuemax="${Math.round(x.p.duree/1000)}">${t}</div>`).join('')}</div></div>
+<div class="st-apercu" id="st-apercu" hidden><div class="st-carte" aria-hidden="true"><canvas></canvas><i class="st-c-ab" id="st-c-ab"></i><i class="st-c-vue" id="st-c-vue"></i><i class="st-c-t" id="st-c-t"></i></div><output id="st-zoom" aria-label="Agrandissement de l’onde">×1</output></div>`;
+const loupe=()=>`<span class="st-loupe" role="group" aria-label="Agrandir l’onde">${bouton('onde-moins',ic('moins',20),'',' aria-label="Réduire l’onde"')}${bouton('onde-plus',ic('plus',20),'',' aria-label="Agrandir l’onde"')}${bouton('cadrer',ic('cadre',20),'',' aria-label="Cadrer le passage, ou revoir tout l’enregistrement"')}</span>`;
 
 /* ----- Onglet Répéter ----- */
 function repeter(){
  const p=x.p;
- $('#st-corps').innerHTML=`${aPages()?`<section class="st-feuille${p.nuit?' st-nuit':''}" id="st-feuille"><header><span class="st-badge" id="st-badge">Page ${p.page} / ${p.pages}</span><span class="st-outils">${bouton('page:-1',ic('gauche',20),'',' aria-label="Page précédente"')}${bouton('page:1',ic('droite',20),'',' aria-label="Page suivante"')}${bouton('zoom',ic('zoom',20),'',' aria-label="Agrandir la page"')}${bouton('nuit',ic('lune',20),'',` aria-label="Mode nuit doux" aria-pressed="${p.nuit}"`)}</span></header>
- <div class="st-vue" id="st-vue"><div class="st-toile" id="st-toile"><canvas id="st-canvas" aria-label="Page de la qaṣîda"></canvas><div class="st-repere" id="st-repere" role="slider" tabindex="0" aria-label="Repère de ligne" aria-valuemin="0" aria-valuemax="100"></div></div></div></section>`
+ $('#st-corps').innerHTML=`${aPages()?`<section class="st-feuille${p.nuit?' st-nuit':''}${x.haute?' st-haute':''}" id="st-feuille"><header><span class="st-badge" id="st-badge">Page 1 / ${p.pages}</span><span class="st-outils">${bouton('etendre',ic('etendre',20),'',` aria-label="Voir plus de lignes à la fois" aria-pressed="${x.haute}"`)}${bouton('zoom',ic('zoom',20),'',' aria-label="Agrandir les pages"')}${bouton('nuit',ic('lune',20),'',` aria-label="Mode nuit doux" aria-pressed="${p.nuit}"`)}</span></header>
+ <div class="st-vue" id="st-vue" tabindex="0" role="group" aria-label="Pages de la qaṣîda : fais défiler"><div class="st-toile" id="st-toile">${Array.from({length:p.pages},(_,i)=>`<div class="st-page" data-n="${i+1}"><canvas role="img" aria-label="Page ${i+1}"></canvas></div>`).join('')}<div class="st-repere" id="st-repere" role="slider" tabindex="0" aria-label="Repère de ligne" aria-valuemin="0" aria-valuemax="100"></div></div></div></section>`
  :`<section class="st-feuille st-manque"><h2>${p.pages?'Les pages ne sont pas sur cet appareil':'Ajoute la qaṣîda'}</h2><p>Un PDF, ou des photos des pages dans l’ordre.</p>${choisir('pages','Choisir le PDF ou les photos','st-contour',PAGES,true)}</section>`}
  ${aSon()?`<section class="st-console" id="st-console"><header><b>${ic('son',20)} <span dir="auto">${e(sansExt(p.audio.nom))}</span></b><span class="st-modes">${bouton('repons',ic('repons',17)+'<span>À toi</span>','st-pastille',` aria-pressed="${x.repons}" aria-label="Écoute, puis à toi : un silence après chaque passage"`)}${bouton('boucle',ic('boucle',17)+'<span>Boucle A↔B</span>','st-pastille st-dore',` aria-pressed="${x.boucle}"`)}</span></header>
  <p class="st-zone-nom" id="st-zone-nom"></p>${ondeHtml(false,[['a','A','Début du passage'],['b','B','Fin du passage']])}
+ <div class="st-viser">${bouton('ici:a','<b>A</b> ici','st-ici',' aria-label="Placer A là où en est la lecture"')}${loupe()}${bouton('ici:b','<b>B</b> ici','st-ici',' aria-label="Placer B là où en est la lecture"')}</div>
  <div class="st-temps"><span id="st-t">00:00</span><span id="st-info"></span><span>${C.mmss(p.duree)}</span></div>
  <div class="st-zones" id="st-zones"></div>
  <div class="st-commandes">${bouton('vitesse',p.vitesse+'x','st-pastille',' aria-label="Vitesse, la voix garde sa hauteur"')}${bouton('jouer',ic('jouer',34),'st-jouer',' aria-label="Lire"')}<span class="st-test">${bouton('tester',ic('micro',30),'st-micro',' aria-label="Se tester au micro"')}<small id="st-test-mot">Se tester</small></span><a class="st-pastille" href="#studio/${p.id}/couper">${ic('ciseaux',17)}<span>Couper</span></a></div>
  <div class="st-voile" id="st-voile" hidden></div></section>
  <section class="st-retour" id="st-retour"></section>`:sansSon()}`;
- if(aPages()){peindre();const v=$('#st-vue'),r=$('#st-repere');v.addEventListener('pointerdown',pincer);r.addEventListener('pointerdown',tirerRepere);r.addEventListener('keydown',ev=>{const d=ev.key==='ArrowUp'?-.02:ev.key==='ArrowDown'?.02:0;if(d){ev.preventDefault();poserRepere(repere()+d)}})}
+ if(aPages())monterPages();
  if(aSon()){brancherOnde();zones();placer();dessiner();carteRetour();surEtat(x.lect.joue())}
 }
-/* Les pages */
+/* Les pages : toutes à la suite, on les fait défiler. Seules celles qu'on voit sont dessinées, les autres rendent leur mémoire. */
 function feuilleDe(n){let k=n-1;for(const f of x.p.feuilles){if(k<f.pages)return [f,k];k-=f.pages}return [x.p.feuilles[0],0]}
 async function planche(f){
- let d=x.docs.get(f.id);if(d)return d;
+ const moi=x;let d=moi.docs.get(f.id);if(d)return d;
  const b=await M.fichier(f.id);if(!b)throw Error('Cette page n’est pas sur cet appareil.');
  d=f.type==='application/pdf'?await LivresPlanches.pdf(b):LivresPlanches.photos(1,[f.forme],async()=>b);
- x.docs.set(f.id,d);return d
+ // La répétition a pu être fermée pendant l'ouverture du fichier : on ne garde rien d'ouvert.
+ if(moi!==x||moi.docs.has(f.id)){try{d.fermer()}catch{}if(moi!==x)throw Object.assign(Error('Répétition fermée.'),{name:'Cancelled'});return moi.docs.get(f.id)}
+ moi.docs.set(f.id,d);return d
 }
-async function peindre(){
- const c=$('#st-canvas');if(!c||!x)return;
- const p=x.p,[f,i]=feuilleDe(p.page),large=Math.round($('#st-vue').clientWidth*x.vue),moi=x;
- $('#st-badge').textContent=`${f.type==='application/pdf'?'PDF':'Photo'} · Page ${p.page} / ${p.pages}`;
- $('#st-toile').style.width=large+'px';
- try{const d=await planche(f);if(moi===x&&$('#st-canvas')===c)await d.peindre(i,c,Math.round(large*Math.min(2.500,devicePixelRatio||1)))}catch(err){if(!/cancel/i.test(err?.name||''))erreur(err)}
- poserRepere(repere(),true)
+const pageEl=n=>$('#st-toile')?.querySelector(`.st-page[data-n="${n}"]`);
+// La page qui se trouve à la hauteur y de la bande de pages.
+function pageSous(y){let n=1;for(const el of $('#st-toile').querySelectorAll('.st-page')){if(el.offsetTop>y)break;n=Number(el.dataset.n)}return n}
+function monterPages(){
+ const v=$('#st-vue'),t=$('#st-toile'),r=$('#st-repere'),p=x.p;
+ x.vues?.disconnect();x.peintes=new Map();x.file=Promise.resolve();
+ t.style.width=Math.round(v.clientWidth*x.vue)+'px';
+ // Chaque page prend déjà sa place avant d'être dessinée : rien ne saute quand elle arrive.
+ for(const el of t.querySelectorAll('.st-page')){const [f]=feuilleDe(Number(el.dataset.n));el.style.aspectRatio=f.forme[0]+' / '+f.forme[1]}
+ x.vues=new IntersectionObserver(l=>{if(!x)return;for(const i of l){const n=Number(i.target.dataset.n);if(i.isIntersecting)peindrePage(n);else lacherPage(n)}},{root:v,rootMargin:'90% 0px'});
+ for(const el of t.querySelectorAll('.st-page'))x.vues.observe(el);
+ v.addEventListener('scroll',surDefile,{passive:true});
+ v.addEventListener('wheel',()=>{x.pause=Date.now()+6000},{passive:true});
+ v.addEventListener('pointerdown',()=>{x.pause=Date.now()+6000});
+ pincer(v);
+ // Toucher une ligne : le repère doré s'y pose.
+ t.addEventListener('click',ev=>{if(!ev.target.closest('.st-repere'))garderRepereA(ev.clientY)});
+ r.addEventListener('pointerdown',tirerRepere);
+ r.addEventListener('keydown',ev=>{
+  const d=ev.key==='ArrowUp'?-.020:ev.key==='ArrowDown'?.020:0;if(!d)return;
+  ev.preventDefault();const s=repere();let n=s.page,l=s.ligne+d;
+  if(l>1&&n<p.pages){n++;l-=1}else if(l<0&&n>1){n--;l+=1}
+  garderRepere(n,l);const el=pageEl(n),y=el.offsetTop+C.borne(l,0,1)*el.offsetHeight;
+  if(y<v.scrollTop+24||y>v.scrollTop+v.clientHeight-24)montrer(n,l)
+ });
+ // On revient où l'on était : la page demandée, sinon l'endroit quitté, sinon la ligne du repère.
+ const s=x.aVoir||(p.vue?null:repere());x.aVoir=null;
+ if(s)montrer(s.page,s.ligne);else{const n=C.borne(Math.floor(p.vue)+1,1,p.pages),el=pageEl(n);v.scrollTop=el.offsetTop+(p.vue-(n-1))*el.offsetHeight}
+ placerRepere();surDefile()
 }
-function allerPage(n,ligne){
- const p=x.p;if(!p.pages)return;
- n=C.borne(n,1,p.pages);
- if(ligne!=null&&!C.zone(p,p.zoneActive))p.ligne=ligne;
- if(n!==p.page){p.page=n;if($('#st-canvas'))peindre();sauverBientot()}else if($('#st-repere'))poserRepere(repere(),true)
+function peindrePage(n){
+ const el=pageEl(n);if(!el||!x)return;
+ const large=Math.round($('#st-toile').clientWidth*Math.min(2.500,devicePixelRatio||1)),moi=x,c=el.firstElementChild,[f,i]=feuilleDe(n);
+ if(x.peintes.get(n)===large)return;
+ x.peintes.set(n,large);
+ // Une page à la fois : un long PDF ne sature pas l'appareil.
+ x.file=x.file.then(async()=>{
+  if(moi!==x||!c.isConnected||x.peintes.get(n)!==large)return;
+  try{
+   const d=await planche(f),t=await d.peindre(i,c,large);
+   if(moi!==x||!c.isConnected)return;
+   if(x.peintes.get(n)==null){c.width=c.height=0;return}
+   if(t){el.style.aspectRatio=t[0]+' / '+t[1];el.classList.add('st-prete');placerRepere()}
+  }catch(err){if(moi===x&&x.peintes.get(n)===large)x.peintes.delete(n);if(!/cancel/i.test(err?.name||''))erreur(err)}
+ })
 }
-/* Le repère doré suit la ligne en cours : chaque passage garde le sien. */
-const repere=()=>{const z=C.zone(x.p,x.p.zoneActive);return z?.ligne??x.p.ligne};
-function poserRepere(v,sansGarder){
- v=C.borne(v,0,1);const z=C.zone(x.p,x.p.zoneActive),r=$('#st-repere');
- if(!sansGarder){if(z)z.ligne=v;else x.p.ligne=v;sauverBientot()}
- if(r){r.style.top=(v*100).toFixed(2)+'%';r.setAttribute('aria-valuenow',Math.round(v*100))}
+function lacherPage(n){
+ const el=pageEl(n);if(!el||!x.peintes.has(n))return;
+ x.peintes.delete(n);const c=el.firstElementChild,[f,i]=feuilleDe(n);c.width=c.height=0;el.classList.remove('st-prete');
+ try{x.docs.get(f.id)?.arreter(i)}catch{}
+}
+// En défilant : le numéro de la page qu'on lit, et l'endroit à retrouver la prochaine fois.
+function surDefile(){
+ if(!x)return;
+ cancelAnimationFrame(x.trameVue);
+ x.trameVue=requestAnimationFrame(()=>{
+  const v=$('#st-vue');if(!v||!x)return;
+  const p=x.p,haut=v.scrollTop,bout=v.scrollHeight-v.clientHeight,n=haut<2?1:haut>=bout-2?p.pages:pageSous(haut+v.clientHeight*.350),[f]=feuilleDe(n),k=pageSous(haut),el=pageEl(k);
+  $('#st-badge').textContent=`${f.type==='application/pdf'?'PDF':'Photo'} · Page ${n} / ${p.pages}`;
+  const vue=k-1+C.borne((haut-el.offsetTop)/(el.offsetHeight||1),0,.999);
+  if(Math.abs(vue-p.vue)>.004){p.vue=vue;sauverBientot()}
+ })
+}
+const calme=matchMedia('(prefers-reduced-motion:reduce)');
+// Amène une ligne d'une page un peu au-dessus du milieu de la vue.
+function montrer(n,ligne,doux){
+ const v=$('#st-vue'),el=pageEl(C.borne(n||1,1,x.p.pages));if(!v||!el)return;
+ const haut=C.borne(el.offsetTop+C.borne(ligne??.300,0,1)*el.offsetHeight-v.clientHeight*.350,0,Math.max(0,v.scrollHeight-v.clientHeight));
+ if(Math.abs(haut-v.scrollTop)<2)return;
+ if(doux&&!calme.matches&&Math.abs(haut-v.scrollTop)<v.clientHeight*2)v.scrollTo({top:haut,behavior:'smooth'});else v.scrollTop=haut
+}
+// Agrandir ou réduire les pages sans perdre la ligne qu'on lisait.
+function largeurPages(sansPeindre){
+ const v=$('#st-vue'),t=$('#st-toile');if(!v||!t||!x)return;
+ const fy=v.scrollHeight?(v.scrollTop+v.clientHeight*.350)/v.scrollHeight:0,fx=v.scrollWidth?(v.scrollLeft+v.clientWidth/2)/v.scrollWidth:.500;
+ t.style.width=Math.round(v.clientWidth*x.vue)+'px';
+ v.scrollTop=fy*v.scrollHeight-v.clientHeight*.350;v.scrollLeft=fx*v.scrollWidth-v.clientWidth/2;
+ placerRepere();if(!sansPeindre)for(const n of [...x.peintes.keys()])peindrePage(n)
+}
+/* Le repère doré montre la ligne en cours : chaque passage garde la sienne, avec sa page. */
+const repere=()=>{const p=x.p,z=C.zone(p,p.zoneActive);return {page:C.borne(z?.page||p.page||1,1,p.pages||1),ligne:z?.ligne??p.ligne}};
+function placerRepere(s=x.voix||repere()){
+ const r=$('#st-repere'),el=pageEl(s.page);if(!r||!el)return;
+ r.style.top=(el.offsetTop+C.borne(s.ligne,0,1)*el.offsetHeight).toFixed(1)+'px';
+ r.setAttribute('aria-valuenow',Math.round(s.ligne*100));r.setAttribute('aria-valuetext','Page '+s.page+', à '+Math.round(s.ligne*100)+' % de la hauteur')
+}
+function garderRepere(n,ligne){
+ const p=x.p,z=C.zone(p,p.zoneActive);n=C.borne(n,1,p.pages);ligne=C.borne(ligne,0,1);
+ if(z){z.page=n;z.ligne=ligne}else{p.page=n;p.ligne=ligne}
+ x.voix=null;sauverBientot();placerRepere()
+}
+function garderRepereA(cy){const y=cy-$('#st-toile').getBoundingClientRect().top,n=pageSous(y),el=pageEl(n);garderRepere(n,(y-el.offsetTop)/(el.offsetHeight||1))}
+// L'endroit du texte où l'on se trouve : le repère s'il est à l'écran, sinon ce qu'on regarde.
+function ici(){
+ const v=$('#st-vue'),s=repere(),el=v&&pageEl(s.page);if(!el)return s;
+ const y=el.offsetTop+s.ligne*el.offsetHeight;
+ if(y>=v.scrollTop&&y<=v.scrollTop+v.clientHeight)return s;
+ const yy=v.scrollTop+v.clientHeight*.350,n=pageSous(yy),e2=pageEl(n);
+ return {page:n,ligne:C.borne((yy-e2.offsetTop)/(e2.offsetHeight||1),0,1)}
 }
 function tirerRepere(ev){
- ev.preventDefault();ev.stopPropagation();const r=ev.currentTarget,t=$('#st-toile').getBoundingClientRect();
+ ev.preventDefault();ev.stopPropagation();const r=ev.currentTarget;x.pause=Date.now()+8000;
  r.setPointerCapture(ev.pointerId);
- const bouger=e2=>poserRepere((e2.clientY-t.top)/t.height),fin=()=>{r.removeEventListener('pointermove',bouger);r.removeEventListener('pointerup',fin);r.removeEventListener('pointercancel',fin)};
+ const bouger=e2=>garderRepereA(e2.clientY),fin=()=>{r.removeEventListener('pointermove',bouger);r.removeEventListener('pointerup',fin);r.removeEventListener('pointercancel',fin)};
  r.addEventListener('pointermove',bouger);r.addEventListener('pointerup',fin);r.addEventListener('pointercancel',fin)
 }
-/* Deux doigts : la page grossit sous les doigts, puis se repeint nette. */
-const doigts=new Map();
-function pincer(ev){
- const v=ev.currentTarget;doigts.set(ev.pointerId,[ev.clientX,ev.clientY]);
- if(doigts.size!==2)return;
- const ecart=()=>{const [a,b]=[...doigts.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])||1},depart=ecart(),avant=x.vue,large=v.clientWidth;
- const bouger=e2=>{if(!doigts.has(e2.pointerId))return;doigts.set(e2.pointerId,[e2.clientX,e2.clientY]);if(doigts.size===2){x.vue=C.borne(avant*ecart()/depart,1,3);$('#st-toile').style.width=Math.round(large*x.vue)+'px'}};
- const fin=e2=>{doigts.delete(e2.pointerId);if(doigts.size<2){v.removeEventListener('pointermove',bouger);for(const n of ['pointerup','pointercancel','pointerleave'])v.removeEventListener(n,fin);doigts.clear();if(x)peindre()}};
- v.addEventListener('pointermove',bouger);for(const n of ['pointerup','pointercancel','pointerleave'])v.addEventListener(n,fin)
+/* Deux doigts : les pages grossissent sous les doigts, puis se redessinent nettes. Un doigt : on fait défiler. */
+function pincer(v){
+ let pince=null;
+ const ecart=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1;
+ v.addEventListener('touchstart',ev=>{if(x&&ev.touches.length===2)pince={depart:ecart(ev.touches),avant:x.vue}},{passive:true});
+ v.addEventListener('touchmove',ev=>{
+  if(!pince||!x||ev.touches.length!==2)return;
+  if(ev.cancelable)ev.preventDefault();
+  x.vue=C.borne(pince.avant*ecart(ev.touches)/pince.depart,1,3);largeurPages(true)
+ },{passive:false});
+ const fin=ev=>{if(pince&&ev.touches.length<2){pince=null;if(x)largeurPages()}};
+ v.addEventListener('touchend',fin);v.addEventListener('touchcancel',fin)
+}
+// Hors boucle, la page et le repère suivent la voix d'un passage lié à l'autre.
+function suivrePages(t){
+ const maintenant=Date.now();if(!$('#st-vue')||maintenant<x.pause||maintenant-(x.vuLe||0)<350)return;
+ x.vuLe=maintenant;const s=C.suivreVoix(x.p.zones,t,x.p.ligne);if(!s)return;
+ x.voix=s;placerRepere(s);montrer(s.page,s.ligne,true)
 }
 
-/* L'onde : dessin, poignées, curseur */
-const pct=t=>(x.p.duree?C.borne(t/x.p.duree,0,1)*100:0).toFixed(3)+'%';
+/* L'onde : dessin, poignées, curseur. On peut l'agrandir : elle montre alors la durée/x.zoom, à partir de l'instant x.gauche. */
+const vu=()=>x.p.duree/x.zoom;
+const cadre=()=>{x.zoom=C.borne(x.zoom,1,C.zoomMax(x.p.duree));x.gauche=C.borne(x.gauche,0,Math.max(0,x.p.duree-vu()))};
+const part=t=>(t-x.gauche)/(vu()||1);
+const heure=t=>x.zoom>1.500?C.fin10(t):C.mmss(t);
+// Un trait (poignée, curseur) ou une bande (passage, coupe) : cachés quand ils sortent de la vue.
+function point(el,t){if(!el)return;const f=part(t);el.hidden=f<-.0005||f>1.0005;el.style.left=(C.borne(f,0,1)*100).toFixed(3)+'%'}
+function bande(el,a,b){
+ if(!el)return;const g=C.borne(part(a),0,1),d=C.borne(part(b),0,1);
+ el.hidden=d<=g;el.style.left=(g*100).toFixed(3)+'%';el.style.width=((d-g)*100).toFixed(3)+'%';
+ el.classList.toggle('st-suite-g',part(a)<-.0005);el.classList.toggle('st-suite-d',part(b)>1.0005)
+}
+const sommets=new WeakMap();
+const sommet=o=>{let m=sommets.get(o);if(m==null){m=48;for(let i=0;i<o.length;i++)if(o[i]>m)m=o[i];sommets.set(o,m)}return m};
 function dessiner(){
  cancelAnimationFrame(trame);
  trame=requestAnimationFrame(()=>{
   const c=$('#st-onde canvas');if(!c||!x)return;
-  const p=x.p,o=x.onde,r=c.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1),W=c.width=Math.max(10,Math.round(r.width*k)),H=c.height=Math.max(10,Math.round(r.height*k)),g=c.getContext('2d');
-  const n=Math.max(24,Math.min(o.length||24,Math.floor(r.width/4))),pas=W/n,segs=C.montage(p),max=Math.max(48,...o),montage=x.onglet==='couper';
+  // De près, on dessine avec les niveaux fins (un tous les 20 ms) dès qu'ils sont prêts.
+  const p=x.p,o=x.zoom>2.500&&x.niveaux?.niveaux||x.onde,r=c.getBoundingClientRect(),k=Math.min(2,devicePixelRatio||1),W=c.width=Math.max(10,Math.round(r.width*k)),H=c.height=Math.max(10,Math.round(r.height*k)),g=c.getContext('2d');
+  const d=vu(),n=Math.max(24,Math.min(x.zoom>1?1e4:o.length||24,Math.floor(r.width/4))),pas=W/n,segs=C.montage(p),max=sommet(o),montage=x.onglet==='couper',regle=x.zoom>1?Math.round(15*k):0,X=t=>part(t)*W;
   for(let i=0;i<n;i++){
-   const t=(i+.500)/n*p.duree,d=Math.floor(i*o.length/n),f=Math.max(d+1,Math.floor((i+1)*o.length/n));let m=0;for(let j=d;j<f&&j<o.length;j++)m=Math.max(m,o[j]);
-   const h=Math.max(2*k,m/max*H*.860),garde=C.suite(segs,t)===t,dans=montage?x.sel&&t>=x.sel[0]&&t<x.sel[1]:t>=p.a&&t<p.b;
+   const t0=x.gauche+i/n*d,t=t0+d/n/2,m=C.crete(o,p.duree,t0,t0+d/n);
+   const h=Math.max(2*k,m/max*(H-regle)*.860),garde=C.suite(segs,t)===t,dans=montage?x.sel&&t>=x.sel[0]&&t<x.sel[1]:t>=p.a&&t<p.b;
    g.fillStyle=!garde?'#ffffff30':dans?(montage?'#fffaf0':'#f6d57e'):montage?'#d9b765':'#a48a48';
-   g.fillRect(Math.round(i*pas+pas*.220),Math.round((H-h)/2),Math.max(1,Math.round(pas*.560)),Math.round(h))
+   g.fillRect(Math.round(i*pas+pas*.220),Math.round(regle+(H-regle-h)/2),Math.max(1,Math.round(pas*.560)),Math.round(h))
   }
-  if(montage){g.fillStyle='#ffffff16';for(const [a,b] of C.coupes(p.duree,p.coupes))g.fillRect(a/p.duree*W,0,(b-a)/p.duree*W,H);g.fillRect(0,0,p.debut/p.duree*W,H);const f=p.fin??p.duree;g.fillRect(f/p.duree*W,0,W-f/p.duree*W,H)}
+  if(montage){
+   g.fillStyle='#ffffff16';const f=p.fin??p.duree,voile=(a,b)=>{const g0=Math.max(0,X(a)),d0=Math.min(W,X(b));if(d0>g0)g.fillRect(g0,regle,d0-g0,H-regle)};
+   for(const [a,b] of C.coupes(p.duree,p.coupes))voile(a,b);
+   voile(0,p.debut);voile(f,p.duree)
+  }
+  if(regle){
+   // La règle du temps : des repères ronds, jamais trop serrés.
+   const pasT=C.graduation(d,r.width);g.font=`${Math.round(10.500*k)}px system-ui,sans-serif`;g.textBaseline='top';
+   for(let t=Math.ceil(x.gauche/pasT)*pasT;t<=x.gauche+d;t+=pasT){
+    const X0=Math.round(X(t)),mot=pasT<1000?C.fin10(t):C.mmss(t);
+    g.fillStyle='#e5c77b80';g.fillRect(X0,0,Math.max(1,Math.round(k)),Math.round(12*k));
+    if(X0+5*k+g.measureText(mot).width<W){g.fillStyle='#e9e4cfd9';g.fillText(mot,X0+5*k,Math.round(k))}
+   }
+  }
+  apercu()
  })
+}
+/* Sous l'onde agrandie : tout l'enregistrement en petit, avec la fenêtre qu'on regarde. */
+function apercu(){
+ const el=$('#st-apercu');if(!el||!x)return;
+ el.hidden=x.zoom<=1;if(el.hidden)return;
+ const p=x.p,pc=v=>(C.borne(v/p.duree,0,1)*100).toFixed(3)+'%',[a,b]=x.onglet==='couper'?x.sel||[0,0]:[p.a,p.b],ab=$('#st-c-ab'),fen=$('#st-c-vue'),bout=el.firstElementChild;
+ fen.style.left=pc(x.gauche);fen.style.width=pc(vu());ab.style.left=pc(a);ab.style.width=pc(b-a);ab.hidden=b<=a;$('#st-c-t').style.left=pc(x.lect.ms());
+ const c=bout.firstElementChild,large=bout.clientWidth;if(c.dataset.fait===String(large))return;
+ const k=Math.min(2,devicePixelRatio||1),W=c.width=Math.max(10,Math.round(large*k)),H=c.height=Math.max(6,Math.round(bout.clientHeight*k)),g=c.getContext('2d'),o=x.onde,max=sommet(o),n=Math.max(24,Math.floor(large/3));
+ c.dataset.fait=String(large);g.fillStyle='#a48a48';
+ for(let i=0;i<n;i++){const h=Math.max(k,C.crete(o,p.duree,i/n*p.duree,(i+1)/n*p.duree)/max*H*.900);g.fillRect(Math.round(i*W/n),Math.round((H-h)/2),Math.max(1,Math.round(W/n*.600)),Math.round(h))}
+}
+// Les niveaux fins se préparent une seule fois, sans bloquer l'écran.
+function affiner(){
+ if(!x||x.zoom<=2.500||x.niveaux||x.affine||!aSon())return;
+ const moi=x;x.affine=true;
+ M.fichier(x.p.audio.id).then(b=>S.analyser(b)).then(a=>{if(moi===x){x.niveaux=x.niveaux||a;dessiner()}}).catch(()=>{})
+}
+// Agrandir ou réduire en gardant fixe un instant : celui qu'on donne, sinon la lecture si on la voit, sinon le milieu.
+function zoomer(z,ancre){
+ const d=vu(),c=x.lect.ms(),t=ancre??(c>=x.gauche&&c<=x.gauche+d?c:x.gauche+d/2),f=(t-x.gauche)/d;
+ x.zoom=z;cadre();x.gauche=t-f*vu();cadre();placer();dessiner();affiner()
 }
 function placer(){
  if(!x||!$('#st-onde'))return;
- const p=x.p,montage=x.onglet==='couper',[a,b]=montage?x.sel||[0,0]:[p.a,p.b],box=$('#st-ab'),poser=(k,t)=>{const h=$('.st-p-'+k);if(h){h.style.left=pct(t);h.setAttribute('aria-valuenow',Math.round(t/1000));h.setAttribute('aria-valuetext',C.mmss(t))}};
- box.style.left=pct(a);box.style.width=pct(b-a);box.hidden=montage&&!x.sel;
- if(montage){poser('d',p.debut);poser('f',p.fin??p.duree);poser('s1',a);poser('s2',b);for(const k of ['s1','s2'])$('.st-p-'+k).hidden=!x.sel}
- else{poser('a',a);poser('b',b);const z=C.zone(p,p.zoneActive),i=z?p.zones.indexOf(z)+1:0;$('#st-zone-nom').textContent=z?`Zone ${i} · ${z.nom} (${C.mmss(z.a)} – ${C.mmss(z.b)})`:`Passage libre (${C.mmss(p.a)} – ${C.mmss(p.b)})`}
- surTemps(x.lect.ms())
+ const p=x.p,montage=x.onglet==='couper',[a,b]=montage?x.sel||[0,0]:[p.a,p.b],poser=(k,t,cache)=>{const h=$('.st-p-'+k);if(!h)return;point(h,t);if(cache)h.hidden=true;h.setAttribute('aria-valuenow',Math.round(t/1000));h.setAttribute('aria-valuetext',heure(t))};
+ bande($('#st-ab'),a,b);if(montage&&!x.sel)$('#st-ab').hidden=true;
+ if(montage){poser('d',p.debut);poser('f',p.fin??p.duree);poser('s1',a,!x.sel);poser('s2',b,!x.sel);for(const m of $('#st-onde').querySelectorAll('.st-coupe'))bande(m,Number(m.dataset.a),Number(m.dataset.b))}
+ else{poser('a',a);poser('b',b);const z=C.zone(p,p.zoneActive),i=z?p.zones.indexOf(z)+1:0;$('#st-zone-nom').textContent=z?`Zone ${i} · ${z.nom} (${heure(z.a)} – ${heure(z.b)})`:`Passage libre (${heure(p.a)} – ${heure(p.b)})`}
+ $('#st-onde').classList.toggle('st-pres',x.zoom>1);
+ const mot=$('#st-zoom');
+ if(mot){mot.textContent='×'+String(x.zoom<10?Math.round(x.zoom*10)/10:Math.round(x.zoom)).replace('.',',');$('[data-st="onde-moins"]').disabled=x.zoom<=1;$('[data-st="onde-plus"]').disabled=x.zoom>=C.zoomMax(p.duree)}
+ apercu();surTemps(x.lect.ms())
 }
 function deplacer(k,t){
  const p=x.p,fin=p.fin??p.duree;
@@ -257,30 +403,97 @@ function lacher(k){
  else if(k==='d'||k==='f')noterMontage();else if(x.sel)x.sel=x.sel.map(Math.round);
  placer()
 }
+/* A ou B posé là où en est la lecture (le trait blanc), même pendant qu'elle joue. */
+function poserIci(k){
+ const p=x.p,r=C.poserIci(p,k,x.lect.ms());
+ if(r.e)return notice('B doit venir après A. Laisse la lecture avancer, ou pose d’abord A ici.');
+ p.a=r.a;p.b=r.b;const z=C.zone(p,p.zoneActive);if(z){z.a=p.a;z.b=p.b;p.zones.sort((u,v)=>u.a-v.a)}
+ // Comme sur un lecteur A–B : B posé, le passage se met à tourner.
+ if(k==='b')x.boucle=true;
+ x.libre=false;reglerLecteur();majPastilles();zones();placer();dessiner();sauverBientot();
+ const h=$('.st-p-'+k);if(h){h.classList.remove('st-pose');void h.offsetWidth;h.classList.add('st-pose')}
+}
 function brancherOnde(){
- const zone=$('#st-onde');
+ const zone=$('#st-onde'),doigts=new Map();let geste=null,pince=null;
+ const temps=cx=>{const r=zone.getBoundingClientRect();return C.borne(x.gauche+(cx-r.left)/r.width*vu(),0,x.p.duree)};
+ const toucher=t=>{x.libre=false;x.lect.aller(t);if(x.onglet==='couper'&&!x.lect.joue()){x.sel=[C.borne(t-1500,0,x.p.duree),C.borne(t+1500,0,x.p.duree)];majMontage()}placer()};
  zone.addEventListener('pointerdown',ev=>{
-  const r=zone.getBoundingClientRect(),temps=cx=>C.borne((cx-r.left)/r.width,0,1)*x.p.duree,h=ev.target.closest('[data-p]');
-  if(!h){const t=temps(ev.clientX);x.lect.aller(t);if(x.onglet==='couper'&&!x.lect.joue()){x.sel=[C.borne(t-1500,0,x.p.duree),C.borne(t+1500,0,x.p.duree)];majMontage()}placer();return}
-  ev.preventDefault();h.setPointerCapture(ev.pointerId);
-  const k=h.dataset.p,bouger=e2=>deplacer(k,temps(e2.clientX)),fin=()=>{h.removeEventListener('pointermove',bouger);h.removeEventListener('pointerup',fin);h.removeEventListener('pointercancel',fin);lacher(k)};
-  h.addEventListener('pointermove',bouger);h.addEventListener('pointerup',fin);h.addEventListener('pointercancel',fin)
+  const h=ev.target.closest('[data-p]');
+  if(h){
+   // Une poignée : elle suit le doigt, et la vue glisse quand on approche d'un bord.
+   ev.preventDefault();h.setPointerCapture(ev.pointerId);x.libre=true;
+   const k=h.dataset.p;let cx=ev.clientX,suite=0;
+   const pas=()=>{const r=zone.getBoundingClientRect(),bord=x.zoom>1?(cx<r.left+22?-1:cx>r.right-22?1:0):0;if(bord){x.gauche+=bord*vu()*.012;cadre()}deplacer(k,temps(cx));suite=bord?requestAnimationFrame(pas):0};
+   const bouger=e2=>{cx=e2.clientX;if(!suite)pas()},fin=()=>{cancelAnimationFrame(suite);suite=0;h.removeEventListener('pointermove',bouger);h.removeEventListener('pointerup',fin);h.removeEventListener('pointercancel',fin);lacher(k)};
+   h.addEventListener('pointermove',bouger);h.addEventListener('pointerup',fin);h.addEventListener('pointercancel',fin);return
+  }
+  // Un premier doigt : aucun autre n'est posé, on repart d'un état propre.
+  if(ev.isPrimary){doigts.clear();pince=null}
+  doigts.set(ev.pointerId,ev.clientX);try{zone.setPointerCapture(ev.pointerId)}catch{}
+  if(doigts.size===2){const [a,b]=[...doigts.values()];pince={ecart:Math.abs(a-b)||1,zoom:x.zoom,t:temps((a+b)/2)};geste=null}
+  else if(doigts.size===1)geste={x0:ev.clientX,g0:x.gauche,bouge:false}
  });
+ zone.addEventListener('pointermove',ev=>{
+  if(!doigts.has(ev.pointerId))return;doigts.set(ev.pointerId,ev.clientX);
+  const r=zone.getBoundingClientRect();
+  if(pince&&doigts.size===2){
+   // Deux doigts : l'onde s'étire, l'instant pincé reste sous les doigts.
+   const [a,b]=[...doigts.values()];x.zoom=pince.zoom*(Math.abs(a-b)||1)/pince.ecart;cadre();
+   x.gauche=pince.t-((a+b)/2-r.left)/r.width*vu();cadre();x.libre=true;placer();dessiner()
+  }else if(geste&&doigts.size===1){
+   const dx=ev.clientX-geste.x0;if(!geste.bouge&&Math.abs(dx)<7)return;
+   geste.bouge=true;
+   // Un doigt : agrandie, l'onde glisse ; entière, la lecture suit le doigt.
+   if(x.zoom>1){x.gauche=geste.g0-dx/r.width*vu();cadre();x.libre=true;placer();dessiner()}else toucher(temps(ev.clientX))
+  }
+ });
+ const fin=ev=>{
+  if(!doigts.delete(ev.pointerId))return;
+  if(pince){if(doigts.size<2){pince=null;affiner()}return}
+  if(geste&&!geste.bouge&&ev.type==='pointerup')toucher(temps(ev.clientX));
+  if(!doigts.size)geste=null
+ };
+ zone.addEventListener('pointerup',fin);zone.addEventListener('pointercancel',fin);
+ // À la souris : Ctrl + molette agrandit, la molette de côté fait glisser.
+ zone.addEventListener('wheel',ev=>{
+  if(ev.ctrlKey){ev.preventDefault();zoomer(x.zoom*(ev.deltaY<0?1.250:.800),temps(ev.clientX));return}
+  const dx=ev.shiftKey?ev.deltaY:ev.deltaX;
+  if(x.zoom>1&&dx&&(ev.shiftKey||Math.abs(dx)>Math.abs(ev.deltaY))){ev.preventDefault();x.gauche+=dx/zone.clientWidth*vu();cadre();x.libre=true;placer();dessiner()}
+ },{passive:false});
  zone.addEventListener('keydown',ev=>{
   const h=ev.target.closest('[data-p]'),d=ev.key==='ArrowLeft'?-1:ev.key==='ArrowRight'?1:0;if(!h||!d)return;
-  ev.preventDefault();const k=h.dataset.p,p=x.p,ici={a:p.a,b:p.b,d:p.debut,f:p.fin??p.duree,s1:x.sel?.[0],s2:x.sel?.[1]}[k];
-  deplacer(k,ici+d*(ev.shiftKey?1000:200));lacher(k)
- })
+  ev.preventDefault();const k=h.dataset.p,p=x.p,avant={a:p.a,b:p.b,d:p.debut,f:p.fin??p.duree,s1:x.sel?.[0],s2:x.sel?.[1]}[k],pres=x.zoom>4,t=avant+d*(ev.shiftKey?(pres?200:1000):(pres?50:200));
+  // La poignée reste à l'écran, sinon elle perdrait le clavier.
+  if(x.zoom>1&&(part(t)<.030||part(t)>.970)){x.gauche=t-vu()/2;cadre()}
+  deplacer(k,t);lacher(k)
+ });
+ const ap=$('#st-apercu')?.firstElementChild;
+ if(ap){
+  const viser=ev=>{const r=ap.getBoundingClientRect();x.gauche=C.borne((ev.clientX-r.left)/r.width,0,1)*x.p.duree-vu()/2;cadre();x.libre=true;placer();dessiner()};
+  ap.addEventListener('pointerdown',ev=>{
+   ev.preventDefault();ap.setPointerCapture(ev.pointerId);viser(ev);
+   const fin2=()=>{ap.removeEventListener('pointermove',viser);ap.removeEventListener('pointerup',fin2);ap.removeEventListener('pointercancel',fin2)};
+   ap.addEventListener('pointermove',viser);ap.addEventListener('pointerup',fin2);ap.addEventListener('pointercancel',fin2)
+  })
+ }
 }
 function surTemps(t){
  const c=$('#st-curseur');if(!c||!x)return;
- c.style.left=pct(t);const m=$('#st-t');if(m)m.textContent=C.mmss(t);
- // Hors boucle, la page et le nom du passage suivent la voix.
- if(x.onglet==='repeter'&&!x.boucle&&x.lect.joue()){const z=C.zoneA(x.p.zones,t);if(z&&z.id!==x.suivi){x.suivi=z.id;$('#st-info').textContent=z.nom;if(z.page)allerPage(z.page,z.ligne)}else if(!z&&x.suivi){x.suivi='';$('#st-info').textContent=''}}
+ // Onde agrandie : la vue suit la lecture, sauf si on l'a déplacée soi-même.
+ if(x.zoom>1&&!x.libre&&x.lect.joue()){const d=vu(),g=C.borne(t-d*.100,0,Math.max(0,x.p.duree-d));if((t<x.gauche||t>x.gauche+d*.900)&&Math.abs(g-x.gauche)>1){x.gauche=g;placer();dessiner();return}}
+ point(c,t);const m=$('#st-t');if(m)m.textContent=heure(t);
+ const ct=$('#st-c-t');if(ct&&x.zoom>1)ct.style.left=(C.borne(t/x.p.duree,0,1)*100).toFixed(3)+'%';
+ // Hors boucle, le nom du passage, la page et le repère suivent la voix.
+ if(x.onglet==='repeter'&&!x.boucle&&x.lect.joue()){
+  const z=C.zoneA(x.p.zones,t);
+  if(z&&z.id!==x.suivi){x.suivi=z.id;$('#st-info').textContent=z.nom}else if(!z&&x.suivi){x.suivi='';$('#st-info').textContent=''}
+  suivrePages(t)
+ }
 }
 function surEtat(joue){
  const b=$('[data-st="jouer"]');if(b){b.innerHTML=ic(joue?'pause':'jouer',34);b.setAttribute('aria-label',joue?'Pause':'Lire');b.classList.toggle('st-actif',joue)}
- const r=$('[data-st="resultat"]');if(r)r.innerHTML=ic(joue?'pause':'jouer',20)+(joue?' Pause':' Écouter le résultat')
+ const r=$('[data-st="resultat"]');if(r)r.innerHTML=ic(joue?'pause':'jouer',20)+(joue?' Pause':' Écouter le résultat');
+ if(!joue&&x?.voix){const p=x.p;if(!C.zone(p,p.zoneActive)){p.page=x.voix.page;p.ligne=x.voix.ligne;sauverBientot()}x.voix=null;placerRepere()}
 }
 function surRepons(ms){
  const v=$('#st-voile');if(!v)return;
@@ -300,21 +513,21 @@ function zones(){
 function activer(id){
  const p=x.p,z=C.zone(p,id);
  if(!z){p.zoneActive='';x.boucle=false}
- else{p.zoneActive=id;p.a=z.a;p.b=z.b;x.boucle=true;x.suivi='';if(z.page)allerPage(z.page);x.lect.aller(z.a)}
- reglerLecteur();zones();placer();dessiner();carteRetour();majPastilles();sauverBientot();poserRepere(repere(),true)
+ else{p.zoneActive=id;p.a=z.a;p.b=z.b;x.boucle=true;x.suivi='';x.voix=null;x.libre=false;if(z.page)montrer(z.page,z.ligne??p.ligne,true);if(x.zoom>1&&(z.a<x.gauche||z.b>x.gauche+vu())){const c=C.cadrer(p.duree,z.a,z.b);x.zoom=Math.min(x.zoom,c.zoom);cadre();x.gauche=(z.a+z.b)/2-vu()/2;cadre();x.libre=true}x.lect.aller(z.a)}
+ reglerLecteur();zones();placer();dessiner();carteRetour();majPastilles();sauverBientot();placerRepere()
 }
 const majPastilles=()=>{$('[data-st="boucle"]')?.setAttribute('aria-pressed',x.boucle);$('[data-st="repons"]')?.setAttribute('aria-pressed',x.repons)};
 function ficheZone(id){
  const p=x.p,z=C.zone(p,id),neuve=!z;
  dialogue(`<h2>${neuve?'Marquer ce passage':'Le passage « '+e(z.nom)+' »'}</h2><p class="st-note">De ${C.mmss(neuve?p.a:z.a)} à ${C.mmss(neuve?p.b:z.b)}${neuve?' : règle A et B sur l’onde avant de marquer.':''}</p>
  <label>Nom<input id="st-z-nom" maxlength="28" dir="auto" value="${e(z?.nom||'')}"></label><div class="st-idees">${C.ZONES_COURANTES.map(n=>bouton('idee:'+n,n,'st-idee')).join('')}</div>
- ${p.pages?`<label>Page de la qaṣîda<input id="st-z-page" type="number" inputmode="numeric" min="1" max="${p.pages}" value="${z?.page||p.page}"></label>`:''}
+ ${p.pages?`<label>Page de la qaṣîda<input id="st-z-page" type="number" inputmode="numeric" min="1" max="${p.pages}" value="${z?.page||ici().page}"></label>`:''}
  <div class="st-deux">${bouton('zone-ok:'+(id||''),neuve?'Marquer':'Enregistrer','st-or')}${neuve?'':bouton('zone-oter:'+id,'Retirer','st-danger')}</div>${neuve?'':bouton('zone-libre','Revenir au passage libre','st-discret')}`);
  $('#st-z-nom').focus()
 }
 function validerZone(id){
- const p=x.p,z=C.zone(p,id),nom=$('#st-z-nom').value.trim()||'Passage '+(p.zones.length+1),page=Number($('#st-z-page')?.value)||p.page;
- const n=C.poserZone(p,z?{...z,nom,page}:{nom,a:p.a,b:p.b,page,ligne:p.ligne});
+ const p=x.p,z=C.zone(p,id),nom=$('#st-z-nom').value.trim()||'Passage '+(p.zones.length+1),s=ici(),page=Number($('#st-z-page')?.value)||s.page;
+ const n=C.poserZone(p,z?{...z,nom,page}:{nom,a:p.a,b:p.b,page,ligne:s.page===page?s.ligne:.300});
  fermerDialogue();activer(n.id)
 }
 /* Les passages chantés entre deux silences, proposés d'un coup : il reste à les nommer. */
@@ -325,7 +538,7 @@ async function niveauxSon(){
 async function proposer(){
  const p=x.p,a=await niveauxSon(),l=C.zonesProposees(p.duree,C.silences(a.niveaux,a.pas,{min:900}));
  if(l.length<2)return notice('Pas de silence net entre les passages : marque-les avec A et B.');
- l.forEach(([d,f],i)=>C.poserZone(p,{nom:'Passage '+(i+1),a:d,b:f,page:p.page}));
+ l.forEach(([d,f],i)=>C.poserZone(p,{nom:'Passage '+(i+1),a:d,b:f,page:ici().page}));
  await sauver();zones();notice(l.length+' passages proposés : touche-en un pour l’écouter, puis renomme-le.')
 }
 
@@ -333,6 +546,8 @@ async function proposer(){
 async function jouer(){
  if(x.micro)return arreterTest();
  x.ab=0;if(x.lect.joue())return x.lect.pause();
+ // Lire, c'est vouloir suivre : l'onde et les pages reviennent à la voix.
+ x.libre=false;x.pause=0;
  reglerLecteur();await x.lect.jouer()
 }
 function vitesse(){
@@ -386,13 +601,13 @@ function carteRetour(){
 /* ----- Onglet Couper / Éditer : rien n'est effacé, on dit seulement quoi sauter ----- */
 function couper(){
  if(!aSon()){$('#st-corps').innerHTML=sansSon();return}
- $('#st-corps').innerHTML=`<section class="st-console st-montage"><header><b>${ic('ciseaux',20)} Montage</b><span class="st-modes">${bouton('annuler',ic('annuler',18),'st-pastille',' aria-label="Annuler"')}${bouton('retablir',ic('retablir',18),'st-pastille',' aria-label="Rétablir"')}${bouton('large',ic('zoom',18),'st-pastille',' aria-label="Agrandir l’onde"')}</span></header>
+ $('#st-corps').innerHTML=`<section class="st-console st-montage"><header><b>${ic('ciseaux',20)} Montage</b><span class="st-modes">${bouton('annuler',ic('annuler',18),'st-pastille',' aria-label="Annuler"')}${bouton('retablir',ic('retablir',18),'st-pastille',' aria-label="Rétablir"')}</span></header>
  <p class="st-zone-nom" id="st-bilan"></p>${ondeHtml(true,[['d','Début','Début gardé'],['f','Fin','Fin gardée'],['s1','','Début de la coupe'],['s2','','Fin de la coupe']])}
- <div class="st-temps"><span id="st-t">00:00</span><span id="st-info">Touche l’onde pour choisir ce qu’il faut couper</span><span>${C.mmss(x.p.duree)}</span></div>
+ <div class="st-viser st-seule">${loupe()}</div>
+ <div class="st-temps"><span id="st-t">00:00</span><span id="st-info" class="st-aide">Touche l’onde pour choisir ce qu’il faut couper</span><span>${C.mmss(x.p.duree)}</span></div>
  <div class="st-commandes st-trois">${bouton('resultat',ic('jouer',20)+' Écouter le résultat','st-pastille')}${bouton('couper',ic('ciseaux',18)+' Couper la sélection','st-pastille st-dore')}${bouton('silences','Proposer les silences','st-pastille')}</div></section>
  <section class="st-coupes" id="st-coupes"></section>
  <div class="st-pied">${bouton('exporter',ic('envoi',18)+' Exporter l’audio nettoyé (WAV)','st-or st-grand')}<p>L’enregistrement d’origine n’est jamais modifié : tu peux tout rétablir à tout moment.</p></div>`;
- $('#st-onde').style.width=x.large*100+'%';
  brancherOnde();majMontage()
 }
 function majMontage(){
@@ -401,7 +616,7 @@ function majMontage(){
  $('[data-st="annuler"]').disabled=!peut.annuler;$('[data-st="retablir"]').disabled=!peut.retablir;$('[data-st="couper"]').disabled=!x.sel;
  el.innerHTML=l.length||p.debut||p.fin!=null&&p.fin<p.duree?`<h2>Ce qui est sauté</h2><ul>${p.debut?`<li><span>Avant ${C.mmss(p.debut)}</span>${bouton('rogner:d','Rétablir','st-discret')}</li>`:''}${l.map(([a,b],i)=>`<li><span>${C.mmss(a)} – ${C.mmss(b)} <small>${C.duree(b-a)}</small></span>${bouton('ecouter-coupe:'+i,'Écouter le raccord','st-discret')}${bouton('recoller:'+i,'Rétablir','st-discret')}</li>`).join('')}${p.fin!=null&&p.fin<p.duree?`<li><span>Après ${C.mmss(p.fin)}</span>${bouton('rogner:f','Rétablir','st-discret')}</li>`:''}</ul>`:'<p class="st-note">Rien n’est coupé. Tire « Début » et « Fin » pour rogner, ou touche l’onde puis « Couper la sélection ».</p>';
  const onde=$('#st-onde');for(const m of onde.querySelectorAll('.st-coupe'))m.remove();
- for(const [a,b] of l){const m=document.createElement('div');m.className='st-coupe';m.style.left=pct(a);m.style.width=pct(b-a);m.innerHTML=ic('ciseaux',15);onde.insertBefore(m,$('#st-ab'))}
+ for(const [a,b] of l){const m=document.createElement('div');m.className='st-coupe';m.dataset.a=a;m.dataset.b=b;m.innerHTML=ic('ciseaux',15);onde.insertBefore(m,$('#st-ab'))}
  reglerLecteur();placer();dessiner()
 }
 function noterMontage(){const p=x.p;p.coupes=C.coupes(p.duree,p.coupes);if(x.histo.poser({debut:p.debut,fin:p.fin,coupes:p.coupes}))sauverBientot();majMontage()}
@@ -571,7 +786,7 @@ async function changerPages(fichiers,remplace){
  const p=x.p,l=await poserPages(await lirePages(fichiers)),anciens=remplace||!aPages()?p.feuilles.map(f=>f.id):[];
  for(const d of x.docs.values())try{d.fermer()}catch{}
  x.docs.clear();
- p.feuilles=anciens.length?l:[...p.feuilles,...l];p.pages=p.feuilles.reduce((n,f)=>n+f.pages,0);p.page=C.borne(p.page,1,p.pages);
+ p.feuilles=anciens.length?l:[...p.feuilles,...l];p.pages=p.feuilles.reduce((n,f)=>n+f.pages,0);p.page=C.borne(p.page,1,p.pages);if(anciens.length)p.vue=0;
  for(const id of anciens)x.absents.delete(id);
  await M.oter(anciens);await sauver();fermerDialogue();projet();notice(p.pages+(p.pages>1?' pages':' page')+' dans cette répétition.')
 }
@@ -586,8 +801,16 @@ const actions={
   fermerDialogue();if(x?.p.id===id){clearTimeout(minuteur);const v=x;x=null;v.lect.fermer();v.aux.fermer()}
   await M.supprimer(id);notice('Répétition supprimée.');if(location.hash==='#studio')ouvrir('','');else location.hash='studio'
  },
- page:d=>allerPage(x.p.page+Number(d)),
- zoom(){x.vue=x.vue>=2.300?1:x.vue>=1.500?2.400:1.600;peindre()},
+ zoom(){x.vue=x.vue>=2.300?1:x.vue>=1.500?2.400:1.600;largeurPages()},
+ etendre(_,b){x.haute=!x.haute;$('#st-feuille').classList.toggle('st-haute',x.haute);b.setAttribute('aria-pressed',x.haute);placerRepere();surDefile()},
+ ici:poserIci,
+ 'onde-plus':()=>zoomer(C.cran(x.zoom,1,x.p.duree)),
+ 'onde-moins':()=>zoomer(C.cran(x.zoom,-1,x.p.duree)),
+ // Cadrer le passage (ou la coupe choisie) ; une seconde fois, on revoit tout l'enregistrement.
+ cadrer(){
+  const p=x.p,[a,b]=x.onglet==='couper'?x.sel||[p.debut,p.fin??p.duree]:[p.a,p.b],c=C.cadrer(p.duree,a,b),deja=Math.abs(c.zoom-x.zoom)<.010&&Math.abs(c.debut-x.gauche)<vu()*.020;
+  x.zoom=deja?1:c.zoom;x.gauche=deja?0:c.debut;x.libre=!deja;cadre();placer();dessiner();affiner()
+ },
  nuit(_,b){x.p.nuit=!x.p.nuit;$('#st-feuille').classList.toggle('st-nuit',x.p.nuit);b.setAttribute('aria-pressed',x.p.nuit);sauverBientot()},
  boucle(){x.boucle=!x.boucle;if(!x.boucle)x.repons=false;reglerLecteur();majPastilles()},
  repons(){x.repons=!x.repons;if(x.repons)x.boucle=true;reglerLecteur();majPastilles();if(x.repons)notice('Écoute, puis à toi : après chaque passage, un silence de la même durée pour le redire.')},
@@ -597,7 +820,6 @@ const actions={
  'zone-oter'(id){C.oterZone(x.p,id);fermerDialogue();activer('');sauver()},
  'zone-libre'(){fermerDialogue();activer('')},
  annuler:()=>remonter(x.histo.annuler()),retablir:()=>remonter(x.histo.retablir()),
- large(){x.large=x.large>=6?1:x.large*2.500>6?6:x.large*2.500;$('#st-onde').style.width=x.large*100+'%';dessiner()},
  async resultat(){if(x.lect.joue())return x.lect.pause();reglerLecteur();await x.lect.jouer(C.suite(C.montage(x.p),x.lect.ms())===null?x.p.debut:undefined)},
  couper(){if(!x.sel)return;x.p.coupes=[...x.p.coupes,x.sel];x.sel=null;noterMontage()},
  recoller(i){const l=C.coupes(x.p.duree,x.p.coupes);l.splice(Number(i),1);x.p.coupes=l;noterMontage()},
@@ -612,7 +834,7 @@ const actions={
  'recoupe-ecouter':async()=>{const [v,d,f]=lireRecoupe();if(x.auxId!==v.id){x.aux.charger(await M.fichier(v.fichier.id));x.auxId=v.id}x.aux.regler({segs:[[d,f]],vitesse:1});await x.aux.jouer(d)},
  'recoupe-ok':async()=>{const [v,d,f]=lireRecoupe();x.aux.pause();v.debut=d;v.fin=f>=v.duree?null:f;await sauver();fermerDialogue();projet()},
  etat:async id=>{const r=duVocal(id);r.etat=C.etatSuivant(r.etat);await sauver();projet()},
- voir(id){const r=duVocal(id),p=x.p;if(C.zone(p,r.zone)){p.zoneActive=r.zone;const z=C.zone(p,r.zone);p.a=z.a;p.b=z.b;x.boucle=true}if(r.page)p.page=C.borne(r.page,1,p.pages||1);location.hash='studio/'+p.id},
+ voir(id){const r=duVocal(id),p=x.p;if(C.zone(p,r.zone)){p.zoneActive=r.zone;const z=C.zone(p,r.zone);p.a=z.a;p.b=z.b;x.boucle=true}const z=C.zone(p,r.zone),n=r.page||z?.page;if(n&&p.pages)x.aVoir={page:C.borne(n,1,p.pages),ligne:z?.page===n?z.ligne??p.ligne:.300};location.hash='studio/'+p.id},
  'retour-menu':ficheRetour,
  'retour-ok':async id=>{const r=duVocal(id);r.de=C.texte($('#st-v-de').value,40)||'Djeuwrign';r.zone=C.zone(x.p,$('#st-v-zone').value)?$('#st-v-zone').value:'';r.page=x.p.pages?C.borne(Number($('#st-v-page')?.value)||0,0,x.p.pages):0;r.note=C.texte($('#st-v-note').value,240);await sauver();fermerDialogue();projet()},
  'retour-oter':async id=>{const r=duVocal(id);x.aux.pause();x.auxId='';x.p.retours=x.p.retours.filter(u=>u!==r);await M.oter([r.fichier.id]);await sauver();fermerDialogue();projet()},
@@ -645,7 +867,7 @@ document.addEventListener('change',ev=>{
  Promise.resolve().then(()=>fichiers[i.dataset.fichier](l)).catch(erreur)
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='st-rd'||ev.target.id==='st-rf')lireRecoupe()});
-addEventListener('resize',()=>{if(x&&$('#st-onde'))dessiner()});
+addEventListener('resize',()=>{if(!x)return;if($('#st-onde')){cadre();placer();dessiner()}if($('#st-vue'))largeurPages()});
 /* Un vocal partagé vers TURÂTH : à l'ouverture, ou pendant que l'application est déjà là. */
 if(S.natif()){S.surEvenement(o=>{if(o.event==='recu')prendreRecus().catch(erreur)});setTimeout(()=>prendreRecus().catch(()=>{}),900)}
 

@@ -5,6 +5,8 @@ final class StudioRegles {
     private StudioRegles(){}
     /** Les écrans du Studio, seuls à pouvoir demander le micro ou préparer un envoi. */
     static boolean ecran(String f){return f!=null&&f.matches("studio(/(recu|nouveau|[a-z0-9]{6,24}(/(repeter|couper|retours))?))?");}
+    /** La page de l'application et elle seule, qu'Android écrive son origine avec ou sans barre finale. */
+    static boolean memeOrigine(String vue,String attendue){return vue!=null&&(vue.equals(attendue)||vue.equals(attendue+"/"));}
     /** Un nom de fichier que le Studio écrit lui-même : rien d'autre ne sort. */
     static boolean bonNom(String n){return n!=null&&n.matches("[a-z0-9][a-z0-9-]{0,59}\\.(wav|zip)");}
     static String typeDe(String n){return n.endsWith(".zip")?"application/zip":"audio/wav";}

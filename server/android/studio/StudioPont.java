@@ -107,7 +107,8 @@ final class StudioPont {
     boolean webRequest(PermissionRequest r){
         String[] l=r.getResources();
         if(l.length!=1||!PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(l[0]))return false;
-        if(onPage()&&(ORIGIN+"/").equals(r.getOrigin().toString())&&accorde())r.grant(l);else r.deny();
+        Uri o=r.getOrigin();
+        if(onPage()&&StudioRegles.memeOrigine(o==null?null:o.toString(),ORIGIN)&&accorde())r.grant(l);else r.deny();
         return true;
     }
 

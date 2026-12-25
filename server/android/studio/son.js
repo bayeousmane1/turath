@@ -104,9 +104,16 @@ const base64=o=>{let s='';for(let i=0;i<o.length;i+=0x8000)s+=String.fromCharCod
 async function micro(){
  if(pont()){const r=await demander({op:'micro'},120000);if(!r.ok)throw Error(r.e==='reglages'?'Le micro est refusé. Autorise-le pour TURÂTH dans les réglages d’Android.':'Sans le micro, tu ne peux pas te tester.')}
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error('Cet appareil ne permet pas d’enregistrer ici.');
- let flux;
- try{flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true},video:false})}
- catch{throw Error('Le micro n’est pas disponible. Autorise-le, puis réessaie.')}
+ // La voix brute d'abord (sans réduction de bruit, qui abîme le chant) ; si l'appareil refuse ces réglages, le micro tel quel.
+ let flux,panne;
+ for(const c of [{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true},video:false},{audio:true,video:false}]){
+  try{flux=await navigator.mediaDevices.getUserMedia(c);break}catch(e){panne=e;if(!/Overconstrained|Constraint|TypeError/i.test(e?.name||''))break}
+ }
+ if(!flux){
+  // Le message dit ce qui bloque vraiment, avec le nom de la panne pour pouvoir la signaler.
+  const n=String(panne?.name||'');
+  throw Error((/NotAllowed|Security/.test(n)?'Android n’a pas donné le micro à cet écran. Ferme TURÂTH, rouvre-la, puis réessaie.':/NotFound/.test(n)?'Cet écran ne trouve aucun micro. Installe la dernière version de TURÂTH, puis réessaie.':/NotReadable|Abort/.test(n)?'Le micro est occupé par une autre application (appel, dictée, enregistreur). Ferme-la, puis réessaie.':'Le micro n’a pas démarré. Réessaie.')+(n?' ('+n+')':''))
+ }
  const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t)),parts=[];
  const r=new MediaRecorder(flux,type?{mimeType:type,audioBitsPerSecond:128000}:{});
  r.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};

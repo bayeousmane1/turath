@@ -75,6 +75,11 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Vocaux du Djeuwrign épinglés sur un passage et une page, avec un mot et un état (À retravailler, En cours, Maîtrisé). Depuis WhatsApp, « Partager » vers « TURÂTH · Studio ».
 - Une répétition entière s'envoie au Kourel en un fichier ; la sauvegarde garde le travail, pas les sons ni les pages.
 - Le choix de fichiers d'Android propose maintenant ensemble un PDF et des photos quand un écran accepte les deux.
+- Les pages se suivent en défilement continu, sans flèches : le badge suit la page lue, l'endroit est retrouvé à la réouverture, et seules les pages à l'écran sont dessinées. Toucher une ligne y pose le repère doré ; hors boucle, la page et le repère suivent la voix d'un passage lié au suivant.
+- L'onde s'agrandit (boutons « + » et « − », deux doigts, jusqu'à huit secondes à l'écran) avec une règle du temps, les dixièmes de seconde et un aperçu de tout l'enregistrement. Un bouton cadre le passage A–B, ou la coupe choisie dans le montage.
+- « A ici » et « B ici » posent A et B là où en est la lecture, même pendant qu'elle joue.
+- Micro de « Se tester » : second essai avec les réglages simples si l'appareil refuse les premiers, et un message qui dit ce qui bloque.
+- Les cinq onglets de l'espace Livres tiennent sur un petit écran, quelle que soit la police de l'appareil.
 
 ### Mes Dollu et Distribution Qaṣâ'id
 - Nouvel onglet « Dollu » dans l'espace Livres. Un Dollu réunit des textes (PDF, photos, textes de tes livres) numérotés à la suite, avec reprise à la page laissée.

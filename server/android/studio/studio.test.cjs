@@ -109,3 +109,45 @@ test('un projet venu d’ailleurs est nettoyé',()=>{
  a.throws(()=>C.verifier({schema:'autre'}),/pas lisible/);a.throws(()=>C.verifier(null),/pas lisible/);
  a.equal(C.fichierNom('Le jardin : au matin !'),'le-jardin-au-matin');
 });
+
+test('onde agrandie : crans, cadrage du passage, graduations lisibles', ()=>{
+ a.equal(C.zoomMax(2504000),313);a.equal(C.zoomMax(20000),3);a.equal(C.zoomMax(3000),1);a.equal(C.zoomMax(9e9),400);
+ a.deepEqual([1,2,4,8].map(z=>C.cran(z,1,2504000)),[2,4,8,16]);a.equal(C.cran(256,1,2504000),313);a.equal(C.cran(313,1,2504000),313);
+ a.deepEqual([313,8,2,1.400,1].map(z=>C.cran(z,-1,2504000)),[156.500,4,1,1,1]);
+ // Un passage de 8 s dans 41 min 44 : il remplit l'écran, centré, sans sortir de l'enregistrement.
+ const c=C.cadrer(2504000,87000,95000);a.ok(Math.abs(2504000/c.zoom-10400)<1);a.ok(Math.abs(c.debut+5200-91000)<1);
+ a.deepEqual(C.cadrer(2504000,0,2504000),{zoom:1,debut:0});
+ a.equal(C.cadrer(2504000,0,4000).debut,0);a.equal(C.cadrer(60000,59000,60000).zoom,8);
+ const f=C.cadrer(60000,59000,60000);a.ok(Math.abs(f.debut+60000/f.zoom-60000)<1e-6);
+ // Graduations : au moins 76 px entre deux, sur des pas ronds.
+ a.equal(C.graduation(8000,800),1000);a.equal(C.graduation(2504000,800),300000);a.equal(C.graduation(60000,360),15000);a.equal(C.graduation(900,800),100);a.equal(C.graduation(9e9,800),600000);
+ a.equal(C.crete(Uint8Array.from([1,9,3,7]),4000,1000,3000),9);a.equal(C.crete(Uint8Array.from([1,9,3,7]),4000,3900,3950),7);a.equal(C.crete(new Uint8Array(0),4000,0,1),0);a.equal(C.crete(Uint8Array.from([5]),1000,-50,2000),5);
+ a.equal(C.fin10(87449),'01:27,4');a.equal(C.fin10(87450),'01:27,5');a.equal(C.fin10(59960),'01:00,0');a.equal(C.fin10(-5),'00:00,0');
+});
+
+test('A et B posés au curseur', ()=>{
+ const p={duree:120000,a:10000,b:30000};
+ a.deepEqual(C.poserIci(p,'a',15400.600),{a:15401,b:30000});
+ a.deepEqual(C.poserIci(p,'b',42000),{a:10000,b:42000});
+ a.deepEqual(C.poserIci(p,'b',10100),{e:'ordre'});a.deepEqual(C.poserIci(p,'b',4000),{e:'ordre'});a.deepEqual(C.poserIci(p,'b',10300),{a:10000,b:10300});
+ // A posé après B : le passage repart de là, avec la même longueur, sans dépasser la fin.
+ a.deepEqual(C.poserIci(p,'a',50000),{a:50000,b:70000});a.deepEqual(C.poserIci(p,'a',110000),{a:110000,b:120000});a.deepEqual(C.poserIci(p,'a',119900),{a:119700,b:120000});
+ a.deepEqual(C.poserIci(p,'a',-5),{a:0,b:30000});a.deepEqual(C.poserIci(p,'b',9e9),{a:10000,b:120000});
+ a.deepEqual(C.poserIci(p,'a',29700),{a:29700,b:30000});
+});
+
+test('la ligne suit la voix entre les passages liés à une page', ()=>{
+ const z=[{id:'c',a:60000,b:80000,page:2,ligne:.200},{id:'a',a:0,b:20000,page:1,ligne:.200},{id:'b',a:20000,b:60000,page:1,ligne:.600},{id:'x',a:30000,b:35000,page:0}];
+ a.equal(C.suivreVoix(z,-1),null);a.equal(C.suivreVoix([],5000),null);a.equal(C.suivreVoix([{a:0,b:9,page:0}],5),null);
+ a.deepEqual(C.suivreVoix(z,0),{page:1,ligne:.200});
+ const m=C.suivreVoix(z,10000);a.equal(m.page,1);a.ok(Math.abs(m.ligne-.400)<1e-9);
+ // De la page 1 (ligne 0,6) à la page 2 (ligne 0,2) : la ligne franchit le bas de la page.
+ const q=C.suivreVoix(z,40000);a.equal(q.page,1);a.ok(Math.abs(q.ligne-.900)<1e-9);
+ const r=C.suivreVoix(z,55000);a.equal(r.page,2);a.ok(Math.abs(r.ligne-.125)<1e-9);
+ a.deepEqual(C.suivreVoix(z,999999),{page:2,ligne:.200});
+ // Un passage suivant plus haut dans le texte, ou après un très long silence : la ligne attend.
+ a.deepEqual(C.suivreVoix([{a:0,b:5,page:3,ligne:.500},{a:10000,b:20000,page:1,ligne:.100}],5000),{page:3,ligne:.500});
+ a.deepEqual(C.suivreVoix([{a:0,b:5,page:1,ligne:.500},{a:700000,b:800000,page:2,ligne:.100}],350000),{page:1,ligne:.500});
+ a.deepEqual(C.suivreVoix([{a:0,b:5,page:2}],3,.450),{page:2,ligne:.450});
+ const n=C.neuf('x');a.equal(n.vue,0);a.equal(C.verifier({...n,pages:0,vue:7}).vue,0);
+});

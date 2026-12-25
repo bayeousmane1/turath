@@ -115,12 +115,27 @@ def check_studio(browser, route, entry, width, height, capture):
     ici = p.evaluate('location.hash')
     assert re.fullmatch(r'#studio/[a-z0-9]{6,24}', ici), ici
 
-    # Les pages : badge, tourner, agrandir, mode nuit, repère doré au clavier.
-    attendre(p, "document.querySelector('#st-canvas').width>50")
-    assert texte('#st-badge') == 'PDF · Page 1 / 3' and texte('.st-titres p') == 'Kourel du quartier · Le jardin au matin'
-    geste('page:1')
-    assert texte('#st-badge') == 'PDF · Page 2 / 3'
-    geste('page:-1')
+    # Les pages : toutes à la suite, on les fait défiler. Le badge suit ; seules les pages qu'on voit sont dessinées.
+    defiler = lambda n, part=0: p.evaluate('([n,f])=>{const v=document.querySelector("#st-vue"),e=document.querySelector(`.st-page[data-n="${n}"]`);v.scrollTop=e.offsetTop+f*e.offsetHeight}', [n, part])
+    badge = lambda mot: attendre(p, f"document.querySelector('#st-badge').textContent==='{mot}'")
+    prete = lambda n, oui=True: attendre(p, f"document.querySelector('.st-page[data-n=\"{n}\"]').classList.contains('st-prete')==={'true' if oui else 'false'}")
+    prete(1)
+    assert p.locator('.st-page').count() == 3 and not p.locator('[data-st^="page:"]').count(), 'plus de flèches : on fait défiler'
+    assert texte('.st-titres p') == 'Kourel du quartier · Le jardin au matin'
+    badge('PDF · Page 1 / 3')
+    assert not p.evaluate("document.querySelector('.st-page[data-n=\"3\"]').classList.contains('st-prete')"), 'une page lointaine n’est pas dessinée'
+    defiler(2)
+    badge('PDF · Page 2 / 3')
+    defiler(3, .5)
+    badge('PDF · Page 3 / 3')
+    prete(3)
+    defiler(1)
+    badge('PDF · Page 1 / 3')
+    prete(3, False)
+    assert p.evaluate("document.querySelector('.st-page[data-n=\"3\"] canvas').width") == 0, 'une page quittée rend sa mémoire'
+    geste('etendre')
+    assert p.locator('#st-feuille.st-haute').count() == 1 and p.get_attribute('[data-st="etendre"]', 'aria-pressed') == 'true'
+    geste('etendre')
     geste('nuit')
     assert p.locator('#st-feuille.st-nuit').count() == 1
     geste('nuit')
@@ -133,6 +148,21 @@ def check_studio(browser, route, entry, width, height, capture):
     haut = p.evaluate("document.querySelector('#st-repere').style.top")
     p.keyboard.press('ArrowDown'); p.keyboard.press('ArrowDown')
     assert p.evaluate("document.querySelector('#st-repere').style.top") != haut
+    # Toucher une ligne : le repère s'y pose.
+    p.locator('#st-feuille').evaluate("e=>e.scrollIntoView({block:'center'})")
+    boite = p.locator('.st-page[data-n="1"]').bounding_box()
+    p.mouse.click(boite['x'] + boite['width'] / 2, boite['y'] + boite['height'] * .12)
+    attendre(p, "Math.abs(parseFloat(document.querySelector('#st-repere').style.top)/document.querySelector('.st-page').offsetHeight-.12)<.02")
+    # Deux doigts qui s'écartent : les pages grossissent, puis reviennent.
+    PINCE = '''([d0,d1])=>{const v=document.querySelector('#st-vue'),r=v.getBoundingClientRect(),y=r.top+r.height/2,m=r.left+r.width/2;
+      const t=d=>[-1,1].map((s,i)=>new Touch({identifier:i,target:v,clientX:m+s*d/2,clientY:y}));
+      const e=(n,l)=>v.dispatchEvent(new TouchEvent(n,{touches:l,targetTouches:l,changedTouches:l,bubbles:true,cancelable:true}));
+      e('touchstart',t(d0));e('touchmove',t((d0+d1)/2));e('touchmove',t(d1));e('touchend',[])}'''
+    p.evaluate(PINCE, [80, 160])
+    attendre(p, f"document.querySelector('#st-toile').offsetWidth>{large}*1.8")
+    prete(1)
+    p.evaluate(PINCE, [160, 40])
+    attendre(p, f"Math.abs(document.querySelector('#st-toile').offsetWidth-{large})<3")
 
     # Les passages : proposés d'après les silences, nommés, liés à une page ; un passage libre se marque avec A et B.
     assert texte('#st-zone-nom') == 'Passage libre (00:00 – 00:20)'
@@ -146,9 +176,10 @@ def check_studio(browser, route, entry, width, height, capture):
     p.fill('#st-z-page', '2')
     p.locator('#st-dialogue [data-st^="zone-ok:"]').click()
     attendre(p, "!document.querySelector('#st-dialogue')")
-    assert texte('#st-badge') == 'PDF · Page 2 / 3' and texte('#st-zone-nom').startswith('Zone 1 · Refrain')
+    badge('PDF · Page 2 / 3')
+    assert texte('#st-zone-nom').startswith('Zone 1 · Refrain')
     geste('zone:', 'Passage 3')
-    assert texte('#st-badge') == 'PDF · Page 1 / 3', 'toucher un passage tourne la page'
+    badge('PDF · Page 1 / 3')  # toucher un passage amène sa page
     assert texte('#st-zone-nom').startswith('Zone 3 · Passage 3 (00:12 – 00:17)'), texte('#st-zone-nom')
     geste('zone:', 'Passage 3')
     geste('zone-libre')
@@ -185,6 +216,80 @@ def check_studio(browser, route, entry, width, height, capture):
     cadre = p.locator('#st-onde').bounding_box()
     p.mouse.click(cadre['x'] + cadre['width'] * .62, cadre['y'] + cadre['height'] * .5)
     assert texte('#st-t') in ('00:14', '00:13'), texte('#st-t')
+    tient()
+
+    # Viser de près : l'onde s'agrandit autour du trait de lecture, avec une règle du temps et un aperçu de l'ensemble.
+    geste('zone:', 'Refrain')
+    geste('zone-libre')
+    onde = lambda part: (lambda c: p.mouse.click(c['x'] + c['width'] * part, c['y'] + c['height'] * .6))(p.locator('#st-onde').bounding_box())
+    onde(.62)
+    assert p.locator('#st-apercu').is_hidden() and p.locator('[data-st="onde-moins"]').is_disabled()
+    geste('onde-plus')
+    attendre(p, "document.querySelector('#st-zoom').textContent==='×2'")
+    assert p.locator('#st-apercu').is_visible() and re.fullmatch(r'00:1[34],\d', texte('#st-t')), texte('#st-t')
+    assert p.locator('.st-p-a').is_hidden() and p.locator('.st-p-b').is_hidden(), 'A et B (0 à 5 s) sont hors de la vue agrandie'
+    assert abs(p.evaluate("parseFloat(document.querySelector('#st-curseur').style.left)") - 62) < 1.5, 'le trait de lecture ne bouge pas quand on agrandit'
+    # A et B se posent là où en est la lecture. B avant A est refusé avec un mot clair.
+    geste('ici:a')
+    libre = texte('#st-zone-nom')
+    assert re.fullmatch(r'Passage libre \(00:1[34],\d – 00:1[89],\d\)', libre), libre
+    assert p.locator('.st-p-a').is_visible() and p.get_attribute('[data-st="boucle"]', 'aria-pressed') == 'false'
+    geste('ici:b')
+    attendre(p, "document.querySelector('#status').textContent.includes('B doit venir après A')")
+    assert texte('#st-zone-nom') == libre
+    onde(.80)
+    geste('ici:b')
+    libre = texte('#st-zone-nom')
+    assert re.fullmatch(r'Passage libre \(00:1[34],\d – 00:1[67],\d\)', libre), libre
+    assert p.get_attribute('[data-st="boucle"]', 'aria-pressed') == 'true', 'B posé : le passage se met à tourner'
+    # Pendant la lecture aussi : A avance jusqu'au trait.
+    geste('jouer')
+    p.wait_for_selector('.st-jouer.st-actif')
+    p.wait_for_timeout(700)
+    geste('ici:a')
+    geste('jouer')
+    attendre(p, "!document.querySelector('.st-jouer.st-actif')")
+    assert texte('#st-zone-nom') != libre and re.fullmatch(r'Passage libre \(00:1[45],\d – 00:1[67],\d\)', texte('#st-zone-nom')), texte('#st-zone-nom')
+    # Glisser l'onde agrandie la déplace sans toucher à la lecture ; l'aperçu y ramène d'un geste.
+    fenetre = lambda: p.evaluate("parseFloat(document.querySelector('#st-c-vue').style.left)")
+    avant, instant, c = fenetre(), texte('#st-t'), p.locator('#st-onde').bounding_box()
+    p.mouse.move(c['x'] + c['width'] * .3, c['y'] + c['height'] * .6)
+    p.mouse.down()
+    p.mouse.move(c['x'] + c['width'] * .7, c['y'] + c['height'] * .6, steps=5)
+    p.mouse.up()
+    attendre(p, f"parseFloat(document.querySelector('#st-c-vue').style.left)<{avant}-5")
+    lu = lambda mot: int(mot[:2]) * 60 + float(mot[3:].replace(',', '.'))
+    assert abs(lu(texte('#st-t')) - lu(instant)) < .25, (texte('#st-t'), instant)  # glisser ne déplace pas la lecture
+    c = p.locator('.st-carte').bounding_box()
+    p.mouse.click(c['x'] + c['width'] * .97, c['y'] + c['height'] / 2)
+    attendre(p, "parseFloat(document.querySelector('#st-c-vue').style.left)>49")
+    # Deux doigts sur l'onde : elle s'étire sous les doigts.
+    p.evaluate('''()=>{const o=document.querySelector('#st-onde'),r=o.getBoundingClientRect(),y=r.top+r.height/2,m=r.left+r.width/2;
+      const e=(n,i,dx)=>o.dispatchEvent(new PointerEvent(n,{pointerId:40+i,pointerType:'touch',clientX:m+dx,clientY:y,bubbles:true,cancelable:true}));
+      e('pointerdown',0,-40);e('pointerdown',1,40);e('pointermove',0,-55);e('pointermove',1,60);e('pointerup',0,-55);e('pointerup',1,60)}''')
+    attendre(p, "document.querySelector('#st-zoom').textContent==='×2,9'")
+    # Cadrer : le passage A–B remplit l'onde ; une seconde fois, on revoit tout.
+    geste('cadrer')
+    attendre(p, "document.querySelector('#st-zoom').textContent==='×3'")
+    assert p.locator('.st-p-a').is_visible() and p.locator('.st-p-b').is_visible() and p.locator('[data-st="onde-plus"]').is_disabled()
+    p.locator('.st-p-b').focus()
+    p.keyboard.press('ArrowLeft')
+    tient()
+    vue('viser')
+    geste('cadrer')
+    attendre(p, "document.querySelector('#st-zoom').textContent==='×1'&&document.querySelector('#st-apercu').hidden")
+    # Hors boucle, la page suit la voix : le début du chant est lié à la page 2.
+    geste('boucle')
+    defiler(1)
+    badge('PDF · Page 1 / 3')
+    onde(.02)
+    p.wait_for_timeout(120)
+    geste('jouer')
+    p.wait_for_selector('.st-jouer.st-actif')
+    badge('PDF · Page 2 / 3')
+    geste('jouer')
+    attendre(p, "!document.querySelector('.st-jouer.st-actif')")
+    geste('zone:', 'Refrain')
     tient()
 
     # Se tester : décompte, enregistrement, puis l'essai vient se placer face à la référence.
@@ -238,8 +343,9 @@ def check_studio(browser, route, entry, width, height, capture):
     # « Voir la page » ramène au passage, à sa page, avec le retour sous la console.
     p.locator('.st-correction [data-st^="voir:"]').click()
     p.wait_for_selector('#st-retour .st-vocal')
-    assert texte('#st-badge') == 'PDF · Page 2 / 3' and texte('#st-retour .st-vocal b') == 'Vocal Djeuwrign · Refrain'
-    attendre(p, "document.querySelector('#st-canvas').width>50")
+    badge('PDF · Page 2 / 3')
+    assert texte('#st-retour .st-vocal b') == 'Vocal Djeuwrign · Refrain'
+    prete(2)
     p.wait_for_timeout(250)
     tient()
     vue('repeter')
@@ -256,9 +362,9 @@ def check_studio(browser, route, entry, width, height, capture):
     geste('ajouter')
     p.locator('#st-dialogue [data-fichier="pages"]').set_input_files([{'name': f'photo{i}.png', 'mimeType': 'image/png', 'buffer': png(60, 90, (250, 244, 230))} for i in (1, 2)])
     attendre(p, "document.querySelector('#st-badge').textContent.includes('/ 5')")
-    for _ in range(2):
-        geste('page:1')
-    assert texte('#st-badge') == 'Photo · Page 4 / 5'
+    defiler(4, .1)
+    badge('Photo · Page 4 / 5')
+    prete(4)
 
     # Couper sans rien effacer : silences proposés, annuler, rétablir, coupe à la main, rognage, export.
     p.locator('.st-onglets a >> nth=1').click()
@@ -283,6 +389,18 @@ def check_studio(browser, route, entry, width, height, capture):
     p.keyboard.press('Shift+ArrowRight')
     attendre(p, "document.querySelector('#st-coupes li').textContent.includes('Avant 00:01')")
     assert p.locator('#st-onde .st-coupe').count() == 3, 'chaque coupe se voit sur l’onde'
+    # L'onde du montage s'agrandit aussi : on cadre la coupe choisie pour la régler de près.
+    onde = p.locator('#st-onde').bounding_box()
+    p.mouse.click(onde['x'] + onde['width'] * .5, onde['y'] + onde['height'] * .5)
+    attendre(p, "!document.querySelector('.st-p-s1').hidden")
+    geste('cadrer')
+    attendre(p, "document.querySelector('#st-zoom').textContent==='×3'")
+    assert p.locator('.st-p-s1').is_visible() and p.locator('.st-p-s2').is_visible()
+    geste('cadrer')
+    attendre(p, "document.querySelector('#st-apercu').hidden")
+    geste('annuler')
+    geste('retablir')
+    attendre(p, "document.querySelector('#st-coupes li').textContent.includes('Avant 00:01')&&document.querySelector('.st-p-s1').hidden")
     garde = texte('#st-bilan')
     assert re.match(r'1[78] s gardées sur 23 s · 3 coupes', garde), garde
     geste('resultat')

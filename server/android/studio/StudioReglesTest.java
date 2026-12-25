@@ -3,6 +3,9 @@ package org.turath.app;
 public class StudioReglesTest {
     static void ok(boolean b,String m){if(!b)throw new AssertionError(m);}
     public static void main(String[] args){
+        String page="https://appassets.androidplatform.net";
+        ok(StudioRegles.memeOrigine(page+"/",page)&&StudioRegles.memeOrigine(page,page),"l'origine de la page, avec ou sans barre finale");
+        for(String o:new String[]{null,"","http://appassets.androidplatform.net/",page+".exemple.test/",page+":8443/",page+"//",page+"/x","https://exemple.test/"})ok(!StudioRegles.memeOrigine(o,page),"origine refusée : "+o);
         for(String f:new String[]{"studio","studio/nouveau","studio/recu","studio/abc123","studio/k9x2ab77cd/couper","studio/k9x2ab77cd/retours","studio/k9x2ab77cd/repeter"})ok(StudioRegles.ecran(f),f);
         for(String f:new String[]{null,"","home","studios","studio/","studio/ab","studio/ABCDEF","studio/abc123/autre","studio/abc123/couper/x","quran/studio/abc123","studio/../home"})ok(!StudioRegles.ecran(f),"refus "+f);
         for(String n:new String[]{"essai-le-jardin-3.wav","repetition-le-jardin.zip","a.wav"})ok(StudioRegles.bonNom(n),n);
