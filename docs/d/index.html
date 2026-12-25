@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FNNGP3F+Z/gMD55D/CLa4efrsiJE+4fY1UZWi9OHU24='; style-src 'sha256-tU7BE5HE3NLtVm3zh0eTEgO5GXbgtws9b6Mz19iScWA='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#083324">
+<title>Dollu partagé</title>
+<meta name="description" content="Lisez un Dollu partagé, ou prenez les récitations que vous pouvez. Sans application, sans compte.">
+<meta property="og:title" content="Dollu partagé · TURÂTH">
+<meta property="og:description" content="Le recueil s’ouvre tout de suite. Sans application, sans compte.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%230e4d36' stroke='%23c8a24e' stroke-width='2' d='M20 1l5.6 5.6h8v8l5.4 5.4-5.4 5.4v8h-8L20 39l-5.6-5.6h-8v-8L1 20l5.4-5.4v-8h8z'/%3E%3C/svg%3E">
+<style>.dl,.dl-dialogue,.dl-lecteur,.dl-salle,.dl-fin-salle{--dl-or:#c8a24e;--dl-or2:#e5c77b;--dl-vert:#0e4d36;--dl-nuit:#083324;--dl-carte:var(--panel,#fffdf9);--dl-encre:var(--text,#172a22);--dl-gris:var(--muted,#56655c);--dl-trait:var(--line,#e4d9c2);--dl-doux:var(--soft,#f3ecdc)}
+.dl-ic{flex:none;vertical-align:-.2em}
+.dl-or,.dl-verre,.dl-contour,.dl-fin,.dl-lire,.dl-filtre,.dl-lienb{font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:12px;padding:10px 16px;text-decoration:none;text-align:center;line-height:1.2;-webkit-tap-highlight-color:transparent}
+.dl-or{border:1px solid #b8913a;background:linear-gradient(180deg,#ecd391,#cba651);color:#2b2206;font-weight:700;box-shadow:0 2px 0 #a8842f,0 6px 14px rgba(120,90,20,.22)}
+.dl-or:active{transform:translateY(1px);box-shadow:0 1px 0 #a8842f}
+.dl-or[disabled],.dl-eteint{opacity:.55;pointer-events:none}
+.dl-or.dl-danger{background:linear-gradient(180deg,#b3412f,#8f2c1d);border-color:#7c2416;color:#fff;box-shadow:0 2px 0 #6d1e12}
+.dl-verre{border:1px solid rgba(229,199,123,.55);background:rgba(255,255,255,.07);color:#f1dfa9;font-weight:650}
+.dl-contour{border:1px solid var(--dl-or);background:transparent;color:var(--dl-encre);font-weight:650}
+.dl-fin{min-height:44px;border:1px solid var(--dl-trait);background:var(--dl-carte);color:var(--dl-encre);font-size:.92rem;padding:8px 14px}
+.dl-fin.dl-rouge{color:#8f2c1d;background:#fdf4f1;border-color:#d9a79f}
+.dl-fin[aria-pressed=true]{border-color:var(--dl-or);box-shadow:inset 0 0 0 1px var(--dl-or)}
+.dl-attente,.dl-vide,.dl-note{color:var(--dl-gris);text-align:center;padding:18px 8px;margin:0}
+.dl-note{padding:4px 0;font-size:.9rem;text-align:left}
+.dl-heros{position:relative;overflow:hidden;border-radius:18px;padding:26px 24px 24px;margin:16px 0 22px;color:#f6f1e2;border:1.500px solid var(--dl-or);
+background:radial-gradient(120% 90% at 85% 0%,rgba(229,199,123,.16),transparent 55%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23e5c77b' stroke-opacity='.09'%3E%3Cpath d='M36 6l9 21 21 9-21 9-9 21-9-21-21-9 21-9z'/%3E%3Ccircle cx='36' cy='36' r='9'/%3E%3Cpath d='M0 0l14 14M72 0L58 14M0 72l14-14M72 72L58 58'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(160deg,#11593f,#083324 75%);box-shadow:0 10px 28px rgba(8,51,36,.28)}
+.dl-coin{position:absolute;fill:none;stroke:var(--dl-or2);stroke-width:1.300;opacity:.75;pointer-events:none}
+.dl-hg{top:6px;left:6px}.dl-hd{top:6px;right:6px;transform:scaleX(-1)}.dl-bg{bottom:6px;left:6px;transform:scaleY(-1)}.dl-bd{bottom:6px;right:6px;transform:scale(-1)}
+.dl-h-haut{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:14px;position:relative}
+.dl-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(229,199,123,.6);border-radius:999px;padding:5px 12px;font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ecd391;background:rgba(229,199,123,.1)}
+.dl-badge.dl-clair{text-transform:none;letter-spacing:0;font-size:.9rem;color:#fff;background:rgba(0,0,0,.18)}
+.dl-vif{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.25)}
+.dl-heros h2{font-family:Georgia,'Noto Serif',serif;font-size:clamp(1.500rem,5.200vw,2.100rem);line-height:1.15;margin:0 0 8px;color:#fff;overflow-wrap:anywhere;position:relative}
+.dl-heros p{margin:0 0 16px;color:#d9e4dc;line-height:1.45;position:relative}
+.dl-h-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;position:relative}
+.dl-barre{position:relative;height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;margin:4px 0 10px}
+.dl-barre i{position:absolute;inset:0 auto 0 0;border-radius:999px;width:0;transition:width .4s}
+.dl-b-pris{background:rgba(229,199,123,.38)}.dl-b-fait{background:linear-gradient(90deg,#cba651,#f0dc9c)}
+.dl-heros .dl-h-bilan{font-size:.92rem;margin-bottom:16px}.dl-heros .dl-h-bilan:last-child{margin-bottom:12px}
+.dl-rubrique{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:22px 2px 10px}
+.dl-rubrique h3{margin:0;font-size:.86rem;letter-spacing:.09em;text-transform:uppercase;color:var(--dl-gris);font-weight:700}
+.dl-filtre,.dl-lienb,.dl-cloche{border:0;background:none;color:var(--dl-encre);min-height:44px;padding:6px 8px;font-weight:600;font-size:.95rem}
+.dl-filtre .dl-ic{border-radius:50%;padding:3px;box-sizing:content-box;background:var(--dl-doux);color:transparent}
+.dl-filtre[aria-pressed=true] .dl-ic{background:var(--dl-vert);color:#fff}
+.dl-rosette{flex:none;fill:none;stroke:var(--dl-or);stroke-width:1.300}
+.dl-rosette text{fill:var(--dl-encre);stroke:none;font:700 15px Georgia,serif}
+.dl-rosette.dl-pleine rect,.dl-rosette.dl-pleine circle{fill:var(--dl-vert)}.dl-rosette.dl-pleine path{stroke:#f0dc9c;stroke-width:2.200}
+.dl-q-nom{flex:1;min-width:0;display:grid;gap:3px;text-align:left}
+.dl-q-nom strong{font-family:Georgia,'Noto Serif',serif;font-size:1.120rem;color:var(--dl-encre);overflow-wrap:anywhere;line-height:1.25}
+.dl-q-nom small{color:var(--dl-gris);font-size:.9rem}
+.dl-liste{display:grid;gap:12px}
+.dl-q{border:1px solid var(--dl-trait);border-radius:16px;background:var(--dl-carte);overflow:hidden}
+.dl-q.dl-ouvert{border:1.500px solid var(--dl-or);box-shadow:0 6px 18px rgba(120,90,20,.12)}
+.dl-q.dl-complet{background:var(--dl-doux)}
+.dl-q-tete{font:inherit;width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;border:0;background:none;cursor:pointer;min-height:76px;color:var(--dl-encre)}
+.dl-pastille{flex:none;display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:6px 13px;font-size:.92rem;font-weight:700;white-space:nowrap}
+.dl-pastille.dl-vert{background:var(--dl-vert);color:#fff}.dl-pastille.dl-sable{background:#efe2bf;color:#4a3a0c}
+.dl-q-corps{border-top:1px dashed var(--dl-or);margin:0 16px;padding:14px 0 16px;display:grid;gap:14px}
+.dl-prise,.dl-mien,.dl-tous{background:var(--dl-doux);border-radius:12px;padding:14px;display:grid;gap:10px}
+.dl-prise p,.dl-mien p{margin:0;color:var(--dl-encre);font-weight:600;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.dl-prise small{color:var(--dl-gris)}
+.dl-ligne{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.dl-ligne .dl-or{flex:1 1 110px;white-space:nowrap;padding-inline:10px}
+.dl-pas{display:inline-flex;align-items:stretch;border:1px solid var(--dl-or);border-radius:10px;overflow:hidden;background:var(--dl-carte)}
+.dl-pas button{font:inherit;border:0;background:none;color:var(--dl-encre);min-width:48px;min-height:46px;cursor:pointer;display:grid;place-items:center}
+.dl-pas button[disabled]{opacity:.35}
+.dl-pas output{min-width:52px;display:grid;place-items:center;font-size:1.250rem;font-weight:700;color:var(--dl-encre);border-inline:1px solid var(--dl-trait)}
+.dl-pas.dl-petit button{min-width:44px;min-height:44px}.dl-pas.dl-petit output{min-width:40px;font-size:1.050rem}
+.dl-nom{display:grid;gap:5px}.dl-nom span{font-size:.88rem;color:var(--dl-gris)}
+.dl-nom input,.dl-champ input,.dl-titre input{font:inherit;min-height:46px;border:1px solid var(--dl-trait);border-radius:10px;padding:8px 12px;background:var(--dl-carte);color:var(--dl-encre);width:100%;box-sizing:border-box}
+.dl-points{display:inline-flex;flex-wrap:wrap;gap:5px}
+.dl-points i{width:11px;height:11px;border-radius:50%;border:1.500px solid var(--dl-or)}.dl-points i.dl-dit{background:var(--dl-or)}
+.dl-gestes{display:flex;flex-wrap:wrap;gap:8px}.dl-gestes .dl-or{flex:1 1 220px}
+.dl-merci{display:inline-flex;gap:8px;align-items:center;color:var(--dl-encre);font-weight:700;min-height:44px}
+.dl-tous h4{margin:0;font-size:.9rem;color:var(--dl-gris);font-weight:700}
+.dl-qui{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dl-qui>span{flex:1;min-width:120px;display:grid;color:var(--dl-encre)}.dl-qui small{color:var(--dl-gris)}
+.dl-reglage{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--dl-encre);font-weight:600}
+.dl-reglage .dl-rouge{margin-left:auto}
+.dl-lire{border:1px solid var(--dl-or);background:var(--dl-carte);color:var(--dl-encre);font-weight:650;width:100%}
+.dl-lire small{color:var(--dl-gris);font-weight:400}
+.dl-accompli{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--dl-encre);font-weight:700;margin:18px 0}
+.dl-fin-salle{display:grid;gap:12px;justify-items:center;text-align:center;padding:48px 16px;color:var(--dl-encre)}
+.dl-lecteur{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:#f4efe3;color:#172a22}
+.dl-lecteur.dl-nuit{background:#0d1512;color:#e9e4d6}
+.dl-l-tete,.dl-l-pied{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#083324;color:#f6f1e2}
+.dl-l-pied{padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.dl-l-tete>div{flex:1;min-width:0;display:grid}
+.dl-l-tete strong{font-family:Georgia,'Noto Serif',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.dl-l-tete small{color:#cfe0d6;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-l-tete button,.dl-l-pied button{font:inherit;flex:none;width:48px;height:48px;border-radius:12px;border:1px solid rgba(229,199,123,.45);background:rgba(255,255,255,.06);color:#f1dfa9;display:grid;place-items:center;cursor:pointer}
+.dl-l-pied button[disabled]{opacity:.3}
+.dl-l-tete button[aria-pressed=true]{background:#e5c77b;color:#2b2206}
+.dl-l-pied input{flex:1;min-width:0;height:44px;accent-color:#e5c77b}
+.dl-l-bande{flex:none;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;padding:7px 12px;background:#0e4d36;color:#eaf5ee;font-size:.92rem;font-weight:600;text-align:center}
+.dl-l-bande[hidden]{display:none}
+.dl-l-bande.dl-libre{background:#efe2bf;color:#3d300a}
+.dl-l-bande button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid #8a6c1f;background:#fffdf9;color:#2b2206;padding:6px 14px;cursor:pointer}
+.dl-l-vue{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;outline:none;touch-action:pan-y pinch-zoom;transition:opacity .15s}
+.dl-l-vue.dl-charge{opacity:.55}
+.dl-l-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;margin:auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);cursor:zoom-in;user-select:none}
+.dl-zoom{touch-action:auto;justify-content:flex-start}.dl-zoom .dl-l-img{max-width:none;max-height:none;width:190%;cursor:zoom-out;margin:0}
+.dl-nuit .dl-l-img{filter:invert(.92) hue-rotate(180deg)}
+.dl-l-texte{width:min(100%,720px);padding:22px 18px 40px;font-size:1.350rem;line-height:2.100;text-align:center;box-sizing:border-box}
+.dl-l-texte p{margin:0 0 .4em;overflow-wrap:anywhere}
+.dl-l-attente{margin:auto;display:grid;gap:14px;justify-items:center;text-align:center;padding:24px}
+@media(prefers-reduced-motion:reduce){.dl-barre i,.dl-l-vue{transition:none}}
+html{--panel:#fffdf9;--text:#172a22;--muted:#56655c;--line:#e4d9c2;--soft:#f3ecdc;background:#faf6ec;color:#172a22;font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh}
+*{box-sizing:border-box}
+h2,h3,h4,p{margin:0}
+button,input{font:inherit}
+:focus-visible{outline:2px solid #0e4d36;outline-offset:2px}
+.pg-marque{display:flex;align-items:baseline;gap:10px;max-width:820px;margin:0 auto;padding:14px 16px 0;color:#56655c;font-size:.9rem}
+.pg-marque b{font:700 1.050rem Georgia,'Noto Serif',serif;letter-spacing:.12em;color:#0e4d36}
+#app{display:block;max-width:820px;margin:0 auto;padding:0 16px 40px}
+.pg-entree{max-width:460px;margin:8vh auto 0;display:grid;gap:14px}
+.pg-entree h2{font:1.700rem/1.2 Georgia,'Noto Serif',serif}
+.pg-entree form{display:grid;gap:12px}
+.pg-entree input{min-height:52px;border:1.500px solid #c8a24e;border-radius:12px;padding:8px 14px;background:#fffdf9;color:#172a22;font:700 1.400rem ui-monospace,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;text-align:center;width:100%}
+.pg-entree p{color:#56655c}
+#avis{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:90;display:grid;justify-items:center;pointer-events:none}
+#avis p{max-width:560px;background:#083324;color:#fff;border:1px solid #c8a24e;border-radius:12px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(max-width:430px){.dl-heros{padding:22px 18px 20px}.dl-q-tete{padding:12px}}
+@media(min-width:1000px){#app,.pg-marque{max-width:1080px}.dl-liste{grid-template-columns:1fr 1fr;align-items:start}.dl-q.dl-ouvert{grid-column:1/-1}}</style>
+</head>
+<body>
+<div class="pg-marque"><b>TURÂTH</b><span id="pg-quoi">Dollu partagé</span></div>
+<main id="app"></main><div id="avis" role="status" aria-live="polite"></div>
+<noscript>Activez JavaScript pour ouvrir ce partage.</noscript>
+<script>const DolluCoeur=(()=>{'use strict';
+const SIGNES='ABCDEFGHJKMNPQRSTUVWXYZ23456789',SCHEMA='turath-dollu-1',MAX_TEXTES=40,MAX_PAGES=400,MAX_PARTS=3000;
+const non=(e,plus)=>({e,...plus});
+const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+const texte=(s,n)=>[...String(s==null?'':s).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim()].slice(0,n).join('');
+const lien=s=>/https?:|www\.|\.[a-z]{2,}\//i.test(s);
+const jeton=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{22,64}$/.test(s);
+const repere=s=>typeof s==='string'&&/^[a-z0-9]{6,24}$/.test(s);
+const code=s=>typeof s==='string'&&/^[A-HJKMNP-Z2-9]{6}$/.test(s);
+const hasard=(n,alea=Math.random)=>Array.from({length:n},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(alea()*31)]).join('');
+function secret(){const b=new Uint8Array(24);crypto.getRandomValues(b);return btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const total=d=>d.textes.reduce((n,t)=>n+t.pages,0);
+const plages=d=>{let p=0;return d.textes.map(t=>({id:t.id,de:p+1,a:p+=t.pages}))};
+function resoudre(d,page){
+if(!entier(page,1,total(d)))return null;
+let p=page;for(let i=0;i<d.textes.length;i++){const t=d.textes[i];if(p<=t.pages)return{i,texte:t,locale:p};p-=t.pages}
+return null;
+}
+const globale=(d,id,locale=1)=>{const g=plages(d).find(x=>x.id===id);return g&&entier(locale,1,g.a-g.de+1)?g.de+locale-1:0};
+function deplacer(d,de,vers){
+if(!entier(de,0,d.textes.length-1)||!entier(vers,0,d.textes.length-1)||de===vers)return d;
+const ici=resoudre(d,d.page),l=d.textes.slice(),[x]=l.splice(de,1);l.splice(vers,0,x);
+const n={...d,textes:l};n.page=ici?globale(n,ici.texte.id,ici.locale):1;return n;
+}
+function oter(d,id){
+const ici=resoudre(d,d.page),n={...d,textes:d.textes.filter(t=>t.id!==id)};
+n.page=ici&&ici.texte.id!==id?globale(n,ici.texte.id,ici.locale):Math.max(1,Math.min(d.page,total(n)));return n;
+}
+const neuf=(titre,now=Date.now())=>({schema:SCHEMA,id:hasard(12),titre:texte(titre,60),cree:now,maj:now,textes:[],page:1,plan:{actif:false,jours:[],heures:[],faits:[]},partage:null});
+function verifier(x){
+if(!x||x.schema!==SCHEMA||!repere(x.id)||!Array.isArray(x.textes)||x.textes.length>MAX_TEXTES)return null;
+const textes=[];let pages=0;
+for(const t of x.textes){
+if(!t||!repere(t.id)||!['pdf','photos','appli'].includes(t.source)||!entier(t.pages,1,MAX_PAGES)||textes.some(y=>y.id===t.id))return null;
+pages+=t.pages;textes.push({id:t.id,source:t.source,ref:texte(t.ref,80),titre:texte(t.titre,80)||'Sans titre',pages:t.pages});
+}
+if(pages>MAX_PAGES)return null;
+const p=x.plan||{},heures=[...new Set((Array.isArray(p.heures)?p.heures:[]).filter(h=>/^([01]\d|2[0-3]):[0-5]\d$/.test(h)))].sort().slice(0,4);
+const jours=[...new Set((Array.isArray(p.jours)?p.jours:[]).filter(j=>entier(j,0,6)))].sort();
+const faits=[...new Set((Array.isArray(p.faits)?p.faits:[]).filter(j=>/^\d{4}-\d\d-\d\d$/.test(j)))].sort().slice(-120);
+const g=x.partage,partage=g&&code(g.code)&&jeton(g.admin)?{code:g.code,admin:g.admin,suivre:!!g.suivre,envoye:entier(g.envoye,0,MAX_PAGES)?g.envoye:0}:null;
+return{schema:SCHEMA,id:x.id,titre:texte(x.titre,60)||'Dollu',cree:+x.cree||0,maj:+x.maj||0,textes,page:entier(x.page,1,Math.max(1,pages))?x.page:1,
+plan:{actif:!!p.actif&&jours.length>0&&heures.length>0,jours,heures,faits},partage};
+}
+const deux=n=>String(n).padStart(2,'0');
+const jour=(now=new Date())=>`${now.getFullYear()}-${deux(now.getMonth()+1)}-${deux(now.getDate())}`;
+function prochain(plan,now=new Date()){
+if(!plan||!plan.actif||!plan.jours.length||!plan.heures.length)return null;
+for(let k=0;k<8;k++){
+const j=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);
+if(!plan.jours.includes(j.getDay()))continue;
+for(const h of plan.heures.slice().sort()){const d=new Date(j.getFullYear(),j.getMonth(),j.getDate(),+h.slice(0,2),+h.slice(3));if(d>now)return d}
+}
+return null;
+}
+function semaine(plan,now=new Date()){
+const lundi=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),jours=[];
+for(let k=0;k<7;k++){const d=new Date(lundi.getFullYear(),lundi.getMonth(),lundi.getDate()+k);jours.push({n:d.getDay(),date:jour(d),prevu:plan.jours.includes(d.getDay()),lu:plan.faits.includes(jour(d)),ici:jour(d)===jour(now)})}
+const prevus=jours.filter(j=>j.prevu).length;
+return{jours,lus:jours.filter(j=>j.lu&&(j.prevu||!prevus)).length,sur:prevus||7};
+}
+const marquer=(plan,now=new Date())=>plan.faits.includes(jour(now))?plan:{...plan,faits:[...plan.faits,jour(now)].sort().slice(-120)};
+const suivi={
+creer:(page=1)=>({etat:'seul',guide:0,page}),
+recu(s,guide,actif,n){
+if(!actif||!entier(guide,1,n))return{etat:'seul',guide:0,page:s.page};
+if(s.etat==='detache')return{...s,guide,etat:s.page===guide?'suit':'detache'};
+return{etat:'suit',guide,page:guide};
+},
+tourner(s,page,n){
+if(!entier(page,1,n))return s;
+return{...s,page,etat:s.etat==='seul'?'seul':page===s.guide?'suit':'detache'};
+},
+revenir:s=>s.guide?{...s,etat:'suit',page:s.guide}:s,
+};
+const emettre=(e,page,now)=>e.page!==page&&now-(e.quand||0)>=250?{page,quand:now}:null;
+function tirer(alea=Math.random){return Array.from({length:6},()=>SIGNES[Math.floor(alea()*SIGNES.length)]).join('')}
+function lesTextes(l,k){
+if(!Array.isArray(l)||l.length<1||l.length>MAX_TEXTES)return null;
+const r=[];let pages=0;
+for(const t of l){
+const titre=texte(t&&t.t,80);
+if(!t||!repere(t.id)||r.some(y=>y.id===t.id)||titre.length<1||lien(titre)||!entier(t.n,0,MAX_PAGES)||!entier(t.g,k==='q'?1:0,k==='q'?99:0))return null;
+pages+=t.n;r.push({id:t.id,t:titre,n:t.n,g:t.g});
+}
+return pages>MAX_PAGES||k==='d'&&!pages?null:r;
+}
+function creer(d,now=Date.now(),alea=Math.random){
+const t=texte(d.t,60),k=d.k,textes=lesTextes(d.textes,k);
+if(!jeton(d.admin)||!['d','q'].includes(k)||t.length<2||lien(t)||!textes)return non('bad');
+return{c:tirer(alea),admin:d.admin,t,k,v:1,suivre:0,page:1,textes,parts:[],no:0,ne:now};
+}
+const chef=(S,d)=>d.admin===S.admin;
+const pris=(S,i)=>S.parts.reduce((n,p)=>n+(p.i===i?p.x:0),0);
+const fait=(S,i)=>S.parts.reduce((n,p)=>n+(p.i===i?p.d:0),0);
+function prendre(S,d,now=Date.now()){
+const T=S.textes.find(t=>t.id===d.i);let nom=texte(d.nom,32);if(lien(nom))nom='';
+if(S.k!=='q'||!T||!jeton(d.dev)||!entier(d.x,1,99))return non('bad');
+const reste=T.g-pris(S,T.id);
+if(d.x>reste)return non('reste',{r:reste,v:S.v});
+if(S.parts.length>=MAX_PARTS)return non('busy');
+const p=S.parts.find(p=>p.i===T.id&&p.dev===d.dev);
+if(p){p.x+=d.x;if(nom)p.nom=nom}else S.parts.push({cl:++S.no,i:T.id,dev:d.dev,nom,x:d.x,d:0,ne:now});
+S.v++;return{ok:1,cl:(p||S.parts[S.parts.length-1]).cl};
+}
+function avancer(S,d){
+const p=S.parts.find(p=>p.cl===d.cl);
+if(!p||p.dev!==d.dev&&!chef(S,d)||![1,-1].includes(d.d))return non('bad');
+if(p.d+d.d<0||p.d+d.d>p.x)return non('borne');
+p.d+=d.d;S.v++;return{ok:1};
+}
+function rendre(S,d){
+const k=S.parts.findIndex(p=>p.cl===d.cl),p=S.parts[k];
+if(!p||p.dev!==d.dev&&!chef(S,d))return non('bad');
+if(p.d===p.x)return non('fini');
+if(p.d)p.x=p.d;else S.parts.splice(k,1);
+S.v++;return{ok:1};
+}
+function regler(S,d){
+if(!chef(S,d)||S.k!=='q')return non('bad');
+if(d.op==='objectif'){const T=S.textes.find(t=>t.id===d.i);if(!T||!entier(d.g,1,99))return non('bad');if(d.g<pris(S,T.id))return non('reste',{r:pris(S,T.id)});T.g=d.g}
+else if(d.op==='ajout'){const l=lesTextes([...S.textes,d.texte],'q');if(!l)return non('bad');S.textes=l}
+else if(d.op==='retrait'){if(!S.textes.some(t=>t.id===d.i)||S.textes.length<2)return non('bad');if(pris(S,d.i))return non('reste',{r:pris(S,d.i)});S.textes=S.textes.filter(t=>t.id!==d.i)}
+else return non('bad');
+S.v++;return{ok:1};
+}
+function tourner(S,d){
+const n=S.textes.reduce((a,t)=>a+t.n,0);
+if(!chef(S,d)||S.k!=='d'||d.page!==undefined&&!entier(d.page,1,n)||d.suivre!==undefined&&![0,1].includes(d.suivre))return non('bad');
+if(d.page!==undefined)S.page=d.page;if(d.suivre!==undefined)S.suivre=d.suivre;
+S.v++;return{ok:1};
+}
+function etat(S,dev,admin){
+const c=admin===S.admin;
+const textes=S.textes.map(T=>{
+const l=S.parts.filter(p=>p.i===T.id),o={id:T.id,t:T.t,n:T.n,g:T.g,pris:pris(S,T.id),fait:fait(S,T.id),
+miens:l.filter(p=>p.dev===dev).map(p=>({cl:p.cl,x:p.x,d:p.d}))};
+if(c)o.tous=l.map(p=>({cl:p.cl,nom:p.nom,x:p.x,d:p.d}));
+return o;
+});
+return{c:S.c,t:S.t,k:S.k,v:S.v,suivre:S.suivre,page:S.page,textes,chef:c?1:0};
+}
+function bilan(E){
+const g=E.textes.reduce((n,t)=>n+t.g,0),p=E.textes.reduce((n,t)=>n+t.pris,0),f=E.textes.reduce((n,t)=>n+t.fait,0);
+return{objectif:g,pris:p,fait:f,libres:g-p,complet:g>0&&f===g};
+}
+const statut=T=>T.fait>=T.g?'complet':T.pris>=T.g?'pris':'libre';
+return{SCHEMA,MAX_TEXTES,MAX_PAGES,texte,lien,jeton,repere,code,hasard,secret,entier,total,plages,resoudre,globale,deplacer,oter,neuf,verifier,
+jour,prochain,semaine,marquer,suivi,emettre,salle:{creer,prendre,avancer,rendre,regler,tourner,etat},bilan,statut};
+})();
+const DolluVues=(D=>{'use strict';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TRAITS={retour:'<path d="M15 5l-7 7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',moins:'<path d="M5 12h14"/>',fleche:'<path d="M5 12h14M13 6l6 6-6 6"/>',coche:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+croix:'<path d="M6 6l12 12M18 6L6 18"/>',gauche:'<path d="M14 6l-6 6 6 6"/>',droite:'<path d="M10 6l6 6-6 6"/>',haut:'<path d="M6 14l6-6 6 6"/>',bas:'<path d="M6 10l6 6 6-6"/>',
+livres:'<path d="M5 4v16M9 4v16M5 4h4M5 20h4M13 4.5l5.5 15M13 4.5l3-1 5.5 15-3 1"/>',livre:'<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V19.500"/>',
+partage:'<circle cx="6" cy="12" r="2.500"/><circle cx="17.5" cy="6" r="2.500"/><circle cx="17.5" cy="18" r="2.500"/><path d="M8.2 10.900l7-3.700M8.2 13.100l7 3.700"/>',
+lien:'<path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1"/>',
+cloche:'<path d="M6 16.500V11a6 6 0 0112 0v5.500l1.500 2h-15zM10 20.500a2 2 0 004 0"/>',lune:'<path d="M19.500 14.500A8 8 0 019.500 4.500a8 8 0 1010 10z"/>',
+qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500zM14 19h1.500M19 14h1"/>',
+gens:'<circle cx="9" cy="8.500" r="3"/><path d="M3.500 19c.5-3.500 2.700-5 5.500-5s5 1.500 5.500 5M16 5.800a3 3 0 010 5.400M17.500 14.300c1.800.6 2.800 2.200 3 4.700"/>',
+corbeille:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',rang:'<path d="M5 8h14M5 12h14M5 16h14"/>',loupe:'<circle cx="11" cy="11" r="5.500"/><path d="M15.500 15.500L20 20"/>',
+suivre:'<path d="M4 6.500c2.500-.5 4.500 0 6 1v10c-1.500-1-3.500-1.500-6-1zM20 12V6.500c-2.500-.5-4.500 0-6 1M14.500 17.500h6M18 15l2.500 2.500L18 20"/>'};
+const ic=(n,t=20)=>`<svg class="dl-ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAITS[n]||''}</svg>`;
+const rosette=(n,fini)=>`<svg class="dl-rosette${fini?' dl-pleine':''}" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><rect x="9" y="9" width="30" height="30" rx="2.500"/><rect x="9" y="9" width="30" height="30" rx="2.500" transform="rotate(45 24 24)"/><circle cx="24" cy="24" r="10.500"/>${fini?'<path d="M18.500 24.500l4 4 7.500-8.500"/>':`<text x="24" y="29.500" text-anchor="middle">${n}</text>`}</svg>`;
+const coins=()=>['hg','hd','bg','bd'].map(c=>`<svg class="dl-coin dl-${c}" viewBox="0 0 60 60" width="60" height="60" aria-hidden="true"><path d="M4 56V18C4 10 10 4 18 4h38M4 30c8 0 12-4 12-12M16 18c0-7 5-10 10-8s4 9-1 9-5-6 0-6M30 4c0 8-4 12-12 12"/></svg>`).join('');
+const pluriel=(n,un,des)=>n+' '+(n>1?des:un);
+const mesurer=racine=>{for(const x of racine.querySelectorAll('[data-large]'))x.style.width=Math.max(0,Math.min(100,+x.dataset.large))+'%'};
+function part(T,p,o){
+const points=Array.from({length:Math.min(p.x,24)},(_,i)=>`<i class="${i<p.d?'dl-dit':''}"></i>`).join('');
+return`<div class="dl-mien" data-cl="${p.cl}"><p><strong>Ta part : ${p.d} / ${p.x} ${p.x>1?'récitées':'récitée'}</strong><span class="dl-points" aria-hidden="true">${points}</span></p>
+<div class="dl-gestes">${p.d<p.x?`<button class="dl-or" data-dl="fait">${ic('coche',18)} J’ai terminé une récitation</button>`:`<span class="dl-merci">${ic('coche',18)} Ta part est terminée</span>`}
+${p.d>0?`<button class="dl-fin" data-dl="defaire">Corriger (−1)</button>`:''}${p.d<p.x?`<button class="dl-fin" data-dl="rendre">${p.d?'Rendre le reste':'Rendre ma part'}</button>`:''}</div></div>`;
+}
+function carte(T,k,o){
+const etat=D.statut(T),libres=T.g-T.pris,ouvert=o.ouvert===T.id,n=Math.max(1,Math.min(libres,o.compte[T.id]||1));
+const pastille=etat==='complet'?`<b class="dl-pastille dl-vert">Complet ${ic('coche',15)}</b>`:etat==='pris'?`<b class="dl-pastille dl-sable">Tout est pris</b>`:`<b class="dl-pastille dl-vert">${libres} / ${T.g} ${libres>1?'libres':'libre'}</b>`;
+const sous=etat==='complet'?`${T.fait} / ${T.g} terminées`:`Objectif : ${T.g} fois`+(T.fait?` · ${T.fait} ${T.fait>1?'récitées':'récitée'}`:'');
+let corps='';
+if(ouvert){
+corps+=T.miens.map(p=>part(T,p,o)).join('');
+if(libres>0)corps+=`<div class="dl-prise"><p>${o.local?'Combien de fois pour cette personne ?':T.miens.length?'En prendre d’autres ?':'Combien de fois prends-tu ?'}</p>
+<div class="dl-ligne"><div class="dl-pas"><button data-dl="moins" aria-label="Une de moins"${n<=1?' disabled':''}>${ic('moins',18)}</button><output aria-live="polite">${n}</output><button data-dl="plus" aria-label="Une de plus"${n>=libres?' disabled':''}>${ic('plus',18)}</button></div>
+<button class="dl-or" data-dl="prendre">Prendre ${n}× ${ic('fleche',17)}</button></div>
+<label class="dl-nom"><span>${o.local?'Pour qui ?':'Ton nom (facultatif, vu de l’organisateur seulement)'}</span><input type="text" maxlength="32" autocomplete="${o.local?'off':'name'}" value="${o.local?'':esc(o.nom||'')}" data-nom></label>
+<small>${libres-n>0?`${pluriel(libres-n,'fois restera libre','fois resteront libres')} pour les autres`:'Tu prends tout ce qui reste.'}</small></div>`;
+if(T.tous)corps+=`<div class="dl-tous"><h4>${T.tous.length?'Qui a pris quoi':'Personne n’a encore pris cette qaṣîda'}</h4>${T.tous.map(p=>`<div class="dl-qui" data-cl="${p.cl}"><span><strong>${esc(p.nom)||'Sans nom'}</strong><small>${p.d} / ${p.x} ${p.x>1?'récitées':'récitée'}</small></span>
+${p.d<p.x?`<button class="dl-fin" data-dl="fait" aria-label="Une récitation terminée pour ${esc(p.nom)||'ce lecteur'}">+1</button><button class="dl-fin" data-dl="rendre">Libérer</button>`:`<b class="dl-pastille dl-vert">${ic('coche',14)}</b>`}</div>`).join('')}
+<div class="dl-reglage"><span>Objectif</span><div class="dl-pas dl-petit"><button data-dl="objectif" data-d="-1" aria-label="Objectif : une fois de moins"${T.g<=Math.max(1,T.pris)?' disabled':''}>${ic('moins',16)}</button><output>${T.g}</output><button data-dl="objectif" data-d="1" aria-label="Objectif : une fois de plus"${T.g>=99?' disabled':''}>${ic('plus',16)}</button></div>
+${!T.pris&&o.plusieurs?`<button class="dl-fin dl-rouge" data-dl="retirer">${ic('corbeille',16)} Retirer</button>`:''}</div></div>`;
+if(T.n>0)corps+=`<button class="dl-lire" data-dl="lire">${ic('livre',18)} Lire le texte <small>${pluriel(T.n,'page','pages')}</small></button>`;
+}
+return`<article class="dl-q dl-${etat}${ouvert?' dl-ouvert':''}" data-q="${esc(T.id)}"><button class="dl-q-tete" data-dl="ouvrir" aria-expanded="${ouvert}">${rosette(k+1,etat==='complet')}
+<span class="dl-q-nom"><strong>${esc(T.t)}</strong><small>${sous}</small></span>${pastille}</button>${corps?`<div class="dl-q-corps">${corps}</div>`:''}</article>`;
+}
+function repartition(E,o){
+const l=E.textes.map((T,k)=>[T,k]).filter(([T])=>!o.libres||T.pris<T.g);
+return l.length?l.map(([T,k])=>carte(T,k,{...o,plusieurs:E.textes.length>1})).join(''):`<p class="dl-vide">Tout est pris. Merci à chacun.</p>`;
+}
+function heros(E,o){
+const b=D.bilan(E);
+return`<section class="dl-heros">${coins()}<div class="dl-h-haut"><span class="dl-badge">${o.local?'Sur cet appareil':'Distribution en direct'}</span><span class="dl-badge dl-clair">${b.fait} / ${b.objectif} ${b.objectif>1?'récitations':'récitation'}</span></div>
+<h2>${esc(E.t)}</h2><p>${o.sous||'Sans compte · chacun prend ce qu’il peut réciter'}</p>
+<div class="dl-barre" role="img" aria-label="${b.fait} récitées, ${b.pris} prises sur ${b.objectif}"><i class="dl-b-pris" data-large="${b.objectif?100*b.pris/b.objectif:0}"></i><i class="dl-b-fait" data-large="${b.objectif?100*b.fait/b.objectif:0}"></i></div>
+<p class="dl-h-bilan">${b.complet?'Tout est récité.':`${pluriel(b.fait,'récitée','récitées')} · ${pluriel(b.pris,'prise','prises')} · ${pluriel(b.libres,'libre','libres')}`}${!o.local&&E.la?` · ${pluriel(E.la,'présent','présents')}`:''}</p>${o.actions||''}</section>`;
+}
+function lecteur(racine,o){
+let page=Math.max(1,Math.min(o.total,o.page||1)),vivant=true,tour=0,s=null,x0=null;
+racine.innerHTML=`<div class="dl-lecteur${o.nuit?' dl-nuit':''}"><div class="dl-l-tete"><button data-l="quitter" aria-label="Fermer la lecture">${ic('retour',22)}</button>
+<div><strong id="dl-l-titre"></strong><small id="dl-l-sous"></small></div><button data-l="nuit" aria-label="Lecture de nuit" aria-pressed="${!!o.nuit}">${ic('lune',20)}</button></div>
+<div class="dl-l-bande" id="dl-l-bande" hidden></div>
+<div class="dl-l-vue" id="dl-l-vue" tabindex="0" aria-live="polite"></div>
+<div class="dl-l-pied"><button data-l="avant" aria-label="Page précédente">${ic('gauche',24)}</button><input type="range" id="dl-l-fil" min="1" max="${o.total}" step="1" aria-label="Aller à une page"${o.total<2?' disabled':''}><button data-l="apres" aria-label="Page suivante">${ic('droite',24)}</button></div></div>`;
+const $=q=>racine.querySelector(q),vue=$('#dl-l-vue'),fil=$('#dl-l-fil');
+async function montrer(){
+const moi=++tour,ou=o.ou(page);
+$('#dl-l-titre').textContent=ou.titre;$('#dl-l-sous').textContent=`Page ${page} / ${o.total}`+(ou.sur&&ou.sur!==o.total?` · ${ou.locale} / ${ou.sur} de ce texte`:'');
+fil.value=page;$('[data-l=avant]').disabled=page<=1;$('[data-l=apres]').disabled=page>=o.total;
+vue.classList.add('dl-charge');
+let p;try{p=await o.donner(page)}catch(err){p={k:'e',m:err&&err.message}}
+if(!vivant||moi!==tour)return;
+vue.classList.remove('dl-charge','dl-zoom');
+if(p.k==='i')vue.innerHTML=`<img class="dl-l-img" alt="Page ${page} : ${esc(ou.titre)}" src="${esc(p.url)}" draggable="false">`;
+else if(p.k==='x')vue.innerHTML=`<div class="dl-l-texte" dir="auto">${p.lignes.map(l=>`<p dir="auto">${esc(l)}</p>`).join('')}</div>`;
+else vue.innerHTML=`<div class="dl-l-attente"><p>${esc(p.m||'Cette page n’est pas encore arrivée.')}</p><button class="dl-or" data-l="encore">Réessayer</button></div>`;
+vue.scrollTop=0;vue.scrollLeft=0;
+if(page<o.total)Promise.resolve().then(()=>o.donner(page+1)).catch(()=>{});
+}
+function bande(){
+const b=$('#dl-l-bande');if(!b)return;
+if(!s||s.etat==='seul'){b.hidden=true;return}
+b.hidden=false;b.className='dl-l-bande'+(s.etat==='detache'?' dl-libre':'');
+b.innerHTML=s.etat==='suit'?`<span class="dl-vif"></span> En direct · tu suis la page du guide`:`<span>Le guide est à la page ${s.guide}</span><button data-l="revenir">Revenir à la page du guide</button>`;
+}
+function aller(g,deLoin){g=Math.round(g);if(g<1||g>o.total||g===page)return;page=g;montrer();if(!deLoin&&o.surPage)o.surPage(page)}
+racine.addEventListener('click',e=>{
+const b=e.target.closest('[data-l]');
+if(!b){if(e.target.closest('.dl-l-img'))vue.classList.toggle('dl-zoom');return}
+const a=b.dataset.l;
+if(a==='avant')aller(page-1);else if(a==='apres')aller(page+1);else if(a==='encore')montrer();else if(a==='quitter')o.quitter();else if(a==='revenir'&&o.revenir)o.revenir();
+else if(a==='nuit'){const n=racine.firstElementChild.classList.toggle('dl-nuit');b.setAttribute('aria-pressed',n);if(o.surNuit)o.surNuit(n)}
+});
+fil.addEventListener('change',()=>aller(+fil.value));
+fil.addEventListener('input',()=>{$('#dl-l-sous').textContent=`Page ${fil.value} / ${o.total}`});
+racine.addEventListener('keydown',e=>{if(e.target===fil)return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();aller(page+1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();aller(page-1)}});
+try{vue.focus({preventScroll:true})}catch(e){}
+vue.addEventListener('pointerdown',e=>{x0=vue.classList.contains('dl-zoom')?null:[e.clientX,e.clientY]});
+vue.addEventListener('pointerup',e=>{if(!x0)return;const dx=e.clientX-x0[0],dy=e.clientY-x0[1];x0=null;if(Math.abs(dx)>64&&Math.abs(dx)>2*Math.abs(dy))aller(page+(dx<0?1:-1))});
+montrer();
+return{page:()=>page,aller:g=>aller(g,true),suivre(n){s=n;bande()},fermer(){vivant=false},
+annoncer(t){const b=$('#dl-l-bande');if(!b)return;b.hidden=!t;b.className='dl-l-bande';b.innerHTML=t?'<span class="dl-vif"></span> '+esc(t):''}};
+}
+return{esc,ic,rosette,coins,pluriel,mesurer,repartition,heros,lecteur};
+})(DolluCoeur);
+const DolluInvite=((D,V)=>{'use strict';
+const MOTS={gone:'Ce partage est terminé, ou le code est faux.',reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',busy:'Trop de monde à la fois. Réessaie dans un instant.',
+bad:'Cette demande n’a pas été acceptée.',fini:'Cette part est déjà terminée.',borne:'Rien à corriger ici.'};
+function image(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:a[0]===0xff?'image/jpeg':'image/webp'})}
+function ouvrir(racine,o){
+let E=null,vivant=true,minuteur=0,L=null,s=D.suivi.creer(1),ouvert='',libres=false,lu=null,occupe=false,rate=0;
+const compte={},pages=new Map();
+const dire=m=>o.avis(m),mot=e=>MOTS[e]||MOTS.bad;
+const corps=d=>{const x={c:o.code,...d};if(o.dev)x.dev=o.dev;if(o.admin)x.admin=o.admin;return x};
+async function appel(action,d){try{return await o.appel(action,corps(d))}catch(err){return{e:'reseau',m:err&&err.message}}}
+async function page(i,n){
+const cle=i+':'+n;if(pages.has(cle))return pages.get(cle);
+const r=await appel('page',{i,n});
+if(r.e)throw Error(r.e==='attente'?'Cette page n’est pas encore arrivée. Elle s’affichera dès que le guide l’aura envoyée.':mot(r.e));
+const v=r.k==='i'?{k:'i',url:URL.createObjectURL(r.blob||image(r.b))}:{k:'x',lignes:r.lignes||JSON.parse(r.b)};
+pages.set(cle,v);
+if(pages.size>48){const [k,x]=pages.entries().next().value;if(x.url)URL.revokeObjectURL(x.url);pages.delete(k)}
+return v;
+}
+const livre=()=>({textes:lu?[{id:lu.id,titre:lu.t,pages:lu.n}]:E.textes.filter(t=>t.n>0).map(t=>({id:t.id,titre:t.t,pages:t.n}))});
+function lire(T){
+lu=T||null;const B=livre(),total=D.total(B);
+if(!total){dire('Ce partage ne contient pas encore de pages.');lu=null;return}
+clearTimeout(minuteur);
+L=V.lecteur(racine,{total,page:E.k==='d'?s.page:1,nuit:o.nuit&&o.nuit(),
+ou:g=>{const r=D.resoudre(B,g);return{titre:r.texte.titre,locale:r.locale,sur:r.texte.pages}},
+donner:g=>{const r=D.resoudre(B,g);return page(r.texte.id,r.locale)},
+surPage:g=>{if(E.k==='d'){s=D.suivi.tourner(s,g,total);L.suivre(s)}if(o.surPage)o.surPage(g)},
+revenir:()=>{s=D.suivi.revenir(s);L.aller(s.page);L.suivre(s)},
+surNuit:n=>{if(o.surNuit)o.surNuit(n)},
+quitter:()=>{if(E.k==='q'){L.fermer();L=null;lu=null;dessiner();releve()}else o.quitter()}});
+if(E.k==='d')L.suivre(s);
+releve();
+}
+function dessiner(){
+if(!vivant||!E||L)return;
+if(E.k==='d'){lire();return}
+const champ=document.activeElement;if(champ&&champ.matches&&champ.matches('[data-nom]')&&racine.contains(champ))return;
+const b=D.bilan(E);
+racine.innerHTML=`<div class="dl-salle">${V.heros(E,{local:o.local,sous:o.sous,actions:o.actions?o.actions(E):''})}
+<div class="dl-rubrique"><h3>Qaṣâ’id à répartir</h3><button class="dl-filtre" data-dl="libres" aria-pressed="${libres}">${V.ic('coche',15)} Libres uniquement</button></div>
+<div class="dl-liste">${V.repartition(E,{ouvert,compte,libres,nom:o.nom?o.nom():'',local:o.local})}</div>
+${b.complet?`<p class="dl-accompli">${V.ic('coche',18)} Toutes les récitations sont terminées.</p>`:''}</div>`;
+V.mesurer(racine);
+}
+function recu(r){
+rate=0;
+if(r.textes)E=r;else if(E&&r.la!==undefined)E.la=r.la;
+if(!E)return;
+if(o.surEtat)o.surEtat(E);
+if(E.k==='d'){
+const total=E.textes.reduce((n,t)=>n+t.n,0),avant=s;
+s=D.suivi.recu(s,E.page,E.suivre,total);
+if(L){if(s.etat==='suit'&&L.page()!==s.page)L.aller(s.page);if(s.etat!==avant.etat||s.guide!==avant.guide)L.suivre(s)}
+else if(s.etat==='seul'&&avant.page===1&&E.page>1)s={...s,page:E.page}; // à l'arrivée, on ouvre où en est le guide
+}
+if(r.textes)dessiner();
+}
+async function releve(){
+clearTimeout(minuteur);if(!vivant)return;
+if(!document.hidden){
+const r=await appel('get',E?{v:E.v}:{});if(!vivant)return;
+if(r.e==='gone'||r.e==='bad'){fin(mot(r.e));return}
+if(r.e){if(!E&&++rate>1){fin(r.m||mot(r.e),true);return}}else recu(r);
+}
+const la=E&&E.la||0;
+minuteur=setTimeout(releve,o.local?60000:(E&&E.k==='d'?2200:4000)+(la>150?5000:la>60?2500:0));
+}
+function fin(message,encore){
+clearTimeout(minuteur);if(L){L.fermer();L=null}
+racine.innerHTML=`<div class="dl-fin-salle"><p>${V.esc(message)}</p>${encore?`<button class="dl-or" data-dl="encore">Réessayer</button>`:''}<button class="dl-fin" data-dl="sortir">Retour</button></div>`;
+}
+async function agir(action,d,bien){
+if(occupe)return;occupe=true;
+const r=await appel(action,d);occupe=false;if(!vivant)return;
+if(r.e==='reste'){dire(action==='take'?(r.r>0?`Il n’en reste que ${r.r}. Choisis-en ${r.r>1?r.r+' ou moins':'une'}.`:'Quelqu’un vient de prendre les dernières.'):`Déjà ${r.r} ${r.r>1?'prises':'prise'} : l’objectif ne peut pas descendre plus bas.`)}
+else if(r.e)dire(r.m||mot(r.e));else if(bien)dire(bien);
+const f=await appel('get',{});if(!vivant)return;
+if(!f.e)recu(f);
+}
+racine.addEventListener('click',e=>{
+const b=e.target.closest('[data-dl]');if(!b||!vivant)return;
+const a=b.dataset.dl,q=b.closest('[data-q]'),id=q&&q.dataset.q,T=E&&id&&E.textes.find(t=>t.id===id),cl=+((b.closest('[data-cl]')||{dataset:{}}).dataset.cl||0);
+if(a==='sortir'){o.quitter();return}
+if(a==='encore'){racine.innerHTML='<p class="dl-attente">Connexion…</p>';rate=0;releve();return}
+if(a==='libres'){libres=!libres;dessiner();return}
+if(!T)return;
+const reste=T.g-T.pris,n=Math.max(1,Math.min(reste,compte[id]||1));
+if(a==='ouvrir'){ouvert=ouvert===id?'':id;dessiner();if(ouvert){const c=racine.querySelector('.dl-ouvert');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'})}}
+else if(a==='moins'||a==='plus'){compte[id]=Math.max(1,Math.min(reste,n+(a==='plus'?1:-1)));const champ=q.querySelector('[data-nom]'),v=champ&&champ.value;dessiner();const c=racine.querySelector('.dl-ouvert [data-nom]');if(c&&v&&o.local)c.value=v}
+else if(a==='prendre'){
+const champ=q.querySelector('[data-nom]'),nom=D.texte(champ?champ.value:'',32);
+if(o.local&&nom.length<2){dire('Écris le nom de la personne.');if(champ)champ.focus();return}
+if(!o.local&&o.poserNom)o.poserNom(nom);
+if(champ)champ.blur();
+compte[id]=1;agir('take',{i:id,x:n,nom},o.local?`${n} ${n>1?'récitations notées':'récitation notée'} pour ${nom}.`:`C’est noté : ${n} ${n>1?'récitations':'récitation'} pour toi.`);
+}
+else if(a==='fait')agir('step',{cl,d:1});
+else if(a==='defaire')agir('step',{cl,d:-1});
+else if(a==='rendre')agir('drop',{cl},'C’est rendu : d’autres peuvent la prendre.');
+else if(a==='objectif')agir('rule',{op:'objectif',i:id,g:T.g+(+b.dataset.d)});
+else if(a==='retirer')agir('rule',{op:'retrait',i:id},'Qaṣîda retirée.');
+else if(a==='lire')lire(T);
+});
+const visible=()=>{if(!document.hidden&&vivant)releve()};
+document.addEventListener('visibilitychange',visible);
+racine.innerHTML='<p class="dl-attente">Ouverture du partage…</p>';
+releve();
+return{
+fermer(){vivant=false;clearTimeout(minuteur);document.removeEventListener('visibilitychange',visible);if(L)L.fermer();for(const v of pages.values())if(v.url)URL.revokeObjectURL(v.url);pages.clear()},
+rafraichir:()=>agir('get',{}),etat:()=>E,enLecture:()=>!!L
+};
+}
+return{ouvrir};
+})(DolluCoeur,DolluVues);
+(function(){'use strict';
+var D=DolluCoeur,LOCAL=location.hostname==='127.0.0.1',API=LOCAL?'/api':'https://fsktclgccjayztlmorwy.supabase.co/rest/v1/rpc/community_dollu',CLE='sb_publishable_mrW3ghPrIQi8P0X499AtAw_iNzOV2ab';
+var app=document.getElementById('app'),zoneAvis=document.getElementById('avis'),vue=null,minuteur=0,verrou=null;
+function garde(k,v){try{if(v===undefined)return localStorage.getItem('dollu.'+k)||'';localStorage.setItem('dollu.'+k,v)}catch(e){}return''}
+function appareil(){var d=garde('dev');if(!D.jeton(d)){d=D.secret();garde('dev',d)}return d}
+function avis(m){clearTimeout(minuteur);zoneAvis.innerHTML='<p>'+DolluVues.esc(m)+'</p>';minuteur=setTimeout(function(){zoneAvis.innerHTML=''},4200)}
+function appel(action,d){
+return fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:CLE},body:JSON.stringify({p_action:action,p_data:d})})
+.then(function(r){if(!r.ok)throw Error('http');return r.json()}).catch(function(){return{e:'reseau'}})
+}
+function eveil(){if(!navigator.wakeLock||verrou||document.hidden)return;navigator.wakeLock.request('screen').then(function(v){verrou=v;v.addEventListener('release',function(){verrou=null})}).catch(function(){})}
+function sommeil(){if(verrou){verrou.release().catch(function(){});verrou=null}}
+function fermer(){if(vue){vue.fermer();vue=null}sommeil()}
+function entree(message){
+fermer();document.title='Dollu partagé';document.getElementById('pg-quoi').textContent='Dollu partagé';
+app.innerHTML='<div class="pg-entree"><h2>Ouvrir un partage</h2><p>'+DolluVues.esc(message||'Écris le code de 6 signes reçu avec le lien ou le QR.')+'</p>'
++'<form><input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code du partage" required><button class="dl-or">Ouvrir '+DolluVues.ic('fleche',17)+'</button></form></div>';
+app.querySelector('form').addEventListener('submit',function(e){
+e.preventDefault();var c=String(e.target.c.value).toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(!D.code(c)){avis('Ce code n’a pas la bonne forme : 6 lettres ou chiffres.');return}
+location.hash=c;
+});
+}
+function ouvrir(){
+var c=decodeURIComponent(location.hash.slice(1)).toUpperCase();
+if(!c){entree();return}
+if(!D.code(c)){entree('Ce lien est incomplet. Écris le code de 6 signes.');return}
+fermer();app.innerHTML='';
+vue=DolluInvite.ouvrir(app,{code:c,dev:appareil(),appel:appel,nom:function(){return garde('nom')},poserNom:function(n){garde('nom',n)},avis:avis,
+nuit:function(){return garde('nuit')==='1'},surNuit:function(n){garde('nuit',n?'1':'0')},
+quitter:function(){if(location.hash)location.hash='';else entree()},
+surEtat:function(E){document.title=E.t;document.getElementById('pg-quoi').textContent=E.k==='d'?'Dollu partagé':'Distribution Qaṣâ’id';if(E.k==='d')eveil()}});
+}
+window.addEventListener('hashchange',ouvrir);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&vue&&vue.enLecture())eveil()});
+ouvrir();
+})();</script>
+</body>
+</html>

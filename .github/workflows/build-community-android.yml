@@ -116,12 +116,15 @@ jobs:
           python check_page.py demandes & demandes=$!
           wait $noms
           wait $demandes
+      - name: Dollu, page des invités (deux lecteurs, un guide, coupure de réseau)
+        working-directory: server/android/dollu
+        run: python check_page.py
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository
           key: maven-${{ hashFiles('server/android/kamil/essai/avis.py') }}
           restore-keys: maven-
-      - name: Khatm Kamil, notifications exécutées sur Android 15
+      - name: Khatm Kamil et Dollu, notifications et rappels exécutés sur Android 15
         run: python3 server/android/kamil/essai/avis.py
       - name: Khatm Kamil, module SQL sur une base PostgreSQL d'essai
         run: |
@@ -129,6 +132,8 @@ jobs:
           sudo -u postgres psql -qc "create role essai login superuser password 'essai'"
           npm i --silent --no-save --prefix /tmp/pg pg@8.16.3
           KAMIL_PG=postgres://essai:essai@127.0.0.1:5432/postgres KAMIL_PG_MODULE=/tmp/pg/node_modules/pg bash server/android/kamil/check_sql.sh
+      - name: Dollu, module SQL sur la même base d'essai (règles, concordance, prises simultanées)
+        run: DOLLU_PG=postgres://essai:essai@127.0.0.1:5432/postgres bash server/android/dollu/check_sql.sh
       - name: Configurer le SDK Android (outils CLI 12.0)
         uses: android-actions/setup-android@v4.0.4
         with:

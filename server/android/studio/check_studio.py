@@ -88,7 +88,7 @@ def check_studio(browser, route, entry, width, height, capture):
     # L'accueil vide explique les trois pas ; l'onglet « Studio » a pris place parmi ceux des Livres.
     p.goto(entry + '#studio')
     p.wait_for_selector('.st-accueil')
-    assert [' '.join(x.split()) for x in p.locator('#st .lr-onglets a').all_text_contents()] == ['Patrimoine', 'Œuvres', 'Studio', 'Mes fichiers']
+    assert [' '.join(x.split()) for x in p.locator('#st .lr-onglets a').all_text_contents()] == ['Patrimoine', 'Œuvres', 'Studio', 'Dollu', 'Fichiers']
     assert ' '.join(p.locator('#st .lr-onglets a[aria-current="page"]').text_content().split()) == 'Studio'
     p.evaluate(MICRO)
     tient()

@@ -76,6 +76,14 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Une répétition entière s'envoie au Kourel en un fichier ; la sauvegarde garde le travail, pas les sons ni les pages.
 - Le choix de fichiers d'Android propose maintenant ensemble un PDF et des photos quand un écran accepte les deux.
 
+### Mes Dollu et Distribution Qaṣâ'id
+- Nouvel onglet « Dollu » dans l'espace Livres. Un Dollu réunit des textes (PDF, photos, textes de tes livres) numérotés à la suite, avec reprise à la page laissée.
+- Planning par jours et heures, rappels sur Android (canal « Rappels Dollu »), suivi de la semaine. Rien n'est compté en série ni classé.
+- Partage par lien ou QR : les invités lisent sans application. « Laisser suivre mes pages » fait tourner leur page avec la tienne ; chacun peut feuilleter seul puis revenir.
+- Distribution Qaṣâ'id : chacun prend le nombre de récitations qu'il peut faire ; une récitation n'est jamais donnée deux fois, même prise au même instant. Noms vus du seul organisateur, bilan à envoyer.
+- Les pages partagées s'effacent à l'arrêt du partage, ou après 14 jours sans activité (`server/sql/community-dollu.sql`, `docs/DOLLU.md`).
+- Studio de répétition : « Se tester » répondait « Le micro n'est pas disponible » alors que le micro était autorisé. L'autorisation Android qui manquait est déclarée.
+
 ### Patrimoine Soufi
 - Nouvelle rubrique dans l'onglet Livres : 12 maîtres du Sénégal, d'Afrique de l'Ouest, du Maghreb et d'Orient, avec leur vie, 54 étapes à lire une à une, leurs œuvres, leurs lieux et les sources.
 - Atlas hors connexion : 32 lieux, le voyage de chaque vie, le chemin des voies jusqu'au Sénégal, six lignées et une frise des époques.

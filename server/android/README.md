@@ -12,6 +12,7 @@ L'interface est une seule page, construite à partir d'une coque et d'espaces in
 | `livres/` | Livres et khassaïdes ajoutés par le lecteur |
 | `oeuvres/` | Khassaïdes et œuvres : texte vers par vers, voix synchronisée, calage (`docs/OEUVRES.md`) |
 | `studio/` | Studio de répétition : pages, audio de référence, passages, coupes, essais, retours, partage Android (`docs/STUDIO.md`) |
+| `dollu/` | Mes Dollu et Distribution Qaṣâ'id : recueils, planning et rappels, partage suivi, répartition, page des invités (`docs/DOLLU.md`) |
 | `tafsir/` | Explication des versets |
 | `qibla/` | Direction de la Qibla |
 | `kamil/` | Khatm Kamil et la page des participants |
