@@ -243,6 +243,13 @@ class Preparer(unittest.TestCase):
             self.assertEqual((p['id'], p['nom'], p['sha256']), (q['id'], q['nom'], q['sha256']), 'le même son, jamais encodé deux fois')
             self.assertLess(max(abs(a[0] - b[0]) for a, b in zip(p['reperes'], q['reperes'], strict=True)), 60)
 
+    def test_trois_vers_au_doigt_n_enseignent_pas_une_syllabe_de_trop(self):
+        """L'air appris sur les deux premiers vers seulement peut se figer une syllabe trop tard. Selon la machine qui encode, une même voix y tombait ou non."""
+        for style, graine, n in (('rajass', 10, 4), ('rajass', 28, 4), ('rajass', 33, 4), ('kurel', 14, 4), ('kurel', 43, 4), ('kurel', 48, 4), ('rajass', 1, 6)):
+            y, vrais = essai.chant(vers=n, style=style, graine=graine, pas=.105, bruit=.0005, echo=.1)
+            r, _, _ = reperes.proposer(y, n, [[ms + 120, v, m] for ms, v, m in vrais if v < 3 and m == 1])
+            self.assertLess(max(abs(a[0] - b[0]) for a, b in zip(r, vrais, strict=True)), 60, (style, graine))
+
     def test_le_debut_lu_sur_un_lecteur(self):
         """Un lecteur affiche la seconde entière : « 0:08 » veut dire entre 8 et 9."""
         for intro in (3.8, 8.7):

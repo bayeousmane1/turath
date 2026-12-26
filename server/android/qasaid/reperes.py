@@ -217,7 +217,10 @@ def _chercher(t, w, hors, dessin, types, fenetres, durees, modeles=None, tours=5
     rang, mieux = np.array(types), None
     for _ in range(tours):
         l = _decouper(t, w, types, durees, modeles, dessin, fenetres, hors)
-        if not l or mieux is not None and np.array_equal(l[0], mieux['bornes']):
+        if not l:
+            break
+        if mieux is not None and np.array_equal(l[0], mieux['bornes']):
+            mieux['note'] = l[1]               # les mêmes places, notées cette fois avec l'air appris : deux départs se comparent
             break
         a, b = t[l[0][:-1]], t[l[0][1:]]
         durees = [float(np.median((b - a)[rang == k])) if (rang == k).any() else durees[k] for k in range(3)]
@@ -305,7 +308,9 @@ def proposer(x, vers, reperes=(), fois=None, dire=lambda s: None):
         # L'air s'apprend d'abord sur ce que le doigt a posé, puis se cherche dans tout le reste.
         connus = int(premiere[len(poses) - 1])
         d = _chercher(t, w, hors, dessin, unites[:connus], {k: f for k, f in fenetres.items() if k <= connus}, durees) if connus >= 4 else None
-        s = _chercher(t, w, hors, dessin, unites, fenetres, d['durees'] if d else durees, d and d['modeles'])
+        # Deux départs, là aussi : ce que ces premiers vers ont appris, puis rien. Deux vers peuvent enseigner un air pris une syllabe trop tard.
+        departs = [(d['durees'], d['modeles'])] * bool(d) + [(durees,)]
+        s = max(filter(None, (_chercher(t, w, hors, dessin, unites, fenetres, *e) for e in departs)), key=lambda x: x['note'], default=None)
         if not s:
             raise SystemExit('Ces repères ne suivent pas la voix : vérifie les premiers vers calés au doigt.')
     r, doute, d, u = [], [], _doute(s), 0

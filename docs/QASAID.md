@@ -211,17 +211,16 @@ Un début est dit juste à 0,15 seconde près. Mesures sur 240 récitations **de
 |---|---|---|---|
 | Une respiration entre les vers, solo ou groupe | 100 % | 100 % | 100 % |
 | Groupe qui reprend chaque vers | 100 % | 100 % | 100 % |
-| Solo sans pause | 100 % | 100 % | 99 % |
-| Groupe sans pause | 100 % | 100 % | 96 % |
-| Groupe sans pause, avec écho | 96 % | 96 % | 97 % |
-| Après une introduction, solo ou groupe | 95 à 98 % | 100 % | 100 % |
-| Groupe, un refrain tous les trois vers | 27 % | 31 % | 100 % |
-| Groupe, chaque vers empiète sur le suivant | 15 % | 20 % | 89 % |
+| Sans pause, solo ou groupe | 100 % | 100 % | 100 % |
+| Groupe sans pause, avec écho | 96 % | 96 % | plus de 99 % |
+| Après une introduction, solo ou groupe | 100 % | 100 % | 100 % |
+| Groupe, un refrain tous les trois vers | 28 % | 31 % | 100 % |
+| Groupe, chaque vers empiète sur le suivant | 14 % | 20 % | 89 % |
 
-- Si quelque chose précède le premier vers, il faut dire où il commence.
+- Si quelque chose précède le premier vers, dis où il commence. Dans ces essais l'outil le trouve seul, mais l'introduction n'y est qu'une note tenue.
 - Avec un refrain ou des vers qui se chevauchent, trois vers au doigt sont la première étape, pas un recours.
-- « Mal calée » veut dire : moins de neuf débuts justes sur dix. Sans aide, l'outil sait en général qu'il s'est trompé : 45 des 47 récitations mal calées sont annoncées incertaines. Il doute aussi à tort de 19 des 193 autres, dont 9 gardent un début faux.
-- Avec trois vers au doigt, 226 récitations sur 240 sont entièrement justes ; 8 restent mal calées et 6 gardent un début faux. L'outil ne les annonce pas incertaines : il donne des passages à écouter d'abord, pour 12 de ces 14. Les 2 autres ne se découvrent qu'à l'écoute. C'est pourquoi chaque début se vérifie à l'oreille, jusqu'au dernier.
+- « Mal calée » veut dire : moins de neuf débuts justes sur dix. Sans aide, l'outil sait en général qu'il s'est trompé : 45 des 46 récitations mal calées sont annoncées incertaines. Il doute aussi à tort de 12 des 194 autres, dont 2 gardent un début faux.
+- Avec trois vers au doigt, 230 récitations sur 240 sont entièrement justes ; 4 restent mal calées et 6 gardent un début faux. L'outil ne les annonce pas incertaines : il donne des passages à écouter d'abord, pour 7 de ces 10. Les 3 autres ne se découvrent qu'à l'écoute. C'est pourquoi chaque début se vérifie à l'oreille, jusqu'au dernier.
 
 Ce ne sont pas de vraies récitations. La justesse sur une vraie voix sera mesurée avec la première qaṣîda, et un repère n'est tenu pour juste qu'une fois vérifié à l'oreille.
 
