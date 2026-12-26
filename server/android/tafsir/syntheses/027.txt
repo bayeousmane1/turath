@@ -5,7 +5,7 @@
 Deux noms pour un même texte : « Coran », ce que l'on récite ; « Livre », ce que l'on écrit. L'oreille et l'œil.
 ? Que veulent dire ces lettres ?
 @jalalayn | Dieu seul sait ce qu'Il veut dire par là. | الله أعلم بمراده بذلك
-? Pourquoi « clair » ?
+? Pourquoi « limpide » ?
 @mawardi | Il dit ce qui est demandé et ce qui est défendu, ce qui est permis et ce qui ne l'est pas. | لأنه يبين فيه نهيه وأمره، وحلاله وحرامه
 > 12:1 15:1 28:2
 
@@ -85,7 +85,7 @@ Un feu qui brille dans un arbre vert, sans le brûler. On ne s'en approche pas p
 ? Quel était ce feu ?
 @ibnkathir 27:7 | Pas un feu, dit Ibn ʿAbbâs : une lumière éclatante. | لم تكن نارا، إنما كانت نورا يتوهج
 @mawardi 27:7 | C'est l'avis de la plupart. | أنها نور ليس فيها نار، وهو قول الجمهور
-? Qui est « dans le feu » ?
+? Qui se trouve « dans ce feu » ?
 @jalalayn | Moïse, et les anges autour ; ou l'inverse. | أي الملائكة أو العكس
 @mawardi 27:7 | Ou les anges, dit as-Suddî. D'autres avis sont rapportés. | أنهم الملائكة، قاله السدي
 ? Pourquoi « Gloire à Dieu » ?
@@ -166,7 +166,7 @@ Le cœur avait dit oui, la bouche a dit non. Ce n'est pas la preuve qui manquait
 Après Pharaon, qui sait et refuse, deux rois qui savent et remercient. Même pouvoir, autre cœur.
 ? Quel savoir ?
 @jalalayn | Rendre la justice, comprendre les oiseaux, et le reste. | بالقضاء بين الناس ومنطق الطير وغير ذلك
-? Pourquoi « Louange à Dieu » ?
+? Pourquoi « Dieu soit loué » ?
 @ibnkathir | Remercier vaut plus que le bienfait lui-même, écrivait ʿUmar ibn ʿAbd al-ʿAzîz. | إلا كان حمده أفضل من نعمته
 @zamakhshari | C'est le premier effet du savoir. | بأن ما قالاه بعض ما أحدث فيهما إيتاء العلم
 > 21:79 34:13 58:11
@@ -196,7 +196,7 @@ Trois mondes marchent ensemble, et personne ne se bouscule. L'ordre est aussi un
 > 34:12 38:37 21:82
 
 ## 27:18
-= En chemin, ils atteignirent la vallée des fourmis. L'une d'elles cria aux autres : « Vite, à l'abri, chez vous ! Salomon et son armée pourraient vous piétiner sans même le remarquer. »
+= En chemin, ils atteignirent la vallée des fourmis. L'une d'elles cria aux autres : « Vite, à l'abri, chez vous ! Salomon et son armée pourraient vous piétiner sans s'en apercevoir. »
 * نَمْلَةٌ | namla | une fourmi
 * يَحْطِمَنَّكُمْ | yaḥṭimannakum | qu'il ne vous écrase
 Une toute petite voix prévient les siens. Et elle trouve même une excuse à Salomon : « sans s'en apercevoir ». La sourate porte son nom.
@@ -270,7 +270,7 @@ La huppe fait un rapport en trois points : qui gouverne, ce qu'elle possède, o�
 > 34:15 27:26 12:54
 
 ## 27:24
-= C'est devant le soleil, et non devant Dieu, qu'elle se prosterne avec tout son peuple. Satan leur a fait trouver belle leur conduite et leur a barré la route : ils ont perdu la bonne direction.
+= Je l'ai vue se prosterner, avec tout son peuple, devant le soleil et non devant Dieu. Satan leur a fait trouver belle leur conduite et leur a barré la route : ils ont perdu la bonne direction.
 * يَسْجُدُونَ | yasjudûn | ils se prosternent
 * صَدَّهُمْ | ṣaddahum | il les a détournés
 Rien ne leur manque, sauf l'essentiel. Ils remercient la lampe, et oublient Celui qui l'a allumée.
@@ -280,7 +280,7 @@ Rien ne leur manque, sauf l'essentiel. Ils remercient la lampe, et oublient Celu
 > 41:37 6:78 29:38
 
 ## 27:25
-= Ils devraient se prosterner devant Dieu : Il met au jour les trésors cachés du ciel et de la terre ; vos secrets comme vos paroles publiques, Il les connaît.
+= Ils devraient se prosterner devant Dieu : Il met au jour ce que le ciel et la terre tiennent caché, et Il connaît vos secrets aussi bien que ce que vous montrez.
 * الْخَبْءَ | al-khabʾ | ce qui est caché
 * تُخْفُونَ | tukhfûn | vous cachez
 Une huppe passe sa vie à chercher l'eau cachée sous la terre. C'est avec ses mots à elle qu'elle parle de Dieu.
@@ -903,7 +903,7 @@ Peu de gens le suivent encore. Dieu ne lui donne pas un nombre, Il lui donne une
 > 33:3 11:123 43:43
 
 ## 27:80
-= Les morts ne t'entendront pas ; les sourds n'entendront pas non plus ton appel, une fois le dos tourné.
+= Il n'est pas en ton pouvoir de te faire entendre des morts, ni des sourds qui s'en vont, le dos tourné à ton appel.
 * الْمَوْتَىٰ | al-mawtâ | les morts
 * الصُّمَّ | aṣ-ṣumm | les sourds
 * مُدْبِرِينَ | mudbirîn | tournant le dos
@@ -1060,12 +1060,12 @@ Sa mission tient en un verbe : réciter. Le reste se passe entre chacun et Dieu.
 > 10:108 17:15 39:41
 
 ## 27:93
-= Conclus ainsi : « Dieu soit loué ! Ses signes, Il vous les fera voir, et vous saurez les reconnaître. » Rien de ce que vous faites n'échappe à ton Seigneur.
+= Dis encore : « Dieu soit loué ! Ses signes, Il vous les fera voir, et vous saurez les reconnaître. » Rien de ce que vous faites n'échappe à ton Seigneur.
 * سَيُرِيكُمْ | sa-yurîkum | il vous montrera
 * غَافِلٍ | ghâfil | inattentif
-La sourate finit comme la prière de David et de Salomon avait commencé : « Louange à Dieu. »
+La sourate finit comme la prière de David et de Salomon avait commencé : « Dieu soit loué. »
 ? Où verront-ils ces signes ?
 @mawardi 27:91 | Dans les cieux et sur la terre, dit Mujâhid ; ou dans l'au-delà, dit al-Ḥasan. | يريكم في الدنيا ما ترون من الآيات في السماوات والأرض
-? Que veut dire « pas inattentif » ?
+? Pourquoi rien ne Lui échappe-t-il ?
 @ibnkathir 27:91 | Il voit tout. | بل هو شهيد على كل شيء
 > 41:53 14:42 27:15

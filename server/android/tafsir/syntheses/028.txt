@@ -21,9 +21,9 @@ Un livre clair ne veut pas dire un livre simple. Il éclaire : on y voit mieux c
 * نَتْلُو | natlû | nous récitons
 * نَبَإِ | nabaʾ | une nouvelle, un récit important
 Des croyants opprimés à La Mecque écoutent. On va leur raconter comment finit un homme qui se croyait tout-puissant.
-? Pourquoi « en toute vérité » ?
+? Pourquoi « un épisode vrai » ?
 @ibnkathir 28:1 | Le récit est exact, comme si tu y étais. | كأنك تشاهد وكأنك حاضر
-? Pourquoi « pour des gens qui croient » ?
+? Pourquoi « pour ceux qui ont la foi » ?
 @jalalayn | Ce sont eux qui en tirent profit. | لأنهم المنتفعون به
 > 12:3 20:9 79:15
 
@@ -70,11 +70,11 @@ Il a tué des milliers d'enfants pour en éviter un. C'est celui-là qui grandir
 * أَوْحَيْنَا | awḥaynâ | nous avons inspiré
 * الْيَمِّ | al-yamm | le fleuve, la mer
 * رَادُّوهُ | râddûh | nous le rendrons
-Deux ordres, deux « ne… pas », deux promesses, dans un seul verset. On lui demande ce qu'aucune mère ne ferait, et on lui dit pourquoi elle peut.
+Deux ordres, deux consolations, deux promesses, dans un seul verset. On lui demande ce qu'aucune mère ne ferait, et on lui dit pourquoi elle peut.
 ? Comment Dieu lui a-t-Il parlé ?
 @mawardi | Par une idée mise dans son cœur, disent Ibn ʿAbbâs et Qatâda, et non comme à un prophète. | قذفه في قلبها وليس بوحي نبوة
 @jalalayn | Ou par un rêve. | وحي إلهام أو منام
-? Pourquoi « quand tu craindras », puis « n'aie pas peur » ?
+? Pourquoi « tu trembleras », puis « sans peur » ?
 @zamakhshari | La première peur est celle d'un voisin qui entendrait l'enfant ; la seconde, celle du fleuve. | خافت أن يسمع الجيران صوته فينموا عليه
 > 20:38 20:39 28:13
 
@@ -121,7 +121,7 @@ Elle avait la promesse de Dieu, et elle a eu mal quand même. Croire n'empêche 
 Une fille marche le long de l'eau, l'air de rien. Toute la famille repose sur son sang-froid.
 ? Quel était son rôle ?
 @ibnkathir 28:10 | Elle était assez grande pour comprendre, et devait rapporter des nouvelles. | وكانت كبيرة تعي ما يقال لها
-? Que veut dire « de loin » ?
+? Que veut dire « à distance » ?
 @mawardi 28:10 | De côté, dit Ibn ʿAbbâs ; à distance, dit Mujâhid. | عن بعد، قاله مجاهد
 ? De quoi ne s'aperçoivent-ils pas ?
 @jalalayn | Qu'elle est sa sœur, et qu'elle le surveille. | أنها أخته وأنها ترقبه
@@ -376,9 +376,9 @@ Un prophète qui part en courant : le Coran ne le cache pas. Et Dieu ne lui repr
 * الرَّهْبِ | ar-rahb | la peur
 * بُرْهَانَانِ | burhânân | deux preuves
 Entre deux miracles, un conseil tout simple contre la peur : ramène ton bras contre toi.
-? Que veut dire « blanche, sans aucun mal » ?
+? Que veut dire « toute blanche, et saine » ?
 @jalalayn | Lumineuse comme le soleil, et sans maladie. | تضيء كشعاع الشمس تغشي البصر
-? Pourquoi « ton bras » se dit-il « ton aile » ?
+? Pourquoi l'arabe dit-il « ton aile » pour le bras ?
 @jalalayn | Le bras est à l'homme ce que l'aile est à l'oiseau. | لأنها للإنسان كالجناح للطائر
 ? Quelles sont les deux preuves ?
 @mawardi 28:29 | La main et le bâton. | والبرهانان اليد والعصا
@@ -515,7 +515,7 @@ Après la mer, un livre. La délivrance ne suffit pas : il faut encore savoir co
 > 5:44 6:154 17:2
 
 ## 28:44
-= Le jour où Moïse reçut de Nous sa mission, sur le flanc ouest de la montagne, tu n'y étais pas ; tu n'as rien vu de la scène.
+= Quand Moïse reçut de Nous sa mission, sur le flanc ouest de la montagne, tu n'y étais pas ; tu n'en as pas été témoin.
 * الْغَرْبِيِّ | al-gharbiyy | l'ouest
 * الشَّاهِدِينَ | ash-shâhidîn | les témoins
 Tu racontes la scène comme si tu y étais, et tu n'y étais pas. Alors, qui te l'a dite ?

@@ -11,8 +11,8 @@ Trois lettres, dites une par une. La sourate des poètes commence là où aucun 
 = Ces versets sont ceux du Livre limpide.
 * الْكِتَابِ | al-kitâb | le Livre
 * الْمُبِينِ | al-mubîn | clair, qui rend clair
-« Voici » : c'est tout près, à portée de main. Et c'est clair.
-? Pourquoi « clair » ?
+« Ces versets » : c'est tout près, à portée de main. Et c'est limpide.
+? Pourquoi « limpide » ?
 @jalalayn | Il montre où est la vérité et où est l'erreur. | المظهر الحق من الباطل
 @ibnkathir 26:1 | Il sépare le bon chemin du mauvais. | الذي يفصل بين الحق والباطل، والغي والرشاد
 > 12:1 27:1 43:2
@@ -231,7 +231,7 @@ Si Moïse a grandi dans un palais, c'est parce qu'on tuait les enfants dans les 
 = « Le “Seigneur de l'univers” ? demanda Pharaon. Qu'est-ce donc ? »
 * وَمَا | wa-mâ | et qu'est-ce que
 * رَبُّ الْعَالَمِينَ | rabbu l-ʿâlamîn | le Seigneur de l'univers
-Il dit « qu'est-ce que », comme on parle d'une chose. Il va s'entendre répondre « Qui ».
+Il dit « qu'est-ce donc », comme on parle d'une chose. Il va s'entendre répondre « Qui ».
 ? Est-ce une vraie question ?
 @ibnkathir | Non : il se croit le seul seigneur. | ومن هذا الذي تزعم أنه رب العالمين غيري
 ? Peut-on dire ce qu'est Dieu ?
@@ -452,7 +452,7 @@ Il les laisse commencer. Celui qui a la vérité n'a pas besoin de parler le pre
 > 7:116 20:66 10:80
 
 ## 26:44
-= Cordes et bâtons volèrent. « Par la puissance de Pharaon, criaient-ils, la victoire est à nous ! »
+= Les magiciens lancèrent cordes et bâtons. « Par la puissance de Pharaon, dirent-ils, la victoire est à nous ! »
 * حِبَالَهُمْ | ḥibâlahum | leurs cordes
 * بِعِزَّةِ فِرْعَوْنَ | bi-ʿizzati firʿawn | par la puissance de Pharaon
 Chaque récit se ferme sur « ton Seigneur, c'est Lui le Puissant ». Ici, on jure par la puissance d'un homme qui, ce matin, avait peur d'un serpent.
@@ -496,7 +496,7 @@ Pharaon demandait ce que c'était, « le Seigneur de l'univers ». Voilà la ré
 > 7:121 26:23 20:73
 
 ## 26:48
-= Celui de Moïse et d'Aaron. »
+= Celui que Moïse et Aaron ont pour Seigneur. »
 * رَبِّ مُوسَىٰ | rabbi mûsâ | le Seigneur de Moïse
 * هَارُونَ | hârûn | Aaron
 Ils précisent, pour qu'aucun doute ne reste : pas toi.
@@ -541,7 +541,7 @@ Ce matin, ils voulaient un salaire. Ce soir, ils veulent un pardon.
 > 7:126 20:73 26:82
 
 ## 26:52
-= Moïse reçut alors cette révélation : « Profite de la nuit pour partir avec Mes serviteurs : on va vous poursuivre. »
+= Moïse reçut de Nous cette révélation : « Profite de la nuit pour partir avec Mes serviteurs : on va vous poursuivre. »
 * أَسْرِ | asri | pars de nuit
 * مُّتَّبَعُونَ | muttabaʿûn | que l'on poursuit
 « Mes serviteurs » : ceux que Pharaon appelait ses esclaves. Et Dieu les prévient de tout, même du danger.
@@ -733,7 +733,7 @@ Deuxième histoire. Plus de serpent ni de mer : un homme, sa famille, et des que
 > 19:41 6:74 60:4
 
 ## 26:70
-= le jour où il interrogea son père et les siens : « Quel est l'objet de votre culte ? »
+= le jour où il interrogea son père et son peuple : « Quel est l'objet de votre culte ? »
 * أَبِيهِ | abîh | son père
 * تَعْبُدُونَ | taʿbudûn | vous adorez
 Il connaît la réponse. Il veut qu'ils s'entendent la dire.
@@ -749,7 +749,7 @@ Il connaît la réponse. Il veut qu'ils s'entendent la dire.
 Un mot aurait suffi. Ils en font toute une phrase, parce qu'ils en sont fiers.
 ? Pourquoi en disent-ils tant ?
 @jalalayn | Par fierté. | زادوه في الجواب افتخارا به
-? Que veut dire « attachés » ?
+? Que veut dire « sans jamais nous en lasser » ?
 @ibnkathir 26:69 | Ils restaient là à les adorer et à les prier. | مقيمين على عبادتها ودعائها
 > 21:53 7:138 20:91
 
@@ -804,11 +804,11 @@ On peut aimer ses parents sans adorer leurs erreurs.
 > 2:170 31:21 21:54
 
 ## 26:77
-= Tous me sont ennemis. Un seul ne l'est pas, le Seigneur de l'univers,
+= Tout ce que vous adorez m'est ennemi, sauf le Seigneur de l'univers,
 * عَدُوٌّ | ʿaduww | un ennemi
 * إِلَّا | illâ | sauf
 Un homme seul, face à tout un peuple. Et c'est lui qui dit « sauf ».
-? Pourquoi « ennemis » ?
+? Pourquoi « ennemi » ?
 @zamakhshari 26:74 | Les adorer, c'est servir ce qui vous perdra. | وما عبادة من عبد هذه الأصنام إلا عبادة أعداء له
 @ibnkathir 26:69 | Si elles peuvent quelque chose, qu'elles s'en prennent à moi ! | فإني عدو لها لا أباليها
 > 6:78 11:54 43:26
@@ -835,11 +835,11 @@ Un morceau de pain, un verre d'eau. Il n'a pas besoin d'aller chercher plus loin
 > 106:4 16:114 51:58
 
 ## 26:80
-= que la maladie me prenne, et la guérison vient de Lui ;
+= quand je tombe malade, ma guérison vient de Lui ;
 * مَرِضْتُ | mariḍtu | je suis malade
 * يَشْفِينِ | yashfîn | il me guérit
 Il ne dit pas « quand Il me rend malade ». La maladie, il la prend pour lui ; la guérison, il la rend à Dieu.
-? Pourquoi dit-il « je suis malade » ?
+? Pourquoi dit-il « je tombe malade » ?
 @ibnkathir 26:78 | Par politesse envers Dieu. | ولكن أضافه إلى نفسه أدبا
 @zamakhshari 26:74 | Beaucoup de maladies viennent de nos propres excès. | لأن كثيرا من أسباب المرض يحدث بتفريط من الإنسان
 > 21:83 17:82 10:57
@@ -872,7 +872,7 @@ Il finit sa liste par lui-même, avec un mot d'enfant : « j'espère ». C'est l
 Il parlait de Dieu, et le voilà qui Lui parle. On passe de l'un à l'autre sans s'en rendre compte.
 ? Que demande-t-il ?
 @mawardi | Le savoir, dit Ibn ʿAbbâs ; la prophétie, dit as-Suddî. | العلم، قاله ابن عباس
-? Que veut dire « rejoindre les gens de bien » ?
+? Que veut dire « une place parmi les gens de bien » ?
 @ibnkathir | Être avec eux ici et là-bas. | اجعلني مع الصالحين في الدنيا والآخرة
 > 12:101 27:19 3:193
 
@@ -1087,9 +1087,9 @@ Dans l'histoire d'Abraham, aucun miracle. Le signe, ce sont ses questions.
 * رَبَّكَ | rabbak | ton Seigneur
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Abraham avait dit « j'espère ». Voilà sur quoi il comptait.
-? Que veut dire « le Puissant » ?
+? Que veut dire « Puissant » ?
 @ibnkathir 26:1 | Rien ne Lui résiste. | الذي عز كل شيء وقهره وغلبه
-? Et « le Très Miséricordieux » ?
+? Et « Très Miséricordieux » ?
 @jalalayn 26:9 | Il est miséricordieux avec ceux qui croient. | يرحم المؤمنين
 > 26:9 14:36 60:7
 
@@ -1459,7 +1459,7 @@ Leurs châteaux défiaient le temps. Il a suffi du vent.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Eux aussi se disaient puissants. « Qui est plus fort que nous ? » demandaient-ils.
-? Que veut dire « le Puissant » ?
+? Que veut dire « Puissant » ?
 @ibnkathir 26:1 | Celui qui domine tout. | الذي عز كل شيء وقهره وغلبه
 @tabari | Fort contre Ses ennemis, bon envers ceux qui croient en Lui. | في انتقامه من أعدائه
 > 41:15 26:9 11:66
@@ -1591,7 +1591,7 @@ Il y a des gens qui abîment un peu et réparent un peu. Ceux-là ne faisaient q
 = « On t'a jeté un sort, répondirent-ils, voilà tout.
 * الْمُسَحَّرِينَ | al-musaḥḥarîn | les ensorcelés
 Quand on ne peut pas répondre à une idée, on dit que l'autre n'a plus sa tête.
-? Que veut dire « ensorcelé » ?
+? Que veut dire « on t'a jeté un sort » ?
 @ibnkathir | Tu n'as plus ta raison. | مسحور لا عقل لك
 @mawardi | Ou : tu n'es qu'un être créé, dit Ibn ʿAbbâs. | من المخلوقين، قاله ابن عباس
 > 17:47 25:8 26:185
@@ -1904,7 +1904,7 @@ On croit voler trois grains. Le verset appelle cela « corrompre la terre ».
 > 7:85 11:85 2:60
 
 ## 26:184
-= Prenez garde à votre Créateur, qui a créé aussi tous ceux d'avant vous. »
+= Vivez dans la crainte de votre Créateur, qui a créé aussi les générations d'avant. »
 * خَلَقَكُمْ | khalaqakum | il vous a créés
 * الْجِبِلَّةَ | al-jibilla | la foule des créatures
 Celui qui vous a faits voit aussi votre pouce sur la balance.
@@ -2035,7 +2035,7 @@ Une nouvelle attendue depuis longtemps n'est pas une nouveauté.
 > 61:6 7:157 87:18
 
 ## 26:197
-= Les savants des Enfants d'Israël en ont connaissance : cela ne leur suffit-il pas comme signe ?
+= Les savants des Enfants d'Israël connaissent ce Coran : ceux qui le refusent ne voient-ils pas là un signe ?
 * آيَةً | âya | un signe
 * عُلَمَاءُ | ʿulamâʾ | les savants
 Pour vérifier une nouvelle, on va voir ceux qui savent. Le Coran les y invite.

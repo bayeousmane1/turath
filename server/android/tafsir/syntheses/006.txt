@@ -35,7 +35,7 @@ Deux échéances : l'une que chacun rencontrera, l'autre que Dieu seul connaît.
 * جَهْرَكُمْ | jahrakum | ce que vous montrez
 * تَكْسِبُونَ | taksibûn | vous acquérez, par vos actes
 Il n'y a pas de lieu où l'on serait seul.
-? Que veut dire « Dieu dans les cieux et sur la terre » ?
+? Que veut dire « au ciel comme sur la terre » ?
 @zamakhshari | Il y est connu et reconnu comme seul Dieu. | أو هو المعروف بالإلهية أو المتوحد بالالهية فيها
 ? Que sait-Il de nous ?
 @jalalayn | Ce que nous murmurons comme ce que nous disons tout haut. | ما تسرون وما تجهرون به بينكم
@@ -182,13 +182,13 @@ Celui qui a besoin de pain ne peut pas être un dieu. Celui qui le donne, si.
 > 51:57 35:1 39:12
 
 ## 6:15
-= Réponds : « Désobéir à mon Seigneur ? J'aurais trop peur du châtiment, en un jour aussi immense. »
+= Réponds : « Désobéir à mon Seigneur, ce serait m'exposer au châtiment d'un jour immense, et je le redoute. »
 * عَصَيْتُ | ʿaṣaytu | je désobéis
 * أَخَافُ | akhâfu | je crains
 Le Prophète ﷺ ne se place pas au-dessus de la loi qu'il transmet.
 ? Quel est ce jour ?
 @jalalayn | Le Jour de la Résurrection. | هو يوم القيامة
-@tabari | Il est dit « terrible » parce que tout y effraie. | لعظم هوله، وفظاعة شأنه
+@tabari | Il est dit « immense » parce que tout y effraie. | لعظم هوله، وفظاعة شأنه
 ? Désobéir en quoi ?
 @samarqandi | En revenant à la religion de ses ancêtres. | إن عصيت ربي فرجعت إلى آبائي
 > 10:15 39:13 69:44
@@ -613,7 +613,7 @@ Le verset dit « toucher », comme s'il s'agissait d'une main.
 > 2:39 7:36 32:20
 
 ## 6:50
-= Dis-leur : « Je ne prétends pas tenir les trésors de Dieu, ni connaître l'invisible, ni être un ange. Ma seule règle, c'est ce qui m'est révélé. » Et ajoute : « Un aveugle et un voyant, est-ce pareil ? À vous d'y réfléchir. »
+= Dis-leur : « Je ne prétends pas tenir les trésors de Dieu, ni connaître l'invisible, ni être un ange. Ma seule règle, c'est ce qui m'est révélé. » Et ajoute : « Entre l'aveugle et celui dont les yeux voient, n'y a-t-il aucune différence ? À vous d'y réfléchir. »
 * خَزَائِنُ | khazâʾin | les trésors
 * الْغَيْبَ | al-ghayb | l'invisible
 * مَلَكٌ | malak | un ange
@@ -734,7 +734,7 @@ Heureusement pour eux, ce pouvoir n'est pas dans une main d'homme.
 > 10:11 18:58 29:53
 
 ## 6:59
-= Les clés de l'invisible sont chez Lui, et Lui seul les connaît. La terre ferme, la mer, la moindre feuille qui tombe, la graine enfouie dans le noir du sol, le vert et le sec : Il sait tout, et tout est inscrit dans un livre clair.
+= Les clés de l'invisible sont auprès de Lui, et Lui seul les connaît. La terre ferme, la mer, la moindre feuille qui tombe, la graine enfouie dans les ténèbres du sol, le vert et le sec : Il sait tout, et tout est inscrit dans un livre clair.
 * مَفَاتِحُ | mafâtiḥ | les clés
 * وَرَقَةٍ | waraqa | une feuille
 * حَبَّةٍ | ḥabba | une graine
@@ -744,7 +744,7 @@ Du plus vaste au plus petit : la mer, puis une feuille, puis une graine que pers
 @jalalayn | Les trésors de l'invisible, ou les chemins qui y mènent. | خزائنه أو الطرق الموصلة إلى علمه
 ? Pourquoi le mot « clés » ?
 @zamakhshari | C'est avec une clé qu'on atteint ce qui est enfermé. | لأن المفاتح يتوصل بها إلى ما في المخازن
-? « Frais » et « sec » ?
+? « Le vert et le sec » ?
 @mawardi 6:55 | Le vivant et le mort, selon un avis. | أن الرطب الحي، واليابس الميت
 > 31:34 34:3 10:61
 
@@ -788,7 +788,7 @@ On a pu avoir bien des maîtres. Un seul était le vrai.
 > 10:30 21:47 99:7
 
 ## 6:63
-= Demande : « Dans le noir, sur terre ou en mer, qui vient à votre secours ? C'est Lui que vous suppliez alors, humblement, tout bas : “Tire-nous de là, et nous saurons remercier !” »
+= Demande : « Dans les ténèbres, sur terre ou en mer, qui vient à votre secours ? C'est Lui que vous suppliez alors, humblement, à voix basse : “S'Il nous sauve de ce danger, nous saurons Le remercier !” »
 * يُنَجِّيكُم | yunajjîkum | Il vous sauve
 * تَضَرُّعًا | taḍarruʿan | humblement, en suppliant
 * خُفْيَةً | khufyatan | en secret
@@ -931,7 +931,7 @@ Un seul mot a suffi pour commencer. Un seul suffira pour relever.
 > 36:82 39:68 40:16
 
 ## 6:74
-= Un jour, Abraham interpella Âzar, son père : « Des statues, pour toi, ce sont des dieux ? Toi et les tiens, je vous vois complètement égarés. »
+= « Des idoles seraient donc tes dieux ? dit un jour Abraham à Âzar, son père. Je le vois clairement : toi et ton peuple, vous vous êtes égarés. »
 * آزَرَ | Âzar | le père d'Abraham
 * أَصْنَامًا | aṣnâman | des idoles
 * ضَلَالٍ | ḍalâl | un égarement
@@ -955,7 +955,7 @@ On ne lui donne pas un argument. On lui apprend à regarder.
 > 3:190 7:185 51:20
 
 ## 6:76
-= La nuit venue, une étoile brillait : « Mon Seigneur, le voici ! », dit-il. L'étoile se coucha : « Ce qui s'en va, je ne l'aime pas. »
+= La nuit venue, Abraham vit briller une étoile : « Ceci est mon Seigneur », dit-il. Puis l'étoile se coucha : « Ce qui s'en va, je ne l'aime pas. »
 * جَنَّ | janna | envelopper, couvrir
 * كَوْكَبًا | kawkaban | une étoile
 * الْآفِلِينَ | al-âfilîn | ce qui disparaît, ce qui se couche
@@ -969,7 +969,7 @@ On ne confie pas sa vie à ce qui s'éteint au matin.
 > 21:51 26:75 53:49
 
 ## 6:77
-= Puis la lune monta : « Mon Seigneur, le voici ! » Elle se coucha à son tour. « Sans mon Seigneur pour me guider, dit-il, je me perdrai comme tant d'autres. »
+= Puis il vit monter la lune : « Ceci est mon Seigneur. » Elle se coucha à son tour, et il dit : « Sans mon Seigneur pour me guider, je serais parmi ceux qui se perdent. »
 * الْقَمَرَ | al-qamar | la lune
 * بَازِغًا | bâzighan | se levant
 * الضَّالِّينَ | aḍ-ḍâllîn | les égarés

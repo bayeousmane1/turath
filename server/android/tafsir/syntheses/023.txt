@@ -118,7 +118,7 @@ Six gestes simples, et la plus haute maison.
 Après la fin du chemin, le début. Du plus haut Jardin, on descend à la terre.
 ? De qui parle-t-on ?
 @mawardi | D'Adam, dit Qatâda ; ou de chacun de nous, qui venons de lui, dit Ibn ʿAbbâs. | آدم استل من طين، وهذا قول قتادة
-? Que veut dire « extrait » ?
+? Que veut dire « une essence » ?
 @zamakhshari | Le plus pur, tiré de ce qui est trouble. | السلالة: الخلاصة، لأنها تسل من بين الكدر
 > 32:7 15:26 6:2
 
@@ -173,7 +173,7 @@ Toute une vie tient dans « après cela ».
 Le ciel est très haut. Il n'est pas loin.
 ? Pourquoi « des voies » ?
 @mawardi | Les cieux posés l'un sur l'autre, ou les chemins des anges. | لأنها طباق بعضها فوق بعض
-? Que veut dire « Nous ne négligeons pas » ?
+? Que veut dire « Nos soins » ?
 @zamakhshari | Il tient le ciel, et veille sur ce qui nous est utile. | وما كان غافلا عنهم وما يصلحهم
 > 67:3 71:15 22:65
 
@@ -393,7 +393,7 @@ Ils parlent de l'au-delà comme un poisson parlerait de la montagne.
 > 45:24 6:29 44:35
 
 ## 23:38
-= Cet homme attribue à Dieu ses propres inventions, voilà tout. Ne comptez pas sur nous pour le croire. »
+= Cet homme attribue à Dieu ses propres mensonges, rien de plus ; et nous, nous refusons de le croire. »
 * افْتَرَىٰ | iftarâ | il a inventé
 * كَذِبًا | kadhib | un mensonge
 Ils défendent Dieu contre Son propre messager.
@@ -542,7 +542,7 @@ D'abord ce que l'on mange, ensuite ce que l'on fait. L'un nourrit l'autre.
 = Vous formez tous une même communauté, et votre Seigneur, c'est Moi : vivez donc en Me craignant. »
 * أُمَّتُكُمْ | ummatukum | votre communauté
 * وَاحِدَةً | wâḥida | une seule
-Noé, Moïse, Marie, Jésus : la sourate vient de les faire défiler, et conclut par « une seule ».
+Noé, Moïse, Marie, Jésus : la sourate vient de les faire défiler, et conclut par « une même communauté ».
 ? Que veut dire « communauté » ?
 @mawardi 23:51 | Une seule religion, dit al-Ḥasan ; ou un seul groupe. | دينكم دين واحد، قاله الحسن
 @jalalayn | La religion que vous devez suivre. | أي يجب أن تكونوا عليها
@@ -834,7 +834,7 @@ On les reçoit en même temps que la vie, sans paquet ni ruban. C'est peut-être
 * ذَرَأَكُمْ | dharaʾakum | il vous a répandus
 * تُحْشَرُونَ | tuḥsharûn | vous serez rassemblés
 On sème à la volée, et l'on récolte au même endroit.
-? Que veut dire « répandus » ?
+? Que veut dire le mot arabe « dharaʾakum » ?
 @mawardi 23:76 | Créés, dit al-Kalbî ; ou dispersés. | خلقكم، قاله الكلبي ويحيى بن سلام
 @jalalayn | Et vous serez ressuscités. | خلقكم
 > 67:24 30:20 4:1
@@ -1141,7 +1141,7 @@ Toute leur vie, Il les appelait, et eux se taisaient. Ne plus pouvoir Lui parler
 > 83:15 2:174 43:77
 
 ## 23:109
-= Certains de Mes serviteurs priaient ainsi : “Nous avons la foi, Seigneur. Efface nos fautes, prends-nous en pitié : nul n'a plus de miséricorde que Toi.”
+= Certains de Mes serviteurs priaient ainsi : “Nous avons la foi, Seigneur. Efface nos fautes, prends-nous en pitié : aucune miséricorde n'égale la Tienne.”
 * فَرِيقٌ | farîq | un groupe
 * عِبَادِي | ʿibâdî | mes serviteurs
 Au milieu des reproches, Dieu Se souvient de leur prière, et la redit mot pour mot.
@@ -1210,7 +1210,7 @@ Ils ont raison, c'était court. Il fallait s'en rendre compte à midi, pas le so
 * عَبَثًا | ʿabath | pour rien, pour jouer
 * لَا تُرْجَعُونَ | lâ turjaʿûn | vous ne serez pas ramenés
 La question de toute une vie, posée à la fin. Elle vaut d'être entendue maintenant.
-? Que veut dire « pour rien » ?
+? Que veut dire « un simple jeu » ?
 @ibnkathir 23:112 | Sans but ni sagesse. | بلا قصد ولا إرادة منكم ولا حكمة لنا
 @jalalayn | Vous avez été créés pour servir Dieu, et vous serez jugés. | بل لنتعبدكم بالأمر والنهي
 > 75:36 44:38 51:56
@@ -1238,7 +1238,7 @@ Un roi ne fait rien pour s'occuper. Le Vrai, encore moins.
 > 23:1 21:24 28:75
 
 ## 23:118
-= Que ta prière soit : « Accorde Ton pardon, Seigneur, et Ta miséricorde : nul n'en a plus que Toi. »
+= Que ta prière soit : « Accorde Ton pardon, Seigneur, et Ta miséricorde : aucune autre ne l'égale. »
 * اغْفِرْ | ighfir | pardonne
 * ارْحَمْ | irḥam | fais miséricorde
 C'est la prière de ceux dont on riait, neuf versets plus haut. On nous l'offre pour finir.

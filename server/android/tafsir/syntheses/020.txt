@@ -14,7 +14,7 @@ La sourate s'ouvre sur deux lettres énigmatiques dont le sens a suscité de nom
 * لِتَشْقَىٰ | li-tashqâ | pour que tu sois malheureux, que tu t'épuises
 Le Coran n'est pas un fardeau destiné à écraser celui qui le porte. Le verset rassure Muhammad ﷺ qui s'épuisait en longues prières nocturnes, et répond aux moqueries de ses adversaires.
 !ibnkathir | On rapporte que lorsque le Coran fut révélé, Muhammad ﷺ et ses compagnons priaient longuement la nuit ; les polythéistes de Quraysh dirent alors que ce Coran n'était descendu sur lui que pour son malheur, et ce verset fut révélé. | ما أنزل هذا القرآن على محمد إلا ليشقى
-? Que signifie « pour que tu sois malheureux » ?
+? Que signifie « pour ton malheur » ?
 @jalalayn | Il s'agit de ne pas s'épuiser par de trop longues prières nocturnes : allège donc ta peine. | لتتعب بما فعلت بعد نزوله من طول قيامك
 @baghawi | Le mot désigne la fatigue et la peine extrême, car le sens premier du terme est l'épuisement. | وأصل الشقاء في اللغة العناء
 > 73:20 2:185 22:78
@@ -30,7 +30,7 @@ La révélation n'apporte pas la détresse, mais la lumière à celui dont le c�
 > 80:11 87:10 50:45
 
 ## 20:4
-= Il vient, par révélation, du Créateur de la terre et des hauteurs du ciel.
+= Ce Coran est une parole révélée : elle vient du Créateur de la terre et des hauteurs du ciel.
 * تَنزِيلًا | tanzîl | révélation descendue
 * الْعُلَى | al-ʿulâ | élevés, très hauts
 Pour montrer le poids de ce rappel, le verset rappelle d'où il vient. Sa grandeur se mesure à celle du Créateur de la terre et des cieux les plus hauts.
@@ -243,7 +243,7 @@ Une fois Moïse rassuré et armé de deux signes, l'ordre tombe en quatre mots. 
 > 79:17 20:43 28:38
 
 ## 20:25
-= « Seigneur, demanda Moïse, mets mon cœur au large, »
+= « Seigneur, demanda Moïse, élargis mon cœur, »
 * اشْرَحْ | ishraḥ | ouvre, élargis
 * صَدْرِى | ṣadrî | ma poitrine, mon cœur
 Moïse ne refuse pas la mission et ne demande pas d'être dispensé. Il demande d'abord la force intérieure nécessaire pour supporter ce qui l'attend.
@@ -559,7 +559,7 @@ En trois temps brefs, le verset résume tout le cycle humain lié à la terre : 
 * أَرَيْنَـٰهُ | araynâhu | Nous lui avons montré
 * أَبَىٰ | abâ | il a refusé
 Pharaon n'a pas manqué de preuves : il a vu tous les signes de ses propres yeux. Son refus ne vient pas de l'ignorance, mais de l'entêtement.
-? Quels sont « tous Nos signes » montrés à Pharaon ?
+? Quels sont ces « signes » montrés à Pharaon ?
 @baghawi | Ce sont les neuf signes accordés à Moïse ; Pharaon les a traités de magie et a refusé de se soumettre à Dieu. | الآيات التسع التي أعطاها الله موسى
 @qurtubi | Certains disent les miracles prouvant la prophétie de Moïse, d'autres les preuves de l'unicité divine ; son refus fut de l'obstination pure, car il les vit de ses yeux. | أنه كفر عنادا لأنه رأى الآيات عيانا
 > 17:101 27:14 7:133
@@ -575,7 +575,7 @@ Au lieu de répondre sur le fond, Pharaon déplace le débat sur le terrain poli
 > 7:110 26:35 20:63
 
 ## 20:58
-= « Ta magie, nous avons la même à te montrer. Choisis une date, et que personne ne se dérobe, ni toi ni nous, dans un lieu qui convienne à tous. »
+= « À ta magie, nous répondrons par une magie semblable. Fixe le jour d'une rencontre, en un lieu qui convienne aux deux camps, et que nul n'y manque, ni toi ni nous. »
 * مَوْعِدًا | mawʿid | un rendez-vous
 * سُوًى | suw | équitable, à mi-distance
 Pharaon choisit la confrontation publique, persuadé que ses meilleurs magiciens écraseront Moïse devant tout le peuple. Il lui laisse même le choix du moment et du lieu.
@@ -655,11 +655,11 @@ Malgré la tension, les magiciens laissent le choix à Moïse. Les commentateurs
 > 7:115 26:43 20:66
 
 ## 20:66
-= « Commencez, vous », dit-il. Et soudain, sous l'effet de leur magie, il crut voir cordes et bâtons se mettre à courir.
+= « Lancez plutôt les premiers », dit Moïse. Et voici que, sous l'effet de leur magie, cordes et bâtons lui semblèrent ramper à vive allure.
 * حِبَالُهُمْ | ḥibâluhum | leurs cordes
 * يُخَيَّلُ | yukhayyalu | il lui semblait, il était donné l'illusion
 Moïse les laisse commencer afin que le public voie d'abord toute l'étendue de leur art. Le Coran emploie un mot précis : ce n'était qu'une illusion d'optique, pas une vraie création de vie.
-? Pourquoi Moïse leur a-t-il dit « jetez » alors que la magie est illicite ?
+? Pourquoi Moïse leur a-t-il dit « lancez » alors que la magie est illicite ?
 @mawardi | La forme est impérative mais le sens est celui d'un défi : si ce que vous jetez a valeur de preuve à vos yeux, montrez-le donc. | إن كان إلقاؤكم عندكم حجة فألقوا
 @ibnkathir | Il les invita à commencer afin de voir ce qu'ils allaient produire comme magie devant la foule, et que la vérité apparaisse ensuite sans ambiguïté. | أنتم أولا ليرى ماذا تصنعون من السحر
 > 7:116 26:44 20:67
@@ -689,7 +689,7 @@ Aussitôt que la crainte effleure le cœur de Moïse, la parole divine vient la 
 * تَلْقَفْ | talqaf | cela avalera vivement
 * كَيْدُ سَـٰحِرٍ | kaydu sâḥir | ruse de magicien
 Le verset trace une frontière définitive entre le miracle et l'illusion : le bâton de Moïse ne se contente pas de rivaliser avec leurs cordes, il les engloutit toutes.
-? Que signifie « le magicien ne réussit pas, où qu'il aille » ?
+? Que signifie « le magicien ne gagne jamais, quel que soit l'endroit » ?
 @jalalayn | Quoi qu'il fasse avec sa magie, il ne triomphe jamais de la vérité ; Moïse jeta alors son bâton, qui avala tout ce qu'ils avaient fabriqué. | فألقى موسى عصاه فتلقفت كل ما صنعوه
 @baghawi | Dieu assure à Moïse que la victoire lui revient et que son bâton avalera aussitôt tout ce qu'ils ont fabriqué. | لك الغلبة والظفر
 > 7:117 10:81 26:45
@@ -725,11 +725,11 @@ En quelques instants, des courtisans avides de récompense sont devenus des croy
 > 7:125 26:50 20:73
 
 ## 20:73
-= « Notre foi va désormais à notre Seigneur. Qu'Il efface nos fautes, et cette magie que tu nous as imposée. Dieu vaut mieux que tout, et Lui demeure. »
+= « Nous avons mis notre foi en notre Seigneur, pour qu'Il efface nos fautes, et cette magie que tu nous as imposée. Dieu vaut mieux que tout, et Lui demeure. »
 * خَطَـٰيَـٰنَا | khaṭâyânâ | nos fautes
 * أَكْرَهْتَنَا | akrahtanâ | tu nous as contraints
 Ils retournent mot pour mot la menace de Pharaon : il se vantait d'avoir un châtiment « plus durable », ils lui répondent que c'est Dieu qui est meilleur en récompense et plus durable en châtiment.
-? Pourquoi disent-ils « la magie à laquelle tu nous as contraints » alors qu'ils étaient venus de leur gré ?
+? Pourquoi disent-ils « cette magie que tu nous as imposée » alors qu'ils étaient venus de leur gré ?
 @baghawi | Al-Ḥasan rapporte que Pharaon obligeait certains de ses sujets à apprendre la magie, puis les força à venir affronter Moïse. | كان فرعون يكره قوما على تعلم السحر
 @jalalayn | Ils demandent pardon pour leur polythéisme et pour avoir appris et pratiqué la magie contre Moïse, affirmant que Dieu est meilleur que Pharaon en récompense et plus durable en châtiment. | منك ثوابا إذا أطيع
 > 20:71 20:72 26:51
@@ -926,11 +926,11 @@ Moïse se tourne aussitôt vers son frère, qu'il avait laissé responsable du c
 > 7:150 20:93 20:94
 
 ## 20:93
-= « au lieu de marcher à ma suite ? Aurais-tu passé outre à mes consignes ? »
+= « de marcher à ma suite ? Aurais-tu désobéi à ce que j'avais ordonné ? »
 * تَتَّبِعَنِ | tattabiʿani | de me suivre
 * أَمْرِى | amrî | mon ordre, ma recommandation
 Moïse rappelle à Aaron la consigne qu'il lui avait confiée avant de partir. La question est abrupte, dictée par l'urgence du drame.
-? Que signifie « qu'est-ce qui t'a empêché de me suivre » ?
+? Que signifie « marcher à ma suite » ?
 @mawardi | Deux sens sont donnés : de me rejoindre en quittant ceux qui s'égaraient, ou de suivre ma manière ferme de les en empêcher, selon Muqâtil. | ألا تتبع عادتي في منعهم والإنكار عليهم
 @zamakhshari | Qu'est-ce qui t'a empêché de suivre mon exemple dans la colère pour Dieu et la fermeté contre la mécréance, ou de venir me rejoindre ? | أن تتبعني في الغضب لله
 > 20:92 20:94 7:142
@@ -995,11 +995,11 @@ Le long récit de Moïse s'achève et le Coran revient à Muhammad ﷺ. Ces hist
 > 11:120 12:3 20:100
 
 ## 20:100
-= Qui s'en détourne aura sur le dos, le Jour de la Résurrection, une lourde charge,
+= Qui se détourne de ce Rappel devra porter, le Jour de la Résurrection, un poids accablant,
 * أَعْرَضَ | aʿraḍa | s'est détourné
 * وِزْرًا | wizr | un lourd fardeau (de péché)
 Rejeter le Rappel ne libère de rien : cela alourdit seulement le fardeau que l'on devra porter au Jour du Jugement.
-? Que signifie « s'en détourner » et quel est ce « fardeau » ?
+? Que signifie « se détourner » du Rappel, et quel est ce « poids » ?
 @baghawi | Se détourner du Coran consiste à ne pas y croire et à ne pas le mettre en pratique. | عن القرآن، فلم يؤمن به
 @jalalayn | Celui qui s'en détourne sans y croire portera au Jour de la Résurrection une lourde charge de péché. | حملا ثقيلا من الإثم
 > 20:124 16:25 20:101
@@ -1166,7 +1166,7 @@ L'histoire de l'oubli commence avec le premier homme. Le verset ne l'accable pas
 > 2:35 7:22 46:35
 
 ## 20:116
-= Aux anges, Nous avons demandé de se prosterner devant Adam : tous l'ont fait. Iblîs, lui, a dit non.
+= Nous avons ordonné aux anges de se prosterner devant Adam, et tous l'ont fait ; seul Iblîs a refusé.
 * اسْجُدُوا | usjudû | prosternez-vous
 * أَبَىٰ | abâ | il refusa
 Un seul refus, et il éclaire tout le récit : celui qui va tenter Adam est celui qui n'a pas supporté de l'honorer.

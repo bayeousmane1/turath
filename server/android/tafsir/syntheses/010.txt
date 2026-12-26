@@ -1,5 +1,5 @@
 ## 10:1
-= Alif, Lâm, Râ. Ces versets sont ceux d'un Livre rempli de sagesse.
+= Alif, Lâm, Râ. Ces versets sont ceux du Livre, où tout est sagesse.
 * آيَاتُ | âyât | les versets, les signes
 * الْحَكِيمِ | al-ḥakîm | plein de sagesse
 Trois lettres, puis une présentation : ce Livre sait de quoi il parle.
@@ -7,7 +7,7 @@ Trois lettres, puis une présentation : ce Livre sait de quoi il parle.
 @jalalayn | Dieu seul le sait. | الله أعلم بمراده بذلك
 ? Quel est ce Livre ?
 @ibnkathir | Le Coran, solide et clair. | هذه آيات القرآن المحكم المبين
-? Pourquoi « plein de sagesse » ?
+? Pourquoi « où tout est sagesse » ?
 @mawardi | C'est comme si la sagesse y parlait elle-même. | أنه كالناطق بالحكمة
 > 11:1 31:2 36:2
 
@@ -65,13 +65,13 @@ La plus vieille horloge du monde est au-dessus de nos têtes, et tout le monde p
 > 36:39 2:189 55:5
 
 ## 10:6
-= La nuit et le jour qui se relaient, tout ce que Dieu a créé au ciel et sur la terre : autant de signes, pour qui se garde du mal devant Lui.
+= La nuit et le jour qui se relaient, tout ce que Dieu a créé au ciel et sur la terre : autant de signes, pour ceux qui vivent dans Sa crainte.
 * اخْتِلَافِ | ikhtilâf | l'alternance
 * يَتَّقُونَ | yattaqûn | ils craignent Dieu
 Le même soir tombe sur tout le monde. Certains y lisent quelque chose.
 ? Que faut-il y voir ?
 @jalalayn | Ils viennent, ils partent, ils s'allongent, ils raccourcissent. | بالذهاب والمجيء والزيادة والنقصان
-? Pourquoi « ceux qui craignent Dieu » ?
+? Pourquoi « ceux qui vivent dans Sa crainte » ?
 @zamakhshari | Ils pensent à la fin : cela les pousse à regarder. | لأنهم يحذرون العاقبة فيدعوهم الحذر إلى النظر والتدبر
 > 3:190 45:5 2:164
 
@@ -295,7 +295,7 @@ Tout est arrivé entre deux mots : « croient » et « la veille ».
 > 18:45 57:20 39:21
 
 ## 10:25
-= L'invitation de Dieu est pour la Demeure de la paix ; et Il conduit qui Il veut sur la voie droite.
+= C'est vers la Demeure de la paix que Dieu appelle ; et Il conduit qui Il veut sur la voie droite.
 * يَدْعُو | yadʿû | appelle
 * دَارِ السَّلَامِ | dâr as-salâm | la Demeure de la paix
 Après le champ rasé, une maison où rien ne se fane. Et une invitation.
@@ -389,7 +389,7 @@ Passé le bon carrefour, toutes les routes s'éloignent.
 > 31:30 22:62 34:24
 
 ## 10:33
-= Voilà comment s'est vérifié ce que ton Seigneur avait dit de ceux qui sont sortis du chemin : la foi ne viendra pas chez eux.
+= Ce que ton Seigneur avait dit de ceux qui sont sortis du chemin s'est ainsi vérifié : ils n'auront pas la foi.
 * حَقَّتْ | ḥaqqat | s'est réalisée
 * فَسَقُوا | fasaqû | ils se sont écartés
 À force de dire non, on ne sait plus dire autre chose.
@@ -933,7 +933,7 @@ Contre une vérité, il appelle des experts.
 > 7:112 26:37 20:58
 
 ## 10:80
-= Les magiciens arrivèrent. « Allez-y, leur dit Moïse, lancez tout ce que vous voulez lancer. »
+= Les magiciens arrivèrent, et Moïse leur dit : « Lancez donc ce que vous comptez lancer. »
 * السَّحَرَةُ | as-saḥara | les magiciens
 * أَلْقُوا | alqû | jetez
 « Après vous. » C'est la politesse de quelqu'un qui n'a pas peur.
@@ -1158,7 +1158,7 @@ Une seule ville a changé d'avis à temps. La sourate porte le nom de son proph�
 > 37:147 68:49 21:87
 
 ## 10:99
-= Il suffisait que ton Seigneur le veuille : la terre entière aurait cru, sans exception. Alors toi, irais-tu imposer la foi par la force ?
+= Si telle avait été la volonté de ton Seigneur, la terre entière aurait cru, sans exception. Est-ce donc à toi d'imposer la foi par la force ?
 * شَاءَ | shâʾa | l'avait voulu
 * تُكْرِهُ | tukrihu | tu forces
 Dieu pouvait le faire et ne l'a pas fait. Personne d'autre n'a donc à le faire.
@@ -1183,7 +1183,7 @@ Croire est un cadeau. Réfléchir, c'est tendre la main pour le recevoir.
 > 6:125 49:17 8:22
 
 ## 10:101
-= Invite-les à observer tout ce que portent les cieux et la terre. Mais, pour qui refuse de croire, signes et avertissements n'y changeront rien.
+= Invite-les à observer tout ce que portent les cieux et la terre. Mais signes et avertissements restent sans effet sur ceux qui refusent de croire.
 * انظُرُوا | unẓurû | regardez
 * النُّذُرُ | an-nudhur | les avertisseurs
 Une leçon sans livre ni maître : il suffit de lever la tête.
