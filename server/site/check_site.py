@@ -152,7 +152,13 @@ def accueil(b, base, photo):
         p.evaluate(f'scrollTo(0,{y})')
         p.wait_for_timeout(60)
     p.wait_for_timeout(300)
-    assert p.evaluate("[...document.images].filter(i=>i.offsetParent&&!(i.complete&&i.naturalWidth)).map(i=>i.src)") == []
+    # Une image rangée plus loin dans une bande qui défile de côté se charge quand on y arrive : le contrôle y va.
+    attente = "[...document.images].filter(i=>i.offsetParent&&!(i.complete&&i.naturalWidth))"
+    for _ in range(12):
+        if not p.evaluate("()=>{const i=" + attente + "[0];if(i)i.scrollIntoView({block:'center',inline:'center',behavior:'instant'});return !!i}"):
+            break
+        p.wait_for_timeout(250)
+    assert p.evaluate(attente + '.map(i=>i.src)') == []
     tout = sum(vu['poids'].values())
     assert tout < 900_000, (tout, sorted(vu['poids'].items(), key=lambda x: -x[1])[:8])
     assert not vu['erreurs'] and not vu['dehors'], vu

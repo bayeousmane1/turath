@@ -30,7 +30,7 @@ python3 server/site/construire.py docs                  # pose l'accueil et les 
 python3 server/site/check_site.py docs                  # les ouvre comme un visiteur : téléphone, WhatsApp, Android, ordinateur, sans JavaScript
 ```
 
-`server/site/site.json` contient les trois réglages du site : l'adresse publique, l'adresse de contact, et la durée de garde annoncée dans la page Confidentialité.
+`server/site/site.json` contient les réglages du site : l'adresse publique, l'endroit où écrire (celui d'aujourd'hui, et celui du dépôt public séparé), et la durée de garde annoncée dans la page Confidentialité.
 
 ## Le site public, séparé du projet
 

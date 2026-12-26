@@ -169,7 +169,8 @@ def publication(dossier, r):
 def main(args):
     r = reglages()
     if len(args) == 2 and args[0] == '--publication':
-        site = publication(args[1], r)
+        # Le code du projet n'est pas dans le dépôt du site : c'est là, et non ici, qu'un visiteur peut écrire.
+        site = publication(args[1], {**r, 'contact': r['contact_publication']})
         n = [f for f in Path(args[1]).rglob('*') if f.is_file() and '.git' not in f.relative_to(args[1]).parts]
         print(f'PASS site public : {len(n)} fichiers, {sum(f.stat().st_size for f in n) / 1e6:.1f} Mo, servi sous {r["adresse"]} ({site})')
     elif len(args) == 1:

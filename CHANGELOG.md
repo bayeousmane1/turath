@@ -306,6 +306,13 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - La page ne demande plus d'images qui n'existent pas : en lisant d'avance le texte du programme, le navigateur prenait parfois un modèle d'image pour une vraie adresse.
 - Restent propres à l'application Android : le Direct intelligent et la récitation au micro (moteur embarqué), les rappels et notifications (le carnet de douas passe par l'agenda sur iPhone), le Kamil sans Internet, la diffusion sur une télé, le Cercle, la synchronisation des wirds.
 
+### Site, droits et protection du travail
+- Un site d'accueil à l'adresse du projet : ce qu'est TURÂTH, et comment l'installer sur iPhone sans App Store, geste par geste. Pages « Confidentialité », « Mentions et droits » et « introuvable ». Aucun appel extérieur, aucun traceur. Guide : `docs/SITE.md`.
+- `DROITS.md` dit ce qui appartient à TURÂTH, ce qui est permis sans demander, ce qui demande un accord écrit, et ce qui appartient à d'autres. Les licences des éléments de tiers sont réunies dans l'application, sous « Sources et licences ».
+- L'édition web est publiée réduite, et ses textes libres dans un fichier à part.
+- Explication : l'essentiel de 306 versets, trop proche d'une traduction publiée, est réécrit dans nos propres mots. La compilation refuse désormais une phrase qui s'en rapproche trop.
+- Compilation : les outils de GitHub sont fixés à une version exacte, et les essais de l'atelier des voix ont leur propre tâche, lancée seulement quand ils sont concernés.
+
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
 - Écoute & Trajet : 27 essais des règles et du lecteur, service Android essayé sur un Android 15 simulé, écran contrôlé à quatre tailles avec des récitants joués par l'essai. Non vérifié sur un téléphone réel : le son des récitants et le silence entre deux versets, la lecture écran éteint sur un long trajet, les boutons du casque et de la voiture.
