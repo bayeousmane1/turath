@@ -45,9 +45,9 @@ button.st-etat{min-height:44px;padding:6px 16px;font-size:14px}
 .st-a-retravailler{background:#f6c868;color:#4a3205}
 .st-en-cours{background:#dfe9f5;color:#173c63}
 .st-maitrise{background:#0e4d36;color:#f3e3b4}
-.st-accueil{display:grid;gap:10px}
+.st-accueil{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .st-accueil ol{margin:0;padding-inline-start:20px;display:grid;gap:6px;color:#f1ecd9;font-size:14.500px;line-height:1.5}
-.st-accueil .st-or{justify-self:start;margin-top:6px}
+.st-accueil .st-or{justify-self:start;margin-top:6px;white-space:normal}
 
 /* Nouvelle répétition */
 .st-fiche,.st-dialogue{display:grid;gap:12px}

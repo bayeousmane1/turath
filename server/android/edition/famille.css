@@ -15,7 +15,7 @@ body.fam-sub .fam-back{display:inline-flex;position:fixed;z-index:900;left:max(1
 .fam-quiet{display:inline-block;margin-top:26px;padding:10px;color:inherit;opacity:.65;font-size:14px}
 .fam-setup{text-align:left;max-width:640px}
 .fam-setup p{font-size:17px;line-height:1.55}
-.fam-setup fieldset{border:0;padding:0;margin:18px 0;display:grid;gap:10px}
+.fam-setup fieldset{min-width:0;border:0;padding:0;margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .fam-setup legend{font-weight:700;margin-bottom:8px}
 .fam-pick{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid #9bb7ad;border-radius:18px;min-height:64px;cursor:pointer}
 .fam-pick input{width:24px;height:24px;flex:none}
@@ -32,6 +32,8 @@ html.lv-zoom body{zoom:var(--lv-zoom,1)}
 /* L'écran agrandi compte sa hauteur dans la page agrandie : une page courte ne défile pas pour rien. */
 html.lv-zoom .shell{min-height:calc(100vh/var(--lv-zoom,1))}@media(min-width:901px){html.lv-zoom .sidebar{height:calc(100dvh/var(--lv-zoom,1))}}
 html.lv-zoom .live-shell.live-prayer,html.lv-zoom #wird-space .wr-mat{zoom:calc(1 / var(--lv-zoom,1))}
+/* En haut de l'écran agrandi : le nom de l'application, s'il tient à côté des boutons ; sinon l'étoile seule, jamais un mot coupé. */
+@media(max-width:900px){html.lv-zoom .top>*{flex:none}html.lv-zoom .top .t-brand{flex:0 1 auto;min-width:34px;height:36px;flex-wrap:wrap;align-content:flex-start;row-gap:14px;overflow:hidden}html.lv-zoom .top .t-brand b{display:none}html.lv-zoom .top .t-brand span{font-size:19px;letter-spacing:.01em;line-height:36px}}
 html.lv-contrast{filter:contrast(1.35) saturate(1.1)}
 html.lv-bold body{font-weight:600}
 html.lv-bold [lang=ar]{font-weight:inherit}

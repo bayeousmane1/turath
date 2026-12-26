@@ -2,6 +2,8 @@
 .dl{max-width:860px;margin:0 auto;padding-bottom:28px}
 .dl-tete{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 .dl-tete h1{flex:1;min-width:0;margin:0;font-family:Georgia,'Noto Serif',serif;font-size:clamp(1.350rem,5vw,1.800rem);color:var(--dl-encre);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.lv-zoom .dl-tete{flex-wrap:wrap}
+html.lv-zoom .dl-tete h1{flex-basis:40%;white-space:normal}
 .dl-rond{flex:none;width:48px;height:48px;border-radius:13px;border:1px solid var(--dl-or);background:var(--dl-carte);color:var(--dl-encre);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(120,90,20,.1)}
 .dl-pilule{font:inherit;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px;border-radius:999px;padding:8px 16px;border:1px solid #b8913a;background:linear-gradient(180deg,#f3e2af,#d8b765);color:#2b2206;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(120,90,20,.2);white-space:nowrap}
 .dl-segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:999px;border:1px solid var(--dl-trait);background:var(--dl-doux);margin:10px 0 4px}

@@ -92,6 +92,7 @@
 .ap-large{width:100%;margin-top:10px}
 .ap-debut{text-align:center;padding-bottom:22px}
 .ap-debut h2{margin:6px 0 6px;font:500 clamp(22px,5.600vw,30px)/1.200 var(--book)}
+.ap-debut .ap-or{white-space:normal}
 .ap-debut>p{max-width:46ch;margin:0 auto 14px;color:#e9d9ae;font:400 15px/1.550 system-ui,sans-serif}
 .ap-choix{display:grid;grid-template-columns:repeat(auto-fill,minmax(134px,1fr));gap:8px;margin:0 0 16px}
 .ap-choix button{display:grid;gap:2px;justify-items:center;min-height:86px;padding:10px 8px;border:1px solid #e9c47766;border-radius:15px;background:#06302699;color:#fff8e7;font:600 15px/1.250 system-ui,sans-serif}

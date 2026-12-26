@@ -2,7 +2,7 @@
 :is(.cl,.cl-feuille,.cl-bandeau,.cl-accueil){--cl-or1:#f1d894;--cl-or2:#c8a24e;--cl-rouge:#a3372a;--cl-huit:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%)}
 html:is([data-theme=emerald],[data-theme=lapis]) :is(.cl,.cl-feuille){--cl-rouge:#ffa293}
 html:is([data-theme=emerald],[data-theme=lapis]) :is(.cl-phare,.cl-delai,.cl-f-phare){box-shadow:inset 0 0 0 1px #e7cf8f33,0 24px 46px -28px #000}
-.cl{max-width:760px;display:grid;gap:16px;padding-bottom:28px}
+.cl{max-width:760px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:28px}
 :is(.cl,.cl-feuille) button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :is(.cl,.cl-feuille,.cl-bandeau) :focus-visible,.cl-bandeau:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .cl-s{flex:none;display:block}
@@ -77,7 +77,7 @@ html:is([data-theme=emerald],[data-theme=lapis]) .cl-filtres button[aria-selecte
 /* ---- Les prochains événements ---- */
 .cl .cl-titre{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;color:var(--muted);font:650 .78rem/1.3 system-ui,sans-serif;letter-spacing:.16em;text-align:center;text-transform:uppercase}
 .cl-titre::before,.cl-titre::after{content:"✦";color:var(--cl-or2)}
-.cl-liste,.cl-traditions,.cl-miennes,.cl-suite{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.cl-liste,.cl-traditions,.cl-miennes,.cl-suite{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0;list-style:none}
 .cl-an{display:flex;align-items:center;gap:10px;margin-top:6px;color:var(--muted);font:650 .76rem/1.3 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
 .cl-an::before,.cl-an::after{content:"";flex:1;height:1px;background:var(--line)}
 .cl-rangee{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 5px 14px -9px #0f352b18}
@@ -108,7 +108,7 @@ html:is([data-theme=emerald],[data-theme=lapis]) .cl-filtres button[aria-selecte
 .cl-note .cl-s{margin-top:3px}
 
 /* ---- Mes rappels ---- */
-.cl-delai{display:grid;gap:14px;padding:26px 18px 30px}
+.cl-delai{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:26px 18px 30px}
 .cl .cl-delai>h2{color:#e7cf8f;font:600 .78rem/1.3 system-ui,sans-serif;letter-spacing:.16em;text-align:center;text-transform:uppercase}
 .cl-delai>h2::before{content:"✦ "}.cl-delai>h2::after{content:" ✦"}
 .cl-delais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -232,6 +232,11 @@ dialog.cl-feuille[open]{display:grid;gap:14px;align-content:start}
 @media(min-width:700px){dialog.cl-feuille{margin:auto;border-bottom:1px solid var(--line);border-radius:24px}.cl-phare{padding:38px 30px 30px}.cl-lune-soir{top:46px;right:56px;width:82px;height:82px}.cl-nom{font-size:2.7rem}.cl-case{min-height:74px}}
 @media(max-width:420px){.cl-or span{display:none}.cl-or{width:46px;padding:0;justify-content:center}.cl-nom{font-size:1.9rem}.cl-date{width:58px;height:58px}.cl-date b{font-size:1.2rem}.cl-date small{font-size:.56rem}.cl-ligne{gap:10px;padding-left:10px}.cl-mini span{display:none}.cl-mini{padding:0 10px}.cl-hegire{grid-template-columns:auto minmax(0,1fr)}}
 @media(max-width:380px){.cl-lunaison{margin:0 -8px;padding:12px 4px 10px}.cl-s-tete{margin:0 8px 10px}.cl-jours,.cl-mois,.cl-entetes{gap:2px}.cl .cl-tete h1{font-size:1.38rem}.cl-phare{padding:26px 16px 20px}.cl-delais button{font-size:.84rem}.cl-case b{width:32px;height:32px;font-size:1.05rem}.cl-embleme{width:48px;height:48px}.cl-s-nav{gap:4px}.cl-rang{font-size:.66rem;letter-spacing:.1em}.cl-pilules{gap:7px}.cl-pilules b{padding:0 13px;font-size:.92rem}.cl-pilules i{padding:0 11px;font-size:.86rem}}
+/* Écran agrandi sur un téléphone : le texte passe sous l'insigne et garde toute la largeur. */
+@media(max-width:560px){html.lv-zoom .cl-ligne{flex-wrap:wrap}html.lv-zoom .cl-quoi{flex-basis:130px}html.lv-zoom :is(.cl-traditions li,.cl-ailleurs){flex-wrap:wrap;justify-content:space-between}html.lv-zoom :is(.cl-traditions,.cl-ailleurs) .cl-t-nom{order:3;flex-basis:100%}
+ html.lv-zoom .cl-delais{grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr))}html.lv-zoom .cl-delai .cl-reglage{flex-wrap:wrap}html.lv-zoom .cl-delai .cl-reglage>span:first-child{flex-basis:130px}
+ html.lv-zoom :is(.cl-jours .cl-case small,.cl-entetes){font-size:.6rem;letter-spacing:0}
+ html.lv-zoom .cl-mois-vu{display:grid;grid-template-columns:auto auto;justify-content:space-between}html.lv-zoom .cl-mois-vu p{grid-column:1/-1;grid-row:1}html.lv-zoom .cl-mois-vu>button:last-of-type{justify-self:end}}
 @media(prefers-reduced-motion:reduce){.cl-inter,.cl-inter::after{transition:none}}
 /* En tête de l'accueil : la date de l'hégire sous la date du jour */
 .t-day a.cl-jour{display:grid;justify-items:start;align-content:center;gap:1px;min-height:44px;text-align:left;color:var(--accent)}

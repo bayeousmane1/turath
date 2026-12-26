@@ -67,6 +67,7 @@ html:not([data-theme=ivory]) .pt-rosace{color:var(--gold)}
 
 /* Les maîtres */
 .pt-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 13px}
+html.lv-zoom .pt-grille{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
 .pt .pt-court>:nth-child(n+7){display:none}
 .pt-seul{grid-template-columns:minmax(0,320px)}
 .pt .pt-carte{position:relative;display:flex;flex-direction:column;border:1px solid var(--pt-filet);border-radius:16px;background:var(--panel);box-shadow:var(--pt-ombre);overflow:hidden;--pt-bord:5px;--pt-rond:15px;--pt-coin:clamp(26px,3.400vw,38px)}
