@@ -1,8 +1,17 @@
 """Static APK/AAB checks. These never sign an upload or simulate a Play approval."""
 from pathlib import Path
-import struct
+import json
+import re
 import sys
 import zipfile
+from lire_paquet import besoins,code,jni,manifeste_aab,manifeste_apk,segments
+
+# La bibliothèque d'écoute : ce que l'application en garde, et les marques du composant sous licence GPL que portait sa version 1.12.36.
+ECOUTE={'libsherpa-onnx-jni.so','libonnxruntime.so'}
+GPL=(b'ESPEAK_DATA_PATH',b'phontab',b'Unknown phoneme table')
+SYSTEME={'libandroid.so','libc.so','libdl.so','liblog.so','libm.so'}
+# La version 2.0.4 cherche cette classe sans la fournir, pour une fonction dont l'application ne se sert pas.
+JAMAIS={'com.k2fsa.sherpa.onnx.OfflineDiacritizationModelConfig'}
 
 file=Path(sys.argv[1])
 bundle=file.suffix=='.aab'
@@ -25,20 +34,50 @@ with zipfile.ZipFile(file) as package:
     assert b'assets/community' not in html
     assert b'Le Cercle des savants' in package.read(prefix+'assets/community/community-ui.mjs')
     assert b'sb_publishable_' in package.read(prefix+'assets/community/community-config.mjs')
+
+    # Une version de diffusion, au nom attendu. La première donnée à essayer portait le numéro 90 : Android n'installe jamais un numéro plus petit par-dessus.
+    balises=manifeste_aab(package.read('base/manifest/AndroidManifest.xml')) if bundle else manifeste_apk(package.read('AndroidManifest.xml'))
+    racine=balises[0][1]
+    application=next(a for nom,a in balises if nom=='application')
+    assert racine['package']==('org.turath.app' if bundle else 'org.turath.app.atelier090'),racine
+    assert int(racine['versionCode'])>=90 and racine['versionName'].endswith('-preview')!=bundle,racine
+    assert application.get('debuggable','false')=='false' and application.get('testOnly','false')=='false','version de mise au point'
+
+    # Le code vient de la réduction (R8) et d'elle seule : la variante debug laisse la marque d'un autre outil, « compilation-mode: debug ».
+    dex={n:package.read(n) for n in names if re.fullmatch(prefix+r'(dex/)?classes\d*\.dex',n)}
+    marques=[(outil.decode(),json.loads(m)) for d in dex.values() for outil,m in re.findall(rb'~~([A-Z0-9]+)(\{[^}\0]*\})',d)]
+    assert any(outil=='R8' and m['backend']=='dex' for outil,m in marques) and all(m['compilation-mode']=='release' for _,m in marques),marques
+    # Tout ce que le manifeste nomme est encore dans le code, sous son nom.
+    classes={}
+    for d in dex.values(): classes.update(code(d))
+    composants={a['targetActivity' if nom=='activity-alias' else 'name'] for nom,a in balises if nom in ('activity','activity-alias','service','receiver','provider')}
+    assert 'org.turath.app.MainActivity' in composants and composants<=classes.keys(),composants-classes.keys()
+    # La page et l'application se parlent par androidx.webkit, qui retrouve le WebView du téléphone par le nom de ces interfaces.
+    assert any(re.fullmatch(r'org\.chromium\.support_lib_boundary\.\w+BoundaryInterface',c) for c in classes),"la réduction a renommé ce qui relie la page à l'application"
+    natives={jni(c,m) for c,l in classes.items() for m in l}
+    assert jni('com.k2fsa.sherpa.onnx.OfflineRecognizer','decode') in natives,"la réduction a retiré ou renommé la bibliothèque d'écoute"
+
+    libs={n:package.read(n) for n in names if n.startswith(prefix+'lib/')}
+    abis={n.split('/')[-2] for n in libs}
+    assert abis=={'arm64-v8a','armeabi-v7a','x86_64'},abis
+    for lib,data in libs.items(): assert not any(m in data for m in GPL),(lib,'composant sous licence GPL')
+    for abi in sorted(abis):
+        ici={n.split('/')[-1]:d for n,d in libs.items() if n.split('/')[-2]==abi}
+        assert ici.keys()==ECOUTE,(abi,sorted(ici))
+        # Le code natif et le code Java se retrouvent par leurs noms, dans les deux sens.
+        ecoute=ici['libsherpa-onnx-jni.so']
+        assert natives<={n.decode() for n in re.findall(rb'Java_\w+',ecoute)},(abi,'méthodes natives introuvables')
+        absentes={n.decode().replace('/','.') for n in re.findall(rb'com/k2fsa/sherpa/onnx/[\w$]+',ecoute)}-classes.keys()-JAMAIS
+        assert not absentes,(abi,absentes)
     for abi in ('arm64-v8a','x86_64'):
-        libs=[n for n in names if n.startswith(prefix+'lib/'+abi+'/') and n.endswith('.so')]
-        assert libs and any(n.endswith('/libsherpa-onnx-jni.so') for n in libs)
-        for lib in libs:
-            data=package.read(lib)
-            assert data.startswith(b'\x7fELF\x02\x01'),lib
-            off=struct.unpack_from('<Q',data,32)[0]
-            size,count=struct.unpack_from('<HH',data,54)
+        for lib,data in libs.items():
+            if lib.split('/')[-2]!=abi: continue
             loads=[]
-            for pos in range(off,off+count*size,size):
-                kind,flags,start,addr,_,_,_,alignment=struct.unpack_from('<IIQQQQQQ',data,pos)
-                if kind==1:
-                    loads.append(alignment)
-                    assert (addr-start)%16384==0,lib
+            for sorte,place,adresse,_,alignement in segments(data):
+                if sorte==1:
+                    loads.append(alignement)
+                    assert (adresse-place)%16384==0,lib
             assert loads and min(loads)>=16384,(lib,loads)
+            assert besoins(data)<=ECOUTE|SYSTEME,(lib,besoins(data))
             print(lib, 'alignment', min(loads))
-print('PASS',file.name,'ELF, assets, release preview layers')
+print('PASS',file.name,racine['package'],racine['versionName'],racine['versionCode'],f": code {sum(map(len,dex.values()))//1024} Kio, bibliothèques natives {sum(map(len,libs.values()))//1024} Kio pour {len(abis)} processeurs ; ELF, assets, release preview layers")

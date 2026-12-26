@@ -1,6 +1,16 @@
 # Application Android
 
-`.github/workflows/build-community-android.yml` produit l'APK d'essai `org.turath.app.atelier090` (version 0.9.0), qui s'installe à côté des versions plus anciennes, et un bundle AAB `org.turath.app` non signé, sans les couches réservées à la préversion. Rien n'est publié automatiquement.
+`.github/workflows/build-community-android.yml` produit l'APK à essayer `org.turath.app.atelier090` (version 0.9.0), qui s'installe par-dessus le précédent en gardant les données, et un bundle AAB `org.turath.app` non signé, sans les couches réservées à la préversion. Rien n'est publié automatiquement.
+
+| Variante | Identifiant | Usage |
+|---|---|---|
+| `essai` | `org.turath.app.atelier090` | L'APK donné aux personnes qui essaient : non débogable, code et ressources réduits, signé par la clé de test |
+| `release` | `org.turath.app` | Le bundle du Play Store, réduit de la même façon |
+| `debug` | `org.turath.app.atelier090` | Pour chercher une panne sur son propre appareil ; elle n'est plus distribuée |
+
+`edition/native_edition.py` écrit ces variantes. `edition/proguard-rules.pro` nomme ce que la réduction doit laisser intact : la bibliothèque d'écoute, dont le code natif cherche les classes par leur nom. `check_package.py` relit chaque paquet fini : réglages du manifeste, composants, lien entre la page et l'application, bibliothèques natives, contenu. Les noms du code sont raccourcis : pour lire un rapport d'erreur, garder avec chaque APK son fichier `mapping.txt` (artefact « noms-du-code ») et le donner à l'outil `retrace` d'Android.
+
+Le moteur d'écoute est sherpa-onnx 2.0.4, fixé avec son empreinte par `patches/ecoute-v090.py`. Avant d'en changer, `mesure-ecoute.yml` compare deux versions sur les mêmes récitations et écrit le tableau dans le résumé du flux.
 
 ## Comment la page est faite
 

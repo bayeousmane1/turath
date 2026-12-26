@@ -10,7 +10,7 @@ case "$depot/" in "$dossier"/*) echo 'Le dossier de travail doit être hors du d
 cd "$dossier"; rm -rf turath-v041
 (cd "$depot" && echo 'a54b5b0b9d35edb828bc68ee5c8dfacb7378c1f4f51b87328ad284588036ad04  TURATH-source-0.4.1.zip' | sha256sum -c -)
 mkdir turath-v041; unzip -q "$depot/TURATH-source-0.4.1.zip" -d turath-v041; cd turath-v041
-for retouche in micro-v090 fenetre-v090 prayer-v043 speed-v044; do python3 "$depot/patches/$retouche.py"; done
+for retouche in micro-v090 fenetre-v090 ecoute-v090 prayer-v043 speed-v044; do python3 "$depot/patches/$retouche.py"; done
 cp "$depot/lab/fast-guard-differential.test.cjs" .
 npm pack pdfjs-dist@5.4.624 --ignore-scripts >/dev/null 2>&1
 mkdir -p node_modules/pdfjs-dist

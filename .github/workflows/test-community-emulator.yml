@@ -46,8 +46,8 @@ jobs:
           path: candidate
       - name: Vérifier le fichier et préparer le périphérique éphémère
         run: |
-          sha256sum candidate/app-debug.apk
-          python3 server/android/check_package.py candidate/app-debug.apk
+          sha256sum candidate/app-essai.apk
+          python3 server/android/check_package.py candidate/app-essai.apk
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
       - name: Préparer le rendu OpenGL logiciel sur le serveur de test
@@ -76,7 +76,7 @@ jobs:
           # Use host Mesa instead of the emulator's SwANGLE renderer, which
           # repeated WebView tiles after a cold launch and display size changes.
           emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu host -feature -Vulkan -memory 3072 -cores 2 -camera-back none
-          script: python3 server/device-test/tablet.py candidate/app-debug.apk
+          script: python3 server/device-test/tablet.py candidate/app-essai.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

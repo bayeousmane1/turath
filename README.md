@@ -66,7 +66,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 1. Ouvrir l'onglet **Actions**, puis la dernière compilation réussie « TURATH 0.9.0 ».
 2. Télécharger l'artefact **TURATH-Android-0.9.0-preview** (il faut être connecté à GitHub).
-3. Ouvrir l'APK sur le téléphone ou la tablette. Il s'installe à côté des versions précédentes.
+3. Ouvrir l'APK sur le téléphone ou la tablette. Il s'installe par-dessus la version 0.9.0 déjà présente et garde tes données.
 
 ## Pour aller plus loin
 

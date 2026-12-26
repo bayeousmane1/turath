@@ -311,7 +311,9 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - `DROITS.md` dit ce qui appartient à TURÂTH, ce qui est permis sans demander, ce qui demande un accord écrit, et ce qui appartient à d'autres. Les licences des éléments de tiers sont réunies dans l'application, sous « Sources et licences ».
 - L'édition web est publiée réduite, et ses textes libres dans un fichier à part.
 - Explication : l'essentiel de 306 versets, trop proche d'une traduction publiée, est réécrit dans nos propres mots. La compilation refuse désormais une phrase qui s'en rapproche trop.
-- Compilation : les outils de GitHub sont fixés à une version exacte, et les essais de l'atelier des voix ont leur propre tâche, lancée seulement quand ils sont concernés.
+- Android : l'APK à essayer est désormais une vraie version de diffusion, non débogable, au code et aux ressources réduits. Même identifiant et même signature : elle s'installe par-dessus la précédente. Le paquet fini est relu à chaque compilation : manifeste, composants, lien entre la page et l'application, bibliothèques natives.
+- Écoute : le moteur passe à sherpa-onnx 2.0.4, sans le composant sous licence GPL de la version précédente. Un flux de mesure compare les deux versions sur les mêmes récitations.
+- Compilation : les outils de GitHub sont fixés à une version exacte, et les essais de l'atelier des voix ont leur propre tâche, lancée seulement quand ils sont concernés. Dans un dépôt privé, la recette et les fichiers gardés s'allègent d'eux-mêmes.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.

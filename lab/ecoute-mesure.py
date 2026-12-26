@@ -1,9 +1,12 @@
 """Ce que le modèle vocal embarqué entend vraiment, fenêtre après fenêtre, sur des récitations publiques.
-Sert à régler la détection de l'Apprentissage. Aucun son n'est gardé : seules les lettres reconnues et leurs temps sont écrites.
-Usage : python lab/ecoute-mesure.py <sources extraites, avec asr-assets/> <découpage> [--essai]"""
+Sert à régler la détection de l'Apprentissage, et à juger une nouvelle version du moteur avant de la mettre dans l'application.
+Aucun son n'est gardé : seules les lettres reconnues et leurs temps sont écrites.
+Usage : python lab/ecoute-mesure.py <sources extraites, avec asr-assets/> <découpage> [--essai]
+Comparer deux versions du moteur : la même mesure avec chacune, suivie de « --garder <dossier> », puis « --comparer <dossier> <version actuelle>
+<nouvelle version> ». Ce dossier garde les séances assemblées le temps de la mesure : chaque version entend les mêmes échantillons."""
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-import base64, importlib.util, json, sys, time, urllib.error, urllib.request, zlib
+import base64, importlib.metadata, importlib.util, json, subprocess, sys, time, urllib.error, urllib.request, zlib
 import numpy as np
 
 ICI = Path(__file__).resolve().parent
@@ -52,6 +55,7 @@ BRUIT = ('mulk', 'courtes', 'reprise', 'oubli-verset', 'yasin', 'w-mulk')
 DECOUPAGES = {'actuel': (12, False, 0, 0), 'calme': (12, True, 0, 0), 'calme-1.5': (12, True, 1.5, 0), 'calme-2.5': (12, True, 2.5, 0),
               'souffle-2.5': (12, True, 2.5, 2.5), 'court-2.5': (9, True, 2.5, 0)}
 CHOIX = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] in DECOUPAGES else 'actuel'
+GARDER = Path(sys.argv[sys.argv.index('--garder') + 1]) if '--garder' in sys.argv else None
 
 def fenetres(wave, regle):
     """Le découpage de l'application, image par image de 20 ms, avec ses variantes."""
@@ -142,15 +146,19 @@ def monter(rec, morceaux):
     return np.concatenate(parts), verite
 
 def seance(tache):
-    nom, bruit = tache; rec, morceaux = S[nom]
-    try: w, verite = monter(rec, morceaux)
-    except (urllib.error.URLError, AssertionError, OSError) as x: return {'id': nom, 'rec': rec, 'erreur': str(x)[:120]}
-    if bruit: w = sonde.degraded(w, 700 + len(nom)).astype(np.float32)
+    nom, bruit = tache; rec, morceaux = S[nom]; cle = nom + ('~' if bruit else ''); garde = GARDER and GARDER / (cle + '.npz')
+    if garde and garde.exists():
+        z = np.load(garde); w, verite = z['son'], json.loads(str(z['verite']))
+    else:
+        try: w, verite = monter(rec, morceaux)
+        except (urllib.error.URLError, AssertionError, OSError) as x: return {'id': cle, 'rec': rec, 'erreur': str(x)[:120]}
+        if bruit: w = sonde.degraded(w, 700 + len(nom)).astype(np.float32)
+        if garde: np.savez(garde, son=w, verite=json.dumps(verite))
     lignes = []; dec = 0
     for fin_audio, wid, fin, borne, x in fenetres(w, DECOUPAGES[CHOIX]):
         a = time.perf_counter(); mots, debut = decode(x); dec += time.perf_counter() - a
         lignes.append([round(fin_audio, 2), wid, int(fin), borne[:2], round(len(x) / RATE, 2), ' '.join(mots), *([debut] if fin else [])])
-    return {'id': nom + ('~' if bruit else ''), 'rec': rec, 'duree': round(len(w) / RATE, 1), 'dec': round(dec, 1), 'verite': verite, 'lignes': lignes}
+    return {'id': cle, 'rec': rec, 'duree': round(len(w) / RATE, 1), 'dec': round(dec, 1), 'verite': verite, 'lignes': lignes}
 
 def adresses():
     for n, u in R.items():
@@ -163,7 +171,64 @@ def ecrire(nom, objet):
     z = base64.b64encode(zlib.compress(json.dumps(objet, ensure_ascii=False, separators=(',', ':')).encode(), 9)).decode()
     for i in range(0, len(z), 3000): print(f'DONNEES {nom} {i // 3000:03d} {z[i:i + 3000]}', flush=True)
 
+# Pour chaque séance : [mots dits, mots suivis par l'Apprentissage, mots dits mais signalés comme manquants ou changés, mots du passage écrits à la lettre près dans les fenêtres finies].
+JUGE = r'''const fs=require('fs'),[,src,app]=process.argv;global.AsrText=require(src+'/asr-text.js');
+const O=require(app+'/oreille.js'),Q=require(src+'/quran-data.json'),lexique=new Set(Q.text.flatMap(t=>AsrText.words(t))),BORNE={li:'limit',si:'silence',xs:'souffle',st:'stop',pa:'partial'};
+const {limite,seances}=JSON.parse(fs.readFileSync(0,'utf8'));
+console.log(JSON.stringify(seances.map(x=>{
+  const passage=new Map(),rang=new Map(),suivis=new Set(),dits=new Set();
+  for(const [cle] of x.verite){const [s,a]=cle.split(':').map(Number),[d,f]=passage.get(s)||[a,a];passage.set(s,[Math.min(a,d),Math.max(a,f)])}
+  if(x.id==='semblable')passage.delete(81); // la voix y glisse exprès dans un verset qui ressemble
+  const V=[...passage].flatMap(([s,[a,b]])=>Array.from({length:b-a+1},(_,i)=>({cle:s+':'+(a+i),mots:O.mots(Q.text[Q.surahs[s-1].start+a+i-2])})));
+  const o=O.suivre(V,{lexique}),attendus=new Set(o.W.map(w=>w.k));let exacts=0;o.W.forEach((w,i)=>rang.set(V[w.v].cle+'/'+w.m,i));
+  for(const [t,id,final,borne,duree,texte,temps] of x.lignes){
+    if(final)exacts+=AsrText.words(texte).filter(k=>attendus.has(k)).length;
+    const fin=borne==='li'?t-(limite-duree):t; // une coupe forcée tombe avant l'instant où elle est décidée
+    for(const w of o.entendre({id,final:!!final,borne:BORNE[borne],debut:fin-duree,fin,texte,temps})?.nouveaux||[])suivis.add(w);
+  }
+  for(const [cle,i,j,,,n] of x.verite){const v=V.find(v=>v.cle===cle);if(!v)continue;const N=v.mots.length;for(let m=n===N?i:0;m<(n===N?j:N);m++)dits.add(rang.get(cle+'/'+m))}
+  const signes=o.bilan().signes;
+  return [dits.size,[...dits].filter(w=>suivis.has(w)).length,[...dits].filter(w=>['manque','autre'].includes(signes.get(w)?.type)).length,exacts];
+})));'''
+
+def comparer(dossier, *versions):
+    """Le tableau : ce que chaque version a écrit des mêmes fenêtres, et ce que l'Apprentissage en retient. S'arrête en erreur si la nouvelle entend moins bien."""
+    nb = lambda x, d=0: f'{x:,.{d}f}'.replace(',', '\u202f').replace('.', ','); pc = lambda x, t: nb(100 * x / t, 1) + ' %'
+    mesures = [{r['id']: r for r in json.loads((dossier / f'{v}.json').read_text('utf-8'))} for v in versions]
+    ids = [i for i in mesures[0] if all('lignes' in m.get(i, {}) for m in mesures)]; absentes = [i for i in mesures[0] if i not in ids]
+    if len(ids) < 2 * len(absentes): raise SystemExit(f'Trop de séances absentes pour juger : {" ".join(absentes)}')
+    juges = [json.loads(subprocess.run(['node', '-e', JUGE, str(RACINE), str(ICI.parent / 'server/android/apprendre')], text=True, stdout=subprocess.PIPE, check=True, timeout=600,
+        input=json.dumps({'limite': DECOUPAGES[CHOIX][0], 'seances': [m[i] for i in ids]})).stdout) for m in mesures]
+    lignes, exemples = [], []
+    for i, a, b in zip(ids, *juges):
+        A, B = (m[i] for m in mesures); paires = list(zip(A['lignes'], B['lignes']))
+        assert len(A['lignes']) == len(B['lignes']) and all(x[:5] == y[:5] for x, y in paires), f'{i} : les deux versions n\'ont pas entendu les mêmes fenêtres'
+        autres = [(x, y) for x, y in paires if x[5] != y[5]]; exemples += [(i, x, y) for x, y in autres if x[2]]
+        lignes.append((i, A['rec'], A['duree'], len(paires), len(paires) - len(autres), a, b, A['dec'], B['dec']))
+    duree, total, pareil = (sum(x[k] for x in lignes) for k in (2, 3, 4)); dits = sum(x[5][0] for x in lignes); calcul = [sum(x[k] for x in lignes) for k in (7, 8)]
+    suivis, faux, exacts = ([sum(j[k] for j in juge) for juge in juges] for k in (1, 2, 3)); ecart = lambda z: f'{"+" if z[1] >= z[0] else "−"}{nb(abs(100 * (z[1] / z[0] - 1)), 1)} %' if z[0] else '—'
+    valable = suivis[0] >= .8 * dits; bien = suivis[0] - suivis[1] <= .005 * dits and faux[1] - faux[0] <= .002 * dits and exacts[1] >= .99 * exacts[0]
+    verdict = f'Mesure non valable : la version {versions[0]} elle-même ne suit que {pc(suivis[0], dits)} des mots.' if not valable else f'La version {versions[1]} entend aussi bien.' if bien else f'À regarder : la version {versions[1]} entend moins bien.'
+    print(f'## Écoute : {versions[0]} et {versions[1]} sur les mêmes sons, découpage « {CHOIX} »\n')
+    print(f'**{verdict}** {len(ids)} séances, {nb(duree / 60)} minutes de récitation, {nb(dits)} mots.\n')
+    print(f'| | {versions[0]} | {versions[1]} |\n|---|---:|---:|')
+    print(f'| Mots suivis par l\'Apprentissage | {nb(suivis[0])} ({pc(suivis[0], dits)}) | {nb(suivis[1])} ({pc(suivis[1], dits)}) |')
+    print(f'| Mots justes signalés à tort | {faux[0]} ({pc(faux[0], dits)}) | {faux[1]} ({pc(faux[1], dits)}) |')
+    print(f'| Mots écrits à la lettre près | {nb(exacts[0])} | {nb(exacts[1])} ({ecart(exacts)}) |')
+    print(f'| Fenêtres au texte identique | | {nb(pareil)} sur {nb(total)} ({pc(pareil, total)}) |')
+    print(f'| Temps de calcul | {nb(calcul[0])} s | {nb(calcul[1])} s ({ecart(calcul)}) |\n')
+    print('Séance (~ : avec du bruit) | Voix | Mots | Suivis | Signalés à tort | À la lettre près | Fenêtres identiques | Calcul\n---|---|---:|---:|---:|---:|---:|---:')
+    for i, rec, _, n, p, a, b, x, y in sorted(lignes, key=lambda l: (-sum(abs(u - v) for u, v in zip(l[5], l[6])), l[4] / l[3])):
+        print(f'{i} | {rec} | {a[0]} | {a[1]} → {b[1]} | {a[2]} → {b[2]} | {a[3]} → {b[3]} | {p} sur {n} | {nb(x, 1)} → {nb(y, 1)} s')
+    if exemples:
+        print(f'\nFenêtres finies dont le texte change : {len(exemples)}. Les premières :\n\nSéance | Instant | {versions[0]} | {versions[1]}\n---|---|---|---')
+        for i, x, y in exemples[:15]: print(f'{i} | {int(x[0] // 60)}:{int(x[0] % 60):02d} | {x[5] or "(rien)"} | {y[5] or "(rien)"}')
+    if absentes: print(f'\nSéances non comparées, un son n\'a pas pu être lu : {" ".join(absentes)}.')
+    if not (valable and bien): raise SystemExit(1)
+
 if __name__ == '__main__':
+    if '--comparer' in sys.argv:
+        dossier, *versions = sys.argv[sys.argv.index('--comparer') + 1:]; comparer(Path(dossier), *versions); raise SystemExit
     if '--essai' in sys.argv:
         global_decode = decode
         def decode(w, temps=False):
@@ -171,8 +236,10 @@ if __name__ == '__main__':
         def son(rec, ref): return np.tile(np.r_[np.full(6400, .08), np.zeros(1600)].astype(np.float32), 6)
         w, v = monter('afasy', ['67:1', .5, ('67:2', 1, 3), 1.2, ('67:2', 0, 99)]); print(len(w) / RATE, v); raise SystemExit
     CACHE.mkdir(exist_ok=True); adresses()
+    if GARDER: GARDER.mkdir(exist_ok=True)
     taches = [(n, False) for n in S] + [(n, True) for n in BRUIT]; t0 = time.time(); tout = []
     with ProcessPoolExecutor(4) as p:
         for r in p.map(seance, taches):
             tout.append(r); print('SEANCE', r['id'], r['rec'], r.get('duree'), r.get('dec'), len(r.get('lignes', [])), r.get('erreur', ''), flush=True)
+    if GARDER: (GARDER / f'{importlib.metadata.version("sherpa-onnx")}.json').write_text(json.dumps(tout, ensure_ascii=False), 'utf-8')
     ecrire('ecoute', tout); print('FIN', round(time.time() - t0), 's', flush=True)
