@@ -79,7 +79,7 @@ h4{font-size:24px;line-height:1.18;letter-spacing:-.01em}
 h1{font-size:clamp(54px,17.6vw,72px);line-height:.97;letter-spacing:-.032em}
 .hero .chapo{margin-top:15px;font-size:17px;line-height:1.45;color:#eef0e8}
 .agir{display:none;margin-top:18px}
-[data-appareil=iphone] .pour-iphone,[data-appareil=iphone-integre] .pour-integre,[data-appareil=android] .pour-android,html:not([data-appareil]) .pour-tous{display:block}
+[data-appareil=iphone] .pour-iphone,[data-appareil=iphone-integre] .pour-integre,[data-appareil=android]:not([data-fenetre]) .pour-android,[data-fenetre] .pour-fenetre,html:not([data-appareil]) .pour-tous{display:block}
 [data-appareil=ordinateur] .pour-ordinateur{display:flex;flex-wrap:wrap;gap:20px 28px}
 .suite{margin-top:10px;text-align:center;font-size:15px;color:#e3e9e2}
 .suite span{display:inline-block}
@@ -229,12 +229,12 @@ h1{font-size:clamp(54px,17.6vw,72px);line-height:.97;letter-spacing:-.032em}
 .etape-mots::before{content:counter(etape);position:absolute;left:0;top:-9px;font:400 66px/1 var(--chiffres);color:#a67c22}
 .etape-mots p{margin-top:5px;color:var(--doux)}
 .etape-mots .bouton{margin-top:16px;margin-left:-58px;width:calc(100% + 58px)}
-.si-safari,.si-points,.si-ipad,.barre-ipad,.si-integre,.seule .barre-points,.guides .si-ordi,[data-barre=points] .seule .barre-icones,[data-appareil=iphone] .sinon,[data-appareil=ordinateur] .sinon,[data-barre=points] .si-icones,
+.si-safari,.si-points,.si-ipad,.barre-ipad,.si-integre,.si-fenetre,[data-fenetre] .guide-android a.bouton,.seule .barre-points,.guides .si-ordi,[data-barre=points] .seule .barre-icones,[data-appareil=iphone] .sinon,[data-appareil=ordinateur] .sinon,[data-barre=points] .si-icones,
 [data-tablette] .si-iphone,[data-tablette] .ile,[data-tablette] .barre-icones,[data-tablette] .barre-points,[data-appareil=ordinateur] .guides a.bouton,[data-appareil=ordinateur] .voila .bouton,
 [data-appareil=iphone-integre] .guides a.bouton,[data-appareil=iphone] .guide-android .bouton,[data-appareil=android] .etapes .bouton,[data-appareil=android] .voila .bouton{display:none}
 [data-tablette] .si-ipad{display:inline}
 [data-tablette] .barre-ipad{display:block}
-[data-appareil=iphone-integre] .voila .si-integre{display:flex}
+[data-appareil=iphone-integre] .voila .si-integre,[data-fenetre] .guide-android .si-fenetre{display:flex}
 [data-appareil=iphone] .si-safari{display:block}
 [data-barre=points] .si-points{display:inline}
 [data-barre=points] .seule .barre-points{display:block}

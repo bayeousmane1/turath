@@ -25,7 +25,7 @@ function dire(bouton,texte){
 tous('[data-copier]').forEach(function(b){
  b.hidden=false;
  b.addEventListener('click',function(){
-  copier(app).then(function(){dire(b,'Copiée. Ouvre Safari.')},function(){dire(b,'Recopie-la : '+app.replace(/^https?:\/\/|#.*$/g,''))});
+  copier(app).then(function(){dire(b,'Copiée. Ouvre '+(b.dataset.copier||'Safari')+'.')},function(){dire(b,'Recopie-la : '+app.replace(/^https?:\/\/|#.*$/g,''))});
  });
 });
 tous('[data-partager]').forEach(function(b){
@@ -36,6 +36,9 @@ tous('[data-partager]').forEach(function(b){
   else copier(ici).then(function(){dire(b,'Lien copié')},function(){dire(b,'Le lien est écrit dessous')});
  });
 });
+
+/* ── Déjà venu ? L'application de ce navigateur demande sa nouvelle version dès maintenant : elle a une chance d'être là au moment d'ouvrir. */
+if('serviceWorker'in navigator)navigator.serviceWorker.getRegistration('app/').then(function(r){return r&&r.update()}).catch(function(){});
 
 /* ── La bande des lieux ne prend le clavier que si elle défile. */
 var bande=un('.arcade');
@@ -78,7 +81,7 @@ try{
 
 
 /* ── L'en-tête suit la journée : l'heure avance avec la lecture. */
-var tete=un('.tete'),agir=un('.tete-agir'),vers={iphone:'app/#installer',android:'app/#installer','iphone-integre':'#iphone'}[racine.dataset.appareil],heure=un('.horloge b'),nom=un('.horloge span'),hero=un('.hero'),couleur=un('meta[name=theme-color]'),
+var tete=un('.tete'),agir=un('.tete-agir'),vers='fenetre'in racine.dataset?'#android':{iphone:'app/#installer',android:'app/#installer','iphone-integre':'#iphone'}[racine.dataset.appareil],heure=un('.horloge b'),nom=un('.horloge span'),hero=un('.hero'),couleur=un('meta[name=theme-color]'),
 tons=tous('[data-ton]').slice(1),libres=tous('[data-libre]'),boussole=un('.boussole'),prevu=0,
 bornes=tous('[data-heure]').map(function(e){var h=e.dataset.heure.split(':');return{e:e,m:h[0]*60+ +h[1],nom:e.dataset.priere||''}});
 bornes.forEach(function(b,i){if(i&&b.m<bornes[i-1].m)b.m+=1440});

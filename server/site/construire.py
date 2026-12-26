@@ -4,6 +4,7 @@
     python3 server/site/construire.py docs                       pose les pages dans docs/, à côté de app/, k/, d/ et s/
     python3 server/site/construire.py --publication <dossier>    prépare le site public entier : ces pages, plus app/, k/, d/ et s/, et rien d'autre du projet
                                                                  <dossier> est neuf, ou bien la copie locale du dépôt du site : son contenu est alors remplacé
+    python3 server/site/construire.py --verifie docs             ces pages sont-elles celles que donnent les sources d'aujourd'hui ?
 
 Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans sa politique de sécurité : elle n'appelle
 aucun autre site, et un code ajouté après coup ne s'exécute pas. Tant que le site public n'est pas ouvert pour de bon,
@@ -17,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -84,7 +86,7 @@ def remplir(modele, **valeurs):
 def page_texte(nom, titre, description, racine, r, indexer):
     contact = (f'Pour tout le reste, <a href="{r["contact"]}">écris-nous ici</a>. La demande est publique : n’y mets ni numéro, ni adresse, ni mot de passe.'
                if r['contact'].startswith('https://github.com/') else f'Pour tout le reste, <a href="{r["contact"]}">écris-nous</a>.')
-    corps = remplir((ICI / f'textes/{nom}.html').read_text(encoding='utf-8'), racine=racine, garde=r['garde'], contact=contact)
+    corps = remplir((ICI / f'textes/{nom}.html').read_text(encoding='utf-8'), racine=racine, contact=contact)
     page = remplir((ICI / 'cadre.html').read_text(encoding='utf-8'), titre=html.escape(titre), description=html.escape(description), racine=racine,
                    corps=corps, style=(ICI / 'page.css').read_text(encoding='utf-8'))
     reste = re.findall(r'\{[a-z]+\}', re.sub(r'<(style|script)>.*?</\1>', '', page, flags=re.S))
@@ -131,23 +133,33 @@ def poser(dossier, r, indexer):
     return pages
 
 
-def vider(dossier, r):
-    """Seule la copie locale du dépôt du site peut être vidée : son adresse d'envoi doit porter le nom du site, et rien ne doit y attendre d'être enregistré."""
+def remplacable(dossier, r):
+    """Seule la copie locale du dépôt du site peut être remplacée : son adresse d'envoi doit porter le nom du site, et rien ne doit y attendre d'être enregistré."""
     git = lambda *a: subprocess.run(['git', '-C', str(dossier), *a], capture_output=True, text=True, check=True).stdout.strip()
     nom = r['adresse'].split('/')[2]
     assert (dossier / '.git').exists(), f'{dossier} n’est pas vide'
     assert re.search(r'[/:]' + re.escape(nom) + r'(\.git)?/?$', git('remote', 'get-url', 'origin')), f'{dossier} n’est pas la copie du dépôt {nom}'
     assert not git('status', '--porcelain'), f'{dossier} contient des changements non enregistrés'
-    for f in dossier.iterdir():
-        if f.name != '.git':
-            shutil.rmtree(f) if f.is_dir() and not f.is_symlink() else f.unlink()
 
 
 def publication(dossier, r):
-    """Le site public entier : rien du projet n'y entre sans être nommé ici."""
+    """Le site public entier. Il est construit à part, puis posé d'un coup : une construction qui échoue ne laisse pas une copie à moitié vide."""
     dossier = Path(dossier)
     if dossier.exists() and any(dossier.iterdir()):
-        vider(dossier, r)
+        remplacable(dossier, r)
+    with tempfile.TemporaryDirectory() as t:
+        site = assembler(Path(t), r)
+        dossier.mkdir(parents=True, exist_ok=True)
+        for f in dossier.iterdir():
+            if f.name != '.git':
+                shutil.rmtree(f) if f.is_dir() and not f.is_symlink() else f.unlink()
+        for f in Path(t).iterdir():
+            shutil.move(f, dossier / f.name)
+    return dossier / site.name
+
+
+def assembler(dossier, r):
+    """Rien du projet n'entre dans le site sans être nommé ici."""
     site = dossier / r['adresse'].split('/', 3)[3].strip('/')
     for nom in PUBLICS:
         shutil.copytree(PROJET / 'docs' / nom, site / nom)
@@ -167,6 +179,20 @@ def publication(dossier, r):
     return site
 
 
+def verifier(dossier, r):
+    """Les pages posées sont celles des sources, au caractère près : une phrase corrigée sans reconstruire, ou un fichier oublié, se voit ici."""
+    dossier = Path(dossier)
+    fichiers = lambda d: {f.relative_to(d).as_posix(): f.read_bytes() for f in d.rglob('*') if f.is_file()}
+    with tempfile.TemporaryDirectory() as t:
+        poser(t, r, False)
+        attendus = fichiers(Path(t))
+    presents = {n: (dossier / n).read_bytes() for n in attendus if (dossier / n).is_file()}
+    presents.update({'img/' + n: o for n, o in fichiers(dossier / 'img').items()})
+    faux = sorted(n for n in attendus.keys() | presents.keys() if attendus.get(n) != presents.get(n))
+    assert not faux, ('à refaire : python3 server/site/construire.py ' + str(dossier), faux)
+    return len(attendus)
+
+
 def main(args):
     r = reglages()
     if len(args) == 2 and args[0] == '--publication':
@@ -174,7 +200,9 @@ def main(args):
         site = publication(args[1], {**r, 'contact': r['contact_publication']})
         n = [f for f in Path(args[1]).rglob('*') if f.is_file() and '.git' not in f.relative_to(args[1]).parts]
         print(f'PASS site public : {len(n)} fichiers, {sum(f.stat().st_size for f in n) / 1e6:.1f} Mo, servi sous {r["adresse"]} ({site})')
-    elif len(args) == 1:
+    elif len(args) == 2 and args[0] == '--verifie':
+        print(f'PASS pages du site : {verifier(args[1], r)} fichiers, ceux que donnent les sources')
+    elif len(args) == 1 and not args[0].startswith('-'):
         pages = poser(args[0], r, False)
         print('PASS pages du site :', ', '.join(f'{n} {len(p.encode()) / 1024:.0f} Ko' for n, p in pages.items()))
     else:

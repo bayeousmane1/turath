@@ -18,11 +18,15 @@ from urllib.parse import urljoin, urlsplit
 from playwright.sync_api import sync_playwright
 
 ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI.parent / 'android/web'))
+import edition  # noqa: E402
+
 REGLAGES = json.loads((ICI / 'site.json').read_text(encoding='utf-8'))
 CHEMIN = '/' + REGLAGES['adresse'].split('/', 3)[3]
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 WHATSAPP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 WhatsApp/2.25'
 ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+FENETRE = ANDROID.replace('; Pixel 9)', '; Pixel 9; wv)').replace('Chrome/', 'Version/4.0 Chrome/') + ' Instagram 407.0.0.0.0 Android'
 ORDINATEUR = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
 DEHORS = ('https://github.com/', 'https://tanzil.net')
 PAGES = ('', 'confidentialite/', 'mentions/', 'adresse-inconnue/plus-loin')
@@ -78,9 +82,13 @@ def ouvrir(navigateur, base, page, taille, agent=None, js=True, attendu=200, **p
         return route.continue_()
     cx.route('**/*', filtre)
     p.on('pageerror', lambda e: vu['erreurs'].append(str(e)))
-    p.on('console', lambda m: vu['erreurs'].append(m.text) if m.type in ('error', 'warning') and '404' not in m.text else None)
+    # Un fichier qui manque est une erreur : seule la page demandée peut l'être, quand on essaie une adresse inconnue. Le mode hors connexion est coupé par l'essai lui-même.
+    p.on('console', lambda m: vu['erreurs'].append(m.text) if m.type in ('error', 'warning') and not (attendu == 404 and '404' in m.text)
+         and m.text != 'Service Worker registration blocked by Playwright' else None)
 
     def recu(r):
+        if r.status >= 400 and not (r.status == attendu and r.url == base + CHEMIN + page):
+            vu['erreurs'].append(f'{r.status} {r.url}')
         try:
             vu['poids'][r.url] = r.request.sizes()['responseBodySize']
         except Exception:
@@ -90,6 +98,10 @@ def ouvrir(navigateur, base, page, taille, agent=None, js=True, attendu=200, **p
     assert r.status == attendu, (page, r.status)
     p.wait_for_timeout(250)
     return cx, p, vu
+
+
+def pages_du_site(dossier):
+    return dossier / CHEMIN.strip('/') if (dossier / CHEMIN.strip('/')).is_dir() else dossier
 
 
 def existe(dossier, base, page, lien):
@@ -102,13 +114,13 @@ def existe(dossier, base, page, lien):
     chemin = urlsplit(u).path
     if not chemin.startswith(CHEMIN):
         return False
-    f = (dossier / CHEMIN.strip('/') if (dossier / CHEMIN.strip('/')).is_dir() else dossier) / chemin[len(CHEMIN):]
+    f = pages_du_site(dossier) / chemin[len(CHEMIN):]
     return (f / 'index.html').is_file() if chemin.endswith('/') else f.is_file()
 
 
 def tete(dossier):
     """Ce que la page nomme sans l'afficher : icônes, et l'image que WhatsApp montre avec le lien. Un fichier oublié ne se verrait qu'une fois le lien envoyé."""
-    site = dossier / CHEMIN.strip('/') if (dossier / CHEMIN.strip('/')).is_dir() else dossier
+    site = pages_du_site(dossier)
     page = (site / 'index.html').read_text(encoding='utf-8')
     for lien in re.findall(r'<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"', page):
         assert (site / lien).is_file(), ('fichier nommé dans la tête, absent', lien)
@@ -127,6 +139,7 @@ def tete(dossier):
 def controler(dossier, captures=None):
     dossier = Path(dossier).resolve()
     tete(dossier)
+    edition.verifier(pages_du_site(dossier) / 'app')   # l'application est entière : chaque fichier a l'empreinte attendue
     s = serveur(dossier)
     base = f'http://127.0.0.1:{s.server_port}'
     photo = (lambda p, nom, **k: p.screenshot(path=str(captures / f'site-{nom}.png'), **k)) if captures else (lambda *a, **k: None)
@@ -148,11 +161,14 @@ def controler(dossier, captures=None):
                         assert not m['petits'], (ou, 'trop petit pour le doigt', m['petits'])
                         perdus = [x for x in m['liens'] if not (x.startswith('#') or existe(dossier, base, page, x))]
                         assert not perdus, (ou, 'lien sans page', perdus)
+                    else:   # tout se lit sans JavaScript : le titre et le chemin vers l'application se voient
+                        assert p.locator('h1').first.is_visible() and p.locator('a[href*="app/"]:visible').count(), (ou, 'rien à lire ou rien à ouvrir')
                     assert not vu['erreurs'] and not vu['dehors'], (ou, vu['erreurs'], vu['dehors'])
                     if js and taille[0] in (390, 1280):
                         photo(p, (page.strip('/').replace('/', '-') or 'accueil') + f'-{taille[0]}', full_page=page != '')
                     cx.close()
         accueil(b, base, photo)
+        ouvertes(b, base)
         heures(b, base)
         b.close()
     s.shutdown()
@@ -210,6 +226,19 @@ def accueil(b, base, photo):
     photo(p, 'android-412')
     cx.close()
 
+    # Sur Android aussi, la fenêtre d'une autre application ne sait pas installer : l'adresse se copie, pour Chrome.
+    cx, p, vu = ouvrir(b, base, '', (412, 915), agent=FENETRE)
+    assert p.evaluate("[document.documentElement.dataset.appareil,'fenetre'in document.documentElement.dataset]") == ['android', True]
+    assert not p.locator('a[href="app/#installer"]:visible').count() and 'ouvre cette page dans Chrome' in p.evaluate("document.body.innerText")
+    p.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copie=t}}})")
+    for bouton in p.locator('[data-copier=Chrome]:visible').all():
+        p.evaluate('window.__copie=null')
+        bouton.click()
+        p.wait_for_timeout(100)
+        assert p.evaluate('window.__copie') == base + CHEMIN + 'app/#installer' and bouton.inner_text() == 'Copiée. Ouvre Chrome.', bouton.inner_text()
+    photo(p, 'fenetre-412')
+    cx.close()
+
     # Sur ordinateur, le QR Code mène le téléphone droit à l'installation. Il est lu dans l'image affichée, comme par un appareil photo.
     cx, p, vu = ouvrir(b, base, '', (1280, 800), device_scale_factor=2)
     assert p.evaluate("document.documentElement.dataset.appareil") == 'ordinateur'
@@ -223,6 +252,15 @@ def accueil(b, base, photo):
     cx, p, vu = ouvrir(b, base, '', (390, 844), reduced_motion='reduce')
     assert p.evaluate("document.getAnimations().filter(a=>a.playState==='running').length") == 0
     cx.close()
+
+
+def ouvertes(b, base):
+    """L'application et les trois pages des invités s'ouvrent, sans code et sans rien demander à un autre site."""
+    for page, pret in (('app/', '#main h1,#main h2'), ('k/', '#app h1,#app h2'), ('d/', '#app h1,#app h2'), ('s/', '#app h1,#app h2')):
+        cx, p, vu = ouvrir(b, base, page, (390, 844))
+        p.locator(pret).first.wait_for(state='visible', timeout=15000)
+        assert not vu['erreurs'] and not vu['dehors'], (page, vu['erreurs'], vu['dehors'])
+        cx.close()
 
 
 APPLICATION = """

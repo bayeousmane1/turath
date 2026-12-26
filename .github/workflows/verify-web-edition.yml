@@ -1,11 +1,20 @@
-name: TURATH - Édition web en ligne
+name: TURATH - Site et édition web en ligne
 on:
   workflow_dispatch:
   push:
     branches: [atelier-0.9]
     paths:
       - .github/workflows/verify-web-edition.yml
+      # Tout ce que le site sert, et ce dont il est fait.
       - docs/app/**
+      - docs/img/**
+      - docs/confidentialite/**
+      - docs/mentions/**
+      - docs/k/**
+      - docs/d/**
+      - docs/s/**
+      - docs/*.html
+      - server/site/**
       - server/android/web/edition.py
       - server/android/community-config.mjs
 permissions:
@@ -16,8 +25,18 @@ concurrency:
 jobs:
   edition_web:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Chaque fichier en ligne a l'empreinte attendue, rien ne manque, rien ne traîne
         run: python3 server/android/web/edition.py --verifie docs/app
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Les pages du site sont celles que donnent les sources d'aujourd'hui
+        run: python3 server/site/construire.py --verifie docs
+      - name: Le site, ouvert comme par un visiteur, sur téléphone, tablette et ordinateur
+        run: |
+          pip install -q playwright==1.52.0
+          python3 -m playwright install --with-deps chromium
+          python3 server/site/check_site.py docs

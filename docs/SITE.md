@@ -23,7 +23,7 @@ L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
 
 L'accueil suit une journée à Dakar. Ses heures sont recalculées dans la page à chaque visite ; sans JavaScript, celles du 26 décembre 2026 restent affichées, avec leur date. Les écrans d'application montrés sont des images de ce jour-là. Le contrôle compare les heures de la page à celles de l'application.
 
-Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans sa politique de sécurité. Elle n'appelle aucun autre site, sauf l'application et les pages des invités, qui appellent le serveur de TURÂTH.
+Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans sa politique de sécurité. Elle n'appelle aucun autre site, sauf l'application et les pages des invités : elles appellent le serveur de TURÂTH et, pour l'application, les services nommés dans la page Confidentialité.
 
 ## Construire et contrôler
 
@@ -32,7 +32,7 @@ python3 server/site/construire.py docs                  # pose l'accueil et les 
 python3 server/site/check_site.py docs                  # les ouvre comme un visiteur : téléphone, WhatsApp, Android, ordinateur, sans JavaScript
 ```
 
-`server/site/site.json` contient les réglages du site : l'adresse publique, l'endroit où écrire (celui d'aujourd'hui, et celui du dépôt public séparé), et la durée de garde annoncée dans la page Confidentialité.
+`server/site/site.json` contient les réglages du site : l'adresse publique, et l'endroit où écrire (celui d'aujourd'hui, et celui du dépôt public séparé). Après une correction dans `server/site/`, `construire.py --verifie docs` dit si les pages posées dans `docs/` sont à refaire ; la compilation le demande aussi.
 
 ## Le site public, séparé du projet
 
