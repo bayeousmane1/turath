@@ -193,28 +193,74 @@ if(sw&&/^https?:$/.test(location.protocol)){
  }).catch(()=>{})
 }
 
-/* ── Une carte au-dessus de la barre du bas, avec un seul bouton. ── */
-function carte(nom,titre,corps,bouton,apres){
+/* ── Une carte au-dessus de la barre du bas : un geste utile s'il y en a un, et de quoi la ranger. ── */
+function carte(nom,titre,corps,ranger,apres,faire,geste){
  const d=document.createElement('aside');d.className='tw-carte tw-invite';d.setAttribute('aria-label',nom);
- d.innerHTML='<div><strong></strong><p>'+corps+'</p></div><button type="button"></button>';
+ d.innerHTML='<div><strong></strong><p>'+corps+'</p></div><div class="tw-rang">'+(faire?'<button type="button" class="tw-oui"></button>':'')+'<button type="button" class="tw-non"></button></div>';
  d.querySelector('strong').textContent=titre;
- const b=d.querySelector('button');b.textContent=bouton;b.addEventListener('click',()=>{d.remove();if(apres)apres()});
- document.body.append(d)
+ const bouton=(b,texte,action)=>{b.textContent=texte;b.addEventListener('click',()=>{d.remove();if(action)action()})};
+ if(faire)bouton(d.querySelector('.tw-oui'),faire,geste);
+ bouton(d.querySelector('.tw-non'),ranger,apres);
+ document.body.append(d);
+ return d
 }
 
 /* ── Un système trop ancien affiche mal l'application ou n'ouvre pas ses fichiers : mieux vaut le dire. ── */
 const ancien=typeof DecompressionStream!=='function'||typeof structuredClone!=='function'||!Object.hasOwn||!window.CSS||!CSS.supports('color','color-mix(in srgb,#000,#fff)');
 
-/* ── Sur iPhone, hors de l'application installée : proposer une fois de l'installer sur l'écran d'accueil. ── */
-const MEMOIRE='turath.web.1',PARTAGER='<svg viewBox="0 0 24 24" width="18" height="18" aria-label="Partager" role="img"><path d="M12 15V3.500M8 7l4-4 4 4M6 11H5v9h14v-9h-1" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* ── Installer, sans magasin d'applications. Sur iPhone et iPad, seule la personne peut le faire, par le menu Partager :
+      on lui montre les trois gestes. Ailleurs, le navigateur prête son propre bouton (« beforeinstallprompt »).
+      Le site mène ici avec « #installer » : la marche à suivre s'ouvre alors tout de suite. ── */
+const MEMOIRE='turath.web.1';
+const trait=(d,nom)=>'<svg viewBox="0 0 24 24" width="24" height="24" '+(nom?'role="img" aria-label="'+nom+'"':'aria-hidden="true"')+'><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const PARTAGER='M12 15V3.500M8 7l4-4 4 4M6 11H5v9h14v-9h-1',SUR_ACCUEIL='M7 3.500h10A3.500 3.500 0 0 1 20.500 7v10a3.500 3.500 0 0 1-3.500 3.500H7A3.500 3.500 0 0 1 3.500 17V7A3.500 3.500 0 0 1 7 3.500M12 8.500v7M8.500 12h7',COCHE='M5 12.500l4.500 4.500L19 7.500';
 const safari=!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|Instagram|FBAN|FBAV|Line\/|Snapchat|TikTok|musical_ly/.test(navigator.userAgent);
-function inviter(){
- if(ancien){carte('Mise à jour nécessaire',ios?'Ton iPhone a besoin d’une mise à jour':'Ce navigateur est trop ancien',ios?'TURÂTH demande iOS 16.4 ou plus récent. Ouvre Réglages, Général, puis Mise à jour logicielle.':'TURÂTH demande un navigateur récent. Mets-le à jour, puis rouvre cette page.','Compris');return}
- if(!ios||installee())return;
- let m={};try{m=JSON.parse(localStorage.getItem(MEMOIRE))||{}}catch{}
- if(m.plus&&Date.now()-m.plus<14*86400000)return;
- carte('Installer TURÂTH','Installe TURÂTH sur ton écran d’accueil',(safari?'Dans Safari, touche Partager ':'Ouvre cette page dans Safari, touche Partager ')+PARTAGER+' (parfois rangé sous « ••• »), puis « Sur l’écran d’accueil ». L’application s’ouvre alors en plein écran et garde tes notes, même hors connexion.','Plus tard',
-  ()=>{try{localStorage.setItem(MEMOIRE,JSON.stringify({plus:Date.now()}))}catch{}})
+const tablette=ios&&!/iPhone|iPod/.test(navigator.userAgent);
+const POINTS='<span class="tw-lie">« ••• »</span>';
+const plusTard=()=>{try{localStorage.setItem(MEMOIRE,JSON.stringify({plus:Date.now()}))}catch{}};
+let venuInstaller=location.hash==='#installer',aide=null,guideOuvert=null;
+if(venuInstaller)history.replaceState(history.state,'',location.pathname+location.search);
+
+function guide(){
+ if(guideOuvert)return;
+ const d=document.createElement('dialog');d.className='tw-guide'+(tablette?' en-haut':'');d.setAttribute('aria-labelledby','tw-guide-titre');
+ const etape=(dessin,texte,plus)=>'<li><span class="tw-dessin">'+dessin+'</span><p>'+texte+'<small>'+plus+'</small></p></li>';
+ const debut=safari
+  ?etape(trait(PARTAGER),'Touche <strong>Partager</strong>, '+(tablette?'en haut':'en bas')+' de Safari.','Absent ? Touche d’abord '+POINTS+'.')
+  :etape(trait('M8 8V4.500h11.500V16H16M4.500 8H16v11.500H4.500z'),'Ouvre cette page dans <strong>Safari</strong>.','Lui seul sait l’installer. <button type="button" class="tw-copier">Copier l’adresse</button>');
+ d.innerHTML='<div class="tw-haut"><img src="icon-192.png" alt="" width="60" height="60"><div><h2 id="tw-guide-titre" tabindex="-1">TURÂTH sur ton '+(tablette?'iPad':'iPhone')+'</h2><p>Trois gestes, sans App Store.</p></div></div><ol>'
+  +debut
+  +(safari?'':etape(trait(PARTAGER),'Dans Safari, touche <strong>Partager</strong>.','Parfois rangé sous '+POINTS+'.'))
+  +etape(trait(SUR_ACCUEIL),'Choisis <strong>Sur l’écran d’accueil</strong>.','Fais défiler la liste. Absent ? Touche <span class="tw-lie">« Modifier les actions ».</span>')
+  +etape(trait(COCHE),'Touche <strong>Ajouter</strong>, en haut à droite.','Laisse <span class="tw-lie">« app web »</span> activé, s’il s’affiche.')
+  +'</ol><p class="tw-fin">Ouvre ensuite TURÂTH depuis sa nouvelle icône.</p><button type="button" class="tw-non">Continuer sans installer</button>'+(safari?'<span class="tw-fleche" aria-hidden="true">'+trait('M12 4v15M6 13l6 6 6-6')+'</span>':'');
+ const fermer=()=>{d.close();d.remove();guideOuvert=null;plusTard()};
+ d.querySelector('.tw-non').addEventListener('click',fermer);
+ d.addEventListener('cancel',e=>{e.preventDefault();fermer()});
+ const c=d.querySelector('.tw-copier');
+ if(c)c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(PAGES+'app/#installer');c.textContent='Adresse copiée'}catch{c.textContent=PAGES.replace('https://','')+'app/'}});
+ document.body.append(d);guideOuvert=d;d.showModal();d.querySelector('h2').focus({preventScroll:true})
 }
-if(document.readyState==='complete')setTimeout(inviter,2500);else addEventListener('load',()=>setTimeout(inviter,2500));
+/* Le navigateur sait installer lui-même (Chrome, Edge, Samsung Internet) : un appui suffit. */
+async function demanderAuNavigateur(){const e=aide;aide=null;if(!e)return;try{await e.prompt()}catch{}}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();aide=e;if(pret)inviter()});
+addEventListener('appinstalled',()=>{aide=null;const c=document.querySelector('.tw-invite');if(c)c.remove();dit('TURÂTH est installé : ouvre-le depuis sa nouvelle icône.')});
+
+let pret=false;
+function inviter(){
+ pret=true;
+ if(document.querySelector('.tw-invite')||guideOuvert)return;
+ if(ancien){carte('Mise à jour nécessaire',ios?'Ton iPhone a besoin d’une mise à jour':'Ce navigateur est trop ancien',ios?'TURÂTH demande iOS 16.4 ou plus récent. Ouvre Réglages, Général, puis Mise à jour logicielle.':'TURÂTH demande un navigateur récent. Mets-le à jour, puis rouvre cette page.','Compris');return}
+ if(installee()||!ios&&!aide&&!venuInstaller)return;
+ if(venuInstaller&&ios){venuInstaller=false;guide();return}
+ let m={};try{m=JSON.parse(localStorage.getItem(MEMOIRE))||{}}catch{}
+ if(!venuInstaller&&m.plus&&Date.now()-m.plus<14*86400000)return;
+ if(ios)carte('Installer TURÂTH','TURÂTH sur ton écran d’accueil','Avec son icône, en plein écran, et sans Internet. Trois gestes, sans App Store.','Plus tard',plusTard,'Montre-moi',guide);
+ else if(aide)carte('Installer TURÂTH','TURÂTH sur ton écran d’accueil','Avec son icône, en plein écran, et sans Internet.','Plus tard',plusTard,'Installer',demanderAuNavigateur);
+ /* Venu du site pour installer, sans que le navigateur propose rien : on dit où est le geste. */
+ else carte('Installer TURÂTH','TURÂTH sur ton écran d’accueil','Ouvre le menu du navigateur (⋮), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».','Compris',plusTard);
+ venuInstaller=false
+}
+const bientot=()=>setTimeout(inviter,venuInstaller&&ios?150:2500);
+if(document.readyState==='complete')bientot();else addEventListener('load',bientot);
 })();

@@ -31,8 +31,13 @@ CIBLES = """racine=>[...document.querySelectorAll(racine+' button,'+racine+' a,'
 def attendre(page, condition, delai=6000):
     """Attend qu'une expression soit vraie ; wait_for_function est refusé par la politique de sécurité de la page."""
     for _ in range(delai // 100):
-        if page.evaluate(condition):
-            return
+        try:
+            if page.evaluate(condition):
+                return
+        except Exception as e:
+            # La page se remplace elle-même pendant la question (nouvelle version, rechargement) : on la repose à la suivante.
+            if 'Execution context was destroyed' not in str(e):
+                raise
         page.wait_for_timeout(100)
     message = page.evaluate("(document.querySelector('#status')||{}).textContent||''")
     raise AssertionError('Jamais vrai : ' + condition + (' | affiché : ' + message if message else ''))

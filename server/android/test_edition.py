@@ -35,7 +35,8 @@ dest.mkdir(parents=True,exist_ok=True)
 entry='https://appassets.androidplatform.net/assets/www/index.html'
 circle='https://community.turath.invalid/assets/community/index.html'
 site=Path(sys.argv[3]).resolve()
-VUES=['800x1220','393x852','1280x800','360x760']
+# Les quatre tailles, sauf si VUES en choisit (une compilation courante sur un dépôt privé, où les minutes sont comptées).
+VUES=(os.environ.get('VUES') or '800x1220 393x852 1280x800 360x760').split()
 if len(sys.argv)==4:
     def une(vue):
         r=subprocess.run([sys.executable,__file__,*sys.argv[1:4],vue],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)

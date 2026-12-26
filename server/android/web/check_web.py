@@ -114,6 +114,22 @@ def jusqua(page, mesure, attendu, delai=60):
         page.wait_for_timeout(250)
 
 
+def guide_iphone(p, photo, tablette=False):
+    """Les trois gestes, dans l'ordre, sans rien qui dépasse ; et le chemin pour entrer sans installer."""
+    p.wait_for_timeout(200)
+    photo('installer')
+    vu = p.evaluate("""()=>{const g=document.querySelector('.tw-guide'),r=e=>e.getBoundingClientRect(),li=[...g.querySelectorAll('li')];
+      return{ouvert:g.open,textes:li.map(e=>e.innerText.replace(/\\s+/g,' ')),bas:Math.max(...li.map(e=>r(e).bottom)),large:g.scrollWidth<=g.clientWidth,fleche:!!g.querySelector('.tw-fleche'),
+       boutons:[...g.querySelectorAll('button')].every(b=>r(b).height>=44),haut:innerHeight,titre:document.activeElement===g.querySelector('h2')}}""")
+    assert vu['ouvert'] and vu['large'] and vu['boutons'] and vu['fleche'] and vu['titre'], vu
+    assert len(vu['textes']) == 3 and 'Partager' in vu['textes'][0] and 'Sur l’écran d’accueil' in vu['textes'][1] and 'Ajouter' in vu['textes'][2], vu
+    assert ('en haut' if tablette else 'en bas') in vu['textes'][0], vu
+    # Les trois gestes se lisent sans défiler, même sur le plus petit iPhone.
+    assert vu['bas'] <= vu['haut'], vu
+    p.locator('.tw-guide .tw-non').click()
+    assert not p.locator('.tw-guide').count() and p.evaluate("JSON.parse(localStorage.getItem('turath.web.1')).plus>0")
+
+
 JOUES = {'seance': 'window.__serveur', 'dollu': 'window.__dl_serveur', 'kamil': 'window.__kamil.serveur'}
 
 
@@ -176,10 +192,16 @@ def premier_temps(navigateur, iphone, site, captures):
     # ── L'invitation à installer : une fois, lisible, au-dessus de la barre du bas, et « Plus tard » la range pour deux semaines ──
     assert attendre(p, "!!document.querySelector('.tw-invite')")
     assert js("""()=>{const c=document.querySelector('.tw-invite').getBoundingClientRect(),n=document.querySelector('.mobile-nav').getBoundingClientRect();
-      return c.left>=0&&c.right<=innerWidth&&c.bottom<=n.top&&document.querySelector('.tw-invite').innerText.includes('Sur l’écran d’accueil')}""")
+      return c.left>=0&&c.right<=innerWidth&&c.bottom<=n.top&&document.querySelector('.tw-invite').innerText.includes('sans App Store')}""")
     photo('inviter')
     assert js("document.documentElement.scrollWidth<=innerWidth"), 'accueil trop large'
-    p.locator('.tw-invite button').click()
+    # « Montre-moi » ouvre la marche à suivre, lisible en entier ; la quitter vaut « Plus tard ».
+    p.locator('.tw-invite .tw-oui').click()
+    guide_iphone(p, photo)
+    p.evaluate("localStorage.removeItem('turath.web.1')")
+    p.reload()
+    assert attendre(p, "!!document.querySelector('.tw-invite')")
+    p.locator('.tw-invite .tw-non').click()
     assert not p.locator('.tw-invite').count() and js("JSON.parse(localStorage.getItem('turath.web.1')).plus>0")
     p.reload()
     assert attendre(p, "!!document.querySelector('#main h1,#main h2')")
@@ -573,7 +595,7 @@ def premier_temps(navigateur, iphone, site, captures):
     vieux.goto(site + 'app/')
     assert attendre(vieux, "!!document.querySelector('.tw-invite')")
     assert 'iOS 16.4' in vieux.locator('.tw-invite').inner_text() and 'Mise à jour logicielle' in vieux.locator('.tw-invite').inner_text()
-    vieux.locator('.tw-invite button').click()
+    vieux.locator('.tw-invite .tw-non').click()
     assert not vieux.locator('.tw-invite').count()
     vieux.close()
     cx.unroute_all(behavior='ignoreErrors')
@@ -584,8 +606,46 @@ def premier_temps(navigateur, iphone, site, captures):
     autre = cx.new_page()
     autre.goto(site + 'app/')
     assert attendre(autre, "!!document.querySelector('.tw-invite')")
-    assert 'Ouvre cette page dans Safari' in autre.locator('.tw-invite').inner_text()
+    autre.locator('.tw-invite .tw-oui').click()
+    assert 'Ouvre cette page dans Safari' in autre.locator('.tw-guide').inner_text() and not autre.locator('.tw-fleche').count()
+    autre.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copie=t}}})")
+    autre.locator('.tw-copier').click()
+    assert attendre(autre, "window.__copie===" + json.dumps(site + 'app/#installer')) and autre.locator('.tw-copier').inner_text() == 'Adresse copiée'
+    if captures:
+        autre.screenshot(path=str(captures / 'web-installer-ailleurs-390.png'))
     cx.close()
+
+    # ── Venu du site pour installer : la marche à suivre s'ouvre seule, même après un « Plus tard », et tient sur un petit iPhone ──
+    for taille in ((390, 664), (320, 480), (820, 1100)):
+        appareil = {**iphone, 'viewport': dict(width=taille[0], height=taille[1])}
+        if taille[0] == 820:
+            appareil['user_agent'] = iphone['user_agent'].replace('iPhone; CPU iPhone OS', 'iPad; CPU OS')
+        cx = navigateur.new_context(**appareil, locale='fr-FR', service_workers='block')
+        cx.add_init_script("localStorage.setItem('turath.web.1',JSON.stringify({plus:Date.now()}))")
+        ici = cx.new_page()
+        ici.goto(site + 'app/#installer')
+        assert attendre(ici, "!!document.querySelector('.tw-guide')", 6000)
+        guide_iphone(ici, lambda nom: captures and ici.screenshot(path=str(captures / f'web-{nom}-{taille[0]}.png')), tablette=taille[0] == 820)
+        assert attendre(ici, "!!document.querySelector('#main h1,#main h2')") and ici.evaluate("location.hash") in ('', '#home')
+        cx.close()
+
+    # ── Android et ordinateur : le navigateur prête son bouton, un appui suffit ; sans lui, le menu est nommé ──
+    android = {**iphone, 'user_agent': 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'}
+    for aide in (True, False):
+        cx = navigateur.new_context(**android, locale='fr-FR', service_workers='block')
+        cx.add_init_script("Object.defineProperty(navigator,'platform',{get:()=>'Linux armv81'})")
+        la = cx.new_page()
+        la.goto(site + 'app/#installer')
+        if aide:
+            la.evaluate("(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__demande=1};dispatchEvent(e)})()")
+        assert attendre(la, "!!document.querySelector('.tw-invite')", 6000)
+        if aide:
+            assert la.locator('.tw-invite .tw-oui').inner_text() == 'Installer'
+            la.locator('.tw-invite .tw-oui').click()
+            assert attendre(la, "window.__demande===1") and not la.locator('.tw-invite').count()
+        else:
+            assert 'Ajouter à l’écran d’accueil' in la.locator('.tw-invite').inner_text() and not la.locator('.tw-guide').count()
+        cx.close()
     return len(appels)
 
 

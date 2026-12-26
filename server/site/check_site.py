@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Le site, ouvert comme par un visiteur : téléphone, tablette, ordinateur, sans JavaScript, dans un navigateur intégré.
+
+    python3 server/site/check_site.py docs [captures]            les pages de docs/, servies comme en ligne
+    python3 server/site/check_site.py <dossier public> [captures] le site public préparé par « construire.py --publication »
+
+Rien ne sort sur le réseau : une demande vers un autre site fait échouer le contrôle."""
+import http.server
+import json
+import os
+import re
+import sys
+import threading
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+
+from playwright.sync_api import sync_playwright
+
+ICI = Path(__file__).resolve().parent
+REGLAGES = json.loads((ICI / 'site.json').read_text(encoding='utf-8'))
+CHEMIN = '/' + REGLAGES['adresse'].split('/', 3)[3]
+IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+WHATSAPP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 WhatsApp/2.25'
+ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+ORDINATEUR = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+DEHORS = ('https://github.com/', 'https://tanzil.net')
+PAGES = ('', 'confidentialite/', 'mentions/', 'adresse-inconnue/plus-loin')
+TAILLES = ((320, 640), (390, 844), (800, 1220), (1280, 800))
+MESURES = """()=>{const v=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'},
+ dans=e=>e.closest('p:not(.sortie),li,td,small');
+ return{large:document.documentElement.scrollWidth,titre:document.title,lang:document.documentElement.lang,h1:document.querySelectorAll('h1').length,
+  description:(document.querySelector('meta[name=description]')||{}).content||'',
+  images:[...document.images].filter(i=>!i.hasAttribute('alt')||!i.getAttribute('width')||!i.getAttribute('height')).map(i=>i.src),
+  petits:[...document.querySelectorAll('a[href],button,summary')].filter(e=>v(e)&&!dans(e)&&!e.classList.contains('saut')&&e.getBoundingClientRect().height<43.5).map(e=>e.textContent.trim().slice(0,40)),
+  liens:[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}}"""
+
+
+def serveur(dossier):
+    """Le dossier est servi au même chemin qu'en ligne ; une adresse inconnue reçoit la page « introuvable », comme sur GitHub."""
+    entier = (dossier / CHEMIN.strip('/')).is_dir()
+
+    class Site(http.server.SimpleHTTPRequestHandler):
+        def translate_path(self, chemin):
+            chemin = urlsplit(chemin).path
+            if entier:
+                return str(dossier / chemin.lstrip('/'))
+            return str(dossier / chemin[len(CHEMIN):]) if chemin.startswith(CHEMIN) else str(dossier / '__hors-du-site__')
+
+        def send_error(self, code, message=None, explain=None):
+            if code != 404:
+                return super().send_error(code, message, explain)
+            page = (dossier / '404.html').read_bytes()
+            self.send_response(404)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+
+        def log_message(self, *a):
+            pass
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+def ouvrir(navigateur, base, page, taille, agent=None, js=True, attendu=200, **plus):
+    """Une page neuve ; le contrôle retient chaque erreur, chaque refus de la politique de sécurité et chaque octet reçu."""
+    cx = navigateur.new_context(viewport=dict(width=taille[0], height=taille[1]), user_agent=agent or (IPHONE if taille[0] < 700 else ORDINATEUR), locale='fr-FR',
+                                timezone_id='Africa/Dakar', java_script_enabled=js, is_mobile=taille[0] < 700, has_touch=taille[0] < 1000, service_workers='block', **plus)
+    p = cx.new_page()
+    vu = {'erreurs': [], 'dehors': [], 'poids': {}}
+
+    def filtre(route):
+        if not route.request.url.startswith(base):
+            vu['dehors'].append(route.request.url)
+            return route.abort()
+        return route.continue_()
+    cx.route('**/*', filtre)
+    p.on('pageerror', lambda e: vu['erreurs'].append(str(e)))
+    p.on('console', lambda m: vu['erreurs'].append(m.text) if m.type in ('error', 'warning') and '404' not in m.text else None)
+
+    def recu(r):
+        try:
+            vu['poids'][r.url] = r.request.sizes()['responseBodySize']
+        except Exception:
+            pass
+    p.on('response', recu)
+    r = p.goto(base + CHEMIN + page, wait_until='load')
+    assert r.status == attendu, (page, r.status)
+    p.wait_for_timeout(250)
+    return cx, p, vu
+
+
+def existe(dossier, base, page, lien):
+    """Un lien interne mène à un fichier servi ; un lien externe est l'un de ceux prévus."""
+    if lien.startswith(('mailto:', 'tel:')):
+        return False
+    u = urljoin(base + CHEMIN + page, lien)
+    if not u.startswith(base):
+        return u.startswith(DEHORS)
+    chemin = urlsplit(u).path
+    if not chemin.startswith(CHEMIN):
+        return False
+    f = (dossier / CHEMIN.strip('/') if (dossier / CHEMIN.strip('/')).is_dir() else dossier) / chemin[len(CHEMIN):]
+    return (f / 'index.html').is_file() if chemin.endswith('/') else f.is_file()
+
+
+def controler(dossier, captures=None):
+    dossier = Path(dossier).resolve()
+    s = serveur(dossier)
+    base = f'http://127.0.0.1:{s.server_port}'
+    photo = (lambda p, nom, **k: p.screenshot(path=str(captures / f'site-{nom}.png'), **k)) if captures else (lambda *a, **k: None)
+    if captures:
+        captures.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(**({'executable_path': os.environ['CHROMIUM']} if os.environ.get('CHROMIUM') else {}))
+        for page in PAGES:
+            attendu = 404 if 'inconnue' in page else 200
+            for taille in TAILLES:
+                for js in (True, False):
+                    cx, p, vu = ouvrir(b, base, page, taille, js=js, attendu=attendu)
+                    ou = (page, taille, 'avec' if js else 'sans')
+                    if js:
+                        m = p.evaluate(MESURES)
+                        assert m['large'] <= taille[0], (ou, 'dépasse en largeur', m['large'])
+                        assert m['lang'] == 'fr' and m['h1'] == 1 and m['titre'] and len(m['description']) > 20, (ou, m)
+                        assert not m['images'], (ou, 'image sans texte ou sans taille', m['images'])
+                        assert not m['petits'], (ou, 'trop petit pour le doigt', m['petits'])
+                        perdus = [x for x in m['liens'] if not (x.startswith('#') or existe(dossier, base, page, x))]
+                        assert not perdus, (ou, 'lien sans page', perdus)
+                    assert not vu['erreurs'] and not vu['dehors'], (ou, vu['erreurs'], vu['dehors'])
+                    if js and taille[0] in (390, 1280):
+                        photo(p, (page.strip('/').replace('/', '-') or 'accueil') + f'-{taille[0]}', full_page=page != '')
+                    cx.close()
+        accueil(b, base, photo)
+        b.close()
+    s.shutdown()
+    print(f'PASS site : {len(PAGES)} pages à {len(TAILLES)} tailles, avec et sans JavaScript ; accueil sur iPhone, dans WhatsApp, sur Android et sur ordinateur')
+
+
+def accueil(b, base, photo):
+    """Ce que l'accueil propose selon l'appareil. Le premier écran doit rester léger, et tout se lire sans attendre."""
+    cx, p, vu = ouvrir(b, base, '', (390, 844))
+    premier = sum(vu['poids'].values())
+    assert premier < 350_000, (premier, vu['poids'])
+    assert p.evaluate("document.documentElement.dataset.appareil") == 'iphone'
+    bouton = p.locator('a[href="app/#installer"]:visible').first
+    r = bouton.bounding_box()
+    assert r and r['y'] + r['height'] <= 844 and r['height'] >= 48, ('le bouton principal se voit sans défiler', r)
+    hauteur = p.evaluate('document.documentElement.scrollHeight')
+    for y in range(0, hauteur, 700):
+        p.evaluate(f'scrollTo(0,{y})')
+        p.wait_for_timeout(60)
+    p.wait_for_timeout(300)
+    assert p.evaluate("[...document.images].filter(i=>i.offsetParent&&!(i.complete&&i.naturalWidth)).map(i=>i.src)") == []
+    tout = sum(vu['poids'].values())
+    assert tout < 900_000, (tout, sorted(vu['poids'].items(), key=lambda x: -x[1])[:8])
+    assert not vu['erreurs'] and not vu['dehors'], vu
+    cx.close()
+
+    # Dans WhatsApp, la page s'ouvre dans un navigateur qui ne sait pas installer : on le dit, et l'adresse se copie.
+    cx, p, vu = ouvrir(b, base, '', (390, 844), agent=WHATSAPP)
+    assert p.evaluate("document.documentElement.dataset.appareil") == 'iphone-integre'
+    assert 'Safari' in p.evaluate("document.body.innerText")
+    p.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copie=t}}})")
+    p.locator('[data-copier]:visible').first.click()
+    p.wait_for_timeout(100)
+    assert p.evaluate('window.__copie') == base + CHEMIN + 'app/#installer', p.evaluate('window.__copie')
+    photo(p, 'whatsapp-390')
+    cx.close()
+
+    # Ajoutée par erreur à l'écran d'accueil, cette page ouvre l'application.
+    cx = b.new_context(viewport=dict(width=390, height=844), user_agent=IPHONE, is_mobile=True, has_touch=True, service_workers='block')
+    cx.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>true})")
+    p = cx.new_page()
+    p.goto(base + CHEMIN)
+    p.wait_for_url(base + CHEMIN + 'app/**', timeout=8000)
+    cx.close()
+
+    cx, p, vu = ouvrir(b, base, '', (412, 915), agent=ANDROID)
+    assert p.evaluate("document.documentElement.dataset.appareil") == 'android'
+    assert p.locator('a[href="app/#installer"]:visible').count() and 'Google Play' in p.evaluate("document.body.innerText")
+    photo(p, 'android-412')
+    cx.close()
+
+    # Sur ordinateur, le QR Code mène le téléphone droit à l'installation. Il est lu dans l'image affichée, comme par un appareil photo.
+    cx, p, vu = ouvrir(b, base, '', (1280, 800), device_scale_factor=2)
+    assert p.evaluate("document.documentElement.dataset.appareil") == 'ordinateur'
+    q = p.locator('[data-qr]:visible').first
+    q.scroll_into_view_if_needed()
+    p.wait_for_timeout(300)
+    lire(q.screenshot())
+    cx.close()
+
+    # Animations refusées : plus rien ne bouge.
+    cx, p, vu = ouvrir(b, base, '', (390, 844), reduced_motion='reduce')
+    assert p.evaluate("document.getAnimations().filter(a=>a.playState==='running').length") == 0
+    cx.close()
+
+
+def lire(image):
+    try:
+        import cv2
+        import numpy
+    except ImportError:
+        print('   (QR Code non relu : OpenCV absent)')
+        return
+    lu = cv2.QRCodeDetector().detectAndDecode(cv2.imdecode(numpy.frombuffer(image, numpy.uint8), cv2.IMREAD_COLOR))[0]
+    assert lu == REGLAGES['adresse'] + 'app/#installer', lu
+
+
+if __name__ == '__main__':
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit(__doc__)
+    controler(sys.argv[1], Path(sys.argv[2]) if len(sys.argv) == 3 else None)

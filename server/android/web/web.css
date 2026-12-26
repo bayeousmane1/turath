@@ -9,9 +9,33 @@ body{-webkit-tap-highlight-color:transparent}
 .tw-rang{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 .tw-oui{border-color:var(--accent);background:var(--accent);color:var(--bg)}
 .tw-non{background:transparent}
-.tw-invite{position:fixed;z-index:60;left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),460px);bottom:calc(92px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center}
+.tw-invite{position:fixed;z-index:60;left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),460px);bottom:calc(92px + env(safe-area-inset-bottom))}
 .tw-invite strong{display:block;margin-bottom:4px;font-size:1.020rem}
 .tw-invite p{font-size:.920rem;color:var(--muted)}
-.tw-invite svg{vertical-align:-4px;color:var(--accent)}
-.tw-invite button{flex:none;background:transparent}
+.tw-invite .tw-rang{margin-top:10px}
+/* La marche à suivre sur iPhone. Elle tient dans le haut de l'écran : le menu Partager de Safari en couvre le bas, et la suite reste lisible. */
+.tw-guide{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:18px 18px 92px;overflow:auto;color:#f8f1de;background:radial-gradient(120% 70% at 50% 0,#17694f,#0b4433 46%,#052219);font:inherit}
+.tw-guide>*{max-width:430px;margin-inline:auto}
+.tw-haut{display:flex;gap:14px;align-items:center}
+.tw-haut img{border-radius:15px;box-shadow:0 0 0 1px rgba(236,211,145,.500),0 8px 20px rgba(0,0,0,.300)}
+.tw-guide h2{margin:0;font:700 1.450rem/1.2 Georgia,'Noto Serif',serif;color:#fdf6e2;outline:0}
+.tw-haut p{margin:3px 0 0;color:#e5cf94}
+.tw-guide ol{list-style:none;margin-block:16px 0;padding:0;display:grid;gap:8px;counter-reset:etape}
+.tw-guide li{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(255,255,255,.070);box-shadow:inset 0 0 0 1px rgba(236,211,145,.220);counter-increment:etape}
+.tw-dessin{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;color:#0b4433;background:linear-gradient(#f3dfa8,#d3ad58)}
+.tw-dessin::before{content:counter(etape);position:absolute;left:-5px;top:-5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:700 .720rem/1 system-ui,sans-serif;color:#0b4433;background:#fdf6e2}
+.tw-guide li p{margin:0;font-size:1.050rem;line-height:1.35}
+.tw-guide li strong{color:#fff}
+.tw-guide small{display:block;margin-top:2px;font-size:.860rem;color:#cfdccf}
+.tw-lie{white-space:nowrap}
+.tw-guide .tw-fin{margin-block:14px 0;text-align:center;color:#e5cf94}
+.tw-guide .tw-copier{display:block;min-height:44px;margin-top:8px;padding:8px 16px;border:0;border-radius:12px;font-weight:700;color:#0b4433;background:#ecd391}
+.tw-guide>.tw-non{display:block;min-height:48px;margin-top:4px;padding:10px 18px;border:0;color:#e5cf94;text-decoration:underline;text-underline-offset:4px}
+.tw-fleche{position:fixed;left:50%;bottom:14px;display:grid;place-items:center;width:56px;height:56px;margin-left:-28px;border-radius:50%;color:#0b4433;background:#ecd391;animation:tw-appel 1.6s ease-in-out infinite}
+.en-haut .tw-fleche{left:auto;right:24px;bottom:auto;top:14px;rotate:180deg}
+@keyframes tw-appel{50%{translate:0 8px}}
+@media(max-height:600px){.tw-fleche{display:none}.tw-guide{padding:12px 14px 24px}}
+@media(max-width:359px){.tw-haut img{width:46px;height:46px;border-radius:12px}.tw-guide h2{font-size:1.200rem}.tw-haut p{font-size:.950rem}.tw-guide ol{margin-top:12px;gap:6px}.tw-guide li{grid-template-columns:42px 1fr;gap:12px;padding:8px 10px 8px 9px}.tw-dessin{width:42px;height:42px;border-radius:12px}.tw-guide li p{font-size:.980rem}.tw-guide small{font-size:.820rem}}
+@media(min-width:700px){.tw-guide{padding-top:64px;font-size:1.200rem}.tw-guide>*{max-width:600px}}
+@media(prefers-reduced-motion:reduce){.tw-fleche{animation:none}}
 @media(min-width:900px){.tw-invite{bottom:24px}}
