@@ -810,8 +810,9 @@ def _caler(ouie, S, T, lus, fin, fois, dire, lus_fiables=True):
             O[:, :2] += appui
         if mots is not None:                   # et les paroles votent pour l'instant
             for h in (0, 1):
-                k, plus = np.arange(-10, 11), np.zeros(S.n)
-                np.maximum.at(plus, np.clip(mots[:, h, None] + k, 0, S.n - 1), 3 * (1 - np.abs(k) / 11))
+                plus = np.zeros(S.n)
+                for k in range(10, -1, -1):    # du plus loin au plus près : le plus proche a le dernier mot
+                    plus[np.clip([mots[:, h] - k, mots[:, h] + k], 0, S.n - 1)] = 3 * (1 - k / 11)
                 O[:, h] += plus * (O[:, h] > -6)
         O[creux] = -10
         doux = np.stack([np.roll(O, d, 0) for d in range(-3, 4)]).max(0)
