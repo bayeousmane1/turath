@@ -25,13 +25,13 @@ if len(sys.argv)>2:
 dest=Path('release-assets')
 with ZipFile(sys.argv[1]) as archive:
     assert not any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in archive.namelist())
-    for name in ['www/index.html','community/index.html','community/community-api.mjs',
+    for name in ['www/index.html','www/donnees.js','community/index.html','community/community-api.mjs',
                  'community/community-ui.mjs','community/community.css','community/community-config.mjs']:
         f=dest/name
         f.parent.mkdir(exist_ok=True,parents=True)
         f.write_bytes(archive.read('base/assets/'+name))
     page=(dest/'www/index.html').read_bytes()
-    assert b'const QuranPreview={};' in page
+    assert b'const QuranPreview={};' in (dest/'www/donnees.js').read_bytes()
     for espace in (b'const Livres=',b'const Kamil',b'const Mushaf',b'const Qibla',b'turath-sauvegarde-1'):
         assert espace in page,espace
     assert 'Ateliers du patrimoine'.encode() not in page and b'turath-regie-1' not in page

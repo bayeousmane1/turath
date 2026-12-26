@@ -3,6 +3,7 @@ Usage : python3 server/android/poser.py <sources extraites>            pose les 
         python3 server/android/poser.py <sources extraites> --essais   lance leurs essais (Node, et Java pour le micro)"""
 from pathlib import Path
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,6 +63,10 @@ def main():
     lancer(sys.executable, ICI / 'seance/build_page.py', '--verifie')
     for nom in RUBRIQUES:
         lancer(sys.executable, ICI / nom / 'install.py', racine)
+    shutil.copyfile(ICI / 'droits/NOTICES.txt', racine / 'NOTICES.txt')
+    # Ce qui réduit le code et les styles : deux outils aux versions figées par package-lock.json, installés sans exécuter aucun de leurs scripts.
+    shutil.copytree(ICI / 'outils', racine / 'outils', dirs_exist_ok=True, ignore=shutil.ignore_patterns('node_modules', '__pycache__'))
+    lancer('npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent', '--prefix', racine / 'outils')
 
 
 if __name__ == '__main__':

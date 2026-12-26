@@ -72,13 +72,13 @@ def demander(port, methode, chemin, corps=None, **entetes):
 
 
 def fichiers(port):
-    for nom in ('index.html', 't/h01.txt', 't/w60.txt', 'coran.woff2'):
+    for nom in ('index.html', 't/h01.txt', 't/w60.txt', 'coran.woff2', 'LICENCES.txt'):
         code, corps, h = demander(port, 'GET', '/' if nom == 'index.html' else '/' + nom)
         assert code == 200 and corps == (SITE / nom).read_bytes(), nom
         assert h['X-Content-Type-Options'] == 'nosniff' and h['X-Frame-Options'] == 'DENY', h
     code, corps, h = demander(port, 'HEAD', '/')
     assert code == 200 and not corps and int(h['Content-Length']) == (SITE / 'index.html').stat().st_size
-    for chemin in ('/sw.js', '/LICENCES.txt', '/t/h71.txt', '/t/h00.txt', '/t/../index.html', '/../bornes.json', '/%2e%2e/bornes.json', '//etc/passwd', '/index.html/', '/T/h01.txt'):
+    for chemin in ('/sw.js', '/licences.txt', '/t/h71.txt', '/t/h00.txt', '/t/../index.html', '/../bornes.json', '/%2e%2e/bornes.json', '//etc/passwd', '/index.html/', '/T/h01.txt'):
         assert statut(brut(port, f'GET {chemin} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n'.encode())) == 404, chemin
     print('PASS serveur local : fichiers exacts, rien d’autre n’est servi')
 

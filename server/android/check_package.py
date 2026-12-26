@@ -15,7 +15,12 @@ with zipfile.ZipFile(file) as package:
         assert 'base/dex/classes.dex' in names
         assert not any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in names)
     html=package.read(prefix+'assets/www/index.html')
-    assert (b'const QuranPreview={};' in html)==bundle
+    donnees=package.read(prefix+'assets/www/donnees.js')
+    assert (b'const QuranPreview={};' in donnees)==bundle
+    assert (b'Hamidullah' in package.read(prefix+'assets/www/NOTICES.txt'))!=bundle
+    # Les textes libres sont à part ; notre code part réduit, avec ses droits.
+    assert b'const QuranData=' in donnees and b'const QuranData=' not in html
+    assert html.count('/*! TURÂTH © 2026, tous droits réservés'.encode())==2
     assert b'id="voice-level"' in html
     assert b'assets/community' not in html
     assert b'Le Cercle des savants' in package.read(prefix+'assets/community/community-ui.mjs')

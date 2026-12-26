@@ -33,6 +33,7 @@ def quran(s):
     nav, home, about, collection, info, voice, api = [x.strip() for x in lire('coran.js').split('//---')]
     for nom, neuve in (('nav', nav), ('home', home), ('about', about), ('collection', collection), ('info', info), ('voice', voice), ('saved', ''), ('study', '')):
         s = fonction(s, nom, neuve)
+    s = once(s, "else if(a==='info')info();", "else if(a==='info')info();else if(a==='mentions')await mentions();")
     s = once(s, 'return {init,render,mounted,beforeRender};', api)
     s = once(s, "if(id==='saved')return saved();if(id==='study'){QuranStudy.init(getCorpus());return study()}if(id==='about'){QuranStudy.init(getCorpus());return about()}", "if(id==='about')return about();")
     s = once(s, "if(id==='study')QuranStudy.mounted();", '')
@@ -131,6 +132,7 @@ def direct(s):
 
 def travailleur(s):
     s = once(s, "'./projection.html',", '')
+    s = once(s, "FILES=['./','./index.html',", "FILES=['./','./index.html','./donnees.js',")
     return once(s, "caches.match(known&&u.pathname.endsWith('/projection.html')?u.href:new URL('./index.html',self.registration.scope).href)", "caches.match(new URL('./index.html',self.registration.scope).href)")
 
 
@@ -160,6 +162,7 @@ def main():
         'quran.js': quran,
         'live.js': lambda s: stage(controls(direct(s))),
         'sw.js': travailleur,
+        'asr-text.js': lambda s: "/*! Normalisation du texte arabe : d'après quran_asr/text.py, Copyright (c) 2026 Abdou, licence MIT, voir ASR-NORMALIZATION-LICENSE.txt */\n" + s,
         'live.test.cjs': essais,
         'QURAN-SOURCES.md': lambda s: s + lire('../wird/SOURCES.md'),
     }.items():

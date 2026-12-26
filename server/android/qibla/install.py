@@ -56,6 +56,7 @@ def main():
         data = (HERE / name).read_text(encoding='utf-8')
         json.loads(data)
         (out / name).write_text(data, encoding='utf-8')
+    shutil.copyfile(HERE.parent / 'droits/LICENCE-LIEUX.txt', out / 'LICENCE-LIEUX.txt')
     shutil.copyfile(HERE / 'QiblaSensors.java', root / 'QiblaSensors.java')
     for name, change in {
         'app.js': app,

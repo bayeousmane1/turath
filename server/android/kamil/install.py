@@ -75,7 +75,7 @@ def main():
     out.mkdir(parents=True)
     (out / 't').mkdir()
     # Même page et mêmes textes qu'en ligne : lecture dans l'application, et service sans Internet.
-    for f in ['index.html', 'coran.woff2', *sorted(f't/{p.name}' for p in (SITE / 't').glob('*.txt'))]:
+    for f in ['index.html', 'coran.woff2', 'LICENCES.txt', *sorted(f't/{p.name}' for p in (SITE / 't').glob('*.txt'))]:
         shutil.copyfile(SITE / f, out / f)
     assert len(list((out / 't').iterdir())) == 120
     for nom in JAVA:

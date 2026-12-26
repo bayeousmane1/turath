@@ -139,7 +139,7 @@ final class KamilServer {
         String nom=chemin.equals("/")?"index.html":chemin.substring(1),type;
         if(nom.equals("index.html"))type="text/html; charset=utf-8";
         else if(nom.equals("coran.woff2"))type="font/woff2";
-        else if(nom.matches("t/[hw][0-6][0-9]\\.txt"))type="text/plain; charset=utf-8";
+        else if(nom.equals("LICENCES.txt")||nom.matches("t/[hw][0-6][0-9]\\.txt"))type="text/plain; charset=utf-8";
         else{envoyer(out,404,"text/plain",null,"no-store",tete);return;}
         ByteArrayOutputStream b=new ByteArrayOutputStream();
         try(InputStream f=fichiers.open("www/kamil/site/"+nom)){byte[] buf=new byte[16384];for(int n;(n=f.read(buf))>0;)b.write(buf,0,n);}

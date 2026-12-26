@@ -1,0 +1,9 @@
+{
+  "name": "turath-outils",
+  "private": true,
+  "description": "Réduction du code et des styles de la page, à versions fixes.",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "terser": "5.51.4"
+  }
+}

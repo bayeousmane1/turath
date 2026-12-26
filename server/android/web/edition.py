@@ -16,12 +16,13 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 SITE = 'https://bayeousmane1.github.io/turath/'
-COEUR = ['index.html', 'web.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
+COEUR = ['index.html', 'donnees.js', 'web.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
 RUBRIQUES = ('kamil', 'dollu', 'seance', 'wirds')
 TETE = ('<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-title" content="TURÂTH"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
@@ -65,9 +66,13 @@ def blocs(page):
     return (i, j), (k, page.index('</script>', k))
 
 
-def feuille_web():
-    css = re.sub(r'/\*.*?\*/', '', (ICI / 'web.css').read_text(encoding='utf-8'), flags=re.S)
-    css = ''.join(ligne.strip() for ligne in css.splitlines())
+def reduire(base, genre, source):
+    """Les mêmes outils que la page de l'application, posés avec ses sources (voir outils/reduire.cjs)."""
+    return subprocess.run(['node', base / 'outils/reduire.cjs', genre], input=source, capture_output=True, encoding='utf-8', check=True).stdout
+
+
+def feuille_web(base):
+    css = reduire(base, 'css', (ICI / 'web.css').read_text(encoding='utf-8'))
     assert '<' not in css and 'url(' not in css and '@import' not in css
     return css
 
@@ -88,11 +93,11 @@ def prefixes(css):
     return css
 
 
-def page_web(page, config, site):
+def page_web(page, config, site, base):
     (i, j), (k, l) = blocs(page)
     feuille, script = page[i:j], page[k:l]
     assert jeton(feuille) in page and jeton(script) in page, 'la politique de sécurité de la page ne signe pas sa feuille ou son script'
-    nouvelle = prefixes(feuille + feuille_web())
+    nouvelle = prefixes(feuille + feuille_web(base))
     page = page[:i] + nouvelle + page[j:]
     page = once(page, jeton(feuille), jeton(nouvelle))
     # La zone d'affichage reste celle de l'application Android : Safari garde alors lui-même le contenu hors de l'encoche et de la barre du bas.
@@ -129,13 +134,13 @@ def construire(base, site, web=None):
     shutil.copytree(dist, web)
     config = reglages()
     page = (dist / 'index.html').read_text(encoding='utf-8')
-    (web / 'index.html').write_text(page_web(page, config, site), encoding='utf-8')
+    (web / 'index.html').write_text(page_web(page, config, site, base), encoding='utf-8')
     js = (ICI / 'ponts.js').read_text(encoding='utf-8')
     for marque, valeur in (('__API__', config['url'] + '/rest/v1/rpc/community_'), ('__CLE__', config['key']), ('__PAGES__', site)):
         js = once(js, "'" + marque + "'", json.dumps(valeur))
     for interdit in ('eval(', 'new Function', 'document.write', ' style="', '__'):
         assert interdit not in js, interdit
-    (web / 'web.js').write_text(js, encoding='utf-8')
+    (web / 'web.js').write_text(reduire(base, 'js', js), encoding='utf-8')
     shutil.copyfile(ICI / 'apple-touch-icon.png', web / 'apple-touch-icon.png')
     fiche = json.loads((dist / 'manifest.webmanifest').read_text(encoding='utf-8'))
     fiche.update(description='Coran, explications, wirds, Khatm Kamil, Qibla et patrimoine, même hors connexion.', dir='ltr', orientation='any',
@@ -164,11 +169,13 @@ def verifier(web, essai=False, ancienne=False):
     assert liens[:m] == ["'self'"] + publics, liens
     assert liens[m:n] == [config['url'] + '/rest/v1/rpc/community_' + r for r in RUBRIQUES] and len(liens) == n + 1 and liens[n].endswith('/k/'), liens
     assert essai and liens[n].startswith('http://127.0.0.1:') or liens[n] == SITE + 'k/', liens[n]
-    assert page.count('<script') == 2 and '<script src="web.js"></script>' in page
+    # Une édition mise en ligne avant celle-ci portait encore les textes du Coran dans la page elle-même.
+    a_part = '<script src="donnees.js"></script>\n<script src="web.js"></script>\n<script>' in page
+    assert a_part and page.count('<script') == 3 or ancienne and page.count('<script') == 2 and '<script src="web.js"></script>' in page
     sw = (web / 'sw.js').read_text(encoding='utf-8')
     fichiers = json.loads(re.search(r',FICHIERS=(\{.*?\});', sw)[1])
     coeur = json.loads(re.search(r',COEUR=(\[.*?\]),', sw)[1])
-    assert coeur == COEUR and all(n in fichiers for n in coeur)
+    assert coeur == (COEUR if a_part else [n for n in COEUR if n != 'donnees.js']) and all(n in fichiers for n in coeur)
     presents = {f.relative_to(web).as_posix(): f for f in web.rglob('*') if f.is_file()}
     assert set(presents) == set(fichiers) | {'sw.js'}, sorted(set(presents) ^ (set(fichiers) | {'sw.js'}))[:8]
     octets = 0

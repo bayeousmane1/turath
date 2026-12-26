@@ -1,0 +1,13 @@
+VILLES ET VILLAGES (lieux.json)
+
+Cette base est mise à disposition sous Open Database License (ODbL) 1.0 : https://opendatacommons.org/licenses/odbl/1-0/
+Contient des informations d'OpenStreetMap, © les contributeurs d'OpenStreetMap (https://www.openstreetmap.org/copyright),
+lues dans Overture Maps (version du 16 décembre 2026) ; des données de GeoNames (https://www.geonames.org), CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/), triées, abrégées et complétées ; des noms de Natural Earth (domaine public)
+et des localités de Wikidata (CC0). Fournie sans garantie.
+
+Chacun peut copier, modifier et redistribuer ce fichier aux conditions de cette licence.
+
+CARTE DU MONDE (monde.json)
+
+Côtes et frontières : Natural Earth, domaine public (https://www.naturalearthdata.com).
