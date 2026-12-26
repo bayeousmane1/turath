@@ -21,6 +21,8 @@ L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
 | `/turath/k/`, `/turath/d/`, `/turath/s/` | Les pages des invités : Kamil, Dollu, Séance | `server/android/{kamil,dollu,seance}/` |
 | toute autre adresse | « Cette page n'existe pas », avec les bons liens | `server/site/textes/introuvable.html` |
 
+L'accueil suit une journée à Dakar. Ses heures sont recalculées dans la page à chaque visite ; sans JavaScript, celles du 26 décembre 2026 restent affichées, avec leur date. Les écrans d'application montrés sont des images de ce jour-là. Le contrôle compare les heures de la page à celles de l'application.
+
 Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans sa politique de sécurité. Elle n'appelle aucun autre site, sauf l'application et les pages des invités, qui appellent le serveur de TURÂTH.
 
 ## Construire et contrôler

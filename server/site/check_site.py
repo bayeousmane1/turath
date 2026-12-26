@@ -9,6 +9,7 @@ import http.server
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -152,6 +153,7 @@ def controler(dossier, captures=None):
                         photo(p, (page.strip('/').replace('/', '-') or 'accueil') + f'-{taille[0]}', full_page=page != '')
                     cx.close()
         accueil(b, base, photo)
+        heures(b, base)
         b.close()
     s.shutdown()
     print(f'PASS site : {len(PAGES)} pages à {len(TAILLES)} tailles, avec et sans JavaScript ; accueil sur iPhone, dans WhatsApp, sur Android et sur ordinateur')
@@ -221,6 +223,30 @@ def accueil(b, base, photo):
     cx, p, vu = ouvrir(b, base, '', (390, 844), reduced_motion='reduce')
     assert p.evaluate("document.getAnimations().filter(a=>a.playState==='running').length") == 0
     cx.close()
+
+
+APPLICATION = """
+const P=require('./priere/coeur.js'),Q=require('./qibla/core.js'),l=Q.readPlaces(require('./qibla/lieux.json')),j=Date.UTC(...process.argv[1].split('-').map((x,i)=>i===1?x-1:+x))/864e5;
+const heures=(nom,cc,j)=>{const x=Q.searchPlaces(l,nom).find(v=>v.cc===cc),e=P.net({lieu:{nom,cc,lat:x.lat,lon:x.lon,zone:x.zone}});return Object.fromEntries(P.lignes(e,j).map(x=>[x.cle,P.dire(e,x.t)]))};
+const d=heures('Dakar','SN',j);
+console.log(JSON.stringify([d.fajr,d.dhuhr,d.asr,d.maghrib,d.isha,heures('Dakar','SN',j+1).fajr,...[['Bergame','IT'],['Paris','FR'],['Barcelone','ES'],['Touba','SN'],['Dakar','SN'],['Harlem','US']].map(([n,c])=>heures(n,c,j).dhuhr)]))"""
+
+
+def heures(b, base):
+    """L'accueil suit la journée d'aujourd'hui à Dakar, et midi dans six villes : à une minute près, ce que dit l'application."""
+    minutes = lambda h: int(h[:2]) * 60 + int(h[3:])
+    for jour in ('2026-12-26', '2027-03-29', '2027-06-21', '2027-11-08'):   # l'heure d'été vient de commencer en Europe, puis de finir aux États-Unis
+        attendu = json.loads(subprocess.run(['node', '-e', APPLICATION, jour], cwd=Path(__file__).resolve().parents[1] / 'android', check=True, capture_output=True, text=True).stdout)
+        cx = b.new_context(viewport=dict(width=390, height=844), user_agent=IPHONE, locale='fr-FR', timezone_id='Europe/Paris', service_workers='block')
+        p = cx.new_page()
+        p.clock.install(time=jour + 'T12:00:00Z')
+        p.goto(base + CHEMIN)
+        p.clock.run_for(300)
+        vu = p.evaluate("['.rang time','.villes td'].flatMap(s=>[...document.querySelectorAll(s)]).map(x=>x.textContent)")
+        assert len(vu) == len(attendu) and all(abs(minutes(a) - minutes(c)) <= 1 for a, c in zip(vu, attendu)), (jour, vu, attendu)
+        assert p.evaluate("[...document.querySelectorAll('time.du-jour')].map(x=>x.textContent)") == ['aujourd’hui'] * 2
+        assert p.evaluate("[...document.querySelectorAll('.rang time')].every(x=>x.closest('[data-heure]').dataset.heure===x.textContent)")
+        cx.close()
 
 
 def lire(image):

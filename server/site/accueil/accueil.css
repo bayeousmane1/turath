@@ -1,0 +1,477 @@
+/* TURÂTH, page d'accueil. Une journée : le fond suit la lumière, de l'aube à la nuit, puis au lendemain. */
+
+/* Georgia est déjà sur les iPhone et les ordinateurs. Sa jumelle libre ne se télécharge que là où elle manque. */
+@font-face{font-family:Titre;src:local("Georgia"),url(img/gelasio-latin.woff2) format("woff2");font-display:swap}
+
+:root{
+ --titre:Titre,Georgia,"Iowan Old Style","Noto Serif",serif;
+ --texte:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+ --chiffres:"Times New Roman",Times,"Noto Serif",serif;
+ --encre:#172a22;--ivoire:#fbf6ea;--papier:#fffdf9;--vert:#0b3b2d;--or:#c8a24e;--or-clair:#ecd391;
+ --bord:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--marge:max(22px,var(--bord));--large:1120px;
+ /* le ciel du soir, tant que l'heure n'est pas connue */
+ --ciel:url(img/ciel-soir.svg);--ecran:url(img/heures-soir.webp);--montre:"18:04";--moment:"Dakar, le soir";--haut:#0c2c3d;--joint:#0e3445;--bas:#07201f
+}
+[data-ciel=soir]{--moment:"Dakar, ce soir"}
+[data-ciel=nuit]{--ciel:url(img/ciel-nuit.svg);--ecran:url(img/heures-nuit.webp);--montre:"21:40";--moment:"Dakar, cette nuit";--haut:#050a20;--joint:#0a122b;--bas:#07191a}
+[data-ciel=aube]{--ciel:url(img/ciel-aube.svg);--ecran:url(img/heures-aube.webp);--montre:"06:58";--moment:"Dakar, à l’aube";--haut:#0a1735;--joint:#0d1d3d;--bas:#07182b}
+[data-ciel=matin]{--ciel:url(img/ciel-matin.svg);--ecran:url(img/heures-matin.webp);--montre:"09:20";--moment:"Dakar, ce matin";--haut:#0a3445;--joint:#0c3e4f;--bas:#062a22}
+[data-ciel=jour]{--ciel:url(img/ciel-jour.svg);--ecran:url(img/heures-jour.webp);--montre:"13:30";--moment:"Dakar, en plein jour";--haut:#0a3a58;--joint:#0b4161;--bas:#063a35}
+[data-ciel=dore]{--ciel:url(img/ciel-dore.svg);--ecran:url(img/heures-dore.webp);--montre:"17:05";--moment:"Dakar, cet après-midi";--haut:#0a3444;--joint:#0c3e4d;--bas:#062921}
+
+*,::before,::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--haut);scroll-padding-top:72px}
+body{margin:0;font:400 17px/1.55 var(--texte);color:var(--encre);background:var(--ivoire);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,h4,p,ul,ol,figure,table{margin:0;padding:0}
+ul,ol{list-style:none}
+h1,h2,h3,h4{font-family:var(--titre);font-weight:400;text-wrap:balance}
+p,li{text-wrap:pretty}
+.mot{text-wrap:balance}
+img,svg{display:block;max-width:100%}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
+time,.horloge b,td{font-family:var(--chiffres);font-variant-numeric:lining-nums tabular-nums}
+.du-jour{font:inherit}
+[hidden]{display:none!important}
+
+[data-ton=sombre]{color:#fdf8ec;--doux:#cbd6d3;--filet:rgba(255,248,228,.24);--accent:var(--or-clair);--foyer:#f3dfa6}
+[data-ton=clair]{color:var(--encre);--doux:#4b5b53;--filet:rgba(23,42,34,.17);--accent:#7b5a10;--foyer:#0e4d36}
+:focus-visible{outline:3px solid var(--foyer,#f3dfa6);outline-offset:4px;border-radius:6px}
+
+.saut{position:absolute;z-index:40;left:12px;top:-80px;padding:12px 18px;border-radius:12px;background:var(--papier);color:var(--encre)}
+.saut:focus{top:12px}
+.reserve{position:absolute}
+.annonce{position:fixed;left:-999px;top:0;width:1px;height:1px;overflow:hidden}
+
+.cadre{position:relative;z-index:2;width:100%;max-width:calc(var(--large) + 2*var(--marge));margin:0 auto;padding:0 var(--marge)}
+h2{font-size:clamp(36px,10.8vw,46px);line-height:1.05;letter-spacing:-.022em}
+h3{font-size:25px;line-height:1.18;letter-spacing:-.012em}
+h4{font-size:24px;line-height:1.18;letter-spacing:-.01em}
+.chapo{margin-top:16px;font-size:18px;line-height:1.5;color:var(--doux)}
+
+/* ── En-tête : posé sur le ciel, il dit où et quand ; puis il suit, et donne l'heure de la journée. */
+.tete{position:absolute;z-index:20;inset:0 0 auto;display:flex;align-items:center;gap:16px;height:60px;padding:0 var(--marge);color:#fffaf0}
+.marque{display:flex;align-items:center;gap:9px;min-height:48px;font:400 18px/1 var(--titre);letter-spacing:.07em;text-decoration:none}
+.etoile{flex:none;width:30px;height:30px;fill:var(--or-clair)}
+.moment{flex:none;margin-left:auto;font:400 clamp(14px,4.1vw,16px)/1 var(--titre)}
+.moment::before{content:var(--moment)}
+.suit .moment{display:none}
+.horloge{display:none;align-items:baseline;gap:8px;font-size:14px;white-space:nowrap}
+.horloge b{font-size:21px;font-weight:400;line-height:1}
+.tete-agir{display:none;align-items:center;min-height:48px;padding:0 17px;border:solid transparent;border-width:4px 0;border-radius:24px;background:var(--or-clair) padding-box;color:#10281f;font-weight:650;font-size:15px;text-decoration:none}
+.suit{position:fixed;height:56px;background:rgba(9,20,34,.93);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);transition:transform .3s,background-color .4s,color .4s}
+.suit.clair{background:rgba(253,248,236,.94);color:var(--encre)}
+.suit.clair .etoile{fill:#9a7523}
+.suit .marque span{display:none}
+.suit .horloge{display:flex}
+.suit .tete-agir{display:flex;margin-left:auto}
+.suit.clair .tete-agir{background-color:var(--vert);color:#fff}
+.cachee{transform:translateY(-101%)}
+
+/* ── Le bouton de la page : l'or de l'étoile. */
+.bouton{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:10px 24px;border:0;border-radius:16px;background:linear-gradient(#f3dfa6,#d9b660);color:#0d261c;font:650 18px/1.2 var(--texte);text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.bouton:active{filter:brightness(.94)}
+.bouton-trait{background:none;box-shadow:inset 0 0 0 1.5px currentColor;color:inherit}
+
+/* ── Premier écran. Tout part du téléphone : l'horizon de la page est placé sur celui de son écran.
+   Dans la capture, l'horizon est à 0,8043 largeur ; au-dessus, la barre d'état en fait 0,118. Le ciel compte 620 unités, 492 au-dessus de l'eau. */
+.hero{position:relative;isolation:isolate;overflow:hidden;overflow:clip;--w:min(312px,80vw);--u:calc(var(--w)/393);padding:66px 0 48px;background:var(--haut)}
+.hero h1,.hero-mots{position:relative;z-index:2;padding:0 var(--marge)}
+h1{font-size:clamp(54px,17.6vw,72px);line-height:.97;letter-spacing:-.032em}
+.hero .chapo{margin-top:15px;font-size:17px;line-height:1.45;color:#eef0e8}
+.agir{display:none;margin-top:18px}
+[data-appareil=iphone] .pour-iphone,[data-appareil=iphone-integre] .pour-integre,[data-appareil=android] .pour-android,html:not([data-appareil]) .pour-tous{display:block}
+[data-appareil=ordinateur] .pour-ordinateur{display:flex;flex-wrap:wrap;gap:20px 28px}
+.suite{margin-top:10px;text-align:center;font-size:15px;color:#e3e9e2}
+.suite span{display:inline-block}
+.suite a{display:inline-block;margin:-5px 0;padding:13px 2px;color:var(--or-clair)}
+.etiquette{margin-bottom:12px;font-size:16px;line-height:1.4;color:#fffaf0}
+
+.fenetre{position:relative;width:calc(var(--w) + 12px);margin:14px auto 0}
+.fenetre::before,.fenetre::after{content:"";position:absolute;left:50%;width:100vw;margin-left:-50vw}
+.fenetre::before{z-index:-1;top:calc(6px - 129.5*var(--u));height:calc(620*var(--u));background:var(--ciel) 50% 0/auto 100% no-repeat}
+.fenetre::after{z-index:-2;top:calc(6px + 490*var(--u));height:3000px;background:var(--bas)}
+
+/* Un téléphone, dessiné d'un trait. */
+.tel{--w:min(300px,80vw);position:relative;width:calc(var(--w) + 12px);padding:6px;border-radius:calc(var(--w)*.135 + 6px);background:#0b100f;box-shadow:0 0 0 1.5px #66726c}
+.hero .tel{--w:inherit}
+.tel-ecran{overflow:hidden;border-radius:calc(var(--w)*.135);background:var(--haut)}
+.tel-etat{background:linear-gradient(var(--haut),var(--joint));display:flex;align-items:center;justify-content:space-between;height:calc(var(--w)*.118);padding:calc(var(--w)*.016) calc(var(--w)*.07) 0 calc(var(--w)*.085);color:#fff;font-size:calc(var(--w)*.041)}
+.tel-heure::before{content:var(--montre)}
+.tel-heure{font-weight:600;font-variant-numeric:tabular-nums}
+.tel-ile{position:absolute;left:50%;top:calc(6px + var(--w)*.028);width:calc(var(--w)*.27);height:calc(var(--w)*.075);margin-left:calc(var(--w)*-.135);border-radius:99px;background:#050807}
+.tel-signes{width:calc(var(--w)*.16);height:auto;fill:currentColor}
+.tel-vue{display:block;width:100%;height:auto}
+.tel-heures{aspect-ratio:900/1777;background:var(--ecran) 0 0/100% auto no-repeat}
+
+/* ── La ligne de l'heure. */
+.journee{position:relative}
+.journee>section{position:relative}
+.ligne{position:absolute;z-index:3;inset:8px auto 0 10px;width:1px;background:linear-gradient(#c8a24e99 calc(100% - 160px),transparent);pointer-events:none}
+.ligne i{position:sticky;top:50vh;display:block;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:#e2b956;box-shadow:0 0 0 3px #e2b95640}
+
+/* Une prière ouvre chaque chapitre, comme une ligne de la liste. */
+.rang{display:flex;align-items:center;gap:12px;margin-bottom:26px;padding-bottom:14px;border-bottom:1px solid var(--filet);font-size:16px;color:var(--doux)}
+.rang b{font:400 23px/1 var(--titre);color:inherit}
+.rang time{margin-left:auto;font-size:29px;line-height:1}
+[data-ton=sombre] .rang b,[data-ton=sombre] .rang time{color:#fdf8ec}
+[data-ton=clair] .rang b,[data-ton=clair] .rang time{color:var(--encre)}
+.astre{width:44px;height:44px;flex:none}
+
+/* ── Avant l'aube : ce que TURÂTH ne demande pas. */
+.sans{padding:0 0 96px;background:linear-gradient(var(--bas),#0a1735)}
+.sans h2{font-size:clamp(38px,11.8vw,58px);line-height:1.15;text-wrap:wrap}
+.sans h2 span{display:block}
+.sans p{margin-top:24px;max-width:26em;color:var(--doux)}
+.sans .depart{max-width:none;margin:0 0 64px;font:400 clamp(17px,5.6vw,19px)/1.35 var(--titre);color:var(--or-clair)}
+
+/* ── Fajr. */
+.fajr{background:#0a1735;padding-top:44px}
+.lueur{padding:96px 0 84px;--k:1px;background:linear-gradient(#0a1735,#112245 calc(90*var(--k)),#1a2e55 calc(165*var(--k)),#2a4069 calc(230*var(--k)),#4a587b calc(290*var(--k)),#6d6d89 calc(325*var(--k)),#ae8e8e calc(370*var(--k)),#eab58e calc(420*var(--k)),#f8cc94 calc(485*var(--k)),#fbdfb4 calc(600*var(--k)),#fbeed3 calc(760*var(--k)),var(--ivoire) calc(930*var(--k)))}
+.feuille{overflow:hidden;border-radius:24px;padding-bottom:4%;background:#faf4e7}
+.feuille img{width:100%;height:auto}
+.question{text-wrap:balance;margin-bottom:34px;font:400 31px/1.16 var(--titre);letter-spacing:-.018em}
+.question span{display:block;margin-bottom:8px;font:400 15px/1.4 var(--texte);letter-spacing:0;color:#d9e0ea}
+.reponse{margin-top:32px;color:var(--doux)}
+
+/* ── Dhuhr. */
+.dhuhr{overflow:hidden;overflow:clip;padding:44px 0 84px;background:linear-gradient(var(--ivoire),#fffefa 420px,#f5f8f0)}
+.villes{width:100%;margin-top:34px;border-collapse:collapse}
+.villes caption{padding-bottom:12px;text-align:left;font-size:15px;color:var(--doux)}
+.villes tr{border-top:1px solid var(--filet)}
+.villes th{padding:14px 0;text-align:left;font:400 25px/1.15 var(--titre);letter-spacing:-.01em}
+.villes th span{margin-left:6px;font:400 14px/1 var(--texte);letter-spacing:0;color:var(--doux)}
+.villes td{text-align:right;font-size:30px;line-height:1}
+.villes .ici{border-top-color:#c8a24e}
+.villes .ici td{color:#7b5a10}
+.villes .ici th::after{content:"";display:inline-block;width:11px;height:11px;margin-left:10px;border-radius:50%;background:#e2ae3c;box-shadow:0 0 0 4px #e2ae3c33}
+.mot{margin-top:22px;font:400 21px/1.35 var(--titre)}
+.qibla{margin-top:66px;text-align:center}
+.boussole{position:relative;width:min(330px,86vw);margin:0 auto 30px;padding-top:30px}
+.boussole>.cadran{width:100%;height:auto;transform:rotate(calc(var(--tour,0deg) - 13.74deg))}
+.porte{position:absolute;inset:30px 0 0;transform:rotate(var(--tour,0deg))}
+.porte img{position:absolute;left:50%;top:9.12%;width:15.77%;height:auto;transform:translate(-50%,-50%) rotate(calc(-1*var(--tour,0deg)))}
+.moyeu{position:absolute;left:50%;top:calc(50% + 15px);width:18.85%;height:auto;transform:translate(-50%,-50%)}
+.repere{position:absolute;left:50%;top:0;width:32px;height:auto;margin-left:-16px;fill:#c8a24e}
+.qibla p{margin-top:12px;color:var(--doux)}
+
+/* ── Asr. */
+.asr{padding:44px 0 70px;background:linear-gradient(#f5f8f0,#fbf1d8 300px,#f9e4b6)}
+.instants{margin-top:30px}
+.instants li{display:grid;grid-template-columns:104px 1fr;gap:18px;align-items:center;padding:18px 0;border-top:1px solid var(--filet)}
+.instants img,.date{width:104px;height:104px;border-radius:28px}
+.quand{font-size:14px;color:var(--accent)}
+.instants h3{margin:3px 0 5px}
+.instants div p:last-child{font-size:16px;line-height:1.42;color:var(--doux)}
+.date{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--papier);font:400 16px/1.2 var(--titre);color:var(--encre)}
+.date b{font:400 45px/1 var(--chiffres)}
+.date span{font-size:13px;color:#4b5b53}
+.aussi{padding-top:20px;border-top:1px solid var(--filet);color:var(--doux)}
+.aussi b{font-weight:600;color:var(--encre)}
+
+/* ── Maghrib. */
+.horizon{position:relative}
+.horizon i{position:absolute;inset:0 0 42.7%} /* le ciel est clair, l'eau est sombre : l'en-tête en tient compte */
+.horizon img{width:100%;height:300px}
+.couchant{background:linear-gradient(#f9e4b6,#fbd596 34%,#f9bd70 57.3%,#091824 57.4%)}
+.maghrib{background:#091824;padding-bottom:88px}
+.avec-cercle{padding-top:22px}
+.cercle{width:100%;height:auto;margin:34px 0 0;overflow:visible}
+.cercle text{font:500 12.6px var(--texte);fill:#fdf3d8}
+.cercle use{fill:#e5c77b;stroke:#e5c77b;stroke-width:1.1}
+.lit use{fill:#091824}
+.lit text{fill:#bccad2}
+.libre use{fill:#091824;stroke:#61727f}
+.libre text{fill:#8d9eab}
+.cercle .compte{font:400 66px/1 var(--chiffres);fill:#fdf8ec}
+.cercle .legende{font-size:14px;fill:#cbd6d3}
+.suivi{margin-top:52px}
+.suivi .tel,.livrets .tel{margin:0 auto}
+.suivi .tel-ecran,.livrets .tel-ecran{background:#0c4030}
+.suivi-mots,.livrets-mots{margin-top:34px}
+.suivi-mots p,.livrets-mots p{margin-top:8px;color:var(--doux)}
+.suivi-mots h3+p+h3,.livrets-mots h3+p+h3{margin-top:28px}
+
+/* La liste du groupe, recopiée à chaque prénom ; puis le lien. */
+.listes{display:grid;gap:44px;margin-top:40px}
+.listes figcaption{margin-top:18px;font:400 21px/1.3 var(--titre);color:#fdf8ec}
+.avant figcaption{color:var(--doux)}
+.bulle{position:relative;padding:9px 14px 11px;border-radius:6px 18px 18px 18px;background:var(--papier);color:#55645b;font-size:15px;line-height:1.42;box-shadow:0 0 0 1px #0918242e,0 8px 22px #0000004d}
+.bulle b{display:block;font-size:14px;font-weight:650;color:#0e5a41}
+.bulle i{font-style:normal;color:var(--encre)}
+.avant .bulle{width:196px}
+.avant .bulle:nth-child(2){margin:-33px 0 0 34px}
+.avant .bulle:nth-child(3){margin:-54px 0 0 68px}
+.apres .bulle{max-width:340px;padding:9px;color:var(--encre);font-size:17px}
+.apres .bulle b{margin:0 5px 6px}
+.apres .bulle img{width:100%;height:auto;border-radius:11px}
+.apres .bulle span{display:block;margin:9px 5px 3px}
+
+/* ── Isha. */
+.isha{padding:44px 0 92px;background:linear-gradient(#091824,#070f28 240px,#050a20)}
+.arcade{position:relative;z-index:2;display:flex;gap:16px;margin-top:36px;padding:0 var(--marge) 6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--marge);scrollbar-width:none}
+.arcade::-webkit-scrollbar{display:none}
+.arcade li{flex:0 0 min(58vw,232px);scroll-snap-align:start;font-size:15px;line-height:1.35;color:var(--doux)}
+.arcade img{width:100%;height:auto;margin-bottom:14px;clip-path:url(#arche)}
+.arcade b{display:block;font:400 23px/1.2 var(--titre);color:#fdf8ec}
+.livrets{margin-top:64px}
+
+/* ── Demain, Fajr : installer. */
+.demain{background:var(--ivoire)}
+.aurore{padding:64px 0 236px;background:linear-gradient(#050a20,#0a2538 26%,#133a51 50%,#224d64 62%,#356173 70%,#5a7d88 77%,#889899 82%,#c2b29a 88%,#efc491 94%,#f8c482)}
+.guides{position:relative;z-index:2;margin-top:-34px;padding:46px 0 72px;border-radius:32px 32px 0 0;background:var(--ivoire)}
+.guide-titre{font-size:clamp(34px,9.6vw,42px);line-height:1.05;letter-spacing:-.02em}
+.integre{display:none;margin-top:22px;padding:20px;border-radius:20px;background:#fff3cf}
+[data-appareil=iphone-integre] .integre{display:block}
+.integre .bouton{margin-top:16px}
+.etapes{counter-reset:etape}
+.etapes>li{counter-increment:etape;padding:34px 0 0}
+.etape-mots{position:relative;padding-left:58px;min-height:62px}
+.etape-mots::before{content:counter(etape);position:absolute;left:0;top:-9px;font:400 66px/1 var(--chiffres);color:#a67c22}
+.etape-mots p{margin-top:5px;color:var(--doux)}
+.etape-mots .bouton{margin-top:16px;margin-left:-58px;width:calc(100% + 58px)}
+.si-safari,.si-points,.si-ipad,.barre-ipad,.si-integre,.seule .barre-points,.guides .si-ordi,[data-barre=points] .seule .barre-icones,[data-appareil=iphone] .sinon,[data-appareil=ordinateur] .sinon,[data-barre=points] .si-icones,
+[data-tablette] .si-iphone,[data-tablette] .ile,[data-tablette] .barre-icones,[data-tablette] .barre-points,[data-appareil=ordinateur] .guides a.bouton,[data-appareil=ordinateur] .voila .bouton,
+[data-appareil=iphone-integre] .guides a.bouton,[data-appareil=iphone] .guide-android .bouton,[data-appareil=android] .etapes .bouton,[data-appareil=android] .voila .bouton{display:none}
+[data-tablette] .si-ipad{display:inline}
+[data-tablette] .barre-ipad{display:block}
+[data-appareil=iphone-integre] .voila .si-integre{display:flex}
+[data-appareil=iphone] .si-safari{display:block}
+[data-barre=points] .si-points{display:inline}
+[data-barre=points] .seule .barre-points{display:block}
+[data-appareil=ordinateur] .guides .si-ordi{display:block}
+.guides .qr{width:150px;height:150px;margin-top:18px}
+.dessin{width:100%;height:auto;margin-top:20px}
+.dessin.bas{-webkit-mask-image:linear-gradient(transparent,#000 60px);mask-image:linear-gradient(transparent,#000 60px)}
+.dessin.haut{-webkit-mask-image:linear-gradient(#000 calc(100% - 60px),transparent);mask-image:linear-gradient(#000 calc(100% - 60px),transparent)}
+.dessin text{font-family:var(--texte)}
+.dessin .serif{font-family:var(--titre)}
+.barres{display:flex;flex-direction:column}
+[data-barre=points] .barre-points{order:-1}
+.barres figcaption{margin-top:20px;font-size:16px;font-weight:600}
+.barres .dessin{margin-top:12px}
+.cerne{fill:none;stroke:#e0a01f;stroke-width:3.5}
+.touche circle{fill:none;stroke:#e0a01f}
+.touche .trait{stroke-width:3.5}
+.touche .onde{stroke-width:2;opacity:0}
+.voila{margin-top:44px}
+.voila h4{margin-top:24px;font-size:30px}
+.voila p{margin-top:10px;color:var(--doux)}
+.voila .bouton{margin-top:20px}
+.aide{margin-top:52px}
+.aide h4{margin-bottom:12px}
+details{border-top:1px solid rgba(23,42,34,.17)}
+details:last-child{border-bottom:1px solid rgba(23,42,34,.17)}
+summary{display:flex;align-items:center;gap:14px;min-height:60px;padding:14px 0;font-weight:600;line-height:1.35;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 4px 0 auto;border:solid #7b5a10;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}
+[open]>summary::after{transform:rotate(-135deg) translate(-4px,-4px)}
+details p{padding-bottom:16px;color:var(--doux)}
+details .bouton{margin-bottom:20px}
+.adresse code{font:500 min(16px,4.5vw)/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--encre)}
+.guides{display:flex;flex-direction:column}
+[data-appareil=android] .guide-android{order:-1}
+.guide-android{margin-top:64px}
+[data-appareil=android] .guide-android{margin:0 auto 64px}
+.courtes{counter-reset:c;margin:22px 0 20px}
+.courtes li{counter-increment:c;position:relative;padding:12px 0 12px 44px;border-top:1px solid rgba(23,42,34,.17);font-size:18px;text-wrap:balance}
+.courtes li:last-child{border-bottom:1px solid rgba(23,42,34,.17)}
+.courtes li::before{content:counter(c);position:absolute;left:4px;top:7px;font:400 32px/1.1 var(--chiffres);color:#a67c22}
+.android-corps p{color:var(--doux)}
+.android-corps .grand{margin-top:18px;font-size:18px;color:var(--encre)}
+.android-corps .bouton{margin-top:20px}
+.android-corps h4{margin-top:36px}
+.android-corps .si-ordi{margin-top:14px}
+
+/* ── Le jour d'après : passer le lien, puis le pied de page. */
+.lever{background:linear-gradient(var(--ivoire),#fbe6c4 30%,#f8cc94 57.3%,#061e24 57.4%)}
+.fin{background:#061e24;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.passer{padding-top:18px}
+.passer .qr{margin:0 0 28px}
+.passer .bouton{margin-top:22px}
+.passer .adresse{margin-top:18px}
+.passer .adresse code{color:#fdf8ec}
+.qr{display:grid;place-items:center;width:180px;height:180px;flex:none;overflow:hidden;border-radius:18px;background:#fff;color:#5d6b64;font-size:14px}
+.qr svg{width:100%;height:100%}
+.qr:empty::after{content:"QR code"}
+.pied{margin-top:72px;padding-top:28px;font-size:14px;line-height:1.55;color:#b9c8c6}
+.pied::before{content:"";position:absolute;left:var(--marge);right:var(--marge);top:0;height:1px;background:rgba(255,248,228,.2)}
+.pied-marque{display:flex;align-items:center;gap:10px;font:400 20px/1 var(--titre);letter-spacing:.06em;color:#fdf8ec}
+.pied-marque [lang=ar]{margin-left:auto;font-size:24px;letter-spacing:0;color:var(--or-clair)}
+.pied nav{display:flex;flex-wrap:wrap;gap:0 22px;margin:18px 0 14px;font-size:16px}
+.pied nav a{display:flex;align-items:center;min-height:48px;color:#fdf8ec}
+
+/* ── Tablette. */
+@media(min-width:700px){
+ :root{--marge:max(44px,var(--bord))}
+ body{font-size:18px}
+ h1{font-size:104px}
+ h2{font-size:64px}
+ h3{font-size:30px}
+ .chapo,.hero .chapo{font-size:21px;max-width:27em}
+ .hero{--w:350px;padding-top:88px}
+ .agir{max-width:460px}
+ .pour-ordinateur{max-width:none}
+ .suite{text-align:left}
+ .fenetre{margin-top:34px}
+ .ligne{left:20px}
+ .sans h2{font-size:clamp(56px,8.4vw,72px);text-wrap:balance}
+ .lueur{--k:.76px}
+ .rang b{font-size:28px}.rang time{font-size:36px}
+ .page-ouverte{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:0 48px}
+ .feuille{grid-row:1/3;grid-column:1}
+ .question{grid-column:2;font-size:42px}
+ .question span{font-size:17px}
+ .reponse{grid-column:2;align-self:end;margin:0 0 24px}
+ .villes th{font-size:32px}.villes td{font-size:38px}
+ .mot{font-size:26px}
+ .instants{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+ .qibla{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;text-align:left}
+ .boussole{width:100%;margin:0}
+ .horizon img{height:420px}
+ .listes{grid-template-columns:1fr 1fr;gap:48px;align-items:end;margin-top:48px}
+ .listes figcaption{font-size:23px}
+ .cercle{max-width:600px;margin-inline:auto}
+ .suivi,.livrets{display:grid;grid-template-columns:auto 1fr;gap:56px;align-items:center}
+ .suivi-mots,.livrets-mots{margin:0}
+ .etapes>li,.voila,.android-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,384px);gap:44px;align-items:center;padding-top:52px}
+ .etape-mots{padding-left:0}
+ .etape-mots::before{position:static;display:block;margin-bottom:14px;font-size:104px;line-height:.8}
+ .etape-mots .bouton{margin-left:0;width:100%}
+ .etape-mots h4{font-size:32px}
+ .dessin,.barres .dessin{margin-top:0}
+ .barres{gap:28px}
+ .barres figcaption{margin:0 0 12px}
+ .voila{margin-top:20px}
+ .voila .dessin{order:1}
+ .android-corps{grid-template-rows:auto auto;row-gap:0}
+ .android-corps .dessin{grid-column:2;grid-row:1/3}
+ .android-corps>div{grid-column:1}
+ .android-corps .grand{margin-top:0;font-size:21px}
+ .passer{display:flex;gap:44px;align-items:center}
+ .passer .qr{margin:0}
+ .passer .bouton{width:auto;display:inline-flex}
+}
+
+/* ── Téléphone couché : le titre et le bouton d'un côté, le téléphone de l'autre. */
+@media(min-width:560px) and (max-width:999px) and (max-height:520px){
+ h1{font-size:62px}
+ .hero{--w:264px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;padding-top:62px}
+ .fenetre{grid-column:2;grid-row:1/3;margin:0 calc(var(--marge) + 6px) 0 0}
+ .fenetre::before,.fenetre::after{width:300vw;margin-left:-150vw}
+ .hero .chapo{max-width:none;margin-top:12px;font-size:16px}
+ .hero::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#04161fc4 20%,#04161f00 66%)}
+}
+
+/* ── Ordinateur : le ciel pour lire, la mer pour agir. */
+@media(min-width:1000px){
+ :root{--marge:max(84px,var(--bord))}
+ h1{font-size:clamp(104px,9.2vw,140px)}
+ h2{font-size:76px}
+ .chapo{font-size:22px}
+ .tete{padding:0 max(44px,calc((100% - 1180px)/2))}
+ .hero{--w:clamp(326px,25.4vw,420px);display:grid;grid-template-columns:1fr auto;grid-template-rows:calc(6px + .9223*var(--w)) auto;column-gap:40px;padding:92px max(44px,calc((100% - 1180px)/2)) 64px}
+ .hero h1{align-self:end;padding:0 0 calc(var(--w)*.24)}
+ .hero-mots{grid-row:2;grid-column:1;padding:44px 0 0}
+ .hero .chapo{max-width:21em;margin:0}
+ .fenetre{grid-column:2;grid-row:1/3;margin:0 46px 0 0}
+ .fenetre::before,.fenetre::after{width:300vw;margin-left:-150vw}
+ .pour-ordinateur{align-items:center;margin-top:28px}
+ .pour-ordinateur .etiquette{max-width:15em;font-size:18px}
+ .pour-ordinateur .bouton{width:auto;display:inline-flex}
+
+ /* La ligne passe par les prières, comme par des stations. */
+ .ligne{left:calc(max(0px,(100% - 1288px)/2) + 42px)}
+ .rang{margin-bottom:40px;padding-bottom:18px}
+ .rang .astre{width:52px;height:52px;margin:0 4px 0 -68px}
+ .ouvre{display:grid;grid-template-columns:minmax(0,1fr) 410px;column-gap:60px}
+ .ouvre>.rang,.ouvre>div{grid-column:1/-1}
+ .ouvre>.chapo{align-self:end;margin:0 0 10px;font-size:20px}
+
+ .sans{padding:0 0 130px}
+ .sans .cadre{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+ .sans h2{grid-area:2/1/3/3}
+ .sans p{grid-area:2/2;margin-top:16px;font-size:20px}
+ .sans .depart{grid-area:1/1/2/3;margin:0 0 96px;font-size:22px}
+ .fajr,.dhuhr,.asr,.isha{padding-top:70px}
+ .page-ouverte{grid-template-columns:minmax(0,540px) minmax(0,1fr);column-gap:76px}
+ .question{font-size:58px;line-height:1.1}
+ .reponse{max-width:24em;font-size:20px}
+ .ouvre>.midi{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:90px;align-items:center;margin-top:54px}
+ .villes{margin:0}
+ .qibla{display:block;margin:0;text-align:center}
+ .boussole{margin:0 0 34px}
+ .instants{gap:0 76px}
+ .instants li{padding:24px 0}
+ .instants div p:last-child,.aussi{font-size:18px}
+ .aussi{max-width:none}
+ .avec-cercle{grid-template-columns:minmax(0,1fr) 590px;grid-template-rows:auto auto auto 1fr;column-gap:20px;padding-top:40px}
+ .avec-cercle>.chapo{grid-column:1;align-self:start;max-width:20em;margin:28px 0 0}
+ .listes{display:contents}
+ .listes figcaption{font-size:26px}
+ .avant{grid-column:1;grid-row:4;margin-top:44px}
+ .apres{grid-column:2;grid-row:5;justify-self:center;width:360px;margin-top:-20px}
+ .apres .bulle{max-width:none}
+ .cercle{grid-column:2;grid-row:2/5;width:620px;max-width:none;margin:-20px -30px 0 0}
+ .suivi,.livrets{gap:96px;margin-top:80px}
+ .suivi .tel,.livrets .tel{--w:330px}
+ .livrets{grid-template-columns:1fr auto}
+ .livrets .tel{order:1;margin-right:30px}
+ .suivi-mots h3,.livrets-mots h3{font-size:42px;line-height:1.1}
+ .suivi-mots p,.livrets-mots p{max-width:26em;margin-top:14px;font-size:20px}
+ .suivi-mots h3+p+h3,.livrets-mots h3+p+h3{margin-top:44px}
+ .arcade{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:56px;padding:0 calc(max(0px,(100% - 1288px)/2) + 84px);overflow:visible}
+ .arcade li{max-width:230px;font-size:14px}
+ .arcade b{font-size:24px}
+
+ .guides{padding:76px 0 100px}
+ .guide-titre{font-size:58px}
+ .etapes{display:grid;grid-template-columns:repeat(2,minmax(0,470px));justify-content:space-between;column-gap:28px}
+ .etapes>li{display:block;padding-top:64px}
+ .etapes>li:nth-child(1){grid-area:1/1}
+ .etapes>li:nth-child(2){grid-area:1/2/3}
+ .etapes>li:nth-child(3){grid-area:2/1/4}
+ .etapes>li:nth-child(4){grid-area:3/2}
+ .etape-mots{padding-left:84px}
+ .etape-mots::before{position:absolute;margin:0;line-height:1;top:-16px}
+ .etape-mots h4{font-size:30px}
+ .voila,.android-corps{grid-template-columns:minmax(0,1fr) minmax(0,414px)}
+ .lueur{--k:1.04px}
+ .etapes .dessin,.barres{margin-top:30px;max-width:414px}
+ .barres .dessin{margin-top:0}
+ .voila{padding-top:80px;gap:76px}
+ .voila h4{font-size:44px;margin:0}
+ .voila .bouton{max-width:340px}
+ .aide{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0 76px;margin-top:90px}
+ .aide h4{grid-row:1/9;font-size:34px}
+ .aide details{grid-column:2}
+ .guide-android{margin-top:110px}
+ .android-corps{column-gap:76px}
+ .android-corps h4{font-size:30px}
+ .passer{gap:64px;padding-top:34px}
+}
+
+@media(hover:hover){
+ .bouton:hover{background-image:linear-gradient(#f8e8b8,#e0bf6c)}
+ .bouton-trait:hover{background:#172a220d}
+ .pied nav a:hover,.suite a:hover{text-decoration-thickness:2px}
+}
+
+/* ── Tablette couchée, petit ordinateur : le cercle laisse sa place au titre. */
+@media(min-width:1000px) and (max-width:1159px){
+ h2{font-size:64px}
+ .avec-cercle{grid-template-columns:minmax(0,1fr) 450px}
+ .cercle{width:480px}
+ .apres{width:340px;margin-top:-60px}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ .actif .onde{animation:onde 2.6s ease-out infinite}
+ .actif .apres{animation-delay:1.3s}
+ .sans h2 span,.cercle g{transition:opacity .7s}
+ .attend h2 span{opacity:.3}
+ .attend h2 .vu{opacity:1}
+ .attend g{opacity:.2}
+ .attend .vu{opacity:1}
+}
+@keyframes onde{0%{opacity:.9;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.7)}}

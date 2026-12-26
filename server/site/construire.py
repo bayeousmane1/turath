@@ -51,7 +51,8 @@ def serrer(page):
     """Les blancs répétés du gabarit n'apportent rien ; un seul reste, pour que les mots ne se collent pas."""
     page = re.sub(r'<!--.*?-->', '', page, flags=re.S)
     morceaux = re.split(r'(<(?:script|style|pre)\b.*?</(?:script|style|pre)>)', page, flags=re.S)
-    return ''.join(m if i % 2 else re.sub(r'\s+', ' ', m) for i, m in enumerate(morceaux)).strip() + '\n'
+    # Les espaces insécables, eux, restent : ils tiennent « deux-points » et guillemets avec leur mot.
+    return ''.join(m if i % 2 else re.sub(r'[ \t\r\n]+', ' ', m) for i, m in enumerate(morceaux)).strip() + '\n'
 
 
 def sceller(page, indexer):

@@ -307,8 +307,9 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Restent propres à l'application Android : le Direct intelligent et la récitation au micro (moteur embarqué), les rappels et notifications (le carnet de douas passe par l'agenda sur iPhone), le Kamil sans Internet, la diffusion sur une télé, le Cercle, la synchronisation des wirds.
 
 ### Site, droits et protection du travail
-- Un site d'accueil à l'adresse du projet : ce qu'est TURÂTH, et comment l'installer sur iPhone sans App Store, geste par geste. Pages « Confidentialité », « Mentions et droits » et « introuvable ». Aucun appel extérieur, aucun traceur. Guide : `docs/SITE.md`.
+- Un site d'accueil à l'adresse du projet : ce qu'est TURÂTH, et comment l'installer sur iPhone sans App Store, geste par geste. L'accueil suit une journée, du Fajr à l'Isha : ses heures sont celles du jour à Dakar, calculées dans la page. Pages « Confidentialité », « Mentions et droits » et « introuvable ». Aucun appel extérieur, aucun traceur. Guide : `docs/SITE.md`.
 - `DROITS.md` dit ce qui appartient à TURÂTH, ce qui est permis sans demander, ce qui demande un accord écrit, et ce qui appartient à d'autres. Les licences des éléments de tiers sont réunies dans l'application, sous « Sources et licences ».
+- Kamil, Dollu, Séance, Wirds : quand le serveur est très demandé, rien ne se perd. Un relais ou une lecture attend son tour dans la file de l'appareil, et le message dit simplement de réessayer plus tard.
 - L'édition web est publiée réduite, et ses textes libres dans un fichier à part.
 - Explication : l'essentiel de 306 versets, trop proche d'une traduction publiée, est réécrit dans nos propres mots. La compilation refuse désormais une phrase qui s'en rapproche trop.
 - Android : l'APK à essayer est désormais une vraie version de diffusion, non débogable, au code et aux ressources réduits. Même identifiant et même signature : elle s'installe par-dessus la précédente. Le paquet fini est relu à chaque compilation : manifeste, composants, lien entre la page et l'application, bibliothèques natives.
