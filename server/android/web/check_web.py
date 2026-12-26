@@ -645,6 +645,11 @@ def premier_temps(navigateur, iphone, site, captures):
             assert attendre(la, "window.__demande===1") and not la.locator('.tw-invite').count()
         else:
             assert 'Ajouter à l’écran d’accueil' in la.locator('.tw-invite').inner_text() and not la.locator('.tw-guide').count()
+            # Le navigateur propose un peu plus tard : son bouton remplace la consigne.
+            la.evaluate("(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__demande=2};dispatchEvent(e)})()")
+            assert la.locator('.tw-invite').count() == 1
+            la.locator('.tw-invite .tw-oui').click()
+            assert attendre(la, "window.__demande===2") and not la.locator('.tw-invite').count()
         cx.close()
     return len(appels)
 

@@ -217,8 +217,9 @@ const PARTAGER='M12 15V3.500M8 7l4-4 4 4M6 11H5v9h14v-9h-1',SUR_ACCUEIL='M7 3.50
 const safari=!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|Instagram|FBAN|FBAV|Line\/|Snapchat|TikTok|musical_ly/.test(navigator.userAgent);
 const tablette=ios&&!/iPhone|iPod/.test(navigator.userAgent);
 const POINTS='<span class="tw-lie">« ••• »</span>';
+const android=/Android/.test(navigator.userAgent);
 const plusTard=()=>{try{localStorage.setItem(MEMOIRE,JSON.stringify({plus:Date.now()}))}catch{}};
-let venuInstaller=location.hash==='#installer',aide=null,guideOuvert=null;
+let venuInstaller=location.hash==='#installer',aide=null,guideOuvert=null,consigne=null;
 if(venuInstaller)history.replaceState(history.state,'',location.pathname+location.search);
 
 function guide(){
@@ -243,7 +244,12 @@ function guide(){
 }
 /* Le navigateur sait installer lui-même (Chrome, Edge, Samsung Internet) : un appui suffit. */
 async function demanderAuNavigateur(){const e=aide;aide=null;if(!e)return;try{await e.prompt()}catch{}}
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();aide=e;if(pret)inviter()});
+addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();aide=e;
+ /* Le navigateur propose après coup : son bouton remplace la consigne « ouvre le menu ». */
+ if(consigne&&consigne.isConnected){consigne.remove();venuInstaller=true}
+ if(pret)inviter()
+});
 addEventListener('appinstalled',()=>{aide=null;const c=document.querySelector('.tw-invite');if(c)c.remove();dit('TURÂTH est installé : ouvre-le depuis sa nouvelle icône.')});
 
 let pret=false;
@@ -256,9 +262,9 @@ function inviter(){
  let m={};try{m=JSON.parse(localStorage.getItem(MEMOIRE))||{}}catch{}
  if(!venuInstaller&&m.plus&&Date.now()-m.plus<14*86400000)return;
  if(ios)carte('Installer TURÂTH','TURÂTH sur ton écran d’accueil','Avec son icône, en plein écran, et sans Internet. Trois gestes, sans App Store.','Plus tard',plusTard,'Montre-moi',guide);
- else if(aide)carte('Installer TURÂTH','TURÂTH sur ton écran d’accueil','Avec son icône, en plein écran, et sans Internet.','Plus tard',plusTard,'Installer',demanderAuNavigateur);
+ else if(aide)carte('Installer TURÂTH',android?'TURÂTH sur ton écran d’accueil':'TURÂTH sur ton ordinateur',android?'Avec son icône, en plein écran, et sans Internet.':'Dans sa propre fenêtre, et sans Internet.','Plus tard',plusTard,'Installer',demanderAuNavigateur);
  /* Venu du site pour installer, sans que le navigateur propose rien : on dit où est le geste. */
- else carte('Installer TURÂTH','TURÂTH sur ton écran d’accueil','Ouvre le menu du navigateur (⋮), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».','Compris',plusTard);
+ else consigne=carte('Installer TURÂTH',android?'TURÂTH sur ton écran d’accueil':'TURÂTH sur ton ordinateur',android?'Ouvre le menu du navigateur (⋮), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».':'Dans Chrome ou Edge, ouvre le menu du navigateur, puis « Installer TURÂTH ».','Compris',plusTard);
  venuInstaller=false
 }
 const bientot=()=>setTimeout(inviter,venuInstaller&&ios?150:2500);

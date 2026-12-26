@@ -1,0 +1,33 @@
+name: TURATH - Préparation des voix
+# La préparation des voix n'entre pas dans l'application : elle s'essaie seulement quand elle change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [atelier-0.9]
+    paths:
+      - .github/workflows/voix.yml
+      - server/android/qasaid/**
+permissions:
+  contents: read
+concurrency:
+  group: turath-voix-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  voix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Qaṣâ'id, préparation des voix de bout en bout (sons de synthèse, d'une fiche au dépôt contrôlé), puis l'atelier en ligne devant un GitHub d'essai
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy==2.5.3
+          python server/android/qasaid/preparer_test.py
+          python server/android/qasaid/atelier_test.py
