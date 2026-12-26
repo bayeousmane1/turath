@@ -43,7 +43,7 @@ if len(sys.argv)==4:
         print(r.stdout,end='',flush=True)
         return r.returncode
     with ThreadPoolExecutor(2) as deux:
-        sys.exit(max(deux.map(une,VUES)))
+        sys.exit(1 if any(list(deux.map(une,VUES))) else 0)
 def route(r):
     u=urlparse(r.request.url)
     if u.hostname=='account.turath.invalid':

@@ -183,8 +183,8 @@ jobs:
         run: python3 server/android/prepare_account_page.py turath-v041/android-build/app/src/main/assets/community account-site
       - name: Recette sur mobile et tablette
         env:
-          # Dépôt privé : les minutes sont comptées. Un envoi ordinaire essaie le téléphone ; une version étiquetée, ou un lancement à la main, essaie les quatre tailles.
-          VUES: ${{ github.event.repository.private && github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') && '393x852' || '' }}
+          # Dépôt privé : les minutes sont comptées. Un envoi essaie le téléphone ; un lancement à la main, avant de diffuser, essaie les quatre tailles et garde le bundle.
+          VUES: ${{ github.event.repository.private && github.event_name == 'push' && '393x852' || '' }}
         # L'atelier des voix y est joué de bout en bout, avec son véritable outil : ffmpeg et numpy sont là depuis l'édition web.
         run: |
           python3 server/android/test_edition.py turath-v041/android-build/app/src/main/assets previews account-site
@@ -294,7 +294,7 @@ jobs:
           python3 server/android/check_package.py "$bundle"
           sha256sum "$bundle"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: ${{ !github.event.repository.private || github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !github.event.repository.private || github.event_name != 'push' }}
         with:
           name: TURATH-0.9.0-AAB-unsigned-internal
           path: turath-v041/android-build/app/build/outputs/bundle/release/*.aab
@@ -302,6 +302,7 @@ jobs:
           retention-days: 7
   menage:
     # Dépôt privé : 500 Mo de fichiers gardés au plus. Une fois la nouvelle version compilée et contrôlée, les fichiers des compilations d'avant s'en vont.
+    # L'APK d'avant et les noms de son code restent : les personnes l'ont encore. Ils servent à essayer la mise à jour et à lire une panne.
     needs: android_asr
     if: ${{ github.event.repository.private }}
     runs-on: ubuntu-24.04
@@ -314,7 +315,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq ".artifacts[] | select(.workflow_run.id < $GITHUB_RUN_ID and (.name | startswith(\"TURATH-\"))) | .id" > anciens.txt
-          while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done < anciens.txt
-          echo "$(wc -l < anciens.txt) fichiers retirés" >> "$GITHUB_STEP_SUMMARY"
+          avant="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-community-android.yml/runs?status=success&per_page=30" \
+            --jq "[.workflow_runs[].id | select(. < $GITHUB_RUN_ID)] | max // 0")"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq ".artifacts[]
+            | select(.workflow_run.id < $GITHUB_RUN_ID and (.name | startswith(\"TURATH-\")))
+            | select((.workflow_run.id == $avant and (.name | startswith(\"TURATH-Android-\"))) | not) | .id" > anciens.txt
+          partis=0
+          while read -r id; do
+            if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; then partis=$((partis + 1)); else echo "::warning::Fichier $id non retiré"; fi
+          done < anciens.txt
+          echo "$partis fichiers retirés" >> "$GITHUB_STEP_SUMMARY"

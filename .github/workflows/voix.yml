@@ -7,6 +7,9 @@ on:
     paths:
       - .github/workflows/voix.yml
       - server/android/qasaid/**
+      # La préparation d'une voix se sert aussi de ces deux fichiers.
+      - server/android/oeuvres/coeur.js
+      - server/android/patrimoine/maitres.json
 permissions:
   contents: read
 concurrency:

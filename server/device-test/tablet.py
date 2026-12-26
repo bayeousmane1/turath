@@ -119,11 +119,16 @@ def retour():
     time.sleep(.9)
 
 
+def accueil(essais):
+    """L'accueil est-il peint ? Son bouton dit « Lire le Coran », puis « Reprendre » dès que le Coran a été ouvert une fois."""
+    return any(chercher(nom, essais=1) for _ in range(essais) for nom in ('Lire le Coran', 'Reprendre'))
+
+
 def lancer():
     shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
     au_premier_plan('MainActivity')
     # Une activité au premier plan ne prouve pas que la page est peinte : on attend un de ses boutons.
-    affiche('Lire le Coran', 'L’accueil ne vient pas', essais=20)
+    assert accueil(20), 'L’accueil ne vient pas'
 
 
 def fermer():
@@ -181,6 +186,7 @@ def remplir():
     affiche('Bleu vert rouge', 'Pas d’aperçu du fichier choisi')
     toucher('Ajouter à mes livres')
     affiche('Un deux trois')
+    retour()  # un livre ouvert prend tout l'écran : la barre du bas revient avec la liste
     aller('Heures de prière')
     toucher('Choisir ma ville')
     toucher('Chercher une ville')
@@ -203,8 +209,9 @@ def retrouver():
     affiche('Versets gardés', 'Le verset gardé a disparu')
     capture('03-Favoris')
     aller('Mes livres')
-    toucher('LIVRE ESSAI')
+    toucher('LIVRE-ESSAI')
     affiche('Bleu vert rouge', 'Le livre a disparu')
+    retour()
     aller('Heures de prière')
     affiche('Dakar', 'La ville a disparu')
     capture('04-Prieres')
@@ -278,7 +285,7 @@ def cercle():
     au_premier_plan('CommunityActivity')
     time.sleep(1.5)
     capture('09-Cercle')
-    affiche('Compte et données')
+    affiche('Le fil du Cercle', 'Le Cercle ne s’ouvre pas à la lecture')
     retour()
     au_premier_plan('MainActivity')
     print('PASS le Cercle s’ouvre, et l’on en revient', flush=True)
@@ -292,7 +299,7 @@ def tailles():
     for taille in ('960x1536', '1280x800', '393x852', '800x1280'):
         shell('wm', 'size', taille)
         time.sleep(2.5)
-        if not chercher('Lire le Coran', essais=3):
+        if not accueil(3):
             # Android 15 garde parfois l'ancien arbre d'accessibilité : l'image est gardée aussi, puis l'application repart.
             capture('10-Change-' + taille)
             vues.append(captures / f'10-Change-{taille}.png')
