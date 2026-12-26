@@ -1,0 +1,44 @@
+# Le site de TURÂTH
+
+L'adresse à donner : **<https://bayeousmane1.github.io/turath/>**
+
+L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
+
+| Appareil | Ce que propose l'accueil |
+|---|---|
+| **iPhone, iPad** | « Installer sur mon iPhone » : l'application s'ouvre dans Safari et montre les trois gestes. Sans App Store, sans compte. |
+| **WhatsApp, Instagram, Facebook sur iPhone** | Ce navigateur intégré ne sait pas installer : l'accueil le dit et copie l'adresse à ouvrir dans Safari. |
+| **Android** | La même application, dans Chrome, qui s'installe d'un appui. |
+| **Ordinateur** | Un QR Code pour passer au téléphone, ou l'application dans le navigateur. |
+
+## Ce que contient le site
+
+| Adresse | Contenu | D'où elle vient |
+|---|---|---|
+| `/turath/` | L'accueil | `server/site/accueil/` |
+| `/turath/confidentialite/`, `/turath/mentions/` | Les pages de texte | `server/site/textes/` |
+| `/turath/app/` | L'édition pour iPhone, iPad et navigateur | `server/android/web/edition.py` |
+| `/turath/k/`, `/turath/d/`, `/turath/s/` | Les pages des invités : Kamil, Dollu, Séance | `server/android/{kamil,dollu,seance}/` |
+| toute autre adresse | « Cette page n'existe pas », avec les bons liens | `server/site/textes/introuvable.html` |
+
+Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans sa politique de sécurité. Elle n'appelle aucun autre site, sauf l'application et les pages des invités, qui appellent le serveur de TURÂTH.
+
+## Construire et contrôler
+
+```sh
+python3 server/site/construire.py docs                  # pose l'accueil et les pages de texte dans docs/
+python3 server/site/check_site.py docs                  # les ouvre comme un visiteur : téléphone, WhatsApp, Android, ordinateur, sans JavaScript
+```
+
+`server/site/site.json` contient les trois réglages du site : l'adresse publique, l'adresse de contact, et la durée de garde annoncée dans la page Confidentialité.
+
+## Le site public, séparé du projet
+
+Le site public est un dépôt à part. Il ne reçoit que les pages finies : ni le code du projet, ni ses guides, ni son historique.
+
+```sh
+python3 server/site/construire.py --publication <dossier neuf>    # prépare le site entier
+python3 server/site/check_site.py <dossier>                       # le contrôle tel qu'il sera servi
+```
+
+Le dossier obtenu devient le contenu du dépôt public. Seuls les dossiers nommés dans `construire.py` y entrent.

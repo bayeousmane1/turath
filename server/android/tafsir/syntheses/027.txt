@@ -1,5 +1,5 @@
 ## 27:1
-= Ṭâ, Sîn. Voici les versets du Coran, d'un Livre clair,
+= Ṭâ, Sîn. Ces versets sont ceux du Coran, un Livre limpide,
 * طس | ṭâ sîn | deux lettres de l'alphabet arabe
 * مُّبِينٍ | mubîn | clair, qui rend clair
 Deux noms pour un même texte : « Coran », ce que l'on récite ; « Livre », ce que l'on écrit. L'oreille et l'œil.
@@ -78,7 +78,7 @@ Il est perdu, il fait froid, il fait nuit. Il ne cherche pas Dieu : il cherche d
 > 20:10 28:29 73:15
 
 ## 27:8
-= Quand il y arriva, on l'appela : « Béni soit celui qui est dans le feu, et ceux qui sont autour ! Gloire à Dieu, le Seigneur de l'univers !
+= Arrivé tout près, il entendit un appel : « Bénis soient celui qui se trouve dans ce feu et ceux qui l'entourent ! Gloire à Dieu, Seigneur de l'univers !
 * بُورِكَ | bûrika | béni soit
 * نُودِيَ | nûdiya | il fut appelé
 Un feu qui brille dans un arbre vert, sans le brûler. On ne s'en approche pas pour se chauffer : on s'y arrête.
@@ -93,7 +93,7 @@ Un feu qui brille dans un arbre vert, sans le brûler. On ne s'en approche pas p
 > 20:11 28:30 79:16
 
 ## 27:9
-= Moïse, c'est Moi, Dieu, le Puissant, le Sage.
+= Celui qui te parle, Moïse, c'est Dieu : Je suis le Puissant, le Sage.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الْحَكِيمُ | al-ḥakîm | le Sage
 Avant de l'envoyer vers un homme qui se dit dieu, Dieu Se présente. Moïse saura à qui il a parlé.
@@ -160,7 +160,7 @@ Le cœur avait dit oui, la bouche a dit non. Ce n'est pas la preuve qui manquait
 > 6:33 23:47 17:102
 
 ## 27:15
-= Nous avons donné un savoir à David et à Salomon. Ils dirent : « Louange à Dieu, qui nous a préférés à beaucoup de Ses serviteurs croyants ! »
+= David et Salomon ont reçu de Nous la science. « Dieu soit loué, dirent-ils : Il nous a placés au-dessus de bien des croyants parmi Ses serviteurs. »
 * عِلْمًا | ʿilm | un savoir
 * فَضَّلَنَا | faḍḍalanâ | il nous a favorisés
 Après Pharaon, qui sait et refuse, deux rois qui savent et remercient. Même pouvoir, autre cœur.
@@ -196,7 +196,7 @@ Trois mondes marchent ensemble, et personne ne se bouscule. L'ordre est aussi un
 > 34:12 38:37 21:82
 
 ## 27:18
-= Quand ils arrivèrent à la vallée des fourmis, une fourmi dit : « Fourmis, entrez dans vos demeures ! Que Salomon et ses armées ne vous écrasent pas sans s'en apercevoir. »
+= En chemin, ils atteignirent la vallée des fourmis. L'une d'elles cria aux autres : « Vite, à l'abri, chez vous ! Salomon et son armée pourraient vous piétiner sans même le remarquer. »
 * نَمْلَةٌ | namla | une fourmi
 * يَحْطِمَنَّكُمْ | yaḥṭimannakum | qu'il ne vous écrase
 Une toute petite voix prévient les siens. Et elle trouve même une excuse à Salomon : « sans s'en apercevoir ». La sourate porte son nom.
@@ -270,7 +270,7 @@ La huppe fait un rapport en trois points : qui gouverne, ce qu'elle possède, o�
 > 34:15 27:26 12:54
 
 ## 27:24
-= Je l'ai trouvée, elle et son peuple, qui se prosternent devant le soleil au lieu de Dieu. Satan leur a embelli leurs actions et les a détournés du chemin : ils ne sont donc pas guidés.
+= C'est devant le soleil, et non devant Dieu, qu'elle se prosterne avec tout son peuple. Satan leur a fait trouver belle leur conduite et leur a barré la route : ils ont perdu la bonne direction.
 * يَسْجُدُونَ | yasjudûn | ils se prosternent
 * صَدَّهُمْ | ṣaddahum | il les a détournés
 Rien ne leur manque, sauf l'essentiel. Ils remercient la lampe, et oublient Celui qui l'a allumée.
@@ -280,7 +280,7 @@ Rien ne leur manque, sauf l'essentiel. Ils remercient la lampe, et oublient Celu
 > 41:37 6:78 29:38
 
 ## 27:25
-= Que ne se prosternent-ils devant Dieu, qui fait sortir ce qui est caché dans les cieux et sur la terre, et qui sait ce que vous cachez et ce que vous montrez !
+= Ils devraient se prosterner devant Dieu : Il met au jour les trésors cachés du ciel et de la terre ; vos secrets comme vos paroles publiques, Il les connaît.
 * الْخَبْءَ | al-khabʾ | ce qui est caché
 * تُخْفُونَ | tukhfûn | vous cachez
 Une huppe passe sa vie à chercher l'eau cachée sous la terre. C'est avec ses mots à elle qu'elle parle de Dieu.
@@ -424,7 +424,7 @@ Il sait sa force et l'annonce. Aucun combat n'aura lieu : la reine viendra d'ell
 > 27:31 27:34 9:29
 
 ## 27:38
-= Il dit : « Notables, qui de vous m'apportera son trône avant qu'ils ne viennent à moi soumis ? »
+= Salomon s'adressa à ses conseillers : « Ils seront bientôt ici, soumis. D'ici là, lequel d'entre vous peut m'apporter le trône de leur reine ? »
 * عَرْشِهَا | ʿarshihâ | son trône
 * الْمَلَأُ | al-malaʾ | les notables, le conseil
 Elle avait laissé son trône sous sept portes fermées. Il l'attendra à l'arrivée.
@@ -903,7 +903,7 @@ Peu de gens le suivent encore. Dieu ne lui donne pas un nombre, Il lui donne une
 > 33:3 11:123 43:43
 
 ## 27:80
-= Tu ne peux pas faire entendre les morts, ni faire entendre l'appel aux sourds quand ils s'en vont en tournant le dos.
+= Les morts ne t'entendront pas ; les sourds n'entendront pas non plus ton appel, une fois le dos tourné.
 * الْمَوْتَىٰ | al-mawtâ | les morts
 * الصُّمَّ | aṣ-ṣumm | les sourds
 * مُدْبِرِينَ | mudbirîn | tournant le dos
@@ -1060,7 +1060,7 @@ Sa mission tient en un verbe : réciter. Le reste se passe entre chacun et Dieu.
 > 10:108 17:15 39:41
 
 ## 27:93
-= Et dis : « Louange à Dieu ! Il vous montrera Ses signes, et vous les reconnaîtrez. » Ton Seigneur n'est pas inattentif à ce que vous faites.
+= Conclus ainsi : « Dieu soit loué ! Ses signes, Il vous les fera voir, et vous saurez les reconnaître. » Rien de ce que vous faites n'échappe à ton Seigneur.
 * سَيُرِيكُمْ | sa-yurîkum | il vous montrera
 * غَافِلٍ | ghâfil | inattentif
 La sourate finit comme la prière de David et de Salomon avait commencé : « Louange à Dieu. »

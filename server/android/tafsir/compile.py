@@ -12,7 +12,7 @@ in that commentary at that verse (vowels and punctuation aside); otherwise nothi
   ! source lines before the first question describe the circumstances of revelation:  !tabari | text | quote
   > 2:255 7:180       related verses
 """
-import json,re,sys
+import difflib,json,re,sys
 from pathlib import Path
 from lire import surah
 from pack import MARKS,SOURCES
@@ -96,6 +96,22 @@ def read(path,counts):
         del v['ref']
     return verses,errors
 
+LOIN=.8
+def mots(t): return re.findall(r"[a-zà-ÿœ]+",t.lower().replace('’',"'"))
+def trop_proches(done,app,counts):
+    """The essential of a verse is our own wording: it never comes close to a published translation."""
+    f=Path(app)/'quran-preview-nc.json'
+    if not f.exists(): return []
+    publiee=json.loads(f.read_text())['fr'];avant=[0]
+    for n in counts: avant.append(avant[-1]+n)
+    out=[]
+    for ref,v in done.items():
+        s,a=map(int,ref.split(':'));e=mots(v['e'])
+        if len(e)<6: continue
+        r=difflib.SequenceMatcher(None,e,mots(publiee[avant[s-1]+a-1]),autojunk=False).ratio()
+        if r>=LOIN: out.append(f'{ref} : essentiel trop proche d’une traduction publiée ({r:.2f})')
+    return out
+
 def typo(v):
     """French spacing: the sign never leaves its word at the end of a line. Arabic is left alone."""
     if isinstance(v,dict): return {k:typo(x) for k,x in v.items()}
@@ -112,6 +128,7 @@ def build(app,out=None):
         for ref,v in verses.items():
             if ref in done: errors.append(f'{ref} rédigé deux fois')
             done[ref]=typo(v);cites+=len(v['c'])+sum(len(cs) for _,cs in v['q'])
+    errors+=trop_proches(done,app,counts)
     if errors: raise SystemExit('\n'.join(errors)+f'\n{len(errors)} erreur(s)')
     if out:
         out=Path(out);out.mkdir(parents=True,exist_ok=True)
