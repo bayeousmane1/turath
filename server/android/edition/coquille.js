@@ -171,5 +171,14 @@ async function demarrer(){
     if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notice('Mode hors connexion non activé.'));
   }
 }
-demarrer().catch(err=>{main.textContent='Erreur de démarrage : '+err.message;setTimeout(()=>{throw err})});
+demarrer().catch(err=>{
+  // Première visite sur le web, réseau coupé en route : les textes ne sont pas arrivés. La page repart au retour du réseau, ou d'un appui.
+  if(typeof QuranData==='undefined'){
+    const relire=()=>location.reload();
+    main.innerHTML='<section class="arret" role="alert"><h2>Le téléchargement s’est arrêté en route.</h2><p>TURÂTH a besoin d’Internet une première fois, le temps de prendre ses textes. Ensuite, il s’en passe.</p><button type="button" class="t-go">Réessayer</button></section>';
+    main.querySelector('button').addEventListener('click',relire);addEventListener('online',relire,{once:true});
+    return;
+  }
+  main.textContent='Erreur de démarrage : '+err.message;setTimeout(()=>{throw err});
+});
 })();

@@ -16,7 +16,9 @@ test('les textes libres sont dans leur propre fichier, exacts, et la page les ch
   vm.runInContext(lire('dist/donnees.js')+';this.d=QuranData;this.p=QuranPreview',g);
   assert.equal(JSON.stringify(g.d),JSON.stringify(JSON.parse(lire('quran-data.json'))));
   assert.equal(JSON.stringify(g.p),process.env.TURATH_COMMERCIAL==='1'?'{}':JSON.stringify(JSON.parse(lire('quran-preview-nc.json'))));
-  assert(lire('dist/donnees.js').startsWith('/* Tanzil Quran Text'));assert(!html.includes('const QuranData='));
+  const tete=lire('dist/donnees.js').split('\n',1)[0];
+  assert(tete.startsWith('/* Tanzil Quran Text'));assert(!html.includes('const QuranData='));
+  assert.equal(tete.includes('Hamidullah'),process.env.TURATH_COMMERCIAL!=='1');
 });
 test('le code part réduit, avec ses droits et la licence de ce qui vient d’ailleurs',()=>{
   const html=lire('dist/index.html');

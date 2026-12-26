@@ -4,7 +4,8 @@ const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:pat
 const racine=__dirname,lire=n=>fs.readFileSync(path.join(racine,n),'utf8'),empreinte=s=>crypto.createHash('sha256').update(s).digest('base64');
 const json=n=>JSON.stringify(JSON.parse(lire(n))).replace(/</g,'\\u003c');
 // La traduction d'aperçu est réservée à un usage non commercial : la version publiable part sans elle.
-const donnees=`/* Tanzil Quran Text, (C) 2007-2021 Tanzil Project, CC BY 3.0, https://tanzil.net : texte non modifié. Traduction : Muhammad Hamidullah, usage non commercial. Voir QURAN-SOURCES.md. */\nconst QuranData=${json('quran-data.json')};\nconst QuranPreview=${process.env.TURATH_COMMERCIAL==='1'?'{}':json('quran-preview-nc.json')};\n`;
+const publiable=process.env.TURATH_COMMERCIAL==='1';
+const donnees=`/* Tanzil Quran Text, (C) 2007-2021 Tanzil Project, CC BY 3.0, https://tanzil.net : texte non modifié.${publiable?'':' Traduction : Muhammad Hamidullah, usage non commercial.'} Voir QURAN-SOURCES.md. */\nconst QuranData=${json('quran-data.json')};\nconst QuranPreview=${publiable?'{}':json('quran-preview-nc.json')};\n`;
 const MODULES=['acoustic-match.js','quran-core.js','live-core.js','asr-text.js','fragment-guard.js','fragment-guard-intelligent.js','live-assist.js','live-intelligent.js','live.js','quran.js','app.js'];
 // Pendant qu'il attend un programme (web.js, dans l'édition iPhone), le navigateur lit la suite en avance pour y trouver de quoi charger : il prendrait
 // pour de vraies images celles que nos modules écrivent (« <img src="${…}"> »). Première lettre codée : même texte pour le programme, plus rien à charger.
@@ -21,7 +22,7 @@ fs.writeFileSync(path.join(sortie,'index.html'),page);
 fs.writeFileSync(path.join(sortie,'donnees.js'),donnees);
 for(const n of ['manifest.webmanifest','sw.js','icon-192.png','icon-512.png','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt'])fs.copyFileSync(path.join(racine,n),path.join(sortie,n));
 let mentions=lire('NOTICES.txt');
-if(process.env.TURATH_COMMERCIAL==='1'){
+if(publiable){
   const a=mentions.indexOf('\n2. TRADUCTION DU SENS'),b=mentions.indexOf('\n3. TEXTE ARABE');
   if(a<0||b<a)throw Error('mentions : section de la traduction introuvable');
   mentions=mentions.slice(0,a)+'\n2. TRADUCTION DU SENS EN FRANÇAIS\nCette édition ne contient aucune traduction continue du Coran d’un tiers.\n'+mentions.slice(b);

@@ -608,6 +608,7 @@ def premier_temps(navigateur, iphone, site, captures):
     assert attendre(autre, "!!document.querySelector('.tw-invite')")
     autre.locator('.tw-invite .tw-oui').click()
     assert 'Ouvre cette page dans Safari' in autre.locator('.tw-guide').inner_text() and not autre.locator('.tw-fleche').count()
+    assert 'Ouvre Safari, puis trois gestes.' in autre.locator('.tw-guide').inner_text() and autre.locator('.tw-guide li').count() == 4
     autre.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copie=t}}})")
     autre.locator('.tw-copier').click()
     assert attendre(autre, "window.__copie===" + json.dumps(site + 'app/#installer')) and autre.locator('.tw-copier').inner_text() == 'Adresse copiée'
@@ -634,6 +635,15 @@ def premier_temps(navigateur, iphone, site, captures):
         assert attendre(ici, "!!document.querySelector('.tw-guide')", 6000)
         guide_iphone(ici, lambda nom: captures and ici.screenshot(path=str(captures / f'web-{nom}-{taille[0]}.png')), tablette=taille[0] == 820)
         assert attendre(ici, "!!document.querySelector('#main h1,#main h2')") and ici.evaluate("location.hash") in ('', '#home')
+        if taille[0] == 390:
+            # La même adresse, collée dans cet onglet : seule sa fin change. La marche à suivre revient, et l'écran ouvert ne bouge pas.
+            ici.evaluate("location.hash='#quran'")
+            assert attendre(ici, "document.body.dataset.space==='quran'")
+            ici.evaluate("document.querySelector('#main').dataset.temoin='1';location.hash='#installer'")
+            assert attendre(ici, "document.querySelector('.tw-guide')?.open", 3000)
+            assert ici.evaluate("[location.hash,document.querySelector('#main').dataset.temoin,document.body.dataset.space]") == ['#quran', '1', 'quran']
+            ici.locator('.tw-guide .tw-non').click()
+            assert not ici.locator('.tw-guide').count()
         cx.close()
 
     # ── Android et ordinateur : le navigateur prête son bouton, un appui suffit ; sans lui, le menu est nommé ──
@@ -644,19 +654,61 @@ def premier_temps(navigateur, iphone, site, captures):
         la = cx.new_page()
         la.goto(site + 'app/#installer')
         if aide:
-            la.evaluate("(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__demande=1};dispatchEvent(e)})()")
+            la.evaluate("(()=>{const proposer=()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__demande=(window.__demande||0)+1;setTimeout(proposer,50)};dispatchEvent(e)};proposer()})()")
         assert attendre(la, "!!document.querySelector('.tw-invite')", 6000)
         if aide:
             assert la.locator('.tw-invite .tw-oui').inner_text() == 'Installer'
             la.locator('.tw-invite .tw-oui').click()
-            assert attendre(la, "window.__demande===1") and not la.locator('.tw-invite').count()
+            # Refusé : Chrome propose de nouveau aussitôt. La carte ne revient pas, ni maintenant ni à la prochaine ouverture ; « Installer », depuis le site, la rend.
+            assert attendre(la, "window.__demande===1")
+            la.wait_for_timeout(400)
+            assert not la.locator('.tw-invite').count() and la.evaluate("JSON.parse(localStorage.getItem('turath.web.1')).plus>0")
+            for fin, attendu in (('', 0), ('#installer', 1)):
+                la.goto('about:blank')
+                la.goto(site + 'app/' + fin)
+                la.evaluate("dispatchEvent(Object.assign(new Event('beforeinstallprompt',{cancelable:true}),{prompt:async()=>{}}))")
+                la.wait_for_timeout(3000)
+                assert la.locator('.tw-invite').count() == attendu, fin
         else:
             assert 'Ajouter à l’écran d’accueil' in la.locator('.tw-invite').inner_text() and not la.locator('.tw-guide').count()
+            assert 'déjà installé' in la.locator('.tw-invite').inner_text()
             # Le navigateur propose un peu plus tard : son bouton remplace la consigne.
             la.evaluate("(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__demande=2};dispatchEvent(e)})()")
             assert la.locator('.tw-invite').count() == 1
             la.locator('.tw-invite .tw-oui').click()
             assert attendre(la, "window.__demande===2") and not la.locator('.tw-invite').count()
+        cx.close()
+    # Dans la fenêtre d'une autre application, Android n'a pas de menu pour installer : on envoie vers Chrome.
+    cx = navigateur.new_context(**{**android, 'user_agent': android['user_agent'].replace('; Pixel 9)', '; Pixel 9; wv)') + ' Instagram 407.0.0.0.0 Android'}, locale='fr-FR', service_workers='block')
+    cx.add_init_script("Object.defineProperty(navigator,'platform',{get:()=>'Linux armv81'})")
+    la = cx.new_page()
+    la.goto(site + 'app/#installer')
+    assert attendre(la, "!!document.querySelector('.tw-invite')", 6000) and 'Ouvre cette page dans Chrome' in la.locator('.tw-invite').inner_text()
+    if captures:
+        la.screenshot(path=str(captures / 'web-installer-fenetre-390.png'))
+    la.evaluate("Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__copie=t}}})")
+    la.locator('.tw-invite .tw-oui').click()
+    assert attendre(la, "window.__copie===" + json.dumps(site + 'app/#installer')) and attendre(la, "document.getElementById('status').textContent.includes('Chrome')")
+    cx.close()
+
+    # ── Première visite, réseau coupé en route : les textes n'arrivent pas. L'écran le dit, n'invite pas à installer, et la page repart ──
+    for reprise in ('bouton', 'réseau revenu'):
+        cx = navigateur.new_context(**iphone, locale='fr-FR', service_workers='block')
+        cx.route('**/donnees.js', lambda route: route.abort())
+        coupee = cx.new_page()
+        coupee.goto(site + 'app/#installer')
+        assert attendre(coupee, "!!document.querySelector('.arret')")
+        coupee.wait_for_timeout(3000)
+        assert 'Le téléchargement s’est arrêté' in coupee.locator('#main').inner_text() and not coupee.locator('.tw-invite,.tw-guide').count()
+        assert coupee.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        if captures and reprise == 'bouton':
+            coupee.screenshot(path=str(captures / 'web-telechargement-coupe-390.png'))
+        cx.unroute('**/donnees.js')
+        if reprise == 'bouton':
+            coupee.locator('.arret button').click()
+        else:
+            coupee.evaluate("dispatchEvent(new Event('online'))")
+        assert attendre(coupee, "!document.querySelector('.arret')&&!!document.querySelector('#main h1,#main h2')", 12000), reprise
         cx.close()
     return len(appels)
 
@@ -734,6 +786,17 @@ def second_temps(navigateur, iphone, site, web, fichiers, captures):
     assert attendre(p, "document.getElementById('status').textContent.includes('prochaine ouverture')")
     assert js("window.__saisie") == 'en cours' and js("window.__neuve") == 2, 'la page déjà ouverte n’a pas été rechargée'
     second.close()
+
+    # ── Venu installer alors qu'une nouvelle version attend : la page se recharge d'elle-même, et la marche à suivre s'ouvre quand même ──
+    (web / 'web.js').write_text(js_web + '\nwindow.__neuve=4;\n', encoding='utf-8')
+    edition.sceller(web, '9.9.11')
+    js("navigator.serviceWorker.ready.then(g=>g.update())")
+    jusqua(p, "navigator.serviceWorker.ready.then(g=>!!g.waiting)", True, 25)
+    venu = cx.new_page()
+    venu.add_init_script("Object.defineProperty(navigator,'standalone',{get:()=>false});localStorage.setItem('turath.web.1',JSON.stringify({plus:Date.now()}))")
+    venu.goto(site + 'app/#installer')
+    assert attendre(venu, "window.__neuve===4&&!!document.querySelector('.tw-guide')?.open", 15000), 'la mise à jour a fait oublier l’installation'
+    venu.close()
     assert not erreurs, erreurs
     cx.close()
 
@@ -758,7 +821,7 @@ def main(args):
             n = premier_temps(navigateur, iphone, site, captures)
             print(f'PASS édition web, serveur et partage : {n} appels, tous par la page et dans sa politique de sécurité')
             second_temps(navigateur, iphone, site, web, fichiers, captures)
-            print(f'PASS édition web, hors connexion : {len(fichiers)} fichiers rangés, redémarrage sans réseau, mise à jour à l’ouverture et jamais en pleine séance, fichier inattendu refusé')
+            print(f'PASS édition web, hors connexion : {len(fichiers)} fichiers rangés, redémarrage sans réseau, mise à jour à l’ouverture, jamais en pleine séance ni aux dépens de l’installation, fichier inattendu refusé')
             navigateur.close()
     finally:
         serveur.shutdown()

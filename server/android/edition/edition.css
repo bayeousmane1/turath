@@ -38,6 +38,11 @@ body[data-space=home] .workspace>main{padding-top:0}
 .t-verse span{padding:0 4px;color:#ffda8d}
 .t-go{background:#f6d79d;color:#10352e;border-radius:26px;min-height:49px;gap:12px;padding:10px 19px;font-weight:700}
 .t-go:hover{background:#ffe5b6}
+/* Sur le web, le premier téléchargement s'est arrêté en route. */
+.arret{max-width:32em;margin:16vh auto 0;padding:0 8px;text-align:center}
+.arret h2{font-family:var(--book);font-weight:500;font-size:clamp(26px,7vw,36px);line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.arret p{margin:12px 0 24px;color:var(--muted);line-height:1.55;text-wrap:balance}
+.arret .t-go{min-width:200px;border:0;font-size:16px}
 .t-short{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:26px auto}
 .t-short a{display:flex;gap:9px;flex-direction:column;align-items:center;text-decoration:none;font-size:clamp(13px,1.6vw,16px);font-weight:600;color:var(--text);line-height:1.4}
 .t-short a span,.t-disc{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:18px;background:var(--soft);color:var(--accent)}

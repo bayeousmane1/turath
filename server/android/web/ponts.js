@@ -170,7 +170,10 @@ if(sw&&/^https?:$/.test(location.protocol)){
  /* Une nouvelle version prend la place à l'ouverture. Plus tard (une saisie, un enregistrement en cours), on ne recharge rien. */
  sw.addEventListener('controllerchange',()=>{
   if(premier){premier=false;return}
-  if(Date.now()-ouvert<15000)location.reload();else dit('Une nouvelle version est prête : elle prendra la place à la prochaine ouverture.')
+  if(Date.now()-ouvert>=15000){dit('Une nouvelle version est prête : elle prendra la place à la prochaine ouverture.');return}
+  // Venu du site pour installer : la page relue doit le savoir encore.
+  if(venuInstaller||guideOuvert||consigne&&consigne.isConnected)history.replaceState(history.state,'',location.pathname+location.search+'#installer');
+  location.reload()
  });
  const demander=(a,m)=>new Promise((ok,non)=>{const c=new MessageChannel(),h=setTimeout(()=>non(Error('silence')),15000);c.port1.onmessage=e=>{clearTimeout(h);ok(e.data)};a.postMessage(m,[c.port2])});
  async function ranger(reg){
@@ -218,10 +221,17 @@ const PARTAGER='M12 15V3.500M8 7l4-4 4 4M6 11H5v9h14v-9h-1',SUR_ACCUEIL='M7 3.50
 const safari=/Safari\//.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|Ddg\/|YaBrowser|Instagram|FBAN|FBAV|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Bytedance/.test(navigator.userAgent);
 const tablette=ios&&!/iPhone|iPod/.test(navigator.userAgent);
 const POINTS='<span class="tw-lie">« ••• »</span>';
-const android=/Android/.test(navigator.userAgent);
+const android=/Android/.test(navigator.userAgent),fenetre=android&&/; wv\)|FBAN|FBAV|Instagram|Snapchat|TikTok|musical_ly|Bytedance|Line\//.test(navigator.userAgent);
 const plusTard=()=>{try{localStorage.setItem(MEMOIRE,JSON.stringify({plus:Date.now()}))}catch{}};
 let venuInstaller=location.hash==='#installer',aide=null,guideOuvert=null,consigne=null;
 if(venuInstaller)history.replaceState(history.state,'',location.pathname+location.search);
+/* La même adresse, collée dans l'onglet déjà ouvert : seule sa fin change, et la page ne se relit pas. L'écran reste où il est, derrière la marche à suivre. */
+addEventListener('hashchange',e=>{
+ if(location.hash!=='#installer')return;
+ e.stopImmediatePropagation();history.replaceState(history.state,'',e.oldURL);
+ const c=document.querySelector('.tw-invite');if(c)c.remove();
+ venuInstaller=true;if(pret)inviter()
+});
 
 function guide(){
  if(guideOuvert)return;
@@ -230,7 +240,7 @@ function guide(){
  const debut=safari
   ?etape(trait(PARTAGER),'Touche <strong>Partager</strong>, '+(tablette?'en haut':'en bas')+' de Safari.','Absent ? Touche d’abord '+POINTS+'.')
   :etape(trait('M8 8V4.500h11.500V16H16M4.500 8H16v11.500H4.500z'),'Ouvre cette page dans <strong>Safari</strong>.','Lui seul sait l’installer. <button type="button" class="tw-copier">Copier l’adresse</button>');
- d.innerHTML='<div class="tw-haut"><img src="icon-192.png" alt="" width="60" height="60"><div><h2 id="tw-guide-titre" tabindex="-1">TURÂTH sur ton '+(tablette?'iPad':'iPhone')+'</h2><p>Trois gestes, sans App Store.</p></div></div><ol>'
+ d.innerHTML='<div class="tw-haut"><img src="icon-192.png" alt="" width="60" height="60"><div><h2 id="tw-guide-titre" tabindex="-1">TURÂTH sur ton '+(tablette?'iPad':'iPhone')+'</h2><p>'+(safari?'Trois gestes, sans App Store.':'Ouvre Safari, puis trois gestes. Sans App Store.')+'</p></div></div><ol>'
   +debut
   +(safari?'':etape(trait(PARTAGER),'Dans Safari, touche <strong>Partager</strong>.','Parfois rangé sous '+POINTS+'.'))
   +etape(trait(SUR_ACCUEIL),'Choisis <strong>Sur l’écran d’accueil</strong>.','Fais défiler la liste. Absent ? Touche <span class="tw-lie">« Modifier les actions ».</span>')
@@ -243,8 +253,9 @@ function guide(){
  if(c)c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(PAGES+'app/#installer');c.textContent='Adresse copiée'}catch{c.textContent=PAGES.replace('https://','')+'app/'}});
  document.body.append(d);guideOuvert=d;d.showModal();d.querySelector('h2').focus({preventScroll:true})
 }
-/* Le navigateur sait installer lui-même (Chrome, Edge, Samsung Internet) : un appui suffit. */
-async function demanderAuNavigateur(){const e=aide;aide=null;if(!e)return;try{await e.prompt()}catch{}}
+/* Le navigateur sait installer lui-même (Chrome, Edge, Samsung Internet) : un appui suffit. Après un refus, il propose de nouveau aussitôt :
+   le « plus tard » est donc noté d'avance, pour ne pas revenir à la charge. */
+async function demanderAuNavigateur(){const e=aide;aide=null;if(!e)return;plusTard();try{await e.prompt()}catch{}}
 addEventListener('beforeinstallprompt',e=>{
  e.preventDefault();aide=e;
  /* Le navigateur propose après coup : son bouton remplace la consigne « ouvre le menu ». */
@@ -258,14 +269,17 @@ function inviter(){
  pret=true;
  if(document.querySelector('.tw-invite')||guideOuvert)return;
  if(ancien){carte('Mise à jour nécessaire',ios?'Ton iPhone a besoin d’une mise à jour':'Ce navigateur est trop ancien',ios?'TURÂTH demande iOS 16.4 ou plus récent. Ouvre Réglages, Général, puis Mise à jour logicielle.':'TURÂTH demande un navigateur récent. Mets-le à jour, puis rouvre cette page.','Compris');return}
- if(installee()||!ios&&!aide&&!venuInstaller)return;
+ // Le premier téléchargement a été coupé : l'écran le dit et propose de réessayer. Ce n'est pas le moment d'inviter.
+ if(typeof QuranData==='undefined'||installee()||!ios&&!aide&&!venuInstaller)return;
  if(venuInstaller&&ios){venuInstaller=false;guide();return}
  let m={};try{m=JSON.parse(localStorage.getItem(MEMOIRE))||{}}catch{}
  if(!venuInstaller&&m.plus&&Date.now()-m.plus<14*86400000)return;
  if(ios)carte('Installer TURÂTH','TURÂTH sur ton écran d’accueil','Avec son icône, en plein écran, et sans Internet. Trois gestes, sans App Store.','Plus tard',plusTard,'Montre-moi',guide);
  else if(aide)carte('Installer TURÂTH',android?'TURÂTH sur ton écran d’accueil':'TURÂTH sur ton ordinateur',android?'Avec son icône, en plein écran, et sans Internet.':'Dans sa propre fenêtre, et sans Internet.','Plus tard',plusTard,'Installer',demanderAuNavigateur);
  /* Venu du site pour installer, sans que le navigateur propose rien : on dit où est le geste. */
- else consigne=carte('Installer TURÂTH',android?'TURÂTH sur ton écran d’accueil':'TURÂTH sur ton ordinateur',android?'Ouvre le menu du navigateur (⋮), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».':'Dans Chrome ou Edge, ouvre le menu du navigateur, puis « Installer TURÂTH ».','Compris',plusTard);
+ else if(fenetre)consigne=carte('Installer TURÂTH','Ouvre cette page dans Chrome','Cette fenêtre appartient à une autre application, qui ne sait pas installer. Copie l’adresse, puis colle-la dans Chrome.','Compris',plusTard,'Copier l’adresse',async()=>{
+  try{await navigator.clipboard.writeText(PAGES+'app/#installer');dit('Adresse copiée : colle-la dans Chrome.')}catch{dit('Recopie cette adresse dans Chrome : '+PAGES.replace('https://','')+'app/')}});
+ else consigne=carte('Installer TURÂTH',android?'TURÂTH sur ton écran d’accueil':'TURÂTH sur ton ordinateur',(android?'Ouvre le menu du navigateur (⋮), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».':'Dans Chrome ou Edge, ouvre le menu du navigateur, puis « Installer TURÂTH ».')+' Le menu dit « Ouvrir TURÂTH » ? Il est déjà installé.','Compris',plusTard);
  venuInstaller=false
 }
 const bientot=()=>setTimeout(inviter,venuInstaller&&ios?150:2500);
