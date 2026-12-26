@@ -37,7 +37,7 @@ import sys
 import tempfile
 import zipfile
 from contextlib import contextmanager
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -45,8 +45,11 @@ import numpy as np
 import webm
 
 ICI = Path(__file__).resolve().parent
-PREMIER = 'turath-qasaid-audio'      # le catalogue, les fiches et les premières voix ; les dépôts suivants (-2 à -9) n'ont que des voix
+PREMIER = 'turath-qasaid-audio'      # le catalogue, les fiches et les premières voix ; les dépôts suivants (-2 à -99) n'ont que des voix
+SUITE = '-([2-9]|[1-9][0-9])'        # le même motif que dans coeur.js et install.py
+RESERVES = ('cache', 'essai', 'cheikh', 'recueil')     # des adresses de l'onglet (coeur.js) : aucune qaṣîda ni aucun recueil ne porte ces noms
 DEPOTS = 900e6           # un dépôt servi par GitHub Pages reste sous 1 Go : au-delà, un second dépôt prend la suite
+ANCIENNE_LIMITE = 2000   # les applications d'avant les recueils ne lisent pas une liste plus longue ; celles d'aujourd'hui vont jusqu'à 12 000 (coeur.js)
 FICHIER = 95e6           # GitHub refuse un fichier de plus de 100 Mio
 # Ce qui distingue la voix rendue par « proposer » de l'enregistrement reçu, et où en est son calage (l'application écrit « vérifiée » elle-même).
 EXACT, A_VERIFIER, A_CALER, VERIFIEE = '-exact', ' · à vérifier', ' · à caler', ' · vérifiée'
@@ -173,9 +176,11 @@ def identifiants(p):
     assert 1 <= len(p['voix']) <= 5, f"une qaṣîda a de une à cinq voix : la fiche en a {len(p['voix'])}"
     noms = [p['id'], *(w.get('id') or '' for w in p['voix'])]
     for n in noms:
-        assert re.fullmatch('[a-z0-9][a-z0-9-]{1,59}', n) and n not in ('cache', 'essai', 'cheikh'), \
-            f'l’identifiant « {n} » ne convient pas : de 2 à 60 lettres minuscules sans accent, chiffres et tirets, sans espace (ni « cache », « essai », « cheikh »)'
+        assert re.fullmatch('[a-z0-9][a-z0-9-]{1,59}', n) and n not in RESERVES, \
+            f"l’identifiant « {n} » ne convient pas : de 2 à 60 lettres minuscules sans accent, chiffres et tirets, sans espace (ni {', '.join(f'« {x} »' for x in RESERVES)})"
     assert len(set(noms[1:])) == len(p['voix']), 'deux voix portent le même identifiant : ' + ', '.join(noms[1:])
+    for n in noms[1:]:                         # « voix/<qaṣîda>-<voix>-<empreinte>.weba » : l'application ne demande pas un nom plus long
+        assert len(noms[0]) + 1 + len(n) <= 120, f'« {noms[0]} » et « {n} » font ensemble un nom de fichier trop long : raccourcis l’un des deux identifiants'
 
 
 def ffmpeg(son, *options, mots='error'):
@@ -381,7 +386,7 @@ def encoder(son, reperes, debit=40):
 
 def suites(depot):
     """Les dépôts qui prennent la suite du premier, rangés à côté de lui."""
-    return sorted(depot.parent.glob(PREMIER + '-[2-9]'))
+    return sorted((d for d in depot.parent.glob(PREMIER + '-*') if re.fullmatch(PREMIER + SUITE, d.name)), key=lambda d: int(d.name.rsplit('-', 1)[1]))
 
 
 def lier(de, vers):
@@ -397,7 +402,7 @@ def lier(de, vers):
 @contextmanager
 def atelier(chemin):
     """Une copie des dépôts, où tout se prépare et se contrôle : un refus ou une coupure ne touche à rien.
-    Ce qui est bon est rendu ensuite, le catalogue en dernier, et la copie du catalogue rangée dans l'application suit."""
+    Ce qui est bon est rendu ensuite, le catalogue en dernier. Rien ne change dans l'application : elle demande la liste au site."""
     vrai = Path(chemin).resolve()
     assert (vrai / '.git').exists(), f'{chemin} n’est pas un dépôt'
     assert vrai not in suites(vrai), f'le catalogue est dans le premier dépôt : donne {PREMIER}, pas {vrai.name}'
@@ -407,15 +412,19 @@ def atelier(chemin):
             shutil.copytree(d, neuf, ignore=shutil.ignore_patterns('.git'), copy_function=lier)
         yield Path(t) / vrai.name
         fichiers = lambda d: {x.relative_to(d) for x in d.rglob('*') if x.is_file() and '.git' not in x.relative_to(d).parts}
+        touches = set()
         for neuf, d in depots.items():
             for n in sorted(fichiers(neuf), key=lambda n: n.name == 'catalogue.json'):
                 (d / n).parent.mkdir(exist_ok=True)
                 if not (d / n).exists() or not (d / n).samefile(neuf / n) and (d / n).read_bytes() != (neuf / n).read_bytes():
                     shutil.copyfile(neuf / n, d / n)
+                    touches.add(d.name)
         for neuf, d in depots.items():
             for n in fichiers(d) - fichiers(neuf):
                 (d / n).unlink()
-    shutil.copyfile(vrai / 'catalogue.json', ICI / 'catalogue.json')
+                touches.add(d.name)
+        # Une voix peut être dans un dépôt de suite : l'oublier la laisserait en ligne, ou annoncée sans son.
+        print('À envoyer : ' + ', '.join(d.name for d in reversed(depots.values()) if d.name in touches) if touches else 'Rien n’a changé : il n’y a rien à envoyer.')
 
 
 def publier(o):
@@ -454,11 +463,42 @@ def retirer(o):
             reste = [v for v in f['voix'] if o.voix not in (v['id'], v['nom'])]
             assert len(reste) < len(f['voix']), f'aucune voix « {o.voix} » : ' + ', '.join(f"{v['id']} ({v['nom']})" for v in f['voix'])
             assert reste, 'c’est sa seule voix : retire la qaṣîda entière, sans --voix'
-            lignes = [inscrire(depot, {**f, 'voix': reste}, q.get('une'))]
+            lignes = [inscrire(depot, {**f, 'voix': reste}, q.get('une'), {k: q[k] for k in PLACE if k in q})]
         clore(depot, avant, [y for x in avant['qasaid'] for y in (lignes if x is q else [x])])
     if o.voix:
         print('Ôte aussi cette voix de la fiche : la prochaine publication la remettrait en ligne.')
-    print('Retiré ici. Envoie le dépôt : le site et les appareils suivront. L’historique public garde l’ancien fichier tant qu’on ne l’a pas purgé (docs/QASAID.md).')
+    print('Retiré ici. Une fois envoyé, le site et les appareils suivront. L’historique public garde l’ancien fichier tant qu’on ne l’a pas purgé (docs/QASAID.md).')
+
+
+GENRES = {'suite': 'les parties d’une œuvre longue', 'poemes': 'les poèmes d’un même livre'}
+
+
+def rangement(p):
+    """Ce que la fiche dit de la place d'une qaṣîda : son autre nom, et le recueil où elle prend rang. Rend (ce qui va dans sa ligne du catalogue, le recueil ou None)."""
+    def texte(o, champ, n, ou, requis=False):
+        s = o.get(champ)
+        assert s is None or isinstance(s, str), f'« {champ} » {ou} : un texte'
+        s = ' '.join((s or '').split())
+        assert s or not requis, f'« {champ} » manque {ou}'
+        assert len(s) <= n, f'« {champ} » {ou} fait {len(s)} signes : l’application en accepte {n}'
+        return s
+    ligne, r = {}, p.get('recueil')
+    if texte(p, 'aussi', 120, 'dans la fiche'):
+        ligne['aussi'] = texte(p, 'aussi', 120, 'dans la fiche')
+    if r is None:
+        assert 'rang' not in p, '« rang » sans « recueil » : dis dans quel recueil cette qaṣîda prend rang, ou ôte « rang »'
+        return ligne, None
+    ou, connus = 'dans « recueil »', ('id', 'titre', 'arabe', 'aussi', 'genre', 'total')
+    assert isinstance(r, dict), '« recueil » : {"id": "…", "titre": "…"}, avec au besoin "arabe", "aussi", "genre" et "total"'
+    assert not set(r) - set(connus), f"{ou}, « {min(set(r) - set(connus))} » n’est pas connu : " + ', '.join(connus)
+    assert isinstance(r.get('id'), str) and re.fullmatch('[a-z0-9][a-z0-9-]{1,59}', r['id']) and r['id'] not in RESERVES, \
+        f"l’identifiant du recueil « {r.get('id')} » ne convient pas : de 2 à 60 lettres minuscules sans accent, chiffres et tirets (ni {', '.join(f'« {x} »' for x in RESERVES)})"
+    assert type(p.get('rang')) is int and 1 <= p['rang'] <= 9999, '« rang » : la place de cette qaṣîda dans son recueil, de 1 à 9999'
+    assert r.get('genre', 'suite') in GENRES, f"« genre » {ou} : " + ', ou '.join(f'« {k} » ({v})' for k, v in GENRES.items())
+    assert 'total' not in r or type(r['total']) is int and p['rang'] <= r['total'] <= 9999, f"« total » {ou} : le nombre de parties de l’œuvre entière, au moins {p['rang']} puisque celle-ci porte le rang {p['rang']}"
+    recueil = {'id': r['id'], 'titre': texte(r, 'titre', 120, ou, True), **{k: texte(r, k, n, ou) for k, n in (('arabe', 200), ('aussi', 120)) if texte(r, k, n, ou)},
+               **({'genre': r['genre']} if r.get('genre', 'suite') != 'suite' else {}), **({'total': r['total']} if 'total' in r else {})}
+    return {**ligne, 'recueil': r['id'], 'rang': p['rang']}, recueil
 
 
 def limites(f, p):
@@ -481,7 +521,7 @@ def limites(f, p):
         ou = f"pour la voix « {w.get('nom') or w['id']} »"
         dire(w, 'nom', 80, ou), dire(w, 'origine', 80, ou, False), dire(w, 'source', 600, ou), dire(w, 'accord', 600, ou)
         assert w.get('style') in ('kurel', 'rajass'), f'« style » {ou} : kurel (un groupe) ou rajass (une seule personne)'
-        assert re.fullmatch(PREMIER + '(-[2-9])?', w.get('depot', PREMIER)), f'« depot » {ou} : {PREMIER}, ou {PREMIER}-2 à -9'
+        assert re.fullmatch(f'{PREMIER}({SUITE})?', w.get('depot', PREMIER)), f'« depot » {ou} : {PREMIER}, ou {PREMIER}-2 à -99'
 
 
 def choisir(f, w):
@@ -502,9 +542,17 @@ def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
     """Range une qaṣîda dans le dépôt : ses voix, sa fiche, le catalogue et la page d'accueil."""
     identifiants(p)
     limites(f, p)
+    place, recueil = rangement(p)
     for d in ('voix', 'qasaid'):
         (depot / d).mkdir(parents=True, exist_ok=True)
     voix, avant = [], catalogue(depot)
+    if recueil:                                # avec celles qui y sont déjà : l'application refuserait la liste entière, sans dire laquelle gêne
+        for x in avant['qasaid']:
+            if x.get('recueil') == recueil['id'] and x['id'] != p['id']:
+                assert x['rang'] != p['rang'], f"« rang » : {p['rang']} est déjà celui de « {x['titre']} » ({x['id']}) dans ce recueil"
+                assert x['maitre'] == p['maitre'], f"un recueil est d’un seul maître : « {x['titre']} » ({x['id']}) y est de « {x['maitre']} », et cette fiche dit « {p['maitre']} »"
+                assert bool(x.get('exemple')) == exemple, f"« {recueil['id']} » : un recueil ne mêle pas des exemples et de vraies qaṣâ’id"
+                assert x['rang'] <= recueil.get('total', 9999), f"« total » dans « recueil » : {recueil['total']}, alors que « {x['titre']} » ({x['id']}) y porte déjà le rang {x['rang']}"
     deja = next((json.loads((depot / x['fiche']['fichier']).read_text(encoding='utf-8')) for x in avant['qasaid'] if x['id'] == p['id']), {'vers': [], 'voix': []})
     for w in p['voix']:
         v = next((v for v in deja['voix'] if v['id'] == w['id'] and len(deja['vers']) == len(f['vers'])), None)
@@ -546,9 +594,14 @@ def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
          **({'arabe': f['arabe']} if f.get('arabe') else {}), 'source': {k: s for k, s in f['source'].items() if s},
          **({'relecteur': f['relecteur']} if f.get('relecteur') else {}), **({'exemple': True} if exemple else {}),
          **({'parties': f['parties']} if f.get('parties') else {}), 'vers': vers, 'voix': voix}
-    ligne = inscrire(depot, q, p.get('une'))
+    ligne = inscrire(depot, q, p.get('une'), place)
     # Une seule à la une parmi les vraies, une seule parmi les exemples : refaire le jeu d'essai ne retire pas sa marque à une vraie qaṣîda.
     l = [ligne if x['id'] == p['id'] else {k: v for k, v in x.items() if k != 'une' or not p.get('une') or bool(x.get('exemple')) != exemple} for x in avant['qasaid']]
+    if recueil:                                # la dernière publication dit le recueil : son titre, son genre et son total suivent la fiche
+        connu = next((r for r in avant.get('recueils', []) if r['id'] == recueil['id']), None)
+        if connu and connu != recueil:
+            print(f"  Recueil « {recueil['id']} » : sa description suit cette fiche. Avant : {court(connu)} ; maintenant : {court(recueil)}")
+        avant['recueils'] = [r for r in avant.get('recueils', []) if r['id'] != recueil['id']] + [recueil]
     clore(depot, avant, l if ligne in l else [*l, ligne], du)
 
 
@@ -557,13 +610,17 @@ def catalogue(depot):
     return json.loads(c.read_text(encoding='utf-8')) if c.exists() else {'du': '', 'qasaid': []}
 
 
-def inscrire(depot, q, une=False):
-    """Écrit une fiche sous un nom qui porte son empreinte, et rend sa ligne du catalogue."""
+PLACE = ('aussi', 'recueil', 'rang')     # ce que seule la ligne du catalogue porte : la fiche d'une qaṣîda ne dit rien de son recueil
+
+
+def inscrire(depot, q, une=False, place=None):
+    """Écrit une fiche sous un nom qui porte son empreinte, et rend sa ligne du catalogue ; « place » y range son autre nom et son recueil."""
     b = court(q).encode()
     nom = f"qasaid/{q['id']}-{empreinte(b)[:8]}.json"
     (depot / nom).write_bytes(b)
-    return {**{k: q[k] for k in ('id', 'maitre', 'voie', 'titre', 'arabe') if k in q}, 'vers': len(q['vers']), **({'une': True} if une else {}),
-            **({'exemple': True} if q.get('exemple') else {}), 'fiche': {'fichier': nom, 'octets': len(b), 'sha256': empreinte(b)},
+    place = place or {}
+    return {**{k: q[k] for k in ('id', 'maitre', 'voie', 'titre', 'arabe') if k in q}, **({'aussi': place['aussi']} if place.get('aussi') else {}), 'vers': len(q['vers']),
+            **({'une': True} if une else {}), **({'exemple': True} if q.get('exemple') else {}), **{k: place[k] for k in ('recueil', 'rang') if k in place}, 'fiche': {'fichier': nom, 'octets': len(b), 'sha256': empreinte(b)},
             'voix': [{k: v[k] for k in ('id', 'nom', 'style', 'origine', 'duree', 'octets') if k in v} for v in q['voix']]}
 
 
@@ -573,8 +630,19 @@ def clore(depot, avant, l, du=None):
         jour = du or date.today().isoformat()
         # Deux publications le même jour restent dans l'ordre : l'application garde toujours la plus récente.
         d = avant['du'] if avant['du'] >= jour else ''
-        avant['du'] = jour if not d else f"{d[:10]}.{int(d[11:] or 0) + 1:02}"
-    (depot / 'catalogue.json').write_text(f'{{"v":1,"du":"{avant["du"]}","qasaid":[\n' + ',\n'.join(map(court, l)) + '\n]}\n', encoding='utf-8')
+        n = int(d[11:] or 0) + 1
+        # Après cent le même jour, on passe à la date du lendemain : seul l'ordre compte, et un retrait n'attend jamais.
+        avant['du'] = jour if not d else f'{d[:10]}.{n:02}' if n < 100 else (date.fromisoformat(d[:10]) + timedelta(1)).isoformat()
+    # Un recueil ne reste annoncé que tant qu'une qaṣîda y prend rang ; chacun sur sa ligne, dans l'ordre des identifiants.
+    recueils = sorted((r for r in avant.get('recueils', []) if any(x.get('recueil') == r['id'] for x in l)), key=lambda r: r['id'])
+    # Une application d'avant les recueils ne lit pas ces listes : elle garde celle qu'elle connaît, jusqu'à sa mise à jour. On le rappelle à chaque seuil, une fois.
+    ancien = catalogue(depot)
+    for quoi, depuis in (('range des qaṣâ’id en recueils, ou leur donne un autre nom', lambda c: bool(c.get('recueils')) or any('aussi' in x for x in c['qasaid'])),
+                         (f'passe {ANCIENNE_LIMITE} qaṣâ’id', lambda c: len(c['qasaid']) > ANCIENNE_LIMITE)):
+        if depuis({'recueils': recueils, 'qasaid': l}) and not depuis(ancien):
+            print(f'  Cette liste {quoi} : seules les applications qui connaissent les recueils la liront ; les plus anciennes gardent la liste qu’elles ont.')
+    liste = ('"recueils":[\n' + ',\n'.join(map(court, recueils)) + '\n],\n' if recueils else '') + '"qasaid":[\n' + ',\n'.join(map(court, l)) + '\n]'
+    (depot / 'catalogue.json').write_text(f'{{"v":1,"du":"{avant["du"]}",{liste}}}\n', encoding='utf-8')
     (depot / 'index.html').write_text(accueil(depot, l), encoding='utf-8')
     (depot / '.nojekyll').write_text('')
     annonces = [(PREMIER, x['fiche']['fichier']) for x in l]

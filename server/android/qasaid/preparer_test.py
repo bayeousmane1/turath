@@ -1,8 +1,11 @@
 """La préparation des voix, de bout en bout, sur des sons de synthèse : ce que l'outil rend, ce qu'il refuse, et ce qu'il laisse intact.
 
     python3 preparer_test.py            (il faut ffmpeg, Node et numpy ; une demi-minute)"""
+import contextlib
 import html
+import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -20,7 +23,6 @@ import reperes                    # noqa: E402
 
 VERS = ['Le jardin se réveille * sous un voile de brume | | Texte d’essai', 'Le vent traverse * les branches du pommier | | Texte d’essai',
         'La pluie dessine * des cercles dans la mare | | Texte d’essai', 'Le soir descend * sur le toit de la grange | | Texte d’essai']
-COPIE = ICI / 'catalogue.json'
 
 
 def image(d):
@@ -31,7 +33,6 @@ def image(d):
 class Preparer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.copie = COPIE.read_bytes()
         cls.tout = tempfile.TemporaryDirectory()
         cls.base = Path(cls.tout.name)
         cls.sons = {}
@@ -47,7 +48,6 @@ class Preparer(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        COPIE.write_bytes(cls.copie)
         cls.tout.cleanup()
 
     @classmethod
@@ -99,18 +99,17 @@ class Preparer(unittest.TestCase):
         return self.lancer('publier', oeuvre or self.verifier(), self.recu / 'fiche.json', depot or self.depot, refus=refus)
 
     def refuser(self, phrase, oeuvre=None, **k):
-        avant, copie = image(self.d), COPIE.read_bytes()
+        avant = image(self.d)
         if oeuvre:
             avant = image(self.d)
         self.publier(oeuvre, refus=phrase, **k)
         apres = image(self.d)
         apres.pop('recu/verifiee.json', None), avant.pop('recu/verifiee.json', None)
         self.assertEqual(avant, apres, 'un refus ne change rien')
-        self.assertEqual(copie, COPIE.read_bytes())
 
     def catalogue(self):
         c = json.loads((self.depot / 'catalogue.json').read_text(encoding='utf-8'))
-        self.assertEqual((self.depot / 'catalogue.json').read_bytes(), COPIE.read_bytes(), 'la copie rangée dans l’application suit')
+        self.assertFalse((ICI / 'catalogue.json').exists(), 'publier ne range plus rien dans l’application : elle demande la liste au site')
         return c, {q['id']: json.loads((self.depot / q['fiche']['fichier']).read_text(encoding='utf-8')) for q in c['qasaid']}
 
     # ---- Proposer ----
@@ -466,6 +465,60 @@ class Preparer(unittest.TestCase):
         self.assertEqual(self.catalogue()[0]['qasaid'], [])
         self.assertEqual([*(self.depot / 'voix').iterdir(), *(self.depot / 'qasaid').iterdir()], [])
 
+    def test_les_parties_d_un_recueil(self):
+        recueil = dict(id='essai-suite', titre='Les saisons d’essai', genre='suite', total=5)
+        lire = lambda: json.loads((self.depot / 'catalogue.json').read_text(encoding='utf-8'))
+        place = lambda q: (q.get('recueil'), q.get('rang'), q.get('aussi'))
+        autre = lambda: self.verifier(changer=lambda f: f.update(id='essai-autre'))
+        # Sans recueil ni autre nom, la liste s'écrit comme avant : une application plus ancienne la lit encore.
+        self.assertNotIn('recueils', self.publier())
+        self.assertEqual(list(lire()), ['v', 'du', 'qasaid'])
+        # La première partie publiée : la liste annonce le recueil, la ligne dit son rang, et l'outil prévient pour les applications plus anciennes.
+        self.ecrire(self.recu, recueil=recueil, rang=2, aussi='  Le pré   d’essai ')
+        self.assertIn('seules les applications qui connaissent les recueils la liront', self.publier())
+        c, f = self.catalogue()
+        self.assertEqual(list(c), ['v', 'du', 'recueils', 'qasaid'])
+        self.assertEqual(c['recueils'], [dict(id='essai-suite', titre='Les saisons d’essai', total=5)], '« suite » est le genre par défaut : il ne s’écrit pas')
+        self.assertEqual(place(c['qasaid'][0]), ('essai-suite', 2, 'Le pré d’essai'))
+        self.assertFalse({'recueil', 'rang', 'aussi'} & set(f['essai-pre']), 'la fiche d’une qaṣîda ne dit rien de son recueil')
+        # Une seconde partie, au rang 1. La description du recueil suit la dernière fiche, et l'outil le dit.
+        self.ecrire(self.recu, id='essai-autre', titre='Un autre', recueil=dict(recueil, total=6, genre='poemes'), rang=1)
+        sortie = self.publier(autre())
+        self.assertIn('Recueil « essai-suite » : sa description suit cette fiche', sortie)
+        self.assertNotIn('seules les applications', sortie)
+        c = lire()
+        self.assertEqual(c['recueils'], [dict(id='essai-suite', titre='Les saisons d’essai', genre='poemes', total=6)])
+        self.assertEqual([(q['id'], *place(q)) for q in c['qasaid']], [('essai-pre', 'essai-suite', 2, 'Le pré d’essai'), ('essai-autre', 'essai-suite', 1, None)])
+        # Ce que l'application refuserait, l'outil le refuse d'abord, sans rien changer : deux qaṣâ'id au même rang, un total trop petit pour les rangs déjà pris.
+        # La raison est dite, avec la qaṣîda qui gêne.
+        self.ecrire(self.recu, id='essai-autre', titre='Un autre', recueil=recueil, rang=2)
+        self.refuser('« rang » : 2 est déjà celui de « ', autre())
+        self.ecrire(self.recu, id='essai-autre', titre='Un autre', recueil=dict(recueil, total=1), rang=1)
+        self.refuser('« total » dans « recueil » : 1, alors que « ', autre())
+        self.ecrire(self.recu, id='essai-autre', titre='Un autre', recueil=recueil, rang=1, maitre='Un autre maître')
+        self.refuser('un recueil est d’un seul maître : « ', autre())
+        # Et une fiche mal remplie est dite avec ses mots.
+        for plus, phrase in ((dict(rang=2), '« rang » sans « recueil »'), (dict(recueil='essai-suite', rang=1), '« recueil » : {"id": "…", "titre": "…"}'),
+                             (dict(recueil=dict(id='essai', titre='Un recueil'), rang=1), 'l’identifiant du recueil « essai » ne convient pas'),
+                             (dict(recueil=dict(id='essai-suite'), rang=1), '« titre » manque dans « recueil »'), (dict(recueil=recueil), '« rang » : la place de cette qaṣîda dans son recueil'),
+                             (dict(recueil=recueil, rang=0), '« rang » : la place'), (dict(recueil=dict(recueil, total=1), rang=2), '« total » dans « recueil »'),
+                             (dict(recueil=dict(recueil, genre='livre'), rang=1), '« genre » dans « recueil »'), (dict(recueil=dict(recueil, auteur='x'), rang=1), 'dans « recueil », « auteur » n’est pas connu'),
+                             (dict(aussi='x' * 121), '« aussi » dans la fiche fait 121 signes')):
+            self.ecrire(self.recu, **plus)
+            self.refuser(phrase)
+        # Le nom d'un fichier de voix réunit les deux identifiants : ensemble, ils ne dépassent pas ce que l'application demande.
+        fiche = self.ecrire(self.recu)
+        fiche['id'], fiche['voix'][0]['id'] = 'e' * 60, 'k' * 60
+        (self.recu / 'fiche.json').write_text(json.dumps(fiche, ensure_ascii=False), encoding='utf-8')
+        self.refuser('font ensemble un nom de fichier trop long', self.verifier(changer=lambda f: f.update(id='e' * 60)))
+        # Retirer une voix garde la place de la qaṣîda ; le recueil part avec sa dernière partie.
+        self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'kurel-essai')
+        self.assertEqual(place(lire()['qasaid'][0]), ('essai-suite', 2, 'Le pré d’essai'))
+        self.lancer('retirer', 'essai-pre', self.depot)
+        self.assertEqual([r['id'] for r in lire()['recueils']], ['essai-suite'])
+        self.lancer('retirer', 'essai-autre', self.depot)
+        self.assertEqual(list(lire()), ['v', 'du', 'qasaid'])
+
     def test_un_second_depot(self):
         second = self.d / 'turath-qasaid-audio-2'
         (second / '.git').mkdir(parents=True)
@@ -490,8 +543,31 @@ class Preparer(unittest.TestCase):
             self.lancer('retirer', 'essai-pre', self.depot, *options, refus='le son de « Rajass d’essai » est dans turath-qasaid-audio-2, qui n’est pas à côté de turath-qasaid-audio : il resterait en ligne')
         self.assertEqual(avant, image(self.d))
         ailleurs.rename(second)
-        self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'rajass-essai')
+        # Les dépôts qui ont changé sont nommés : oublier le second laisserait le son en ligne.
+        self.assertIn('À envoyer : turath-qasaid-audio, turath-qasaid-audio-2\n', self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'rajass-essai'))
         self.assertEqual(list((second / 'voix').iterdir()), [])
+
+    def test_plus_de_cent_changements_le_meme_jour(self):
+        self.publier()
+        c = self.depot / 'catalogue.json'
+        c.write_text(re.sub('"du":"[^"]*"', '"du":"2999-12-31.98"', c.read_text(encoding='utf-8')), encoding='utf-8')
+        du = lambda: json.loads(c.read_text(encoding='utf-8'))['du']
+        self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'kurel-essai')
+        self.assertEqual(du(), '2999-12-31.99')
+        self.lancer('retirer', 'essai-pre', self.depot)     # un retrait n'attend pas le lendemain : la date y passe, et l'ordre reste juste
+        self.assertEqual(du(), '3000-01-01')
+
+    def test_une_liste_trop_longue_pour_les_anciennes_applications(self):
+        limite, dit = preparer.ANCIENNE_LIMITE, io.StringIO()
+        try:
+            preparer.ANCIENNE_LIMITE = 0       # la première qaṣîda passe déjà le seuil ; la même, republiée, ne le passe plus
+            for attendu in (1, 1):
+                with contextlib.redirect_stdout(dit), preparer.atelier(self.depot) as d:
+                    f, sons = preparer.ouvrir(self.verifier())
+                    preparer.ajouter(d, f, sons, self.ecrire(self.recu))
+                self.assertEqual(dit.getvalue().count('Cette liste passe 0 qaṣâ’id : seules les applications qui connaissent les recueils la liront'), attendu)
+        finally:
+            preparer.ANCIENNE_LIMITE = limite
 
     def test_un_depot_plein(self):
         plein = preparer.DEPOTS

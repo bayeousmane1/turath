@@ -11,7 +11,8 @@ function longue(n,taille){
 }
 /* Un tiroir en mémoire, et un site joué : demandes partielles, coupures, fichier abîmé, serveur ancien. */
 function tiroir(o={}){const m=new Map,g=new Map;return{m,g,cles:async()=>[...m.keys()],lire:async k=>m.get(k),ranger:async(k,b)=>{if(o.plein?.())throw Error('QuotaExceededError');m.set(k,b)},oter:async l=>l.forEach(k=>m.delete(k)),
- fiches:async()=>[...g.values()],fiche:async id=>g.get(id),rangerFiche:async x=>{if(o.plein?.()||o.sansFiche?.())throw Error('QuotaExceededError');g.set(x.f.id,structuredClone(x))},oterFiche:async id=>{g.delete(id)}}}
+ fiches:async()=>[...g.values()],fiche:async id=>g.get(id),rangerFiche:async x=>{if(o.plein?.()||o.sansFiche?.())throw Error('QuotaExceededError');g.set(x.f.id,structuredClone(x))},oterFiche:async id=>{g.delete(id)},
+ rayons:async()=>[...g.values()].map(x=>structuredClone(C.rayon(x))),parcourir:async suite=>{for(const x of g.values())suite(structuredClone(x))}}}
 function reseau({coupe=()=>false,abime=()=>false,partiel=true,refusePlage=false,lent=0,absent=()=>false,panne=()=>false,pas=4000}={}){
  const l=[];let ouvertes=0;const s={l,max:0,octets:0,demander:async(u,o={})=>{
   const nom=u.slice(SITE.length),plage=/^bytes=(\d+)-(\d+)$/.exec(o.headers?.Range||''),n=l.length;l.push({nom,a:plage?+plage[1]:0,b:plage?+plage[2]+1:null,priorite:o.priority,methode:o.method||'GET'});
@@ -34,6 +35,40 @@ const boire=async(c,d,i,arret=new AbortController().signal,presse=false)=>{const
 const toucher=(c,d,i)=>boire(c,d,i,undefined,true),jusqua=async f=>{for(let k=0;k<4000&&!f();k++)await pause(1);a.ok(f(),String(f))};
 const vrai=(d,i)=>lire(d.v.fichier).subarray(d.m[i].a,d.m[i].b);
 
+/* La base de l'appareil, jouée en mémoire : juste ce que le vrai tiroir emploie. « plein » : elle ne prend plus rien, mais se lit et s'efface. */
+function base(){
+ const M=new Map,o={M,plein:false,lus:0},copie=structuredClone,dans=(z,k)=>!z||(z.haut===undefined||k<z.haut)&&(z.bas===undefined||k>=z.bas);
+ const transaction=n=>{
+  const m=M.get(n),avant=new Map(m),t={},l=[],cles=z=>[...m.keys()].sort().filter(k=>dans(z,k)),faire=f=>{const r={};l.push(()=>{r.result=f();r.onsuccess?.()});return r};
+  t.objectStore=()=>({
+   get:k=>faire(()=>{o.lus++;return copie(m.get(k))}),getAll:z=>faire(()=>cles(z).map(k=>copie(m.get(k)))),getAllKeys:()=>faire(()=>cles()),
+   put:(x,k)=>faire(()=>{if(o.plein)throw Error('QuotaExceededError');m.set(k,copie(x))}),delete:k=>faire(()=>{m.delete(k)}),
+   openCursor(z){const c=cles(z),r={},pas=()=>{const k=c.shift();r.result=k===undefined?null:{value:copie(m.get(k)),continue(){l.push(pas)}};r.onsuccess()};l.push(pas);return r}
+  });
+  setImmediate(()=>{try{while(l.length)l.shift()()}catch(e){M.set(n,avant);t.error=e;return t.onabort()}t.oncomplete()});return t
+ };
+ globalThis.IDBKeyRange={upperBound:haut=>({haut}),lowerBound:bas=>({bas})};
+ globalThis.indexedDB={open(){const r={};setImmediate(()=>{r.result={createObjectStore:n=>M.set(n,new Map),transaction};if(!M.size)r.onupgradeneeded();r.onsuccess()});return r}};
+ return o
+}
+test('le vrai tiroir : ce qu’une version d’avant y a laissé se voit et s’efface, même sur un appareil plein',async()=>{
+ const b=base(),r=reseau();await Q.tiroir().cles();
+ const jardin=f.voix.map(v=>C.deplier(v));b.M.get('fiches').set(f.id,{sha:q.fiche.sha256,f});for(const d of jardin.slice(0,2))d.m.forEach((m,i)=>b.M.get('morceaux').set(m.cle,new Uint8Array(vrai(d,i)).buffer));
+ const poids=jardin[0].poids+jardin[1].poids;b.plein=true;
+ const c=creer(r,Q.tiroir());a.deepEqual([(await c.resume()).total,(await c.resume()).l.map(x=>x.etat)],[poids,['prete','prete']],'les voix gardées se voient');
+ a.deepEqual([...b.M.get('fiches').keys()],[f.id],'le résumé n’a pas pu s’écrire');
+ await c.effacer(f.id+'/'+jardin[0].id,jardin[0]);a.equal((await c.resume()).total,jardin[1].poids);a.equal(b.M.get('morceaux').size,jardin[1].m.length,'la place est rendue');
+ b.plein=false;const e=creer(r,Q.tiroir());a.equal((await e.resume()).total,jardin[1].poids);a.ok(b.M.get('fiches').has('~'+f.id),'il s’écrit dès que la place revient');
+ b.lus=0;const g=creer(r,Q.tiroir());a.equal((await g.resume()).total,jardin[1].poids);a.equal(b.lus,0,'et le texte ne se relit plus');
+ let n=0;await g.parcourir(x=>{n+=x.vers.length});a.equal(n,f.vers.length)
+});
+test('sur un appareil plein, une voix retirée du site s’en va quand même',async()=>{
+ const b=base(),r=reseau();await Q.tiroir().cles();
+ const jardin=f.voix.map(v=>C.deplier(v));b.M.get('fiches').set(f.id,{sha:q.fiche.sha256,f});for(const d of jardin.slice(0,2))d.m.forEach((m,i)=>b.M.get('morceaux').set(m.cle,new Uint8Array(vrai(d,i)).buffer));
+ const reste={...q,voix:q.voix.filter(v=>v.id!==jardin[0].id)},moins={par:new Map([[q.id,reste]]),cachees:new Set},c=creer(r,Q.tiroir());b.plein=true;
+ a.equal(await c.accorder(moins),1);a.equal(b.M.get('morceaux').size,jardin[1].m.length,'ses sons sont partis');a.ok(!(await c.gardee(f.id)).voix.some(v=>v.id===jardin[0].id),'et son nom');
+ b.plein=false;const e=creer(r,Q.tiroir());a.equal(await e.accorder(moins),1);a.equal(b.M.get('fiches').get(f.id).f.voix.length,f.voix.length-1,'la fiche raccourcie se range au lancement suivant')
+});
 test('toucher un vers ne demande que ses octets, et le garde après contrôle',async()=>{
  const r=reseau(),c=creer(r),d=voix('voix-a');a.ok((await boire(c,d,5)).equals(vrai(d,5)));
  a.deepEqual(r.l.map(x=>[x.a,x.b,x.priorite]),[[d.m[5].a,d.m[5].b,'high']]);a.deepEqual([...c.m.m.keys()],[d.m[5].cle]);
@@ -230,9 +265,29 @@ test('un texte qui attend sa place compte pour le ménage, et se range dès qu�
  refus=false;await boire(c,d,1);await jusqua(()=>m.g.size===1);await c.menage();a.equal(m.m.size,2)
 });
 test('le ménage n’efface rien quand la liste des textes ne se lit pas',async()=>{
- const m=tiroir(),c=creer(reseau(),m),d=voix('voix-a');await c.fiche(q);await c.telecharger('x',d);
- const liste=m.fiches;m.fiches=async()=>{throw Error('base perdue')};await c.menage();a.equal(m.m.size,d.m.length);
- m.fiches=liste;await c.menage();a.equal(m.m.size,d.m.length)
+ const m=tiroir(),c=creer(reseau(),m),d=voix('voix-a'),perdu='f'.repeat(32);await c.fiche(q);await c.telecharger('x',d);
+ m.m.set(perdu,new ArrayBuffer(4));const c2=creer(reseau(),m);  // un morceau qu'aucun texte ne connaît : un ménage qui sait le rend
+ const liste=m.rayons;m.rayons=async()=>{throw Error('base perdue')};await c2.menage();a.equal(m.m.size,d.m.length+1);a.deepEqual((await c2.resume()).l,[]);
+ m.rayons=liste;await c2.menage();a.equal(m.m.size,d.m.length);a.equal(m.m.has(perdu),false)
+});
+test('ce qui est gardé se connaît sans relire les textes, et la réserve ne s’ouvre qu’au premier besoin',async()=>{
+ const m=tiroir(),lues={cles:0,fiches:0};
+ for(const k of ['cles','fiches']){const f=m[k];m[k]=async(...x)=>{lues[k]++;return f(...x)}}
+ const c=creer(reseau(),m),A=voix('voix-a'),B=voix('voix-b');
+ await pause(5);a.deepEqual(lues,{cles:0,fiches:0},'rien n’est lu tant que rien n’est demandé');
+ await c.fiche(q);await c.telecharger('A',A);await boire(c,B,0);
+ // L'état de chaque voix, la place occupée, le ménage et l'accord avec le catalogue : sans relire un seul texte.
+ const [r]=await c.rayons();a.deepEqual([r.id,r.titre,r.sha,r.voix.map(v=>v.id)],[q.id,f.titre,q.fiche.sha256,f.voix.map(v=>v.id)]);
+ const de=id=>r.voix.find(v=>v.id===id);a.deepEqual(['voix-a','voix-b'].map(id=>C.etatRayon(de(id),c.gardes).etat),['prete','partielle']);
+ await c.resume();await c.menage();await c.accorder({par:new Map([[q.id,q]])});a.equal(lues.fiches,0);a.equal(lues.cles,1);
+ // Un texte se relit seul, quand on en a besoin ; tous, l'un après l'autre, pour qui y cherche un mot.
+ a.deepEqual((await c.gardee(q.id)).vers,f.vers);a.equal(await c.gardee('inconnue'),null);
+ const vus=[];await c.parcourir(x=>vus.push(x.id));a.deepEqual(vus,[q.id]);
+ // Une ligne que cette application ne sait pas lire n'est pas une ligne retirée : rien de ce qui en est gardé ne s'en va.
+ const avant=m.m.size;await c.accorder({par:new Map,cachees:new Set([q.id])});a.equal(m.m.size,avant);a.equal(m.g.size,1);
+ // Effacer une voix d'après son résumé.
+ await c.effacer('A',C.clesRayon(de('voix-a')));a.deepEqual((await c.resume()).l.map(x=>[x.v.id,x.q.id,x.etat]),[['voix-b',q.id,'partielle']]);
+ await c.accorder({par:new Map,cachees:new Set});a.equal(m.m.size+m.g.size,0);a.deepEqual(await c.rayons(),[])
 });
 test('une voix retirée puis remise telle quelle revient dans le texte gardé',async()=>{
  const m=tiroir(),r=reseau(),c=creer(r,m),toutes=f.voix.map(v=>v.id);await c.fiche(q);

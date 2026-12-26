@@ -4,7 +4,7 @@
 const QasaidMoteur=(()=>{
 'use strict';
 const C=typeof module==='object'?require('./coeur.js'):QasaidCoeur,W=typeof module==='object'?require('../studio/coeur.js'):StudioCoeur;
-const TYPE='audio/webm; codecs="opus"',LONG=1e5,DERRIERE=30,DEVANT=45,CACHE=75,MUET=3e3,TAUX=32e3;
+const TYPE='audio/webm; codecs="opus"',LONG=1e5,DERRIERE=30,DEVANT=45,CACHE=75,LARGE=180,MUET=3e3,TAUX=32e3;
 const quand=(o,n,ms)=>new Promise(ok=>{const t=ms&&setTimeout(ok,ms);o.addEventListener(n,()=>{clearTimeout(t);ok()},{once:true})});
 const octets=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
 const taire=a=>{a.removeAttribute('src');a.load()};  // sans son attaché, rien d'ancien ne peut se remettre à sonner
@@ -15,16 +15,16 @@ const flux=()=>[globalThis.MediaSource,globalThis.ManagedMediaSource].find(S=>{t
 /* ---- Un flux continu (Media Source Extensions) ----
    « suite » dit quel morceau vient après un autre. Les octets que la voix attend sont posés à mesure qu'ils arrivent : elle commence avant la fin du
    téléchargement. Ceux qui arrivent d'avance ne le sont qu'une fois le morceau vérifié : abîmé, il ne gêne pas celui que l'on écoute. */
-function continu(a,{cache,suite,echec,voulu}){
+function continu(a,{cache,suite,echec,voulu,perdu}){
  // « bout » : là où se pose le prochain morceau ; « haut » : le plus loin où un son a été posé, même s'il n'est plus voulu.
- let ms=null,sb=null,url='',f=Promise.resolve(),g=0,l=[],bout=0,haut=0,voix=null,entame=false,prudent=false,arret=null,reveiller=()=>{};
+ let ms=null,sb=null,url='',f=Promise.resolve(),g=0,l=[],bout=0,haut=0,voix=null,entame=false,prudent=false,plein=false,arret=null,reveiller=()=>{};
  a.disableRemotePlayback=true;  // sans quoi la variante « gérée » n'ouvre pas le flux
  /* Les opérations sur le tampon passent une par une ; celles d'une demande abandonnée ne font plus rien. */
  const op=(n,h)=>{const r=f.then(async()=>{if(n!==g)return;const b=sb;h();if(b.updating)await quand(b,'updateend')});f=r.catch(()=>{});return r};
  /* Un morceau laissé en chemin : le tampon l'oublie avant d'en recevoir un autre. Si cette opération est elle-même dépassée, la suivante s'en charge. */
  const net=n=>op(n,()=>{if(entame){entame=false;sb.abort()}});
  function monter(){
-  const m=ms=new(flux()),ouvert=quand(m,'sourceopen',MUET);
+  const m=ms=new(flux()),ouvert=quand(m,'sourceopen',MUET);m.addEventListener('sourceclose',()=>{if(m===ms)perdu()});  // refermé par l'appareil, pas par nous
   if(url)URL.revokeObjectURL(url);a.src=url=URL.createObjectURL(m);
   bout=haut=0;voix=null;entame=false;f=ouvert.then(()=>{if(m!==ms)return;if(m.readyState!=='open')throw Error('lecture');sb=m.addSourceBuffer(TYPE);m.duration=LONG})
  }
@@ -62,11 +62,12 @@ function continu(a,{cache,suite,echec,voulu}){
    await new Promise(ok=>{reveiller=ok})
   }
  }
- /* Écran allumé : la fin du passage et les deux vers qui suivent. Écran éteint pendant l'écoute : une bonne minute d'avance, l'appareil réveille moins
-    souvent la page. En pause, une page qui se cache ne demande rien de plus. */
+ /* Écran allumé : la fin du passage et les deux vers qui suivent. Écran éteint pendant l'écoute : trois minutes d'avance, puis plus rien tant qu'il en reste
+    plus d'une. L'appareil réveille moins souvent la page, et un réseau qui se perd un moment ne fait pas taire la voix. En pause, une page qui se cache ne demande rien. */
  function utile(y){
   const x=l[courant()],avance=bout-a.currentTime;
-  if(document.hidden&&voulu())return avance<CACHE;
+  if(document.hidden&&voulu())return!(plein=avance>=(plein?CACHE:LARGE));
+  plein=false;
   return avance<DEVANT&&(y.i===x.i||C.preparer(x.d,x.i).includes(y.i)||y.i<x.i)
  }
  async function poser(n,y){
@@ -76,7 +77,7 @@ function continu(a,{cache,suite,echec,voulu}){
   const recu=[],verser=async()=>{while(recu.length&&n===g){const u=recu.shift();await op(n,()=>{entame=true;sb.appendBuffer(u)});enjamber()}};
   for await(const u of cache.flux(y.d,y.i,{arret:arret.signal,presse:x.o-a.currentTime<1})){if(n!==g)return;recu.push(u);if(!prudent&&x.o-a.currentTime<1)await verser()}
   await verser();if(n!==g)return;
-  entame=false;
+  entame=false;x.pose=true;
   const t=a.currentTime-DERRIERE;while(l.length>1&&l[0].fin<t)l.shift();
   if(t>0&&a.buffered.length&&a.buffered.start(0)<t-10)await op(n,()=>sb.remove(0,t))
  }
@@ -85,6 +86,8 @@ function continu(a,{cache,suite,echec,voulu}){
  function enjamber(){
   if(a.paused||a.readyState>2)return;const t=a.currentTime,b=a.buffered;reveiller();
   for(let i=0;i<b.length;i++)if(b.start(i)>t){if(b.start(i)-t<.5)a.currentTime=b.start(i);else echec(Error('lecture'));return}
+  // Le passage avait été posé en entier, et le tampon ne l'a plus : l'appareil l'a oublié. On rebâtit au même endroit.
+  const x=l[courant()];if(x?.pose&&x.fin-t>.25&&!(b.length&&b.end(b.length-1)-t>.25))echec(Error('lecture'))
  }
  /* Les règles ont changé : ce qui n'a pas encore été entendu est retiré, puis recalculé. */
  function couper(){
@@ -151,6 +154,7 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  // Un lecteur fermé n'écoute plus rien : le même élément audio, déjà permis par un geste, peut servir au suivant. Les écouteurs se retirent un à un :
  // un vieux navigateur ne connaît pas le signal qui les retirerait tous, et Node en oublie.
  const postes=[],ecouter=(o,n,h)=>{o.addEventListener?.(n,h);postes.push([o,n,h])};
+ a.defaultPlaybackRate=a.playbackRate=1;  // le lecteur d'avant, sur ce même élément, a pu finir plus lent ou plus rapide
  a.preload='auto';a.preservesPitch=true;if('webkitPreservesPitch' in a)a.webkitPreservesPitch=true;
  const suite=y=>{
   const z=C.suivant(y.d,y,regles);
@@ -166,13 +170,16 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
   const v=p?C.voisin(p.d,p.i,1):-1;x={d:x.d,i:dormir&&v>=0?v:0,tour:1};x.ms=x.d.m[x.i].debut;
   dormir=false;heure=0;sortie.lacher();lieu='';dire()
  }
- function echec(e){
+ function echec(e,ici=position()){
   // Un décodeur tombé : on rebâtit une fois au même endroit ; un passage abîmé en route : on le reprend à son début. S'il échoue encore, on s'arrête dessus et on le dit.
-  let p=e.y||position();if(p&&(e.y||e.message==='faux'))p={...p,ms:p.d.m[p.i].debut};
+  let p=e.y||ici;if(p&&(e.y||e.message==='faux'))p={...p,ms:p.d.m[p.i].debut};
   if(e.message!=='absent'&&voulu&&p&&(panne?.i!==p.i||panne.d!==p.d)){panne=p;sortie.lacher();return lancer(p.d,p.i,p.ms,p.tour)}
   panne=null;arreter(p);lieu='';tic();sur.echec?.(['absent','faux'].includes(e.message)?e.message:'lecture')
  }
- const sortie=repli?simple(a,{cache,suite,echec,fin:terminer,voulu:()=>voulu,attendre(){sourd=true;dire()},ecouter}):continu(a,{cache,suite,echec,voulu:()=>voulu});
+ /* L'appareil a refermé le flux (la mémoire reprise, une autre sortie de son) et l'élément a pu revenir à zéro : on s'en tient à la dernière place connue.
+    En lecture, on y rebâtit tout de suite ; en pause, quand on relance. */
+ const perdu=()=>{if(charge)voulu?echec(Error('lecture'),x):arreter(x)};
+ const sortie=repli?simple(a,{cache,suite,echec,fin:terminer,voulu:()=>voulu,attendre(){sourd=true;dire()},ecouter}):continu(a,{cache,suite,echec,perdu,voulu:()=>voulu});
  function position(){
   const p=charge&&sortie.position()||x;if(!p)return null;
   const m=p.d.m[p.i];return{...p,vers:m.vers,reprise:m.reprise,moitie:C.moitieA(m,p.ms)}
@@ -189,6 +196,7 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  function arreter(p=position()){voulu=false;if(p)x={d:p.d,i:p.i,tour:p.tour,ms:p.ms};charge=false;a.pause();sortie.lacher();dire()}
  function tic(){
   const p=position();if(!p||fini)return;  // à la fin, l'écran reste sur ce qui vient d'être dit ; la place, elle, est déjà revenue au début
+  if(charge&&a.readyState)x={d:p.d,i:p.i,tour:p.tour,ms:p.ms};
   if(voulu&&heure&&!dormir&&Date.now()>=heure){dormir=true;sortie.couper()}
   const k=p.i+'/'+p.tour+'/'+p.moitie;
   if(k!==lieu){
@@ -236,7 +244,7 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
    // Sans réseau, le son n'avance plus et rien ne regarde l'heure : on la surveille ici, pour que la voix ne reparte pas en pleine nuit.
    if(heure)reveil=setInterval(()=>{if(!heure)clearInterval(reveil);else if(Date.now()>=heure&&etat()==='attente'){heure=0;dormir=false;arreter()}},5e3);
    if(dormir){dormir=false;if(charge)sortie.couper()}},
-  get heure(){return heure&&!voulu&&Date.now()>=heure?0:heure},get regles(){return regles},get avance(){return sortie.avance()},
+  get heure(){return heure&&!voulu&&Date.now()>=heure?0:heure},get endormi(){return fini==='nuit'},get regles(){return regles},get avance(){return sortie.avance()},
   fermer(){arreter();clearInterval(reveil);cancelAnimationFrame(image);x=null;regles={fois:1,sans:false,boucle:null};heure=0;dormir=false;for(const[o,n,h]of postes.splice(0))o.removeEventListener?.(n,h);a.removeAttribute('src');a.load()}
  }
 }

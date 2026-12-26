@@ -70,23 +70,44 @@ const nomDit=n=>` aria-label="${e(n)}"`,enfonce=x=>` aria-pressed="${!!x}"`;
 const puces=(style,noms={tous:'Tous',kurel:'Kurel · Groupe',rajass:'Rajass · Solo'},op='style')=>['tous','kurel','rajass'].filter(s=>noms[s]).map(s=>bouton(op+':'+s,signe(s,19)+`<span>${e(noms[s])}</span>`,'',enfonce(s===style))).join('');
 const maitres=(l,choisi)=>l.map(m=>bouton('maitre:'+m.id,medaillon(m.id)+`<span>${e(m.nom)}</span>`,m.n?'':'qs-vide',enfonce(m.id===choisi)+(m.n?'':nomDit(m.nom+', aucune qaṣîda publiée pour l’instant')))).join('');
 const horsLigne=(t='Hors-ligne')=>`<span class="qs-prete">${signe('valide',15)} ${t}</span>`;
-/* x : {q, voie, place (vers où l'on en est, ou -1), prete} */
+/* x : {q, voie, place (vers où l'on en est, ou -1), prete, dans (son recueil et son rang, s'il y a lieu)} */
 function hero(x,coins){
  const {q,place}=x,n=q.vers,vers=Math.max(0,place),fini=place===n-1,neuve=place<0;
  return `<section class="qs-une qs-emeraude" aria-labelledby="qs-une-t">${coins}
  <div class="qs-une-haut"><b class="qs-ruban">${e([x.voie,pl(q.voix.length,'voix','voix')].filter(Boolean).join(' · '))}</b>${x.prete?`<span class="qs-voile">Hors-ligne ${signe('valide',16)}</span>`:''}</div>
- <h2 id="qs-une-t">${e(q.titre)}</h2>
+ ${x.dans?`<p class="qs-une-dans">${e(x.dans)}</p>`:''}<h2 id="qs-une-t">${e(q.titre)}</h2>
  <p>Synchro vers par vers · ${e(C.decompte(q.voix,' & '))}</p>
  <p class="qs-une-ou">${neuve?`${pl(n,'vers','vers')} · Commencer`:`Vers ${vers+1} / ${n} · ${fini?'Recommencer':'Reprendre'}`}</p>
  ${neuve?'':`<progress max="${n}" value="${vers+1}"${nomDit(`Vers ${vers+1} sur ${n}`)}></progress>`}
  <div class="qs-duo">${bouton('lancer:'+q.id,`Écouter & Suivre ${signe('fleche',19)}`,'qs-or')}<a class="qs-clair" href="#qasaid/${e(q.id)}/voix">Choisir la voix ${signe('bas',15)}</a></div></section>`
 }
-/* x : {q, nom, etat ('prete', 'partielle', …), joue} */
+/* Les noms d'une ligne : le titre, son écriture arabe à côté quand la place le permet, et le nom sous lequel on la connaît aussi. */
+const noms=(x,plus='')=>`<span class="qs-noms"><strong>${e(x.titre)}${plus}</strong>${x.arabe?`<bdi class="qs-ar-t" lang="ar" dir="rtl">${e(x.arabe)}</bdi>`:''}</span>${x.aussi?`<small class="qs-aussi">${e(x.aussi)}</small>`:''}`;
+const FEUILLETS='<path class="qs-trait" d="M13.500 14h17M13.500 19.300h17M13.500 24.700h17M13.500 30h10"/>';
+/* x : {q, nom, etat ('prete', 'partielle', …), joue ; dans un recueil : rang (son numéro), ou (« Vers 12 / 40 », si elle est commencée) ;
+   sortie de son recueil par une recherche : dans (« Titre du recueil · partie 3 / 30 ») ; aimee : elle est dans les favoris} */
+const SIGNET=` <i class="qs-aimee" role="img"${nomDit('Dans tes favoris')}>${signe('marque',15)}</i>`;
 function carte(x){
- const {q}=x,sous=[pl(q.voix.length,'voix','voix'),C.decompte(q.voix)].join(' · ');
- return `<article class="qs-carte" data-q="${e(q.id)}"><a href="#qasaid/${e(q.id)}">${tuile(ONDELETTE)}<span><strong>${e(q.titre)}</strong><small>${e(sous)}</small>${x.nom?`<small class="qs-qui">${e(x.nom)}</small>`:''}</span></a>
+ const {q}=x,sous=x.rang?[pl(q.vers,'vers','vers'),C.decompte(q.voix)]:[pl(q.voix.length,'voix','voix'),C.decompte(q.voix)];
+ return `<article class="qs-carte" data-q="${e(q.id)}"><a href="#qasaid/${e(q.id)}">${x.rang?badge(x.rang):tuile(ONDELETTE)}<span>${noms(q,x.aimee?SIGNET:'')}${x.dans?`<small class="qs-dans">${e(x.dans)}</small>`:''}<small>${e(sous.join(' · '))}</small>${x.ou?`<small class="qs-etape">${e(x.ou)}</small>`:''}${x.nom?`<small class="qs-qui">${e(x.nom)}</small>`:''}</span></a>
  ${x.etat==='prete'?horsLigne():`<a class="qs-prendre" href="#qasaid/${e(q.id)}/voix"${nomDit(`${q.titre} : choisir une voix à garder sur l’appareil`)}>${signe('stock',24)}</a>`}
  ${bouton((x.joue?'lire':'lancer:'+q.id),`<i>${signe(x.joue==='lecture'?'pause':'jouer',19)}</i>`,'qs-petit',nomDit(x.joue==='lecture'?'Mettre en pause':'Écouter '+q.titre))}</article>`
+}
+/* Tout un recueil en une ligne. x : {r, l (celles des siennes qui répondent aux filtres), nom, prete, vers (celle que « Écouter » ouvre), joue} */
+function recueil(x){
+ // « 12 parties sur 30 » quand l'œuvre en compte davantage que ce qui est publié ; « 3 sur 12 parties » quand un filtre n'en retient que quelques-unes.
+ const {r,l}=x,g=C.GENRES[r.genre],n=r.l.length,sous=l.length<n?`${l.length} sur ${pl(n,g.un,g.des)}`:pl(n,g.un,g.des)+(r.total>n?` sur ${r.total}`:'');
+ return `<article class="qs-carte qs-recueil" data-r="${e(r.id)}"><a href="#qasaid/recueil/${e(r.id)}">${tuile(FEUILLETS)}<span>${noms(r)}<small>${e(sous)}</small>${x.nom?`<small class="qs-qui">${e(x.nom)}</small>`:''}</span>${signe('suite',20)}</a>
+ ${x.prete?horsLigne():''}
+ ${bouton((x.joue?'lire':'lancer:'+x.vers.id),`<i>${signe(x.joue==='lecture'?'pause':'jouer',19)}</i>`,'qs-petit',nomDit(x.joue==='lecture'?'Mettre en pause':`Écouter ${r.titre} : ${x.vers.titre}`))}</article>`
+}
+/* La suite d'une liste longue : elle arrive d'elle-même quand on approche du bas ; le bouton sert au clavier et au lecteur d'écran. */
+const encore=n=>`<div class="qs-encore" id="qs-encore">${bouton('encore-liste',`Afficher la suite ${signe('bas',14)}`,'qs-lien')}<small>${n>1?`Encore ${n} lignes`:'Encore une ligne'}</small></div>`;
+/* Dans le lecteur, pour une qaṣîda d'un recueil : où l'on est, puis, sous le texte, ses voisines. x : {r, rang, avant, apres} */
+const fil=(x,qui)=>`<p class="qs-chemin">${qui?`<em>${e(qui)}</em>`:''}<a href="#qasaid/recueil/${e(x.r.id)}">${e(x.r.titre)}</a><span>${C.GENRES[x.r.genre].rang} ${x.rang}${x.r.total?' / '+x.r.total:''}</span></p>`;
+function voisines(x){
+ const une=(q,sens)=>q?bouton('partie:'+q.id,`${sens<0?signe('retour',20):''}<span><small>${C.nomVoisine(x,sens)}</small><strong>${e(q.titre)}</strong></span>${sens>0?signe('suite',20):''}`,sens>0?'qs-apres':''):'';
+ return x.avant||x.apres?`<nav class="qs-voisines" aria-label="${e(x.r.titre)}">${une(x.avant,-1)}${une(x.apres,1)}</nav>`:''
 }
 
 /* ---- Le lecteur ---- */
@@ -156,6 +177,6 @@ function basVoix(v,x){
 
 /* ---- Le cache ---- */
 const garde=x=>`<article class="qs-garde">${tuile(dans(x.v.style==='kurel'?'groupe':'rajass'),'qs-creuse')}<div><strong>${e(x.q.titre)}</strong><small>${C.STYLES[x.v.style].nom} · ${e(x.v.nom)}</small><small>${C.mo(x.octets)}${x.etat==='prete'?' · prête hors-ligne':` · ${x.pour} % de la voix`}</small></div>${bouton(`effacer:${x.q.id}/${x.v.id}`,signe('corbeille',22),'qs-rond',nomDit(`Effacer ${x.v.nom}, ${x.q.titre}, ${C.mo(x.octets)}`))}</article>`;
-return{e,pl,ARABE,signe,tuile,badge,medaillon,defs,bouton,nomDit,enfonce,puces,maitres,horsLigne,hero,carte,demis,moities,vers,teteActive,piedActif,bascule,poche,vitesse,console:console_,entete,provenance,etatVoix,cleVoix,voix,NOMS_VOIX,sections,basVoix,garde,ETOILE}
+return{e,pl,ARABE,signe,tuile,badge,medaillon,defs,bouton,nomDit,enfonce,puces,maitres,horsLigne,hero,noms,carte,recueil,encore,fil,voisines,demis,moities,vers,teteActive,piedActif,bascule,poche,vitesse,console:console_,entete,provenance,etatVoix,cleVoix,voix,NOMS_VOIX,sections,basVoix,garde,ETOILE}
 })();
 if(typeof module==='object')module.exports=QasaidVues;

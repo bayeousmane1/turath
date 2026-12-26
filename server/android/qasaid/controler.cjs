@@ -1,11 +1,11 @@
 /* Contrôle un dépôt de voix avec les règles mêmes de l'application : ce qui passe ici est ce qu'elle accepte.
-   Les dépôts qui prennent sa suite (-2 à -9) sont contrôlés avec lui quand ils sont rangés à côté ; sinon, leurs voix sont comptées à part.
+   Les dépôts qui prennent sa suite (-2 à -99) sont contrôlés avec lui quand ils sont rangés à côté ; sinon, leurs voix sont comptées à part.
    Usage : node controler.cjs <dossier du premier dépôt> */
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),C=require('./coeur.js');
 const PREMIER='turath-qasaid-audio';
 function controler(racine){
  const lire=f=>fs.readFileSync(path.join(racine,f)),sha=b=>crypto.createHash('sha256').update(b).digest('hex'),exige=(ok,...m)=>{if(!ok)throw Error(m.join(' '))};
- const la=d=>d===PREMIER?racine:path.join(racine,'..',d),depots=[PREMIER,..."23456789"].map((d,i)=>i?PREMIER+'-'+d:d).filter(d=>fs.existsSync(la(d)));
+ const la=d=>d===PREMIER?racine:path.join(racine,'..',d),depots=[PREMIER,...Array.from({length:98},(_,i)=>PREMIER+'-'+(i+2))].filter(d=>fs.existsSync(la(d)));
  exige(fs.existsSync(path.join(racine,'catalogue.json')),'pas de catalogue ici : donne le premier dépôt,',PREMIER);
  const cat=C.catalogue(JSON.parse(lire('catalogue.json')));exige(cat,'catalogue refusé par l’application');
  const connus=new Set;let octets=0,morceaux=0,ailleurs=0;

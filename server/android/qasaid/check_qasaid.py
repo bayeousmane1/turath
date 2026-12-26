@@ -15,6 +15,10 @@ from qasaid import webm
 ICI = Path(__file__).resolve().parent
 DEPOT = 'https://bayeousmane1.github.io/turath-qasaid-audio/'
 JARDIN, BARQUE = 'exemple-jardin', 'exemple-barque'
+# Pour un grand catalogue : des titres ordinaires, sans rapport avec la religion, et deux recueils.
+MOTS = ('Atelier', 'Balcon', 'Chemin', 'Digue', 'Écluse', 'Fontaine', 'Grenier', 'Horloge', 'Jardinet', 'Kiosque', 'Lavoir', 'Moulin', 'Noyer', 'Olivier',
+        'Passerelle', 'Quai', 'Ruelle', 'Sentier', 'Tonnelle', 'Usine', 'Verger', 'Wagon', 'Xylophone', 'Yole', 'Zinc')
+SUITE, CAHIER = 'exemple-suite', 'exemple-cahier'
 # Les sons vont plus vite que la montre quand l'essai le demande ; la page, elle, croit lire à la vitesse qu'elle a choisie.
 VITE = """(()=>{const A=window.Audio,P=HTMLMediaElement.prototype,noms=['playbackRate','defaultPlaybackRate'],sons=window.__sons=[];let n=1;
  const vrai=Object.fromEntries(noms.map(k=>[k,Object.getOwnPropertyDescriptor(P,k)]));
@@ -71,6 +75,38 @@ class Site:
         b = json.dumps(self.fiches[q['id']], ensure_ascii=False).encode()
         q['fiche'] = {'fichier': f"qasaid/{q['id']}-{empreinte(b)[:8]}.json", 'octets': len(b), 'sha256': empreinte(b)}
         self.fichiers[q['fiche']['fichier']] = b
+
+    @staticmethod
+    def ordinaire(maitre, i, titre):
+        """Une ligne de la liste, sans fiche derrière elle."""
+        nom, sceau = f'essai-{i:04}', empreinte(str(i).encode())
+        return {'id': nom, 'maitre': maitre, 'titre': titre, 'vers': 4, 'fiche': {'fichier': f'qasaid/{nom}-{sceau[:8]}.json', 'octets': 500, 'sha256': sceau},
+                'voix': [{'id': 'voix-a', 'nom': 'Voix d’essai A', 'style': 'rajass', 'duree': 9000, 'octets': 9000}]}
+
+    def etendre(self, combien=325):
+        """Un grand catalogue. Les deux textes d'essai deviennent les deux parties publiées d'une œuvre qui en compte cinq ; « combien » titres ordinaires
+        s'y ajoutent, dont trois forment un cahier de poèmes. Les fiches de ces titres ne sont pas sur le site : l'essai ne les ouvre pas."""
+        catalogue = json.loads(self.fichiers['catalogue.json'])
+        barque, jardin = (next(x for x in catalogue['qasaid'] if x['id'] == q) for q in (BARQUE, JARDIN))
+        self.fiches[BARQUE]['maitre'] = barque['maitre'] = jardin['maitre']
+        self.fichiers.pop(barque['fiche']['fichier'])
+        self.annoncer(barque)
+        barque.update(recueil=SUITE, rang=1)
+        jardin.update(recueil=SUITE, rang=2)
+        catalogue['recueils'] = [{'id': SUITE, 'titre': 'Les saisons du verger', 'genre': 'suite', 'total': 5},
+                                 {'id': CAHIER, 'titre': 'Cahier des lettres', 'aussi': 'Le cahier', 'genre': 'poemes'}]
+        for i in range(combien):
+            ligne = self.ordinaire(jardin['maitre'], i, f'{MOTS[i % len(MOTS)]} d’essai {i // len(MOTS) + 1:02}')
+            if i < 3:
+                ligne.update(recueil=CAHIER, rang=i + 1)
+            catalogue['qasaid'].append(ligne)
+        self.fichiers['catalogue.json'] = json.dumps(catalogue, ensure_ascii=False).encode()
+
+    def republier(self, change):
+        """La liste est publiée à nouveau, après « change »."""
+        catalogue = json.loads(self.fichiers['catalogue.json'])
+        change(catalogue)
+        self.fichiers['catalogue.json'] = json.dumps(catalogue, ensure_ascii=False).encode()
 
     def remplacer(self, q, voix):
         """La voix est publiée à nouveau : les mêmes sons, dans un autre fichier ; l'ancien n'est plus là."""
@@ -169,6 +205,11 @@ class Site:
         return [d for d in self.demandes if d[0].startswith('voix/')]
 
 
+# La date de la liste que l'onglet garde dans sa propre base.
+LISTE_GARDEE = """()=>new Promise(r=>{const o=indexedDB.open('turath-qasida-liste');o.onsuccess=()=>{const g=o.result.transaction('liste').objectStore('liste').get('catalogue');
+ g.onsuccess=()=>{o.result.close();r(g.result?g.result.du:null)}}})"""
+
+
 def ouvrir(browser, route, width, height, site, avant=''):
     page = browser.new_page(viewport={'width': width, 'height': height}, locale='fr-FR', service_workers='block', has_touch=True)
     page.set_default_timeout(6000)
@@ -203,6 +244,38 @@ def check_decoupe():
         raise AssertionError(('coupe acceptée', faux))
 
 
+def check_nuit(page, geste):
+    """L'essai de vitesse finit au ralenti ; écran éteint, le son repart à sa vitesse et se compte à la montre. On reprend à l'essai de vitesse, sans refaire les huit premiers."""
+    js, suite = page.evaluate, page.locator('#qs-suite')
+    js("()=>{__vite(1);const T=window.setTimeout;window.setTimeout=(f,d,...x)=>T(f,d===2500||d===3500?d/10:d,...x)}")
+    js("""()=>{const b=document.createElement('button');b.dataset.qs='controle:vitesse';document.querySelector('#qs-suite').append(b);b.click()}""")
+    expect(suite).to_contain_text('La hauteur du son est-elle restée la même ?', timeout=15000)
+    geste('controle:meme').click()
+    geste('controle:nuit').click()
+    attendre(page, '__sons.at(-1).currentTime>.5&&!__sons.at(-1).paused')
+    assert js('__sons.at(-1).playbackRate') == 1, 'le son repart à sa vitesse normale'
+    cacher = "v=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'))}"
+    # Un écran éteint par mégarde, aussitôt rallumé : l'essai continue.
+    js(cacher, True)
+    page.wait_for_timeout(300)
+    js(cacher, False)
+    expect(suite).to_contain_text('C’était trop court pour conclure. Éteins l’écran, attends 30 secondes au moins')
+    js(cacher, True)
+    page.wait_for_timeout(5400)
+    js(cacher, False)
+    expect(suite).to_contain_text('Écran éteint, as-tu entendu le son jusqu’au bout, sans arrêt ?')
+    assert js('__sons.every(a=>a.paused)') and js('TurathQasaid.dits.at(-1)') == {'etat': 'arret'}
+    geste('controle:entendu').click()
+    expect(suite).to_contain_text('Tout ce qui a été essayé marche sur cet appareil.')
+    dit, detail = (x.replace('\n', ' ') for x in page.locator('#qs-essais li').all_inner_texts()[-2:])
+    nombres = lambda modele, texte: [float(x.replace(',', '.')) for x in re.fullmatch(modele, texte).groups()]
+    son, montre = nombres(r'Écran éteint entendu sans arrêt ; (\d+,\d\d) s de son en (\d+,\d\d) s', dit)
+    assert 5.3 < montre < 7 and abs(son - montre) < .6, dit
+    # Écran éteint, l'avance se fait bien plus large qu'écran allumé (quarante-cinq secondes et un passage).
+    avance, = nombres(r'Écran éteint, en détail avance de \d+,\d\d s en éteignant, de (\d+,\d\d) s en rallumant ; page réveillée \d+ fois, au plus tard au bout de \d+,\d\d s ; \d+ demandes? au site ; aucun arrêt', detail)
+    assert avance > 60, detail
+
+
 def check_exemple(browser, route, entry, width, height, capture):
     """Tant qu'aucune qaṣîda n'est publiée : une page qui le dit, le jeu d'essai marqué comme tel, et « Vérifier cet appareil »."""
     site = Site(False)
@@ -231,7 +304,7 @@ def check_exemple(browser, route, entry, width, height, capture):
     expect(q.get_by_role('heading', name='Les qaṣâ’id arrivent une par une')).to_be_visible()
     expect(q.locator('.qs-exemple')).to_contain_text('ce ne sont ni des qaṣâ’id ni de vraies récitations')
     cartes = q.locator('.qs-carte strong')
-    expect(cartes).to_have_text(['Le jardin au matin', 'La barque du pêcheur'])
+    expect(cartes).to_have_text(['La barque du pêcheur', 'Le jardin au matin'])  # comme dans un index : par ordre alphabétique
     capture(page, f'Qasaid-vide-{width}')
     # Les filtres et la recherche valent aussi pour les textes d'essai ; chez un cheikh, il n'y en a pas.
     geste('style:kurel').click()
@@ -281,6 +354,8 @@ def check_exemple(browser, route, entry, width, height, capture):
     page.evaluate("TurathQasaid.dire('pause')")
     expect(page.locator('#qs-suite')).to_contain_text('Tout ce qui a été essayé marche sur cet appareil.')
     assert page.evaluate('TurathQasaid.dits.at(-1)') == {'etat': 'arret'} and page.evaluate('__sons.every(a=>a.paused)')
+    if width == 393:
+        check_nuit(page, geste)
     capture(page, f'Qasaid-appareil-{width}')
     for theme in THEMES:
         poser_theme(page, theme)
@@ -690,16 +765,18 @@ def check_surprises(browser, route, entry, width, height):
     expect(feuille).to_be_hidden()
     expect(dit).to_have_text('Vers 3 à 4 · 1re fois sur 3')
     site.inserer(JARDIN, 1)
-    # L'accueil relit la liste. Au clavier, la main est sur un filtre quand la nouvelle liste arrive : l'accueil est refait, et la main y reste.
+    # L'accueil relit la liste. Au clavier, la main est sur un filtre quand la nouvelle liste arrive : ce qui a changé se met à jour, et le filtre ne bouge pas.
     js("localStorage.removeItem('turath.qasaid.vu')")
     site.lent = 'catalogue.json'
     aller()
+    expect(q.locator('.qs-une-ou')).to_have_text('Vers 3 / 8 · Reprendre')
     geste('style:kurel').focus()
-    js("""document.querySelector('[data-qs="style:kurel"]').dataset.avant=1""")
+    js("""window.__filtre=document.querySelector('[data-qs="style:kurel"]')""")
     retenues(1)
     site.lacher()
-    jusque("""!document.querySelector('[data-qs="style:kurel"]').dataset.avant""")
+    expect(q.locator('.qs-une-ou')).to_have_text('Vers 3 / 9 · Reprendre')
     expect(geste('style:kurel')).to_be_focused()
+    assert js('__filtre.isConnected'), 'le filtre est resté le même'
     # De retour au texte : l'écran suit ce qui s'entend, le passage répété et la place retenue aussi.
     aller('/' + JARDIN)
     expect(page.locator('#qs-ou')).to_have_text('Vers 4 / 9')
@@ -733,12 +810,336 @@ def check_surprises(browser, route, entry, width, height):
     page.close()
 
 
+def check_echelle(browser, route, entry, width, height, capture):
+    """Un grand catalogue : plus de trois cents titres et deux recueils. La liste se dessine par tranches, un recueil tient en une ligne, on retrouve la
+    ligne que l'on avait quittée, et les parties d'une œuvre s'enchaînent sans que l'écoute s'arrête."""
+    site = Site(True)
+    site.etendre()
+    page, erreurs, dehors = ouvrir(browser, route, width, height, site, ALEAS)
+    js, q, avis, feuille = page.evaluate, page.locator('#qs-page'), page.locator('#status'), page.locator('dialog.qs-feuille')
+    geste = lambda nom: page.locator(f'[data-qs="{nom}"]')
+    jusque = lambda condition, delai=6000: attendre(page, condition, delai)
+    vers = lambda n, delai=6000: jusque(f"document.querySelector('.qs-actif')?.id==='qs-v{n}'", delai)
+    lignes = lambda: js("document.querySelectorAll('#qs-liste>article').length")
+    dits = lambda: js('window.TurathQasaid.dits.map(x=>x.etat)')
+    haut, chemin, fleche = q.locator('.qs-haut h1'), q.locator('.qs-chemin span'), q.locator('.qs-haut>a.qs-rond')
+
+    def aller(suite=''):
+        js('h=>{location.hash=h}', 'qasaid' + suite)
+
+    def enchainer(oui):
+        geste('reglages').click()
+        expect(feuille).to_be_visible()
+        page.locator('[data-qr=enchaine]').set_checked(oui)
+        page.go_back()
+        expect(feuille).to_be_hidden()
+
+    def dernier_vers(n=4):
+        """La partie depuis son dernier vers, les sons quatre fois plus vite."""
+        js('__vite(4)')
+        q.locator(f'#qs-v{n} .qs-touche').click()
+        jusque(JOUE)
+
+    def suite_venue(adresse=f'#qasaid/{JARDIN}'):
+        """La partie 2 a pris la suite, et l'adresse l'a suivie."""
+        jusque(f"location.hash==='{adresse}'&&window.TurathQasaid.dits.at(-1).titre==='Le jardin au matin'&&__sons.some(a=>!a.paused)", 15000)
+        js('__vite(1)')
+
+    def taire():
+        geste('lire').click()
+        jusque('__sons.every(a=>a.paused)')
+
+    # ---- L'accueil : 327 qaṣâ’id en 324 lignes, dont les premières seulement sont dessinées ----
+    page.goto(entry + '#qasaid')
+    expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
+    expect(q.locator('.qs-une-dans')).to_have_text('Les saisons du verger · partie 2 / 5')
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('324')
+    n = lignes()
+    assert n in (40, 80), ('la liste se dessine par tranches de quarante', n)
+    expect(q.locator('#qs-encore small')).to_have_text(f'Encore {324 - n} lignes')
+    noeuds = js("document.querySelectorAll('#qs-page *').length")
+    assert noeuds < 2600, ('trop d’éléments pour une liste à peine déroulée', noeuds)
+    lisible(page, '#qs-page', ('grand catalogue', width))
+    capture(page, f'Qasaid-catalogue-{width}')
+
+    # ---- La recherche : un titre parmi trois cents, une partie sortie de son œuvre, une œuvre par son nom ----
+    mots = q.locator('#qs-mots')
+    geste('chercher').click()
+    mots.fill('xylophone')
+    expect(q.locator('.qs-rubrique h2')).to_have_text('Résultats 13')
+    expect(q.locator('#qs-liste>article')).to_have_count(13)
+    mots.fill('la barque')
+    expect(q.locator('#qs-liste>article')).to_have_count(1)
+    expect(q.locator('#qs-liste .qs-dans')).to_have_text('Les saisons du verger · partie 1 / 5')
+    # Ouverte depuis une liste, une partie y ramène : la flèche du haut refait le chemin à l'envers, vers les résultats que l'on avait quittés.
+    q.locator(f'#qs-liste a[href="#qasaid/{BARQUE}"]').click()
+    expect(chemin).to_have_text('Partie 1 / 5')
+    expect(fleche).to_have_attribute('aria-label', 'Retour aux qaṣâ’id')
+    fleche.click()
+    expect(mots).to_have_value('la barque')
+    expect(q.locator('#qs-liste>article')).to_have_count(1)
+    page.go_forward()  # aucune page de plus : la partie est encore devant
+    expect(chemin).to_have_text('Partie 1 / 5')
+    page.go_back()
+    expect(mots).to_have_value('la barque')
+    mots.fill('saisons verger')
+    expect(q.locator('#qs-liste>article')).to_have_count(1)
+    expect(q.locator('#qs-liste>article.qs-recueil small').first).to_have_text('2 parties sur 5')
+    geste('chercher').click()  # refermer la recherche l'efface
+    expect(mots).to_be_hidden()
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('324')
+    expect(q.locator('#qs-liste>article')).to_have_count(n)
+
+    # ---- « Afficher la suite », au clavier : quarante lignes de plus, et la main sur la première d'entre elles ----
+    js("document.querySelector('[data-qs=\"encore-liste\"]').focus({preventScroll:true})")
+    page.keyboard.press('Enter')
+    expect(q.locator('#qs-liste>article')).to_have_count(n + 40)
+    assert js("n=>document.activeElement.closest('article')===document.querySelector('#qs-liste').children[n]", n), 'la main va à la première ligne nouvelle'
+    # En descendant, la suite arrive d'elle-même : l'œuvre en parties est loin dans l'ordre alphabétique.
+    oeuvre = q.locator(f'#qs-liste>article[data-r="{SUITE}"]')
+    for _ in range(60):
+        if oeuvre.count():
+            break
+        js('scrollTo(0,document.documentElement.scrollHeight)')
+        page.wait_for_timeout(100)
+    expect(oeuvre).to_have_count(1)
+    deroulees = lignes()
+    assert 160 <= deroulees < 324, deroulees
+    expect(oeuvre.locator('small').first).to_have_text('2 parties sur 5')
+    expect(q.locator(f'#qs-liste>article[data-r="{CAHIER}"] small:not(.qs-aussi)').first).to_have_text('3 poèmes')
+    oeuvre.scroll_into_view_if_needed()
+    jusque("window.__y===(window.__y=scrollY)")
+    js("addEventListener('click',()=>{window.__la=scrollY},{capture:true,once:true})")
+    oeuvre.locator('a').first.click()
+
+    # ---- La page de l'œuvre : ses parties publiées, à leur rang ----
+    expect(haut).to_have_text('Les saisons du verger')
+    expect(q.locator('.qs-haut p')).to_contain_text('2 parties sur 5')
+    expect(q.locator('#qs-liste>article')).to_have_count(2)
+    expect(q.locator('.qs-une h2')).to_have_text('La barque du pêcheur')
+    expect(q.locator('.qs-une-dans')).to_have_text('Les saisons du verger · partie 1 / 5')
+    lisible(page, '#qs-page', ('recueil', width))
+    capture(page, f'Qasaid-recueil-{width}')
+    q.locator(f'#qs-liste a[href="#qasaid/{BARQUE}"]').click()
+    expect(chemin).to_have_text('Partie 1 / 5')
+    expect(fleche).to_have_attribute('aria-label', 'Retour à Les saisons du verger')
+    expect(q.locator('.qs-haut p')).to_have_text('Partie 1 / 5 · Vers 1 / 4')  # toujours sous les yeux, même quand le texte a défilé
+    expect(q.locator('.qs-voisines small')).to_have_text('Partie suivante')
+    expect(q.locator('.qs-voisines strong')).to_have_text('Le jardin au matin')
+    lisible(page, '#qs-page', ('partie', width))
+    capture(page, f'Qasaid-partie-{width}')
+
+    # ---- La flèche du haut refait le chemin à l'envers : l'œuvre, puis l'accueil à la ligne que l'on avait quittée ----
+    fleche.click()
+    expect(haut).to_have_text('Les saisons du verger')
+    page.go_forward()  # la flèche n'a pas ouvert une page de plus : celle que l'on vient de quitter est encore devant
+    expect(chemin).to_have_text('Partie 1 / 5')
+    page.go_back()
+    expect(haut).to_have_text('Les saisons du verger')
+    # La liste revient déroulée d'un coup, sans attendre que l'on redescende : ce qui est lu ici l'est juste après que la page l'a redessinée.
+    js("addEventListener('hashchange',()=>{window.__aussitot=document.querySelectorAll('#qs-liste>article').length},{once:true})")
+    fleche.click()
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('324')
+    jusque('Math.abs(scrollY-window.__la)<4')
+    assert js('window.__aussitot') >= deroulees, ('la liste est restée déroulée', js('window.__aussitot'), deroulees)
+    expect(oeuvre).to_be_in_viewport()
+
+    # ---- La liste est publiée à nouveau pendant qu'on la lit : ce que l'on a sous les yeux ne bouge pas, et la main reste où elle est ----
+    def trois_de_plus_une_de_moins(catalogue):
+        l = catalogue['qasaid']
+        l.remove(next(x for x in l if x['id'] == 'essai-0025'))
+        l += [site.ordinaire(l[0]['maitre'], 9000 + i, titre) for i, titre in enumerate(('Abri d’essai', 'Agave d’essai', 'Zébrure d’essai'))]
+
+    la = "document.querySelector('#qs-liste>article[data-r=\"" + SUITE + "\"]')"
+    oeuvre.locator('a').first.focus()
+    page.wait_for_timeout(100)
+    deroulees, place = lignes(), js(la + '.getBoundingClientRect().top')
+    js(f'window.__ligne={la}')
+    site.republier(trois_de_plus_une_de_moins)
+    js("localStorage.removeItem('turath.qasaid.vu');dispatchEvent(new Event('online'))")
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('326')
+    expect(q.locator('#qs-liste>article strong').first).to_have_text('Abri d’essai')
+    expect(q.locator('#qs-liste>article[data-q="essai-0025"]')).to_have_count(0)
+    assert abs(js(la + '.getBoundingClientRect().top') - place) < 2, ('la ligne sous les yeux a bougé', place, js(la + '.getBoundingClientRect().top'))
+    assert js(f'{la}===__ligne&&__ligne.contains(document.activeElement)'), 'la ligne est restée la même, et la main dessus'
+    assert lignes() >= deroulees, (lignes(), deroulees)
+
+    # ---- « Choisir la voix », puis la flèche du haut : le lecteur prend la place de la page des voix, et la flèche suivante ramène à l'œuvre ----
+    oeuvre.locator('a').first.click()
+    expect(haut).to_have_text('Les saisons du verger')
+    longueur = js('history.length')
+    q.locator('.qs-une a[href$="/voix"]').click()
+    expect(haut).to_have_text('Voix & Hors-ligne')
+    pages = js('history.length')
+    fleche.click()
+    expect(chemin).to_have_text('Partie 1 / 5')
+    fleche.click()
+    expect(haut).to_have_text('Les saisons du verger')
+    assert js('history.length') == pages <= longueur + 1, ('aucune page de plus', longueur, pages)
+    page.go_back()  # et le retour d'Android ne repasse par aucun écran déjà quitté
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('326')
+
+    # ---- Les parties s'enchaînent ----
+    # « Enchaîner » décoché : la partie 1 finit, rien ne suit, et l'écoute s'arrête.
+    aller('/' + BARQUE)
+    expect(q.locator('.qs-console')).to_be_visible()
+    enchainer(False)
+    dernier_vers()
+    jusque('!' + JOUE, 12000)
+    page.wait_for_timeout(400)
+    assert js('location.hash') == '#qasaid/' + BARQUE and not js('!!' + JOUE), 'rien ne s’enchaîne'
+    assert dits()[-1] == 'arret', dits()
+    # Coché, sans Internet : la suite n'est pas sur l'appareil, et la page le dit.
+    enchainer(True)
+    site.coupe = True
+    js("sessionStorage.horsligne='1'")
+    dernier_vers()
+    expect(avis).to_have_text('Sans Internet : la suite n’est pas sur l’appareil.', timeout=15000)
+    assert js('location.hash') == '#qasaid/' + BARQUE
+    # Le réseau revenu : la partie 2 commence, avec la voix du même style, sans que le service d'Android entende « arrêt ».
+    site.coupe = False
+    js("sessionStorage.removeItem('horsligne')")
+    # Deux pages neuves, pour que plus rien ne reste « devant » : dès lors, toute page ajoutée allonge l'historique.
+    aller()
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('326')
+    aller('/' + BARQUE)
+    expect(chemin).to_have_text('Partie 1 / 5')
+    avant, longueur = len(dits()), js('history.length')
+    dernier_vers()
+    geste('lire').focus()
+    suite_venue()
+    expect(avis).to_have_text('Partie suivante : Le jardin au matin')
+    expect(chemin).to_have_text('Partie 2 / 5')
+    expect(q.locator('.qs-choisie')).to_contain_text('Voix d’essai A')
+    expect(geste('lire')).to_be_focused()  # la page a été refaite : la main est restée sur « Mettre en pause »
+    vers(1, 12000)
+    assert 'arret' not in dits()[avant:], dits()[avant:]
+    dit = js('window.TurathQasaid.dits.at(-1)')
+    assert dit['titre'] == 'Le jardin au matin' and dit['sous'].startswith('Partie 2 / 5 · Vers 1 / 8 · Voix d’essai A'), dit
+    assert js('history.length') == longueur, 'la suite remplace la page, sans en ajouter'
+    # La partie 3 n'est pas encore publiée : l'écoute s'arrête à la fin de la partie 2, et la page dit pourquoi.
+    dernier_vers(8)
+    expect(avis).to_have_text('La partie 3 n’est pas encore là : la récitation s’arrête ici.', timeout=15000)
+    jusque('__sons.every(a=>a.paused)')
+    assert dits()[-1] == 'arret', dits()[-3:]
+    # « Partie précédente », sous le texte : elle remplace la page elle aussi.
+    geste('partie:' + BARQUE).click()
+    expect(chemin).to_have_text('Partie 1 / 5')
+    assert js('history.length') == longueur
+
+    # La page des voix est ouverte quand la partie finit, et la voix que l'on y voit n'est pas dans la suivante : l'écoute continue, la page suit,
+    # et le retour montre la partie que l'on entend, sans couper le son.
+    dernier_vers()
+    q.locator('.qs-choisie').click()
+    expect(q.locator('#qs-listevoix article')).to_have_count(1)
+    suite_venue(f'#qasaid/{JARDIN}/voix')
+    expect(q.locator('#qs-listevoix article')).to_have_count(5)
+    page.go_back()
+    expect(chemin).to_have_text('Partie 2 / 5')
+    jusque(JOUE)
+    assert js('location.hash') == '#qasaid/' + JARDIN
+    taire()
+
+    # Une feuille est ouverte quand la partie finit : elle se ferme, et le retour mène à la liste, pas à la partie finie.
+    geste('partie:' + BARQUE).click()
+    expect(chemin).to_have_text('Partie 1 / 5')
+    dernier_vers()
+    geste('reglages').click()
+    expect(feuille).to_be_visible()
+    suite_venue()
+    expect(feuille).to_be_hidden()
+    expect(chemin).to_have_text('Partie 2 / 5')
+    page.go_back()
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('326')
+    assert js('__sons.some(a=>!a.paused)'), 'le retour à la liste ne coupe pas l’écoute'
+    page.go_forward()
+    expect(chemin).to_have_text('Partie 2 / 5')
+    taire()
+
+    # « Suivant », au dernier vers : la partie suivante, même quand elles ne s'enchaînent pas d'elles-mêmes ; en pause, elle s'ouvre sans se lancer.
+    geste('partie:' + BARQUE).click()
+    expect(chemin).to_have_text('Partie 1 / 5')
+    enchainer(False)
+    dernier_vers()
+    expect(geste('pas:1')).to_have_attribute('aria-label', 'Partie suivante')
+    geste('pas:1').click()
+    suite_venue()
+    taire()
+    geste('partie:' + BARQUE).click()
+    expect(chemin).to_have_text('Partie 1 / 5')
+    q.locator('#qs-v4 .qs-touche').click()
+    jusque(JOUE)
+    taire()
+    geste('pas:1').click()
+    expect(chemin).to_have_text('Partie 2 / 5')
+    page.wait_for_timeout(300)
+    assert js('__sons.every(a=>a.paused)'), 'en pause, la suite s’ouvre sans se lancer'
+    enchainer(True)
+
+    # ---- Les favoris : un filtre de plus à l'accueil, dès qu'il y en a un ; il se croise avec les autres ----
+    aller()
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('326')
+    expect(geste('favoris')).to_have_count(0)
+    aller('/' + JARDIN)
+    geste('garder').click()
+    expect(avis).to_have_text('Gardée dans Favoris et notes.')
+    aller()
+    geste('favoris').click()
+    expect(geste('favoris')).to_have_attribute('aria-pressed', 'true')
+    # La partie favorite a sa propre carte, avec son signet et sa place dans l'œuvre : c'est elle que lance le bouton, pas la première partie.
+    expect(q.locator('#qs-liste>article')).to_have_count(1)
+    expect(q.locator('#qs-liste>article strong')).to_have_text(re.compile('^Le jardin au matin'))
+    expect(q.locator('#qs-liste .qs-aimee')).to_have_attribute('aria-label', 'Dans tes favoris')
+    expect(q.locator('#qs-liste .qs-dans')).to_have_text('Les saisons du verger · partie 2 / 5')
+    expect(geste('lancer:' + JARDIN)).to_have_count(1)
+    expect(q.locator('.qs-une')).to_have_count(0)
+    lisible(page, '#qs-page', ('favoris', width))
+    capture(page, f'Qasaid-favoris-{width}')
+    geste('style:kurel').click()  # la seule favorite a des voix Kurel : elle reste
+    expect(q.locator('#qs-liste>article')).to_have_count(1)
+    geste('gardees').click()      # mais rien n'est gardé en entier
+    expect(q.locator('.qs-rien strong')).to_have_text('Aucun de tes favoris ne répond à ces filtres.')
+    geste('tout').click()
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('326')
+    expect(geste('favoris')).to_have_attribute('aria-pressed', 'false')
+
+    # ---- La grande liste, l'œuvre, une de ses parties et les favoris : lisibles dans les trois thèmes, et sans débordement en affichage agrandi ----
+    def lieux():
+        for lieu, attendu in (('', '#qs-encore'), ('/recueil/' + SUITE, '#qs-liste .qs-etape'), ('/' + BARQUE, '.qs-voisines')):
+            aller(lieu)
+            page.wait_for_selector(attendu)
+            page.wait_for_timeout(120)
+            yield lieu
+        aller()
+        geste('favoris').click()
+        page.wait_for_selector('#qs-liste .qs-aimee')
+        yield 'favoris'
+        geste('favoris').click()
+
+    page.emulate_media(reduced_motion='reduce')  # les fondus de couleur ne sont pas à mesurer en chemin
+    for theme in THEMES:
+        poser_theme(page, theme)
+        for lieu in lieux():
+            # Le numéro d'une partie est écrit en brun sur une étoile d'or, la même dans les trois thèmes : un dessin, que la mesure du contraste ne voit pas.
+            lisible(page, '#qs-page', ('échelle', theme, lieu, width), '.qs-badge')
+    for zoom in (1.3, 1.5):
+        js('z=>localStorage.setItem("turath.affichage.1",JSON.stringify({zoom:z}))', zoom)
+        page.reload()
+        for lieu in lieux():
+            assert js('document.documentElement.scrollWidth<=innerWidth+1'), ('échelle, agrandi', zoom, lieu, width)
+    assert not js('window.__refus||[]') and not erreurs, (js('window.__refus'), erreurs)
+    assert not dehors, dehors
+    page.unroute_all(behavior='ignoreErrors')
+    page.close()
+
+
 def check_qasaid(browser, route, entry, width, height, capture):
     check_decoupe()
     check_exemple(browser, route, entry, width, height, capture)
     check_aleas(browser, route, entry, width, height, capture)
     check_partielle(browser, route, entry, width, height, capture)
     check_surprises(browser, route, entry, width, height)
+    check_echelle(browser, route, entry, width, height, capture)
     site = Site(True)
     page, erreurs, dehors = ouvrir(browser, route, width, height, site)
     js, vue = page.evaluate, lambda n: capture(page, f'Qasaid-{n}-{width}')
@@ -763,8 +1164,10 @@ def check_qasaid(browser, route, entry, width, height, capture):
     q = page.locator('#qs-page')
     expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
     expect(q.locator('.qs-une')).to_contain_text('3 Kurel & 2 Rajass')
-    expect(q.locator('.qs-carte strong')).to_have_text(['La barque du pêcheur'])
+    # La liste est entière et rangée comme un index : celle que la carte du haut met en avant y garde sa place.
+    expect(q.locator('.qs-carte strong')).to_have_text(['La barque du pêcheur', 'Le jardin au matin'])
     expect(q.locator('.qs-carte small').first).to_have_text('1 voix · 1 Rajass')
+    expect(q.locator('.qs-rubrique h2 small')).to_have_text('2')
     assert not site.voix(), 'aucun son ne part sans qu’on le demande'
     page.wait_for_timeout(200)
     vue('accueil')
@@ -773,7 +1176,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     expect(q.locator('.qs-carte')).to_have_count(0)
     expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
     geste('style:rajass').click()
-    expect(q.locator('.qs-carte')).to_have_count(1)
+    expect(q.locator('.qs-carte')).to_have_count(2)
     geste('style:tous').click()
     geste('maitre:Second jeu d’essai').click()
     expect(q.locator('.qs-une h2')).to_have_text('La barque du pêcheur')
@@ -898,6 +1301,19 @@ def check_qasaid(browser, route, entry, width, height, capture):
     expect(page.locator('#qs-retour')).to_have_text('Revenir au vers 6')
     geste('retour').click()
     expect(page.locator('#qs-retour')).to_be_hidden()
+    # Un doigt posé tient la page : si la récitation change de vers entre l'appui et le lâcher, rien ne se dérobe sous lui ; la page suit juste après.
+    au_calme()
+    place = js('scrollY')
+    page.mouse.move(2, height // 3)
+    page.mouse.down()
+    js("""document.querySelector('.qs-console [data-qs="pas:-1"]').click()""")
+    vers(5)
+    page.wait_for_timeout(300)
+    assert js('scrollY') == place, 'la page a bougé sous le doigt'
+    page.mouse.up()
+    jusque(f'scrollY!=={place}')
+    js("""document.querySelector('.qs-console [data-qs="pas:1"]').click()""")
+    vers(6)
     # La barre d'espace sur un bouton l'actionne, sans lâcher le vers suivi ; ailleurs, elle fait défiler la page, et le suivi s'arrête.
     geste('garder').focus()
     for dit in ('Gardée dans Favoris et notes.', 'Retirée des favoris.'):
@@ -1078,16 +1494,15 @@ def check_qasaid(browser, route, entry, width, height, capture):
     geste('vider').click()
     geste('vider-oui').click()
     expect(q.locator('.qs-rien')).to_contain_text('Aucune voix gardée')
-    # L'application arrive avec une liste plus récente que celle gardée ici, et cette qaṣîda n'y est pas : ce qui en restait sur l'appareil s'en va
-    # dès l'ouverture, même si le site des voix dit ensuite la même chose qu'elle. (La liste de l'application est vide ; celle du site ramène la qaṣîda.)
+    # Ce qui n'est plus publié quitte l'appareil, même quand la liste n'apporte rien de nouveau. La qaṣîda est retirée, et l'appareil connaît déjà
+    # la liste du jour : ici, celle qu'une version d'avant gardait dans la mémoire partagée, plus récente que celle de la base de l'onglet.
+    # Le site dit la même chose ; ce qui restait de cette qaṣîda s'en va pourtant à cette lecture.
     aller('/' + JARDIN + '/2')
     q.locator('#qs-v2 .qs-touche').click()
     jusque("document.querySelector('#qs-page.qs-joue') && document.querySelector('#qs-v2').classList.contains('qs-la')")
     geste('lire').click()
     aller('/cache')
     expect(q.locator('.qs-garde')).to_have_count(1)
-    # D'abord l'autre cas : la qaṣîda est retirée, et l'application connaît déjà la liste du jour (elle est arrivée avec elle). Le site dit la même
-    # chose : rien n'est nouveau, et pourtant ce qui restait de cette qaṣîda quitte l'appareil à cette lecture.
     entiere = site.fichiers['catalogue.json']
     sans = json.loads(entiere)
     sans.update(du='2026-01-03', qasaid=[x for x in sans['qasaid'] if x['id'] != JARDIN])
@@ -1095,6 +1510,9 @@ def check_qasaid(browser, route, entry, width, height, capture):
     js("c=>{localStorage['turath.qasaid.catalogue']=c;localStorage.removeItem('turath.qasaid.vu')}", site.fichiers['catalogue.json'].decode())
     page.reload()
     expect(q.locator('.qs-garde')).to_have_count(1)
+    # Cette liste d'avant est reprise dans la base de l'onglet, puis ôtée de la mémoire que se partagent toutes les rubriques.
+    jusque("!('turath.qasaid.catalogue' in localStorage)")
+    assert js(LISTE_GARDEE) == '2026-01-03'
     lues = sum(nom == 'catalogue.json' for nom, _ in site.demandes)
     aller()
     expect(q.locator('.qs-une h2')).to_have_text('La barque du pêcheur')
@@ -1102,7 +1520,8 @@ def check_qasaid(browser, route, entry, width, height, capture):
     assert sum(nom == 'catalogue.json' for nom, _ in site.demandes) == lues + 1
     aller('/cache')
     expect(q.locator('.qs-rien')).to_contain_text('Aucune voix gardée')
-    # Elle est publiée à nouveau, écoutée à nouveau ; puis vient le cas d'une liste gardée plus ancienne que celle de l'application.
+    # Elle est publiée à nouveau, écoutée à nouveau. La liste vit dans sa propre base, et l'application n'en embarque aucune :
+    # au redémarrage, sans réseau, elle est là, et rien de ce qui est gardé ne s'efface faute de nouvelles.
     site.fichiers['catalogue.json'] = json.dumps({**json.loads(entiere), 'du': '2026-01-04'}, ensure_ascii=False).encode()
     js("localStorage.removeItem('turath.qasaid.vu')")
     aller()
@@ -1113,12 +1532,21 @@ def check_qasaid(browser, route, entry, width, height, capture):
     geste('lire').click()
     aller('/cache')
     expect(q.locator('.qs-garde')).to_have_count(1)
-    js('''()=>{const c=JSON.parse(localStorage['turath.qasaid.catalogue']);c.du='2025-06-01';localStorage['turath.qasaid.catalogue']=JSON.stringify(c);localStorage.removeItem('turath.qasaid.vu')}''')
+    assert js("!('turath.qasaid.catalogue' in localStorage)") and js(LISTE_GARDEE) == '2026-01-04'
+    site.coupe = True
+    js("localStorage.removeItem('turath.qasaid.vu')")
     page.reload()
-    expect(q.locator('.qs-rien')).to_contain_text('Aucune voix gardée')
+    expect(q.locator('.qs-garde')).to_have_count(1)
     aller()
     expect(q.locator('.qs-une h2')).to_have_text('Le jardin au matin')
-    aller('/' + JARDIN)  # son texte revient avec elle
+    expect(q.locator('.qs-carte strong')).to_have_text(['La barque du pêcheur', 'Le jardin au matin'])
+    aller('/cache')
+    expect(q.locator('.qs-garde')).to_have_count(1)
+    site.coupe = False
+    geste('vider').click()
+    geste('vider-oui').click()
+    expect(q.locator('.qs-rien')).to_contain_text('Aucune voix gardée')
+    aller('/' + JARDIN)
     expect(q.locator('.qs-console')).to_be_visible()
 
     # ---- Le reste de l'application le connaît : favoris, recherche, accueil, sauvegarde (la place, jamais les sons) ----

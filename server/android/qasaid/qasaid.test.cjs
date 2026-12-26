@@ -21,7 +21,7 @@ test('un catalogue douteux est refusé en entier',()=>{
  }
  // Les adresses de l'onglet (#qasaid/cache…) ne peuvent pas être prises par une qaṣîda.
  const nommer=id=>{const c=json('catalogue.json'),q=c.qasaid[0];q.id=id;q.fiche.fichier=`qasaid/${id}-${q.fiche.sha256.slice(0,8)}.json`;return C.catalogue(c)};
- a.ok(nommer('cachette'));for(const id of ['cache','essai','cheikh','x','A-b'])a.equal(nommer(id),null,id);
+ a.ok(nommer('cachette'));for(const id of ['cache','essai','cheikh','recueil','x','A-b'])a.equal(nommer(id),null,id);
  a.equal(C.catalogue(null),null);a.equal(C.catalogue([]),null);a.deepEqual(C.catalogue({v:1,du:'2026-01-01',qasaid:[]}).l,[])
 });
 test('de une à cinq voix, jamais six',()=>{
@@ -93,11 +93,131 @@ test('une voix entière : seulement ce qui manque, en peu de demandes',()=>{
 });
 test('filtres : cheikh, style, mots, téléchargées',()=>{
  const l=cat.l,ids=o=>C.filtrer(l,o).map(q=>q.id);
- a.deepEqual(ids({}),['exemple-jardin','exemple-barque']);a.deepEqual(ids({maitre:'Second jeu d’essai'}),['exemple-barque']);
- a.deepEqual(ids({style:'kurel'}),['exemple-jardin']);a.deepEqual(ids({style:'rajass'}),['exemple-jardin','exemple-barque']);
+ a.deepEqual(ids({}),['exemple-barque','exemple-jardin']);a.deepEqual(ids({maitre:'Second jeu d’essai'}),['exemple-barque']);
+ a.deepEqual(ids({style:'kurel'}),['exemple-jardin']);a.deepEqual(ids({style:'rajass'}),['exemple-barque','exemple-jardin']);
  a.deepEqual(ids({mots:'JARDIN matin'}),['exemple-jardin']);a.deepEqual(ids({mots:'pecheur'}),['exemple-barque']);a.deepEqual(ids({mots:'البستان'}),['exemple-jardin']);a.deepEqual(ids({mots:'zzz'}),[]);
  a.deepEqual(ids({mots:'voix d essai c'}),['exemple-barque']);a.deepEqual(ids({gardees:q=>q.vers===4}),['exemple-barque']);a.deepEqual(ids({style:'kurel',gardees:q=>q.vers===4}),[]);
- a.deepEqual(ids({mots:'grand',nom:()=>'Grand maître'}),['exemple-jardin','exemple-barque'])
+ a.deepEqual(ids({mots:'grand',nom:()=>'Grand maître'}),['exemple-barque','exemple-jardin'])
+});
+/* Un grand catalogue écrit à la main : des titres ordinaires, sans rapport avec la religion. */
+const sha=n=>n.toString(16).padStart(64,'0');
+const ligne=(i,titre,plus={})=>({id:'essai-'+i,maitre:'Maître d’essai',titre,vers:4,fiche:{fichier:`qasaid/essai-${i}-${sha(i).slice(0,8)}.json`,octets:500,sha256:sha(i)},voix:[{id:'voix-a',nom:'Voix d’essai A',style:'rajass',duree:9000,octets:9000}],...plus});
+const grand=(l,recueils)=>C.catalogue({v:1,du:'2026-01-01',...(recueils?{recueils}:{}),qasaid:l});
+const SAISONS={id:'les-saisons',titre:'Les saisons du verger',genre:'suite'},LETTRES={id:'lettres',titre:'Cahier des lettres',arabe:'دَفْتَرُ الْحُرُوفِ',genre:'poemes'};
+const verger=()=>[ligne(1,'Le marché du soir'),ligne(2,'Les saisons du verger · le printemps',{recueil:'les-saisons',rang:1}),ligne(3,'Les saisons du verger · l’automne',{recueil:'les-saisons',rang:3}),
+ ligne(4,'Les saisons du verger · l’été',{recueil:'les-saisons',rang:2}),ligne(5,'La lettre alif',{recueil:'lettres',rang:1,aussi:'Alifiya'}),ligne(6,'La lettre bâ’',{recueil:'lettres',rang:2}),ligne(7,'Abri de la colline')];
+test('les titres se rangent comme dans un index',()=>{
+ const c=grand(['zèbre','Écluse','eau 10','Eau 2','’Arbre','Abri','eau 2'].map((t,i)=>ligne(i,t)));
+ a.deepEqual(c.l.map(q=>q.titre),['Abri','’Arbre','Eau 2','eau 2','eau 10','Écluse','zèbre']);
+ // ʿ et ʾ ne sont pas des lettres : le titre se range à la sienne.
+ a.deepEqual(grand(['Zèbre','ʿAyn du jardin','Barque','Azur','ʾIlm des lampes','Abri','Mazurka','Maʿrifa','Mars'].map((t,i)=>ligne(i,t))).l.map(q=>q.titre),
+  ['Abri','ʿAyn du jardin','Azur','Barque','ʾIlm des lampes','Maʿrifa','Mars','Mazurka','Zèbre']);
+ // Jusqu'à douze mille qaṣâ’id ; au-delà, le catalogue est refusé plutôt que de peser sur l'appareil.
+ const l=Array.from({length:12001},(_,i)=>ligne(i,'Titre '+i));a.equal(grand(l),null);a.equal(grand(l.slice(1)).l.length,12000)
+});
+test('un recueil : des qaṣâ’id qui se suivent, chacune à son rang',()=>{
+ const c=grand(verger(),[SAISONS,LETTRES]),r=c.recueils.get('les-saisons');
+ a.deepEqual(r.l.map(q=>q.id),['essai-2','essai-4','essai-3']);a.equal(r.genre,'suite');a.equal(c.recueils.get('lettres').genre,'poemes');
+ a.deepEqual([C.GENRES.suite.un,C.GENRES.suite.des,C.GENRES.poemes.un,C.GENRES.poemes.apres],['partie','parties','poème','Poème suivant']);
+ const x=C.rangDans(c.par.get('essai-4'));a.deepEqual([x.r.id,x.i,x.n,x.avant.id,x.apres.id],['les-saisons',1,3,'essai-2','essai-3']);
+ a.equal(C.rangDans(c.par.get('essai-2')).avant,null);a.equal(C.rangDans(c.par.get('essai-3')).apres,null);a.equal(C.rangDans(c.par.get('essai-1')),null);a.equal(C.rangDans(null),null);a.equal(C.recueilDe(c.par.get('essai-5')).id,'lettres');
+ for(const gate of [(l,r)=>l[1].recueil='inconnu',(l,r)=>delete l[1].rang,(l,r)=>delete l[1].recueil,(l,r)=>l[1].rang=3,(l,r)=>l[1].rang=0,(l,r)=>l[1].rang=1.5,(l,r)=>l[1].exemple=true,(l,r)=>r[0].genre='roman',
+  (l,r)=>r[0].id='cache',(l,r)=>r[1].id=r[0].id,(l,r)=>r[0].titre=' ',(l,r)=>r[0].lien='https://ailleurs',(l,r)=>r.push({id:'vide',titre:'Sans rien'}),(l,r)=>l[0].rang=1,(l,r)=>l[0].aussi=7,(l,r)=>l[3].maitre='Autre maître d’essai']){
+  const l=verger(),rs=[{...SAISONS},{...LETTRES}];gate(l,rs);a.equal(grand(l,rs),null,String(gate))
+ }
+ a.equal(grand(verger()),null);  // des rangs sans recueil annoncé
+ const essai=verger().map(q=>({...q,exemple:true}));a.equal(grand(essai,[SAISONS,LETTRES]).recueils.get('lettres').exemple,true)
+});
+test('d’une partie à l’autre, la même voix : par son nom, sinon par son identifiant',()=>{
+ const v=(id,nom,style='kurel')=>({id,nom,style}),l=[v('autre','Un autre groupe'),v('groupe','Le groupe (2019)'),v('neuf','Le groupe'),v('seul','Le groupe','rajass')];
+ a.equal(C.memeVoix(l,v('groupe','Le groupe')).id,'neuf');a.equal(C.memeVoix(l,v('x','Le groupe','rajass')).id,'seul');
+ a.equal(C.memeVoix(l.slice(0,2),v('groupe','Le groupe')).id,'groupe');   // une lettre de différence dans le nom : l'identifiant la retrouve
+ a.equal(C.memeVoix(l.slice(0,2),v('groupe','Le groupe','rajass')),undefined);a.equal(C.memeVoix(l,v('y','Inconnu')),undefined)
+});
+test('un recueil dit combien l’œuvre compte de parties, et chacune garde le rang que lui donne la publication',()=>{
+ const c=grand(verger(),[{...SAISONS,total:12},LETTRES]),x=C.rangDans(c.par.get('essai-3'));
+ a.deepEqual([x.rang,x.i,x.n,x.r.total,c.recueils.get('lettres').total],[3,2,3,12,undefined]);
+ // Le total ne peut pas être plus petit qu'un rang publié, ni autre chose qu'un nombre de parties.
+ for(const total of [2,0,1.5,'12',10000])a.equal(grand(verger(),[{...SAISONS,total},LETTRES]),null,String(total));
+ a.equal(grand(verger(),[{...SAISONS,total:3},LETTRES]).recueils.get('les-saisons').total,3)
+});
+test('une partie qui manque se sait : au milieu, ou après la dernière publiée ; et la voisine dit alors son rang',()=>{
+ const sans=(id,total)=>{const c=grand(verger().filter(q=>q.id!==id),[total?{...SAISONS,total}:SAISONS,LETTRES]);return x=>C.rangDans(c.par.get(x))};
+ let x=sans('essai-4',5);  // la partie 2 n'est pas publiée, ni la 4 et la 5
+ a.deepEqual([x('essai-2').manque,x('essai-3').manque],[2,4]);a.equal(C.nomVoisine(x('essai-2'),1),'Partie 3');a.equal(C.nomVoisine(x('essai-3'),-1),'Partie 1');
+ x=sans('essai-7',3);a.deepEqual(['essai-2','essai-4','essai-3'].map(id=>x(id).manque),[0,0,0]);  // toutes là, le total atteint
+ a.deepEqual([C.nomVoisine(x('essai-4'),-1),C.nomVoisine(x('essai-4'),1)],['Partie précédente','Partie suivante']);
+ x=sans('essai-7');a.equal(x('essai-3').manque,0);  // sans total annoncé, rien ne dit qu'il en manque
+ x=sans('essai-5');a.deepEqual([x('essai-6').avant,x('essai-6').manque],[null,0])
+});
+test('l’application lit d’une liste ce qu’elle en comprend ; l’outil qui publie, lui, ne laisse rien passer',()=>{
+ const souple=(l,recueils,plus={})=>C.catalogue({v:1,du:'2026-01-01',...(recueils?{recueils}:{}),qasaid:l,...plus},true);
+ // Des champs que cette version ne connaît pas : refusés à la publication, laissés de côté à la lecture, et jamais gardés.
+ const l=verger();l[0]={...l[0],duree:'longue',fiche:{...l[0].fiche,miroir:'ailleurs'},voix:[{...l[0].voix[0],portrait:'x'}]};
+ a.equal(grand(l,[SAISONS,LETTRES]),null);
+ const c=souple(l,[{...SAISONS,couleur:'verte'},LETTRES],{editeur:'quelqu’un'}),q=c.par.get('essai-1');
+ a.equal(c.l.length,7);a.deepEqual([q.duree,q.fiche.miroir,q.voix[0].portrait,c.recueils.get('les-saisons').couleur],[undefined,undefined,undefined,undefined]);
+ a.deepEqual([c.cachees.size,c.attend],[0,false]);a.deepEqual(souple(verger(),[SAISONS,LETTRES]).l.map(x=>x.id),grand(verger(),[SAISONS,LETTRES]).l.map(x=>x.id));
+ // Une ligne qui ne se lit pas est laissée de côté sans faire refuser les autres ; son nom est retenu, pour que ses sons restent sur l'appareil.
+ const m=verger();m[0].vers=0;m[6].voix=[];const d=souple(m,[SAISONS,LETTRES]);
+ a.deepEqual(d.l.map(x=>x.id).sort(),['essai-2','essai-3','essai-4','essai-5','essai-6']);a.deepEqual([...d.cachees].sort(),['essai-1','essai-7']);a.equal(d.attend,false);
+ // Une ligne, un recueil ou toute une liste peuvent demander une application plus récente.
+ const n=verger();n[0].niveau=2;n[6].niveau=1;a.equal(grand(n,[SAISONS,LETTRES]),null);
+ const e=souple(n,[SAISONS,{...LETTRES,niveau:3}]);
+ a.deepEqual(e.l.map(x=>x.id).sort(),['essai-2','essai-3','essai-4','essai-7']);a.deepEqual([...e.cachees].sort(),['essai-1','essai-5','essai-6']);a.equal(e.attend,true);a.equal(e.recueils.has('lettres'),false);
+ a.deepEqual(souple(verger(),[SAISONS,LETTRES],{niveau:2}),{du:'2026-01-01',trop:true});a.equal(C.catalogue({v:1,du:'2026-01-01',niveau:2,qasaid:[]}),null);a.equal(souple(verger(),[SAISONS,LETTRES],{niveau:1}).l.length,7);
+ for(const niveau of [0,1.5,'2',100]){a.equal(souple([],undefined,{niveau}),null,String(niveau));const x=verger();x[0].niveau=niveau;a.deepEqual([...souple(x,[SAISONS,LETTRES]).cachees],['essai-1'],String(niveau))}
+ a.equal(C.NIVEAU,1);
+ // Dans un recueil, ce qui ne tient pas debout est laissé de côté : un rang pris deux fois, une qaṣîda d'un autre maître ; un genre inconnu se lit comme une suite.
+ const o=verger();o[3].rang=1;o[5].maitre='Autre maître d’essai';const g=souple(o,[{...SAISONS,genre:'roman',total:1},LETTRES]);
+ a.deepEqual(g.recueils.get('les-saisons').l.map(x=>x.id),['essai-2','essai-3']);a.deepEqual(g.recueils.get('lettres').l.map(x=>x.id),['essai-5']);a.deepEqual([...g.cachees].sort(),['essai-4','essai-6']);
+ a.deepEqual([g.recueils.get('les-saisons').genre,g.recueils.get('les-saisons').total,g.par.has('essai-4')],['suite',undefined,false]);
+ a.equal(souple(verger(),[{...SAISONS,genre:'constructor'},LETTRES]).recueils.get('les-saisons').genre,'suite');a.equal(grand(verger(),[{...SAISONS,genre:'constructor'},LETTRES]),null);
+ // Deux lignes du même nom : la première compte, et elle n'est pas tenue pour cachée.
+ const deux=souple([ligne(1,'Un'),ligne(1,'Deux')]);a.deepEqual([deux.l.map(x=>x.titre),deux.cachees.size],[['Un'],0]);a.equal(grand([ligne(1,'Un'),ligne(1,'Deux')]),null);
+ // Ce qui n'est pas une liste reste refusé en entier, même par l'application.
+ for(const x of [null,[],'x',{v:2,du:'2026-01-01',qasaid:[]},{v:1,du:['2026-01-01'],qasaid:[]},{v:1,du:'2026-01-01',qasaid:{}},{v:1,du:'2026-01-01',qasaid:[],recueils:'x'}])a.equal(C.catalogue(x,true),null,JSON.stringify(x));
+ // Un style ou un genre ne se confond pas avec un mot du langage.
+ const faux=verger();faux[0].voix=[{...faux[0].voix[0],style:'constructor'}];a.equal(grand(faux,[SAISONS,LETTRES]),null);a.deepEqual([...souple(faux,[SAISONS,LETTRES]).cachees],['essai-1']);
+ // La fiche aussi : un champ ajouté demain ne la rend pas illisible aujourd'hui, et il n'est pas gardé.
+ const brute=json(cat.par.get('exemple-jardin').fiche.fichier),plus={...brute,notes:'x',source:{...brute.source,page:3},voix:brute.voix.map(v=>({...v,ville:'x'}))},lue=C.fiche(plus,cat.par.get('exemple-jardin'),true);
+ a.equal(C.fiche(plus,cat.par.get('exemple-jardin')),null);a.deepEqual(lue,C.fiche(brute,cat.par.get('exemple-jardin')));a.equal(C.fiche(brute,null,true),brute)
+});
+test('ce qui est gardé se connaît sans relire les textes : le résumé d’une fiche',()=>{
+ const r=C.rayon({sha:'abc',f:jardin});
+ a.deepEqual([r.r,r.id,r.sha,r.titre,r.exemple,r.voix.map(v=>v.id)],[1,jardin.id,'abc',jardin.titre,true,jardin.voix.map(v=>v.id)]);a.equal(C.rayonLu(r),true);
+ a.equal('vers' in r,false);a.equal(JSON.stringify(r).length<JSON.stringify(jardin).length/2,true);
+ for(const v of jardin.voix){
+  const x=r.voix.find(y=>y.id===v.id),dv=C.deplier(v),cles=dv.m.map(m=>m.cle);
+  a.deepEqual(C.clesRayon(x),cles);a.equal(x.fichier,v.fichier);
+  for(const gardes of [new Set,new Set(cles),new Set(cles.slice(0,2)),new Set(cles.slice(1))]){const {etat,n,total,octets,poids,pour}=C.etat(dv,gardes);a.deepEqual(C.etatRayon(x,gardes),{etat,n,total,octets,poids,pour})}
+ }
+ for(const gate of [x=>x.r=2,x=>x.id='../x',x=>x.voix='x',x=>x.voix[0].cles+='0',x=>x.voix[0].style='constructor',x=>x.voix[0].poids[0]=-1,x=>delete x.titre,x=>x.voix[0].nom=7]){const x=structuredClone(r);gate(x);a.equal(C.rayonLu(x),false,String(gate))}
+ a.equal(C.rayonLu(null),false);a.equal(C.rayonLu({r:1,id:'une-qasida',sha:'',titre:'',exemple:false,voix:[]}),true)
+});
+test('une seule ligne pour un recueil, sauf quand on cherche le titre de l’une des siennes',()=>{
+ const l=verger();l[3].voix=[{id:'voix-b',nom:'Chœur d’essai B',style:'kurel',duree:9000,octets:9000}];
+ const c=grand(l,[SAISONS,LETTRES]),dit=(o={})=>C.lignes(c.l,o).map(x=>x.q?x.q.id+(x.r?'@'+x.r.id:''):x.r.id+':'+x.l.map(q=>q.rang).join(''));
+ a.deepEqual(dit(),['essai-7','lettres:12','essai-1','les-saisons:123']);
+ a.deepEqual(dit({mots:'saisons'}),['les-saisons:123']);                       // le titre du recueil : une ligne
+ a.deepEqual(dit({mots:'maitre d essai'}),['essai-7','lettres:12','essai-1','les-saisons:123']);  // le nom du maître ne déplie rien
+ a.deepEqual(dit({mots:'voix d essai a'}),['essai-7','lettres:12','essai-1','les-saisons:13']);    // ni celui d'une voix : le recueil garde les parties qui l'ont
+ a.deepEqual(dit({mots:'ete'}),['essai-4@les-saisons']);                       // le titre d'une partie : elle seule
+ a.deepEqual(dit({mots:'saisons automne'}),['essai-3@les-saisons']);
+ a.deepEqual(dit({mots:'verger maitre automne'}),['essai-3@les-saisons']);     // le recueil, le maître et la partie mêlés : la partie
+ a.deepEqual(dit({mots:'lettre'}),['lettres:12']);a.deepEqual(dit({mots:'alif'}),['essai-5@lettres']);
+ a.deepEqual(dit({mots:'alifiya'}),['essai-5@lettres']);                       // le nom d'usage se cherche comme le titre
+ a.deepEqual(dit({mots:'الحروف'}),['lettres:12']);a.deepEqual(dit({mots:'zzz'}),[]);
+ a.deepEqual(dit({mots:'cahier ba'}),['essai-6@lettres']);                     // une qaṣîda se trouve aussi par le titre de son recueil
+ a.deepEqual(dit({style:'kurel'}),['les-saisons:2']);// un style retire des parties : le recueil garde les autres
+ // Les siennes seulement (téléchargées, favorites) : chaque partie a sa ligne, à la place de son recueil et dans l'ordre ; un recueil gardé en entier n'en a qu'une.
+ a.deepEqual(dit({gardees:q=>q.rang!==1}),['essai-7','essai-6@lettres','essai-1','essai-4@les-saisons','essai-3@les-saisons']);
+ a.deepEqual(dit({gardees:q=>q.recueil==='les-saisons'}),['les-saisons:123']);a.deepEqual(dit({gardees:q=>q.recueil==='les-saisons'||q.rang===2}),['essai-6@lettres','les-saisons:123']);
+ a.deepEqual(dit({gardees:q=>q.id==='essai-3',mots:'saisons'}),['essai-3@les-saisons']);a.deepEqual(dit({gardees:q=>q.recueil==='les-saisons',style:'kurel'}),['essai-4@les-saisons']);
+ a.deepEqual(dit({maitre:'Autre'}),[]);a.deepEqual(C.filtrer(c.l,{mots:'cahier'}).map(q=>q.id),['essai-5','essai-6']);
+ // Ce que la recherche lira se prépare par lots, sans rien changer à ce qu'elle trouve.
+ const g=grand(Array.from({length:450},(_,i)=>ligne(i,'Titre '+i)));a.equal(C.indexer(g.l),200);a.equal(C.indexer(g.l,undefined,200),400);a.equal(C.indexer(g.l,undefined,400),-1);a.equal(C.indexer([]),-1);
+ const vus=C.filtrer(g.l,{mots:'titre 44'}).map(q=>q.titre);a.equal(vus.length,14);a.deepEqual(vus,g.l.filter(q=>C.trouve('titre 44',q.titre,q.maitre,...q.voix.map(v=>v.nom))).map(q=>q.titre))
 });
 test('un titre se retrouve sous ses diverses écritures',()=>{
  // Des titres inventés, faits de mots ordinaires (montagne, lune, cuisine, lampes, chemins, bois, porte).
@@ -114,6 +234,19 @@ test('ce qui est retenu : place, voix, marques ; jamais n’importe quoi',()=>{
  // Un appareil neuf reprend les réglages de la sauvegarde ; ceux que l'on a déjà choisis ici ne bougent pas.
  a.deepEqual(C.reunir(C.neuf(),m).regles,m.regles);a.deepEqual(C.reunir({v:1,q:{},regles:{vitesse:.75,fois:1}},m).regles,{vitesse:.75,fois:3,phon:false});
  a.equal(C.avancee(23,120),20);a.equal(C.avancee(119,120),100)
+});
+test('trois mille places retenues au plus : les plus anciennes partent d’abord, jamais un favori avant elles',()=>{
+ const q={};for(let i=0;i<3500;i++)q['qasida-'+i]={vers:1,quand:1000+i};
+ q['qasida-3']={vers:1,quand:1003,garde:true};q['qasida-7']={vers:2,marques:[2]};
+ const m=C.memoire({v:1,q}),noms=Object.keys(m.q);
+ a.equal(noms.length,C.PLACES_MAX);a.equal(C.PLACES_MAX,3000);
+ a.deepEqual(noms.slice(0,3),['qasida-3','qasida-7','qasida-502']);a.equal(noms.at(-1),'qasida-3499');a.equal(m.q['qasida-3'].garde,true);a.deepEqual(m.q['qasida-7'].marques,[2]);
+ // Réunie à une sauvegarde, la mémoire ne grossit pas au-delà ; et la relire ne change plus rien.
+ const autre={};for(let i=0;i<3500;i++)autre['ancienne-'+i]={vers:1,quand:i};
+ const r=C.reunir(m,{v:1,q:autre});a.equal(Object.keys(r.q).length,3000);a.equal('qasida-3' in r.q&&'qasida-7' in r.q&&'qasida-3499' in r.q,true);a.equal('ancienne-0' in r.q,false);a.deepEqual(C.memoire(r),r);
+ // Dix fois plus de lignes ne demandent pas cent fois plus de temps.
+ const grosse={};for(let i=0;i<60000;i++)grosse['qasida-'+i]={vers:1,quand:i};
+ const t=process.hrtime.bigint();a.equal(Object.keys(C.memoire({v:1,q:grosse}).q).length,3000);a.equal(Number(process.hrtime.bigint()-t)/1e6<1500,true)
 });
 test('dire les durées et les poids',()=>{
  a.deepEqual([0,18000,872000,3725000].map(C.temps),['0:00','0:18','14:32','1:02:05']);a.deepEqual([18000,872000].map(C.minutes),['18\u00a0s','15\u00a0min']);a.deepEqual([500,42000,12400000,2340000].map(C.mo),['1\u00a0ko','42\u00a0ko','12\u00a0Mo','2,3\u00a0Mo'])

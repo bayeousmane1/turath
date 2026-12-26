@@ -2,15 +2,17 @@
 Usage : python3 server/android/qasaid/install.py <racine des sources extraites>
 À lancer après patrimoine/, mushaf/, oeuvres/ et cartes/install.py, et avant build.cjs."""
 from pathlib import Path
-import json
+import re
 import shutil
 import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from pose import module, once  # noqa: E402
-# Le seul site, et les seuls fichiers, que la page peut demander (voir preparer.py). Quand un dépôt de voix sera plein, le suivant prendra un numéro.
-HOTE, DEPOTS = 'bayeousmane1.github.io', ['turath-qasaid-audio'] + [f'turath-qasaid-audio-{n}' for n in range(2, 10)]
+# Le seul site, et les seuls fichiers, que la page peut demander (voir preparer.py). Quand un dépôt de voix est plein, le suivant prend un numéro : -2 à -99.
+HOTE, DEPOTS = 'bayeousmane1.github.io', ['turath-qasaid-audio'] + [f'turath-qasaid-audio-{n}' for n in range(2, 100)]
+SUITE = '(-([2-9]|[1-9][0-9]))?'    # le même motif que dans coeur.js : le filtre d'Android et la politique de la page nomment les mêmes dépôts
+assert all(re.fullmatch('turath-qasaid-audio' + SUITE, d) for d in DEPOTS) and not re.fullmatch('turath-qasaid-audio' + SUITE, 'turath-qasaid-audio-100')
 FICHIERS = '(catalogue\\\\.json|qasaid/[a-z0-9-]{1,60}-[0-9a-f]{8}\\\\.json|voix/[a-z0-9-]{1,120}-[0-9a-f]{8}\\\\.weba)'
 
 
@@ -21,7 +23,6 @@ def lire(nom):
 def app(s):
     code = '\n'.join(lire(n).split('\nif(typeof module===')[0] for n in ('coeur.js', 'cache.js', 'moteur.js', 'vues.js', 'controle.js', 'ui.js'))
     code = once(code, '@@SITE@@', f'https://{HOTE}/')
-    code = once(code, '/*@@CATALOGUE@@*/null', json.dumps(json.loads(lire('catalogue.json')), ensure_ascii=False, separators=(',', ':')))
     return module(s, code, f'https://{HOTE}/')
 
 
@@ -30,7 +31,7 @@ def activity(s):
     s = once(s, 'private KamilBridge kamil;', 'private KamilBridge kamil; private QasaidPont qasaid;')
     s = once(s, 'kamil=new KamilBridge(this,web);kamil.install();', 'kamil=new KamilBridge(this,web);kamil.install();qasaid=new QasaidPont(this,web);qasaid.install();')
     s = once(s, 'if(kamil!=null)kamil.close();', 'if(qasaid!=null)qasaid.close();if(kamil!=null)kamil.close();')
-    return once(s, '(("bayeousmane1.github.io".equals(u.getHost())&&', f'(("{HOTE}".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("/turath-qasaid-audio(-[2-9])?/{FICHIERS}"))||("{HOTE}".equals(u.getHost())&&')
+    return once(s, '(("bayeousmane1.github.io".equals(u.getHost())&&', f'(("{HOTE}".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("/turath-qasaid-audio{SUITE}/{FICHIERS}"))||("{HOTE}".equals(u.getHost())&&')
 
 
 def politique(s):

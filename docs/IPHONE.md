@@ -70,7 +70,7 @@ Elles se font seules. Une nouvelle version se télécharge en silence pendant qu
 - hors connexion : tout se range, l'application redémarre sans réseau, une nouvelle version remplace l'ancienne sans mélange, un fichier inattendu est refusé ;
 - dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, carnet de douas chiffré par un code puis rouvert, calendrier spirituel (date de l'hégire, fiche d'un temps fort, fichier d'agenda), mise en place du mode hors connexion.
 
-Ce moteur n'est pas un iPhone. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets et des vers à l'écoute, écran allumé puis éteint (Qaṣâ'id, Écoute & Trajet), la feuille de partage, l'ajout à l'agenda, l'écran qui reste allumé, le masquage du carnet de douas quand on quitte l'application, le téléchargement des gros livrets du mushaf.
+Ce moteur n'est pas un iPhone. Sur un iPhone 14 (Safari 26.1), « Vérifier cet appareil » a réussi : les vers des Qaṣâ'id s'enchaînent sans coupure, se relisent sans Internet, et la voix tient vingt-cinq secondes écran éteint. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets d'Écoute & Trajet, écran allumé puis éteint, une longue écoute des Qaṣâ'id écran éteint, la feuille de partage, l'ajout à l'agenda, l'écran qui reste allumé, le masquage du carnet de douas quand on quitte l'application, le téléchargement des gros livrets du mushaf.
 
 ## Pour qui construit l'application
 

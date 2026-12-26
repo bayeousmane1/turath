@@ -23,7 +23,7 @@ class Tampon extends EventTarget{
  constructor(ms){super();this.ms=ms;this.l=[];this.updating=false;this.o=0;this.commence=null}
  get timestampOffset(){return this.o}
  set timestampOffset(v){if(this.updating||this.commence)refus('décalage changé au milieu d’un morceau');this.o=v}
- faire(f){if(this.ms.poste.error)refus('le flux est tombé');if(this.updating)refus('deux opérations à la fois');if(this.ms.readyState==='ended')this.ms.readyState='open';this.updating=true;tours(H.n(3)).then(()=>{f();this.updating=false;this.dispatchEvent(new Event('updateend'))})}
+ faire(f){if(this.ms.poste.error)refus('le flux est tombé');if(this.ms.readyState==='closed')refus('le flux est fermé');if(this.updating)refus('deux opérations à la fois');if(this.ms.readyState==='ended')this.ms.readyState='open';this.updating=true;tours(H.n(3)).then(()=>{f();this.updating=false;this.dispatchEvent(new Event('updateend'))})}
  appendBuffer(u){this.faire(()=>{
   if(u.length===TETE){this.voix=u[0]?e:d;return}
   const[i,k,v,casse]=u,m=(v?e:d).m[i],pas=(m.fin-m.debut)/PARTS/1000,x=this.commence;
@@ -40,21 +40,25 @@ class Source extends EventTarget{
  static isTypeSupported(){return true}
  constructor(){super();this.readyState='closed';this.duration=NaN;this.t=null;this.faute=''}
  addSourceBuffer(){return this.t=new Tampon(this)}
- endOfStream(){if(this.readyState!=='open'||this.t.updating)refus('endOfStream');this.readyState='ended'}
+ endOfStream(){if(this.readyState!=='open'||this.t.updating)refus('endOfStream');this.readyState='ended';this.duration=Math.max(0,...this.t.l.map(p=>p.a))}
+ /* L'appareil referme le flux de lui-même ; il peut avoir vidé l'élément, qui revient alors à zéro et le dit d'abord. */
+ fermer(vide){const p=this.poste;this.readyState='closed';this.t.l=[];if(vide){p.t=0;p.paused=true;p.dire('timeupdate')}this.dispatchEvent(new Event('sourceclose'))}
 }
 class Audio extends EventTarget{
  constructor(){super();Object.assign(this,{t:0,paused:true,ended:false,error:null,attend:false,entendu:[],sonne:0,sauts:0,poses:[],source:null,sources:[]})}
  get currentTime(){return this.t} set currentTime(v){this.t=v;this.ended=false;this.sauts++}
  get faute(){return this.sources.map(x=>x.faute).find(Boolean)||''}
- set src(v){this.source=v;this.sources.push(v);v.poste=this;this.t=0;this.ended=false;this.attend=null;this.error=null}
+ /* Un flux que l'élément quitte se referme, et le dit un peu plus tard. */
+ quitter(){const m=this.source;if(m&&m.readyState!=='closed'){m.readyState='closed';tour().then(()=>m.dispatchEvent(new Event('sourceclose')))}}
+ set src(v){this.quitter();this.source=v;this.sources.push(v);v.poste=this;this.t=0;this.ended=false;this.attend=null;this.error=null}
  get morceau(){return this.source?.t?.l.find(p=>p.de<=this.t+1e-6&&p.a>this.t+1e-6)}
- get readyState(){return this.morceau?4:2}
+ get readyState(){return this.source?.readyState==='closed'?0:this.morceau?4:2}
  get buffered(){const l=[];for(const p of[...this.source?.t?.l||[]].sort((x,y)=>x.de-y.de)){const z=l.at(-1);if(z&&p.de-z[1]<1e-3)z[1]=Math.max(z[1],p.a);else l.push([p.de,p.a])}return{length:l.length,start:i=>l[i][0],end:i=>l[i][1]}}
  dire(n){this.dispatchEvent(new Event(n))}
  async play(){this.paused=false}
  pause(){if(!this.paused){this.paused=true;tour().then(()=>this.dire('pause'))}}
  /* Vidé, l'élément revient à zéro et le dit, un peu plus tard, comme dans un navigateur. */
- removeAttribute(){this.ote=true} load(){if(this.ote){const ailleurs=this.t>0;this.ote=false;this.source=null;this.t=0;this.paused=true;this.ended=false;this.error=null;if(ailleurs)tour().then(()=>this.dire('timeupdate'))}}
+ removeAttribute(){this.ote=true} load(){if(this.ote){const ailleurs=this.t>0;this.ote=false;this.quitter();this.source=null;this.t=0;this.paused=true;this.ended=false;this.error=null;if(ailleurs)tour().then(()=>this.dire('timeupdate'))}}
  /* Le système prend le son (un appel, une autre application), puis le rend. */
  prendre(){this.paused=true;this.dire('pause')} rendre(){this.paused=false;this.dire('playing')}
  /* Le temps passe ; ce qui est sous la tête de lecture est noté, morceau par morceau. */
@@ -62,7 +66,7 @@ class Audio extends EventTarget{
   while(s>1e-6&&!this.paused){
    const p=this.morceau;if(!this.source)return;
    if(!p){
-    if(this.source.readyState==='ended'&&!this.source.t.l.some(x=>x.a>this.t+1e-6)){this.ended=this.paused=true;this.dire('pause');this.dire('ended')}
+    if(this.source.readyState==='ended'&&this.t>=this.source.duration-1e-6){this.ended=this.paused=true;this.dire('pause');this.dire('ended')}
     else if(!this.attend){this.attend=true;this.dire('waiting')}
     break
    }
@@ -134,6 +138,31 @@ test('en pause, une page qui se cache ne fait rien demander de plus ; l’écout
  m.reprendre();await ecouter(x,99);
  a.deepEqual([sansDoubles(audio.entendu),m.etat(),x.rates.length,audio.faute],[[1,2,3,4,5,6],'fin',0,'']);
  document.hidden=false;m.fermer()
+});
+test('écran éteint : trois minutes d’avance, puis plus aucune demande tant qu’il en reste plus d’une',async()=>{
+ const x=lecteur(11),{m,audio}=x;m.regler({boucle:C.boucle(d,0,2,Infinity,0)});m.jouer(d,1);await tours(200);a.ok(m.avance<52);  // quarante-cinq secondes, plus le passage commencé
+ document.hidden=true;annoncer('visibilitychange');await tours(1500);a.ok(m.avance>=180&&m.avance<190,'avance '+m.avance);
+ const n=x.demandes.length;for(let k=0;k<120&&m.avance>=77;k++){audio.passer(1);await tours(4)}a.deepEqual([x.demandes.length,m.avance<77],[n,true]);
+ audio.passer(1);await tours(4);audio.passer(1);await tours(1500);a.ok(x.demandes.length>n+12);a.ok(m.avance>=180&&m.avance<190,'avance '+m.avance);
+ // L'écran rallumé, rien de plus ne se demande ; la suite s'entend toujours dans l'ordre, sans un saut.
+ const k=x.demandes.length;document.hidden=false;annoncer('visibilitychange');await tours(200);a.equal(x.demandes.length,k);
+ a.deepEqual([audio.sauts,x.rates.length,audio.faute,m.etat()],[0,0,'','lecture']);m.fermer()
+});
+test('l’appareil oublie ce qu’on lui a donné, ou referme le flux : la voix reprend au même endroit',async()=>{
+ for(let graine=1;graine<=120;graine++)for(const quoi of['devant','tout','fermé','vidé']){
+  const x=lecteur(graine),{m,audio}=x,dit=`graine ${graine}, ${quoi}`;m.jouer(d,0);await ecouter(x,1+graine%5);
+  for(let k=0;k<200&&(audio.paused||audio.attend);k++){audio.passer(.05);await tours(3)}
+  const s=audio.source,avant=m.position();
+  if(quoi==='fermé'||quoi==='vidé'){s.fermer(quoi==='vidé');const p=m.position();a.ok(p.i===avant.i&&Math.abs(p.ms-avant.ms)<1,dit)}
+  else s.t.l=quoi==='tout'?[]:s.t.l.filter(p=>p.a<=audio.t+2);
+  await ecouter(x,999);for(let k=0;k<9&&m.etat()!=='fin';k++)await ecouter(x,999);
+  a.deepEqual([sansDoubles(audio.entendu),m.etat(),x.rates,audio.faute],[[0,1,2,3,4,5,6],'fin',[],''],dit)
+ }
+ // En pause, rien ne se dit et rien ne se redemande ; relancée, la voix repart d'où elle était.
+ const x=lecteur(4),{m,audio}=x;m.jouer(d,2);await ecouter(x,1);audio.passer(.4);await tours(9);m.pause();await tours(30);
+ const p=m.position(),n=x.demandes.length;audio.source.fermer(true);await tours(60);
+ a.deepEqual([m.etat(),m.position().i,Math.round(m.position().ms),x.rates,x.demandes.length],['pause',p.i,Math.round(p.ms),[],n]);
+ m.reprendre();await ecouter(x,999);a.deepEqual([sansDoubles(audio.entendu),m.etat(),x.rates],[[2,3,4,5,6],'fin',[]])
 });
 test('à la fin, l’écran reste sur le dernier passage ; la lecture, elle, reprendra au début',async()=>{
  for(const repli of[false,true]){
@@ -219,8 +248,8 @@ test('un lecteur fermé se tait pour de bon : le même élément audio sert au s
  H=hasard(3);image=null;const b=new Audio,vieux=[],neufs=[];
  const cache={preparer(){},async*flux(y,i){for(let k=0;k<PARTS;k++)yield new Uint8Array([i,k,y===e?1:0,0])}};
  const un=Moteur.creer({cache,audio:b,sur:{etat:s=>vieux.push(s)}});un.jouer(d,0);await tours(60);b.passer(.5);await tours(9);
- a.equal(un.etat(),'lecture');un.fermer();const dits=vieux.length;
- const deux=Moteur.creer({cache,audio:b,sur:{etat:s=>neufs.push(s)}});deux.jouer(e,1);await tours(60);b.passer(.5);await tours(9);
+ a.equal(un.etat(),'lecture');un.vitesse(.75);un.fermer();const dits=vieux.length;
+ const deux=Moteur.creer({cache,audio:b,sur:{etat:s=>neufs.push(s)}});a.deepEqual([b.playbackRate,b.defaultPlaybackRate],[1,1],'le suivant ne garde pas la vitesse du premier');deux.jouer(e,1);await tours(60);b.passer(.5);await tours(9);
  a.deepEqual([vieux.length,un.etat(),un.position(),deux.etat(),deux.position().i,neufs.at(-1)],[dits,'vide',null,'lecture',1,'lecture']);
  const reste=dehors.size;deux.fermer();a.ok(dehors.size<reste);const b2=new Audio,avant=dehors.size;Moteur.creer({cache,audio:b2}).fermer();a.equal(dehors.size,avant,'aucun écouteur ne reste')
 });

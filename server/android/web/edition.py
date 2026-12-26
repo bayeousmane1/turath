@@ -31,7 +31,9 @@ VUE = '<meta name="viewport" content="width=device-width, initial-scale=1">'
 COULEUR = '<meta name="theme-color" content="#123c32">'
 # Ce que la page de l'application joint déjà elle-même : les livrets du mushaf, puis les voix des qaṣâ'id (voir qasaid/install.py).
 PUBLICS = ['https://bayeousmane1.github.io/turath-mushaf-warsh/', 'https://bayeousmane1.github.io/turath-qasaid-audio/']
-PUBLICS += [f'https://bayeousmane1.github.io/turath-qasaid-audio-{n}/' for n in range(2, 10)]
+PUBLICS += [f'https://bayeousmane1.github.io/turath-qasaid-audio-{n}/' for n in range(2, 100)]
+# Une édition déjà en ligne peut en nommer moins : les livrets seuls (avant l'onglet des qaṣâ'id), puis les voix jusqu'au dépôt -9.
+ANCIENNES = [PUBLICS[:10], PUBLICS[:1]]
 LIENS = "connect-src 'self' " + ' '.join(PUBLICS) + ';'
 
 
@@ -154,8 +156,8 @@ def verifier(web, essai=False, ancienne=False):
         assert interdit not in regle, interdit
     config = reglages()
     liens = re.search(r"connect-src ([^;]*);", regle)[1].split()
-    # Une édition mise en ligne avant l'onglet des qaṣâ'id ne nomme que les livrets ; celle que l'on construit nomme tout.
-    publics = PUBLICS if liens[1:1 + len(PUBLICS)] == PUBLICS or not ancienne else PUBLICS[:1]
+    # Celle que l'on construit nomme tout ; une édition mise en ligne plus tôt nomme ce que l'on nommait alors.
+    publics = next((l for l in ([PUBLICS] + ANCIENNES if ancienne else [PUBLICS]) if liens[1:1 + len(l)] == l), PUBLICS)
     m = 1 + len(publics)
     n = m + len(RUBRIQUES)
     assert liens[:m] == ["'self'"] + publics, liens
