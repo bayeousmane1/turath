@@ -783,6 +783,8 @@ def _caler(ouie, S, T, lus, fin, fois, dire, lus_fiables=True):
         dits = np.array(info['places'])
     p = np.rint(p / SAUT).astype(int)
     if len(p) < ASSEZ:
+        if r is None:
+            raise reperes.Perdu()
         return r, doute, info                  # trop peu de vers pour en apprendre quoi que ce soit
     libre = lu[0] < 1.5
     debut = int((np.argmax(m['voix']) * reperes.PAS if libre else max(0, lu[0] + info['biais'] - 4)) / SAUT)

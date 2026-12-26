@@ -273,7 +273,8 @@ body[data-space=direct] .live-shell .live-provisional{border:1px dashed #dfc786}
 .rg-venu{margin-top:16px;padding:16px 18px;border-radius:16px;background:#ffffff12;border:1px solid #e7cf9a55}
 .rg-venu ul{margin:6px 0 10px;padding-left:20px;line-height:1.7;color:#f4f8f2}
 .rg-garde .rg-erreur,.rg-garde .rg-ok{margin-top:14px;padding:12px 15px;border-radius:14px;background:#ffffff17;color:#fff3d6}
-.rg-ok{display:flex;gap:9px;align-items:center}
+.rg-ok{display:flex;gap:9px}
+.rg-ok svg{flex:none;margin-top:3px}
 .rg-titre{font:500 25px/1.2 var(--book);margin:34px 0 12px}
 .rg-themes{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .rg-themes button{display:grid;gap:2px;align-content:start;justify-items:start;text-align:left;padding:10px 10px 13px;border-radius:18px;border:1.5px solid var(--line);background:var(--panel);color:var(--text)}

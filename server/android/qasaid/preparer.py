@@ -37,9 +37,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import zipfile
 from contextlib import contextmanager
 from datetime import date, timedelta
+from difflib import SequenceMatcher
 from pathlib import Path
 
 os.environ.setdefault('OMP_NUM_THREADS', '1')     # avant numpy : sur d'aussi petites matrices, plusieurs fils se gênent, et tout prend quatre fois plus longtemps
@@ -51,7 +53,7 @@ import webm                       # noqa: E402
 ICI = Path(__file__).resolve().parent
 PREMIER = 'turath-qasaid-audio'      # le catalogue, les fiches et les premières voix ; les dépôts suivants (-2 à -99) n'ont que des voix
 SUITE = '-([2-9]|[1-9][0-9])'        # le même motif que dans coeur.js et install.py
-RESERVES = ('cache', 'essai', 'cheikh', 'recueil')     # des adresses de l'onglet (coeur.js) : aucune qaṣîda ni aucun recueil ne porte ces noms
+RESERVES = ('cache', 'essai', 'cheikh', 'recueil', 'fil')     # des adresses de l'onglet (coeur.js) : aucune qaṣîda ni aucun recueil ne porte ces noms
 DEPOTS = 900e6           # un dépôt servi par GitHub Pages reste sous 1 Go : au-delà, un second dépôt prend la suite
 ANCIENNE_LIMITE = 2000   # les applications d'avant les recueils ne lisent pas une liste plus longue ; celles d'aujourd'hui vont jusqu'à 12 000 (coeur.js)
 FICHIER = 95e6           # GitHub refuse un fichier de plus de 100 Mio
@@ -62,6 +64,7 @@ ETATS = re.compile(f'({A_VERIFIER}|{A_CALER}|{VERIFIEE}| \\(reçue\\))$')
 court = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 empreinte = lambda b: hashlib.sha256(b).hexdigest()
 motif = lambda erreur: (re.findall(r'^\w*Error: (.*)', erreur, re.M) or [erreur.strip()[-300:]])[0]      # la phrase utile d'une erreur de Node
+nu = lambda s: ''.join(c for c in unicodedata.normalize('NFKD', s).casefold() if c.isalnum())      # les seules lettres et chiffres, sans accent ni casse
 
 
 class Arret(Exception):
@@ -394,7 +397,12 @@ def proposer(o):
                 # Sans sous-titres ni repère au doigt, les vers se partagent d'abord l'enregistrement à parts égales : les paroles font le reste.
                 lu, seul = {'debuts': [[duree * i // n + i, i] for i in range(n)], 'fin': duree}, True
             if lu and not o.a_caler:
-                r, doute, info = paroles.caler(x, f['vers'], lu['debuts'], lu['fin'], o.fois, noter)
+                try:
+                    r, doute, info = paroles.caler(x, f['vers'], lu['debuts'], lu['fin'], o.fois, noter)
+                except reperes.Etranger:
+                    if not seul:
+                        raise
+                    raise SystemExit('ce texte ne se retrouve pas dans la voix : est-ce le bon enregistrement ? Trop court, ou avec un long silence au début ou à la fin, il ne se cale pas')
             elif not o.a_caler:
                 try:
                     r, doute, info = reperes.proposer(x, n, p['reperes'], o.fois, noter)
@@ -434,7 +442,8 @@ def proposer(o):
         poses = sum(m[2] == 1 for m in p['reperes'])
         incertain = ''
         if lu and info.get('confirmes') is None:
-            incertain = 'les paroles n’ont pas pu être contrôlées. Si les sous-titres étaient en avance ou en retard, tout peut être décalé d’un vers : écoute d’abord les vers 2 et 3, puis le dernier'
+            incertain = 'les paroles n’ont pas pu être contrôlées. ' + ('Est-ce le bon texte pour cet enregistrement ?' if seul else
+                'Si les sous-titres étaient en avance ou en retard, tout peut être décalé d’un vers : écoute d’abord les vers 2 et 3, puis le dernier')
         elif lu and info['reconnues'] < .4:
             incertain = 'les paroles ne se reconnaissent pas. Est-ce le bon texte pour cet enregistrement' + (' ?' if seul else ', et le bon calage ?')
         elif lu and info['confirmes'] < CONFIRMES:
@@ -454,7 +463,7 @@ def proposer(o):
         z.writestr('oeuvre.json', court(f))
         for cle, son in exacts.items():
             z.writestr(cle + '.audio', son)
-    print(f'À ouvrir dans l’application (Livres › Œuvres › Ajouter › Œuvre reçue), {sortie.stat().st_size / 1e6:.1f} Mo :', sortie)
+    print(f'À ouvrir dans l’application (Livres › Œuvres › Ajouter › Choisir mes fichiers), {sortie.stat().st_size / 1e6:.1f} Mo :', sortie)
     return bilans
 
 
@@ -775,6 +784,11 @@ def choisir(f, w):
     return l[0]
 
 
+def meme_texte(a, b):
+    """Un texte et sa correction, vers pour vers : une voix calée sur l'un va avec l'autre. Deux poèmes d'autant de vers n'en sont pas un."""
+    return len(a) == len(b) and 2 * sum(SequenceMatcher(None, *(nu(' '.join(v[:2])) for v in x)).ratio() > .75 for x in zip(a, b)) >= len(a)
+
+
 def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
     """Range une qaṣîda dans le dépôt : ses voix, sa fiche, le catalogue et la page d'accueil."""
     identifiants(p)
@@ -786,14 +800,16 @@ def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
     if recueil:                                # avec celles qui y sont déjà : l'application refuserait la liste entière, sans dire laquelle gêne
         for x in avant['qasaid']:
             if x.get('recueil') == recueil['id'] and x['id'] != p['id']:
-                assert x['rang'] != p['rang'], f"« rang » : {p['rang']} est déjà celui de « {x['titre']} » ({x['id']}) dans ce recueil"
+                assert x['rang'] != p['rang'], f"la place {p['rang']} de ce recueil est déjà prise par « {x['titre']} » : change le rang de l’une des deux"
                 assert x['maitre'] == p['maitre'], f"un recueil est d’un seul maître : « {x['titre']} » ({x['id']}) y est de « {x['maitre']} », et cette fiche dit « {p['maitre']} »"
                 assert bool(x.get('exemple')) == exemple, f"« {recueil['id']} » : un recueil ne mêle pas des exemples et de vraies qaṣâ’id"
                 assert x['rang'] <= recueil.get('total', 9999), f"« total » dans « recueil » : {recueil['total']}, alors que « {x['titre']} » ({x['id']}) y porte déjà le rang {x['rang']}"
     deja = next((json.loads((depot / x['fiche']['fichier']).read_text(encoding='utf-8')) for x in avant['qasaid'] if x['id'] == p['id']), {'vers': [], 'voix': []})
     for w in p['voix']:
-        v = next((v for v in deja['voix'] if v['id'] == w['id'] and len(deja['vers']) == len(f['vers'])), None)
+        v = next((v for v in deja['voix'] if v['id'] == w['id']), None)
         if v and not any((w.get('de') or w['id']) in (t['id'], t['nom'], *origine(t)) for t in f['pistes']):
+            with pour(w['nom']):
+                assert meme_texte(deja['vers'], f['vers']), 'cette voix est en ligne avec un autre texte : cale-la de nouveau avec celui-ci, ou retire-la d’abord'
             v = {k: x for k, x in v.items() if k != 'origine'}
             voix.append({**v, **{k: w[k] for k in ('nom', 'style', 'origine', 'source', 'accord') if w.get(k)}})
             print(f"  {w['nom']} : absente de l’œuvre renvoyée, gardée comme elle est déjà publiée")
@@ -806,7 +822,7 @@ def ajouter(depot, f, sons, p, debit=40, exemple=False, du=None):
             dits = {v for _, v, k in t['reperes'] if v >= 0 and k != 2}      # comme « coupes » : la première fois qu'un vers est dit est son énoncé, quelle que soit la marque
             assert dits, 'aucun repère'
             tus = [str(i + 1) for i in range(len(f['vers'])) if i not in dits]
-            assert not tus or w.get('partielle'), f'{len(tus)} vers sans repère ({", ".join(tus[:12])}) : cale-les, ou écris "partielle": true si l’enregistrement ne les dit pas'
+            assert not tus or w.get('partielle'), f'{len(tus)} vers sans repère ({", ".join(tus[:12])}) : cale-les, ou dis que cette voix ne les dit pas (« partielle » dans sa fiche)'
             fichier, tete, m, duree, o = encoder(sons[t['id']], t['reperes'], debit)
             assert len(fichier) < FICHIER, f'{len(fichier) / 1e6:.0f} Mo : trop lourd pour un seul fichier'
             sha = empreinte(fichier)

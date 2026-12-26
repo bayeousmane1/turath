@@ -7,7 +7,10 @@ import math
 import zipfile
 
 
-from controles import THEMES, attendre, lisible, poser_theme
+from controles import THEMES, attendre, entendu, juste, lisible, pose, poser_theme
+
+from oeuvres.check_ajout import check_ajout
+from oeuvres.check_incidents import check_incidents
 
 
 def vent(graine):
@@ -36,17 +39,20 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     assert not errors, errors
     snap('accueil')
     p.locator('.oe-carte a').click()
+    p.locator('a[href$="/coller"]').click()
     p.fill('#oe-colle', 'Le jardin se réveille * sous un voile de brume\nLes roses se déplient * le long du mur doré\nLe merle au bord du toit * secoue ses plumes\nLa pluie a dessiné * des îles sur le pré')
     click('apercu')
     click('editer:0')
     p.fill('#oe-champ0','Le jardin se réveille')
     click('valider:0')
+    pose(p)
     snap('ajout')
     for k, v in [('titre','Le jardin au matin'),('maitre','Camille'),('source','Carnet de voyage')]:
         p.fill('#oe-'+k,v)
     click('sauver')
     click('joindre')
     p.set_input_files('#oe-son', dict(name='vent',mimeType='application/octet-stream',buffer=vent(4)))
+    p.fill('#oe-nom0', 'Solo')
     click('attacher')
     p.wait_for_selector('a[href$="/caler"]')
     snap('avant')
@@ -61,16 +67,34 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     snap('atelier')
     # Vérifier à l'oreille : chaque début s'écoute seul, se corrige de 0,1 s, et la place est retenue.
     lire = "()=>new Promise(ok=>{const o=indexedDB.open('turath-oeuvres-1');o.onsuccess=()=>{const q=o.result.transaction('textes').objectStore('textes').getAll();q.onsuccess=()=>{o.result.close();const x=q.result.find(x=>x.f.titre==='Le jardin au matin');ok({r:x.f.pistes[0].reperes.map(r=>r[0]),v:x.verifie||{}})}}})"
+    placer = lambda ms: p.evaluate("ms=>{const r=document.querySelector('#oe-temps');r.value=ms;r.dispatchEvent(new Event('input',{bubbles:true}))}", ms)
     avant = p.evaluate(lire)['r']
     assert len(avant) == 2, avant
     click('cal-oreille')
     attendre(p, "document.querySelector('#oe-rang').textContent==='Début 1 sur 2'")
     assert p.locator('#oe-attendu .oe-actif').count() == 1 and not p.locator('.oe-touches').is_visible()
     p.wait_for_selector('.oe-juge [data-oe=cal-juste]')
-    lisible(p, '#oe-page', ('ivory', 'oreille', width), '.oe-carte')
+    lisible(p, '#oe-page', ('ivory', 'oreille', width), degrades=True)
     snap('oreille')
-    click('cal-juste')
-    attendre(p, "document.querySelector('#oe-rang').textContent==='Début 2 sur 2'")
+    assert p.get_by_role('button', name='Juste, suivant ›', exact=True).is_visible()
+    # Agrandi, le vers à juger ne passe pas sous les boutons.
+    agrandir = "z=>{const h=document.documentElement;h.classList.toggle('lv-zoom',z>1);h.style.setProperty('--lv-zoom',z)}"
+    p.evaluate(agrandir, 1.5)
+    click('cal-encore')
+    attendre(p, "[...document.querySelectorAll('#oe-attendu .oe-vers b')].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=document.querySelector('.oe-barre').getBoundingClientRect().top})")
+    snap('oreille-agrandie')
+    p.evaluate(agrandir, 1)
+    click('cal-encore')
+    # Un passage que personne n'a entendu ne compte pas, et un second toucher trop rapide non plus. L'avis qui le dit ne couvre pas ce qui sert à juger.
+    placer(0)
+    p.locator('.oe-juge [data-oe=cal-juste]').dispatch_event('click')
+    attendre(p, "document.querySelector('#status').textContent.includes('Écoute d’abord ce passage.')")
+    assert p.evaluate("document.querySelector('#status').getBoundingClientRect().bottom<=document.querySelector('.oe-juge').getBoundingClientRect().top"), 'l’avis couvre les boutons'
+    assert p.locator('#oe-rang').text_content() == 'Début 1 sur 2'
+    entendu(p)
+    p.locator('.oe-juge [data-oe=cal-juste]').dblclick()
+    p.wait_for_timeout(300)
+    assert p.locator('#oe-rang').text_content() == 'Début 2 sur 2' and p.evaluate(lire)['r'] == avant
     click('cal-tard')
     attendre(p, "document.querySelector('.oe-instant').textContent.length>3")
     p.wait_for_timeout(300)
@@ -83,9 +107,19 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     click('cal-tot')
     p.wait_for_timeout(300)
     assert p.evaluate(lire)['r'] == avant
-    click('cal-juste')
+    # Touché deux fois vite, le repère bouge deux fois, et rien d'autre ne naît ; à partir du quatrième pas du même côté, une demi-seconde à la fois.
+    for sens, total in ('cal-tard', 1), ('cal-tot', 0):
+        p.locator(f'.oe-juge [data-oe={sens}]').dblclick()
+        p.wait_for_timeout(300)
+        assert p.evaluate(lire)['r'] == [avant[0], avant[1] + (200 if total else 600)], sens
+        p.locator(f'.oe-juge [data-oe={sens}]').dblclick()
+        p.wait_for_timeout(300)
+        assert p.evaluate(lire)['r'] == [avant[0], avant[1] + 800 * total], sens
+    entendu(p)
+    p.locator('.oe-juge [data-oe=cal-juste]').dblclick()
     attendre(p, "document.querySelector('#status').textContent.includes('Tous les débuts sont vérifiés')")
-    assert p.locator('.oe-touches').is_visible() and p.evaluate(lire)['v'] == {}
+    p.wait_for_timeout(200)
+    assert p.locator('.oe-touches').is_visible() and p.evaluate(lire) == {'r': avant, 'v': {}}, 'le toucher de trop ne pose rien'
     p.locator('#oe-page header a').first.click()
     click('vers:0')
     click('jouer')
@@ -119,9 +153,10 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     with p.expect_download() as transfert:
         click('avec')
     fichier = transfert.value.path()
+    pose(p)
+    # Ce fichier n'a pas de nom qui dise ce qu'il est : son contenu suffit.
     p.evaluate("location.hash='oeuvres/ajouter'")
-    click('mode:2')
-    p.set_input_files('#oe-fichier',fichier)
+    p.set_input_files('#oe-fichiers', fichier)
     p.wait_for_selector('#oe-voix')
     assert p.locator('#oe-voix option').count()==1
 
@@ -137,20 +172,19 @@ def check_oeuvres(browser, route, entry, width, height, capture):
         z.writestr('oeuvre.json', json.dumps(f))
         z.writestr('groupe-exact.audio', son)
     p.evaluate("location.hash='oeuvres/ajouter'")
-    click('mode:2')
-    p.set_input_files('#oe-fichier', dict(name='recu.zip', mimeType='application/zip', buffer=envoi.getvalue()))
+    p.set_input_files('#oe-fichiers', dict(name='recu.zip', mimeType='application/zip', buffer=envoi.getvalue()))
     attendre(p, "document.querySelectorAll('#oe-voix option').length===2")
     voix = p.evaluate("[...document.querySelector('#oe-voix').options].map(o=>o.text+(o.selected?' *':''))")
     assert voix == ['Solo', 'Groupe · à vérifier *'], voix
     click('plus')
     p.locator('#oe-dialog a[href$="/caler"]').click()
     rang = lambda n: attendre(p, f"document.querySelector('#oe-rang').textContent==='Début {n} sur 3'")
-    titre = lambda t: attendre(p, f"document.querySelector('.oe-atelier header small').textContent.endsWith('Groupe · {t}')")
+    titre = lambda t: attendre(p, f"document.querySelector('.oe-atelier header small')?.textContent.endsWith('Groupe · {t}')")
     titre('à vérifier')
     click('cal-oreille')
     for n in 1, 2:
         rang(n)
-        click('cal-juste')
+        juste(p)
     rang(3)
     # Un début déjà jugé bouge avant la fin de la vérification : l'oreille repart de lui, et non du suivant.
     click('cal-fini')
@@ -160,19 +194,31 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     click('cal-oreille')
     for n in 1, 2, 3:
         rang(n)
-        click('cal-juste')
+        juste(p)
     titre('vérifiée')
-    # Un repère déplacé ensuite remet la voix « à vérifier » : l'oreille repart de lui.
+    # Un repère déplacé ensuite remet la voix « à vérifier » : l'oreille n'entend que lui, et tout s'écoute encore si on le veut.
     click('cal-plus:1')
     titre('à vérifier')
+    attendre(p, "document.querySelector('#oe-ecoute').textContent.startsWith('Écouter le passage à vérifier')")
+    click('cal-tout')
+    rang(1)
+    click('cal-fini')
     click('cal-oreille')
-    for n in 2, 3:
+    for n in 1, 2, 3:
         rang(n)
-        click('cal-juste')
+        juste(p)
+    titre('vérifiée')
+    click('cal-plus:1')
+    click('cal-oreille')
+    attendre(p, "document.querySelector('#oe-rang').textContent==='Début 1 sur 1'&&document.querySelector('.oe-instant').textContent.startsWith('0:02,7')")
+    juste(p)
+    titre('vérifiée')
+    click('cal-minus:1')
+    click('cal-oreille')
+    juste(p)
     titre('vérifiée')
     # Un vers remis par « Insérer ici » garde son début, que l'ancien repère soit retiré avant ou après : ce n'est pas une reprise.
     liste = lambda *l: attendre(p, "JSON.stringify([...document.querySelectorAll('#oe-reperes [data-oe^=\"cal-play\"]')].map(b=>b.textContent))===" + json.dumps(json.dumps(list(l), ensure_ascii=False, separators=(',', ':')), ensure_ascii=False))
-    placer = lambda ms: p.evaluate("ms=>{const r=document.querySelector('#oe-temps');r.value=ms;r.dispatchEvent(new Event('input',{bubbles:true}))}", ms)
     liste('0.40 s · V1 / 1', '2.60 s · V2 / 1', '5.00 s · V3 / 1')
     p.fill('#oe-ins', '2')
     placer(3000)
@@ -214,17 +260,31 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     click('cal-oreille')
     for n in 1, 2, 3:
         rang(n)
-        click('cal-juste')
+        juste(p)
     titre('vérifiée')
-    # Dans l'application Android, le texte et les repères partent sans rien demander ; les sons restent.
+    # Dans l'application Android, deux envois : le texte et les repères, ou la fiche ; les sons restent.
     p.evaluate("window.TurathSave={postMessage:s=>{window.copie=s}}")
     click('export')
+    assert [b.get_attribute('data-oe') for b in p.locator('#oe-dialog [data-oe]').all()] == ['sans', 'fiche', 'fin'], 'le son ne passe pas par là'
+    click('sans')
     attendre(p, '!!window.copie')
     parti = json.loads(p.evaluate('window.copie'))
     assert [t['nom'] for t in parti['pistes']] == ['Solo', 'Groupe · vérifiée'] and parti['pistes'][1]['reperes'] == [[400, 0, 1], [2600, 1, 1], [5000, 2, 1]], parti['pistes']
+    pose(p)
+    assert not p.locator('#oe-dialog').count()
+    p.evaluate('delete window.copie')
+    click('export')
+    click('fiche')
+    attendre(p, '!!window.copie')
+    envoyee = json.loads(p.evaluate('window.copie'))
+    assert envoyee['schema'] == 'turath-fiche-1' and envoyee['nom'] == 'TURATH-le-jardin-au-matin.txt', envoyee
+    lignes = envoyee['texte'].split('\n')
+    assert lignes[:6] == ['Titre : Le jardin au matin', 'Cheikh : Camille', 'Genre : Poème', 'Source du texte : Carnet de voyage', 'Voix : Solo', 'Voix : Groupe'], lignes[:8]
+    assert lignes[7:9] == ['1', 'Le jardin se réveille * sous un voile de brume'], lignes[6:10]
+    pose(p)
     assert not p.locator('#oe-dialog').count()
     p.evaluate("delete window.TurathSave;delete window.copie")
-    p.evaluate("location.hash='oeuvres/ajouter'")
+    p.evaluate("location.hash='oeuvres/ajouter/coller'")
     p.fill('#oe-colle', 'فِي الْحَدِيقَةِ * وَرْدَةٌ | Fī al-ḥadīqati wardatun | Dans le jardin, une rose.\nعَلَى الْغُصْنِ * عُصْفُورٌ | ʿAlā al-ghuṣni ʿuṣfūrun | Sur la branche, un oiseau.\nفِي السَّمَاءِ * سَحَابَةٌ | Fī as-samāʾi saḥābatun | Dans le ciel, un nuage.')
     click('apercu')
     for k, v in [('titre','Le jardin'),('maitre','Camille'),('source','Poème de démonstration')]:
@@ -243,10 +303,10 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     snap('fiche')
     for theme in THEMES:
         poser_theme(p, theme)
-        lisible(p, '#oe-page', (theme, 'fiche', width), '.oe-carte')
+        lisible(p, '#oe-page', (theme, 'fiche', width), degrades=True)
         p.evaluate("location.hash='oeuvres'")
         p.wait_for_selector('.oe-ligne')
-        lisible(p, '#oe-page', (theme, 'accueil', width), '.oe-carte')
+        lisible(p, '#oe-page', (theme, 'accueil', width), degrades=True)
         p.go_back()
         p.wait_for_selector('.oe-fiche')
     poser_theme(p, 'ivory')
@@ -294,6 +354,7 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     click('stock')
     assert 'Aucun son.' in p.locator('#oe-dialog').inner_text()
     click('fin')
+    pose(p)
     p.evaluate("location.hash='parametres'")
     p.locator('#rg-fichier').set_input_files({'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': copie.encode()})
     p.wait_for_selector('.rg-venu')
@@ -308,3 +369,6 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     click('fin')
     assert not errors, errors
     p.close()
+    check_ajout(browser, route, entry, width, height, capture)
+    if width == 393:
+        check_incidents(browser, route, entry, width, height, capture)

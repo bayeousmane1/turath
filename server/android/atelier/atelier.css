@@ -1,0 +1,90 @@
+/* L'atelier : les pièces de la page « Ajouter » (oeuvres.css), et ce qui lui est propre. */
+body[data-space=atelier] .workspace>main{padding-top:0}
+body[data-space=atelier] .workspace>footer{display:none}
+@media(max-width:600px){body[data-space=atelier] .workspace>.top{display:none}}
+#at-page{padding:10px 0 120px}
+.at-dit{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* Sans la clé de qui publie, l'atelier ne se propose pas dans les menus. */
+body:not([data-atelier]) #main-nav a[href="#atelier"]{display:none}
+.at-suite{min-height:210px;padding-block:clamp(26px,6vw,44px);text-align:center}
+.at-suite p{margin:6px auto 18px;max-width:52ch;font-size:15px;line-height:1.5;text-wrap:balance}
+.at-suite :is(a,button){min-height:56px;padding-inline:26px;font-size:17px}
+.at-suite .oe-ruban{letter-spacing:.05em}
+.at-suite .oe-ruban:focus{outline:0}
+.at-suite .oe-ruban:focus-visible{outline:2px solid #e9bd62;outline-offset:4px}
+.oe-zone .at-suite .at-discret{display:flex;justify-content:center;width:fit-content;min-height:44px;margin:8px auto -6px;box-shadow:none;color:#fce4ac;font-size:15px;font-weight:500}
+.oe-zone .at-suite h2 a{display:inline-flex;align-items:center;min-height:44px;margin:-6px 0;padding:0 8px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:none}
+.oe-zone .at-faire:where(:not(.oe-carte>*)){width:100%;min-height:48px;margin-top:10px;border:0;border-radius:26px;color:#fff1c8;background:#064832;font-weight:700;font-size:15px}
+.oe-zone .at-faire:disabled{opacity:.7}
+.at-cle .at-faire{margin:0 0 6px}
+.at-cle .oe-etape-titre{margin-top:22px}
+.at-cle label{margin-top:0}
+.at-cle strong{color:var(--text)}
+.oe-zone .at-discret{padding:4px 6px;border:0;background:none;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.oe-zone .at-plus{width:100%;margin-top:12px;color:var(--gold);background:var(--oe-pale)}
+.oe-zone [data-at][aria-busy=true]{opacity:.7;cursor:progress}
+.at-carte{contain-intrinsic-size:auto 190px}
+.oe-zone .oe-oeuvre.at-carte>a{margin-inline-end:0}
+.oe-zone .oe-oeuvre.at-carte>:is(.at-faire,[data-at]){position:relative;top:auto;right:auto;display:flex;justify-content:center;margin-top:9px;padding:8px 14px;color:#fff1c8;background:#064832;font:700 15px/1.3 system-ui;text-align:center}
+.oe-zone .oe-oeuvre.at-carte>.at-discret{color:var(--gold);background:none}
+.oe-zone .oe-oeuvre.at-carte>.at-celle{border:1px solid var(--oe-fin);text-decoration:none}
+.at-carte .oe-alerte a{position:relative}
+/* Une qaṣîda en ligne se reconnaît à son cheikh, et s'écoute d'ici. */
+.oe-zone .oe-oeuvre.at-parue{padding-inline-end:70px}
+.oe-zone .at-parue>a:first-child{display:flex;align-items:center;gap:11px}
+.at-parue img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover}
+.oe-zone .oe-oeuvre>.at-lire{position:absolute;top:14px;right:12px;display:grid;place-content:center;width:46px;height:46px;margin:0;padding:0;border:0;border-radius:50%;color:#ffe9b7;background:#084732}
+.oe-zone .oe-oeuvre>.at-lire::after{display:none}
+.at-voix{margin:8px 0 4px;padding:0;list-style:none}
+.at-voix li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:7px 0;border-top:1px solid var(--oe-fin);font-size:14.5px}
+.at-voix li span{flex:1 1 130px;font-weight:600}
+.at-voix li>:not(span){margin-inline-start:auto}
+.at-voix small{text-align:end}
+.at-avance{margin:auto 0 0;padding-top:8px}
+.at-avance p{display:flex;justify-content:space-between;gap:12px;margin:0 0 7px;max-width:none;font:600 13.5px/1.4 system-ui;color:var(--gold);text-align:start}
+.at-avance b{font-variant-numeric:tabular-nums}
+.at-avance progress{display:block;appearance:none;width:100%;height:7px;border:0;border-radius:8px;overflow:hidden}
+.at-avance progress::-webkit-progress-bar{background:var(--oe-fin)}
+.at-avance progress::-webkit-progress-value{background:linear-gradient(90deg,#c3953b,#e9bd62);border-radius:8px;transition:inline-size .3s}
+.at-suite .at-avance{max-width:430px;margin:10px auto 12px}
+.at-suite .at-avance p{color:#fce4ac;margin-inline:0}
+.at-suite .at-avance progress{height:8px;margin:0}
+.at-suite .at-avance progress::-webkit-progress-bar{background:#527363}
+.at-ailleurs{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--oe-fin)}
+.at-ailleurs strong{flex:1;min-width:0;font:650 16px/1.35 var(--book)}
+.at-gestes .oe-rang{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;margin:0 0 8px;padding:10px 14px;text-align:start}
+.at-gestes :last-child{margin-bottom:0}
+.at-gestes [data-at^=retirer] strong{color:color-mix(in srgb,#c2412c 58%,var(--text))}
+.at-rappel{grid-template-columns:1fr}
+.at-rappel:empty{display:none}
+.oe-atelier-lien{margin:22px 0 0;text-align:center}
+.oe-zone .oe-atelier-lien a{border:0;background:none;color:var(--gold)}
+/* La feuille où l'on publie */
+#at-dialog{padding:22px;width:min(calc(94vw/var(--lv-zoom,1)),480px);max-height:calc(88dvh/var(--lv-zoom,1));outline:0;text-wrap:balance;background:var(--bg);border-radius:22px;border:1px solid var(--oe-fin);box-shadow:0 14px 50px #001c1940}
+#at-dialog::backdrop{background:#001e1866;backdrop-filter:blur(3px)}
+#at-dialog>p{margin:8px 0 14px;font-size:15px;color:var(--muted)}
+#at-dialog .oe-bloc{padding-bottom:4px}
+#at-dialog .oe-puces button{max-width:100%;white-space:normal;text-align:start;line-height:1.35}
+#at-dialog .oe-bloc h2{margin-bottom:8px}
+#at-dialog .at-fin{display:block;width:100%;margin:10px 0 0;background:none}
+#at-dialog .at-faire{min-height:54px;font-size:17px}
+#at-dialog fieldset{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;padding:0;border:0}
+#at-dialog legend{margin-bottom:6px;padding:0;font-weight:600}
+#at-dialog fieldset label{position:relative;flex:1 1 150px;margin:0}
+#at-dialog legend small{font-weight:400}
+/* Une autre qaṣîda a ses propres voix : rien à remplacer. */
+#at-dialog fieldset[data-reponse$="|meme|"]:has([value=autre]:checked)~fieldset[data-reponse*="|place|"]{display:none}
+.at-recite{margin:0 0 14px;padding:0;list-style:none}
+.at-recite li{padding:8px 0;border-top:1px solid var(--oe-fin)}
+.at-recite :is(strong,small){display:block}
+.at-recite strong{font:650 16px/1.35 var(--book)}
+.at-pas{margin:0 0 14px;padding-inline-start:20px}
+.at-pas li{margin:6px 0;line-height:1.5}
+#at-dialog fieldset input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#at-dialog fieldset span{display:grid;place-items:center;text-align:center;min-height:48px;padding:6px 10px;border:1px solid var(--oe-fin);border-radius:24px;background:var(--panel);font:600 14.5px/1.3 system-ui}
+#at-dialog fieldset :checked+span{color:#ffe9b7;background:#084732;border-color:#084732}
+#at-dialog fieldset :focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+#at-dialog [aria-invalid=true]:is(input),#at-dialog fieldset[aria-invalid=true] span{border-color:#c2412c}
+@media(prefers-reduced-motion:reduce){.at-avance progress::-webkit-progress-value{transition:none}}
+.oe-bloc>.at-voix{margin-bottom:0}
+.oe-bloc>.at-voix li:last-child{padding-bottom:0}

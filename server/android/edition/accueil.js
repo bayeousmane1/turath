@@ -1,5 +1,5 @@
 /* L'accueil et la recherche générale. */
-const RACCOURCIS=[['apprendre','apprendre','Apprendre'],['mushaf','page','Mushaf Warsh'],['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['patrimoine','arche','Patrimoine'],['quran/collection','audio','Récitants']];
+const RACCOURCIS=[['apprendre','apprendre','Apprendre'],['mushaf','page','Mushaf Warsh'],['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['qasaid','qasaid','Qaṣâ’id'],['quran/collection','audio','Récitants']];
 function accueil(){
   if(Famille.on())return Famille.home();
   const q=Quran.reading(),v=q.current,s=q.corpus.data.surahs[v.s-1],commence=v.key!=='1:1'||q.started;
@@ -16,6 +16,7 @@ function accueil(){
       </div>
     </section>
     <nav class="t-short" aria-label="Accès rapides">${court.map(([c,i,t])=>`<a href="#${c}"><span>${icon(i,25)}</span>${t}</a>`).join('')}</nav>
+    ${[...espaces.values()].map(x=>x.reprise?.()||'').join('')}
     <a class="t-live" href="#quran/live-intelligent"><span class="t-wave">${icon('live',30)}</span>
       <span><strong>Direct intelligent</strong><small>Suivre une récitation, avec le sens</small></span>
       <span class="t-launch">${icon('play',21)}</span></a>

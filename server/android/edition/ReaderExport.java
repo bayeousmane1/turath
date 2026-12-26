@@ -33,7 +33,9 @@ final class ReaderExport {
         SEANCE("TURATH-seance.json","Exporter la séance ?",
             "Les références et les horaires de la séance seront copiés, sans aucun son."),
         OEUVRE("TURATH-oeuvre.json","Envoyer cette œuvre ?",
-            "Le texte, sa source et les repères seront copiés, sans tes notes ni les sons.");
+            "Le texte, sa source et les repères seront copiés, sans tes notes ni les sons."),
+        FICHE("","Envoyer sa fiche ?",
+            "Un fichier texte, qui s’ouvre dans Word : les vers, leur source et les renseignements de l’œuvre, sans tes notes ni les sons.");
         private final String nom;
         final String titre,texte;
         Genre(String nom,String titre,String texte){this.nom=nom;this.titre=titre;this.texte=texte;}
@@ -47,12 +49,14 @@ final class ReaderExport {
                 default:return route.startsWith("oeuvres/")?OEUVRE:null;
             }
         }
+        String type(){return this==FICHE?"text/plain":"application/json";}
         boolean accepte(JSONObject o) throws JSONException{
             String schema=o.getString("schema");
             switch(this){
                 case SAUVEGARDE:return "turath-sauvegarde-1".equals(schema)&&o.getString("somme").matches("[a-f0-9]{64}")&&o.getJSONObject("contenu").length()>0;
                 case WIRD:{int n=o.getJSONArray("entries").length();return "turath-wird-1".equals(schema)&&n>0&&n<=12&&o.getString("checksum").matches("[a-f0-9]{64}");}
                 case OEUVRE:return "turath-oeuvre-1".equals(schema)&&o.getJSONArray("vers").length()>0;
+                case FICHE:return o.getString("nom").matches("TURATH-[a-z0-9-]{1,48}\\.txt")&&!o.getString("texte").trim().isEmpty();
                 default:return "turath-live-session-v1".equals(schema)&&o.getJSONArray("events").length()<=1500;
             }
         }
@@ -62,6 +66,7 @@ final class ReaderExport {
     private final Activity host;
     private byte[] pending;
     private Genre genre;
+    private String nom;
     private JavaScriptReplyProxy page;
     private boolean busy;
 
@@ -82,18 +87,24 @@ final class ReaderExport {
             if(g==null){message("Cet écran ne sait pas encore enregistrer ce fichier.");return;}
             busy=true;
             worker.execute(()->{
-                byte[] data=json.getBytes(StandardCharsets.UTF_8);
-                boolean bon=false;
-                try{bon=data.length<=LIMIT&&g.accepte(new JSONObject(json));}catch(JSONException|RuntimeException ignored){}
-                final boolean valide=bon;
+                byte[] lu=json.getBytes(StandardCharsets.UTF_8);
+                Genre vrai=g;String sien=g.nom();boolean bon=false;
+                try{
+                    JSONObject o=new JSONObject(json);
+                    // Une œuvre s'envoie aussi en fiche : la page en donne le nom et le texte, et seul le texte s'écrit.
+                    if(g==Genre.OEUVRE&&"turath-fiche-1".equals(o.getString("schema")))vrai=Genre.FICHE;
+                    bon=lu.length<=LIMIT&&vrai.accepte(o);
+                    if(bon&&vrai==Genre.FICHE){sien=o.getString("nom");lu=o.getString("texte").getBytes(StandardCharsets.UTF_8);}
+                }catch(JSONException|RuntimeException ignored){}
+                final boolean valide=bon;final Genre quoi=vrai;final String sous=sien;final byte[] data=lu;
                 host.runOnUiThread(()->{
                     if(!valide||host.isFinishing()||host.isDestroyed()||!host.hasWindowFocus()||!url.equals(view.getUrl())){
                         Arrays.fill(data,(byte)0);busy=false;
                         if(!valide)message("Impossible de préparer ce fichier.");
                         return;
                     }
-                    pending=data;genre=g;page=reply;
-                    new AlertDialog.Builder(host).setTitle(g.titre).setMessage(g.texte)
+                    pending=data;genre=quoi;nom=sous;page=reply;
+                    new AlertDialog.Builder(host).setTitle(quoi.titre).setMessage(quoi.texte)
                       .setPositiveButton("Choisir où l’enregistrer",(dialog,which)->pick())
                       .setNegativeButton("Annuler",(dialog,which)->discard())
                       .setOnCancelListener(dialog->discard()).show();
@@ -103,7 +114,7 @@ final class ReaderExport {
     }
     private void pick(){
         Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("application/json").putExtra(Intent.EXTRA_TITLE,genre.nom());
+            .setType(genre.type()).putExtra(Intent.EXTRA_TITLE,nom);
         try{host.startActivityForResult(intent,REQUEST);}
         catch(android.content.ActivityNotFoundException ex){discard();message("Sélecteur de documents indisponible.");}
     }
@@ -114,7 +125,7 @@ final class ReaderExport {
             discard();message("Rien n’a été enregistré.");return true;
         }
         byte[] bytes=pending;JavaScriptReplyProxy retour=page;
-        pending=null;genre=null;page=null;
+        pending=null;genre=null;nom=null;page=null;
         worker.execute(()->{
             boolean written=false;
             try{
@@ -137,7 +148,7 @@ final class ReaderExport {
     }
     private void discard(){
         if(pending!=null)Arrays.fill(pending,(byte)0);
-        pending=null;genre=null;page=null;busy=false;
+        pending=null;genre=null;nom=null;page=null;busy=false;
     }
     void close(){discard();worker.shutdown();}
 }

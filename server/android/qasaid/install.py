@@ -21,7 +21,7 @@ def lire(nom):
 
 
 def app(s):
-    code = '\n'.join(lire(n).split('\nif(typeof module===')[0] for n in ('coeur.js', 'cache.js', 'moteur.js', 'vues.js', 'controle.js', 'ui.js'))
+    code = '\n'.join(lire(n).split('\nif(typeof module===')[0] for n in ('coeur.js', 'cache.js', 'moteur.js', 'vues.js', 'scene.js', 'controle.js', 'ui.js'))
     code = once(code, '@@SITE@@', f'https://{HOTE}/')
     return module(s, code, f'https://{HOTE}/')
 

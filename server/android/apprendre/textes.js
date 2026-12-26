@@ -23,7 +23,8 @@ function ouvrir({corpus,coupes,warsh,livre}){
   }
   /* Un texte ajouté : une ligne à la fois. Une ligne sans lettres arabes s'apprend sans micro. */
   async function texte(id){
-    const k='L'+id;if(memo.has(k))return memo.get(k);const l=(await livre(id)||[]).map(x=>String(x).trim()).filter(x=>/\p{L}/u.test(x));
+    const k='L'+id;if(memo.has(k)&&!k.startsWith('Loe_'))return memo.get(k);      // une œuvre se corrige : on relit son texte
+    const l=(await livre(id)||[]).map(x=>String(x).trim()).filter(x=>/\p{L}/u.test(x));
     return garder(k,l.map((t,i)=>{const m=O.mots(t);return {cle:`L${id}:${i+1}`,t,arabe:m.length>0,mots:m.length?m:t.split(/\s+/).map(x=>({t:x,k:''}))}}));
   }
   return {sourate,texte,oublier:()=>memo.clear()};

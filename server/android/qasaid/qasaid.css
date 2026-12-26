@@ -40,9 +40,21 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 #qs-point{position:absolute;top:-4px;right:-3px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--bg);border-radius:50%;background:#2a7252;color:#fff}
 .qs-accueil .lr-onglets{margin:14px 0 0}
 .qs-accueil .t-search{margin:14px 0 0}
-.qs-maitres{display:flex;gap:4px;margin:0 calc(-1*var(--gutter));padding:18px calc(var(--gutter) - 7px) 6px;overflow-x:auto;scrollbar-width:none}
+.qs-maitres{display:flex;flex:1;gap:4px;min-width:0;padding:18px calc(var(--gutter) - 7px) 6px;overflow-x:auto;scrollbar-width:none}
 .qs-maitres::-webkit-scrollbar,.qs-puces::-webkit-scrollbar,.qs-segments::-webkit-scrollbar{display:none}
 .turath-qasida .qs-maitres button{flex:none;display:grid;justify-items:center;align-content:start;gap:8px;width:82px;padding:0 2px 6px;border-radius:14px;color:var(--q-texte);font:600 12.500px/1.250 var(--q-sans);text-align:center;text-wrap:balance}
+/* L'entrée du Fil reste à gauche ; les médaillons passent derrière elle */
+.qs-rangee{display:flex;margin:0 calc(-1*var(--gutter))}
+#qs-porte{flex:none;position:relative;padding:18px 0 6px calc(var(--gutter) - 7px)}
+#qs-porte:empty,#qs-porte:empty+.qs-maitres:before{display:none}
+#qs-porte:after{content:"";position:absolute;top:28px;right:-5px;width:1.500px;height:50px;border-radius:9px;background:linear-gradient(#0000,var(--q-or) 30% 70%,#0000)}
+#qs-porte:not(:empty)+.qs-maitres{padding-left:12px;-webkit-mask:linear-gradient(90deg,#0000 4px,#000 18px);mask:linear-gradient(90deg,#0000 4px,#000 18px)}
+.turath-qasida .qs-porte{display:grid;justify-items:center;align-content:start;gap:8px;width:82px;padding:0 2px 6px;border-radius:14px;color:var(--q-titre);font:750 13px/1.250 var(--q-sans);text-align:center}
+.qs-porte>.qs-etoile{width:68px;height:68px;filter:drop-shadow(0 5px 7px #00281966)}
+.qs-porte>.qs-etoile>path:first-child{stroke-width:1.500}
+.qs-porte .qs-trait{stroke-width:1.100}
+.qs-perle{fill:url(#qs-or44)}
+.qs-porte small{color:var(--q-doux);font:550 12.500px/1.250 var(--q-sans);text-wrap:balance}
 .qs-medaillon{display:block;width:68px;height:68px;overflow:visible;filter:drop-shadow(0 4px 5px #3a2a0d33);transition:filter .2s}
 .qs-anneau{fill:#fffdf6;stroke:#d8b466;stroke-width:1.700}
 .qs-lisere{fill:none;stroke:#ecd08c;stroke-opacity:.62;stroke-width:1}
@@ -71,7 +83,10 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-rubrique{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 4px;min-height:44px}
 .t-page.turath-qasida .qs-rubrique h2{flex:1 1 130px;color:var(--q-encre);font:700 14px/1.250 var(--q-sans);letter-spacing:.055em;text-transform:uppercase}
 .turath-qasida .qs-rubrique button{margin-right:-13px;padding:0 13px;border:1.400px solid transparent;border-radius:99px;color:var(--q-encre);font:600 14.500px/1 var(--q-sans);white-space:nowrap}
-.turath-qasida .qs-rubrique>div{display:flex;flex-wrap:wrap;gap:4px;margin-right:-13px}.turath-qasida .qs-rubrique>div button{margin-right:0}
+.turath-qasida .qs-rubrique>div{display:flex;flex-wrap:wrap;gap:4px;margin-inline:-13px}.turath-qasida .qs-rubrique>div button{margin-right:0}
+/* Le texte des filtres s'aligne sur les bords ; en tête de ligne, une pastille visible s'aligne par son contour. */
+.turath-qasida .qs-rubrique>div:has([data-qs=neuves],button[aria-pressed=true]:first-child){margin-left:0}
+.turath-qasida .qs-rubrique [data-qs=neuves]{border-color:var(--q-menthe-b);color:var(--q-menthe-t)}
 .turath-qasida .qs-rubrique button[aria-pressed=true]{border-color:var(--q-menthe-b);background:var(--q-menthe);color:var(--q-menthe-t)}
 .qs-liste{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .qs-carte{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 6px;border:1.400px solid var(--q-filet);border-radius:16px;background:var(--q-carte);box-shadow:var(--q-ombre)}
@@ -87,10 +102,11 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-carte .qs-aussi{color:var(--q-doux);font:italic 500 14.500px/1.300 var(--book)}
 .qs-carte .qs-dans{color:var(--q-encre);font-weight:600}
 .qs-carte .qs-etape{color:var(--q-menthe-t);font-weight:600}
+.qs-neuve{margin:1px auto 2px 0;padding:3px 8px;border-radius:99px;background:var(--q-menthe);color:var(--q-menthe-t);font:700 11.500px/1.200 var(--q-sans);letter-spacing:.01em;white-space:nowrap}
+.turath-qasida .qs-rubrique button small{font:inherit;font-variant-numeric:tabular-nums;opacity:.8}
 .qs-aimee{display:inline-block;color:var(--q-or);line-height:0;vertical-align:-1px}
 .qs-carte>a:first-child>.qs-s{flex:none;color:var(--q-or)}
-.qs-carte .qs-badge{width:44px;height:44px;filter:none}
-.qs-carte .qs-badge b{font-size:15px}
+.qs-carte .qs-badge{width:44px;height:44px;font-size:15px;filter:none}
 .t-page.turath-qasida .qs-rubrique h2 small{margin-left:6px;padding:2px 8px;border-radius:99px;background:var(--q-sable);font:600 12.500px/1.200 var(--q-sans);letter-spacing:0;font-variant-numeric:tabular-nums}
 .qs-encore{display:grid;justify-items:center;gap:2px;padding:10px 0 2px;color:var(--q-doux);font:500 13px/1.300 var(--q-sans)}
 .t-page.turath-qasida .qs-une-dans{color:#f1d694;font-weight:600}
@@ -161,7 +177,15 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-marque>.qs-num:after{content:"";display:inline-block;width:9px;height:13px;margin-left:9px;vertical-align:-2px;background:var(--q-or);clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}
 .qs-ar{margin:2px 0 4px;font:500 var(--qs-ar,27px)/1.900 var(--q-ar)}
 .qs-ar>span{display:grid;justify-items:start}
-.qs-ar b,.qs-lat b{font-weight:inherit}.qs-actif b{transition:color .2s}
+.qs-ar b,.qs-lat b{font-weight:inherit}
+/* La lumière passe de mot en mot : celui qui se dit monte jusqu'à l'or vif, ceux qui sont dits gardent un or posé, les suivants restent clairs.
+   Sa lueur est une tache à part, dont seule l'opacité change : une ombre de texte qui grandit referait la mise en page à chaque image. */
+.qs-parole{position:relative;transition:color .5s ease-out}
+.qs-parole:after{content:"";position:absolute;z-index:-1;inset:-.08em -.42em;border-radius:50%;background:radial-gradient(closest-side,#f3d2822e,#f3d28217 50%,#0000);opacity:0;pointer-events:none;transition:opacity .7s ease-out}
+html[data-theme=lapis] .qs-scene .qs-parole:after{background:radial-gradient(closest-side,#dbe6ff3d,#dbe6ff1c 52%,#0000)}
+.qs-parole.qs-lueur{color:#f3d282}
+.qs-parole.qs-vif{color:#ffedb8;transition:color var(--monte,.4s) ease-in-out}
+.qs-parole.qs-vif:after{opacity:1;transition:opacity var(--monte,.4s) ease-in-out}
 .qs-ar b:last-child:not(:only-child){justify-self:end}
 .qs-ar i{display:none;width:.260em;height:.260em;border-radius:50%;background:var(--q-or)}
 .qs-ar .qs-seul{justify-items:center}
@@ -185,14 +209,16 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
 .qs-actif>.pt-coins{position:absolute;inset:6px;color:#d6b368;pointer-events:none}
 .qs-actif>:is(.qs-num,.qs-cote){display:none}
 .qs-act-haut,.qs-act-bas{display:flex;align-items:center;justify-content:space-between;gap:9px}
-.qs-badge{position:relative;display:grid;place-items:center;flex:none;width:48px;height:48px;filter:drop-shadow(0 0 7px #e9c67399)}
+.qs-badge{position:relative;display:grid;place-items:center;flex:none;width:48px;height:48px;font-size:16px;filter:drop-shadow(0 0 7px #e9c67399)}
 .qs-badge>svg{position:absolute;inset:0;width:100%;height:100%;color:#a8792a}
 .qs-badge path:first-child{fill:url(#qs-or44)}
 .qs-badge .qs-trait{stroke-width:.9}
-.qs-badge b{position:relative;color:#3a2a08;font:800 16px/1 var(--q-sans);font-variant-numeric:tabular-nums}
+.qs-badge b{position:relative;color:#3a2a08;font:800 1em/1 var(--q-sans);font-variant-numeric:tabular-nums}
+/* Un long poème passe cent vers : le numéro reste dans la ligne gravée de l'étoile, plus petit, comme dans les livres. */
+.qs-badge .qs-cent{font-size:.75em;letter-spacing:-.04em}
+.qs-badge .qs-mille{font-size:.6em;letter-spacing:-.04em}
 .qs-actif :is(.qs-ar,.qs-lat){font-size:calc(var(--qs-ar,27px)*1.080);color:#fffaf0}
 .qs-actif .qs-lat{font-size:calc(var(--qs-ar,27px)*.80)}
-.qs-actif[data-m="1"] b:first-child,.qs-actif[data-m="2"] :is(.qs-ar,.qs-lat) b:last-child:not(:only-child),.qs-actif[data-m=tout] :is(.qs-ar,.qs-lat) b,.qs-actif[data-m="1"] b:only-child,.qs-actif[data-m="2"] b:only-child{color:#f3d282;text-shadow:0 0 14px #f3d28240}
 .turath-qasida .qs-actif .qs-phon{color:#efcf85}
 .turath-qasida .qs-actif :is(.qs-trad,.qs-wolof){color:#f6f0df}
 .qs-act-bas{margin-top:14px}
@@ -355,7 +381,8 @@ body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!im
 [data-l~=l] .qs-vers{padding-inline:22px}
 [data-l~=l] .qs-vers.qs-actif{padding-inline:28px}
 [data-l~=l] .qs-console{padding-inline:32px}
-.turath-qasida[data-l~=l] .qs-maitres button{width:98px}
+.turath-qasida[data-l~=l] :is(.qs-maitres button,.qs-porte){width:98px}
+[data-l~=l] .qs-porte>.qs-etoile{width:80px;height:80px}
 [data-l~=l] .qs-medaillon{width:80px;height:80px}
 [data-l~=s] .qs-une{padding:22px 18px 20px}
 [data-l~=s] .qs-choisie>small,[data-l~=s] .qs-segments .qs-s{display:none}
@@ -405,4 +432,294 @@ body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!im
 [data-l~=m] .qs-voix>div{flex:1 1 60%}
 [data-l~=m] .qs-voix>.qs-cote{margin-left:auto}
 [data-l~=m] .qs-duo>*{white-space:normal}
+/* ---- La scène : la lecture immersive ----
+   Un ciel (dégradé, rosace, halo), un film de tableaux, des commandes qui s'effacent. Rien n'y bouge que par transformation et opacité. */
+body:has(.qs-scene){overflow:hidden}
+body:has(.qs-scene) :is(.skip,.sidebar,.mobile-nav,.workspace>.top,.workspace>footer){display:none}
+.qs-scene{--n:2 22 15;--nuit:rgb(var(--n));--haut-sur:calc(env(safe-area-inset-top)/var(--lv-zoom,1));--bas-sur:calc(env(safe-area-inset-bottom)/var(--lv-zoom,1));--g-sur:calc(env(safe-area-inset-left)/var(--lv-zoom,1));--d-sur:calc(env(safe-area-inset-right)/var(--lv-zoom,1));position:fixed;inset:0;z-index:4000;overflow:hidden;isolation:isolate;background:var(--nuit);color:#fffaf0;touch-action:none;overscroll-behavior:none;font-family:var(--q-sans)}
+.qs-scene :is(h1,h2,p){margin:0}
+.qs-ciel{position:absolute;inset:0;overflow:hidden;background:radial-gradient(130% 80% at 50% 38%,#0e5340 0,#0a3e2f 34%,#06291d 66%,var(--nuit));animation:qs-lever .7s ease-out}
+html[data-theme=lapis] .qs-scene{--n:4 11 32}
+html[data-theme=lapis] .qs-ciel{background:radial-gradient(130% 80% at 50% 38%,#1c4087 0,#143175 34%,#0a1b48 66%,var(--nuit))}
+@keyframes qs-lever{from{opacity:0}}
+.qs-deja>.qs-ciel{animation:none}
+/* Le texte n'est pas encore là, ou n'a pas pu venir : au centre du même ciel, dans les couleurs du vers */
+.qs-scene>.qs-rien{position:absolute;inset:0;z-index:1;display:grid;align-content:center;justify-items:center;padding:calc(72px + var(--haut-sur)) calc(28px + var(--d-sur)) calc(28px + var(--bas-sur)) calc(28px + var(--g-sur));color:#e6cb88;text-wrap:balance}
+.qs-scene>.qs-rien strong{color:#fffaf0;font:700 21px/1.300 var(--book)}
+.qs-scene>.qs-rien>.qs-s{margin:0 0 10px;color:#ecca7a}
+.qs-scene>.qs-rien .qs-badge{margin:0 0 12px}
+.qs-scene>.qs-rien .qs-or{margin-top:20px}
+.qs-scene>.qs-haut>div:last-child{margin-right:57px}
+/* La rosace et le halo sont les deux plus grandes surfaces qui bougent. Ils avancent vingt fois par seconde, par pas trop petits pour se voir : l'appareil les redessine
+   une image sur trois, et garde ses forces pour les mots et les gestes */
+.qs-tour{position:absolute;left:50%;top:41%;width:min(168vw/var(--lv-zoom,1),112vh/var(--lv-zoom,1),1100px);aspect-ratio:1;translate:-50% -50%;opacity:.3;transition:opacity .9s ease;animation:qs-tour 260s steps(5200) infinite paused}
+.qs-efface .qs-tour{opacity:.22}
+.qs-joue .qs-tour{animation-play-state:running}
+.qs-cran{width:100%;height:100%;transform:rotate(var(--cran,0deg));transition:transform 1.400s cubic-bezier(.2,.7,.2,1)}
+.qs-rosace{display:block;width:100%;height:100%;overflow:visible}
+.qs-halo{position:absolute;left:50%;top:41%;width:min(150vw/var(--lv-zoom,1),96vh/var(--lv-zoom,1),980px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#f0c86a26,#e9b9501f 34%,#d9a53a10 66%,#0000);transform:scale(calc(.74 + .3*var(--h,0)));opacity:calc(.3 + .7*var(--h,0));transition:transform .75s steps(15),opacity .75s steps(15)}
+.qs-cadre{position:absolute;z-index:2;pointer-events:none;inset:calc(10px + var(--haut-sur)) calc(10px + var(--d-sur)) calc(10px + var(--bas-sur)) calc(10px + var(--g-sur));color:#d6b368;opacity:0;transition:opacity .9s ease;--pt-coin:58px}
+.qs-cadre:before{content:"";position:absolute;inset:0;border:1px solid #d6b368;border-radius:14px;opacity:.75;-webkit-mask:linear-gradient(#000 0 0) 50% 0/calc(100% - 132px) 100% no-repeat,linear-gradient(#000 0 0) 0 50%/100% calc(100% - 132px) no-repeat;mask:linear-gradient(#000 0 0) 50% 0/calc(100% - 132px) 100% no-repeat,linear-gradient(#000 0 0) 0 50%/100% calc(100% - 132px) no-repeat}
+.qs-efface:not(.qs-comble) .qs-cadre{opacity:.62}
+/* Sur le lapis, un halo d'or tournerait au gris : il est de lune */
+html[data-theme=lapis] .qs-halo{background:radial-gradient(closest-side,#dbe6ff20,#a9c0f01d 36%,#6f95ea17 68%,#0000)}
+/* L'en-tête et les commandes, sur un voile de nuit : le vers d'avant et celui d'après s'y perdent */
+.qs-scene>.qs-haut{position:absolute;z-index:3;inset:0 0 auto;min-height:calc(64px + var(--haut-sur));margin:0;padding:calc(8px + var(--haut-sur)) calc(14px + var(--d-sur)) 8px calc(14px + var(--g-sur));border:0}
+.qs-scene>.qs-haut:before,.qs-bord:before{content:"";position:absolute;z-index:-1;inset:0 0 -44px;background:linear-gradient(var(--nuit) 30%,rgb(var(--n)/.72) calc(100% - 48px),#0000);pointer-events:none;transition:opacity .5s}
+.qs-scene h1{overflow:hidden;color:#fdf6e3;font:700 18.500px/1.250 var(--book);text-overflow:ellipsis;white-space:nowrap}
+.qs-scene>.qs-haut p{overflow:hidden;color:#e6cb88;font:550 13.500px/1.300 var(--q-sans);font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap}
+#qs-qui:before{content:" · "}
+/* Debout, un long titre va à la ligne, et la voix a la sienne : son nom se lit entier. Couché, la place est en largeur. */
+.qs-scene:not(.qs-couche) h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;text-wrap:balance}
+.qs-scene:not(.qs-couche)>.qs-haut :is(p,p span){white-space:normal;text-wrap:balance}
+.qs-scene[data-l~=e]:not(.qs-couche) #qs-qui{display:block;margin-top:1px;font-size:12.500px}
+.qs-scene[data-l~=e]:not(.qs-couche) #qs-qui:before{content:none}
+.turath-qasida.qs-scene .qs-haut .qs-rond{border-color:#ffffff30;background:#ffffff14;color:#f3d891}
+.qs-toile{position:absolute;inset:0;z-index:1;cursor:pointer;animation:qs-lever .5s ease-out}
+.qs-bord{position:absolute;z-index:3;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:4px;padding:0 calc(20px + var(--d-sur)) calc(14px + var(--bas-sur)) calc(20px + var(--g-sur))}
+.qs-bord:before{inset:-58px 0 0;background:linear-gradient(#0000,rgb(var(--n)/.14) 18px,rgb(var(--n)/.80) 46px,rgb(var(--n)/.96) 64px,var(--nuit) 100px)}
+.qs-bord>:not(.qs-dessus){width:min(100%,540px)}
+.qs-scene>.qs-haut,.qs-bord>:not(.qs-dessus){transition:opacity .5s ease}
+.qs-efface{cursor:none}
+.qs-efface>.qs-haut,.qs-efface>.qs-bord>:not(.qs-dessus),.qs-efface>.qs-bord:before{opacity:0;pointer-events:none}
+.qs-efface>.qs-bord{pointer-events:none}
+.qs-efface>.qs-toile{cursor:none}
+/* Les commandes parties, l'ombre gagne les bords du ciel, sous le vers. Par-dessus, un voile léger en haut et en bas : le vers d'avant s'y éteint au lieu de buter sur le
+   cadre ; un vers qui va jusque-là s'en passe */
+.qs-ciel:after{content:"";position:absolute;inset:0;background:radial-gradient(#0000 52%,rgb(var(--n)/.74) 80%,var(--nuit));opacity:0;transition:opacity .9s ease}
+.qs-efface>.qs-ciel:after{opacity:.92}
+.qs-toile:after{content:"";position:absolute;inset:0;background:linear-gradient(var(--nuit) calc(var(--haut-sur) + 52px),rgb(var(--n)/.6) calc(var(--haut-sur) + 74px),#0000 calc(var(--haut-sur) + 112px),#0000 calc(100% - 112px - var(--bas-sur)),rgb(var(--n)/.6) calc(100% - 74px - var(--bas-sur)),var(--nuit) calc(100% - 52px - var(--bas-sur)));opacity:0;pointer-events:none;transition:opacity .7s ease}
+.qs-efface:not(.qs-rase)>.qs-toile:after{opacity:1}
+/* Une ligne de temps très fine. Seul son bouton rond se tire : un balayage parti d'à côté reste un balayage, un toucher bref mène à l'endroit touché */
+.turath-qasida .qs-fine{cursor:pointer}
+.turath-qasida .qs-fine>input{pointer-events:none}
+.turath-qasida .qs-fine>input::-webkit-slider-thumb{pointer-events:auto}
+.turath-qasida .qs-fine>input:focus-visible{outline-offset:-5px}
+.qs-fine>i{position:absolute;left:0;right:0;top:20.500px;height:3px;border-radius:9px;background:linear-gradient(90deg,#d2a548,#f5dd98) 0/var(--p) 100% no-repeat,#ffffff33}
+.qs-onde.qs-fine:after{display:none}
+.qs-bord .qs-fil-temps{color:#f0dcae;font-size:13px}
+.qs-bord .qs-fil-temps>span{color:#c9c3ab}
+.qs-outils{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.turath-qasida .qs-outil{display:grid;justify-items:center;align-content:center;gap:6px;min-width:0;min-height:54px;border-radius:14px;color:#eee2c4;font:550 12.500px/1.150 var(--q-sans);white-space:nowrap}
+.qs-outil>.qs-s{color:#ecca7a}
+/* L'interrupteur des deux voix */
+.qs-deux{display:flex;gap:1px;margin-block:-3px;padding:2px;border:1px solid #d2ab5780;border-radius:99px;background:#ffffff12}
+.qs-deux>i{display:grid;place-items:center;width:31px;height:23px;border-radius:99px;color:#ecca7a}
+.qs-deux>.qs-ici{background:linear-gradient(140deg,#f3d891,#cf9f45);color:#0a3022}
+.turath-qasida :is(.qs-outil,.qs-rond):disabled{opacity:.4;cursor:default}
+.turath-qasida .qs-outil:is([aria-pressed=true],.qs-allume){color:#f6d98f}
+.qs-bord .qs-rang{margin-top:2px}
+.qs-scene .qs-dessus{padding-bottom:9px}
+.qs-scene .qs-dit{padding:6px 16px;border:1px solid #d2ab5780;border-radius:99px;background:rgb(var(--n)/.78);color:#f3d891;font:600 13.500px/1.250 var(--q-sans);text-align:center}
+.qs-scene .qs-dit:empty{display:none}
+.qs-scene .qs-annonce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Un vers qui prend toute la hauteur, ou l'écran couché : le voile s'arrête avant sa première ligne */
+:is(.qs-pleine,.qs-couche)>.qs-haut:before{bottom:-12px;background:linear-gradient(var(--nuit) 40%,rgb(var(--n)/.80) calc(100% - 20px),#0000)}
+/* Le film */
+.qs-film{position:absolute;inset:0;opacity:var(--f,1);transform:translate3d(0,var(--d,0px),0);transition:transform .38s cubic-bezier(.25,.7,.25,1),opacity .38s ease}
+.qs-film.qs-sorti{opacity:var(--f,0)}
+.qs-tableau{position:absolute;inset:0 0 auto;display:grid;justify-items:center;padding-inline:var(--marge,20px);text-align:center;opacity:0;transform:translate3d(0,var(--y,0px),0)}
+.qs-tableau[data-r]{transition:transform .38s cubic-bezier(.25,.7,.25,1),opacity .38s ease}
+.qs-tableau[data-r=ici]{opacity:var(--o,1)}
+.qs-tableau:is([data-r=avant],[data-r=apres]){opacity:var(--o,.2)}
+.qs-tableau.qs-bribe:is([data-r=avant],[data-r=apres]){opacity:var(--o,0)}
+/* Ce qui accompagne le vers s'en va d'abord, et ne revient qu'une fois l'autre passé : deux traductions ne se lisent jamais l'une sur l'autre */
+.qs-tableau>*{transition:opacity .28s ease .13s}
+.qs-tableau:is([data-r=avant],[data-r=apres],[data-r=parti])>:not(.qs-ar,.qs-lat,.qs-ensuite){opacity:0;transition:opacity .12s ease}
+/* Dans Le Fil, sous le dernier vers d'un passage : ce qui vient */
+.qs-tableau[data-k^=ensuite][data-r=apres]:not(.qs-bribe){opacity:var(--o,.75)}
+.qs-ensuite{display:grid;justify-items:center;gap:3px;max-width:min(100%,24em)}
+.qs-ensuite:before{content:"";width:34px;height:1.500px;margin-bottom:5px;background:linear-gradient(90deg,#0000,#ecca7a,#0000)}
+.qs-ensuite>small{color:#ecca7a;font:600 12.500px/1.200 var(--q-sans);letter-spacing:.040em}
+.qs-ensuite>strong{color:#fdf6e3;font:700 18px/1.250 var(--book);text-wrap:balance}
+.qs-tenu .qs-film,.qs-tenu .qs-tableau,.qs-net,.qs-net .qs-tableau{transition:none}
+.qs-tableau>.qs-badge{width:44px;height:44px;margin-bottom:clamp(6px,1.600vh/var(--lv-zoom,1),18px);font-size:15px;filter:none}
+.qs-scene :is(.qs-ar,.qs-lat){max-width:1080px;margin:0;color:#fffaf0}
+.qs-scene .qs-ar{font:500 var(--ar,40px)/1.780 var(--q-ar)}
+.qs-scene .qs-lat{font:600 calc(var(--ar,40px)*.8)/1.420 var(--book)}
+.qs-scene :is(.qs-ar,.qs-lat)>span{display:grid;justify-items:center;gap:.060em}
+.qs-scene :is(.qs-ar,.qs-lat) b{justify-self:center!important;text-wrap:balance}
+/* Une moitié trop longue pour une ligne : ses deux lignes restent ensemble, à distance de l'autre moitié */
+.qs-plis :is(.qs-ar,.qs-lat)>span{gap:.36em}
+.qs-plis .qs-ar{line-height:1.660}
+.qs-dense>.qs-badge{display:none}
+.qs-fleuron{width:min(230px,56%);height:auto;margin:clamp(8px,1.900vh/var(--lv-zoom,1),20px) 0 clamp(8px,1.700vh/var(--lv-zoom,1),18px)}
+.qs-dense>.qs-fleuron{margin-block:7px}
+.qs-sens{display:grid;gap:.55em;max-width:min(100%,29em);font-size:var(--sens,16px)}
+.turath-qasida.qs-scene .qs-phon{color:#f3d99b;font:italic 500 1.030em/1.450 var(--book);text-wrap:balance}
+.qs-phon span{white-space:nowrap}
+.qs-phon>b{display:inline-block;max-width:100%;font-weight:inherit}
+.turath-qasida.qs-scene :is(.qs-trad,.qs-wolof){color:#f2ecdb;font:450 1em/1.500 var(--q-sans);text-wrap:balance}
+.qs-sans-phon.qs-sans-trad .qs-tableau:not(:has(.qs-wolof)) .qs-fleuron{display:none}
+/* L'ouverture et la fin */
+.qs-tableau h2{color:#fdf6e3;font:700 clamp(25px,min(6.600vw,7vh)/var(--lv-zoom,1),42px)/1.200 var(--book);text-wrap:balance}
+.qs-tableau>.qs-etoile{width:58px;height:58px;margin-bottom:16px}
+.qs-grand{color:#f3d282;font:500 clamp(38px,min(11vw,13vh)/var(--lv-zoom,1),76px)/1.700 var(--q-ar)}
+.qs-de{color:#f3e0b0;font:550 16px/1.400 var(--q-sans)}
+.qs-dit-essai{max-width:24em;margin-top:18px!important;color:#e9dfc6;font:500 14px/1.450 var(--q-sans)}
+.qs-tableau>.qs-duo{width:min(100%,420px);margin-top:6px}
+.turath-qasida.qs-scene .qs-lien{margin-top:10px;color:#f3d891;text-decoration-color:#d2ab5780}
+/* ---- Le Fil : la même scène ; en bas, de qui est le passage, où il en est, et « Suivre en entier » ---- */
+.qs-bord-fil{gap:9px}
+.qs-fil-qui{display:flex;align-items:center;gap:13px;min-height:62px}
+.qs-fil-qui>*{animation:qs-parait .42s cubic-bezier(.25,.7,.25,1)}
+@keyframes qs-parait{from{opacity:0;transform:translate3d(0,10px,0)}}
+.qs-fil-qui>.qs-medaillon{flex:none;width:56px;height:56px}
+.qs-fil-qui>div{flex:1;min-width:0}
+.turath-qasida.qs-scene .qs-fil-qui h2{overflow:hidden;color:#fffaf0;font:700 18.500px/1.250 var(--book);text-overflow:ellipsis;white-space:nowrap}
+.turath-qasida.qs-scene:not(.qs-couche) .qs-fil-qui .qs-etire{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:15.500px;line-height:1.200;white-space:normal;text-wrap:balance}
+.turath-qasida.qs-scene .qs-fil-qui p{overflow:hidden;color:#e6cb88;font:550 13.500px/1.400 var(--q-sans);text-overflow:ellipsis;white-space:nowrap}
+.turath-qasida.qs-scene .qs-fil-qui .qs-fil-voix{display:flex;align-items:center;gap:6px;color:#e3dcc6}
+.qs-fil-voix>span{overflow:hidden;text-overflow:ellipsis}
+.qs-fil-ou{display:flex;align-items:center;gap:12px;color:#f0dcae;font:550 13px/1.200 var(--q-sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.qs-segs{display:flex;flex:1;gap:5px}
+.qs-segs>i{flex:1;height:3px;overflow:hidden;border-radius:9px;background:#ffffff38}
+.qs-segs b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#d2a548,#f5dd98);transform:scaleX(var(--k,0));transform-origin:0 50%;transition:transform .26s linear}
+.qs-bord-fil .qs-rang{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.turath-qasida .qs-bord-fil .qs-lire{width:56px;height:56px}.qs-bord-fil :is(.qs-saut,.qs-lire){flex:none}
+.qs-bord-fil .qs-lire>i{width:52px;height:52px;background:#ffffff14;color:#f6dc9a;box-shadow:inset 0 0 0 1.600px #d2ab57}
+.turath-qasida .qs-bord-fil .qs-or{flex:1 1 124px;min-width:0;margin-left:4px;min-height:52px;padding:4px 12px}
+/* Quand rien ne se dit, c'est écouter que l'on propose d'abord */
+.qs-scene:not(.qs-marche) .qs-bord-fil .qs-lire>i{background:linear-gradient(140deg,#f3d891,#cf9f45);color:#0a3022;box-shadow:none}
+.turath-qasida:not(.qs-marche) .qs-bord-fil .qs-or{border-color:#d2ab57;background:#ffffff14;color:#f6dc9a;box-shadow:none}
+.turath-qasida .qs-bord-fil .qs-or:disabled{opacity:.6}
+[data-l~=p] .qs-bord-fil .qs-or>.qs-s,.qs-court{display:none}
+.turath-qasida[data-l~=t] .qs-bord-fil .qs-or{padding-inline:6px;font-size:15px}
+/* Large : de qui est le passage et ce que l'on en fait, côte à côte ; le vers y gagne la place */
+.qs-filant[data-l~=l]:not(.qs-couche)>.qs-bord{grid-template-columns:minmax(0,1fr) auto;justify-items:stretch;gap:12px 24px;padding-inline:max(calc(20px + var(--g-sur)),calc(50% - 370px)) max(calc(20px + var(--d-sur)),calc(50% - 370px))}
+.qs-filant[data-l~=l]:not(.qs-couche)>.qs-bord>:not(.qs-dessus){width:auto}
+.qs-filant[data-l~=l]:not(.qs-couche)>.qs-bord>.qs-outils{grid-area:1/2;grid-auto-columns:82px}
+.qs-filant[data-l~=l]:not(.qs-couche)>.qs-bord>:is(.qs-fil-ou,.qs-rang){grid-column:1/-1}
+.qs-filant[data-l~=l]:not(.qs-couche) .qs-rang{justify-content:start}
+.turath-qasida.qs-filant[data-l~=l]:not(.qs-couche) .qs-or{flex:0 1 330px;margin-left:auto}
+#qs-fil-tri:empty{display:none}
+/* Sur un téléphone, le cheikh choisi a sa ligne sous le titre */
+.qs-filant[data-l~=e]>.qs-haut{flex-wrap:wrap}
+.qs-filant[data-l~=e]>.qs-haut>#qs-fil-tri:not(:empty){order:3;display:flex;flex:1 0 100%;justify-content:center;margin-top:-5px}
+.turath-qasida .qs-tri{display:inline-flex;align-items:center;gap:7px;max-width:min(100%,320px);min-height:44px;padding:0 12px;border:1px solid #d2ab5773;border-radius:99px;background:#ffffff14;color:#f6dc9a;font:600 13px/1.150 var(--q-sans);white-space:nowrap}
+.qs-tri>span{overflow:hidden;text-overflow:ellipsis}
+.qs-tableau>.qs-s{margin-bottom:14px;color:#ecca7a}
+.turath-qasida .qs-tableau>.qs-or{margin-top:20px;padding-inline:26px}
+/* La première fois : le geste à faire, à côté d'une flèche qui monte ; tant qu'il est écrit, le vers d'après lui laisse la place */
+.qs-apprend .qs-tableau[data-r=apres]{--o:0}
+.qs-geste:before{content:"";display:inline-block;width:7px;height:7px;margin:0 10px -1px 2px;border:solid currentColor;border-width:2px 0 0 2px;rotate:45deg;animation:qs-monte 1.300s ease-in-out infinite}
+@keyframes qs-monte{0%,100%{translate:0 2px}50%{translate:0 -3px}}
+/* Au lecteur, deux portes vers elle */
+.qs-seuil{display:flex;gap:10px;margin:14px 0}
+.turath-qasida .qs-seuil>.qs-astuce{flex:1;min-width:0;margin:0}
+.turath-qasida .qs-immersion{display:flex;flex:0 1 auto;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:4px 18px;border:1.600px solid #d2ab57;border-radius:99px;background:linear-gradient(112deg,#083324,#0e4d36);color:#f6dc9a;font:650 15px/1.200 var(--q-sans);box-shadow:0 8px 18px -12px #002819cc}
+/* Sur un téléphone, le bouton n'est que son dessin : l'astuce et lui tiennent sur une ligne */
+.turath-qasida[data-l~=e] .qs-immersion{flex:none;width:48px;padding:0;border-radius:50%}
+[data-l~=e] .qs-immersion>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.turath-qasida .qs-ouvre{position:relative;z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:auto;padding:0 14px;border:1px solid #d2ab5773;border-radius:99px;background:none;color:#f6dc9a;font:600 13.500px/1.150 var(--q-sans);white-space:nowrap}
+/* Couché, ou en écran partagé : les deux moitiés côte à côte, et les commandes sur une rangée */
+.qs-couche .qs-tableau>.qs-badge{display:none}
+.qs-couche .qs-tableau>.qs-etoile{width:44px;height:44px;margin-bottom:4px}
+.qs-couche :is(.qs-ar,.qs-lat)>span:not(.qs-seul){grid-template-columns:1fr auto 1fr;align-items:center;gap:.500em}
+.qs-couche :is(.qs-ar,.qs-lat) b:first-child:not(:last-child){justify-self:end!important}.qs-couche :is(.qs-ar,.qs-lat) b:last-child:not(:first-child){justify-self:start!important}
+.qs-couche .qs-ar i{display:block}
+.qs-couche .qs-plis :is(.qs-ar,.qs-lat) b{max-width:var(--pli,none)}
+.qs-couche .qs-fleuron{margin:4px 0 6px}
+.qs-couche .qs-sens{max-width:min(100%,58em)}
+.qs-couche>.qs-haut{min-height:calc(54px + var(--haut-sur));padding-block:calc(4px + var(--haut-sur)) 4px}
+.qs-couche>.qs-bord{grid-template-columns:auto minmax(80px,1fr) auto;align-items:center;gap:14px;padding-bottom:calc(6px + var(--bas-sur))}
+.qs-couche>.qs-bord:before{inset:-12px 0 0;background:linear-gradient(#0000,rgb(var(--n)/.88) 20px,var(--nuit))}
+.qs-couche>.qs-bord>:not(.qs-dessus){width:auto}
+.qs-couche>.qs-bord>.qs-fil-temps{justify-self:stretch}
+.qs-couche>.qs-bord>.qs-rang{order:-1;margin:0}
+.qs-couche .qs-outil>span:last-child,.qs-etroit .qs-rang .qs-puce{display:none}
+.qs-couche>.qs-bord>.qs-outils{grid-auto-columns:max-content;gap:2px}
+.turath-qasida.qs-couche .qs-outil{width:48px;min-height:48px}.turath-qasida.qs-couche .qs-outil:has(.qs-deux){width:76px}
+.turath-qasida.qs-couche .qs-lire{width:54px;height:54px}.qs-couche .qs-lire>i{width:50px;height:50px}
+/* sur un téléphone, la ligne du temps prend toute la largeur, au-dessus des boutons */
+.qs-serre>.qs-bord{grid-template-columns:auto minmax(0,1fr) auto;gap:0 14px}
+.qs-serre>.qs-bord>.qs-fil-temps{grid-area:1/1/2/4;margin-block:-8px -9px}
+.qs-serre>.qs-bord>.qs-rang{grid-area:2/1}
+.qs-serre>.qs-bord>.qs-outils{grid-area:2/3}
+/* ce que l'on doit savoir prend la place du sous-titre : sous l'en-tête, il n'y a que le vers */
+.qs-couche .qs-dessus{position:fixed;inset:calc(28px + var(--haut-sur)) 72px auto;padding:0}
+.qs-couche .qs-dit{padding:4px 16px;background:var(--nuit)}
+.qs-filant.qs-couche>.qs-bord{grid-template-columns:minmax(0,1fr) auto auto;gap:5px 14px}
+.qs-filant.qs-couche>.qs-bord>.qs-fil-ou{grid-column:1/-1;justify-self:stretch}
+.qs-filant.qs-couche>.qs-bord>.qs-fil-qui{grid-area:2/1;justify-self:stretch;min-height:54px}
+.qs-filant.qs-couche>.qs-bord>.qs-outils{grid-area:2/2}
+.qs-filant.qs-couche>.qs-bord>.qs-rang{grid-area:2/3;flex-wrap:nowrap}
+.qs-filant.qs-couche .qs-fil-qui>.qs-medaillon{width:46px;height:46px}
+.turath-qasida.qs-filant.qs-couche .qs-fil-qui h2{font-size:16.500px}
+.turath-qasida.qs-filant.qs-couche .qs-fil-qui p{font-size:12.500px}
+.turath-qasida.qs-filant.qs-couche .qs-or{flex:none}
+/* sur un téléphone, deux rangées à côté du médaillon : de qui est le passage, sur une ligne, et où il en est ; ce que l'on en fait, et la suite */
+.qs-filant.qs-serre>.qs-bord{grid-template-columns:auto auto minmax(0,1fr) minmax(160px,25%);gap:3px 14px}
+.qs-filant.qs-serre>.qs-bord>.qs-fil-qui{display:contents}
+.qs-filant.qs-serre .qs-fil-qui>.qs-medaillon{grid-area:1/1/3/2;width:60px;height:60px}
+.qs-filant.qs-serre .qs-fil-qui>div{grid-area:1/2/2/4;display:flex;justify-self:stretch;align-items:center;gap:12px}
+.qs-filant.qs-serre .qs-fil-qui>div>*{flex:0 1 auto;min-width:0}
+/* faute de place, le nom de la voix cède d'abord, puis celui du maître, puis le titre */
+.qs-filant.qs-serre .qs-fil-qui>div>h2{flex:none;max-width:46%}
+.qs-filant.qs-serre .qs-fil-qui>div>p:not(.qs-fil-voix){flex:none;max-width:33.500%}
+.qs-filant.qs-serre>.qs-bord>.qs-fil-ou{grid-area:1/4}
+.qs-filant.qs-serre>.qs-bord>.qs-outils{grid-area:2/2;margin-left:-13px}
+.qs-filant.qs-serre>.qs-bord>.qs-rang{grid-area:2/3/3/5;justify-self:end}
+.qs-filant.qs-mince>.qs-bord{padding-left:calc(6px + var(--g-sur))}
+.qs-filant.qs-mince :is(.qs-fil-qui>.qs-medaillon,.qs-long),.qs-filant[data-l~=m] .qs-long{display:none}
+.qs-filant.qs-mince .qs-court,.qs-filant[data-l~=m] .qs-court{display:inline}
+/* L'écran partagé, deux applications l'une au-dessus de l'autre : le vers garde sa place, sans médaillon ni outils ; ce que l'on doit savoir se dit dans l'en-tête */
+.qs-filant.qs-courte :is(.qs-fil-qui>.qs-medaillon,.qs-outils,.qs-fil-voix),.qs-filant.qs-courte>.qs-haut>#qs-fil-tri{display:none!important}
+.qs-filant.qs-courte .qs-fil-qui{min-height:0}
+.qs-filant.qs-courte .qs-fil-qui>div{display:flex;align-items:baseline;gap:10px}
+.qs-filant.qs-courte .qs-fil-qui>div>*{flex:0 1 auto;min-width:0}
+.qs-filant.qs-courte>.qs-bord{gap:4px;padding-bottom:calc(8px + var(--bas-sur))}
+.qs-courte .qs-dessus{position:fixed;inset:calc(30px + var(--haut-sur)) 72px auto;padding:0}
+.qs-courte .qs-dit{padding:4px 14px;background:var(--nuit)}
+/* Très étroit, ou agrandi : l'en-tête garde sa ligne, et les outils leur seul dessin */
+.qs-scene[data-l~=m]>.qs-haut{flex-wrap:nowrap}
+.qs-scene[data-l~=m]>.qs-haut>div{flex:1 1 0;order:0}
+.qs-scene[data-l~=m]>.qs-haut h1{font-size:15.500px}
+.qs-scene[data-l~=m]>.qs-haut #qs-qui{display:none}
+.qs-scene[data-l~=m] .qs-outil>span:last-child{display:none}
+.qs-scene[data-l~=m] .qs-outils{grid-auto-columns:max-content;justify-content:space-between}
+.turath-qasida.qs-scene[data-l~=m] .qs-outil{min-width:46px;min-height:46px}
+.qs-scene[data-l~=m] .qs-deux>i{width:27px}
+.qs-scene[data-l~=m]>.qs-bord{padding-inline:calc(14px + var(--g-sur)) calc(14px + var(--d-sur))}
+.qs-filant[data-l~=m]>.qs-haut p{font-size:12px}
+.qs-filant[data-l~=m]>.qs-bord{gap:6px;padding-bottom:calc(10px + var(--bas-sur))}
+.qs-filant[data-l~=m] .qs-fil-qui{gap:10px;min-height:54px}
+.qs-filant[data-l~=m] .qs-fil-qui>.qs-medaillon{width:44px;height:44px}
+.turath-qasida.qs-filant[data-l~=m] .qs-fil-qui h2{font-size:16.500px}
+.turath-qasida.qs-filant[data-l~=m] .qs-fil-qui p{font-size:12.500px;line-height:1.300}
+.qs-filant[data-l~=m] .qs-rang{gap:6px 0}
+.turath-qasida.qs-filant[data-l~=m] .qs-lire{width:50px;height:50px}.qs-filant[data-l~=m] .qs-lire>i{width:48px;height:48px}
+.turath-qasida.qs-filant[data-l~=m] .qs-or{flex-basis:72px;margin-left:0;min-height:46px;padding-inline:4px;font-size:14px}
+/* Un avis passant se pose sur le titre, entre les deux boutons ronds : ni sur le vers, ni sur les commandes */
+body:has(.qs-scene) .status{top:calc(8px + env(safe-area-inset-top));bottom:auto!important;left:50%;right:auto;width:max-content;max-width:min(100vw/var(--lv-zoom,1) - 136px,460px);padding:12px 15px;translate:-50% 0;z-index:4001;border-color:#d2ab57;border-radius:23px;background:#0b3d2b;color:#fdf6e3;font-size:14px;line-height:1.400;text-align:center;text-wrap:balance}
+html[data-theme=lapis] body:has(.qs-scene) .status{background:#10285c}
 @media(prefers-reduced-motion:reduce){.turath-qasida *,.turath-qasida :before,.turath-qasida :after{animation:none!important;transition:none!important}}
+/* ---- L'invitation, sur l'accueil de l'application ---- */
+#qs-reprise{margin:24px 0}
+.qs-inv{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:24px 22px 22px;container-type:inline-size}
+.qs-inv p,.qs-inv h2{margin:0}
+.qs-inv-qui{display:flex;align-items:center;gap:14px;min-width:0;min-height:48px;border-radius:12px}
+.qs-inv-qui .qs-medaillon{flex:none;width:58px;height:58px}
+.qs-inv-qui>span{display:grid;gap:3px;min-width:0}
+.qs-inv-qui strong{color:#fdf6e3;font:700 21px/1.220 var(--book);overflow-wrap:anywhere}
+.qs-inv-qui small{color:#edd491;font:550 14px/1.350 var(--q-sans)}
+.qs-inv-vers{display:grid;gap:2px 1em;color:#fffaf0;font:600 clamp(18px,5.200cqw,25px)/1.450 var(--book)}
+.qs-inv-ar{font:500 clamp(24px,7cqw,34px)/1.850 var(--q-ar)}
+.qs-inv-vers b{font-weight:inherit;text-wrap:balance}
+.qs-inv-vers b:last-child:not(:only-child){justify-self:end;text-align:end}
+.qs-inv-vers i{display:none;align-self:center;width:.220em;height:.220em;border-radius:50%;background:#d2ab57}
+.qs-inv-ou{display:flex;align-items:center;gap:12px;color:#edd491;font:600 14px/1.300 var(--q-sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.qs-inv progress{flex:1;min-width:0;height:6px;border:0;border-radius:99px;background:#ffffff29;overflow:hidden;-webkit-appearance:none;appearance:none}
+.qs-inv progress::-webkit-progress-bar{background:#ffffff29}
+.qs-inv progress::-webkit-progress-value{border-radius:99px;background:linear-gradient(90deg,#c99b3c,#f5e09b)}
+.qs-inv .qs-duo{flex-wrap:wrap;margin-top:2px}
+.turath-qasida .qs-parues{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;margin:4px 0 -10px;border-top:1px solid #d2ab574d;color:#f5e09b;font:650 15px/1.300 var(--q-sans)}
+.qs-inv-neuve{justify-items:center;text-align:center}
+.qs-inv-neuve h2{color:#fdf6e3;font:700 clamp(22px,6.400cqw,30px)/1.200 var(--book)}
+.qs-inv-neuve p{color:#edd491;font:500 15px/1.450 var(--q-sans);text-wrap:balance}
+.qs-inv-neuve :is(.qs-duo,.qs-parues){justify-self:stretch}.qs-inv-neuve .qs-duo{margin-top:4px}
+.qs-inv-tous{display:flex;justify-content:center;padding-inline-start:16px}
+.qs-inv-tous .qs-medaillon{width:62px;height:62px;margin-inline-start:-16px}
+@container(max-width:230px){.qs-inv-qui{gap:10px}.qs-inv-qui .qs-medaillon{width:46px;height:46px}.qs-inv-qui strong{font-size:18px}.qs-inv .qs-duo>*{flex:1 1 100%}}
+@container(min-width:560px){.qs-inv-vers:has(b+i+b){grid-template-columns:1fr auto 1fr;align-items:center;text-align:center}.qs-inv-vers b:last-child:not(:only-child){justify-self:center;text-align:center}.qs-inv-vers i{display:block}.qs-inv .qs-duo>*{flex:0 1 230px}.qs-inv .qs-duo{justify-content:center}}
+@media(min-width:700px){.qs-inv{padding:30px 34px 28px}}

@@ -39,7 +39,7 @@ Rien n’est effacé : tu dis seulement ce qu’il faut sauter à la lecture.
 - **Comparateur.** Ton dernier essai face au passage de référence : écoute l’un, l’autre, ou les deux à la suite avec « Réécouter A/B ». « Recouper » enlève le souffle du début ou la fin de trop, sans toucher à l’enregistrement.
 - **Envoyer sur WhatsApp.** L’essai part avec une légende déjà écrite : le nom de la qaṣîda, le passage, la page et le numéro de l’essai. Si WhatsApp n’est pas installé, Android propose les autres applications.
 - **Corrections.** « Importer vocal » épingle le vocal du Djeuwrign sur un passage et une page, avec un mot pour t’en souvenir. Son état avance d’un appui : À retravailler, En cours, Maîtrisé. « Voir la page » ramène au passage ; le retour reste affiché sous la console.
-- **Depuis WhatsApp.** Touche longuement un vocal, puis « Partager » et « TURÂTH · Studio » : TURÂTH demande sur quelle répétition l’épingler. Seul, il peut aussi devenir l’audio de référence d’une nouvelle répétition.
+- **Depuis WhatsApp.** Touche longuement un vocal, puis « Partager » et « TURÂTH · Studio » : TURÂTH demande sur quelle répétition l’épingler. Seul, il peut aussi devenir l’audio de référence d’une nouvelle répétition. Pour les textes et les enregistrements d’une œuvre, choisis plutôt « TURÂTH · Ajouter une œuvre » (`docs/OEUVRES.md`).
 
 ## Transmettre et conserver
 

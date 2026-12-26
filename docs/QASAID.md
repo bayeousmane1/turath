@@ -27,10 +27,34 @@ L'application n'embarque ni texte ni son de qaṣîda. Elle les demande à un si
 - Un vers se partage en image (`docs/CARTES.md`). Une qaṣîda ou un vers marqué se retrouve dans « Favoris et notes ».
 - La sauvegarde garde la place dans chaque qaṣîda, la voix choisie, les favoris et les réglages, jamais les sons.
 
+## Plein écran, et Le Fil
+
+**« Plein écran »** (en haut du texte, ou sur le vers en cours) montre ce vers seul, en grand, ses deux moitiés l'une sous l'autre, sur un fond qui respire avec la voix. La phonétique va à la ligne au même endroit que l'arabe. On y entre et on en sort sans que la voix s'arrête, et l'écran reste allumé pendant l'écoute.
+
+**Le Fil** (en tête de l'onglet) mène d'un court passage à un autre : un à quatre vers qui se suivent, une trentaine de secondes, dits par une des voix. Sous le dernier vers, on lit déjà ce qui vient ensuite, et de qui. Le suivant part seul, après une respiration. « Suivre en entier » ouvre la qaṣîda au vers que l'on entend, et la voix continue.
+
+| Geste | Plein écran | Le Fil |
+|---|---|---|
+| Toucher, ou Espace | Pause, ou lecture | Pause, ou lecture |
+| Glisser vers le haut, molette, flèche du bas | Vers suivant | Passage suivant |
+| Glisser vers le bas, flèche du haut | Vers précédent | Passage précédent |
+| Retour, ou Échap | Le texte, au vers que l'on entend | L'accueil de l'onglet ; le petit lecteur garde le passage |
+
+- Chaque geste a aussi son bouton. Pendant l'écoute, ceux du plein écran s'effacent au bout de quatre secondes ; toucher l'endroit où ils se cachent, ou une touche du clavier, les ramène, sans rien actionner. Aux trois premières ouvertures, une ligne rappelle les deux gestes.
+- La ligne du temps se suit au doigt par son bouton rond ; un toucher bref mène à l'endroit touché. Un balayage qui part de là reste un balayage : il passe au vers suivant.
+- **Les mots s'allument l'un après l'autre**, dans le texte comme en plein écran. Seuls le début du vers et celui de sa seconde moitié sont repérés sur la voix ; entre les deux, le temps se partage au poids des syllabes, brèves et longues, la dernière étant tenue. C'est une estimation, pas une mesure : un mot peut s'allumer un peu avant la voix, ou un peu après. Essayée sur une vraie qaṣîda, dite par une voix seule puis par un groupe, elle allume le bon mot les trois quarts du temps et son voisin presque tout le reste. C'est l'outil qui en juge, en retrouvant les paroles dans le son : personne ne l'a vérifié à l'oreille.
+- Le Fil ne donne jamais deux fois de suite la même qaṣîda s'il y en a une autre. Il change de maître et de façon de réciter, et va d'abord vers ce qui n'a pas été entendu. Le cheikh ou le style choisi à l'accueil vaut aussi pour lui.
+- Ce que l'on entend dans Le Fil ne déplace pas « Reprendre » : il a sa propre mémoire, sur l'appareil, qui sert seulement à ne pas se redire. « Suivre en entier », lui, reprend la qaṣîda à partir de là.
+- Sans Internet, Le Fil ne choisit que parmi les passages gardés en entier. S'il n'y en a pas, il le dit, et s'ouvre de lui-même quand le réseau revient ; une qaṣîda jamais ouverte aussi.
+- Quand l'appareil demande de réduire les animations, tout se pose d'un coup et les boutons restent. Les mots s'allument toujours.
+
+**Sur l'accueil de l'application**, une carte rend la qaṣîda commencée : son vers, là où l'on en est. « Reprendre » l'ouvre en grand, à ce vers, et la voix part ; pendant l'écoute, la carte suit. Rien n'est commencé : elle ouvre Le Fil. Elle se dessine avec ce qui a été noté sur l'appareil, sans rien demander au réseau, et n'apparaît que lorsqu'une vraie qaṣîda est publiée. Un raccourci mène toujours à l'onglet.
+
 ## Des centaines de qaṣâ'id, des œuvres en plusieurs parties
 
 - **La liste reste légère.** L'accueil dessine les quarante premières lignes ; la suite arrive en descendant, ou par « Afficher la suite ». Les filtres et la recherche portent sur toute la liste, pas sur ce qui est dessiné.
 - **Favoris.** Une qaṣîda marquée dans le lecteur (le signet du haut) porte ce signet dans la liste, et se retrouve par le filtre « Favoris », qui paraît à l'accueil dès qu'il y en a une. Il se croise avec « Téléchargées », les styles, le cheikh et la recherche. Avec ces deux filtres, une partie d'un recueil a sa propre ligne ; un recueil gardé ou aimé en entier n'en a qu'une.
+- **Nouvelles.** Une qaṣîda parue depuis la dernière visite porte cette étiquette dans la liste, et se retrouve par le filtre « Nouvelles », en tête des autres. L'accueil de l'application le dit aussi, au bas de sa carte. L'étiquette tombe dès qu'on ouvre la qaṣîda, ou au bout de trois semaines. L'appareil le sait en comparant la liste reçue à celle qu'il avait : rien n'est envoyé, et la toute première liste n'annonce rien.
 - **Un recueil tient en une ligne.** Les parties d'une œuvre longue, ou les poèmes d'un même livre, sont réunis sous leur titre commun. « 12 parties sur 30 » dit ce qui est publié, et ce que compte l'œuvre entière. Toucher la ligne ouvre la page du recueil, ses parties à leur rang.
 - **Dans le lecteur**, le haut de la page dit la place (« Partie 3 / 30 ») et ramène au recueil. Sous le texte, deux boutons mènent à la partie précédente et à la suivante.
 - **Les parties s'enchaînent.** À la fin d'une partie, la suivante commence : avec la même voix quand elle la récite aussi, sinon avec une voix du même style. Écran éteint, l'avis d'écoute change de titre sans s'interrompre. « Aa » › « Enchaîner » l'arrête ; « Suivant », au dernier vers, mène alors à la partie d'après. Sans Internet, si la suite n'est pas sur l'appareil, la page le dit.
@@ -106,7 +130,7 @@ Titre, maître, sources, relecture, droits et accords se lisent dans l'applicati
 
 1. **Proposer les repères.** `python3 server/android/qasaid/preparer.py proposer <fiche>` encode chaque voix une fois, cherche le début de chaque vers, de sa seconde moitié et de ses reprises, et rend une œuvre légère, `…-a-verifier.zip`. Il dit les passages à écouter d'abord. On peut aussi partir d'une œuvre déjà calée au doigt et envoyée par l'application, ou de sous-titres (`"calage"`) : c'est le plus sûr quand le texte porte ses voyelles et compte au moins vingt-quatre vers.
 2. **Si le résultat est annoncé incertain**, ou si un groupe chante un refrain ou laisse les vers se chevaucher : `proposer … --a-caler` rend la même œuvre sans repère, `…-a-caler.zip`. Ouverte dans l'application, elle ajoute à l'œuvre une voix « · à caler ». On y cale au doigt les trois premiers vers, avec leurs reprises (« Encore le même ») et le refrain qui les suit (« Refrain ou silence »), on renvoie l'œuvre, et `proposer` repart de ces points. L'œuvre renvoyée porte alors deux versions de la même voix : l'outil les nomme avec leur nombre de repères, et `--voix` suivi de l'identifiant choisit celle qui vient d'être calée.
-3. **Vérifier à l'oreille.** Dans l'application : Livres › Œuvres › Ajouter › Œuvre reçue, puis … › Caler le son › Vérifier à l'oreille. Chaque début se fait entendre ; on répond « Juste », ou on l'avance ou le recule d'un dixième de seconde. La place est retenue d'une fois sur l'autre.
+3. **Vérifier à l'oreille.** Dans l'application : Livres › Œuvres › Ajouter › Choisir mes fichiers, puis … › Caler le son › Vérifier à l'oreille. Chaque début se fait entendre ; on répond « Juste », ou on l'avance ou le recule d'un dixième de seconde, puis d'une demi-seconde après trois touchers de suite. La place est retenue d'une fois sur l'autre.
 4. **Renvoyer** l'œuvre, texte et repères seuls (… › Envoyer cette œuvre). Le fichier se pose à côté du `…-a-verifier.zip`, qui a gardé les sons. `preparer.py comparer` dit alors combien des repères proposés étaient justes.
 5. **Publier.** `python3 server/android/qasaid/preparer.py publier vérifiée.json <fiche> <dépôt des voix>` coupe aux vers, contrôle tout avec les règles mêmes de l'application, met à jour le catalogue et la page d'accueil du site, puis nomme les dépôts de voix à envoyer. Rien ne change dans l'application : elle lit la liste sur le site.
 
@@ -163,7 +187,7 @@ Les sous-titres d'une récitation donnent son texte et des temps. Le texte est r
 
 `python3 server/android/qasaid/preparer.py proposer <fiche>` fait le reste (il faut ffmpeg, Node et numpy), puis on reprend à l'étape 3.
 
-- Un sous-titre par vers : l'arabe d'abord, en deux moitiés (deux lignes, ou une étoile entre elles) ou d'une pièce ; ensuite, si elles y sont, la phonétique, la traduction française et la wolof, une ligne chacune. Un tiret seul tient la place d'une ligne qui manque. Quand l'arabe est d'une pièce, la virgule de la phonétique dit où finit la première moitié ; sans elle, c'est le mètre, que l'outil apprend sur tout le poème. S'il n'en reconnaît aucun, le vers reste d'un bloc. Le même programme lit les textes dans l'application (`oeuvres/texte.js`, [guide](OEUVRES.md#ajouter-et-lire)).
+- Un sous-titre par vers : l'arabe d'abord, en deux moitiés (deux lignes, ou une étoile entre elles) ou d'une pièce ; ensuite, si elles y sont, la phonétique, la traduction française et la wolof, une ligne chacune. Un tiret seul tient la place d'une ligne qui manque. Quand l'arabe est d'une pièce, la virgule de la phonétique dit où finit la première moitié ; sans elle, c'est le mètre, que l'outil apprend sur tout le poème. S'il n'en reconnaît aucun, ou si les vers sont trop courts pour avoir deux moitiés, ils restent d'un bloc, et l'outil le dit. Le même programme lit les textes dans l'application (`oeuvres/texte.js`, [guide](OEUVRES.md#sans-fiche)).
 - L'outil montre comment il a lu le premier vers, colonne par colonne : c'est là que se voit une traduction prise pour la phonétique.
 - Un vers redit peut avoir son propre sous-titre, écrit pareil, ou aucun : l'outil l'entend. Un vers que l'enregistrement ne dit pas ne doit pas avoir de sous-titre.
 - Rien n'est corrigé. Là où l'arabe et la phonétique ne disent pas la même chose, où deux vers sont presque les mêmes, où un sous-titre a une ligne de trop ou une ligne vide au milieu, l'outil donne le numéro et l'heure du sous-titre : c'est à qui connaît le texte d'en juger. Un fichier où un vers se perdrait est refusé.
@@ -260,9 +284,10 @@ Dans une fiche aussi, un champ inconnu est laissé de côté ; une valeur fausse
 
 | Fichier | Rôle |
 |---|---|
-| `coeur.js` | Les règles, sans écran ni réseau : contrôle des fiches, vers à un instant donné, changement de voix, boucles, ce qui manque, filtres et recherche |
+| `coeur.js` | Les règles, sans écran ni réseau : contrôle des fiches, vers à un instant donné, changement de voix, boucles, ce qui manque, filtres et recherche, instant de chaque mot, choix des passages du Fil |
 | `cache.js` | Ce qui arrive du site et ce qui reste sur l'appareil |
 | `moteur.js` | La lecture : un seul élément audio, un flux continu, et la lecture simple en secours |
+| `scene.js` | Ce que partagent le plein écran et Le Fil : les vers qui se suivent, les gestes, la lumière des mots |
 | `vues.js`, `ui.js`, `qasaid.css` | Les écrans |
 | `controle.js` | « Vérifier cet appareil » |
 | `Qasaid*.java` | L'écoute écran éteint |
@@ -279,6 +304,8 @@ Dans une fiche aussi, un champ inconnu est laissé de côté ; une valeur fausse
 - `moteur.test.cjs` : cinq cents enchaînements de gestes tirés au hasard, avec un réseau capricieux. La voix suit toujours, et ne reste jamais bloquée (`ENCHAINEMENTS=20000` pour un long essai). Puis les pannes : un vers abîmé ou absent, un décodeur qui tombe. Tout ce qui est bon s'entend, une seule reprise, et un message. Puis l'appareil qui oublie ce qu'on lui a donné, ou referme le flux : la voix reprend au même endroit. Enfin ce que Safari fait autrement : le flux « géré » de l'iPhone, un flux qui ne s'ouvre pas, un décodeur qui refuse ou se tait.
 - `web/check_web.py` : sur l'édition iPhone, un vers touché s'entend, et l'écran verrouillé le montre et le commande (`docs/IPHONE.md`).
 - `check_qasaid.py` : le parcours complet dans la page livrée, à 360, 393, 800 et 1 280 px, avec un site joué : écoute, voix, panne, reprise, effacement, partage, affichage agrandi, trois thèmes. Puis ce qui change en route : une liste de la veille, une voix qui ne dit qu'une partie du texte, un texte publié à nouveau pendant l'écoute, un appareil qui ne sait plus lire le flux. Enfin un grand catalogue, plus de trois cents titres et deux recueils : la liste par tranches, la recherche, le retour à la ligne quittée, une liste publiée à nouveau pendant qu'on la parcourt, les parties qui s'enchaînent, une partie qui manque, les favoris.
+- `check_scene.py` : le plein écran et Le Fil, aux quatre mêmes tailles, avec de vrais balayages. Les mots s'allument à l'instant attendu ; la voix, mesurée toutes les huit millisecondes, ne se tait pas d'un écran à l'autre ; pendant l'écoute, la page n'est touchée que lorsqu'un mot change ; et ce qu'un geste va montrer est prêt avant lui, rien ne se remesure alors. Puis des vers très longs et très courts, qui portent les numéros 151 et suivants, l'écran couché, l'encoche et les barres de l'appareil, l'affichage agrandi, les animations réduites, le contraste de chaque texte sur son fond, le clavier, le lecteur d'écran, les deux écrans sans réseau, et une qaṣîda ouverte pendant que Le Fil récite.
+- `check_accueil.py` : la carte de l'accueil, aux quatre mêmes tailles, dans chacun de ses états et dans les trois thèmes : rien de commencé, une qaṣîda reprise au vers près, la voix qui avance, la fin, une qaṣîda retirée, une note abîmée.
 - `QasaidReglesTest.java`, en Java ordinaire, et `QasaidServiceTest.java`, sur Android 15 : l'avis d'écoute, ses boutons, l'appel, les écouteurs débranchés, deux fenêtres ouvertes.
 - `preparer_test.py` : l'outil de bout en bout sur des sons de synthèse, d'une fiche à un dépôt contrôlé, avec la plupart de ses refus, un second dépôt, une voix retirée, une voix ajoutée après coup. Il faut ffmpeg, Node et numpy.
 - Devant le vrai site, avec le jeu d'essai : le catalogue lu, un seul vers demandé (réponse partielle, empreinte juste), l'écoute suivie, une voix gardée puis écoutée sans Internet, « Vérifier cet appareil ». Cet essai se fait à la main, dans un navigateur : la recette ne joint pas Internet. Après une publication, « Vérifier cet appareil » le refait depuis l'application.
@@ -287,6 +314,7 @@ Dans une fiche aussi, un champ inconnu est laissé de côté ; une valeur fausse
 
 - Sur iPhone, « Vérifier cet appareil » a réussi sur un iPhone 14 (Safari 26.1) : flux continu, un seul vers demandé, relecture sans Internet, vitesse, et vingt-cinq secondes écran éteint sans arrêt. Une longue écoute écran éteint et l'application posée sur l'écran d'accueil restent à confirmer. Le flux continu demande un iOS récent (17.4 ou plus) ; avant, c'est la lecture simple qui sert.
 - La durée de vie de la récitation écran éteint dépend aussi des économies d'énergie de l'appareil : « Vérifier cet appareil » l'essaie.
+- Une mélodie qui tient longtemps un mot au milieu d'une moitié de vers décale la lumière des mots suivants, jusqu'au prochain repère. Le format ne porte pas de repère par mot.
 - La recherche porte sur les titres, les maîtres, les voies et les voix ; elle ne lit que les vers des qaṣâ'id déjà ouvertes sur l'appareil.
 - Une traduction ou une phonétique ne paraît que si elle a été fournie avec sa source. Rien n'est complété.
 - **Droits.** Seules sont publiées les voix dont la diffusion est permise. Pour en retirer une : « Retirer une voix », plus haut.

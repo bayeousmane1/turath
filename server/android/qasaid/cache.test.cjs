@@ -86,6 +86,16 @@ test('N+1 et N+2 se préparent en fond ; aller ailleurs les abandonne',async()=>
  const s=reseau({lent:15}),e=creer(s);await boire(e,d,0);await e.preparer(d,0);await pause(8);await boire(e,d,6);await e.preparer(d,6);await pause(160);
  a.deepEqual(d.m.map(m=>e.gardes.has(m.cle)),[true,false,false,false,false,false,true,true])
 });
+test('ce qui est prévu ailleurs (le passage suivant du Fil) se demande sans que l’écoute en cours l’abandonne, ni l’inverse',async()=>{
+ const r=reseau({lent:8}),c=creer(r),d=voix('voix-a'),e1=voix('groupe-3'),la=(x,i)=>c.gardes.has(x.m[i].cle);
+ await boire(c,d,0);await c.preparer(d,0);await c.preparer(e1,3,1,true);await pause(4);await c.preparer(d,1);await jusqua(()=>la(e1,3)&&la(d,1)&&la(d,2)&&la(d,3));
+ a.ok(r.l.filter(x=>x.nom===e1.v.fichier).every(x=>x.priorite==='low'),'jamais avant ce que l’on écoute');
+ // Un autre choix remplace le premier ; ce que l'on écoute n'en sait rien.
+ const s=reseau({lent:15}),g=creer(s);await boire(g,d,0);await g.preparer(d,0);await g.preparer(e1,3,1,true);await pause(4);await g.preparer(e1,6,1,true);await jusqua(()=>[d.m[1],d.m[2],e1.m[6],e1.m[7]].every(m=>g.gardes.has(m.cle)));
+ a.ok(!g.gardes.has(e1.m[3].cle)&&!g.gardes.has(e1.m[4].cle));
+ // Un site qui ne donne que le fichier entier : rien ne se demande d'avance.
+ const t=reseau({partiel:false}),h=creer(t);for(const i of [0,1])await boire(h,d,i);await pause(60);const n=t.l.length;a.equal(h.plages,false);await h.preparer(e1,3,1,true);await pause(30);a.equal(t.l.length,n)
+});
 test('le vers touché part toujours avant ceux qui le suivent',async()=>{
  const r=reseau({lent:2}),c=creer(r),d=voix('voix-a'),p=c.preparer(d,3),l=boire(c,d,3);await p;a.ok((await l).equals(vrai(d,3)));await pause(60);
  a.deepEqual(r.l.map(x=>[x.a,x.b,x.priorite]),[[d.m[3].a,d.m[3].b,'high'],[d.m[4].a,d.m[5].b,'low']])

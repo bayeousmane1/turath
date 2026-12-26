@@ -11,7 +11,7 @@ function verifier(f){
  champs(f,'schema id maitre titre arabe genre source statut relecteur parties vers pistes');
  exige(f.schema==='turath-oeuvre-1'&&id(f.id)&&requis(f.maitre)&&requis(f.titre)&&texte(f.arabe??'')&&['poeme','wird','traite'].includes(f.genre));
  champs(f.source,'texte traduction droits');
- exige(requis(f.source.texte)&&Object.values(f.source).every(s=>texte(s,1000)));
+ exige(Object.values(f.source).every(s=>texte(s,1000))&&f.source.texte?.trim());
  exige(['relu','a-relire'].includes(f.statut)&&(f.statut!=='relu'||requis(f.relecteur))&&texte(f.relecteur??''));
  exige(liste(f.vers,20000,1)&&f.vers.every(v=>liste(v,5,2)&&v.every(s=>texte(s,2400))&&v[0].trim()));
  const n=f.vers.length-1;
@@ -26,6 +26,8 @@ function verifier(f){
  exige(new TextEncoder().encode(JSON.stringify(f)).length<=8000000);
  return f
 }
+/* Le même texte, mot pour mot : un vers écrit en deux, trois ou cinq colonnes reste le même vers. */
+const memes=(a,b)=>{const plein=l=>JSON.stringify(l.map(v=>[...v,'','',''].slice(0,5)));return a.length===b.length&&plein(a)===plein(b)};
 const plier=s=>s.normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu,'').replace(/ٱ/g,'ا').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 /* Une étoile (celle d'un clavier arabe aussi), une barre ou une tabulation sépare toujours. Des points de suspension, en un signe ou en trois points tapés,
    ne séparent qu'entre deux moitiés, dans une ligne qui n'a rien d'autre : ailleurs, ils font partie du texte.
@@ -66,6 +68,6 @@ function retour(b,ms){if(!b||ms<b.fin||b.reste<=1)return false;b.reste--;return 
 const ligneDeLivre=([s,p,t])=>[s.replace('\n','|')+(/\n|\t|(?!^)[*٭∗⁎＊✱★☆۞]/.test(s)?'':'|'),p,t].join('|');
 async function sha(blob){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')}
 async function controler(p,b){exige(b.size===p.octets&&await sha(b)===p.sha256);return b.slice(0,b.size,p.type)}
-return {verifier,plier,decouper,ligneDeLivre,trouver,passage,boucle,retour,sha,controler,exige,entier}
+return {verifier,memes,plier,decouper,ligneDeLivre,trouver,passage,boucle,retour,sha,controler,exige,entier}
 })();
 if(typeof module==='object')module.exports=OeuvresCoeur;

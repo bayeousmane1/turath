@@ -13,6 +13,12 @@ public class StudioReglesTest {
         ok("application/zip".equals(StudioRegles.typeDe("x.zip"))&&"audio/wav".equals(StudioRegles.typeDe("x.wav")),"type");
         for(String t:new String[]{"audio/ogg","audio/ogg; codecs=opus","audio/mp4","audio/mpeg","application/ogg"})ok(StudioRegles.son(t),t);
         for(String t:new String[]{null,"","video/mp4","image/png","application/pdf","text/html","application/octet-stream"})ok(!StudioRegles.son(t),"refus "+t);
+        // Ce que « Partager » laisse entrer : le type d'abord, puis le nom quand Android ne connaît pas le type.
+        for(String t:new String[]{"audio/mpeg","application/ogg","AUDIO/MP4"})ok("son".equals(StudioRegles.sorte(t,"sans nom")),"son "+t);
+        for(String t:new String[]{"text/plain","text/plain; charset=utf-8","application/x-subrip","text/vtt","application/vnd.openxmlformats-officedocument.wordprocessingml.document"})ok("texte".equals(StudioRegles.sorte(t,"sans nom")),"texte "+t);
+        for(String n:new String[]{"voix.MP3","le jardin.m4a","a.opus"})for(String t:new String[]{null,"application/octet-stream","audio/*".replace("audio","application")})ok("son".equals(StudioRegles.sorte(t,n)),t+" "+n);
+        for(String n:new String[]{"Le jardin.srt","poème.DOCX","a.txt","page.html"})ok("texte".equals(StudioRegles.sorte("application/octet-stream",n)),n);
+        for(String[] x:new String[][]{{"image/jpeg","voix.mp3"},{"application/pdf","texte.txt"},{"video/mp4","voix.mp3"},{"application/octet-stream","photo.jpg"},{"application/octet-stream",".srt"},{null,null},{"","mp3"}})ok(StudioRegles.sorte(x[0],x[1]).isEmpty(),"refus "+x[0]+" "+x[1]);
         ok("vocal".equals(StudioRegles.nomSur(null))&&"vocal".equals(StudioRegles.nomSur(" / ")),"nom vide");
         ok("PTT-2026 WA0007.opus".equals(StudioRegles.nomSur("PTT-2026/WA0007.opus")),"chemin");
         ok(StudioRegles.nomSur("a\u0000b\nc").equals("a b c"),"commande");

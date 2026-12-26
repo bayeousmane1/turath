@@ -418,6 +418,22 @@ class Preparer(unittest.TestCase):
         justes, moities, info = self.cale(vers, texte=[[f'{a} {b}', ''] for a, b in vers], graine=6, moitie=1.6)
         self.assertEqual((justes, moities < 60, info['reconnues'] > .9), (1, True, True), moities)
 
+    def test_un_enregistrement_trop_court(self):
+        """Un texte seul, sans calage : le refus ou le doute ne parlent ni de sous-titres ni de calage, que personne n'a donnés."""
+        d = self.d / 'court'
+        d.mkdir()
+        vers = essai.phrases(8, 3)
+        for dits, seuil in ((1, 'est-ce le bon enregistrement ?'), (3, 'Est-ce le bon texte pour cet enregistrement ?')):
+            son = exemple.wav(essai.recitation(vers[:dits], graine=3, moitie=1.4, souffle=.4)[0])
+            f = {**self.proposee, 'vers': [[*v, ''] for v in vers], 'parties': [], 'pistes': [{'id': 'voix-1', 'nom': 'Voix d’essai', 'duree': len(preparer.decoder(son)) // 16, 'type': 'audio/wav', 'octets': len(son), 'sha256': preparer.empreinte(son), 'reperes': []}]}
+            with zipfile.ZipFile(d / 'oeuvre.zip', 'w') as z:
+                z.writestr('oeuvre.json', json.dumps(f, ensure_ascii=False)), z.writestr('voix-1.audio', son)
+            r = subprocess.run([sys.executable, '-B', str(ICI / 'preparer.py'), 'proposer', str(d / 'oeuvre.zip')], capture_output=True, text=True, encoding='utf-8')
+            with self.subTest(dits):
+                self.assertNotIn('Traceback', r.stderr)
+                self.assertIn(seuil, r.stdout + r.stderr)
+                self.assertNotRegex(re.sub('calée sans sous-titres.*', '', r.stdout + r.stderr), 'sous-titre|calage')
+
     def test_un_son_vide(self):
         """Un silence, ou un bruit sans voix : un refus en clair, sans plainte du calcul."""
         vers = essai.phrases(12)
@@ -781,6 +797,10 @@ class Preparer(unittest.TestCase):
         g = self.catalogue()[1]['essai-pre']
         self.assertEqual(g['vers'][1][1], 'les branches du poirier')
         self.assertEqual(g['voix'], [{**f['voix'][0], 'accord': 'Accord redit après coup.'}, f['voix'][1]], 'le son et ses repères restent, ce que dit la fiche suit')
+        # D'autres vers, même en même nombre : elle ne dit pas ceux-là, et n'est pas prise pour leur voix.
+        (self.recu / 'vers.txt').write_text('\n'.join(essai.phrases(4, 5)[k][0] + ' * ' + essai.phrases(4, 5)[k][1] + ' | | Texte d’essai' for k in range(4)), encoding='utf-8')
+        self.refuser('Kurel d’essai : cette voix est en ligne avec un autre texte', self.verifier(changer=seule))
+        (self.recu / 'vers.txt').write_text('\n'.join(VERS), encoding='utf-8')
         # Retirée, elle n'est plus publiée : elle ne revient que vérifiée.
         self.lancer('retirer', 'essai-pre', self.depot, '--voix', 'kurel-essai')
         self.refuser('Kurel d’essai : aucune voix « kurel-essai » dans l’œuvre renvoyée', self.verifier(changer=seule))
@@ -867,7 +887,7 @@ class Preparer(unittest.TestCase):
         # Ce que l'application refuserait, l'outil le refuse d'abord, sans rien changer : deux qaṣâ'id au même rang, un total trop petit pour les rangs déjà pris.
         # La raison est dite, avec la qaṣîda qui gêne.
         self.ecrire(self.recu, id='essai-autre', titre='Un autre', recueil=recueil, rang=2)
-        self.refuser('« rang » : 2 est déjà celui de « ', autre())
+        self.refuser('la place 2 de ce recueil est déjà prise par « Le pré', autre())
         self.ecrire(self.recu, id='essai-autre', titre='Un autre', recueil=dict(recueil, total=1), rang=1)
         self.refuser('« total » dans « recueil » : 1, alors que « ', autre())
         self.ecrire(self.recu, id='essai-autre', titre='Un autre', recueil=recueil, rang=1, maitre='Un autre maître')

@@ -283,21 +283,29 @@ def check_exemple(browser, route, entry, width, height, capture):
     page.goto(entry + '#livres')
     # La première fois sans Internet : la page le dit, sans faire croire que rien n'est publié, et réessaie d'une touche.
     site.coupe = True
-    page.locator('.lr-onglets a', has_text='Qaṣâ’id').click()
+    # Chacun de ces gestes redemande la liste. On attend chaque fois que le site l'ait refusée : sans cela, sur une machine chargée, une demande partie trop tard
+    # aboutit quand le réseau revient, la liste paraît d'elle-même, et le bouton que l'on veut toucher n'est plus là.
+    refusee = lambda: page.expect_event('requestfailed', lambda r: r.url.endswith('/catalogue.json'))
+    with refusee():
+        page.locator('.lr-onglets a', has_text='Qaṣâ’id').click()
     expect(page).to_have_url(entry + '#qasaid')
     q, geste = page.locator('#qs-page'), lambda nom: page.locator(f'[data-qs="{nom}"]')
     expect(q.locator('.qs-rien')).to_contain_text('Il faut Internet pour recevoir la liste des qaṣâ’id.')
-    geste('revoir').click()
+    with refusee():
+        geste('revoir').click()
     expect(geste('revoir')).to_be_enabled()
     expect(geste('revoir')).to_have_text('Réessayer')
     expect(geste('revoir')).to_be_focused()  # au clavier, le bouton garde la main pendant qu'il cherche, et après
     # « Vérifier cet appareil », toujours sans Internet : son « Réessayer » la garde aussi, d'un essai à l'autre.
-    page.evaluate("location.hash='qasaid/essai'")
+    with refusee():
+        page.evaluate("location.hash='qasaid/essai'")
     expect(q.locator('#qs-suite')).to_contain_text('Les sons d’essai ne répondent pas.')
     geste('controle:relire').focus()
-    page.keyboard.press('Enter')
+    with refusee():
+        page.keyboard.press('Enter')
     expect(geste('controle:relire')).to_be_focused()
-    page.evaluate("location.hash='qasaid'")
+    with refusee():
+        page.evaluate("location.hash='qasaid'")
     expect(q.locator('.qs-rien')).to_contain_text('Il faut Internet pour recevoir la liste des qaṣâ’id.')
     site.coupe = False
     geste('revoir').click()
@@ -673,6 +681,18 @@ def check_partielle(browser, route, entry, width, height, capture):
     expect(page.locator('#qs-v4')).to_be_in_viewport()
     expect(page.locator('#qs-retour')).to_have_text('Revenir au vers 2')
     assert js("document.querySelector('.qs-actif').id") == 'qs-v2' and not js('!!' + JOUE)
+    # En arrivant, elle se cale plusieurs fois sur ce vers. Un doigt posé pendant ce temps la tient : on relâche sur le vers que l'on a touché. Levé, elle finit de se caler.
+    aller('/' + BARQUE)
+    vers(2)
+    arriver = """async h=>{const attendre=n=>new Promise(r=>setTimeout(r,n)),doigt=n=>dispatchEvent(new PointerEvent(n)),dit=document.querySelector('#status');
+      dit.textContent='';location.hash=h;while(!dit.textContent)await attendre(4);const cale=scrollY;"""
+    tenue = js(arriver + """for(let k=0;k<4;k++){doigt('pointerdown');if(!k)scrollTo({top:0,behavior:'instant'});await attendre(100)}
+      const pose=scrollY;doigt('pointerup');await attendre(400);return[cale,pose,scrollY]}""", f'qasaid/{BARQUE}/4')
+    assert tenue[1] == 0 and (tenue[2] > 0 or not tenue[0]), ('la page se dérobe sous le doigt', tenue)
+    # Menée ailleurs par la main, elle y reste : rien ne la ramène à ce vers.
+    menee = js(arriver + """doigt('pointerdown');await attendre(30);document.querySelector('#qs-vers').dispatchEvent(new Event('touchmove',{bubbles:true}));doigt('pointercancel');
+      scrollTo({top:0,behavior:'instant'});await attendre(500);return[cale,scrollY]}""", f'qasaid/{BARQUE}/4')
+    assert menee[1] == 0, ('la page revient contre la main', menee)
     # Écoutée jusqu'à son dernier vers, puis l'application rouverte : « Écouter & Suivre » la reprend à son début, pas à ce seul dernier vers.
     js('__vite(3)')
     q.locator('#qs-v2 .qs-touche').click()
@@ -1439,6 +1459,7 @@ def check_qasaid(browser, route, entry, width, height, capture):
     expect(q.locator('.qs-poche')).to_have_text(re.compile('Hors-ligne'))
     q.locator('#qs-v7 .qs-touche').click()
     vers(7)
+    jusque(JOUE)  # la voix est vraiment repartie : sans cela, sur un appareil lent, « elle ne joue plus » est déjà vrai avant qu'elle commence
     js('__vite(4)')
     jusque("!document.querySelector('#qs-page.qs-joue')", 12000)
     js('__vite(1)')
@@ -1559,7 +1580,8 @@ def check_qasaid(browser, route, entry, width, height, capture):
     page.locator('main input[type=search]').fill('barque')
     expect(page.locator(f'main a[href="#qasaid/{BARQUE}"]')).to_be_visible()
     page.goto(entry + '#home')
-    expect(page.locator(f'main a[href="#qasaid/{JARDIN}"]')).to_contain_text('Reprendre')
+    expect(page.locator(f'#qs-reprise a[href="#qasaid/{JARDIN}"]')).to_contain_text('Le jardin au matin')
+    expect(page.locator(f'#qs-reprise [data-qs="plonger:{JARDIN}"]')).to_be_visible()
     page.goto(entry + '#parametres')
     page.get_by_role('button', name='Sauvegarder').click()
     jusque('!!window.copie')

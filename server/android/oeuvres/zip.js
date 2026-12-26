@@ -18,8 +18,9 @@ async function ecrire(f,M){
  const fin=new Uint8Array(22),d=new DataView(fin.buffer);fin.set([80,75,5,6]);fin[8]=fin[10]=fichiers.length;
  d.setUint32(12,new Blob(index).size,true);d.setUint32(16,pos,true);return new Blob([...corps,...index,fin])
 }
-async function lire(b,C,M){
- if(await b.slice(0,2).text()!=='PK'){C.exige(b.size<=8e6);return C.verifier(JSON.parse(await b.text()))}
+/* L'œuvre d'un fichier, et ses enregistrements, dont l'empreinte est vérifiée : {f, sons : [[piste, fichier]]}. Rien n'est gardé ici. */
+async function lire(b,C){
+ if(await b.slice(0,2).text()!=='PK'){C.exige(b.size<=8e6);return {f:C.verifier(JSON.parse(await b.text())),sons:[]}}
  const l=await MushafLivret.zip(b),j=l.find(o=>o.nom==='oeuvre.json');
  C.exige(l.length<=17&&j&&j.taille<=8e6&&new Set(l.map(o=>o.nom)).size===l.length&&l.every(o=>!o.mode&&o.plein===o.taille));
  const f=C.verifier(JSON.parse(await (await MushafLivret.extraire(b,j)).text()));
@@ -28,7 +29,7 @@ async function lire(b,C,M){
  const p=f.pistes.find(p=>p.id+'.audio'===o.nom);C.exige(p&&o.taille===p.octets);
  sons.push([p,await C.controler(p,await MushafLivret.extraire(b,o))])
  }
- for(const [p,s] of sons)await M.agir('sons','put',s,p.sha256);return f
+ return {f,sons}
 }
 return {lire,ecrire}
 })();

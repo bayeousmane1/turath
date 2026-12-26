@@ -17,6 +17,7 @@ class Faux:
         self.lots, self.pieces, self.blobs, self.appels, self.suite, self.pannes = {}, {}, {}, [], 100, []
         self.appele, self.mises_en_ligne, self.hote = [], 0, 'http://stockage.invalid'
         self.catalogue = lambda: b'{"v":1,"du":"2026-01-01","qasaid":[]}'      # ce que le dépôt tient dans catalogue.json
+        self.fiche = lambda nom: None                                          # et sous un autre nom
 
     def neuf(self):
         self.suite += 1
@@ -66,6 +67,8 @@ class Faux:
                 r.update({k: v for k, v in json.loads(corps).items() if k in ('body', 'name', 'draft', 'tag_name')})
             return dit(200, self.montrer(r))
         if l[0] == 'releases' and l[-1] == 'assets' and geste == 'POST':
+            if int(l[1]) not in self.lots:
+                return dit(404, {'message': 'Not Found'})
             if any(p['lot'] == int(l[1]) and p['name'] == query['name'] for p in self.pieces.values()):
                 return dit(422, {'message': 'already_exists'})
             i = self.neuf()
@@ -90,8 +93,9 @@ class Faux:
         if l[:2] == ['git', 'blobs'] and l[2] in self.blobs:
             b = self.blobs[l[2]]
             return (200, {'content-type': 'application/vnd.github.raw+json'}, b) if tetes.get('accept') == 'application/vnd.github.raw+json' else dit(200, {'content': base64.b64encode(b).decode(), 'encoding': 'base64'})
-        if l == ['contents', 'catalogue.json'] and geste == 'GET':
-            return 200, {'content-type': 'application/vnd.github.raw+json'}, self.catalogue()
+        if l[0] == 'contents' and geste == 'GET':
+            b = self.catalogue() if l[1:] == ['catalogue.json'] else self.fiche('/'.join(l[1:]))
+            return (200, {'content-type': 'application/vnd.github.raw+json'}, b) if b else dit(404, {'message': 'Not Found'})
         if l == ['pages', 'builds'] and geste == 'POST':
             self.mises_en_ligne += 1
             return dit(201, {'status': 'queued'})

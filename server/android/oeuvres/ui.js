@@ -1,8 +1,9 @@
 const Oeuvres=((inscrire)=>{
 'use strict';
-const C=OeuvresCoeur,M=OeuvresMagasin,S=PatrimoineScenes,P=PatrimoineCoeur.ouvrir(PATRIMOINE_DONNEES);
+const C=OeuvresCoeur,T=OeuvresTexte,M=OeuvresMagasin,S=PatrimoineScenes,P=PatrimoineCoeur.ouvrir(PATRIMOINE_DONNEES);
 const L=OeuvresLecteur(C,M,actualiser),audio=L.audio;
 let x,t,filtre='',genre='',choix='',catalogue=[],suivi=true,atelier,compteur=0,projet={},images=new Map(),index=0;
+const maj=s=>s?s[0].toUpperCase()+s.slice(1):'';
 const page=()=>'<section id="oe-page" class="t-page oe-zone"></section>';
 const dessins={
  chercher:'M20 20l-5-5 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
@@ -25,15 +26,16 @@ const bouton=(op,txt,label=txt)=>{
  const texte=!dessin?txt:cle==='lire'&&txt.length>2?'Écouter et lire':cle==='options'?txt:cle==='stock'&&txt.length>1?'Hors connexion':'';
  return `<button type="button" data-oe="${e(op)}" aria-label="${e(titre)}">${dessin?signe(dessin):''}${e(texte)}</button>`
 };
-const choisirFichier=(id,types,txt,aide)=>`<label class="oe-choix"><input type="file" id="${id}" accept="${types}"><span>${signe('plus',17)} ${e(txt)}</span><small>${e(aide)}</small></label>`;
 const lien=(id,txt)=>`<a href="#oeuvres${id?'/'+e(id):''}">${e(txt)}</a>`;
-const temps=n=>Math.floor(n/60000)+':'+String(Math.floor(n/1000)%60).padStart(2,'0');
+const temps=n=>{const s=Math.floor(n/1000),h=Math.floor(s/3600),d=x=>String(x).padStart(2,'0');return (h?h+':'+d(Math.floor(s/60)%60):Math.floor(s/60))+':'+d(s%60)};
 const ACCOMPAGNE=['oeuvres','livres','patrimoine','home','carnet','trouver','parametres'];
 const pied=()=>$('#oe-mini')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'oe-mini',className:'oe-zone'}));
+/* On ajoute des œuvres, ou l'on en corrige le texte : on y écoute d'autres voix, et le bas de l'écran est pris. */
+const enTravail=()=>{const {p,suite}=ecran();return p==='oeuvres'&&(suite[0]==='ajouter'||suite[1]==='texte')};
 function mini(){
  const d=L.courant(),m=pied();
  /* Le petit lecteur accompagne à l'accueil et dans l'espace Livres. Ailleurs (micro, wird, Coran), le son se tait. */
- if(d&&!ACCOMPAGNE.includes(ecran().p)){if(!audio.paused)audio.pause();m.replaceChildren();return}
+ if(d&&(!ACCOMPAGNE.includes(ecran().p)||enTravail())){if(!audio.paused)audio.pause();m.replaceChildren();return}
  if(!d||d===x){m.replaceChildren();return}
  m.innerHTML=`<a href="#oeuvres/${e(d.f.id)}">${signe('son',26)}<span>${e(d.f.titre)}</span><small>Vers ${d.place+1}</small></a>${bouton('jouer','▶')}${bouton('fermer','×','Fermer')}`
 }
@@ -71,10 +73,43 @@ for(const ev of ['wheel','touchmove','keydown'])addEventListener(ev,a=>{
  if(ev==='keydown'&&!['PageDown','PageUp','ArrowDown','ArrowUp','Home','End',' '].includes(a.key))return;
  if($('#oe-vers')&&L.courant()===x&&!a.target.closest?.('.oe-barre,dialog'))suivre(false)
 },{passive:true});
-function dialogue(html){
- $('#oe-dialog')?.remove();const d=document.createElement('dialog');d.className='oe-zone';d.id='oe-dialog';
- d.innerHTML=html+bouton('fin','Fermer');document.body.append(d);d.showModal();return d
+/* Une seule feuille pour toute la rubrique : le bouton Retour la referme, et un contenu en remplace un autre sans la fermer. */
+const boite=Object.assign(document.createElement('dialog'),{id:'oe-dialog',className:'oe-zone',tabIndex:-1}),pas=pasDeFeuille('oeuvres',boite);
+let prise=false,sujet='';
+/* Ce qu'on écrit dans une feuille sans le valider attend qu'on la rouvre : {son sujet : [[champ, texte]]}. */
+const laisses=new Map(),ecrits=()=>[...boite.querySelectorAll('input:not([type=file]),textarea')].filter(c=>c.id&&c.value!==c.defaultValue);
+function laisser(){
+ const l=sujet?ecrits().map(c=>[c.id,c.value]):[];if(l.length)laisses.set(sujet,l);else laisses.delete(sujet);
+ sujet='';return l.length
 }
+boite.addEventListener('close',()=>{
+ if(boite.open)return;
+ if(laisser())notice('Ce n’est pas encore validé\u00a0: rouvre cette feuille, tu y retrouveras ce que tu as écrit.');
+ prise=false;boite.remove();boite.replaceChildren();ajout.fermee();pas.rendre()
+});
+/* cle : ce que l'on y corrige, si ce qu'on y écrit doit être retrouvé. */
+function dialogue(html,cle=''){
+ laisser();boite.innerHTML=html+bouton('fin','Fermer');boite.setAttribute('aria-label',boite.querySelector('h2,label').firstChild.textContent);
+ if(!boite.open){document.body.append(boite);boite.showModal()}
+ if(!prise){prise=true;pas.prendre()}
+ sujet=cle;
+ for(const [id,s] of laisses.get(cle)||[]){const c=$('#'+id),pli=c.closest('details');c.value=s;if(pli)pli.open=true}
+ if(cle&&ecrits().length)boite.querySelector('h2').insertAdjacentHTML('afterend',`<p class="oe-remarque oe-ote"><span>Pas encore validé.</span>${bouton('effacer','L’effacer')}</p>`);
+ boite.scrollTop=0;(boite.querySelector('[autofocus]')||boite).focus();return boite
+}
+/* Ce qui vient d'apparaître sous le doigt attend un instant avant de répondre : un second toucher, parti trop vite, ne décide de rien. */
+const neuf=z=>{z.classList.add('oe-neuf');clearTimeout(z.neuf);z.neuf=setTimeout(()=>z.classList.remove('oe-neuf'),600)};
+/* Rend la main une fois le pas d'historique rendu : la feuille d'une autre rubrique peut alors s'ouvrir, sans que ce retour la referme. */
+const fermer=()=>new Promise(ok=>{boite.open&&history.state?.oeuvres?addEventListener('popstate',ok,{once:true}):ok();boite.close()});
+/* C'est fait : la feuille se ferme, et rien n'y attend plus. */
+const clore=()=>{if(boite.open)laisses.delete(sujet);sujet='';return fermer()};
+/* Sous une feuille ouverte, l'avis de la page ne se verrait pas : il s'écrit dedans. */
+function dire(m){
+ if(!boite.open)return notice(m);
+ boite.querySelector('.oe-alerte')?.remove();boite.querySelector('[data-oe=fin]').insertAdjacentHTML('beforebegin',`<p class="oe-alerte" role="alert">${e(m)}</p>`);
+ boite.querySelector('.oe-alerte').scrollIntoView({block:'nearest'})
+}
+const erreur=err=>dire(err instanceof SyntaxError?'Impossible de lire ce fichier.':maj(err.message)||'Cette action a échoué.');
 const nom=f=>P.par(f.maitre)?.nom||f.maitre;
 const connus=P.maitres.flatMap(m=>m.oeuvres.map((o,i)=>({f:{...o,id:'notice-'+m.id+'-'+i,maitre:m.id,pistes:[]}})));
 function associe(a,b){return a.maitre===b.maitre&&C.plier(a.titre)===C.plier(b.titre)}
@@ -88,6 +123,8 @@ function image(m){
  return images.get(m.id)
 }
 const etoile=`<svg class="oe-etoile" aria-hidden="true" viewBox="0 0 44 44"><path d="M22 1l6 6h9v9l6 6-6 6v9h-9l-6 6-6-6H7v-9l-6-6 6-6V7h9Z" fill="#074530" stroke="#d7ae5d" stroke-width="2"/><path d="M12 22h1m2-4v8m3-11v14m4-17v20m4-16v12m3-9v6m3-3h1" fill="none" stroke="#f1cc7d" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+/* La clé de l'atelier est sur cet appareil : on peut y publier pour tous. */
+const publie=()=>present('atelier')&&Atelier.pret();
 function accueil(){
  const m=P.par(filtre),l=catalogue.filter(d=>(!m||d.f.maitre===filtre)&&(!genre||genre===d.f.genre)&&(!choix||(choix==='son'?d.f.pistes.length:d.local)));
  const d=l.find(o=>o.ouvert),p=d&&piste(d),pct=p?Math.round(100*(d.positions[p.id]||0)/p.duree):0;
@@ -95,71 +132,19 @@ function accueil(){
  ${Livres.onglets('oeuvres')}
  <div class="oe-maitres" aria-label="Filtrer par maître">${P.maitres.map(a=>`<button data-oe="filtre:${e(a.id)}" aria-pressed="${a===m}"><img alt="" src="${e(image(a))}"><span>${e(a.nom)}</span></button>`).join('')}</div>
  ${m&&present('patrimoine')?`<a href="#patrimoine/${e(m.id)}">Découvrir sa vie</a>`:''}
- <div class="oe-carte">${S.coins}<div class="oe-filigrane">${S.rosace(218)}${S.rosace(156)}${S.rosace(98)}</div>
+ ${ajout.attente()}${publie()?`<a class="oe-reprise" href="#atelier">${signe('son')}<span><strong>L’atelier</strong><small>${e(Atelier.attend()||'Publier pour tous')}</small></span>${signe('suite',16)}</a>`:''}<div class="oe-carte">${S.coins}<div class="oe-filigrane">${S.rosace(218)}${S.rosace(156)}${S.rosace(98)}</div>
  ${d?`<small class="oe-ruban">${e([P.par(d.f.maitre)?.voie,nom(d.f)].filter(Boolean).join(' · '))}</small><h2>${e(d.f.titre)}</h2>${p?`<progress aria-label="Progression" value="${pct}" max="100"></progress>`:''}<p>${p?pct+' % écouté · ':''}Vers ${d.place+1} sur ${d.f.vers.length}</p><div class="oe-reprendre">${d.local?bouton('lire:'+d.f.id,'Écouter et lire'):lien(d.f.id,'Reprendre la lecture')}${d.local?`<small>${signe('valide',14)} Hors connexion</small>`:''}</div>`:
  `<small class="oe-ruban">Première lecture</small><h2>Ta bibliothèque</h2><p>Ajoute un texte, puis une voix pour suivre le poème vers par vers.</p><a href="#oeuvres/ajouter">${signe('plus',17)} Ajouter une œuvre</a>`}</div>
  <header class="oe-liste"><strong>${filtre?e(m.nom):'Toutes les œuvres'}</strong>${bouton('options',genre||choix?'Filtres actifs':'Filtrer') }${d?lien('ajouter','＋ Ajouter'):''}</header>
  ${l.map(({f,local,voix})=>{
  const t=piste({f,voix});return `<div class="oe-ligne">${etoile}<a href="#oeuvres/${e(f.id)}"><strong>${e(f.titre)}</strong><small>${e(t?(t.reperes.length?'Son calé':'Son à caler')+' · '+temps(t.duree)+' · '+t.nom+(local?'':' · Son absent'):f.vers?'Texte seul':'Texte à ajouter')} · ${e(nom(f))}</small></a>${local?bouton('lire:'+f.id,'▶','Écouter '+f.titre):signe('suite',16)}</div>`
- }).join('')||'<p>Aucune œuvre pour ce filtre.</p>'}`;
+ }).join('')||'<p>Aucune œuvre pour ce filtre.</p>'}
+ ${present('atelier')&&!publie()?`<p class="oe-atelier-lien">${discreetLink('atelier','L’atelier : publier pour tous')}</p>`:''}`;
  $('#oe-page [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
 }
 const genres={poeme:'Poème',wird:'Wird',traite:'Traité'};
 const options=(l,v)=>Object.entries(l).map(([k,s])=>`<option value="${e(k)}" ${k===v?'selected':''}>${e(s)}</option>`).join('');
-let brouillon=[];
-async function ajouter(){
- brouillon=[];
- const livres=(await Livres.liste()).filter(f=>f.type==='texte');
- const zone=$('#oe-page');if(!zone)return;
- zone.innerHTML=`<header class="oe-entete"><a href="#oeuvres" aria-label="Retour aux œuvres">${signe('retour')}</a><h1>Ajouter une œuvre</h1></header>
- <div class="oe-modes">${bouton('mode:0','Coller un texte') }${bouton('mode:1','Mes fichiers') }${bouton('mode:2','Œuvre reçue')}</div>
- <div class="oe-bloc" id="oe-archive" hidden>${choisirFichier('oe-fichier','application/json,application/zip,.json,.zip','Choisir le fichier reçu','Fichier TURÂTH en .json ou .zip')}</div>
- <div class="oe-bloc" id="oe-biblio" hidden><label>Mes fichiers<select id="oe-livre">${options({'':'Choisis un livre',...Object.fromEntries(livres.map(f=>[f.id,f.titre]))})}</select></label>${livres.length?'':'<a href="#livres/ajouter">Ajouter un livre en texte</a>'}</div>
- <div id="oe-saisie"><div class="oe-bloc">
- <label>Colle ton texte<textarea rows="5" id="oe-colle"></textarea></label>
- <select aria-label="Découpage" id="oe-mode">${options({auto:'Reconnaître les hémistiches',ligne:'Un vers par ligne',paire:'Deux lignes par vers'})}</select>
- <p>Sépare les deux moitiés par une étoile. Tu pourras ajouter la phonétique et les traductions dans l’aperçu.</p>
- ${bouton('apercu','Voir et corriger')}</div><div id="oe-apercu"></div>
- <div class="oe-bloc"><h2>À propos du texte</h2>
- <label>Titre<input id="oe-titre" value="${e(projet.titre)}"></label>
- <label>Maître<input id="oe-maitre" list="oe-noms" value="${e(projet.maitre?nom(projet):'')}"></label><datalist id="oe-noms">${P.maitres.map(m=>`<option value="${e(m.nom)}"></option>`).join('')}</datalist>
- <label>Genre<select id="oe-genre">${options(genres,projet.genre)}</select></label>
- <label>Source obligatoire (édition, page ou personne)<input id="oe-source"></label>${bouton('sauver','Enregistrer')}</div></div>`;
- mode(0);
- $('#oe-livre').onchange=async ev=>{
- const id=ev.target.value;if(!id)return;
- const l=await Livres.texte(id);$('#oe-titre').value=(await Livres.fiche(id)).titre;
- $('#oe-colle').value=l.filter(v=>v[3]!==2).map(C.ligneDeLivre).join('\n');apercu()
- };
- $('#oe-colle').oninput=$('#oe-mode').onchange=()=>{brouillon=[];$('#oe-apercu').innerHTML=''};
- $('#oe-fichier').onchange=ev=>recevoir(ev.target.files[0]).catch(erreur)
-}
-function mode(n){
- document.querySelectorAll('.oe-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',n===i));
- $('#oe-biblio').hidden=n!==1;$('#oe-archive').hidden=n!==2;$('#oe-saisie').hidden=n===2
-}
-function apercu(){
- if(!brouillon.length)brouillon=C.decouper($('#oe-colle').value,$('#oe-mode').value);
- if(!brouillon.length)return notice('Colle d’abord le texte ou choisis un livre.');
- if(brouillon.some(v=>v.length>5)){brouillon=[];return notice('Vérifie les séparateurs. Garde au plus cinq colonnes par vers.')}
- montrer(0);$('#oe-apercu').scrollIntoView({block:'start'})
-}
-function montrer(debut){
- const l=brouillon.slice(debut,debut+20);
- $('#oe-apercu').innerHTML=`<div class="oe-bloc"><h2>Aperçu · ${brouillon.length} vers</h2><p>Touche un vers pour le corriger.</p>
- ${l.map((v,j)=>`<button class="oe-extrait" data-oe="editer:${j+debut}"><small>${j+debut+1}</small><span dir="auto">${e(v.slice(0,2).filter(Boolean).join(' · '))}${v.slice(2).filter(Boolean).map(s=>`<small>${e(s)}</small>`).join('')}</span>${signe('suite',16)}</button>`).join('')}
- ${debut?bouton('page:'+(debut-20),'Précédents'):''}${debut+20<brouillon.length?bouton('page:'+(debut+20),'Suivants'):''}</div>`
-}
-function editer(i){
- dialogue(`<h2>Vers ${i+1}</h2>${['Première moitié','Seconde moitié','Phonétique','Français','Wolof'].map((s,k)=>`<label>${s}<input id="oe-champ${k}" maxlength="2400" dir="auto" value="${e(brouillon[i][k])}"></label>`).join('')}${bouton('valider:'+i,'Valider') }${bouton('inserer:'+i,'Insérer après') }${bouton('retirer:'+i,'Retirer')}`)
-}
 const val=id=>$('#oe-'+id).value.trim();
-async function sauver(){
- if(!brouillon.length){apercu();return}
- if(!val('source')||!val('titre')||!val('maitre'))return notice('Indique le titre, le maître et la source du texte.');
- const f={schema:'turath-oeuvre-1',id:crypto.randomUUID(),titre:val('titre'),arabe:projet.arabe||'',maitre:P.maitres.find(m=>m.nom===val('maitre'))?.id||val('maitre'),genre:val('genre'),statut:'a-relire',source:{texte:val('source')},vers:brouillon,parties:[],pistes:[]};
- await M.sauver(M.neuf(f));projet={};location.hash='oeuvres/'+f.id
-}
 
 function barre(){
  const vitesses=atelier?[.75,1,1.25,1.5]:[.75,1,1.25];
@@ -206,7 +191,7 @@ function lecture(){
  $('#oe-page').innerHTML=`<div class="oe-fixe"><header class="oe-entete"><a href="#oeuvres" aria-label="Retour aux œuvres">${signe('retour')}</a><div><h1>${e(f.titre)}</h1><small>${e([nom(f),P.par(f.maitre)?.voie].filter(Boolean).join(' · '))}</small></div>${bouton('garde','☆','Garder') }${bouton('taille','Aa','Taille du texte')}</header>
  <div class="oe-outils">${t?`<select id="oe-voix" aria-label="Voix">${options(Object.fromEntries(f.pistes.map(p=>[p.id,p.nom])),t.id)}</select>`:bouton('joindre','＋ Son','Joindre un son')}
  ${f.vers.some(v=>v[3]||v[4])?bouton('tr','Traduction'):''}${f.vers.some(v=>v[2])?bouton('ph','Phonétique'):''}
- ${local?(!t.reperes.length?lien(f.id+'/caler','Caler le son'):bouton('stock','Hors connexion ✓')):t?bouton('joindre','Rattacher le son'):''}${bouton('plus','…','Détails et outils de l’œuvre')}</div></div>
+ ${local?(!t.reperes.length?lien(f.id+'/caler','Caler le son'):bouton('stock','Hors connexion ✓')):t?bouton('joindre','Rattacher le son'):''}${aRelire(x)?lien(f.id+'/texte','À relire'):''}${bouton('plus','…','Détails et outils de l’œuvre')}</div></div>
  <div id="oe-vers">${f.vers.map((v,i)=>(parties.has(i)?`<h2>${e(parties.get(i))}</h2>`:'')+carte(v,i)).join('')}</div>${local?barre():''}`;
  $('#oe-page [data-oe="garde"]').setAttribute('aria-pressed',!!x.garde);
  if(t)$('#oe-voix').onchange=async ev=>{x.voix=ev.target.value;await M.sauver(x);route()};
@@ -225,86 +210,88 @@ function lecture(){
  if(!x.place&&audio.paused)scrollTo(0,0)
 }
 function menu(i){
- index=i;dialogue(`<h2>Vers ${i+1}</h2>${bouton('favori',x.favoris.includes(i)?'Ne plus garder':'Garder') }${bouton('copier','Copier') }${bouton('envoyer','Envoyer') }${L.courant()===x?bouton('ici','Répéter à partir d’ici'):''}<label>Note<textarea maxlength="5000" id="oe-note">${e(x.notes[i])}</textarea></label>${bouton('note','Enregistrer la note')}`)
+ index=i;dialogue(`<h2>Vers ${i+1}</h2>${bouton('favori',x.favoris.includes(i)?'Ne plus garder':'Garder') }${bouton('corriger','Corriger ce vers') }${bouton('copier','Copier') }${bouton('envoyer','Envoyer') }${L.courant()===x?bouton('ici','Répéter à partir d’ici'):''}<label>Note<textarea maxlength="5000" id="oe-note">${e(x.notes[i])}</textarea></label>${bouton('note','Enregistrer la note')}`,['note',x.f.id,i].join('\n'))
 }
 function choisir(i){
  if(!C.entier(i,0,x.f.vers.length-1))return;
  x.place=i;if(L.courant()===x)L.viser(i);
  actualiser(x,t?.reperes.find(r=>r[1]===i&&r[0]===L.ms())||[0,i,0]);suivre(true);return M.sauver(x)
 }
-/* Le format se lit dans les premiers octets : le nom que donne l'appareil varie, ou manque. */
+/* Le format se lit dans les premiers octets : le nom que donne l'appareil varie, ou manque. '' : ce n'est pas un son. */
 async function sorte(b){
  const o=new Uint8Array(await b.slice(0,12).arrayBuffer()),m=String.fromCharCode(...o);
- return m.slice(4,8)==='ftyp'?'audio/mp4':m.startsWith('OggS')?'audio/ogg':m.startsWith('RIFF')?'audio/wav':m.startsWith('fLaC')?'audio/flac':m.startsWith('\x1a\x45\xdf\xa3')?'audio/webm':o[0]===255&&(o[1]&246)===240?'audio/aac':'audio/mpeg'
+ return m.slice(4,8)==='ftyp'?/^(?:hei|hev|mif|msf|avi)/.test(m.slice(8))?'':'audio/mp4':m.startsWith('OggS')?'audio/ogg':/^RIFF.{4}WAVE/s.test(m)?'audio/wav':m.startsWith('fLaC')?'audio/flac':m.startsWith('\x1a\x45\xdf\xa3')?'audio/webm'
+ :o[0]===255&&(o[1]&246)===240?'audio/aac':m.startsWith('ID3')||o[0]===255&&(o[1]&224)===224&&o[1]!==254?'audio/mpeg':''
 }
-async function joindre(b,d,nom){
- if(!b||!nom||b.size>5e7)throw Error('Choisis un son de 50 Mo au plus et donne un nom à la voix.');
- const a=new Audio(),url=URL.createObjectURL(b);
+/* Sa durée. Un enregistrement fait dans un navigateur ne la dit qu'une fois parcouru jusqu'au bout. */
+async function duree(b){
+ const a=new Audio(),url=URL.createObjectURL(b),non=Error('Ce son est illisible. Donne-le en MP3, M4A, OGG ou WAV.');let delai;
  try{
- await new Promise((ok,non)=>{a.onloadedmetadata=ok;a.onerror=()=>non(Error('Ce son est illisible.'));a.src=url});
- const sha256=await C.sha(b);
- let p=d.f.pistes.find(p=>p.sha256===sha256);
- if(!p){
- p={id:crypto.randomUUID(),nom,sha256,duree:Math.round(a.duration*1000),octets:b.size,type:await sorte(b),reperes:[]};
- C.verifier({...d.f,pistes:[...d.f.pistes,p]});d.f.pistes.push(p)
- }
- await M.ajouter(p,b);d.voix=p.id;L.fermer();await M.sauver(d);route()
- }finally{URL.revokeObjectURL(url)}
+ await new Promise((ok,ko)=>{
+ a.onerror=()=>ko(non);delai=setTimeout(()=>ko(non),20000);
+ a.onloadedmetadata=()=>{if(a.duration!==Infinity)return ok();a.ondurationchange=()=>{if(a.duration!==Infinity)ok()};a.currentTime=1e7};a.src=url
+ });
+ const ms=Math.round(a.duration*1000);if(!(ms>0))throw non;return ms
+ }finally{clearTimeout(delai);a.onerror=null;a.removeAttribute('src');URL.revokeObjectURL(url)}
 }
+/* La piste d'un enregistrement. Des sous-titres lui donnent un premier calage : leurs temps, à vérifier à l'oreille. */
+const faire=async({b,ms,sha},nom,instants)=>({id:crypto.randomUUID(),nom:instants?nom+' · à vérifier':nom,sha256:sha||await C.sha(b),duree:ms,octets:b.size,type:await sorte(b)||'audio/mpeg',reperes:instants?T.reperes(instants,ms):[]});
+/* Une œuvre reçue : elle entre dans la bibliothèque, ou ses voix rejoignent celle qui y est déjà. Rend {id, quoi : neuve ; voix, si celle d'ici y gagne ; la, si elle avait déjà tout, differe : son texte n'est pas celui d'ici, qui reste}. */
 async function recevoir(b){
- if(!b)return;
- const f=await OeuvresZip.lire(b,C,M);
- if(L.courant()?.f.id===f.id)L.fermer();  // sinon l'exemplaire tenu par le lecteur effacerait ce qui vient d'arriver
+ const {f,sons}=await OeuvresZip.lire(b,C);liberer(f.id);  // l'exemplaire tenu par le lecteur effacerait ce qui vient d'arriver
  const ici=await M.fiche(f.id),d=M.reunir(ici,M.neuf(f),true),neuve=d.f.pistes.find(p=>!ici?.f.pistes.some(q=>q.id===p.id));
  if(neuve)d.voix=neuve.id;  // on ouvre la voix qui vient d'arriver : c'est elle qu'il faut vérifier
- await M.sauver(d);location.hash='oeuvres/'+f.id
+ await M.poser(d,sons.filter(([p])=>d.f.pistes.some(q=>q.sha256===p.sha256)));
+ return {id:f.id,quoi:!ici?'neuve':JSON.stringify(ici.f.pistes)===JSON.stringify(d.f.pistes)?'la':'voix',differe:!!ici&&!C.memes(ici.f.vers,f.vers)}
 }
+const liberer=id=>{if(L.courant()?.f.id===id)L.fermer()};
+/* L'appareil a changé pendant qu'on regardait ailleurs : l'écran qui le montrait se redessine, là où l'on en est. id : une œuvre ; sinon l'accueil. */
+async function revoir(id=''){
+ const {p,suite}=ecran(),y=scrollY;if(p!=='oeuvres'||(suite[0]||'')!==id||['texte','caler'].includes(suite[1]))return;
+ if(boite.open)return boite.addEventListener('close',()=>revoir(id).catch(erreur),{once:true});      // pas sous une feuille ouverte
+ await ouvrirPage(p,id);scrollTo(0,y)
+}
+/* Change l'œuvre ouverte, et la garde. Si l'appareil refuse, elle redevient ce qu'elle était. */
+async function changer(d,plus){
+ const avant=Object.fromEntries(Object.keys(plus).map(k=>[k,d[k]]));
+ try{await M.sauver(Object.assign(d,plus))}catch(err){Object.assign(d,avant);throw err}
+}
+/* Un réglage de confort : l'appareil est peut-être plein, et rien ne s'arrête pour cela. */
+const retiens=(k,v)=>{try{localStorage.setItem('oe-'+k,v)}catch{}};
 function repetition(i){
  index=i;dialogue(`<h2>Répéter</h2><label>Du vers<input id="oe-a" type="number" min="1" value="${i+1}"></label><label>Au vers<input id="oe-b" type="number" min="1" value="${i+1}"></label>${[3,5,Infinity].map(n=>bouton('fois:'+n,n===Infinity?'Sans fin':'× '+n)).join('')}${bouton('suite','Arrêter la répétition')}`)
 }
 async function action(b){
- const [op,k]=b.dataset.oe.split(':'),i=+k,fin=()=>$('#oe-dialog')?.remove();
+ const [op,k]=b.dataset.oe.split(':'),i=+k,fin=fermer;
  if(atelier&&op.startsWith('cal-'))return atelier.action(op,i);
+ const geste=ajout.geste(op);if(geste)return geste(k,b);
  switch(op){
  case 'fin':return fin();
+ case 'effacer':for(const c of ecrits()){c.value=c.defaultValue;c.dispatchEvent(new Event('input'))}b.parentElement.remove();return boite.focus();
  case 'filtre':filtre=filtre===k?'':k;return accueil();
- case 'options':return dialogue(`<label>Genre<select id="oe-g">${options({'':'Tous',...Object.fromEntries([...new Set(catalogue.map(d=>d.f.genre))].map(g=>[g,genres[g]||g]))},genre)}</select></label><label>Disponibilité<select id="oe-c">${options({'':'Toutes',son:'Avec le son',local:'Sur l’appareil'},choix)}</select></label>${bouton('appliquer','Appliquer')}`);
+ case 'options':return dialogue(`<h2>Filtrer</h2><label>Genre<select id="oe-g">${options({'':'Tous',...Object.fromEntries([...new Set(catalogue.map(d=>d.f.genre))].map(g=>[g,genres[g]||g]))},genre)}</select></label><label>Disponibilité<select id="oe-c">${options({'':'Toutes',son:'Avec le son',local:'Sur l’appareil'},choix)}</select></label>${bouton('appliquer','Appliquer')}`);
  case 'appliquer':genre=val('g');choix=val('c');fin();return accueil();
- case 'chercher':dialogue('<label>Recherche<input id="oe-q"></label><div id="oe-resultat"></div>');$('#oe-q').oninput=async()=>{$('#oe-resultat').innerHTML=(await cherche(val('q'))).flatMap(g=>g[1]).join('')};return;
+ case 'chercher':dialogue('<label>Recherche<input id="oe-q" autofocus></label><div id="oe-resultat"></div>');$('#oe-q').oninput=async()=>{$('#oe-resultat').innerHTML=(await cherche(val('q'))).flatMap(g=>g[1]).join('')};return;
  case 'stock':{
  const l=await M.agir('sons','getAllKeys'),d=await M.liste();
  return dialogue('<h2>Hors connexion</h2>'+ (l.map(h=>{const p=d.flatMap(o=>o.f.pistes).find(v=>v.sha256===h);return p?`<p>${e(p.nom)} · ${(p.octets/1e6).toFixed(2)} Mo ${bouton('oter:'+h,'Enlever')}</p>`:''}).join('')||'Aucun son.'))}
  case 'oter':if(L.piste()?.sha256===k)L.fermer();await M.agir('sons','delete',k);fin();return route();
- case 'mode':return mode(i);
- case 'page':montrer(i);return $('#oe-apercu').scrollIntoView();
- case 'editer':return editer(i);
- case 'valider':case 'inserer':case 'retirer':{
- if(op==='retirer')brouillon.splice(i,1);
- else{
- const v=Array.from({length:5},(_,k)=>val('champ'+k));
- if(!v[0])return $('#oe-champ0').focus();
- brouillon[i]=v;if(op==='inserer')brouillon.splice(i+1,0,['','','','',''])
- }
- fin();montrer(20*Math.floor(Math.min(i,Math.max(0,brouillon.length-1))/20));
- if(op==='inserer')editer(i+1);return
- }
- case 'apercu':return apercu();
- case 'sauver':return sauver();
  case 'lire':lectureDemandee=k;location.hash='oeuvres/'+k;return;
- case 'joindre':dialogue('<label>Nom de la voix<input id="oe-nom" value="Solo"></label>'+choisirFichier('oe-son','audio/*','Choisir l’enregistrement','50 Mo au plus')+bouton('attacher','Joindre le son'));return;
- case 'attacher':return joindre($('#oe-son').files[0],x,val('nom'));
- // L'application Android n'enregistre que le texte et les repères : ils partent sans rien demander.
- case 'export':if(!(nativeEdition&&window.TurathSave))return dialogue(bouton('sans','Sans le son')+bouton('avec','Avec le son'));
+ case 'joindre':return ajout.joindre(x);
+ case 'corriger':return corriger(index);
+ case 'export':return dialogue(`<h2>Envoyer cette œuvre</h2>${[['sans','Sans le son','Pour un autre appareil : ses vers, ses titres et les repères de ses voix.'],...surAndroid()?[]:[['avec','Avec le son','La même chose, avec les enregistrements.']],['fiche','Sa fiche (texte)','Pour la relire ou la compléter dans Word. Elle dit aussi son recueil, et d’où viennent ses voix.']].map(([op,t,s])=>`<button type="button" class="oe-rang" data-oe="${op}"><strong>${t}</strong><small>${s}</small></button>`).join('')}`);
  case 'sans':fin();return download(fichier(x.f)+'.json',JSON.stringify(x.f));
  case 'avec':fin();return download(fichier(x.f)+'.zip',await OeuvresZip.ecrire(x.f,M),'application/zip');
+ case 'fiche':{
+ const nomF=fichier(x.f)+'.txt',texte=OeuvresFiche.ecrire({champs:{...OeuvresPanier.champs(x),maitre:nom(x.f),genre:genres[x.f.genre]},voix:OeuvresPanier.toutes(x),vers:x.f.vers,parties:x.f.parties});
+ fin();return surAndroid()?download(nomF,JSON.stringify({schema:'turath-fiche-1',nom:nomF,texte})):download(nomF,texte,'text/plain')
+ }
  case 'supprimer':{
- if(k!=='oui'){b.dataset.oe='supprimer:oui';b.textContent='Toucher encore pour la supprimer, avec ses notes';return}
- const id=x.f.id,sons=x.f.pistes.map(p=>p.sha256);
- if(L.courant()?.f.id===id)L.fermer();
- await M.agir('textes','delete',id);
- /* Un enregistrement que plus aucune œuvre n'utilise part avec elle. */
- const utiles=new Set((await M.liste()).flatMap(d=>d.f.pistes.map(p=>p.sha256)));
- for(const h of sons)if(!utiles.has(h))await M.agir('sons','delete',h);
+ const id=x.f.id;
+ if(k!=='oui'){
+ dialogue(`<h2>Supprimer « ${e(x.f.titre)} » ?</h2><p>Son texte, ses voix et tes notes quittent cet appareil.</p>${publie()&&x.publie?`<p class="oe-alerte">Elle reste en ligne chez tout le monde. Si tu veux l’enlever aussi, <a href="#atelier/${e(id)}">retire-la d’abord de la publication</a>.</p>`:''}${bouton('supprimer:oui','Supprimer de cet appareil')}`);return neuf(boite)
+ }
+ liberer(id);await M.agir('textes','delete',id);await M.menage(x.f.pistes.map(p=>p.sha256));if(publie())Atelier.renoncer(id).catch(()=>{});      // l’envoi en cours s’arrête de son côté
  fin();x=t=null;mini();notice('Œuvre supprimée de cet appareil.');location.hash='oeuvres';return
  }
  case 'jouer':return audio.paused?L.jouer():audio.pause();
@@ -313,34 +300,63 @@ async function action(b){
  case 'avant':return choisir(x.place-1);
  case 'apres':return choisir(x.place+1);
  case 'menu':return menu(i);
- case 'plus':return dialogue(`<h2>${e(x.f.titre)}</h2><p>Ajouté par toi · ${e(x.f.source.texte)}</p>${present('apprendre')?`<a href="#apprendre/livre/oe_${e(x.f.id)}">Apprendre ce texte</a>`:''}${bouton('joindre','Joindre une voix')}${L.courant()===x?lien(x.f.id+'/caler','Caler le son'):''}${bouton('export','Envoyer cette œuvre')}${bouton('supprimer','Supprimer cette œuvre')}`);
- case 'garde':x.garde=!x.garde;b.setAttribute('aria-pressed',x.garde);break;
- case 'favori':x.favoris=x.favoris.includes(index)?x.favoris.filter(n=>n!==index):[...x.favoris,index];break;
- case 'note':x.notes[index]=val('note');break;
+ case 'plus':return dialogue(`<h2>${e(x.f.titre)}</h2><p>Ajouté par toi · ${e(x.f.source.texte)}</p>${publie()?`<a href="#atelier/${e(x.f.id)}">${x.publie?'En ligne : mettre à jour, ou retirer':'Publier pour tous'}</a>`:''}${present('apprendre')?`<a href="#apprendre/livre/oe_${e(x.f.id)}">Apprendre ce texte</a>`:''}${lien(x.f.id+'/texte','Corriger le texte')}${bouton('joindre','Joindre une voix')}${L.courant()===x?lien(x.f.id+'/caler','Caler le son'):''}${bouton('export','Envoyer cette œuvre')}${bouton('supprimer','Supprimer cette œuvre')}`);
+ case 'garde':await changer(x,{garde:!x.garde});return b.setAttribute('aria-pressed',x.garde);
+ case 'favori':await changer(x,{favoris:x.favoris.includes(index)?x.favoris.filter(n=>n!==index):[...x.favoris,index]});return fin();
+ case 'note':await changer(x,{notes:{...x.notes,[index]:val('note')}});return clore();
  case 'copier':case 'envoyer':{const s=x.f.vers[index].filter(Boolean).join('\n');fin();return op==='copier'?navigator.clipboard.writeText(s):partager(s,x.f.titre)}
- case 'tr':case 'ph':{const actif=!$('#oe-vers').classList.toggle('oe-sans-'+op);b.setAttribute('aria-pressed',actif);localStorage.setItem('oe-'+op,actif?'1':'0');centrer();return}
- case 'taille':{const v=$('#oe-vers'),n=parseInt(v.style.fontSize);v.style.fontSize=(n>=36?20:n+4)+'px';localStorage.setItem('oe-taille',parseInt(v.style.fontSize));centrer();return}
+ case 'tr':case 'ph':{const actif=!$('#oe-vers').classList.toggle('oe-sans-'+op);b.setAttribute('aria-pressed',actif);retiens(op,actif?'1':'0');centrer();return}
+ case 'taille':{const v=$('#oe-vers'),n=parseInt(v.style.fontSize);v.style.fontSize=(n>=36?20:n+4)+'px';retiens('taille',parseInt(v.style.fontSize));centrer();return}
  case 'retour':return suivre(true);
  case 'boucle':return repetition(x.place);
  case 'ici':return repetition(index);
  case 'fois':L.repeter(+val('a')-1,+val('b')-1,i);fin();suivre(true);return L.jouer();
  case 'suite':L.stop();position();return fin()
  }
- fin();await M.sauver(x)
 }
+/* Un seul vers, depuis la lecture. La feuille ne se ferme qu'une fois le vers gardé. Un texte retouché est de nouveau à relire. */
+function corriger(i){
+ const d=x;
+ relire.seul(i,{neuf(){const o=OeuvresPanier.reprendre(d);o.champs.maitre=nom(d.f);return o},async seul(o,redit){
+ if(redit!==undefined)return fondre(d,o,redit);
+ const v=o.vers[i],f=C.memes([v],[d.f.vers[i]])?d.f:{...d.f,statut:'a-relire',vers:d.f.vers.map((w,k)=>k===i?v:w)};
+ await changer(d,{f,relire:o.relire.length?o.relire:undefined});ajout.suivre(d,i);clore();
+ const c=$('#oe-v'+i);if(d!==x||!c)return route();
+ const la=c.classList.contains('oe-actif');c.outerHTML=carte(v,i);if(la)actualiser(d,[0,i,0]);
+ if(!aRelire(d))$('.oe-outils a[href$="/texte"]')?.remove()
+ }})
+}
+/* Ce vers n'était qu'une reprise d'un autre, écrite autrement : il n'en reste qu'un, et chaque voix y revient. */
+async function fondre(d,o,i){
+ const reprise=o.origine.lastIndexOf(o.vers[i]);liberer(d.f.id);
+ const r=await OeuvresPanier.composer(o,{ici:d,faire,maitres:P.maitres});r.d.place=i;await M.poser(r.d,r.sons);
+ ajout.suivre(r.d,i,reprise);clore();notice(`C’est le vers ${i+1}, redit : il n’est plus compté deux fois.`);return route()
+}
+const aRelire=d=>(d.relire||[]).some(r=>r[2]!=='ensemble');
+/* Revenir à un écran : d'un pas en arrière si l'on en vient, et il retrouve sa place ; sinon il s'ouvre à celle de celui-ci. */
+let venu='',la='',rang=0;
+const SUITES=[/^#oeuvres\/ajouter\/\d/,/^#oeuvres\/.+\/caler$/];      // d'une œuvre du lot à la suivante, d'une voix écoutée à la suivante : on vient toujours du même endroit
+function arriver(){
+ const n=history.state?.pas||0;
+ if(n>rang){if(!SUITES.some(k=>k.test(la)&&k.test(location.hash)))venu=la}else if(location.hash!==la)venu='';
+ rang=Math.max(rang,n);la=location.hash
+}
+const revenir=cible=>venu==='#'+cible?history.back():location.replace('#'+cible);
+const surAndroid=()=>nativeEdition&&!!window.TurathSave;
+const relire=OeuvresRelire({signe,bouton,dialogue,clore,dire,val});
+const ajout=OeuvresAjout({C,M,T,P,genres,signe,bouton,options,dialogue,clore,dire,erreur,maj,nom,image,val,temps,sorte,duree,faire,recevoir,liberer,revoir,retiens,revenir,relire,neuf});
 const fichier=f=>'TURATH-'+(C.plier(f.titre).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'oeuvre');
-function erreur(err){notice(err instanceof SyntaxError?'Impossible de lire ce fichier.':err.message||'Cette action a échoué.')}
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-oe]');if(b)action(b).catch(erreur)});
-document.addEventListener('change',ev=>{const z=ev.target.closest?.('.oe-choix');if(z&&ev.target.files?.[0])z.querySelector('small').textContent=ev.target.files[0].name});
 let lectureDemandee;
 async function ouvrirPage(p,id){
  const cle=++compteur;
  if(atelier){audio.pause();atelier.fermer();atelier=null}
- $('#oe-dialog')?.remove();x=t=null;suivi=true;mini();
+ boite.close();arriver();ajout.quitter();x=t=null;suivi=true;mini();
  if(p!=='oeuvres')return;
- if(id==='ajouter')return ajouter();
+ await ajout.pret(id);if(cle!==compteur)return;
+ if(id==='ajouter')return ajout.ouvrir(ecran().suite[1]);
  if(!id){
- if(L.courant())L.garder();
+ ajout.oublier();if(L.courant())L.garder();
  const l=await tous(),sons=await M.agir('sons','getAllKeys');
  if(cle!==compteur)return;
  catalogue=l.map(o=>{const d=L.courant()?.f.id===o.f.id?L.courant():o;return {...d,local:sons.includes(piste(d)?.sha256)}});return accueil()
@@ -348,20 +364,28 @@ async function ouvrirPage(p,id){
  const d=L.courant()?.f.id===id?L.courant():await M.fiche(id);
  if(cle!==compteur)return;
  if(!d){
- projet=connus.find(o=>o.f.id===id)?.f||{};return notice_oeuvre()
+ projet=connus.find(o=>o.f.id===id)?.f||{};ajout.annoncer(projet);return notice_oeuvre()
  }
- x=d;t=piste(d);x.ouvert=Date.now();
+ x=d;t=piste(d);const v=ecran().suite[1];
+ if(v==='texte'){ajout.corriger(d);return viser(ecran().suite[2])}
+ x.ouvert=Date.now();M.sauver(x).catch(()=>{});      // appareil plein : l'œuvre s'ouvre quand même
  if(t&&await M.agir('sons','getKey',t.sha256))await L.charger(d,t);
  else if(L.courant())L.fermer();
  if(cle!==compteur)return;
- mini();const v=ecran().suite[1];
+ mini();
  if(v==='caler'&&L.courant()&&OeuvresCaler){
- atelier=OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,erreur});atelier.ouvrir()
+ atelier=OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,erreur,revenir,neuf});
+ if(aEcouter===id){aEcouter='';atelier.ouvrir('atelier');atelier.action('cal-oreille').catch(()=>{})}else atelier.ouvrir()      // si l'appareil refuse de jouer seul, « Réécouter » est sous le doigt
  }else{
  lecture();if(v)await choisir(+v-1);
  if(lectureDemandee===id){lectureDemandee=null;await L.jouer()}
  }
- await M.sauver(d)
+}
+/* L'atelier mène devant ce qui est à corriger : un champ, ou les voix. */
+function viser(quoi){
+ const z=quoi&&document.getElementById('oe-'+quoi);if(!z)return;
+ const pli=z.closest('details');if(pli)pli.open=true;
+ z.scrollIntoView({block:'center'});z.focus({preventScroll:true})
 }
 function notice_oeuvre(){
  const f=projet,m=P.par(f.maitre),tete=`<header class="oe-entete"><a href="#oeuvres" aria-label="Retour aux œuvres">${signe('retour')}</a><h1>${e(f.titre||'Œuvre introuvable')}</h1></header>`;
@@ -396,5 +420,15 @@ async function ouvrir({titre,arabe,auteur,texte}){
 ajouterRubrique();
 function ajouterRubrique(){inscrire('oeuvres',{nom:'Khassaïdes et œuvres',onglet:'patrimoine',page,mount,cherche,carnet,garde:{...M.garde,rendre:async d=>{if(L.courant())L.fermer();return M.garde.rendre(d)}}})}
 const fiche=async id=>(await tous()).find(d=>d.f.id===id)?.f;
-return {liste:async()=>(await tous()).map(d=>d.f),fiche,vers:async id=>(await fiche(id))?.vers,ouvrir,maitre:nom}
+/* L'atelier retouche des œuvres pendant qu'on fait autre chose. Celle que l'on lit ou que l'on écoute attend ; une simple pause ne la retient pas. */
+function libre(id){
+ if(x?.f.id===id)return false;
+ if(L.courant()?.f.id!==id)return true;
+ if(!audio.paused)return false;
+ L.garder();L.fermer();mini();return true
+}
+/* Depuis l'atelier, ou après une autre voix, on arrive l'oreille déjà tendue : le premier passage à juger se joue. */
+let aEcouter='';
+function ecouter(id){aEcouter=id;const h='#oeuvres/'+id+'/caler';if(location.hash===h)route();else if(atelier)location.replace(h);else location.hash=h}
+return {libre,liberer,ecouter,neuf,image,signe,poser:ajout.poser,prendre:ajout.prendre,sorte,duree,temps,liste:async()=>(await tous()).map(d=>d.f),fiche,vers:async id=>(await fiche(id))?.vers,ouvrir,maitre:nom}
 })(ajouter);

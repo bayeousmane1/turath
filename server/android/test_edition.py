@@ -12,11 +12,14 @@ from mushaf.check_mushaf import check_mushaf
 from livres.check_livres import check_livres
 from apprendre.check_apprendre import check_apprendre
 from oeuvres.check_oeuvres import check_oeuvres
+from atelier.check_atelier import check_atelier
 from studio.check_studio import check_studio
 from dollu.check_dollu import check_dollu
 from seance.check_seance import check_seance
 from cartes.check_cartes import check_cartes
 from qasaid.check_qasaid import check_qasaid
+from qasaid.check_accueil import check_accueil
+from qasaid.check_scene import check_scene
 from ecoute.check_ecoute import check_ecoute
 from calendrier.check_calendrier import check_calendrier
 from priere.check_priere import check_priere
@@ -113,11 +116,14 @@ with sync_playwright() as pw:
         check_livres(browser,route,entry,width,height,capture)
         check_patrimoine(browser,route,entry,width,height,capture)
         check_oeuvres(browser,route,entry,width,height,capture)
+        check_atelier(browser,route,entry,width,height,capture)
         check_studio(browser,route,entry,width,height,capture)
         check_dollu(browser,route,entry,width,height,capture)
         check_seance(browser,route,entry,width,height,capture)
         check_cartes(browser,route,entry,width,height,capture)
         check_qasaid(browser,route,entry,width,height,capture)
+        check_scene(browser,route,entry,width,height,capture)
+        check_accueil(browser,route,entry,width,height,capture)
         check_ecoute(browser,route,entry,width,height,capture)
         check_douas(browser,route,entry,width,height,capture)
         check_calendrier(browser,route,entry,width,height,capture)

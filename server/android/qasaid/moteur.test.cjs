@@ -55,7 +55,7 @@ class Audio extends EventTarget{
  get readyState(){return this.source?.readyState==='closed'?0:this.morceau?4:2}
  get buffered(){const l=[];for(const p of[...this.source?.t?.l||[]].sort((x,y)=>x.de-y.de)){const z=l.at(-1);if(z&&p.de-z[1]<1e-3)z[1]=Math.max(z[1],p.a);else l.push([p.de,p.a])}return{length:l.length,start:i=>l[i][0],end:i=>l[i][1]}}
  dire(n){this.dispatchEvent(new Event(n))}
- async play(){this.paused=false}
+ async play(){if(this.paused)this.attend=null;this.paused=false}  // relancé, l'élément dit « playing » dès qu'il a du son sous la tête de lecture
  pause(){if(!this.paused){this.paused=true;tour().then(()=>this.dire('pause'))}}
  /* Vidé, l'élément revient à zéro et le dit, un peu plus tard, comme dans un navigateur. */
  removeAttribute(){this.ote=true} load(){if(this.ote){const ailleurs=this.t>0;this.ote=false;this.quitter();this.source=null;this.t=0;this.paused=true;this.ended=false;this.error=null;if(ailleurs)tour().then(()=>this.dire('timeupdate'))}}
@@ -183,6 +183,7 @@ test('les règles changent, on touche un vers, on change de voix, on s’arrête
    boucler(){const de=H.n(3),b=C.boucle(la,de,de+H.n(3-de),H.un([3,5]),m.position()?.i??0);if(!b)return;m.regler({boucle:b,sans:false});m.jouer(la,b.x);lancers++;fait.push(`boucle ${b.x}-${b.y}`)},
    voix(){const autre=la===d?e:d,p=C.changer(la,m.position()?.i??0,autre);la=autre;m.regler({boucle:null});m.jouer(la,p.i,p.debut);lancers++;fait.push('voix '+la.id)},
    deboucler(){m.regler({boucle:null});fait.push('fin de boucle')},
+   borner(){const y=H.n(3)?C.passage(la,Math.min(la.m.length-1,(m.position()?.i??0)+H.n(4)))[1]:null;m.regler({borne:y,boucle:null});fait.push('borne '+y)},
    pause(){m.pause();fait.push('pause')},
    reprendre(){if(m.etat()==='pause'||m.etat()==='fin'){m.reprendre();lancers++;fait.push('reprendre')}}
   };
@@ -211,6 +212,37 @@ test('la minuterie : on finit le vers commencé, reprises comprises, puis le son
   const l=audio.entendu.map(y=>y.i),b=Math.max(p.i,C.passage(d,p.i)[1]);
   a.deepEqual([l,m.etat(),m.heure],[Array.from({length:b-p.i+1},(_,k)=>p.i+k),'fin',0],`graine ${graine}, morceau ${i}, ×${fois}`);
   const v=C.voisin(d,b,1);m.reprendre();a.equal((await ici(x)).i,v<0?0:v)
+ }
+});
+for(const repli of[false,true])test(`un passage seul (${repli?'lecture simple':'flux continu'}) : la voix s’arrête à sa borne ; levée pendant l’écoute, elle continue sans un trou, levée après, au vers qui suit`,async()=>{
+ for(let graine=1;graine<=200;graine++){
+  const i=graine%4,y=C.passage(d,Math.min(5,i+1+graine%3))[1],tout=l=>Array.from({length:l-i+1},(_,k)=>i+k);
+  const finir=async x=>{for(let t=0;t<9&&x.m.etat()!=='fin';t++)await ecouter(x,99)};
+  let x=lecteur(graine,{repli}),{m,audio}=x;m.regler({borne:y});m.jouer(d,i);await finir(x);
+  const v=C.voisin(d,y,1);a.deepEqual([audio.entendu.map(e=>e.i),m.etat(),m.position().i],[tout(y),'fin',v<0?0:v],`graine ${graine}, ${i}-${y}`);
+  // « Suivre en entier », une fois le passage fini : la suite, puis jusqu'au bout.
+  m.regler({borne:null});m.reprendre();await finir(x);
+  a.deepEqual(audio.entendu.map(e=>e.i),[...tout(y),...Array.from({length:7-(v<0?0:v)},(_,k)=>(v<0?0:v)+k)],`graine ${graine}`);m.fermer();await tours(8);
+  // Pendant l'écoute, à n'importe quel moment du passage, même quand tout ce qu'il faut est déjà posé : pas un saut, pas un morceau redit.
+  x=lecteur(graine,{repli});({m,audio}=x);m.regler({borne:y});m.jouer(d,i);await ecouter(x,1+graine%(y-i+1));if(graine%2)await tours(90);
+  const poses=[...audio.poses||[]],sauts=audio.sauts;m.regler({borne:null});await finir(x);
+  a.deepEqual([audio.entendu.map(e=>e.i),x.rates,audio.sauts,sons,audio.faute||''],[tout(6),[],sauts,1,''],`graine ${graine}, ${i}-${y}, levée`);
+  if(!repli)a.deepEqual(audio.poses,tout(6),`graine ${graine} : reposé, ${poses}`);m.fermer();await tours(8)
+ }
+});
+/* Dans le dernier quart de seconde, la fin est déjà partie vers la sortie de son : l'élément la dit, même si les règles viennent de changer. */
+test('« suivre en entier » tout près de la fin d’un passage : la voix reprend au vers qui suit, au lieu de s’arrêter',async()=>{
+ for(let graine=1;graine<=60;graine++){
+  const i=graine%4,y=C.passage(d,Math.min(5,i+1+graine%3))[1],x=lecteur(graine),{m,audio}=x;m.regler({borne:y});m.jouer(d,i);await tours(60);
+  for(let t=0;t<900&&!(m.position().i===y&&d.m[y].fin-m.position().ms<200);t++){audio.passer(.1);await tours(8)}
+  a.deepEqual([m.position().i,m.etat()],[y,'lecture'],`graine ${graine}`);
+  if(graine%2)m.regler({borne:null});  // une fois sur deux, on ne demande rien : le passage finit comme prévu
+  if(graine%4===1)await tours(graine%9);  // la suite a commencé d'arriver, ou pas encore
+  audio.ended=audio.paused=true;audio.dire('pause');audio.dire('ended');await tours(60);audio.passer(.01);await tours(2);
+  const v=C.voisin(d,y,1);
+  // La suite est ce qui vient dans l'enregistrement, un refrain compris ; sans rien demander, la place attend au vers d'après.
+  if(graine%2)a.deepEqual([m.etat(),m.position().i,x.rates],['lecture',y+1,[]],`graine ${graine}, ${i}-${y}`);else a.deepEqual([m.etat(),m.position().i],['fin',v<0?0:v],`graine ${graine}, sans rien demander`);
+  m.fermer();await tours(8)
  }
 });
 /* Ce qui a été entendu, un même morceau repris au même endroit ne comptant qu'une fois. */

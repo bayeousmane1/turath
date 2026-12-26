@@ -89,10 +89,12 @@ function continu(a,{cache,suite,echec,voulu,perdu}){
   // Le passage avait été posé en entier, et le tampon ne l'a plus : l'appareil l'a oublié. On rebâtit au même endroit.
   const x=l[courant()];if(x?.pose&&x.fin-t>.25&&!(b.length&&b.end(b.length-1)-t>.25))echec(Error('lecture'))
  }
- /* Les règles ont changé : ce qui n'a pas encore été entendu est retiré, puis recalculé. */
+ /* Les règles ont changé : ce qui est posé et qu'elles redonneraient tel quel reste, le reste est retiré, puis recalculé. Suivre en entier une qaṣîda dont on
+    n'écoutait qu'un passage ne retire donc rien : la voix ne s'arrête pas. */
  function couper(){
-  const k=courant(),x=l[k];if(!x)return;
-  if(k===l.length-1&&ms.readyState!=='ended'){reveiller();return}  // rien n'est posé après lui
+  let k=courant(),z;if(!l[k])return;
+  while(l[k+1]&&(z=suite(l[k]))&&z.d===l[k+1].d&&z.i===l[k+1].i&&z.tour===l[k+1].tour&&z.fini===l[k+1].fini)k++;
+  const x=l[k];if(k===l.length-1&&ms.readyState!=='ended'){reveiller();return}  // rien à retirer
   const n=++g;arret.abort();arret=new AbortController;l.length=k+1;bout=x.fin;
   (async()=>{
    await net(n);
@@ -148,8 +150,9 @@ function simple(a,{cache,suite,echec,fin,voulu,attendre,ecouter}){
 /* ---- Le lecteur ----
    sur.etat(état) : vide, attente, lecture, pause, fin ; sur.lieu(place) : un autre morceau ou l'autre moitié ; sur.temps(place) : à chaque image ;
    sur.regles() : une boucle vient de finir ; sur.echec(raison) : « absent », « faux » ou « lecture ». */
+const LIBRE={fois:1,sans:false,boucle:null,borne:null};
 function creer({cache,audio=new Audio,sur={},repli=!possible()}){
- const a=audio;let regles={fois:1,sans:false,boucle:null},x=null,charge=false,voulu=false,sourd=true,fini='',lieu='',heure=0,reveil=0,dormir=false,coupe=false,panne=null,image=0;  // « panne » : le passage que l'on vient de reprendre après un échec
+ const a=audio;let regles={...LIBRE},x=null,charge=false,voulu=false,sourd=true,fini='',lieu='',heure=0,reveil=0,dormir=false,coupe=false,panne=null,image=0;  // « panne » : le passage que l'on vient de reprendre après un échec
  // « coupe » : le système a pris le son (appel, message vocal, autre application) sans que la personne ait mis en pause ; il peut le rendre.
  // Un lecteur fermé n'écoute plus rien : le même élément audio, déjà permis par un geste, peut servir au suivant. Les écouteurs se retirent un à un :
  // un vieux navigateur ne connaît pas le signal qui les retirerait tous, et Node en oublie.
@@ -166,8 +169,8 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  function terminer(){
   const p=sortie.position(),B=regles.boucle;if(B&&p&&!dormir&&p.i>=B.x&&p.i<=B.y){regles={...regles,boucle:null};sur.regles?.()}  // la répétition demandée finit avec la récitation
   voulu=false;charge=false;fini=dormir?'nuit':'fin';
-  // Après la fin, on repart du début ; après la minuterie, du vers qui suit.
-  const v=p?C.voisin(p.d,p.i,1):-1;x={d:x.d,i:dormir&&v>=0?v:0,tour:1};x.ms=x.d.m[x.i].debut;
+  // Après la fin, on repart du début ; après la minuterie ou la borne d'un passage, du vers qui suit.
+  const v=p?C.voisin(p.d,p.i,1):-1;x={d:x.d,i:(dormir||regles.borne!=null)&&v>=0?v:0,tour:1};x.ms=x.d.m[x.i].debut;
   dormir=false;heure=0;sortie.lacher();lieu='';dire()
  }
  function echec(e,ici=position()){
@@ -216,7 +219,11 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
  ecouter(a,'waiting',()=>{sourd=true;dire();if(charge)sortie.enjamber()});
  // Le système peut couper le son lui-même (appel, autre application) : on le voit ici.
  ecouter(a,'pause',()=>{if(voulu&&a.paused&&!a.ended&&charge&&sortie.pret()){voulu=false;coupe=true;dire()}});
- ecouter(a,'ended',()=>{if(!repli&&charge)terminer()});
+ /* La fin dite par l'élément. Si les règles viennent de changer, dans le dernier quart de seconde, il ne pouvait plus le savoir : la voix reprend alors au vers qui suit. */
+ ecouter(a,'ended',()=>{
+  if(repli||!charge)return;const p=sortie.position(),y=voulu&&p?p.ms-p.d.m[p.i].debut<100&&p.fin-p.o>.3?p:suite(p):null;
+  y?lancer(y.d,y.i,undefined,y.tour):terminer()
+ });
  ecouter(a,'error',()=>{if(charge&&a.error)echec(Error('lecture'))});
  ecouter(document,'visibilitychange',()=>{sortie.eveiller();tic();battre()});
  ecouter(globalThis,'turath-son',ev=>{if(ev.detail!=='qasaid')pause()});
@@ -245,7 +252,7 @@ function creer({cache,audio=new Audio,sur={},repli=!possible()}){
    if(heure)reveil=setInterval(()=>{if(!heure)clearInterval(reveil);else if(Date.now()>=heure&&etat()==='attente'){heure=0;dormir=false;arreter()}},5e3);
    if(dormir){dormir=false;if(charge)sortie.couper()}},
   get heure(){return heure&&!voulu&&Date.now()>=heure?0:heure},get endormi(){return fini==='nuit'},get regles(){return regles},get avance(){return sortie.avance()},
-  fermer(){arreter();clearInterval(reveil);cancelAnimationFrame(image);x=null;regles={fois:1,sans:false,boucle:null};heure=0;dormir=false;for(const[o,n,h]of postes.splice(0))o.removeEventListener?.(n,h);a.removeAttribute('src');a.load()}
+  fermer(){arreter();clearInterval(reveil);cancelAnimationFrame(image);x=null;regles={...LIBRE};heure=0;dormir=false;for(const[o,n,h]of postes.splice(0))o.removeEventListener?.(n,h);a.removeAttribute('src');a.load()}
  }
 }
 return{creer,possible,TYPE}

@@ -21,7 +21,7 @@ test('un catalogue douteux est refusé en entier',()=>{
  }
  // Les adresses de l'onglet (#qasaid/cache…) ne peuvent pas être prises par une qaṣîda.
  const nommer=id=>{const c=json('catalogue.json'),q=c.qasaid[0];q.id=id;q.fiche.fichier=`qasaid/${id}-${q.fiche.sha256.slice(0,8)}.json`;return C.catalogue(c)};
- a.ok(nommer('cachette'));for(const id of ['cache','essai','cheikh','recueil','x','A-b'])a.equal(nommer(id),null,id);
+ a.ok(nommer('cachette'));for(const id of ['cache','essai','cheikh','recueil','fil','x','A-b'])a.equal(nommer(id),null,id);
  a.equal(C.catalogue(null),null);a.equal(C.catalogue([]),null);a.deepEqual(C.catalogue({v:1,du:'2026-01-01',qasaid:[]}).l,[])
 });
 test('de une à cinq voix, jamais six',()=>{
@@ -249,5 +249,176 @@ test('trois mille places retenues au plus : les plus anciennes partent d’abord
  const t=process.hrtime.bigint();a.equal(Object.keys(C.memoire({v:1,q:grosse}).q).length,3000);a.equal(Number(process.hrtime.bigint()-t)/1e6<1500,true)
 });
 test('dire les durées et les poids',()=>{
- a.deepEqual([0,18000,872000,3725000].map(C.temps),['0:00','0:18','14:32','1:02:05']);a.deepEqual([18000,872000].map(C.minutes),['18\u00a0s','15\u00a0min']);a.deepEqual([500,42000,12400000,2340000].map(C.mo),['1\u00a0ko','42\u00a0ko','12\u00a0Mo','2,3\u00a0Mo'])
+ a.deepEqual([0,18000,872000,3725000].map(C.temps),['0:00','0:18','14:32','1:02:05']);a.deepEqual([18000,872000,3590000,8105000].map(C.minutes),['18\u00a0s','15\u00a0min','1\u00a0h','2\u00a0h\u00a015']);a.deepEqual([500,42000,12400000,2340000].map(C.mo),['1\u00a0ko','42\u00a0ko','12\u00a0Mo','2,3\u00a0Mo'])
+});
+
+/* ---- Les mots qui s'allument ---- */
+const UN='الشَّمْسُ تُشْرِقُ فِي الصَّبَاحِ',DEUX='وَالنُّورُ يَمْلَأُ الْبُسْتَانَ',croit=l=>l.every((t,i)=>!i||t>l[i-1]);
+test('un texte se coupe en mots entiers, et se recolle à l’identique',()=>{
+ for(const s of [UN,'  un   deux ','« Soleil »','نُورٌ\u00a0۞ شَمْسٌ',' ',''])a.equal(C.enMots(s).map(x=>x.s).join(''),s);
+ // Un signe isolé n'est pas un mot : la voix ne le dit pas.
+ a.deepEqual(C.enMots('« Soleil » ۞ نُورٌ').filter(x=>x.mot).map(x=>x.s),['Soleil','نُورٌ']);
+ a.deepEqual([undefined,null].map(C.enMots),[[],[]]);a.deepEqual(C.demis(['نُورٌ',' ','x']),['نُورٌ']);a.deepEqual(C.demis([UN,DEUX]),[UN,DEUX])
+});
+test('un mot pèse ses syllabes, une longue autant que deux brèves',()=>{
+ const p=(s,tete)=>C.poids(s,tete);
+ a.deepEqual(['وَ','فِي','مَنْ','نُورٌ','بَيْتًا','كِتَابًا','هُدًى','آمَنُوا','قَالُوا'].map(s=>p(s)),[1,2,2,4,4,5,3,5,4]);
+ // L'article ne s'entend que devant une lettre qui ne l'absorbe pas ; son alif, seulement en tête de la moitié.
+ a.deepEqual([p('الشَّمْسُ'),p('الشَّمْسُ',true),p('الْقَمَرِ'),p('وَالنُّورُ'),p('وَالْقَمَرُ'),p('ٱلنُّورِ'),p('وَٱلنُّورِ')],[4,5,4,5,5,4,5]);
+ a.equal(p('الرَّحِـيمِ'),p('الرَّحِيمِ'));a.equal(p('الرَّحْمَـٰنِ'),p('الرَّحْمَٰنِ'));
+ // Sans voyelles écrites, ou en lettres latines : autant que de lettres ; et jamais rien.
+ a.deepEqual([p('الشمس'),p('soleil'),p('l’eau'),p('12')],[5,6,4,2]);a.equal(p('ـ'),1)
+});
+test('l’instant de chaque mot : dans l’ordre, du début de la moitié à sa fin, la dernière syllabe tenue',()=>{
+ for(const s of [UN,DEUX,'الشمس تشرق في الصباح','Le soleil se lève au matin','نُورٌ'])for(const [de,fin] of [[0,2000],[12345,18900],[500,501]]){
+  const l=C.instants(s,de,fin);a.equal(l.length,C.enMots(s).filter(x=>x.mot).length,s);a.equal(l[0],de);a.ok(croit(l),s);a.ok(l.at(-1)<fin,s)
+ }
+ // Un seul mot part au début ; rien à dire, rien à allumer ; une fin avant le début ne fait rien dépasser.
+ a.deepEqual(C.instants('نُورٌ',700,2700),[700]);for(const s of ['',' ','۞',null])a.deepEqual(C.instants(s,0,2000),[]);
+ a.ok(C.instants(UN,900,400).every(t=>t<=400));
+ // « fî », deux brèves, passe plus vite que « tuchriqu », quatre ; et la dernière syllabe dure le double d'une autre.
+ const l=C.instants(UN,0,6000);a.ok(l[2]-l[1]>1.9*(l[3]-l[2]));
+ const nu=C.instants('با با با با',0,6000);a.ok(6000-nu[3]>1.9*(nu[3]-nu[2]));
+ // Mesuré sur deux vraies voix : dans une moitié de quatre mots, le dernier en prend quatre dixièmes. Allumé plus tôt, il devance la voix ; plus tard, il la suit de loin.
+ const part=1-l[3]/6000;a.ok(part>.36&&part<.44,'le dernier mot : '+part)
+});
+test('un long silence à la fin d’une moitié n’étire pas ses mots',()=>{
+ const court=C.instants(UN,0,60000),l=C.instants(UN,0,60000,300);
+ a.ok(court.at(-1)<12000,'une minute de silence : '+court);a.ok(l.at(-1)<5000);
+ // Une voix se compare à elle-même : d'ordinaire six secondes par moitié, ici douze ; les mots gardent leur allure, puis la lumière attend.
+ const m=Array.from({length:12},(_,i)=>[i*12000,300,i,1]),r=m.flatMap(([t,,v])=>[[t,v,1],[t+6000,v,2]]);
+ const vers=Array.from({length:12},()=>[UN,DEUX]),droite=C.deplier(voix(m,r,144000)),lente=C.deplier(voix(m.map(([t,...x],i)=>[t+(i>6?6000:0),...x]),r.map(([t,...x])=>[t+(t>=84000?6000:0),...x]),150000));
+ const fin=(d,i)=>C.paroles(d,i,vers).at(-1);
+ a.equal(fin(droite,6).vif,true);a.equal(fin(lente,6).vif,false);a.equal(fin(lente,6).k,7);a.ok(fin(lente,6).t<lente.m[6].fin-2000)
+});
+test('les mots d’un vers suivent la voix, moitié par moitié',()=>{
+ const vers=[[UN,DEUX],[UN,''],[UN,DEUX]],l=C.paroles(D,1,vers);
+ a.deepEqual(l.map(x=>x.k),[0,1,2,3,4,5,6]);a.ok(croit(l.map(x=>x.t)));
+ // La voix part à son repère, un souffle après le morceau ; la seconde moitié, au sien ; la reprise se rallume à son tour.
+ a.equal(l[0].t,2100);a.equal(l[4].t,5000);a.ok(l[6].t<8000);a.equal(C.paroles(D,2,vers)[0].t,8100);
+ // Pas un vers : une introduction, un refrain, un morceau qui n'existe pas.
+ a.deepEqual([0,4,99].map(i=>C.paroles(D,i,vers)),[[],[],[]]);
+ // Une seule moitié écrite, ou la seconde sans repère : tout le vers se partage le temps du morceau.
+ a.deepEqual(C.paroles(D,3,vers).filter(x=>x.vif).map(x=>x.k),[0,1,2,3]);
+ const seule=C.deplier(voix([[0,100,0,1]],[[0,0,1]],8000)),t=C.paroles(seule,0,[[UN,DEUX]]);a.deepEqual(t.map(x=>x.k),[0,1,2,3,4,5,6]);a.ok(t[4].t>3500&&t[4].t<5000);
+ // La seconde moitié redite s'allume autant de fois qu'elle est dite.
+ const deux=C.deplier(voix([[0,100,0,1]],[[0,0,1],[3000,0,2],[6000,0,2]],9000));a.deepEqual(C.paroles(deux,0,[[UN,DEUX]]).filter(x=>x.vif).map(x=>x.k),[0,1,2,3,4,5,6,4,5,6])
+});
+test('sur le jeu d’essai entier, aucun mot ne sort de son vers',()=>{
+ for(const id of ['exemple-jardin','exemple-barque']){
+  const f=fiche(id);
+  for(const v of f.voix){const d=C.deplier(v);for(const x of d.m){
+   const l=C.paroles(d,x.i,f.vers),n=x.vers<0?0:C.demis(f.vers[x.vers]).flatMap(C.enMots).filter(y=>y.mot).length;
+   a.ok(l.every(y=>y.t>=x.debut&&y.t<x.fin&&y.k>=0&&y.k<=n&&(!y.vif||y.k<n)));a.ok(croit(l.map(y=>y.t)));if(n)a.equal(new Set(l.filter(y=>y.vif).map(y=>y.k)).size,n)
+  }}
+ }
+})
+
+/* ---- Le Fil ---- */
+/* Une voix de n vers, chacun de la durée donnée ; « refrain » : un passage hors vers après chacun. */
+const longue=(durees,refrain=0,suite=i=>i)=>{let t=0;const m=[],r=[];durees.forEach((x,i)=>{m.push([t,100,suite(i),1]);r.push([t,suite(i),1]);t+=x;if(refrain){m.push([t,50,-1,0]);r.push([t,-1,0]);t+=refrain}});return C.deplier(voix(m,r,t))};
+const vus=l=>l.map(x=>[x.a,x.b]);
+test('une voix se découpe en passages : un à quatre vers qui se suivent, sans reste d’un seul vers',()=>{
+ for(const id of ['exemple-jardin','exemple-barque']){
+  const f=fiche(id),tetes=(f.parties||[]).map(p=>p[0]);
+  for(const v of f.voix){
+   const x=C.deplier(v),l=C.extraits(x,f.parties);a.equal(C.extraits(x,f.parties),l);
+   a.deepEqual(l.flatMap(p=>Array.from({length:p.b-p.a+1},(_,i)=>p.a+i)),f.vers.map((_,i)=>i));
+   for(const p of l){
+    a.ok(p.b-p.a<4);a.ok(!tetes.some(t=>t>p.a&&t<=p.b),'à cheval sur deux parties');a.equal(p.tete,!p.a||tetes.includes(p.a));
+    a.equal(x.m[p.x].vers,p.a);a.equal(x.m[p.x].reprise,false);a.equal(x.m[p.y].vers,p.b);a.notEqual(x.m[p.y+1]?.reprise,true);a.equal(p.ms,x.m[p.y].fin-x.m[p.x].debut)
+   }
+  }
+ }
+ // Cinq vers brefs : trois et deux, plutôt que quatre et un ; des vers très lents vont seuls ; une trentaine de secondes sinon.
+ a.deepEqual(vus(C.extraits(longue([5e3,5e3,5e3,5e3,5e3]))),[[0,2],[3,4]]);a.deepEqual(vus(C.extraits(longue([5e4,6e4,5e4]))),[[0,0],[1,1],[2,2]]);
+ const l=C.extraits(longue(Array.from({length:166},(_,i)=>8e3+i%5*2e3)));a.ok(l.every(p=>p.ms>=12e3&&p.ms<=45e3),l.map(p=>p.ms)+'');a.equal(l.at(-1).b,165);
+ // Le refrain dit entre deux vers compte dans la durée ; celui qui suit le dernier n'est pas du passage.
+ const g=C.extraits(longue(Array(8).fill(6e3),8e3));a.deepEqual(vus(g),[[0,1],[2,3],[4,5],[6,7]]);a.equal(g[0].ms,2e4);
+ // Un vers que la voix saute coupe la suite ; un seul vers fait un passage.
+ a.deepEqual(vus(C.extraits(longue([6e3,6e3,6e3,6e3],0,i=>i<2?i:i+3))),[[0,1],[5,6]]);a.deepEqual(vus(C.extraits(longue([5e3]))),[[0,0]])
+});
+test('le passage où l’on se trouve, même pendant une introduction ou un refrain',()=>{
+ const x=d['groupe-1'],l=C.extraits(x,jardin.parties);
+ a.equal(C.extraitA(x,jardin.parties,0),l[0]);for(const p of l)for(let i=p.x;i<=p.y;i++)a.equal(C.extraitA(x,jardin.parties,i),p);a.equal(C.extraitA(x,jardin.parties,999),l.at(-1))
+});
+test('la lecture s’arrête à la borne d’un passage, reprises comprises',()=>{
+ a.deepEqual(suite({borne:3},1),[1,2,3]);a.deepEqual(suite({borne:3,sans:true},1),[1,3]);a.deepEqual(suite({borne:2,fois:3},1),[1,2,1,2,1,2]);a.deepEqual(suite({borne:null}),suite({}));a.deepEqual(suite({borne:99}),suite({}))
+});
+test('les vers entendus se rejoignent sans trou ni recouvrement',()=>{
+ let l=[];for(const [x,y] of [[4,6],[0,1],[10,12],[7,7],[2,2],[20,22],[5,11]])l=C.joindre(l,x,y);
+ a.deepEqual(l,[0,2,4,12,20,22]);a.deepEqual(C.joindre(l,3,3),[0,12,20,22]);a.deepEqual(C.joindre(l,0,99),[0,99]);
+ a.deepEqual([C.entendus(l,0,2),C.entendus(l,2,5),C.entendus(l,13,19),C.entendus(l,0,2999),C.entendus([],0,9)],[3,3,0,15,0])
+});
+test('ce que le Fil retient : jamais n’importe quoi, et pas plus de quinze cents qaṣâ’id',()=>{
+ const m=C.fil(null,7);a.deepEqual(m,{v:1,graine:7,tour:0,q:{}});C.filDit(m,'un-poeme',{a:4,b:6});C.filDit(m,'un-poeme',{a:7,b:8});a.deepEqual(m,{v:1,graine:7,tour:2,q:{'un-poeme':{t:2,a:7,d:[4,8]}}});
+ a.deepEqual(C.fil(JSON.parse(JSON.stringify(m)),1),m);
+ for(const faux of [3,'x',[],{},{v:2},{...m,graine:-1},{...m,tour:'2'}])a.deepEqual(C.fil(faux,9),{v:1,graine:9,tour:0,q:{}});
+ const q={'__proto__x':{t:1,d:[]},fil:{t:1,d:[]},avenir:{t:3,d:[0,1]},impair:{t:1,d:[0]},desordre:{t:1,d:[5,6,1,2]},colles:{t:1,d:[0,1,2,3]},loin:{t:1,d:[0,9999]},rien:null,'bon-un':{t:1,d:[0,1,3,3],a:'x',plus:1}};
+ a.deepEqual(C.fil({...m,q,geste:true}),{v:1,graine:7,tour:2,geste:true,q:{'bon-un':{t:1,d:[0,1,3,3]}}});
+ for(const [scene,lu] of [[1,1],[3,3],[0],[-1],['2'],[1.5],[10]])a.equal(C.fil({...m,scene}).scene,lu);  // combien de fois le plein écran a dit ses gestes
+ const gros={v:1,graine:1,tour:5000,q:Object.fromEntries(Array.from({length:2000},(_,i)=>['poeme-'+i,{t:i,d:[0,1]}]))},r=C.fil(gros);a.equal(Object.keys(r.q).length,1500);a.ok(r.q['poeme-1999']&&!r.q['poeme-499'])
+});
+/* Le Fil tel que l'écran le déroule, sans l'écran : n passages, avec les voix annoncées au catalogue et des passages de deux vers. */
+function derouler(l,n,{graine=1,m=C.fil(null,graine),...o}={}){
+ const r=[];let avant=null;
+ for(let i=0;i<n;i++){
+  const q=C.filQasida(l,m,{avant,...o});if(!q)break;const v=C.filVoix(q.voix,m,q.id,{avant,style:o.style});
+  const p=C.filPassage(Array.from({length:Math.ceil(q.vers/2)},(_,k)=>({a:2*k,b:Math.min(q.vers,2*k+2)-1,tete:!k})),m,q.id);C.filDit(m,q.id,p);avant={id:q.id,maitre:q.maitre,style:v.style};r.push({...avant,a:p.a})
+ }
+ return r
+}
+const maitre=(i,n,plus={})=>ligne(i,'Titre '+i,{maitre:'Maître '+n,...plus}),deuxStyles=ligne(0,'x').voix.concat([{id:'groupe',nom:'Groupe d’essai',style:'kurel',duree:9000,octets:9000}]);
+const deSuite=(l,k)=>l.filter((x,i)=>i&&x[k]===l[i-1][k]).length;
+test('le Fil : la même graine donne le même Fil, une autre en donne un autre',()=>{
+ const l=grand(Array.from({length:40},(_,i)=>maitre(i,i%4))).l,f=derouler(l,60);a.deepEqual(derouler(l,60),f);a.notDeepEqual(derouler(l,60,{graine:2}),f);
+ const h=Array.from({length:2000},(_,i)=>C.sort(3,i,'x'));a.ok(h.every(x=>x>=0&&x<1));a.ok(Math.abs(h.reduce((s,x)=>s+x,0)/2000-.5)<.03)
+});
+test('le Fil : jamais deux fois de suite la même qaṣîda ni le même passage, et chaque maître à son tour',()=>{
+ for(const graine of [1,2,3]){
+  const l=grand(Array.from({length:30},(_,i)=>maitre(i,i%3))).l,f=derouler(l,120,{graine});
+  a.equal(deSuite(f,'id'),0);a.equal(deSuite(f,'maitre'),0);
+  const tour=n=>new Set(f.slice(0,n).map(x=>x.id)).size;a.ok(tour(27)>=26&&tour(36)===30,'d’abord celles que l’on n’a pas entendues : '+[tour(27),tour(36)]);
+  // Un maître qui n'a que deux titres parmi des centaines revient souvent, sans que l'on n'entende que lui.
+  const rare=grand([...Array.from({length:300},(_,i)=>maitre(i,1)),maitre(900,2),maitre(901,2)]).l,g=derouler(rare,100,{graine}),n=g.filter(x=>x.maitre==='Maître 2').length;a.equal(deSuite(g,'id'),0);a.ok(n>=6&&n<=50,'vu '+n+' fois')
+ }
+ // Deux qaṣâ’id : l'une puis l'autre. Une seule : ses passages, sans redite tant qu'il en reste. Aucune : rien.
+ const deux=grand([maitre(1,1),maitre(2,1)]).l;a.equal(deSuite(derouler(deux,20),'id'),0);
+ const une=derouler(grand([maitre(1,1,{vers:12})]).l,30);a.equal(une.length,30);a.equal(deSuite(une,'a'),0);a.equal(une[0].a,0,'le début d’abord');a.equal(new Set(une.slice(0,6).map(x=>x.a)).size,6);
+ a.deepEqual(derouler(grand([maitre(1,1,{vers:2})]).l,3).map(x=>x.a),[0,0,0]);a.deepEqual(derouler([],3),[]);a.equal(C.filVoix([],C.fil(null),'x'),null);a.equal(C.filPassage([],C.fil(null),'x'),null)
+});
+test('le Fil : une récitation en groupe, puis en solo ; et les choix de l’accueil sont suivis',()=>{
+ const l=grand(Array.from({length:20},(_,i)=>maitre(i,i%2,{voix:deuxStyles}))).l,f=derouler(l,60);a.equal(deSuite(f,'style'),0);
+ a.ok(derouler(l,20,{maitre:'Maître 1'}).every(x=>x.maitre==='Maître 1'));a.ok(derouler(l,20,{style:'kurel'}).every(x=>x.style==='kurel'));a.equal(derouler(l,9,{maitre:'Inconnu'}).length,0);
+ // Sans réseau, seulement ce que l'on peut entendre ; et s'il n'y en a qu'une, celle-là.
+ a.deepEqual([...new Set(derouler(l,12,{possible:q=>['essai-3','essai-4'].includes(q.id)}).map(x=>x.id))].sort(),['essai-3','essai-4']);a.ok(derouler(l,5,{possible:q=>q.id==='essai-7'}).every(x=>x.id==='essai-7'));
+ // Seulement une voix de groupe à côté d'une de solo, d'un même maître : les deux façons alternent.
+ const mele=grand(Array.from({length:12},(_,i)=>maitre(i,1,{voix:[deuxStyles[i%2]]}))).l;a.ok(deSuite(derouler(mele,40),'style')<6)
+});
+test('le Fil : d’abord le début d’une partie, puis les vers jamais entendus, ici ou en suivant la qaṣîda',()=>{
+ const l=[[0,1,1],[2,3],[4,5],[6,7,1],[8,9]].map(([x,y,t])=>({a:x,b:y,tete:!!t})),m=C.fil(null,5),vu=[];
+ for(let i=0;i<5;i++){const p=C.filPassage(l,m,'q');C.filDit(m,'q',p);vu.push(p.a)}
+ a.deepEqual([...vu].sort(),[0,2,4,6,8]);a.deepEqual(vu.slice(0,2).sort(),[0,6]);
+ // Tout est entendu : il recommence, sans redire celui que l'on vient d'entendre.
+ for(let i=0;i<20;i++){const e=m.q.q.a,p=C.filPassage(l,m,'q');a.notEqual(p.a,e);C.filDit(m,'q',p)}
+ // Ce que l'on a déjà suivi dans le texte compte comme entendu.
+ for(let g=0;g<9;g++)a.ok([6,8].includes(C.filPassage(l,C.fil(null,g),'q',5).a))
+});
+test('le Fil : cinq mille qaṣâ’id se choisissent en un instant',()=>{
+ const l=grand(Array.from({length:5000},(_,i)=>maitre(i,i%40,{voix:deuxStyles}))).l,m=C.fil(null,3);derouler(l,3,{m});
+ const t=performance.now();derouler(l,100,{m});a.ok(performance.now()-t<3000,'cent choix en '+Math.round(performance.now()-t)+' ms')
+});
+test('les nouvelles : ce qui a paru depuis la dernière visite, trois semaines au plus',()=>{
+ const l=(...n)=>n.map(id=>({id})),jour=864e5,t=1e12;
+ a.deepEqual(C.neuves(null,t,l('une','deux')),{},'la première liste reçue n’apporte rien de neuf : tout le serait');
+ a.deepEqual(C.neuves(null,t,l('une','deux','trois'),l('une','deux')),{trois:t});
+ a.deepEqual(C.neuves({trois:t},t+jour,l('une','trois','quatre'),l('une','deux','trois')),{quatre:t+jour,trois:t},'la plus récente d’abord ; déjà connue, elle garde sa date');
+ a.deepEqual(C.neuves({trois:t},t+jour,l('une'),l('une','trois')),{},'retirée du site');
+ a.deepEqual(C.neuves({trois:t},t+21*jour,l('une','trois'),l('une','trois')),{},'trois semaines ont passé');
+ a.deepEqual(C.neuves(null,t,[...l('une','deux'),{id:'exemple-un',exemple:true}],l('une')),{deux:t},'un exemple n’est pas une parution');
+ // Sans liste, on relit ce qui a été noté ; ce qui est abîmé, ou daté de demain, ne compte pas.
+ a.deepEqual(C.neuves({une:t-jour,deux:t+1,'<b>':t-1,trois:'hier',quatre:null},t),{une:t-jour});
+ for(const faux of [null,7,'[]',[],[3,4],{},undefined])a.deepEqual(C.neuves(faux,t),{});
+ // Mille parutions d'un coup : on en retient cinq cents, et la mémoire partagée de l'application n'est pas remplie.
+ a.equal(Object.keys(C.neuves(null,t,Array.from({length:1200},(_,i)=>({id:'q-'+i})),l('une'))).length,500)
 });

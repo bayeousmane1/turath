@@ -61,6 +61,7 @@ test('un livre de « Mes fichiers » garde ses colonnes : vers, phonétique, tra
  a.deepEqual(lu(['Brise ٭ légère','',''],['Vent du soir','',''])[0].slice(0,2),['Brise','légère'])
 });
 test('refus',async()=>{for(const changer of [x=>x.id='../',x=>x.source.texte='',x=>x.vers=[],x=>x.vers[0][1]=1,x=>x.statut='relu',x=>x.pistes[0].reperes.reverse(),x=>x.pistes[0].reperes[0][1]=2,x=>x.pistes[0].url='x']){let x=structuredClone(f);changer(x);a.throws(()=>C.verifier(x))}await a.rejects(C.controler(p,new Blob(['x'])))});
+test('une source tient en mille caractères',()=>{const x=n=>({...f,source:{texte:'S'.repeat(n)}});a.equal(C.verifier(x(1000)).source.texte.length,1000);for(const n of [0,1001])a.throws(()=>C.verifier(x(n)));a.throws(()=>C.verifier({...f,source:{texte:'  '}}));a.throws(()=>C.verifier({...f,source:{}}))});
 test('restauration répétée',()=>{const x=M.neuf(f);x.notes[1]='Rose';x.favoris=[0];x.positions.vent=50;const y=JSON.parse(JSON.stringify(x));a.deepEqual(M.reunir(M.reunir(null,y),y),x)});
 test('voix et repères reçus pour une œuvre déjà là',()=>{
  const s=(id,h,reperes,plus)=>({...p,id,nom:id,sha256:h.repeat(64),reperes,...plus}),avec=(...pistes)=>M.neuf(C.verifier({...structuredClone(f),pistes})),noms=x=>x.f.pistes.map(p=>[p.id,p.reperes.length]);
@@ -95,6 +96,60 @@ test('le même envoi rouvert ne ramène pas ce que l’on a corrigé depuis',()=
  a.deepEqual(noms(M.reunir(ailleurs,autre,true)),[['kurel',2],['kurel-2',2]]);
  // Le son enlevé d'ici, puis reçu de nouveau, revient entier.
  a.deepEqual(noms(M.reunir({...ici,f:{...ici.f,pistes:[]}},envoi(),true)),[['kurel',3]])
+});
+test('un texte corrigé ici accueille encore les voix, les notes et la sauvegarde d’avant',async()=>{
+ const V=['Aube','Brume','Rosée','Midi','Ombre','Soir'],s=(id,h,reperes)=>({...p,id,nom:id,sha256:h.repeat(64),reperes}),tous=n=>Array.from({length:n},(_,i)=>[50+i*100,i,1]);
+ const oeuvre=(vers,...pistes)=>M.neuf(C.verifier({...structuredClone(f),parties:[],vers:vers.map(v=>[v,'','','','']),pistes})),voix=x=>x.f.pistes[0].reperes.map(r=>r[1]);
+ // Un mot corrigé, un vers inséré, un autre retiré : chaque repère retrouve son vers, et le texte d'ici reste.
+ const ici=oeuvre(['Aube','Brume','Rosée fine','Matin','Midi','Soir']),recue=oeuvre(V,s('kurel','a',tous(6)));
+ recue.notes={3:'zénith',4:'fraîche'};recue.favoris=[5];recue.place=3;
+ const y=M.reunir(ici,recue);
+ a.deepEqual(y.f.vers,ici.f.vers);a.deepEqual(y.f.pistes[0].reperes,[[50,0,1],[150,1,1],[250,2,1],[350,4,1],[450,-1,0],[550,5,1]]);
+ a.deepEqual([y.notes,y.favoris],[{4:'zénith'},[5]]);
+ // Autant de vers des deux côtés, tous corrigés sauf un sur deux : ils se répondent dans l'ordre.
+ a.deepEqual(voix(M.reunir(oeuvre(['Aube','Brume !','Rosée','Midi !','Ombre','Soir !']),recue,true)),[0,1,2,3,4,5]);
+ // La même voix rendue deux fois n'arrive qu'une.
+ const une=M.reunir(ici,recue,true);a.equal(M.reunir(une,recue,true).f.pistes.length,1);
+ // Un tout autre texte sous le même nom : refusé, sans rien changer ; et les autres œuvres de la sauvegarde reviennent quand même.
+ const autre=oeuvre(['Pluie','Vent','Neige','Grêle','Givre','Dégel']);
+ a.throws(()=>M.reunir(ici,autre),/Une autre œuvre porte déjà ce nom/);
+ // Ce qui reste à relire et les voix qui attendent leur son font partie de la sauvegarde ; ce qui n'y ressemble pas est laissé de côté.
+ const temps={debuts:tous(6).map(r=>r.slice(0,2)),fin:900},d=oeuvre(V);d.relire=[[2,'une voyelle ?','metre'],[4,'et la moitié ?']];
+ d.attente=[{nom:'Groupe du matin',style:'kurel',source:'Cassette',accord:'Donné',temps},{nom:'Solo du soir',style:'rajass',source:'',accord:'',temps:null}];
+ const rendu=M.reunir(null,JSON.parse(JSON.stringify(d)));a.deepEqual([rendu.relire,rendu.attente],[d.relire,d.attente]);
+ for(const faux of [{relire:[[9,'x']],attente:[{temps:{debuts:[[50,9]],fin:900}}]},{relire:'x',attente:[{temps:{debuts:[[50,0],[50,1]],fin:900}}]},{relire:[[0]],attente:[{temps:{debuts:[[950,0]],fin:900}}]},{relire:null,attente:'x'},{attente:[null,7,{nom:4,style:'autre',temps:{debuts:[],fin:9}},{temps:{debuts:[[1,0,3]],fin:-1}}]}]){const z=M.reunir(null,{...oeuvre(V),...faux});a.deepEqual([z.relire,z.attente],[undefined,undefined])}
+ // Des temps abîmés n'emportent pas la voix qui les attend, et une œuvre n'a jamais plus de seize voix en attente.
+ a.deepEqual(M.reunir(null,{...oeuvre(V),attente:[{nom:' Solo ',style:'fort',autre:1,temps:{debuts:[[9,99]],fin:10}}]}).attente,[{nom:'Solo',style:'',source:'',accord:'',temps:null}]);
+ a.equal(M.reunir(null,{...oeuvre(V),attente:Array.from({length:40},(_,i)=>({nom:'Voix '+i}))}).attente.length,16);
+ // Les voix qui attendaient dans la sauvegarde reviennent après celles d'ici, une seule fois, et leurs temps retrouvent leurs vers.
+ a.deepEqual([M.reunir(oeuvre(V),d).attente,M.reunir({...oeuvre(V),attente:d.attente.slice(1)},d).attente],[d.attente,[d.attente[1],d.attente[0]]]);
+ a.deepEqual(M.reunir(M.reunir(oeuvre(V),d),d).attente,d.attente);a.deepEqual(M.reunir(ici,d).attente[0].temps.debuts,[[50,0],[150,1],[250,2],[350,4],[550,5]]);
+ // Celle dont l'enregistrement est arrivé depuis n'attend plus : une piste d'ici porte son nom, ou ses instants.
+ const venue=(nom,reperes)=>oeuvre(V,{...s('venue','c',reperes),nom});a.deepEqual(M.reunir(venue('Groupe du matin · à vérifier',[]),d).attente,[d.attente[1]]);
+ const sans={...oeuvre(V),attente:[{nom:'',style:'',source:'',accord:'',temps}]};a.deepEqual([M.reunir(venue('Solo',tous(6)),sans).attente,M.reunir(venue('Solo',tous(3)),sans).attente],[undefined,sans.attente]);
+ // Deux notes du même vers se suivent, et la même sauvegarde rendue deux fois n'y ajoute rien.
+ const notee=n=>({...oeuvre(V),notes:{2:n}}),une2=M.reunir(notee('Écrite ici'),notee('Écrite avant'));a.deepEqual([une2.notes,M.reunir(une2,notee('Écrite avant')).notes,M.reunir(notee('Écrite ici'),notee('Écrite ici, puis complétée')).notes],[{2:'Écrite ici\nÉcrite avant'},{2:'Écrite ici\nÉcrite avant'},{2:'Écrite ici, puis complétée'}]);
+ // Trois mille vers se répondent en un instant, même quand le premier et le dernier ont changé.
+ const long=Array.from({length:3000},(_,i)=>['Ligne '+i]),bouge=structuredClone(long);bouge[0]=['Début'];bouge[2999]=['Fin'];bouge.splice(1500,1);
+ const m=M.apparier(long,bouge);a.deepEqual([m.get(0),m.get(1499),m.has(1500),m.get(1501),m.get(2999)],[0,1499,false,1500,2998])
+});
+test('ce que la fiche sait de plus reste avec l’œuvre, et suit chaque voix',()=>{
+ const s=(id,h,reperes=[])=>({...p,id,nom:id,sha256:h.repeat(64),reperes}),avec=(fiche,...pistes)=>({...M.neuf(C.verifier({...structuredClone(f),pistes})),...(fiche?{fiche}:{})});
+ const pleine={voie:'Une voie',recueil:'Un recueil',rang:'3',traduction:'Camille Durand',voix:{kurel:{style:'kurel',source:'Cassette',accord:'Donné'}}};
+ a.deepEqual(M.reunir(null,JSON.parse(JSON.stringify(avec(pleine,s('kurel','a'))))).fiche,pleine);
+ // Seulement ce qui est rempli, et rien d'une voix qui n'est pas là.
+ a.equal(M.reunir(null,avec({voie:' ',rang:3,autre:'x',voix:{absente:{style:'kurel'},kurel:{style:'fort',source:''}}},s('kurel','a'))).fiche,undefined);
+ for(const faux of ['x',7,null,[1],{voix:'x'},{voix:[{style:'kurel'}]}])a.equal(M.reunir(null,avec(faux,s('kurel','a'))).fiche,undefined);
+ a.equal(M.reunir(null,avec({voie:'v'.repeat(3000)},s('kurel','a'))).fiche.voie.length,1000);
+ // Une voix rendue sous un autre identifiant garde ce que l'on savait d'elle ; ce qui est écrit ici l'emporte.
+ const ici=avec({voie:'La voie d’ici',voix:{kurel:{style:'rajass'}}},s('kurel','c',[[50,0,1]])),y=M.reunir(ici,avec(pleine,s('kurel','a',[[60,0,1]])));
+ a.deepEqual(y.fiche,{voie:'La voie d’ici',recueil:'Un recueil',rang:'3',traduction:'Camille Durand',voix:{kurel:{style:'rajass'},'kurel-2':pleine.voix.kurel}})
+});
+test('le même texte, avec ou sans ses voyelles, est la même œuvre',()=>{
+ const nus=[['شمس','قمر'],['ورد','نهر'],['ليل','صبح'],['بحر','جبل']],signes=[['شَمْسٌ','قَمَرٌ'],['وَرْدٌ','نَهْرٌ'],['لَيْلٌ','صُبْحٌ'],['بَحْرٌ','جَبَلٌ']];
+ a.deepEqual([...M.apparier(nus,signes)],[[0,0],[1,1],[2,2],[3,3]]);a.equal(M.apparier(nus,[['باب','دار'],['كتاب','قلم'],['ثوب','خبز'],['حجر','طين']]),null);
+ // Deux colonnes ou cinq : les mêmes vers. Un signe de plus : ce ne sont plus les mêmes mots.
+ a.equal(C.memes(nus,nus.map(v=>[...v,'','',''])),true);a.equal(C.memes(nus,signes),false);a.equal(C.memes(nus,nus.slice(1)),false)
 });
 test('la voix que l’outil rend « à caler » arrive à côté de celle qui est déjà calée',()=>{
  const s=(id,nom,h,reperes)=>({...p,id,nom,sha256:h.repeat(64),reperes}),avec=(...pistes)=>M.neuf(C.verifier({...structuredClone(f),pistes})),noms=x=>x.f.pistes.map(p=>[p.id,p.nom,p.reperes.length]);

@@ -34,11 +34,18 @@ def projet(s):
     # Sans elle, la page reçoit un refus alors même que le micro est autorisé.
     s = once(s, '<uses-permission android:name="android.permission.RECORD_AUDIO"/>',
              '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>')
+    # Ce que « Ajouter une œuvre » sait lire ; un fichier dont Android ignore le type (« octet-stream ») se reconnaît à son nom.
+    types = ''.join(f'<data android:mimeType="{t}"/>' for t in ('audio/*', 'application/ogg', 'text/plain', 'text/markdown', 'text/html', 'text/vtt', 'application/x-subrip', 'application/epub+zip',
+                                                              'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.oasis.opendocument.text', 'application/octet-stream'))
+    oeuvre = '\n'.join(f'<intent-filter><action android:name="android.intent.action.{a}"/><category android:name="android.intent.category.DEFAULT"/>{types}</intent-filter>' for a in ('SEND', 'SEND_MULTIPLE'))
     s = once(s, '<service android:name=".NativeAudioService"', '''<provider android:name=".StudioFichier" android:authorities="${applicationId}.studio" android:exported="false" android:grantUriPermissions="true"/>
 <activity android:name=".StudioRecevoir" android:exported="true" android:label="TURÂTH · Studio" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true">
 <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="audio/*"/><data android:mimeType="application/ogg"/></intent-filter>
 <intent-filter><action android:name="android.intent.action.SEND_MULTIPLE"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="audio/*"/><data android:mimeType="application/ogg"/></intent-filter>
 </activity>
+<activity-alias android:name=".OeuvreRecevoir" android:targetActivity=".StudioRecevoir" android:exported="true" android:label="TURÂTH · Ajouter une œuvre">
+''' + oeuvre + '''
+</activity-alias>
 <service android:name=".NativeAudioService"''')
     return once(s, "'KamilRecepteur.java']", "'KamilRecepteur.java'," + ','.join(f"'{n}'" for n in JAVA) + ']')
 

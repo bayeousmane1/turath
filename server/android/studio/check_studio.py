@@ -35,11 +35,12 @@ MICRO = """()=>{const f=async()=>{const c=new AudioContext(),o=c.createOscillato
   Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true});
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.legende=t}},configurable:true})}"""
 
+VERS_PARTAGES = ['الْوَلَدُ يَفْتَحُ الْبَابَ * يَكْتُبُ الدَّرْسَ', 'الْفَلَّاحُ يَزْرَعُ الْقَمْحَ * يَجْمَعُ الْخَشَبَ', 'الْجَدُّ يَسْقِي الزَّرْعَ * يَغْسِلُ الثَّوْبَ']
 # L'application Android, jouée par la page : elle garde ce qu'on lui demande et rend un vocal « partagé ».
 PONT = """window.__ops=[];window.__recus=[{n:0,nom:'PTT-vocal.wav',type:'audio/wav',octets:1}];
 window.TurathStudio={onmessage:null,postMessage(s){const o=JSON.parse(s),r={i:o.i,ok:true};__ops.push(o.op);
  if(o.op==='recus')r.fichiers=__recus;
- else if(o.op==='lire'){r.d=o.pos?'':'%s';r.fin=true}
+ else if(o.op==='lire'){r.d=o.pos?'':__recus[o.n].d||'%s';r.fin=true}
  else if(o.op==='vider')__recus=[];
  else if(o.op==='debut')window.__envoi={nom:o.nom,texte:o.texte,octets:0};
  else if(o.op==='bloc')__envoi.octets+=atob(o.d).length;
@@ -522,6 +523,19 @@ def check_studio_pont(browser, route, entry, width, height, capture):
     p.wait_for_selector('.st-correction')
     assert p.evaluate('location.hash') == ici + '/retours' and p.evaluate('__ops.filter(x=>x==="vider").length') == 2
     assert 'TURÂTH · Studio' in p.locator('.st-astuce').text_content()
+    # Le texte et le son d'une œuvre, partagés vers « Ajouter une œuvre » : la page les range ensemble, et dit ce qu'elle n'a pas pris.
+    fiche = 'Titre : Le pré\nCheikh : Jeu d’essai\nSource du texte : Écrit pour l’essai.\nVoix : Voix d’essai, Rajass\nSon : le-pre.wav\n\n' + '\n\n'.join(f'{i}\n{v}' for i, v in enumerate(VERS_PARTAGES, 1))
+    p.evaluate("d=>{__recus=[{n:0,nom:'le-pre.txt',type:'text/plain',sorte:'texte',oeuvre:true,d},{n:1,nom:'le-pre.wav',type:'audio/wav',sorte:'son',oeuvre:true},{nom:'photo.jpg',refus:'sorte',oeuvre:true}];"
+               "location.hash='home'}", base64.b64encode(fiche.encode()).decode())
+    attendre(p, "!document.querySelector('#st')")
+    p.evaluate("TurathStudio.onmessage({data:JSON.stringify({event:'recu'})})")
+    attendre(p, "location.hash==='#oeuvres/ajouter'&&(document.querySelector('#oe-page')?.textContent||'').includes('photo.jpg')", 9000)
+    page = p.locator('#oe-page').inner_text()
+    assert 'Le pré' in page and 'ni un texte, ni un enregistrement' in page and '1 voix' in page, page
+    assert p.evaluate('__recus.length') == 0 and p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    capture(p, f'st-partage-{width}')
+    p.evaluate("h=>{location.hash=h}", ici[1:])
+    p.wait_for_selector('#st-console')
     # Le micro passe par l'accord d'Android ; un essai interrompu pendant le décompte ne garde rien.
     p.evaluate(MICRO)
     p.locator('.st-onglets a >> nth=0').click()

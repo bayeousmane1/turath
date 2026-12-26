@@ -1,6 +1,6 @@
 /* La fiche TURÂTH : le même format pour tous les documents, dans Word, un message ou un fichier de texte. En haut, une ligne par renseignement
    (« Titre : … », « Cheikh : … ») ; puis un bloc par vers : son numéro, ses deux moitiés séparées par une étoile, la phonétique, le français, le wolof.
-   Un document peut en porter plusieurs : chaque « Titre : » en ouvre une, et ce qui est écrit avant le premier vaut pour toutes.
+   Un document peut en porter plusieurs : chaque « Titre : » en ouvre une, et ce qui est écrit avant le premier vaut pour toutes. Rien ne passe d'une fiche à la suivante.
    Ce module lit et écrit l'en-tête ; texte.js reconnaît les vers, en-tête ou pas. */
 const OeuvresFiche=(()=>{
 'use strict';
@@ -50,13 +50,20 @@ function poser(f,c,ligne){
  }else if(!deja){f.champs[c.cle]=c.valeur;f.herite?.delete(c.cle)}
  else if(f.champs[c.cle]!==c.valeur)f.inconnus.push(ligne.trim())
 }
+/* Un message garde les marques de son application : « [12/12/2026 21:03] Camille : » en tête d'une ligne, un titre entre deux étoiles. Rien de cela n'est du texte. */
+const ENVOI=/^[[(]?\d{1,4}[/.-]\d{1,2}(?:[/.-]\d{2,4})?,?\s+(?:à\s+)?\d{1,2}[:h]\d{2}(?::\d{2})?(?:\s*[ap]\.?m\.?)?[\])]?\s*(?:[-–]\s*)?[^:\n]{1,40}:[ \t]?/i,GRAS=/(^|[\s(:])([*_~]{1,3})(\S(?:[^*_~]*\S)?)\2(?=$|[\s),.;:!?])/g;
+const propre=s=>s.split('\n').map(l=>l.replace(ENVOI,'')).map(l=>arabe(l)?l:l.replace(GRAS,'$1$3')).join('\n');
 /* Les fiches d'un document : [{champs, voix : [{nom, style, fichier, source, accord}], corps : le texte sans son en-tête, inconnus : [ligne]}].
    Un document sans aucun de ces noms rend une seule fiche, vide, avec le texte tel quel. */
 function lire(texte){
- const lignes=T.clair(texte).split('\n'),l=[neuve()];let f=l[0],tete=true,su=false;
+ texte=propre(T.clair(texte));
+ const lignes=texte.split('\n'),l=[neuve()];let f=l[0],tete=true,su=false,tous=null;
  lignes.forEach((s,i)=>{
   const c=champ(s);
-  if(c&&c.ou==='oeuvre'&&c.cle==='titre'&&c.valeur&&(!tete||f.champs.titre)){f=neuve(f.champs);f.herite=new Set(Object.keys(f.champs));l.push(f);tete=su=true}
+  if(c&&c.ou==='oeuvre'&&c.cle==='titre'&&c.valeur){
+   tous??={...f.champs};
+   if(!tete||f.champs.titre){f=neuve(tous);f.herite=new Set(Object.keys(f.champs));l.push(f);tete=su=true}
+  }
   if(tete){
    if(!s.trim())return;
    if(c){su=true;return poser(f,c,s)}
@@ -110,12 +117,15 @@ function parBlocs(corps,prose){
  for(const x of r)if(!(x[2]==='coupe'&&u[x[0]].dit)&&!(x[2]==='ensemble'&&u.every(y=>y.dit)))relire.push(x);
  return {vers:l.map(v=>[...v,'','',''].slice(0,5)),parties,relire,temps:null}
 }
-/* Les fiches d'un document, avec leurs vers : [{champs, voix, inconnus, vers, parties, relire, temps}]. mode : la mise en page, quand on l'a choisie. */
+/* Les fiches d'un document, avec leurs vers : [{champs, voix, inconnus, vers, parties, relire, temps}]. mode : la mise en page, quand on l'a choisie.
+   Parmi plusieurs, celle qui ne se lit pas dit pourquoi, dans erreur : elle n'empêche pas les autres. */
 function ouvrir(texte,mode='auto'){
- return lire(texte).map(({corps,...f})=>{
-  if(!/\p{L}/u.test(corps))return {...f,vers:[],parties:[],relire:[],temps:null};       // une œuvre dont on n'a encore que le titre
+ const rien={vers:[],parties:[],relire:[],temps:null},l=lire(texte);
+ return l.map(({corps,...f})=>{
+  if(!/\p{L}/u.test(corps))return {...f,...rien};       // une œuvre dont on n'a encore que le titre
   const prose=f.champs.genre&&genreDe(f.champs.genre)==='traite';
-  return {...f,...(mode==='auto'&&parBlocs(corps,prose)||T.lire(corps,mode==='auto'&&prose?'ligne':mode))}
+  try{return {...f,...(mode==='auto'&&parBlocs(corps,prose)||T.lire(corps,mode==='auto'&&prose?'ligne':mode))}}
+  catch(err){if(l.length<2)throw err;return {...f,...rien,erreur:err.message}}
  })
 }
 const nomStyle={kurel:'Kurel',rajass:'Rajass'};
@@ -174,6 +184,29 @@ function semblables(a,b){
  for(const m of x){const n=reste.map(r=>presque(m,r)),k=n.indexOf(Math.max(...n));if(n[k]>0){somme+=n[k];reste.splice(k,1)}}
  return somme/x.length
 }
+/* Les mots d'un titre ou d'un nom, une fois ôté ce qui change d'une main à l'autre : les petits mots, « II » ou « 02 » pour 2, « ou » pour « u », une lettre doublée, le s du pluriel. */
+const ROMAINS={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12},chiffre=m=>/^\d+$/.test(m);
+/* Gardé par texte : cinquante sons se comparent à des centaines de titres. */
+const retenir=f=>{const m=new Map();return s=>{if(!m.has(s)){if(m.size>9999)m.clear();m.set(s,f(s))}return m.get(s)}};
+const mots=retenir(s=>{
+ const l=nu(s||'').split(' ').filter(Boolean),dits=l.filter(m=>!HONNEUR.has(m));
+ return (dits.length?dits:l).map(m=>ROMAINS[m]?String(ROMAINS[m]):chiffre(m)?String(+m):m.replace(/ou/g,'u').replace(/(\D)\1+/g,'$1').replace(/(...)s$/,'$1'))
+}),ossu=retenir(os);
+/* Le même mot, à ses voyelles près ; assez : ce qu'il faut des consonnes, 1 pour toutes. */
+const voisins=(m,r,assez)=>m===r||ossu(m).length>2&&presque(ossu(m),ossu(r))>=assez;
+/* Deux titres : 1 pour le même, .95 quand seules ses voyelles changent. Au-dessous ils se ressemblent, et c'est à la personne de dire. Deux numéros différents en font deux œuvres. */
+function titres(a,b){
+ const x=mots(a),y=mots(b),n=[x,y].map(l=>l.filter(chiffre).join()),p=[x,y].map(l=>l.map(ossu).join(''));
+ if(!x.length||!y.length||n[0]&&n[1]&&n[0]!==n[1])return 0;
+ if(x.join('')===y.join(''))return 1;
+ if(p[0]===p[1]&&p[0].length>4&&n[0]===n[1])return .95;
+ const [court,long]=x.length>y.length?[y,x]:[x,y],communs=assez=>{const reste=[...long];return court.filter(m=>{const k=reste.findIndex(r=>voisins(m,r,assez));return k>=0&&reste.splice(k,1)}).length};
+ return Math.max(Math.min(.9,communs(.6)/long.length),communs(2)===court.length?.6:0)
+}
+/* Deux noms de voix : rien ne dit que ce sont deux voix. « Kourel du quai » et « Groupe du quai » vont ensemble, « Kourel A » et « Kourel B » non. */
+const nommes=s=>mots(s).filter(m=>!styleDe(m)),memeNom=(a,b)=>{const [x,y]=[nommes(a),nommes(b)].sort((p,q)=>p.length-q.length);return x.every(m=>y.some(r=>voisins(m,r,1)))};
+/* Le nom de cette voix est écrit là. */
+const porte=(s,nom)=>{const l=mots(s),n=nommes(nom);return n.length>0&&n.every(m=>l.some(r=>voisins(m,r,1)))};
 const SURNOMS={'cheikh-ahmadou-bamba':['Serigne Touba','Khadim Rassoul','Khadimou Rassoul'],'el-hadj-malick-sy':['Maodo'],'cheikh-ibrahim-niass':['Baye Niass','Baye']};
 /* Le maître que désigne un nom écrit librement : son identifiant, ou '' quand rien ne le dit sûrement. maitres : [{id, nom, arabe}] */
 function maitreDe(s,maitres){
@@ -204,6 +237,6 @@ function place(s){
  const m=/^\D{0,24}(\d{1,4})(?:\s*(?:\/|sur|de)\s*(\d{1,4}))?\D{0,24}$/.exec(String(s||'').replace(/\s+/g,' ').trim()),rang=+m?.[1],total=+m?.[2];
  return rang>0&&!(total<rang)?{rang,...(total?{total}:{})}:null
 }
-return {lire,ouvrir,ecrire,modele,consigne,champ,voixDe,styleDe,ossature,semblables,maitreDe,genreDe,heure,marque,adresse,place}
+return {lire,ouvrir,ecrire,modele,consigne,champ,voixDe,styleDe,semblables,titres,memeNom,porte,maitreDe,genreDe,heure,marque,adresse,place}
 })();
 if(typeof module==='object')module.exports=OeuvresFiche;

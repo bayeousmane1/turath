@@ -4,7 +4,7 @@ const Qasaid=(()=>{
 'use strict';
 const C=QasaidCoeur,V=QasaidVues,coins=PatrimoineScenes.coins,P=PatrimoineCoeur.ouvrir(PATRIMOINE_DONNEES);
 const SITE='@@SITE@@',AUDIO='turath-qasaid-audio';
-const CLE='turath.qasaid.1',CLE_CAT='turath.qasaid.catalogue',CLE_VU='turath.qasaid.vu',CLE_ICI='turath.qasaid.ici';
+const CLE='turath.qasaid.1',CLE_CAT='turath.qasaid.catalogue',CLE_VU='turath.qasaid.vu',CLE_ICI='turath.qasaid.ici',CLE_NEUVES='turath.qasaid.neuves';
 /* Les écrans où une récitation peut continuer de s'entendre ; ailleurs (Coran, micro, wird) elle se tait. */
 const ACCOMPAGNE=['qasaid','patrimoine','livres','oeuvres','home','carnet','trouver','parametres'];
 const page=()=>$('#qs-page');
@@ -33,10 +33,14 @@ const debut=()=>amorce??=(async()=>{
  else{if(a)cat=a;if(vieux!=null)oublier(CLE_CAT)}
  pret=true;noterIci()
 })();
+/* Les qaṣâ’id parues depuis la dernière visite, jusqu'à ce qu'on les ouvre. */
+let neuves=C.neuves(lire(CLE_NEUVES,null),Date.now());
+const noterNeuves=n=>{if(JSON.stringify(n)===JSON.stringify(neuves))return;neuves=n;if(Object.keys(n).length)ecrire(CLE_NEUVES,n);else oublier(CLE_NEUVES)},neuve=q=>q.id in neuves;
+const ouverte=id=>{if(id in neuves){const {[id]:_,...n}=neuves;noterNeuves(n)}};
 const ranger=async x=>{if(await liste.ecrire(x))oublier(CLE_CAT);else ecrire(CLE_CAT,x)};
-let vue={maitre:'',style:'tous',mots:'',gardees:false,favoris:false,champ:false},ou='',tour=0;
-let f=null,d=null,son=null,entendu=false,suivi=true,glisse=false,actif=-1,coupure=false,plein=false;
-const fiches=new Map,dernieres=new Map,places=new Map;  // les fiches déjà lues, et ce qui est gardé de chaque qaṣîda
+let vue={maitre:'',style:'tous',mots:'',gardees:false,favoris:false,neuves:false,champ:false},ou='',tour=0;
+let f=null,d=null,son=null,sc=null,entendu=false,suivi=true,glisse=false,actif=-1,coupure=false,plein=false;  // sc : la scène ouverte (la lecture immersive ou Le Fil), ou rien
+const FICHES_MAX=60,fiches=new Map,dernieres=new Map,places=new Map;  // les fiches déjà lues, et ce qui est gardé de chaque qaṣîda
 const retenir=()=>ecrire(CLE,mem);
 const nomMaitre=q=>P.par(q.maitre)?.nom||q.maitre,voieDe=q=>q.voie||P.par(q.maitre)?.voie||'';
 const nomDe=(x,v)=>x.id+'/'+v.id,ici=id=>mem.q[id]||{};
@@ -63,7 +67,7 @@ async function actualiser(force){
   const x=await borne(r),c=C.catalogue(x,true);if(!c)return false;
   if(c.trop){const neuf=!depasse;depasse=true;ecrire(CLE_VU,String(Date.now()));return neuf}  // rien ne s'efface : ce n'est pas « plus rien n'est publié »
   if(c.du<cat.du)return false;
-  ecrire(CLE_VU,String(Date.now()));const neuf=sceau(c)!==sceau(cat)||depasse,date=c.du!==cat.du;depasse=false;cat=c;noterIci();if(neuf||date)await ranger(x);
+  ecrire(CLE_VU,String(Date.now()));const neuf=sceau(c)!==sceau(cat)||depasse,date=c.du!==cat.du;depasse=false;noterNeuves(C.neuves(neuves,Date.now(),c.l,cat.l));cat=c;noterIci();if(neuf||date)await ranger(x);
   if(await cache.accorder(cat))versGardes=null;  // à chaque lecture réussie, même sans nouveauté : ce qui n'est plus publié quitte l'appareil
   return neuf
  }catch{return false}finally{clearTimeout(t)}
@@ -81,7 +85,9 @@ async function prendre(q){
  }
  // Sans réseau, c'est l'ancienne qui sert : elle garde son empreinte, et la nouvelle se redemandera à la prochaine ouverture.
  const vieille=cache.ancienne(x);if(vieille&&g)x=g.f;
- fiches.set(q.id,{sha:vieille?g?.sha||'':q.fiche.sha256,f:x});retenirVers(x);return x
+ fiches.delete(q.id);fiches.set(q.id,{sha:vieille?g?.sha||'':q.fiche.sha256,f:x});retenirVers(x);
+ for(const id of fiches.keys()){if(fiches.size<=FICHES_MAX)break;if(id!==f?.id)fiches.delete(id)}  // Le Fil en ouvre des centaines : les plus anciennes se reliront sur l'appareil
+ return x
 }
 /* Une voix introuvable sur le site a pu être remplacée depuis : on relit la liste, puis la fiche. Rend la même voix dans son nouveau fichier, ou null. */
 let relecture=null;
@@ -124,16 +130,19 @@ function elire(x,w){
 }
 function choisir(x){
  const w=souhait?.pour===x.id?souhait:null;souhait=null;
+ if(auFil)laisserFil();  // ouverte autrement que par « Suivre en entier » : elle reprend à sa place à elle, pas à celle du passage
  if(f===x&&d)return;
  if(f?.id===x.id&&d&&joue())return remplacer(x);
  const {su,v}=elire(x,w),s=ici(x.id);
  if(su&&v!==su)notice(`Sans Internet : voici « ${v.nom} », gardée sur l’appareil.`);
- if(f?.id!==x.id&&!relais?.passe)traversees.clear();
+ if(f?.id!==x.id&&!relais?.passe){traversees.clear();if(w?.de)traversees.add(w.de)}
  if(son&&f?.id!==x.id)son.arreter();
  f=x;d=C.deplier(v);actif=-1;entendu=false;
- moteur().regler({fois:mem.regles.fois,sans:mem.regles.sans===true,boucle:null});
+ moteur().regler(reglesIci());
  son.viser(d,s.vers!==undefined&&s.vers<x.vers.length?C.depart(d,s.vers):0)
 }
+/* Ce que la voix doit suivre : les réglages de la personne ; dans Le Fil, chaque vers une fois, et rien après le passage. */
+const reglesIci=(boucle=null)=>({fois:auFil?1:mem.regles.fois,sans:mem.regles.sans===true,boucle,borne:auFil?.p?.y??null});
 /* La même qaṣîda dans sa version d'aujourd'hui : la voix et le vers restent, et ce qui sonnait sonne encore. */
 function remplacer(x){
  const p=son.position(),i=versIci(p),marche=joue(),b=son.regles.boucle,avant=d.v,reste=k=>String(d.v[k])===String(avant[k]);
@@ -146,20 +155,21 @@ function remplacer(x){
   if(b)son.regler({boucle:{...b,a:d.m[b.x].vers,b:d.m[b.y].vers}});
   marche?son.jouer(d,p.i,p.ms):son.viser(d,p.i,p.ms)
  }  // seul le texte a changé : l'enregistrement est le même, la lecture en cours continue sans rien sentir
- if(ou==='lecture')lecture(-1);else if(ou==='voix')pageVoix()
+ if(ou==='lecture')lecture(-1);else if(ou==='scene')pageScene();else if(ou==='voix')pageVoix()
 }
-let dernier=null;
 function noter(vers){
  const s=mem.q[f.id]??={};s.voix=d.id;s.vers=vers;s.loin=Math.max(s.loin??0,vers);s.quand=Date.now();retenir();
- if(!f.exemple&&dernier!==f.id){dernier=f.id;ecrire(CLE_ICI,{id:f.id,titre:f.titre,n:f.vers.length})}
+ if(!f.exemple)ecrire(CLE_ICI,{id:f.id,titre:f.titre,n:f.vers.length,maitre:f.maitre,v:vers,ar:f.vers[vers]?C.demis(f.vers[vers]):[]})
 }
-/* Pour l'accueil de l'application, qui s'affiche avant que la liste soit relue : le titre de la dernière écoutée. Il suit la liste à chaque relecture ;
-   « false » dit qu'il n'y a rien à reprendre. */
+/* Pour l'accueil de l'application, qui s'affiche avant que la liste soit relue : la dernière écoutée, et le vers où l'on en est. Cela suit la liste à chaque
+   relecture. Rien n'est commencé : combien de qaṣâ’id sont publiées, et de quels cheikhs ; « false » dit qu'il n'y en a encore aucune. */
 const derniere=()=>vraies().filter(x=>ici(x.id).quand).sort((a,b)=>ici(b.id).quand-ici(a.id).quand)[0];
 function noterIci(){
- const q=derniere();dernier=null;
- if(q)ecrire(CLE_ICI,{id:q.id,titre:q.titre,n:q.vers});else if(cat.l.length||lire(CLE_ICI,null)===null)ecrire(CLE_ICI,false)
+ const q=derniere(),x=lire(CLE_ICI,null);
+ if(q)ecrire(CLE_ICI,{id:q.id,titre:q.titre,n:q.vers,maitre:q.maitre,...(x?.id===q.id?{v:x.v,ar:x.ar}:{})});else if(cat.l.length||x===null)ecrire(CLE_ICI,publiees()||false);
+ inviter()
 }
+const publiees=()=>{const l=vraies(),n=new Map;for(const q of l)n.set(q.maitre,(n.get(q.maitre)||0)+1);return l.length?{combien:l.length,maitres:[...n].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([m])=>m)}:null};
 /* Le vers où l'on est ; pendant un refrain, celui qui vient d'être dit ; -1 dans l'introduction. */
 function versIci(p=son?.position()){
  if(!p)return -1;if(p.vers>=0)return p.vers;
@@ -167,31 +177,35 @@ function versIci(p=son?.position()){
  return -1
 }
 const aller=i=>{if(i<0)return;renoncer();joue()?son.jouer(d,i):(son.viser(d,i),noter(d.m[i].vers));suivre(true)};
+/* Le vers que montre la scène : à la fin, la voix est déjà revenue ailleurs, et l'on ne marque ni ne partage un vers que l'on ne voit pas. */
+const versVu=()=>!sc?versIci():Number.isInteger(sc.cle)?sc.cle:-1;
 function changerVoix(id){
- const v=f.voix.find(x=>x.id===id);if(!v||v.id===d.id)return;
+ const v=f.voix.find(x=>x.id===id);if(!v||v.id===d.id||auFil&&f!==auFil.x)return;
  dernieres.set(f.id+'/'+d.style,d.id);
- const autre=C.deplier(v),p=son.position(),place=C.changer(d,p?.i??0,autre),marche=joue(),b=son.regles.boucle;
- d=autre;(mem.q[f.id]??={}).voix=id;retenir();
+ // Entre deux passages du Fil, une autre voix redit celui que l'on vient d'entendre.
+ const redire=auFil&&son.etat()==='fin',autre=C.deplier(v),p=son.position(),place=C.changer(d,redire?auFil.p.x:p?.i??0,autre),marche=joue()||!!elan,b=son.regles.boucle;
+ clearTimeout(elan);elan=0;d=autre;if(auFil)revoiler(place.i);else{(mem.q[f.id]??={}).voix=id;retenir()}
  if(b)son.regler({boucle:C.boucle(d,b.a,b.b,b.fois,place.i)});
  marche?son.jouer(d,place.i):son.viser(d,place.i);
- if(ou==='lecture'){voixEnHaut();onde();eclairer();etatsVers()}else if(ou==='voix')listeVoix()
+ if(ou==='lecture'){voixEnHaut();onde();eclairer();etatsVers()}else if(ou==='fil')passageFil();else if(sc)voixScene();else if(ou==='voix')listeVoix()
 }
 function surLieu(p){
- if(p.vers>=0&&joue())noter(p.vers);
+ if(p.vers>=0&&joue()&&!auFil)noter(p.vers);
  echeance=son.heure;
- if(joue()&&p.i>=p.d.m.length-2)preparerSuite(p.i>=p.d.m.length-1);
- if(ou==='lecture'){eclairer(p);dire()}
+ if(auFil)prevoir();else if(joue()&&p.i>=p.d.m.length-2)preparerSuite(p.i>=p.d.m.length-1);
+ if(ou==='lecture'){eclairer(p);dire()}else if(ou==='fil'){lieuFil(p);dire()}else if(sc){lieuScene(p);dire()}
  mini();signaler()
 }
 function surEtat(etat){
  patienter(etat);
  if(etat==='lecture'||etat==='attente'){entendu=true;echeance=son.heure;if(etat==='lecture'&&coupure)coupure=false}
+ if(etat==='fin'&&etatVu!=='fin')enchainer();etatVu=etat;  // la fin ne s'enchaîne qu'une fois, au moment où elle arrive
  for(const b of document.querySelectorAll('[data-qs=lire]')){
-  const marche=joue(),grand=b.classList.contains('qs-lire');
-  b.innerHTML=`<i>${V.signe(marche?'pause':'jouer',grand?31:19)}</i>`;b.setAttribute('aria-label',marche?'Mettre en pause':'Écouter');b.classList.toggle('qs-attend',etat==='attente')
+  const marche=joue()||!!elan,grand=b.classList.contains('qs-lire');
+  b.innerHTML=`<i>${V.signe(marche?'pause':'jouer',grand?31:19)}</i>`;b.setAttribute('aria-label',marche?'Mettre en pause':'Écouter');b.classList.toggle('qs-attend',etat==='attente'||elan===-1)
  }
- page()?.classList.toggle('qs-joue',etat==='lecture');if(etat==='fin'&&etatVu!=='fin')enchainer();etatVu=etat;  // la fin ne s'enchaîne qu'une fois, au moment où elle arrive
- titrer();dire();mini();veiller();signaler();prevenir();if(ou==='voix')majVoix()
+ page()?.classList.toggle('qs-joue',etat==='lecture'||!!elan);page()?.classList.toggle('qs-marche',joue()||!!elan);
+ if(auFil)etatFil(etat);else etatScene(etat);titrer();dire();mini();veiller();signaler();prevenir();if(ou==='voix')majVoix()
 }
 /* ---- Dans un recueil, la fin d'une qaṣîda appelle la suivante, avec la même voix si elle la récite : une œuvre en trente parties s'écoute d'un trait ----
    Le passage se fait sans dire « arrêt » au service d'Android : écran éteint, il ne pourrait plus être relancé, et la suite ne viendrait jamais.
@@ -210,12 +224,13 @@ function preparerSuite(sons){
  prendre(rg.apres).then(x=>{if(sons&&f?.id===de&&joue())cache.preparer(C.deplier(elire(x,w).v),0,1)},()=>{if(prete===cle)prete=''})
 }
 function enchainer(){
+ if(auFil)return souffler();
  if(son.endormi||!enchaine())return;
  const rg=rangIci(),k=trou(rg);
  if(k)notice(`La partie ${k} n’est pas encore là : la récitation s’arrête ici.`);else if(rg?.apres)relayer(rg)
 }
 /* La personne reprend la main pendant que la suite arrive (une pause, des écouteurs débranchés, un autre vers, une autre écoute) : plus rien ne partira tout seul. */
-const renoncer=()=>{if(relais&&!relais.passe){relais=null;signaler()}};
+const renoncer=()=>{if(relais&&!relais.passe){relais=null;signaler()}if(elan){clearTimeout(elan);elan=0;surEtat(son.etat())}};
 /* Passer à la voisine sans quitter l'écoute. L'écran ne suit que s'il montrait celle que l'on quitte : ailleurs dans l'application, rien ne bouge sous les doigts. */
 async function relayer(rg){
  const jeton=relais={de:f,fin:son.etat()==='fin',passe:false},nuitA=echeance;
@@ -224,17 +239,17 @@ async function relayer(rg){
  // Demandée pendant le dernier vers, la suite vient aussi s'il a fini de se dire avant qu'elle arrive ; mais jamais après l'heure de la minuterie.
  const s=son.etat(),va=f===jeton.de&&(s==='fin'||!jeton.fin&&joue()),tard=son.endormi||s==='fin'&&nuitA&&Date.now()>=nuitA;
  if(!va||!x||tard){
-  relais=null;signaler();
+  relais=null;signaler();etatScene(son.etat());
   if(va&&!x)notice(navigator.onLine===false?'Sans Internet : la suite n’est pas sur l’appareil.':'La suite n’a pas pu s’ouvrir.');
   return
  }
- const {p,id}=ecran(),dedans=p==='qasaid'&&id===f.id&&['lecture','voix'].includes(ou)?ou:'',b=document.activeElement,main=dedans&&page().contains(b)&&(b.dataset.qs||'lire'),quittee=f.id;
+ const {p,id}=ecran(),dedans=p==='qasaid'&&id===f.id&&['lecture','scene','voix'].includes(ou)?ou:'',b=document.activeElement,main=dedans&&page().contains(b)&&(b.dataset.qs||'lire'),quittee=f.id;
  jeton.passe=true;if(dedans)ou='';  // l'écran montre encore celle que l'on quitte : il ne se met plus à jour, il va se refaire
  souhait={pour:x.id,id:d.id,nom:d.nom,style:d.style};
  try{choisir(x);traversees.add(quittee);son.jouer(d,0);if(nuitA>Date.now()){son.minuterie((nuitA-Date.now())/6e4);echeance=son.heure}}
  finally{relais=null;signaler()}
  if(dedans){
-  dedans==='voix'?pageVoix():lecture(-1);
+  dedans==='voix'?pageVoix():dedans==='scene'?suiteScene():lecture(-1);
   // La main reste au même bouton ; s'il n'y est plus, elle va à celui qui met en pause.
   if(main){const l=[...page().querySelectorAll('button:not(:disabled)')];(l.find(y=>y.dataset.qs===main)||l.find(y=>['lire','battre'].includes(y.dataset.qs)))?.focus({preventScroll:true})}
   suivrePartie(quittee)
@@ -243,16 +258,16 @@ async function relayer(rg){
 }
 /* L'adresse suit l'écran : le retour ramène au recueil ou à la liste, pas à la partie finie. Une feuille ouverte rend d'abord son pas d'historique : c'est la page du
    dessous qui change d'adresse. */
-const adresse=(id,suite='')=>{try{history.replaceState(history.state,'','#qasaid/'+id+suite)}catch{}};
+const adresse=(id,suite='')=>{try{history.replaceState(history.state,'','#qasaid/'+id+suite)}catch{}},suffixe=x=>['voix','scene'].includes(x)?'/'+x:'';
 function suivrePartie(quittee){
  const poser=()=>{
   const {p,id,suite}=ecran(),k=history.state?.pas;if(p!=='qasaid'||id!==quittee)return;
-  adresse(f.id,suite[1]==='voix'?'/voix':'');if(venues.get(k)==='#qasaid/'+quittee)venues.set(k,'#qasaid/'+f.id)
+  adresse(f.id,suffixe(suite[1]));if(venues.get(k)==='#qasaid/'+quittee)venues.set(k,'#qasaid/'+f.id)
  },quand=()=>Object.keys(history.state||{}).some(k=>k!=='pas')?addEventListener('popstate',poser,{once:true}):poser();
  boite?.open?fermer(quand):quand()
 }
 /* La récitation s'est tue faute de réseau : hors du lecteur, qui l'écrit au-dessus de l'onde, l'application le dit une fois. */
-function prevenir(){if(son.etat()==='attente'&&cache.coupee&&!coupure&&ou!=='lecture'){coupure=true;notice('Connexion coupée : la récitation reprendra toute seule.')}}
+function prevenir(){if(son.etat()==='attente'&&cache.coupee&&!coupure&&ou!=='lecture'&&!sc){coupure=true;notice('Connexion coupée : la récitation reprendra toute seule.')}}
 /* Sans réseau, la récitation attend la suite ; au bout de cinq minutes elle s'arrête d'elle-même, pour ne pas tenir l'appareil éveillé toute la nuit. */
 let patience=0;
 function patienter(etat){
@@ -261,9 +276,10 @@ function patienter(etat){
 }
 /* Le mot en haut de la carte active. Pendant un refrain, le vers qui vient d'être dit garde sa carte. */
 const quoi=()=>joue()?son.position()?.vers<0?'Refrain':'Actif':entendu?'En pause':'Prêt';
-const titrer=()=>{const z=$('.qs-act-haut .qs-voile'),t=quoi();if(z&&z.textContent!==t)z.textContent=t};
+const titrer=()=>enPlace($('.qs-act-haut .qs-voile'),quoi());
 async function surEchec(raison){
- if(raison==='absent'&&f){
+ if(auFil&&raison!=='lecture'&&++rates<4){if(raison==='absent')relire();return filer(1)}  // dans Le Fil, un passage qui ne vient pas laisse sa place au suivant ; pas indéfiniment
+ if(raison==='absent'&&f&&!auFil){
   const x=f,v=d.v,r=await renouveler(x,v);if(f!==x||d.v!==v||!entendu)return;  // on est passé à autre chose entre-temps
   if(r){remplacer(r.x);return son.reprendre()}
  }
@@ -271,7 +287,7 @@ async function surEchec(raison){
  if(m)return notice(m);
  if(!mem.regles.simple&&son.continu){  // l'appareil n'a pas su lire le flux : on passe à la lecture simple, une fois pour toutes
   const p=son.position(),a=son.audio,b=son.regles.boucle,reste=son.heure?(son.heure-Date.now())/6e4:0;mem.regles.simple=true;retenir();son.fermer();son=null;
-  moteur(a).regler({fois:mem.regles.fois,sans:mem.regles.sans===true,boucle:b});if(reste)son.minuterie(reste);if(p)son.jouer(p.d,p.i,p.ms);
+  moteur(a).regler(reglesIci(b));if(reste)son.minuterie(reste);if(p)son.jouer(p.d,p.i,p.ms);
   return notice('Lecture simple activée pour cet appareil.')
  }
  notice('Cet appareil n’a pas pu lire ce passage.')
@@ -280,7 +296,7 @@ addEventListener('turath-son',ev=>{if(ev.detail!=='qasaid'){renoncer();entendu=f
 /* L'écran reste allumé pendant qu'une récitation se suit des yeux. */
 let veille=false;
 function veiller(){
- const v=ou==='lecture'&&joue()&&!document.hidden;if(v===veille)return;veille=v;
+ const v=(ou==='lecture'||!!sc)&&joue()&&!document.hidden;if(v===veille)return;veille=v;
  try{window.TurathKamil?.postMessage(JSON.stringify({i:0,op:'ecran',veille:v}))}catch{}
 }
 document.addEventListener('visibilitychange',veiller);
@@ -291,7 +307,7 @@ document.addEventListener('visibilitychange',veiller);
    toutes les cinq minutes, même quand c'est un seul vers qui se répète sans fin. */
 const RAPPEL=3e5;
 let ditDehors='',ditQuand=0;
-const GESTES={lire:()=>{renoncer();son.reprendre()},pause:()=>{renoncer();son.pause()},avant:()=>pas(-1),apres:()=>pas(1),arret:()=>fermerSon()};
+const GESTES={lire:()=>{if(auFil&&son.etat()==='fin')return elan?0:filer(1);renoncer();son.reprendre()},pause:()=>{renoncer();son.pause()},avant:()=>pas(-1),apres:()=>pas(1),arret:()=>fermerSon()};
 const service=()=>nativeEdition&&window.TurathQasaid;
 function annoncer(m){
  const pont=service(),dit=JSON.stringify(m),lit=m.etat==='lecture',t=Date.now();if(!pont||dit===ditDehors&&!(lit&&t-ditQuand>=RAPPEL))return;
@@ -305,8 +321,8 @@ const lieuDit=(v,qui)=>[rangDit(cat.par.get(f.id)),v<0?'Introduction':`Vers ${v+
 function signaler(){
  const pont=service(),ecran=!nativeEdition&&navigator.mediaSession;if(!pont&&!ecran)return;
  const s=son?.etat(),marche=joue(),v=versIci();
- if(relais&&(relais.passe||s==='fin'))return;  // d'une qaṣîda à la suivante, rien ne dit « arrêt » : le service garde la main
- const m=marche||entendu&&s==='pause'?{etat:marche?'lecture':'pause',titre:f.titre,sous:lieuDit(v,d.nom)}:{etat:'arret'},dit=JSON.stringify(m);
+ if(relais&&(relais.passe||s==='fin')||elan)return;  // d'une qaṣîda à la suivante, rien ne dit « arrêt » : le service garde la main
+ const m=marche||entendu&&(s==='pause'||auFil&&s==='fin'&&!son.endormi)?{etat:marche?'lecture':'pause',titre:f.titre,sous:lieuDit(v,d.nom)}:{etat:'arret'},dit=JSON.stringify(m);
  if(pont)return annoncer(m);
  if(m.titre)place(ecran);
  if(dit!==ditDehors){ditDehors=dit;afficher(ecran,m)}
@@ -329,7 +345,7 @@ function continuer(){
 function place(ecran){
  const p=son.position();if(p&&ecran.setPositionState)try{ecran.setPositionState({duration:d.duree/1000,position:Math.min(p.ms,d.duree)/1000,playbackRate:son.audio.playbackRate||1})}catch{}
 }
-function fermerSon(){if(!son)return;relais=null;son.arreter();cache.relacher();entendu=false;mini();signaler();if(ou==='lecture')dire()}
+function fermerSon(){if(!son)return;relais=null;clearTimeout(elan);elan=0;son.arreter();if(auFil&&ou!=='fil')laisserFil();cache.relacher();entendu=false;mini();signaler();if(ou==='lecture'||sc)dire()}
 
 /* ---- L'accueil de l'onglet ---- */
 const vraies=()=>cat.l.filter(q=>!q.exemple),essais=()=>cat.l.filter(q=>q.exemple);
@@ -339,13 +355,14 @@ function accueil(){
  p.innerHTML=`${V.defs}<header class="qs-tete">${V.tuile('<path class="qs-trait" d="M22 8l4 4h6v6l4 4-4 4v6h-6l-4 4-4-4h-6v-6l-4-4 4-4v-6h6Z"/>','qs-signe')}<h1>Qaṣâ’id des Cheikhs</h1>${V.bouton('chercher',V.signe('chercher',23),'qs-rond',` aria-expanded="${vue.champ}" aria-controls="qs-champ"`+V.nomDit('Rechercher une qaṣîda'))}<a class="qs-rond" href="#qasaid/cache" aria-label="Voix gardées sur l’appareil">${V.signe('fichier',23)}<i id="qs-point" hidden>${V.signe('valide',11)}</i></a></header>
  ${Livres.onglets('qasaid')}
  <label class="t-search" id="qs-champ"${vue.champ?'':' hidden'}>${icon('search')}<input type="search" id="qs-mots" dir="auto" autocomplete="off" maxlength="80" aria-label="Rechercher une qaṣîda" placeholder="Un titre, un cheikh, une voix…" value="${e(vue.mots)}"></label>
- <div class="qs-maitres" role="group" aria-label="Choisir un cheikh"></div>
+ <div class="qs-rangee"><div id="qs-porte"></div><div class="qs-maitres" role="group" aria-label="Choisir un cheikh"></div></div>
  <div class="qs-puces" role="group" aria-label="Choisir un style de récitation">${V.puces(vue.style)}</div>
  <div id="qs-corps"></div>`;
  lesCheikhs();corps();inventaire().then(()=>{if(ou==='accueil')corps()});
  revoir();apprendre()
 }
 function lesCheikhs(){
+ poser($('#qs-porte'),cat.l.length?V.porteFil(!vraies().length):'');
  const noms=new Map;for(const q of vraies())noms.set(q.maitre,(noms.get(q.maitre)||0)+1);
  poser($('.qs-maitres'),V.maitres([...[...noms].sort((a,b)=>b[1]-a[1]).map(([id,n])=>({id,n,nom:P.par(id)?.nom||id})),...P.maitres.filter(m=>!noms.has(m.id)).map(m=>({id:m.id,n:0,nom:m.nom}))],vue.maitre))
 }
@@ -367,7 +384,7 @@ const aLaUne=l=>l.filter(q=>ici(q.id).quand).sort((a,b)=>ici(b.id).quand-ici(a.i
 const etatPlace=q=>places.get(q.id)?.[vue.style]||'absente';
 const enJeu=q=>f?.id===q.id&&joue()?'lecture':'';
 const aimee=q=>!!mem.q[q.id]?.garde;
-const enCarte=(q,plus)=>V.carte({q,nom:vue.maitre?'':nomMaitre(q),etat:etatPlace(q),joue:enJeu(q),aimee:aimee(q),...plus});
+const enCarte=(q,plus)=>V.carte({q,nom:vue.maitre?'':nomMaitre(q),etat:etatPlace(q),joue:enJeu(q),aimee:aimee(q),neuve:neuve(q),...plus});
 /* Dans un recueil, « Écouter » reprend là où l'on s'est arrêté : la dernière écoutée, ou la suivante si elle est finie ; sinon la première. l : celles qui répondent aux filtres. */
 function aReprendre(l){
  const q=l.filter(x=>ici(x.id).quand).sort((a,b)=>ici(b.id).quand-ici(a.id).quand)[0];if(!q)return l[0];
@@ -375,7 +392,7 @@ function aReprendre(l){
 }
 const titreRang=(r,q)=>`${r.titre} · ${C.GENRES[r.genre].un} ${q.rang}${r.total?' / '+r.total:''}`;
 const enLigne=x=>x.q?enCarte(x.q,x.r?{dans:titreRang(x.r,x.q)}:null)
- :V.recueil({r:x.r,l:x.l,nom:vue.maitre?'':nomMaitre(x.l[0]),prete:x.r.l.every(q=>etatPlace(q)==='prete'),vers:aReprendre(x.l),joue:x.r.l.map(enJeu).find(Boolean)||''});
+ :V.recueil({r:x.r,l:x.l,nom:vue.maitre?'':nomMaitre(x.l[0]),prete:x.r.l.every(q=>etatPlace(q)==='prete'),vers:aReprendre(x.l),joue:x.r.l.map(enJeu).find(Boolean)||'',neuves:x.r.l.filter(neuve).length});
 
 /* Une liste longue se dessine par tranches : quarante lignes, puis la suite quand on approche du bas. Ce qui est déjà à l'écran n'est redessiné que s'il a changé. */
 const TRANCHE=40;
@@ -437,11 +454,13 @@ function surPlace(z,refaire){
 }
 /* L'accueil se refait par morceaux : ce qui précède la liste, la liste, ce qui la suit. Écouter fait bouger la carte du haut sans toucher à la liste déroulée. */
 const poses=new WeakMap,poser=(z,h)=>{if(poses.get(z)!==h){poses.set(z,h);garderMain(z,()=>{z.innerHTML=h})}};
+/* Un texte qui change souvent se corrige en place : remplacé, il ferait recalculer l'allure de toute la page, que des règles regardent de haut (body:has(…)). */
+const enPlace=(z,t)=>{if(!z||z.textContent===t)return;const n=z.firstChild;if(t&&n?.nodeType===3&&!n.nextSibling)n.data=t;else z.textContent=t};
 function corps(){
  const z=$('#qs-corps');if(!z)return;
  if(!z.firstChild)z.innerHTML='<div id="qs-avant"></div><div class="qs-liste" id="qs-liste" hidden></div><div id="qs-apres"></div>';
- // « Téléchargées » et « Favoris » se croisent : les qaṣâ’id gardées en entier, celles que l'on a marquées, ou les deux à la fois.
- const tri=vue.gardees||vue.favoris?q=>(!vue.gardees||etatPlace(q)==='prete')&&(!vue.favoris||aimee(q)):null;
+ // « Téléchargées », « Favoris » et « Nouvelles » se croisent : les qaṣâ’id gardées en entier, celles que l'on a marquées, celles qui viennent de paraître.
+ const tri=vue.gardees||vue.favoris||vue.neuves?q=>(!vue.gardees||etatPlace(q)==='prete')&&(!vue.favoris||aimee(q))&&(!vue.neuves||neuve(q)):null;
  const tout=vraies(),choix={...vue,gardees:tri,nom:nomEtVoie},l=C.filtrer(tout,choix);
  const libre=!vue.mots&&!tri,une=libre?aLaUne(l):null,seule=une&&l.length===1,maitre=vue.maitre&&(P.par(vue.maitre)?.nom||vue.maitre),gardee=tout.some(q=>places.get(q.id)?.tous==='prete');
  let avant='',apres='',lignes=[];
@@ -450,10 +469,10 @@ function corps(){
  else if(une){const r=C.recueilDe(une);avant=V.hero({q:une,voie:voieDe(une)||nomMaitre(une),place:Math.min(ici(une.id).vers??-1,une.vers-1),prete:etatPlace(une)==='prete',dans:r?titreRang(r,une):''},coins)}
  if(tout.length){
   if(!seule)lignes=C.lignes(tout,choix);
-  const n=lignes.length;
-  avant+=`${ajour()}<div class="qs-rubrique"><h2>${vue.mots?'Résultats':maitre?e(maitre):'Qaṣâ’id synchronisées'}${n>1?` <small>${n}</small>`:''}</h2><div>${vue.favoris||tout.some(aimee)?V.bouton('favoris','Favoris','',V.enfonce(vue.favoris)):''}${V.bouton('gardees','Téléchargées','',V.enfonce(vue.gardees))}</div></div>`;
+  const n=lignes.length,fraiches=tout.filter(neuve).length;
+  avant+=`${ajour()}<div class="qs-rubrique"><h2>${vue.mots?'Résultats':maitre?e(maitre):'Qaṣâ’id synchronisées'}${n>1?`&nbsp;<small>${n}</small>`:''}</h2><div>${vue.neuves||fraiches?V.bouton('neuves','Nouvelles'+(fraiches?`&nbsp;<small>${fraiches}</small>`:''),'',V.enfonce(vue.neuves)):''}${vue.favoris||tout.some(aimee)?V.bouton('favoris','Favoris','',V.enfonce(vue.favoris)):''}${V.bouton('gardees','Téléchargées','',V.enfonce(vue.gardees))}</div></div>`;
   if(!n)apres=seule?`<p class="qs-rien">${tout.filter(q=>!maitre||q.maitre===vue.maitre).length>1?'Une seule qaṣîda répond à ces filtres.':maitre?'Une seule qaṣîda publiée pour l’instant.':'D’autres qaṣâ’id paraîtront ici, une par une.'}</p>`
-   :`<div class="qs-rien">${vue.favoris?tout.some(aimee)?'<p><strong>Aucun de tes favoris ne répond à ces filtres.</strong></p>':'<p><strong>Aucun favori pour l’instant.</strong></p><p>Dans une qaṣîda, touche le signet du haut : elle se retrouvera ici.</p>':vue.gardees?gardee?'<p><strong>Aucune qaṣîda gardée ne répond à ces filtres.</strong></p>':'<p><strong>Aucune qaṣîda gardée en entier.</strong></p><p>Touche « Choisir la voix », puis la flèche de la récitation que tu veux garder : elle s’écoutera sans Internet.</p>':maitre&&!vue.mots&&vue.style==='tous'?`<p><strong>Aucune qaṣîda publiée pour l’instant.</strong></p>${P.par(vue.maitre)&&present('patrimoine')?`<p><a class="qs-lien" href="#patrimoine/${e(vue.maitre)}">Découvrir sa vie et ses œuvres</a></p>`:''}`:'<p><strong>Rien ne correspond.</strong></p><p>Essaie un autre titre, un autre cheikh ou l’autre style de récitation.</p>'}${V.bouton('tout','Voir toutes les qaṣâ’id','qs-lien')}</div>`
+   :`<div class="qs-rien">${vue.neuves&&!fraiches?'<p><strong>Tu les as toutes ouvertes.</strong></p><p>Les prochaines à paraître se trouveront ici.</p>':vue.neuves?'<p><strong>Aucune nouvelle qaṣîda ne répond à ces filtres.</strong></p>':vue.favoris?tout.some(aimee)?'<p><strong>Aucun de tes favoris ne répond à ces filtres.</strong></p>':'<p><strong>Aucun favori pour l’instant.</strong></p><p>Dans une qaṣîda, touche le signet du haut : elle se retrouvera ici.</p>':vue.gardees?gardee?'<p><strong>Aucune qaṣîda gardée ne répond à ces filtres.</strong></p>':'<p><strong>Aucune qaṣîda gardée en entier.</strong></p><p>Touche « Choisir la voix », puis la flèche de la récitation que tu veux garder : elle s’écoutera sans Internet.</p>':maitre&&!vue.mots&&vue.style==='tous'?`<p><strong>Aucune qaṣîda publiée pour l’instant.</strong></p>${P.par(vue.maitre)&&present('patrimoine')?`<p><a class="qs-lien" href="#patrimoine/${e(vue.maitre)}">Découvrir sa vie et ses œuvres</a></p>`:''}`:'<p><strong>Rien ne correspond.</strong></p><p>Essaie un autre titre, un autre cheikh ou l’autre style de récitation.</p>'}${V.bouton('tout','Voir toutes les qaṣâ’id','qs-lien')}</div>`
  }else if(maitre)avant+=`<div class="qs-rien"><p><strong>Aucune qaṣîda de ${e(maitre)} publiée pour l’instant.</strong></p>${present('patrimoine')?`<p><a class="qs-lien" href="#patrimoine/${e(vue.maitre)}">Découvrir sa vie et ses œuvres</a></p>`:''}</div>`;
  const essai=!tout.length&&!maitre&&essais().length>0;
  if(!tout.length)avant=ajour()+avant;
@@ -466,7 +485,7 @@ function corps(){
  const zl=$('#qs-liste');
  surPlace(zl,()=>{
   poser($('#qs-avant'),avant);zl.hidden=!lignes.length;
-  lister(zl,lignes,enLigne,JSON.stringify([vue.maitre,vue.style,vue.mots,vue.gardees,vue.favoris,essai]));
+  lister(zl,lignes,enLigne,JSON.stringify([vue.maitre,vue.style,vue.mots,vue.gardees,vue.favoris,vue.neuves,essai]));
   poser($('#qs-apres'),apres)
  });
  $('#qs-point').hidden=![...places.values()].some(x=>x.tous==='prete')
@@ -491,7 +510,7 @@ function corpsRecueil(){
  const q=aReprendre(r.l),etat=x=>places.get(x.id)?.tous||'absente';
  surPlace(z,()=>{
   poser($('#qs-avant'),V.hero({q,voie:voieDe(q)||nomMaitre(q),place:Math.min(ici(q.id).vers??-1,q.vers-1),prete:etat(q)==='prete',dans:titreRang(r,q)},coins));
-  lister(z,r.l,x=>V.carte({q:x,rang:x.rang,ou:etape(x),etat:etat(x),joue:enJeu(x),aimee:aimee(x)}),'recueil:'+r.id)
+  lister(z,r.l,x=>V.carte({q:x,rang:x.rang,ou:etape(x),etat:etat(x),joue:enJeu(x),aimee:aimee(x),neuve:neuve(x)}),'recueil:'+r.id)
  })
 }
 async function ouvrirRecueil(id,n){
@@ -510,8 +529,8 @@ function garderMain(z,refaire){
 
 /* ---- Le lecteur ---- */
 /* Une voix peut ne pas dire tous les vers : on ne récite pas un vers pour un autre, on montre celui qui est demandé et on le dit. */
-const MUET='Cette voix ne récite pas ce vers.',montrer=(i,encore=4)=>{const v=$('#qs-v'+(i+1));if(!v||suivi)return;v.scrollIntoView({block:'center',behavior:'instant'});if(encore)setTimeout(montrer,60,i,encore-1)};
-const nombre=()=>f.vers.length,marques=()=>ici(f.id).marques||[];
+const MUET='Cette voix ne récite pas ce vers.',montrer=(i,encore=4,n=++visee)=>{const v=$('#qs-v'+(i+1));if(!v||suivi||n!==visee)return;if(tenue())return void setTimeout(montrer,80,i,encore,n);v.scrollIntoView({block:'center',behavior:'instant'});if(encore)setTimeout(montrer,60,i,encore-1,n)};
+const nombre=()=>f.vers.length,ouDit=v=>v<0?C.minutes(d.duree):`Vers ${v+1} / ${nombre()}`,marques=()=>ici(f.id).marques||[],lieuDeScene=()=>'#qasaid/'+f.id+'/scene';
 const exempleDit=()=>f.exemple?`<p class="qs-exemple">${V.signe('info',19)} Exemple : texte d’essai et sons de synthèse, pas une vraie récitation.</p>`:'';
 function lecture(cible){
  const p=page(),n=nombre(),s=ici(f.id),parties=new Map(f.parties||[]),rg=C.rangDans(cat.par.get(f.id));
@@ -519,8 +538,9 @@ function lecture(cible){
  const intro=d.m[0].vers<0;
  // La flèche du haut d'une partie mène à son recueil ; ouverte depuis une liste (l'accueil, un cheikh), elle y ramène, et son nom le dit.
  const mere=rg?'#qasaid/recueil/'+rg.r.id:'#qasaid',de=venues.get(history.state?.pas),liste=!rg||!!de&&de!==mere&&accueils(de);
- p.innerHTML=`${V.defs}<div class="qs-fixe">${V.entete(mere,liste?'Retour aux qaṣâ’id':'Retour à '+rg.r.titre,f.titre,`${rg?`<span>${e(rangDit(cat.par.get(f.id)))}</span>`:e(nomMaitre(f))} · <span id="qs-ou"></span>`,V.bouton('garder',V.signe(s.garde?'marque':'garde',22),'qs-rond',V.enfonce(s.garde)+V.nomDit('Garder cette qaṣîda dans mes favoris'))+V.bouton('reglages','<b>Aa</b>','qs-rond',V.nomDit('Réglages : texte, reprises, minuterie')))}<nav class="qs-bascule" id="qs-bascule" aria-label="Voix"></nav></div>
- ${rg?V.fil(rg,nomMaitre(f)):''}${exempleDit()}<p class="qs-astuce">${V.signe('kurel',18)} Touche un vers : sa récitation part tout de suite</p>
+ p.innerHTML=`${V.defs}<div class="qs-fixe">${V.entete(mere,de===LE_FIL?'Retour au Fil':liste?'Retour aux qaṣâ’id':'Retour à '+rg.r.titre,f.titre,`${rg?`<span>${e(rangDit(cat.par.get(f.id)))}</span>`:e(nomMaitre(f))} · <span id="qs-ou"></span>`,V.bouton('garder',V.signe(s.garde?'marque':'garde',22),'qs-rond',V.enfonce(s.garde)+V.nomDit('Garder cette qaṣîda dans mes favoris'))+V.bouton('reglages','<b>Aa</b>','qs-rond',V.nomDit('Réglages : texte, reprises, minuterie')))}<nav class="qs-bascule" id="qs-bascule" aria-label="Voix"></nav></div>
+ ${rg?V.fil(rg,nomMaitre(f)):''}${exempleDit()}<div class="qs-seuil"><p class="qs-astuce">${V.signe('kurel',18)} Touche un vers pour l’écouter</p>
+ <a class="qs-immersion" href="${lieuDeScene()}">${V.signe('etendre',19)}<span>Plein écran</span></a></div>
  <div id="qs-vers" class="qs-poeme">${f.vers.map((v,i)=>(parties.has(i)?`<h2 class="qs-partie">${e(parties.get(i))}</h2>`:'')+V.vers(v,i,n)).join('')}</div>${rg?V.voisines(rg):''}${V.provenance(f)}
  ${V.console(d,mem.regles,coins)}`;
  p.classList.toggle('qs-intro',intro);
@@ -538,6 +558,7 @@ function voixEnHaut(){const z=$('#qs-bascule');garderMain(z,()=>{z.innerHTML=V.b
 const large=()=>innerWidth/(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lv-zoom'))||1);
 const poserAvis=z=>{if(z?.isConnected)document.body.style.setProperty('--qs-avis',(innerHeight-z.getBoundingClientRect().top)*large()/innerWidth+8+'px')};
 function jauge(){const p=page(),l=large();if(p)p.dataset.l=[l>=700&&'l',l<=560&&'s',l<=500&&'e',l<=400&&'p',l<=380&&'t',l<=320&&'m'].filter(Boolean).join(' ')}
+const jaugee=l=>!!page()?.dataset.l?.includes(l);  // ce que jauge() a noté, relu sans que rien ne se recalcule
 /* Les deux moitiés d'un vers côte à côte, comme dans les livres, si toutes celles du poème y tiennent ; sinon toutes en escalier.
    Tant qu'aucune taille n'a été choisie, le texte prend sur tablette la plus grande qui les garde côte à côte, sans descendre sous 26. */
 let auto=27;
@@ -552,21 +573,29 @@ function mesurer(){
  }
  page().style.setProperty('--qs-ar',taille()+'px')
 }
-document.fonts?.ready.then(()=>{if(ou==='lecture')mesurer()});
+document.fonts?.ready.then(()=>{if(ou==='lecture')mesurer();sc?.ajuster()});
 /* Les réglages de texte tiennent dans des variables et des classes : rien n'est redessiné. */
 function affichage(){
  const p=page(),r=mem.regles;if(!p)return;
  mesurer();
- p.classList.toggle('qs-sans-phon',r.phon===false);p.classList.toggle('qs-sans-trad',r.trad===false);p.classList.toggle('qs-sans-wolof',r.wolof===false)
+ p.classList.toggle('qs-sans-phon',r.phon===false);p.classList.toggle('qs-sans-trad',r.trad===false);p.classList.toggle('qs-sans-wolof',r.wolof===false);
+ sc?.ajuster()
 }
-/* Le vers en cours prend sa carte d'émeraude, et la moitié qui se récite passe à l'or. */
+/* Les mots de la carte en cours, un par un ; en la quittant, son texte redevient ce qu'il était. */
+const lueur=QasaidScene.lumiere();
+const enMots=(a,oui)=>{const l=C.demis(f.vers[+a.dataset.v]||[]);a.querySelectorAll(':is(.qs-ar,.qs-lat) b').forEach((b,k)=>{if(oui)b.innerHTML=V.mots(l[k]);else b.textContent=b.textContent})};
+const allumer=(p=son.position(),neuf=true)=>{
+ if(neuf)lueur.poser(p&&p.vers===actif?$('#qs-v'+(actif+1)):null,p&&p.vers===actif?C.paroles(p.d,p.i,f.vers):[]);
+ if(p)lueur.suivre(p.ms,mem.regles.vitesse)
+};
+/* Le vers en cours prend sa carte d'émeraude, et ses mots passent à l'or à mesure qu'ils se disent. */
 function eclairer(p=son.position()){
  const v=versIci(p),avant=actif>=0?$('#qs-v'+(actif+1)):null,a=v>=0?$('#qs-v'+(v+1)):null;
  if(v!==actif||a&&!a.classList.contains('qs-actif')){
-  if(avant){const main=avant.querySelector('.qs-act-bas')?.contains(document.activeElement);avant.classList.remove('qs-actif');avant.removeAttribute('aria-current');delete avant.dataset.m;for(const x of avant.querySelectorAll('.pt-coins,.qs-act-haut,.qs-act-bas'))x.remove();if(main)avant.querySelector('.qs-touche').focus({preventScroll:true})}
+  if(avant){const main=avant.querySelector('.qs-act-bas')?.contains(document.activeElement);avant.classList.remove('qs-actif');avant.removeAttribute('aria-current');delete avant.dataset.m;for(const x of avant.querySelectorAll('.pt-coins,.qs-act-haut,.qs-act-bas'))x.remove();enMots(avant);if(main)avant.querySelector('.qs-touche').focus({preventScroll:true})}
   const de=Math.max(0,Math.min(actif,v)),a2=Math.max(actif,v);for(let k=de;k<a2;k++)$('#qs-v'+(k+1))?.classList.toggle('qs-passe',k<v);
-  if(a){a.classList.remove('qs-passe');a.classList.add('qs-actif');a.setAttribute('aria-current','true');a.insertAdjacentHTML('afterbegin',V.teteActive(v,coins,quoi()));a.insertAdjacentHTML('beforeend',V.piedActif(v,marques().includes(v)))}
-  actif=v;$('#qs-ou').textContent=v<0?C.minutes(d.duree):`Vers ${v+1} / ${nombre()}`;
+  if(a){a.classList.remove('qs-passe');a.classList.add('qs-actif');a.setAttribute('aria-current','true');a.insertAdjacentHTML('afterbegin',V.teteActive(v,coins,quoi(),lieuDeScene()));a.insertAdjacentHTML('beforeend',V.piedActif(v,marques().includes(v)));enMots(a,true)}
+  actif=v;enPlace($('#qs-ou'),ouDit(v));
   if(suivi)centrer();else suivre(false)
  }
  if(a){
@@ -575,47 +604,52 @@ function eclairer(p=son.position()){
  }
  const i=p?.i??0,rg=C.voisin(d,i,1)<0&&laSuite(),b=$('.qs-console [data-qs="pas:1"]'),dit=rg?C.nomVoisine(rg,1):'Vers suivant';
  $('.qs-console [data-qs="pas:-1"]').disabled=C.voisin(d,i,-1)<0;b.disabled=!rg&&C.voisin(d,i,1)<0;if(b.getAttribute('aria-label')!==dit)b.setAttribute('aria-label',dit);
- instant(p)
+ allumer(p);instant(p)
 }
 let dernierTemps=0;
 function surTemps(p){
  if(ditQuand&&Date.now()-ditQuand>=RAPPEL)signaler();
- if(ou==='lecture'&&(performance.now()-dernierTemps>90||!joue()))instant(p)
+ if(ou==='lecture'){allumer(p,false);if(performance.now()-dernierTemps>90||!joue())instant(p)}
+ else if(ou==='fil')tempsFil(p);else if(sc)tempsScene(p)
 }
 function instant(p=son.position()){
  if(!p||!$('#qs-t'))return;dernierTemps=performance.now();
- const t=C.temps(p.ms),s=$('.qs-sync b'),dit=(p.reprise?'Reprise':'Sync')+' · '+t;
- if(s&&s.textContent!==dit)s.textContent=dit;
+ const t=C.temps(p.ms);enPlace($('.qs-sync b'),(p.reprise?'Reprise':'Sync')+' · '+t);
  if(glisse)return;
- if($('#qs-t').textContent!==t)$('#qs-t').textContent=t;
+ enPlace($('#qs-t'),t);
  const c=$('#qs-curseur');c.value=p.ms;c.setAttribute('aria-valuetext',`${t}, ${p.vers<0?'hors vers':'vers '+(p.vers+1)}`);
  $('.qs-onde').style.setProperty('--p',(100*p.ms/d.duree).toFixed(2)+'%')
 }
 /* Un nuage sur chaque vers qui n'est pas encore gardé. */
 function etatsVers(){for(const x of document.querySelectorAll('#qs-vers .qs-vers'))x.classList.toggle('qs-la',C.versGarde(d,+x.dataset.v,cache.gardes))}
 function chiffres(){
- const r=mem.regles,b=son.regles.boucle,x=$('.qs-console [data-qs=fois]'),y=$('.qs-console [data-qs=vitesse]');if(!x)return;
- x.querySelector('span').textContent=b?`${b.a+1}–${b.b+1}`:'×'+r.fois;x.classList.toggle('qs-allume',!!b||r.fois>1);
+ const r=mem.regles,b=son.regles.boucle,x=$(':is(.qs-console,.qs-bord) [data-qs=fois]'),y=$(':is(.qs-console,.qs-bord) [data-qs=vitesse]');if(!x)return;
+ enPlace(x.querySelector('span'),b?`${b.a+1}–${b.b+1}`:'×'+r.fois);x.classList.toggle('qs-allume',!!b||r.fois>1);
  x.setAttribute('aria-label',b?`Passage répété, du vers ${b.a+1} au vers ${b.b+1}. Toucher pour arrêter`:`Chaque vers est dit ${r.fois} fois. Toucher pour changer`);
- y.querySelector('span').textContent=V.vitesse(r.vitesse);y.classList.toggle('qs-allume',r.vitesse!==1);y.setAttribute('aria-label',`Vitesse ${V.vitesse(r.vitesse)}. Toucher pour changer`)
+ enPlace(y.querySelector('span'),V.vitesse(r.vitesse));y.classList.toggle('qs-allume',r.vitesse!==1);y.setAttribute('aria-label',`Vitesse ${V.vitesse(r.vitesse)}. Toucher pour changer`)
 }
+/* Dans la scène, une autre voix ou une minuterie se voient déjà : on ne le dit qu'à qui n'y voit pas, sans rien poser sur le vers. */
+let murmure='',murmureFin=0;
+const murmurer=m=>{if(!sc)return notice(m);murmure=m;murmureFin=Date.now()+3000;if(auFil)auFil.dit=false;dire()};
 /* Une ligne au-dessus de l'onde, seulement quand il y a quelque chose à dire. */
 function dire(){
  const z=$('#qs-dit');if(!z)return;
- const p=son.position(),b=son.regles.boucle,fois=n=>n===1?'1re fois':n+'e fois',reste=son.heure?Math.max(1,Math.ceil((son.heure-Date.now())/6e4)):0;let m='';
+ const p=son.position(),b=son.regles.boucle,fois=n=>n===1?'1re fois':n+'e fois',reste=resteNuit();let m='';
  const coupe=son.etat()==='attente'&&cache.coupee;
  if(coupe)m='Connexion coupée : la suite reprendra toute seule';
  else if(b&&p&&p.i>=b.x&&p.i<=b.y)m=`Vers ${b.a+1} à ${b.b+1} · ${fois(p?.tour||1)}${b.fois===Infinity?'':' sur '+b.fois}`;
  else if(p&&joue()&&p.vers<0)m=d.m.slice(0,p.i).some(x=>x.vers>=0)?'Refrain':'Introduction';
- else if(p&&mem.regles.fois>1&&joue())m=`Vers ${p.vers+1} · ${fois(p.tour||1)} sur ${mem.regles.fois}`;
+ else if(p&&son.regles.fois>1&&joue())m=`Vers ${p.vers+1} · ${fois(p.tour||1)} sur ${son.regles.fois}`;
  if(reste&&!coupe)m=[m,`arrêt dans ${reste} min`].filter(Boolean).join(' · ').replace(/^a/,'A');
- if(z.textContent!==m)z.textContent=m;chiffres();
+ const geste=!m&&ou==='fil'&&auFil?.x&&!memoF().geste&&memF.tour<8&&joue();if(geste)m='Glisse vers le haut'+(jaugee('m')?'':' pour le suivant');z.classList.toggle('qs-geste',!!geste);page().classList.toggle('qs-apprend',!!geste);  // tant qu'on ne l'a pas fait une fois
+ if(!m&&ou==='scene'&&joue()&&Date.now()<conseil)m=jaugee('m')?'Glisse : vers suivant':'Touche : pause · Glisse : vers suivant';
+ enPlace(z,m);chiffres();
  // Le réseau manque et une autre voix est gardée en entier : on la propose, au même vers.
  const s=$('#qs-secours'),v=coupe&&(f.voix.find(v=>v.id!==d.id&&v.style===d.style&&entiere(v))||f.voix.find(v=>v.id!==d.id&&entiere(v)));
  s.hidden=!v;if(v&&s.dataset.qs!=='voix:'+v.id){s.dataset.qs='voix:'+v.id;s.innerHTML=`${V.signe(v.style,17)}<span>Écouter ${e(v.nom)}, gardée sur l’appareil</span>`}
- const c=coupe?'La connexion est coupée : la récitation reprendra toute seule.':'',y=$('#qs-annonce');if(y.textContent!==c)y.textContent=c
+ const c=coupe?'La connexion est coupée : la récitation reprendra toute seule.':Date.now()<murmureFin?murmure:ou==='fil'?ditF():'';enPlace($('#qs-annonce'),c)
 }
-setInterval(()=>{if(ou==='lecture'&&son?.heure)dire()},15e3);
+setInterval(()=>{if((ou==='lecture'||sc)&&son?.heure)dire()},15e3);
 /* L'onde de la voix, dessinée une fois à la largeur de l'écran ; la part écoutée est la même, en or, découverte à mesure. */
 function onde(){
  const z=$('.qs-onde');if(!z||!z.clientWidth)return;
@@ -625,17 +659,18 @@ function onde(){
   for(let i=0;i<n;i++){let m=0;for(let j=Math.floor(i*l.length/n);j<Math.max(Math.floor(i*l.length/n)+1,Math.floor((i+1)*l.length/n));j++)m=Math.max(m,l[j]||0);const h=Math.max(3,(m/max)**1.300*(H-4)),x=(i+.5)*L/n;g.beginPath();g.roundRect?.(x-1.100,(H-h)/2,2.200,h,1.100)??g.rect(x-1.100,(H-h)/2,2.200,h);g.fill()}
  })
 }
-addEventListener('resize',()=>{jauge();if(ou==='lecture'){affichage();onde();centrer(true);poserAvis($('.qs-dessus'))}if(ou==='voix')poserAvis($('#qs-bas'))});
+addEventListener('resize',()=>{jauge();if(sc&&!glisse)instant();if(ou==='lecture'){affichage();onde();centrer(true);poserAvis($('.qs-dessus'))}if(ou==='voix')poserAvis($('#qs-bas'))});
 addEventListener('scroll',()=>{if(ou==='voix')poserAvis($('#qs-bas'))},{passive:true});  // arrivée à sa place, la barre du bas quitte le bas de l'écran
 
 /* ---- Suivre : la page vient au vers, sauf si la main l'a menée ailleurs ---- */
 let visee=0,doigt=0;
 /* Un doigt posé tient la page : elle ne se dérobe pas entre l'appui et le lâcher, et l'on touche bien le vers que l'on visait. */
 addEventListener('pointerdown',()=>{doigt=Date.now()},true);for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{doigt=0},true);
+const tenue=()=>Date.now()-doigt<1000;
 function centrer(net,encore=4){
  const n=++visee;
  requestAnimationFrame(()=>{
-  if(Date.now()-doigt<1000){setTimeout(()=>{if(n===visee)centrer(net,encore)},80);return}
+  if(tenue()){setTimeout(()=>{if(n===visee)centrer(net,encore)},80);return}
   const v=$('.qs-actif'),h=$('.qs-fixe'),b=$('.qs-console');if(n!==visee||!v||!suivi||!h||!b)return;
   const haut=getComputedStyle(h).position==='sticky'?h.getBoundingClientRect().bottom:0,bas=b.getBoundingClientRect().top,r=v.getBoundingClientRect();
   // Une carte plus haute que la place : on vise la moitié que l'on récite, si elle n'est pas déjà sous les yeux.
@@ -653,8 +688,263 @@ function suivre(oui){
 }
 for(const ev of ['wheel','touchmove','keydown'])addEventListener(ev,a=>{
  if(ou!=='lecture'||a.target.closest?.('.qs-console,dialog,input')||ev==='keydown'&&(!['PageDown','PageUp','ArrowDown','ArrowUp','Home','End',' '].includes(a.key)||a.key===' '&&a.target.closest?.('button,summary')))return;
- if(suivi)suivre(false)
+ visee++;if(suivi)suivre(false)  // la main mène la page : plus rien ne la ramène
 },{passive:true});
+
+/* ---- La lecture immersive : le vers que l'on dit, seul, en grand ----
+   Elle montre toujours ce que la voix dit ; s'y rendre et en revenir ne touche pas à la récitation. */
+const TITRE='titre',FIN='fin';  // les deux tableaux qui ne sont pas des vers : la page d'ouverture, avant le premier, et la carte de la fin
+/* La force de la voix à un instant, de 0 à 1, d'après son onde : le halo la suit. */
+const ONDES=new WeakMap;
+function force(d){
+ let l=ONDES.get(d);if(!l){l=Uint8Array.from(atob(d.v.onde),c=>c.charCodeAt(0));const max=Math.max(1,...l);l=Array.from(l,x=>x/max);ONDES.set(d,l)}
+ return ms=>l[Math.min(l.length-1,Math.floor(ms*l.length/d.duree))]||0
+}
+const cleIci=p=>{const v=versIci(p);return v<0?TITRE:v};
+/* Les voisins d'un vers sont ceux que cette voix enchaîne. */
+function autour(k){
+ if(k===FIN)return[null,null];
+ const vers=i=>i<0||d.m[i].vers===k?null:d.m[i].vers,p=son.position();if(k===TITRE)return[null,vers(d.m.findIndex(m=>m.vers>=0))];
+ const i=p&&versIci(p)===k?p.i:C.depart(d,k);return[vers(C.voisin(d,i,-1)),vers(C.voisin(d,i,1))]
+}
+const exempleCourt=x=>x.exemple?'Exemple : texte d’essai et sons de synthèse, pas une vraie récitation.':'';
+function tableau(k){
+ if(k===TITRE)return V.ouverture(f,nomMaitre(f),exempleCourt(f));
+ if(k!==FIN)return V.tableau(f.vers[k],k);
+ const rg=laSuite();return V.cloture(f,rg?{id:rg.apres.id,dit:C.nomVoisine(rg,1),titre:rg.apres.titre}:null)
+}
+const TEXTE={textes:()=>f.vers.flatMap(C.demis),demis:k=>C.demis(f.vers[k]),dire:tableau,autour};  // ce que montre la lecture immersive : tout le texte de la qaṣîda en cours
+function monter(o){
+ sc?.fermer();
+ sc=QasaidScene.creer({z:page(),c:TEXTE,echelle:()=>mem.regles.taille?mem.regles.taille/(jaugee('l')?31:27):1,
+  libre:()=>son.etat()==='lecture',toucher:()=>actes.lire(),pas:pasScene,peut:n=>sc.cle===FIN?n<0||!!laSuite():voisinIci(n)>=0||n>0&&(!!laSuite()||auBout()),sortir:()=>$('.qs-haut>a.qs-rond').click(),revenir:()=>instant(),...o})
+}
+/* Au dernier vers, à l'arrêt : la carte de la fin se retrouve d'un geste. */
+const auBout=()=>!joue()&&Number.isInteger(sc.cle)&&voisinIci(1)<0&&!laSuite();
+/* Ses deux gestes, le plein écran les dit le temps de quelques vers, aux trois premières ouvertures ; un premier balayage, et il n'en parle plus. */
+let conseil=0;  // jusqu'à quand les dire ; -1 : la voix n'est pas encore partie
+const CONSEILS=3,CONSEIL=9000,gestesDits=n=>{conseil=n<CONSEILS?Date.now()+CONSEIL:0;memoF().scene=n;ecrire(CLE_FIL,memF)};
+function pasScene(n,doigt){
+ if(doigt&&conseil)gestesDits(CONSEILS);
+ if(sc.cle===FIN&&n<0)return aller(C.depart(d,actif));
+ if(n>0&&auBout()){sc.montrer(FIN,1);return outils()}
+ pas(n)
+}
+/* Le sous-titre est écrit avant que la scène ne prenne ses mesures : un long titre ou un long nom ne fait rien bouger en s'ouvrant. */
+function pageScene(){
+ const p=page();p.className='turath-qasida qs-scene'+(p.querySelector('.qs-ciel')?' qs-deja':'');ou='scene';jauge();  // le ciel, s'il est déjà là, ne se lève pas deux fois
+ p.innerHTML=V.defs+V.scene({coins,retour:'#qasaid/'+f.id,ou:'Revenir au texte',titre:f.titre,sous:`<span id="qs-ou">${ouDit(versIci())}</span><span id="qs-qui">${e(d.nom)}</span>`,droite:V.bouton('reglages','<b>Aa</b>','qs-rond',V.nomDit('Réglages : texte, reprises, minuterie')),bas:V.bordLecture(d)});
+ conseil=(memoF().scene||0)<CONSEILS&&matchMedia('(pointer:coarse)').matches?-1:0;
+ affichage();outils();monter({});voixScene();surEtat(son.etat())
+}
+/* Une autre voix, ou une autre partie : ce qui en dépend sous le vers, puis le vers lui-même. */
+function voixScene(){
+ $('.qs-fil-temps>span').textContent=C.temps(d.duree);$('#qs-curseur').max=d.duree;$('#qs-qui').textContent=d.nom;
+ actif=-2;lieuScene();dire()
+}
+function suiteScene(){
+ $('.qs-haut h1').textContent=f.titre;$('.qs-haut>a.qs-rond').setAttribute('href','#qasaid/'+f.id);
+ sc.changer(cleIci(),1);voixScene();surEtat(son.etat())
+}
+function lieuScene(p=son.position()){
+ const k=cleIci(p),v=versIci(p);
+ if(son.etat()!=='fin'||sc.cle===undefined)sc.montrer(k,sc.cle===undefined?0:v>=actif?1:-1);
+ if(v!==actif){actif=v;enPlace($('#qs-ou'),ouDit(v));outils()}
+ for(const n of [-1,1]){const b=$(`.qs-bord [data-qs="pas:${n}"]`),rg=n>0&&voisinIci(1)<0&&laSuite(),dit=rg?C.nomVoisine(rg,1):n>0?'Vers suivant':'Vers précédent';b.disabled=!rg&&voisinIci(n)<0;if(b.getAttribute('aria-label')!==dit)b.setAttribute('aria-label',dit)}
+ sc.moments(p&&p.vers===v&&v>=0?C.paroles(p.d,p.i,f.vers):[]);if(p){sc.moitie(p.moitie);sc.suivre(p.ms,mem.regles.vitesse,force(d))}
+ instant(p)
+}
+/* À chaque image, seul un mot qui change touche à la page ; l'heure, quatre fois par seconde, et seulement quand on la voit. */
+function tempsScene(p){
+ sc.suivre(p.ms,mem.regles.vitesse,force(d));
+ if((performance.now()-dernierTemps>240||!joue())&&!page().classList.contains('qs-efface'))instant(p)
+}
+function etatScene(etat){
+ if(!sc)return;
+ if(etat==='lecture'){if(conseil<0){gestesDits((memoF().scene||0)+1);conseil=Date.now()+CONSEIL;setTimeout(()=>{if(ou==='scene')dire()},CONSEIL+60)}if(sc.cle===FIN)lieuScene();return sc.armer()}
+ if(etat!=='attente')sc.respirer(0);
+ if(etat==='fin'&&!relais&&!son.endormi){sc.montrer(FIN,1);outils()}
+ if(etat!=='attente'||cache.coupee)sc.eveiller()
+}
+/* Ce que l'on fait du vers en cours, sous le pouce. Dans Le Fil, le cœur garde la qaṣîda dans les favoris ; la minuterie, elle, reste dans les réglages. */
+function outils(){
+ const z=$('#qs-outils'),pret=!auFil||!!f&&f===auFil.x;if(!z)return;
+ if(!pret)return poser(z,[['coeur','Favori'],['garde','Marquer'],['partager','Partager'],['kurel','Voix']].map(([s,t])=>V.outil('',s,t,t,' disabled')).join(''));
+ const v=versVu(),non=v<0?' disabled':'',m=v>=0&&marques().includes(v),aime=!!ici(f.id).garde,reste=resteNuit(),c=C.compter(f.voix),l=f.voix,autre=C.compter(l)[d.style==='kurel'?'rajass':'kurel']?'bascule:'+(d.style==='kurel'?'rajass':'kurel'):l.length>1?'voix:'+l[(l.findIndex(x=>x.id===d.id)+1)%l.length].id:'',va=autre.startsWith('voix:')?l.find(x=>'voix:'+x.id===autre).nom:C.STYLES[d.style==='kurel'?'rajass':'kurel'].nom;
+ poser(z,(auFil?V.outil('garder',aime?'aime':'coeur','Favori','Garder cette qaṣîda dans mes favoris',V.enfonce(aime)):'')+V.outil('marquer',m?'marque':'garde',m?'Marqué':'Marquer','Marquer ce vers',V.enfonce(m)+non)+V.outil('partager','partager','Partager','Partager ce vers en image',non)
+  +(auFil?'':V.outil('nuit','lune',reste?reste+' min':'Minuterie',reste?`Minuterie : arrêt dans ${reste} min`:'Minuterie de sommeil',reste?' class="qs-allume"':''))+(autre?V.echangeur(autre,d.style,`Voix : ${C.STYLES[d.style].nom}, ${d.nom}. Passer à ${va}, au même vers`,autre.startsWith('bascule')):''))
+}
+
+/* ---- Le Fil : des passages courts, d'une qaṣîda à l'autre ----
+   Chaque écran est un passage de quelques vers, dit par l'une de ses voix ; le suivant se choisit dans coeur.js, et se prépare pendant que l'on écoute celui-ci.
+   Tant que le Fil tient la voix (auFil), la place où l'on en est dans une qaṣîda et la voix que l'on y a retenue ne bougent pas : il a sa propre mémoire.
+   « Suivre en entier » lui reprend la voix sans l'arrêter. */
+const CLE_FIL='turath.qasaid.fil',LE_FIL='#qasaid/fil',ATTENTE='attente',VIDE='vide',RESPIRE=900,PASSES_MAX=40;
+/* Un passage : {q (la ligne du catalogue), x (sa fiche), d (sa voix), p (de quel vers à quel vers), bornes (l'instant de chaque vers), c (ce qu'en montre la scène), pret, echec}.
+   passes : ceux par où l'on est passé, pour y revenir ; prochain : celui d'après, déjà choisi ; elan : le Fil va repartir tout seul (le minuteur d'une respiration, ou -1
+   tant que le texte arrive) ; rates : les passages qui n'ont pas voulu se dire, d'affilée ; coupeF : jusqu'à quand on s'en tient à ce qui est gardé. */
+let memF=null,auFil=null,passes=[],rang=-1,prochain=null,elan=0,rates=0,coupeF=0,contourne=null;
+const memoF=()=>memF??=C.fil(lire(CLE_FIL,null),Math.floor(Math.random()*4294967296)),cleF=y=>y.echec?VIDE:y.x?y.p.a:ATTENTE;
+const contexteF=y=>({
+ textes:()=>y.x?y.x.vers.slice(y.p.a,y.p.b+1).flatMap(C.demis):[y.q?.arabe||y.q?.titre||'—'],demis:k=>C.demis(y.x.vers[k]),
+ dire:k=>k===VIDE?V.videFil(...POURQUOI_VIDE[y.echec]):k===ATTENTE?y.q?V.ouverture(y.q,nomMaitre(y.q),''):V.tuile(''):Number.isInteger(k)?V.tableau(y.x.vers[k],k):(q=>V.ensuite(q.titre,nomMaitre(q)))(cat.par.get(k.slice(SUITE.length))),
+ autour:k=>Number.isInteger(k)?[k>y.p.a?k-1:null,k<y.p.b?k+1:suiteF(y)]:[null,null]
+});
+/* Sous le dernier vers d'un passage, ce qui viendra après lui, dès qu'on le sait. */
+const SUITE='ensuite:',suiteF=y=>{const q=y===auFil&&(passes[rang+1]||prochain)?.q;return q&&cat.par.get(q.id)?SUITE+q.id:null};
+const POURQUOI_VIDE={garde:['Sans Internet, rien n’est encore gardé ici.','Ce que tu écoutes reste sur l’appareil\u00a0: la prochaine fois, le Fil s’en servira.'],'réseau':['Le Fil n’a pas pu s’ouvrir.','Réessaie dans un moment.'],rien:['Rien à écouter pour l’instant.','D’autres qaṣâ’id paraîtront, une par une.']};
+/* Le cheikh et le style choisis à l'accueil valent ici aussi, tant que quelque chose y répond. Le jeu d'essai ne sert que si rien n'est encore publié. */
+function choixFil(){
+ const l=vraies().length?vraies():essais(),a=(m,s)=>l.some(q=>(!m||q.maitre===m)&&(s==='tous'||q.voix.some(v=>v.style===s))),maitre=vue.maitre&&a(vue.maitre,'tous')?vue.maitre:'';
+ return{l,maitre,style:a(maitre,vue.style)?vue.style:'tous'}
+}
+const convient=(y,{l,maitre,style}=choixFil())=>!!y.q&&l.includes(y.q)&&(!maitre||y.q.maitre===maitre)&&(style==='tous'||!y.d||y.d.style===style);
+const seulF=()=>navigator.onLine===false||Date.now()<coupeF,laF=(d,a,b)=>d.m.slice(a,b+1).every(m=>m.reprise&&mem.regles.sans===true||cache.present(m));
+/* Un passage prêt à se dire. bornes : où commence chacun de ses vers, puis la fin du dernier ; un refrain compte avec le vers qu'il suit. */
+function garnir(y,x,d,p){
+ y.x=x;y.d=d;y.p=p;y.bornes=[];let v=p.a-1;
+ for(let k=p.x;k<=p.y;k++){const m=d.m[k];if(m.vers>v&&!m.reprise){v=m.vers;y.bornes.push(m.debut)}}
+ y.bornes.push(d.m[p.y].fin);return y
+}
+/* Le passage qui viendra après le dernier : choisi tout de suite, son texte demandé aussitôt. Une qaṣîda qui ne s'ouvre pas laisse sa place à une autre ; sans réseau, on ne
+   cherche que parmi ce qui est gardé en entier. */
+function tirer(){const y={q:null,x:null,d:null,p:null,bornes:[],echec:''};y.c=contexteF(y);y.pret=trouver(y).catch(()=>{y.echec='réseau'}).then(()=>{if(y===prochain){if(ou==='fil')sc.tendre();prevoir()}});return y}
+async function trouver(y){
+ const m=memoF(),de=passes.at(-1),avant=de?.q?{id:de.q.id,maitre:de.q.maitre,style:de.d?.style}:null,ecartes=new Set;let lu=false;
+ if(!cat.l.length)await actualiser(true);  // arrivé tout droit ici, avant la liste
+ for(;;){
+  const seul=seulF(),{l,maitre,style}=choixFil();if(seul&&!lu){lu=true;await inventaire()}
+  const q=C.filQasida(l,m,{avant,maitre,style,possible:q=>!ecartes.has(q.id)&&(!seul||(places.get(q.id)?.[style]||'absente')!=='absente')});
+  if(!q){y.q=null;y.echec=seul?'garde':ecartes.size||horsReseau&&!l.length?'réseau':'rien';return}
+  y.q=q;
+  try{
+   const x=await prendre(q),passages=v=>{const d=C.deplier(v);return C.extraits(d,x.parties).filter(p=>!seul||laF(d,p.x,p.y))};await cache.pret;
+   const v=C.filVoix(seul?x.voix.filter(v=>passages(v).length):x.voix,m,q.id,{avant,style}),l=v?passages(v):[],autres=de?.x&&de.q.id===q.id?l.filter(p=>p.a!==de.p.a):l,p=C.filPassage(autres.length?autres:l,m,q.id,ici(q.id).loin??-1);
+   if(p)return void garnir(y,x,C.deplier(v),p)
+  }catch(err){if(!seul&&(err.message==='réseau'||ecartes.size>1))coupeF=Date.now()+3e4}  // le réseau, ou le site, manque : pas des milliers de demandes pour rien
+  ecartes.add(q.id)
+ }
+}
+/* Pendant un passage : lui d'abord, avec deux vers d'avance ; puis les premiers du passage suivant, car un doigt n'attend pas ; puis, au-delà de sa fin, de quoi le suivre
+   en entier sans que la voix s'arrête. */
+function prevoir(){
+ const y=auFil,z=passes[rang+1]||prochain;if(!y?.x||!son||!joue()&&!elan)return;
+ const p=son.position(),i=p?.d===y.d?Math.max(p.i,y.p.x):y.p.x;
+ if(![i,...C.preparer(y.d,i)].every(k=>k>y.p.y||cache.present(y.d.m[k])))return;
+ if(z?.x&&![z.p.x,...C.preparer(z.d,z.p.x,1)].every(k=>cache.present(z.d.m[k])))return void cache.preparer(z.d,z.p.x,1,true);
+ if(entierF(y)&&y.p.y+1<y.d.m.length&&!laF(y.d,y.p.y+1,y.p.y+1))cache.preparer(y.d,y.p.y,1)
+}
+/* Un passage compte dès qu'il se fait entendre, ou qu'on l'a laissé passer : il ne reviendra pas de sitôt. */
+function compterF(y){if(y.x&&!y.compte){y.compte=true;C.filDit(memoF(),y.q.id,y.p);ecrire(CLE_FIL,memF)}}
+function etatFil(etat){
+ if(etat==='lecture'){rates=0;contourne=null;compterF(auFil);prevoir()}
+ if(etat==='attente')contourner();
+ if(ou!=='fil')return;
+ if(etat!=='lecture'&&etat!=='attente')sc.respirer(0);
+ if(etat==='fin')avance(1e12)
+}
+/* Le passage suivant, ou celui d'avant. Rien n'attend sous le doigt : si le texte n'est pas encore là, c'est son titre qui arrive, puis ses vers.
+   par : 'doigt', 'bouton', ou rien quand le Fil avance de lui-même. */
+function filer(n,par=''){
+ if(n<0&&rang<1)return auFil?.x&&son.jouer(d,auFil.p.x);
+ if(n>0&&auFil)compterF(auFil);
+ const y=n<0?passes[rang-1]:passes[rang+1]||(prochain??=tirer());
+ if(y===prochain&&y.echec){  // rien d'autre à dire pour l'instant : on reste ici, et l'on cherchera encore au prochain geste
+  prochain=null;clearTimeout(elan);elan=0;surEtat(son.etat());return notice(y.echec==='garde'?'Sans Internet : rien d’autre n’est gardé sur l’appareil.':'Le passage suivant n’a pas pu s’ouvrir. Réessaie dans un moment.')
+ }
+ if(y===prochain){prochain=null;passes.push(y);if(passes.length>PASSES_MAX)passes.shift()}
+ if(par==='doigt'&&!memoF().geste){memF.geste=true;ecrire(CLE_FIL,memF)}
+ const nuit=echeance;rang=passes.indexOf(y);auFil=y;y.dit=!!par;clearTimeout(elan);elan=-1;son.arreter();  // le passage quitté se tait ; rien ne dit « arrêt » pour autant
+ if(ou==='fil'){sc.changer(cleF(y),n,y.c);if(!y.x)passageFil()}  // sinon direF s'en charge, une fois la qaṣîda ouverte
+ y.x?direF(y,nuit):y.pret.then(()=>{if(auFil===y)direF(y,nuit)})
+}
+/* Le passage est là : il se dit, ou il attend que l'on touche si l'on est en pause. */
+function direF(y,nuit=0){
+ const va=!!elan;elan=0;
+ if(ou==='fil'){triFil();if(sc.cle!==cleF(y)){sc.jauger();sc.montrer(cleF(y))}}
+ if(!y.x){y.voulu=va;surEtat(son.etat());return passageFil()}
+ f=y.x;d=y.d;actif=-2;traversees.clear();son.regler(reglesIci());
+ if(va)son.jouer(d,y.p.x);else{son.viser(d,y.p.x);entendu=false}
+ if(va&&nuit>Date.now()){son.minuterie((nuit-Date.now())/6e4);echeance=son.heure}  // la minuterie continue de compter d'un passage à l'autre
+ if(!passes[rang+1])prochain??=tirer();
+ passageFil();mini()
+}
+/* La fin d'un passage : une respiration, puis le suivant. Écran éteint, il part aussitôt : l'appareil y retient les minuteurs. La minuterie de sommeil reste maîtresse. */
+function souffler(){
+ if(son.endormi||echeance&&Date.now()>=echeance)return;
+ const suite=()=>{if(!elan)return;if(ou==='fil'&&sc?.tenu&&!document.hidden)elan=setTimeout(suite,90);else filer(1)};  // un doigt posé tient la page : le passage attend qu'il se lève
+ if(document.hidden){elan=-1;queueMicrotask(suite)}else elan=setTimeout(suite,RESPIRE)
+}
+/* La voix attend un réseau qui ne vient pas : le Fil continue avec ce qui est gardé, s'il y a quelque chose ; sinon elle attend, comme ailleurs. */
+const entierF=y=>!!y?.x&&laF(y.d,y.p.x,y.p.y);
+async function contourner(){
+ const y=auFil;if(!y?.x||contourne===y||son.etat()!=='attente'||!(cache.coupee||navigator.onLine===false)||entierF(y))return;
+ contourne=y;coupeF=Date.now()+3e4;const z=tirer();await z.pret;
+ if(auFil!==y||son.etat()!=='attente'||z.echec)return;
+ passes.length=rang+1;prochain=z;filer(1);notice('Sans Internet : le Fil continue avec ce qui est gardé sur l’appareil.')
+}
+/* Le réseau revient : le Fil repart de lui-même s'il devait parler ; en pause, ou arrivé là sans rien demander, il montre le passage et attend. */
+addEventListener('online',()=>{coupeF=0;if(ou==='fil'&&auFil?.echec)actes['fil-encore'](!auFil.voulu)});
+addEventListener('offline',()=>{if(auFil&&prochain?.x&&!entierF(prochain))prochain=tirer()});  // le suivant, choisi en ligne, n'arriverait pas
+/* Le Fil lâche la voix : elle s'arrête, et il ne reste rien à reprendre. */
+function laisserFil(){clearTimeout(elan);elan=0;auFil=null;entendu=false;son?.arreter();f=d=null}
+/* Une autre voix, pour les mêmes vers ; si elle ne les dit pas d'affilée, le passage à elle qui s'en approche le plus. i : où elle reprend. */
+function revoiler(i){
+ const p=auFil.p,b=C.boucle(d,p.a,p.b,1,i);garnir(auFil,f,d,b?{...p,x:b.x,y:b.y}:C.extraitA(d,f.parties,i));son.regler({borne:auFil.p.y})
+}
+/* Revenir du texte au Fil : le vers que l'on entend y retrouve son passage, et la voix ne s'arrête pas. */
+function adopter(){
+ const p=son?.position(),q=f&&cat.par.get(f.id);if(!p||!q||!entendu||p.d!==d||['vide','fin'].includes(son.etat()))return false;
+ const y={q,echec:'',pret:Promise.resolve()};y.c=contexteF(y);garnir(y,f,d,C.extraitA(d,f.parties,p.i));
+ rang=Math.max(0,rang);passes[rang]=auFil=y;son.regler(reglesIci());return true
+}
+function pageFil(connu){
+ const p=page(),lance=alancer==='fil';alancer='';if(!auFil)renoncer();
+ moteur();
+ // Il continue là où il en était ; revenu du texte, il reprend le vers que l'on entend ; sinon il commence. Un autre cheikh choisi entre-temps à l'accueil le fait repartir.
+ const neuf=auFil?lance&&!convient(auFil):lance||!connu||!adopter();
+ if(prochain&&!convient(prochain))prochain=null;
+ if(neuf){auFil=prochain?.x?prochain:tirer();prochain=null;passes=passes.slice(0,rang+1);passes.push(auFil);rang=passes.length-1;if(son.etat()!=='vide')son.arreter();elan=lance?-1:0}
+ p.className='turath-qasida qs-scene qs-filant';jauge();
+ p.innerHTML=V.defs+V.scene({coins,retour:'#qasaid',ou:'Retour aux qaṣâ’id',titre:'Le Fil',sous:'<span id="qs-fil-sous"></span>',droite:`<span id="qs-fil-tri"></span>${V.bouton('reglages','<b>Aa</b>','qs-rond',V.nomDit('Réglages : texte et minuterie'))}`,bas:V.bordFil()});
+ affichage();
+ monter({c:auFil.c,libre:()=>false,toucher:()=>actes.lire(),pas:(n,g)=>filer(n,g?'doigt':'bouton'),peut:n=>n>0||rang>0,revenir(){},
+  feuille(n){const y=n>0?passes[rang+1]||prochain:passes[rang-1];return y?.q&&!y.echec?{k:cleF(y),c:y.c}:null}});
+ ou='fil';actif=-2;sc.montrer(cleF(auFil));triFil();if(!neuf||!auFil.x)passageFil();  // pas avant : la voix que l'on vient d'arrêter parlerait à une scène qui n'est pas là
+ if(neuf){const y=auFil;surEtat(son.etat());y.x?direF(y):y.pret.then(()=>{if(auFil===y)direF(y)})}
+ else{surEtat(son.etat());if(lance&&!joue()&&!elan)actes.lire()}
+}
+/* Le cheikh, ou le style, auquel on s'en tient : écrit en haut, et ôté d'un toucher. */
+function triFil(){
+ const{l,maitre,style}=choixFil(),dit=[maitre&&(P.par(maitre)?.nom||maitre),style!=='tous'&&C.STYLES[style].nom].filter(Boolean).join(' · '),sous=l[0]?.exemple?'Textes et sons d’essai':seulF()?'Sans Internet\u00a0: ce qui est gardé':'D’un passage à l’autre';
+ enPlace($('#qs-fil-sous'),sous);$('#qs-fil-tri').innerHTML=dit?V.bouton('fil-tout',`<span>${e(dit)}</span>${V.signe('croix',15)}`,'qs-tri',V.nomDit(`Seulement : ${dit}. Toucher pour tout entendre`)):''
+}
+/* Passé d'un geste ou d'un bouton, le nouveau passage se dit au lecteur d'écran ; quand le Fil avance seul, rien ne parle par-dessus la récitation. */
+const ditF=()=>{const y=auFil;return y?.dit&&y.x?`${y.q.titre}, ${nomMaitre(y.q)}. ${lieuF(y)}`:y?.dit&&y.echec?POURQUOI_VIDE[y.echec][0]:''},lieuF=y=>`Vers ${y.p.a+1}${y.p.b>y.p.a?' à '+(y.p.b+1):''}`;
+/* Ce qui entoure le vers : de qui est le passage, où il se trouve, et ce que l'on peut en faire. */
+function passageFil(){
+ const y=auFil,z=$('#qs-fil-qui');if(!z||!y)return;
+ const h=y.q?V.quiFil(y.q,nomMaitre(y.q),y.x?y.d.v:null):'',n=y.x?y.p.b-y.p.a+1:0;
+ poser(z,h);
+ enPlace($('#qs-ou'),n?`${lieuF(y)} / ${y.x.vers.length}`:'');if($('#qs-segs').childElementCount!==n)$('#qs-segs').innerHTML=V.segments(n);
+ $('.qs-bord [data-qs="pas:-1"]').disabled=rang<1;$('.qs-bord [data-qs=entier]').disabled=!y.q;$('.qs-haut [data-qs=reglages]').disabled=!f;outils();dire();
+ if(y.x&&f===y.x&&son.position()?.d===y.d)lieuFil();else avance(0)
+}
+function lieuFil(p=son.position()){
+ const y=auFil;if(!y?.x||!p||p.d!==y.d||son.etat()==='fin')return;
+ const v=Math.max(y.p.a,Math.min(y.p.b,versIci(p)));
+ sc.montrer(v,v>=actif?1:-1);if(v!==actif){actif=v;outils()}
+ sc.moments(p.vers===v?C.paroles(p.d,p.i,f.vers):[]);sc.moitie(p.moitie);sc.suivre(p.ms,mem.regles.vitesse,force(d));avance(p.ms)
+}
+function tempsFil(p){
+ if(!auFil?.x||p.d!==auFil.d)return;
+ sc.suivre(p.ms,mem.regles.vitesse,force(d));if(performance.now()-dernierTemps>240)avance(p.ms)
+}
+/* Un trait par vers, qui se remplit : quatre fois par seconde, et par une transformation. */
+function avance(ms){
+ dernierTemps=performance.now();const b=auFil?.bornes||[];
+ [...$('#qs-segs')?.children||[]].forEach((x,i)=>{const k=Math.max(0,Math.min(1,(ms-b[i])/(b[i+1]-b[i])||0)).toFixed(3);if(x.dataset.k!==k){x.dataset.k=k;x.style.setProperty('--k',k)}})
+}
 
 /* ---- Voix & Hors-ligne ---- */
 let styleVoix='tous';
@@ -716,29 +1006,34 @@ async function pageCache(){
 
 /* ---- Une feuille qui monte du bas ; le retour d'Android la referme ---- */
 let boite=null,pasF=null,apres=null;
-function feuille(html,titre){
+function feuille(html,titre,de=''){
  if(!boite){
   boite=document.createElement('dialog');boite.className='qs-feuille turath-qasida';document.body.append(boite);
   boite.addEventListener('click',ev=>{const r=boite.getBoundingClientRect();if(ev.target===boite&&(ev.clientY<r.top||ev.clientX<r.left||ev.clientX>r.right||ev.clientY>r.bottom))fermer()});
   boite.addEventListener('close',()=>{boite.replaceChildren();const s=apres;apres=null;pasF.rendre();if(s)setTimeout(s)});
   pasF=pasDeFeuille('qasaid',boite)
  }
- boite.setAttribute('aria-label',titre);
+ boite.setAttribute('aria-label',titre);boite.dataset.de=de;
  const haut=boite.open?boite.scrollTop:0;garderMain(boite,()=>{boite.innerHTML=`<div class="qs-f-tete"><h2>${e(titre)}</h2>${V.bouton('fermer',V.signe('croix',21),'qs-rond',V.nomDit('Fermer'))}</div>${html}`});
  if(!boite.open){boite.showModal();pasF.prendre()}
  boite.scrollTop=haut
 }
 function fermer(suite){apres=suite||null;if(boite?.open)boite.close();else if(suite){apres=null;suite()}}
 function reglages(){
- const r=mem.regles,rg=C.rangDans(cat.par.get(f.id)),g=rg&&C.GENRES[rg.r.genre],a=k=>f.vers.some(v=>v[k]),bas=(k,t,s,oui)=>`<label class="qs-choix"><span><strong>${t}</strong>${s?`<small>${s}</small>`:''}</span><input type="checkbox" role="switch" data-qr="${k}"${oui?' checked':''}></label>`;
- const reste=son.heure?Math.max(1,Math.ceil((son.heure-Date.now())/6e4)):0;
+ if(!f)return;
+ const r=mem.regles,rg=!auFil&&C.rangDans(cat.par.get(f.id)),g=rg&&C.GENRES[rg.r.genre],a=k=>f.vers.some(v=>v[k]),bas=(k,t,s,oui)=>`<label class="qs-choix"><span><strong>${t}</strong>${s?`<small>${s}</small>`:''}</span><input type="checkbox" role="switch" data-qr="${k}"${oui?' checked':''}></label>`;
  feuille(`<div class="qs-choix"><span><strong>Taille du texte</strong><small id="qs-taille">${taille()}</small></span><span class="qs-pas">${V.bouton('taille:-2','A−','qs-rond',V.nomDit('Texte plus petit'))}${V.bouton('taille:2','A+','qs-rond',V.nomDit('Texte plus grand'))}</span></div>
  ${a(2)?bas('phon','Phonétique','',r.phon!==false):''}${a(3)?bas('trad','Traduction française','',r.trad!==false):''}${a(4)?bas('wolof','Wolof','',r.wolof!==false):''}
  ${f.voix.some(v=>C.deplier(v).reprises)?bas('sans','Sauter les reprises','Quand le groupe reprend le vers, n’écouter que la première fois.',r.sans===true):''}
  ${rg?bas('enchaine','Enchaîner',`À la fin, ${g.un==='partie'?'la partie suivante':'le poème suivant'} commence, avec la même voix.`,r.enchaine!==false):''}
- <fieldset class="qs-minutes"><legend>${V.signe('lune',18)} Minuterie de sommeil</legend><div>${[0,15,30,45,60].map(m=>V.bouton('minuterie:'+m,m?m+' min':'Non','',V.enfonce(m?reste&&m===nuit:!reste))).join('')}</div><small>${reste?`La récitation s’arrêtera dans ${reste} min, à la fin d’un vers.`:'La récitation s’arrête d’elle-même, à la fin d’un vers.'}</small></fieldset>`,'Réglages de lecture')
+ ${minuteries()}`,'Réglages de lecture')
 }
 let nuit=0;
+const resteNuit=()=>son?.heure?Math.max(1,Math.ceil((son.heure-Date.now())/6e4)):0;
+function minuteries(seule=false){
+ const reste=resteNuit();
+ return `<fieldset class="qs-minutes"${seule?' aria-label="Minuterie de sommeil"':''}>${seule?'':`<legend>${V.signe('lune',18)} Minuterie de sommeil</legend>`}<div>${[0,15,30,45,60].map(m=>V.bouton('minuterie:'+m,m?m+' min':'Non','',V.enfonce(m?reste&&m===nuit:!reste))).join('')}</div><small>${reste?`La récitation s’arrêtera dans ${reste} min, à la fin d’un vers.`:'La récitation s’arrête d’elle-même, à la fin d’un vers.'}</small></fieldset>`
+}
 function passage(i){
  const l=[...d.premiers.keys()].sort((a,b)=>a-b),b=son.regles.boucle,fin=Math.min(l.at(-1),b?b.b:i+1),o=(x,s)=>`<option value="${x}"${x===s?' selected':''}>${x+1}</option>`;
  feuille(`<p>Pour apprendre : le passage se répète sans coupure, puis la récitation continue.</p><div class="qs-bornes"><label>Du vers<select id="qs-de">${l.map(x=>o(x,b?b.a:i)).join('')}</select></label><label>au vers<select id="qs-a">${l.map(x=>o(x,fin)).join('')}</select></label><label>Combien de fois<select id="qs-nf">${[3,5,10,20].map(n=>`<option>${n}</option>`).join('')}<option value="0">Sans fin</option></select></label></div>
@@ -749,12 +1044,13 @@ const confirmer=(titre,texte,op,oui,non='Non, garder')=>feuille(`<p>${texte}</p>
 /* ---- Le petit lecteur, sur les autres écrans ---- */
 let ditMini='';
 function mini(){
- let z=$('#qs-mini');const {p}=ecran(),dedans=p==='qasaid'&&['lecture','voix'].includes(ou);  // ces deux écrans montrent toujours celle que l'on écoute
- const montre=f&&son&&entendu&&son.etat()!=='vide'&&!dedans&&ACCOMPAGNE.includes(p);
+ inviter();
+ let z=$('#qs-mini');const {p}=ecran(),dedans=p==='qasaid'&&['lecture','scene','voix','fil'].includes(ou);  // ces écrans montrent toujours celle que l'on écoute
+ const montre=f&&son&&entendu&&(son.etat()!=='vide'||elan)&&!dedans&&ACCOMPAGNE.includes(p);
  if(!montre){if(z?.firstChild)z.replaceChildren();ditMini='';return}
  if(!z){z=document.createElement('div');z.id='qs-mini';z.className='turath-qasida';document.body.append(z)}
- const v=versIci(),marche=joue(),k=[f.id,v,marche,d.id].join();if(k===ditMini)return;ditMini=k;
- z.innerHTML=`<a href="#qasaid/${e(f.id)}">${V.tuile('<path class="qs-trait" d="M11.500 20.500v3M14.500 18.500v7M17.500 15.500v13M20.500 18v8M23.500 13.500v17M26.500 17v10M29.500 18.500v7M32.500 20.500v3"/>')}<span><strong>${e(f.titre)}</strong><small>${e(lieuDit(v,C.recueilDe(cat.par.get(f.id))?'':d.nom))}</small></span></a>${V.bouton('lire',`<i>${V.signe(marche?'pause':'jouer',19)}</i>`,'qs-petit',V.nomDit(marche?'Mettre en pause':'Écouter'))}${V.bouton('taire',V.signe('croix',18),'qs-rond',V.nomDit('Fermer le lecteur'))}`
+ const v=versIci(),marche=joue()||!!elan,k=[f.id,v,marche,d.id,!!auFil].join();if(k===ditMini)return;ditMini=k;
+ z.innerHTML=`<a href="${auFil?LE_FIL:'#qasaid/'+e(f.id)}">${V.tuile('<path class="qs-trait" d="M11.500 20.500v3M14.500 18.500v7M17.500 15.500v13M20.500 18v8M23.500 13.500v17M26.500 17v10M29.500 18.500v7M32.500 20.500v3"/>')}<span><strong>${e(f.titre)}</strong><small>${auFil?'Le Fil · ':''}${e(lieuDit(v,auFil||C.recueilDe(cat.par.get(f.id))?'':d.nom))}</small></span></a>${V.bouton('lire',`<i>${V.signe(marche?'pause':'jouer',19)}</i>`,'qs-petit',V.nomDit(marche?'Mettre en pause':'Écouter'))}${V.bouton('taire',V.signe('croix',18),'qs-rond',V.nomDit('Fermer le lecteur'))}`
 }
 
 /* ---- Ce qui a bougé dans le cache ---- */
@@ -762,9 +1058,10 @@ let prevu=0,ditPoche='';
 function rafraichir(){
  if(!prevu)prevu=setTimeout(()=>{
   prevu=0;
-  if(son)prevenir();
+  if(son)prevenir();if(auFil){prevoir();contourner()}
   if(cache.pleine&&!plein)notice('Plus de place sur l’appareil : ce que tu écoutes n’est pas gardé.');plein=cache.pleine;
   if(ou==='lecture'){etatsVers();const x=$('.qs-poche'),h=V.poche(f,cache.etat(nomDe(f,d.v),d));if(x&&h!==ditPoche){const main=x===document.activeElement;ditPoche=h;x.outerHTML=h;if(main)$('.qs-poche').focus({preventScroll:true})}dire()}
+  else if(sc){if(cache.coupee&&son.etat()==='attente')sc.eveiller();dire()}
   else if(ou==='voix')majVoix();
   else if(ou==='cache')pageCache();
   else if(ou==='accueil')inventaire().then(()=>{if(ou==='accueil')corps()});
@@ -777,8 +1074,9 @@ function rafraichir(){
 const voisinIci=n=>C.voisin(d,son.etat()==='fin'&&actif>=0?C.depart(d,actif):son.position()?.i??0,n);
 /* Le vers d'avant, le vers d'après ; après le dernier, la qaṣîda suivante de son recueil : sans coupure pendant l'écoute, en pause si l'on est en pause. */
 function pas(n){
+ if(auFil)return filer(n);
  const i=voisinIci(n),rg=i<0&&n>0&&!relais?laSuite():null;if(!rg)return aller(i);
- if(joue())relayer(rg);else if(ou==='lecture')actes.partie(rg.apres.id)
+ if(joue())relayer(rg);else if(ou==='lecture'||sc)actes.partie(rg.apres.id)
 }
 let alancer='';
 const court=(t,n)=>t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t;
@@ -789,36 +1087,56 @@ const actes={
  style(s){vue.style=s;for(const b of document.querySelectorAll('.qs-puces button'))b.setAttribute('aria-pressed',String(b.dataset.qs==='style:'+s));corps()},
  gardees(){vue.gardees=!vue.gardees;corps()},
  favoris(){vue.favoris=!vue.favoris;corps()},
- tout(){vue={maitre:'',style:'tous',mots:'',gardees:false,favoris:false,champ:false};accueil();$('[data-qs="style:tous"]').focus({preventScroll:true})},
+ neuves(){vue.neuves=!vue.neuves;corps()},
+ parues(){vue={maitre:'',style:'tous',mots:'',gardees:false,favoris:false,neuves:true,champ:false};partir('qasaid')},  // depuis l'accueil de l'application
+ tout(){vue={maitre:'',style:'tous',mots:'',gardees:false,favoris:false,neuves:false,champ:false};accueil();$('[data-qs="style:tous"]').focus({preventScroll:true})},
  lancer(id){
   // Le son se prépare dans le geste même ; le lecteur s'ouvre, et la récitation part dès que le texte et ses repères sont là.
   moteur().amorcer();alancer=id;partir('qasaid/'+id)
  },
+ /* De l'accueil de l'application, droit dans la lecture immersive, au vers où l'on en est. */
+ plonger(id){moteur().amorcer();alancer=id;partir('qasaid/'+id+'/scene')},
  /* La qaṣîda voisine, dans son recueil : avec la même voix, et sans s'arrêter si l'on écoutait. */
  /* Elle prend la place de celle que l'on quitte : la flèche du haut ramène toujours au recueil, à la ligne quittée. */
- partie(id){souhait={pour:id,id:d.id,nom:d.nom,style:d.style};if(joue())alancer=id;partir('qasaid/'+id,true)},
+ partie(id){souhait={pour:id,id:d.id,nom:d.nom,style:d.style,de:sc?f.id:''};if(joue())alancer=id;partir('qasaid/'+id+(sc?'/scene':''),true)},
  'encore-liste'(){const t=tranche,n=t?.fait;suiteListe();t?.z.children[n]?.querySelector('a[href]')?.focus({preventScroll:true})},
- lire(){if(!f)return;renoncer();if(!joue())suivre(true);son.basculer()},
- battre(){actes.lire()},pas(n){pas(+n)},
+ lire(){
+  if(elan)return renoncer();  // le Fil allait repartir tout seul : il attend
+  if(auFil&&(auFil.echec||!auFil.x))return auFil.echec?actes['fil-encore']():(elan=-1,surEtat(son.etat()));
+  if(auFil&&son.etat()==='fin')return filer(1);
+  if(!f)return;renoncer();if(!joue())suivre(true);son.basculer()
+ },
+ /* Le Fil part dans le geste même, comme une qaṣîda que l'on lance. */
+ fil(){moteur().amorcer();alancer='fil'},
+ 'fil-encore'(muet){coupeF=0;const y=tirer();passes[rang]=auFil=y;elan=muet?0:-1;if(ou==='fil'){sc.changer(cleF(y),1,y.c);passageFil()}surEtat(son.etat());y.pret.then(()=>{if(auFil===y)direF(y)})},
+ 'fil-tout'(){vue.maitre='';vue.style='tous';passes.length=rang+1;prochain=joue()?tirer():null;triFil();sc.tendre();$('.qs-haut [data-qs=reglages]').focus({preventScroll:true})},
+ /* Du passage à la qaṣîda entière : le texte s'ouvre au vers que l'on entend, et la voix continue sans s'arrêter. Entre deux passages, elle reprend au vers qui suit. */
+ entier(){
+  const y=auFil,fini=son.etat()==='fin'&&!!elan;if(!y?.q)return;
+  if(!y.x){laisserFil();return actes.lancer(y.q.id)}
+  clearTimeout(elan);elan=0;auFil=null;son.regler(reglesIci());if(fini)son.reprendre();partir('qasaid/'+f.id)
+ },
+ battre(){actes.lire()},pas(n){ou==='fil'?filer(+n,'bouton'):sc?pasScene(+n):pas(+n)},
  vers(i){if(!d.premiers.has(+i))return notice(MUET);renoncer();const p=son.position();suivi=true;$('#qs-retour').hidden=true;son.jouer(d,p&&p.d===d&&p.vers===+i?C.passage(d,p.i)[0]:C.depart(d,+i))},
- retour(){suivre(true)},
+ retour(){suivre(true)},recommencer(){renoncer();son.jouer(d,0)},
  fois(){
   if(son.regles.boucle)son.regler({boucle:null});
   else{mem.regles.fois=C.FOIS[(C.FOIS.indexOf(mem.regles.fois)+1)%C.FOIS.length];retenir();son.regler({fois:mem.regles.fois})}
   dire()
  },
  vitesse(){const l=C.VITESSES;mem.regles.vitesse=l[(l.indexOf(mem.regles.vitesse)+1)%l.length];retenir();son.vitesse(mem.regles.vitesse);chiffres()},
- bascule(s){const l=f.voix.filter(v=>v.style===s),der=dernieres.get(f.id+'/'+s),i=versIci();changerVoix((l.find(v=>v.id===der)||l.find(v=>etatDe(v).etat==='prete')||l[0]).id);notice(`${C.STYLES[s].nom} · ${d.nom}`+(i<0||d.premiers.has(i)?'':` : cette voix ne récite pas le vers ${i+1}.`))},
- garder(){const s=mem.q[f.id]??={};if(s.garde)delete s.garde;else s.garde=true;retenir();const b=$('[data-qs=garder]');b.setAttribute('aria-pressed',String(!!s.garde));b.innerHTML=V.signe(s.garde?'marque':'garde',22);notice(s.garde?'Gardée dans Favoris et notes.':'Retirée des favoris.')},
- marquer(i){i=+i;const s=mem.q[f.id]??={},l=new Set(s.marques||[]);l.has(i)?l.delete(i):l.add(i);if(l.size)s.marques=[...l].sort((a,b)=>a-b);else delete s.marques;retenir();$('#qs-v'+(i+1)).classList.toggle('qs-marque',l.has(i));const b=$(`[data-qs="marquer:${i}"]`);if(b){b.setAttribute('aria-pressed',String(l.has(i)));b.innerHTML=V.signe(l.has(i)?'marque':'garde',20)}},
+ bascule(s){const l=f.voix.filter(v=>v.style===s),der=dernieres.get(f.id+'/'+s),i=versIci();changerVoix((l.find(v=>v.id===der)||l.find(v=>etatDe(v).etat==='prete')||l[0]).id);const dit=`${C.STYLES[s].nom} · ${d.nom}`;i<0||d.premiers.has(i)?murmurer(dit):notice(`${dit} : cette voix ne récite pas le vers ${i+1}.`)},
+ garder(){const s=mem.q[f.id]??={};if(s.garde)delete s.garde;else s.garde=true;retenir();const b=$('[data-qs=garder]');if(sc)outils();else{b.setAttribute('aria-pressed',String(!!s.garde));b.innerHTML=V.signe(s.garde?'marque':'garde',22)}notice(s.garde?'Gardée dans Favoris et notes.':'Retirée des favoris.')},
+ marquer(i){i=i===''?versVu():+i;if(i<0)return;const s=mem.q[f.id]??={},l=new Set(s.marques||[]);l.has(i)?l.delete(i):l.add(i);if(l.size)s.marques=[...l].sort((a,b)=>a-b);else delete s.marques;retenir();if(sc)return outils();$('#qs-v'+(i+1)).classList.toggle('qs-marque',l.has(i));const b=$(`[data-qs="marquer:${i}"]`);if(b){b.setAttribute('aria-pressed',String(l.has(i)));b.innerHTML=V.signe(l.has(i)?'marque':'garde',20)}},
  partager(i){
-  const v=f.vers[+i],texte=[...v.filter(Boolean),'',`${f.titre} · ${nomMaitre(f)} · vers ${+i+1}`].join('\n');
+  i=i===''?versVu():+i;const v=f.vers[i];if(!v)return;const texte=[...v.filter(Boolean),'',`${f.titre} · ${nomMaitre(f)} · vers ${i+1}`].join('\n');
   if(typeof Cartes==='object')return Cartes.ouvrir({...Cartes.vers(v,f,nomMaitre(f)),credit:v[3]&&f.source.traduction?'Traduction : '+court(f.source.traduction,90):''},{texte,titre:f.titre});
   partager(texte,f.titre)
  },
  reglages,passage(i){passage(+i)},fermer(){fermer()},
  taille(n){mem.regles.taille=Math.max(20,Math.min(44,taille()+ +n));retenir();affichage();$('#qs-taille').textContent=mem.regles.taille;centrer(true)},
- minuterie(m){nuit=+m;son.minuterie(nuit);echeance=son.heure;reglages();dire()},
+ minuterie(m){nuit=+m;son.minuterie(nuit);echeance=son.heure;dire();sc?outils():0;boite.dataset.de==='nuit'?fermer(()=>murmurer(nuit?`La récitation s’arrêtera dans ${nuit} min, à la fin d’un vers.`:'Minuterie arrêtée.')):reglages()},
+ nuit(){feuille(minuteries(true),'Minuterie de sommeil','nuit')},
  boucler(){
   const a=+$('#qs-de').value,b=+$('#qs-a').value,n=+$('#qs-nf').value||Infinity,x=C.boucle(d,Math.min(a,b),Math.max(a,b),n,son.position()?.i??0);
   if(!x)return fermer(()=>notice('Ces vers ne se suivent pas dans cette voix.'));  // derrière la feuille ouverte, l'avis ne se verrait pas
@@ -843,7 +1161,7 @@ const actes={
 };
 /* D'où l'on est entré dans chaque écran de l'onglet. Quand la flèche du haut y ramène, elle refait le chemin à l'envers plutôt que d'ouvrir une page de plus :
    la liste revient à la ligne que l'on avait quittée, et le retour d'Android ne repasse pas deux fois par les mêmes écrans. */
-const venues=new Map,accueils=h=>h==='#qasaid'||/^#qasaid\/(cheikh|recueil)\//.test(h);  // l'accueil, un cheikh, un recueil : les listes d'où l'on ouvre une qaṣîda
+const venues=new Map,accueils=h=>['#qasaid',LE_FIL].includes(h)||/^#qasaid\/(cheikh|recueil)\//.test(h);  // l'accueil, un cheikh, un recueil, Le Fil : d'où l'on ouvre une qaṣîda
 let depart=null;
 const partir=(h,remplace)=>{const de=remplace?venues.get(history.state?.pas)??'':location.hash;depart={vers:'#'+h,de};if(remplace)location.replace('#'+h);else location.hash=h};
 function arriver(){
@@ -856,7 +1174,8 @@ document.addEventListener('click',ev=>{
  if(a&&page()?.contains(a)&&!ev.defaultPrevented&&!ev.button&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey){
   const h=a.getAttribute('href'),de=venues.get(history.state?.pas);
   // Quand elle mène ailleurs, l'écran que l'on quitte ne reste pas derrière : la flèche suivante, elle, retrouvera le chemin.
-  if(a.matches('.qs-haut>a.qs-rond')){ev.preventDefault();de&&(de===h||accueils(de)&&accueils(h))?history.back():partir(h.slice(1),true);return}
+  // Du plein écran, elle ramène au texte ; et celui d'une partie que l'écoute a traversée montre, en y revenant, celle que l'on entend.
+  if(a.matches('.qs-haut>a.qs-rond')){ev.preventDefault();de&&(de===h||accueils(de)&&accueils(h)||sc&&traversees.has(de.slice(8)))?history.back():partir(h.slice(1),true);return}
   depart={vers:h,de:location.hash}
  }
  const b=ev.target.closest?.('[data-qs]');if(!b||b.disabled)return;
@@ -877,6 +1196,11 @@ document.addEventListener('input',ev=>{
  }
 });
 document.addEventListener('change',ev=>{if(ev.target.id!=='qs-curseur')return;glisse=false;$('#qs-bulle').hidden=true;renoncer();son.aller(d,+ev.target.value);const v=versIci();if(v>=0)noter(v);suivre(true)});
+document.addEventListener('click',ev=>{
+ if(ev.target.id==='qs-curseur'||!ev.target.closest?.('.qs-fine'))return;
+ const c=$('#qs-curseur'),r=c.getBoundingClientRect(),bout=11*r.width/c.offsetWidth;  // la moitié du bouton rond, de chaque côté
+ c.value=Math.max(0,Math.min(1,(ev.clientX-r.left-bout)/(r.width-2*bout)))*c.max;c.dispatchEvent(new Event('change',{bubbles:true}))
+});
 for(const ev of ['pointerup','pointercancel','touchend','focusout'])document.addEventListener(ev,a=>{if(glisse&&a.target.id==='qs-curseur')setTimeout(()=>{if(glisse){glisse=false;const b=$('#qs-bulle');if(b)b.hidden=true;instant()}},80)});
 /* Au clavier, la barre de lecture avance de vers en vers, et s'arrête au dernier. */
 document.addEventListener('keydown',ev=>{
@@ -884,28 +1208,32 @@ document.addEventListener('keydown',ev=>{
  if(n){ev.preventDefault();aller(voisinIci(n))}
 });
 
-/* ---- Les adresses : #qasaid, #qasaid/<id>[/<vers>|/voix], #qasaid/recueil/<recueil>, #qasaid/cache, #qasaid/essai, #qasaid/cheikh/<maître> ---- */
-const inconnue=(dit='Cette qaṣîda n’est pas, ou plus, publiée.',titre='Qaṣîda introuvable')=>{page().innerHTML=V.defs+V.entete('#qasaid','Retour aux qaṣâ’id',titre,'','')+`<div class="qs-rien"><p>${dit}</p><a class="qs-lien" href="#qasaid">Voir toutes les qaṣâ’id</a></div>`};
+/* ---- Les adresses : #qasaid, #qasaid/<id>[/<vers>|/voix|/scene], #qasaid/fil, #qasaid/recueil/<recueil>, #qasaid/cache, #qasaid/essai, #qasaid/cheikh/<maître> ---- */
+const inconnue=(dit='Cette qaṣîda n’est pas, ou plus, publiée.',titre='Qaṣîda introuvable',geste='')=>{page().className='t-page turath-qasida';page().innerHTML=V.defs+V.entete('#qasaid','Retour aux qaṣâ’id',titre,'','')+`<div class="qs-rien"><p>${dit}</p>${geste}<a class="qs-lien" href="#qasaid">Voir toutes les qaṣâ’id</a></div>`};
 async function ouvrir(id,suite,n){
  await debut();if(n!==tour)return;
  let q=cat.par.get(id);
  if(!q){await actualiser(true);q=cat.par.get(id)}
- if(n!==tour)return;if(!q)return inconnue();
+ // Publiée d'ici à l'instant, elle n'est pas encore sur le site des voix.
+ const arrive=!q&&present('atelier')&&await Atelier.arrive(id);
+ if(n!==tour)return;if(!q)return arrive?inconnue('Encore quelques minutes, et elle est là.','Elle arrive',V.bouton('encore','Réessayer','qs-lien')):inconnue();
  const g=fiches.get(id);let x=g?.sha===q.fiche.sha256?g.f:null;
+ const scene=suite==='scene';
  if(!x){
-  page().innerHTML=V.defs+V.entete('#qasaid','Retour aux qaṣâ’id',q.titre,e(nomMaitre(q)),'')+`<div class="qs-rien qs-charge" role="status">${V.badge(1)}<p>Ouverture du texte et de ses repères…</p></div>`;
+  page().innerHTML=V.defs+(scene?V.ciel(coins):'')+V.entete('#qasaid','Retour aux qaṣâ’id',q.titre,e(nomMaitre(q)),'')+`<div class="qs-rien qs-charge" role="status">${V.badge(1)}<p>Ouverture du texte et de ses repères…</p></div>`;
   try{x=await prendre(q)}
   catch(err){
    if(n!==tour)return;
-   $('.qs-charge').outerHTML=`<div class="qs-rien">${V.signe('nuage',44)}<p><strong>${err.message==='réseau'?'Il faut Internet pour ouvrir cette qaṣîda la première fois.':'Cette qaṣîda n’a pas pu s’ouvrir.'}</strong></p><p>${err.message==='réseau'?'Ensuite, son texte et les vers écoutés restent sur l’appareil.':'Réessaie dans un moment.'}</p>${V.bouton('encore','Réessayer','qs-lien')}</div>`;return
+   $('.qs-charge').outerHTML=`<div class="qs-rien">${V.signe('nuage',44)}<p><strong>${err.message==='réseau'?'Il faut Internet pour ouvrir cette qaṣîda la première fois.':'Cette qaṣîda n’a pas pu s’ouvrir.'}</strong></p><p>${err.message==='réseau'?'Ensuite, son texte et les vers écoutés restent sur l’appareil.':'Réessaie dans un moment.'}</p>${scene?V.bouton('encore',`${V.signe('recommencer',19)} Réessayer`,'qs-or'):V.bouton('encore','Réessayer','qs-lien')}</div>`;return
   }
   if(n!==tour)return
  }
  await cache.pret;if(n!==tour)return;
- choisir(x);const lance=alancer===id&&!joue();alancer='';
+ choisir(x);ouverte(x.id);const lance=alancer===id&&!joue();alancer='';
  if(suite==='voix')return pageVoix();
  // Écoutée jusqu'au bout, du texte ou de ce qu'en dit cette voix : elle recommence du début.
  const la=ici(id).vers;if(lance&&(la>=x.vers.length-1||la>=0&&C.voisin(d,C.depart(d,la),1)<0))son.viser(d,0);
+ if(scene){pageScene();if(lance)son.reprendre();return}
  const un=/^\d+$/.test(suite||'');lecture(un?+suite-1:-1);
  // Le numéro du vers ne sert qu'à arriver : gardé dans l'adresse, il ramènerait à ce vers à chaque retour.
  if(un)adresse(id);
@@ -913,19 +1241,22 @@ async function ouvrir(id,suite,n){
 }
 actes.controle=op=>QasaidControle.agir(op);
 actes.encore=()=>{const {id,suite}=ecran();if(alancer===id)moteur().amorcer();ouvrir(id,suite[1],++tour)};
+addEventListener('online',()=>{if($('.qs-rien>[data-qs=encore]'))actes.encore()});  // le réseau revient : le texte qui manquait s'ouvre de lui-même
 function mount(p,id){
- const n=++tour;if(p!=='qasaid'||id!=='essai')QasaidControle.quitter();if(p!=='qasaid'||id!==alancer)alancer='';  // partie ailleurs avant que le texte arrive : rien ne se lance
+ const n=++tour;sc?.fermer();sc=null;if(p!=='qasaid'||id!=='essai')QasaidControle.quitter();if(p!=='qasaid'||id!==alancer)alancer='';  // partie ailleurs avant que le texte arrive : rien ne se lance
  if(p!=='qasaid'){ou='';depart=null;if(son&&!ACCOMPAGNE.includes(p))fermerSon();mini();veiller();return}
- ou='';const connu=venues.has(history.state?.pas);arriver();jauge();
- if(connu&&f&&id!==f.id&&traversees.has(id)){adresse(f.id,ecran().suite[1]==='voix'?'/voix':'');id=f.id}
+ ou='';const connu=venues.has(history.state?.pas);arriver();
+ page().className=ecran().suite[1]==='scene'||id==='fil'?'turath-qasida qs-scene':'t-page turath-qasida';jauge();
+ if(connu&&f&&id!==f.id&&traversees.has(id)){adresse(f.id,suffixe(ecran().suite[1]));id=f.id}
  // La liste gardée se relit en quelques millièmes de seconde : l'écran attend qu'elle soit là plutôt que de se dire vide.
- if(pret)entrer(id,n);else{page().className='t-page turath-qasida';debut().then(()=>{if(n===tour)entrer(id,n)})}
+ if(pret)entrer(id,n,connu);else debut().then(()=>{if(n===tour)entrer(id,n,connu)})
  mini();veiller()
 }
-function entrer(id,n){
+function entrer(id,n,connu){
  const suite=ecran().suite;
- if(!id||id==='cheikh'){if(id&&suite[1])vue={...vue,maitre:decodeURIComponent(suite[1]),mots:'',gardees:false,favoris:false};ou='accueil';accueil()}
+ if(!id||id==='cheikh'){if(id&&suite[1])vue={...vue,maitre:decodeURIComponent(suite[1]),mots:'',gardees:false,favoris:false,neuves:false};ou='accueil';accueil()}
  else if(id==='cache')pageCache();
+ else if(id==='fil')pageFil(connu);
  else if(id==='essai'){page().className='t-page turath-qasida qs-verif';ou='essai';QasaidControle.ouvrir(page(),{SITE,AUDIO,cat:()=>cat,actualiser,prendre,cache,fermerSon,annoncer,continuer,C,V})}
  else if(id==='recueil')ouvrirRecueil(decodeURIComponent(suite[1]||''),n).catch(err=>{setTimeout(()=>{throw err})});
  else ouvrir(id,suite[1],n).catch(err=>{setTimeout(()=>{throw err})});
@@ -956,20 +1287,27 @@ const garde={
  dire:x=>{const n=Object.keys(C.memoire(x).q).length;return `Qaṣâ’id : ta place dans ${V.pl(n,'qaṣîda','qaṣâ’id')}`},
  rendre(x){
   mem=C.reunir(mem,x);retenir();if(pret)noterIci();else oublier(CLE_ICI);
-  if(son){son.vitesse(mem.regles.vitesse);son.regler({fois:mem.regles.fois,sans:mem.regles.sans===true})}
-  if(f&&!joue()){const x=f;f=null;entendu=false;choisir(x)}  // la place et la voix rendues, dès maintenant
+  if(son){son.vitesse(mem.regles.vitesse);son.regler({fois:reglesIci().fois,sans:mem.regles.sans===true})}
+  if(f&&!joue()&&!elan){const x=f;f=null;entendu=false;choisir(x)}  // la place et la voix rendues, dès maintenant
  }
 };
-/* Sur l'accueil de l'application : reprendre la dernière qaṣîda. */
-function reprise(){
- // La liste se relit après le premier écran : avant qu'elle soit là, on se fie au titre noté lors de la dernière écoute. S'il manque alors que des places
- // sont retenues (une mise à jour, une sauvegarde rendue), elle se relit tout de suite, une seule fois, et la carte se dessine ensuite.
- const x=lire(CLE_ICI,null);
- if(!pret&&x===null&&Object.values(mem.q).some(s=>s.quand)){debut().then(()=>{const z=$('#qs-reprise');if(z)z.outerHTML=reprise()});return'<div id="qs-reprise" hidden></div>'}
- const note=x&&typeof x==='object'&&typeof x.id==='string'&&/^[a-z0-9-]{2,60}$/.test(x.id)&&typeof x.titre==='string'&&Number.isInteger(x.n)&&ici(x.id).quand?{id:x.id,titre:x.titre.slice(0,120),vers:x.n}:null;
- const q=pret?derniere():note;if(!q)return'';
- return `<div class="t-grid">${utility('qasaid/'+q.id,'audio',q.titre,`Vers ${Math.min(ici(q.id).vers+1,q.vers)} / ${q.vers} · Reprendre`)}</div>`
+/* Sur l'accueil de l'application : la qaṣîda commencée, au vers où l'on en est, ou la porte du Fil. La carte suit la récitation pendant qu'on l'écoute.
+   La liste se relit après le premier écran : avant qu'elle soit là, on se fie à ce qui a été noté. Si rien ne l'est alors que des places sont retenues (une mise à jour,
+   une sauvegarde rendue), elle se relit tout de suite, une seule fois, et la carte se dessine ensuite. */
+const mot=(s,n=120)=>typeof s==='string'?s.slice(0,n):'';
+function invite(){
+ const x=lire(CLE_ICI,null),bon=x&&typeof x==='object'&&typeof x.id==='string'&&/^[a-z0-9-]{2,60}$/.test(x.id)&&typeof x.titre==='string'&&Number.isInteger(x.n)&&x.n>0;
+ if(!pret&&x===null&&Object.values(mem.q).some(s=>s.quand)){debut().then(inviter);return null}
+ const q=pret?derniere():bon&&ici(x.id).quand?{id:x.id,titre:mot(x.titre),vers:x.n,maitre:mot(x.maitre)}:null;
+ if(q){
+  const v=Math.max(0,Math.min(ici(q.id).vers??0,q.vers-1)),ar=bon&&x.id===q.id&&x.v===v&&Array.isArray(x.ar)?x.ar.slice(0,2).map(s=>mot(s,400)):[];
+  return{id:q.id,titre:q.titre,maitre:q.maitre,nom:q.maitre?nomMaitre(q):'',n:q.vers,v,ar,joue:f?.id===q.id&&!auFil&&joue()}
+ }
+ if(pret)return publiees();
+ return x&&Number.isInteger(x.combien)&&x.combien>0&&Array.isArray(x.maitres)?{combien:x.combien,maitres:x.maitres.slice(0,4).map(m=>mot(m))}:null
 }
-ajouter('qasaid',{nom:'Qaṣâ’id des Cheikhs',onglet:'patrimoine',page:()=>'<section class="t-page turath-qasida" id="qs-page"></section>',mount,cherche,carnet,garde,accueil:reprise});
+function inviter(){const z=$('#qs-reprise'),x=z&&invite();if(!z)return;z.hidden=!x;poser(z,x?V.invitation({...x,neuves:Object.keys(neuves).length},coins):'')}
+const reprise=()=>'<section class="turath-qasida" id="qs-reprise" aria-label="Qaṣâ’id des Cheikhs" hidden></section>';
+ajouter('qasaid',{nom:'Qaṣâ’id des Cheikhs',onglet:'patrimoine',page:()=>'<section class="t-page turath-qasida" id="qs-page"></section>',mount,cherche,carnet,garde,reprise});
 return{publiees:maitre=>vraies().filter(q=>q.maitre===maitre)}
 })();

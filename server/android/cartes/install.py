@@ -30,7 +30,7 @@ def app(s):
     # Une œuvre : « En image » dans le menu d'un vers.
     s = once(s, "${bouton('envoyer','Envoyer') }", "${bouton('envoyer','Envoyer') }${bouton('image','En image') }")
     s = once(s, " case 'copier':case 'envoyer':{const s=x.f.vers[index].filter(Boolean).join('\\n');",
-             " case 'image':{const v=x.f.vers[index],f=x.f;fin();return Cartes.ouvrir(Cartes.vers(v,f,nom(f)),{texte:v.filter(Boolean).join('\\n'),titre:f.titre})}\n"
+             " case 'image':{const v=x.f.vers[index],f=x.f;await fin();return Cartes.ouvrir(Cartes.vers(v,f,nom(f)),{texte:v.filter(Boolean).join('\\n'),titre:f.titre})}\n"
              " case 'copier':case 'envoyer':{const s=x.f.vers[index].filter(Boolean).join('\\n');")
     # Le Patrimoine : chaque étape d'une vie se partage, avec l'illustration du lieu (jamais de portrait).
     s = once(s, """${x.lieu?`<button type="button" class="pt-ou" data-pt="etape:${i}">""", """<div class="ca-rang">${x.lieu?`<button type="button" class="pt-ou" data-pt="etape:${i}">""")

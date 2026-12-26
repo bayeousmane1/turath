@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Les notifications du Khatm Kamil, les rappels du Dollu, du carnet de douas et du calendrier, les heures de prière et leur widget, l'écoute écran éteint
-(qaṣâ’id, Écoute & Trajet) et les fichiers enregistrés par la page, exécutés sur Android 15 : les vrais fichiers Java de l'application, et les vrais dessins du
-widget. Le Kamil y parle à un serveur d'essai ; le reste ne quitte pas l'appareil.
+(qaṣâ’id, Écoute & Trajet), les fichiers enregistrés par la page et ceux que l'on partage vers l'application, exécutés sur Android 15 : les vrais fichiers Java de
+l'application, et les vrais dessins du widget. Le Kamil y parle à un serveur d'essai ; le reste ne quitte pas l'appareil.
 
 Android tourne ici dans une machine Java (Robolectric). Il faut Java 17, Maven, Node, et l'outil aapt2 pour les dessins du widget : celui du SDK Android
 (ANDROID_HOME), ou celui d'Ubuntu (apt-get install aapt android-framework-res). Le premier passage télécharge environ 400 Mo.
@@ -27,6 +27,7 @@ CALENDRIER = KAMIL.parent / 'calendrier'
 PRIERE = KAMIL.parent / 'priere'
 QIBLA = KAMIL.parent / 'qibla'
 EDITION = KAMIL.parent / 'edition'
+STUDIO = KAMIL.parent / 'studio'
 ARGS = [x for x in sys.argv[1:] if not x.startswith('--')]
 PORT = int(ARGS[0]) if ARGS else 8931
 SEULE = '--priere' in sys.argv
@@ -163,7 +164,8 @@ def main():
                   *(ECOUTE / n for n in ('EcouteRegles.java', 'EcoutePont.java', 'EcouteService.java')),
                   *(DOUAS / n for n in ('DouasRegles.java', 'DouasPont.java', 'DouasRappel.java')),
                   *(CALENDRIER / n for n in ('CalendrierRegles.java', 'CalendrierPont.java', 'CalendrierRappel.java')),
-                  *(PRIERE / n for n in ('PriereRegles.java', 'PrierePont.java', 'PriereRappel.java', 'PriereVeille.java', 'PriereWidget.java')), QIBLA / 'QiblaSensors.java', EDITION / 'ReaderExport.java']:
+                  *(PRIERE / n for n in ('PriereRegles.java', 'PrierePont.java', 'PriereRappel.java', 'PriereVeille.java', 'PriereWidget.java')), QIBLA / 'QiblaSensors.java', EDITION / 'ReaderExport.java',
+                  *(STUDIO / n for n in ('StudioRegles.java', 'StudioPont.java', 'StudioRecevoir.java'))]:
             texte = f.read_text(encoding='utf-8')
             for marque, valeur in (('__URL__', f'http://127.0.0.1:{PORT}'), ('__CLE__', 'essai'), ('__PAGE__', f'http://127.0.0.1:{PORT}/')):
                 texte = texte.replace(marque, valeur)
@@ -177,6 +179,7 @@ def main():
         shutil.copy(PRIERE / 'PriereRappelTest.java', app)
         dessins = widget(d, src)
         shutil.copy(EDITION / 'ReaderExportTest.java', app)
+        shutil.copy(STUDIO / 'StudioRecevoirTest.java', app)
         chemin = os.pathsep.join([str(classes), cp, str(jar)])
         lancer('javac', '-encoding', 'UTF-8', '-nowarn', '-d', classes, '-cp', chemin, *src.rglob('*.java'))
         java = ['java', '--add-opens', 'java.base/java.io=ALL-UNNAMED', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Drobolectric.offline=true', f'-Drobolectric.dependency.dir={d / "moteur"}', *([f'-Dphotos={Path(PHOTOS).resolve()}'] if PHOTOS else [])]
@@ -190,13 +193,14 @@ def main():
         try:
             assert serveur.stdout.readline().strip() == 'pret'
             lancer(*java, f'-Dessai=http://127.0.0.1:{PORT}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest', 'org.turath.app.DolluRappelTest',
-                   'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest', 'org.turath.app.CalendrierRappelTest', 'org.turath.app.ReaderExportTest')
+                   'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest', 'org.turath.app.CalendrierRappelTest', 'org.turath.app.ReaderExportTest',
+                   'org.turath.app.StudioRecevoirTest')
         finally:
             serveur.terminate()
             sortie = heures.communicate()[0]
             print(sortie)
         assert heures.returncode == 0, 'les heures de prière ont échoué'
-    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, heures de prière et widget, écoute écran éteint, fichiers enregistrés sur Android 15 ({time.time() - t0:.0f} s)')
+    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, heures de prière et widget, écoute écran éteint, fichiers enregistrés et partagés sur Android 15 ({time.time() - t0:.0f} s)')
 
 
 if __name__ == '__main__':

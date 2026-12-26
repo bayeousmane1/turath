@@ -63,3 +63,19 @@ test('la place dans un recueil',()=>{
  assert.deepEqual([F.place('3'),F.place('3/12'),F.place('Partie 3 sur 12')],[{rang:3},{rang:3,total:12},{rang:3,total:12}]);
  for(const s of ['','deuxième','0','12/3','1 2 3'])assert.equal(F.place(s),null,s);
 });
+test('d’une fiche à la suivante, rien ne passe ; et une fiche qui ne se lit pas n’empêche pas les autres',()=>{
+ const l=[A,B,C].map(v=>v.join(' * ')).join('\n'),champs=s=>F.lire(s).map(f=>f.champs);
+ assert.deepEqual(champs(`Titre : Un\nCheikh : Camille\nSource : Cahier\nRecueil : Les heures\n\n${l}\n\nTitre : Deux\n\n${l}`),[{titre:'Un',maitre:'Camille',source:'Cahier',recueil:'Les heures'},{titre:'Deux'}]);
+ assert.deepEqual(champs(`Cheikh : Camille\n\nTitre : Un\n\n${l}\n\nTitre : Deux\nCheikh : Maxime\n\n${l}\n\nTitre : Trois\n\n${l}`).map(c=>c.maitre),['Camille','Maxime','Camille']);
+ const faute=`1\n00:00:01,000 --> 00:00:04,000\n${A.join(' * ')}\n\n2\n00:0x:04,000 --> 00:00:08,000\n${B.join(' * ')}\n`,lues=F.ouvrir(`Titre : Un\n\n${l}\n\nTitre : Deux\n\n${faute}\nTitre : Trois\n\n${l}`);
+ assert.deepEqual(lues.map(f=>[f.champs.titre,f.vers.length,!!f.erreur]),[['Un',3,false],['Deux',0,true],['Trois',3,false]]);
+ assert.throws(()=>F.ouvrir(`Titre : Deux\n\n${faute}`),e=>e.message===lues[1].erreur);
+});
+test('deux titres, deux noms : les mêmes, voisins, ou différents',()=>{
+ const t=(a,b)=>{assert.equal(F.titres(a,b),F.titres(b,a));return F.titres(a,b)};
+ for(const [a,b] of [['Le jardin au matin','Jardins_au_matin'],['Le jardin II','jardin 02'],['La Barque du pêcheur','barque du pecheur'],['Le groupe','Le grupe']])assert(t(a,b)>=.95,a);
+ for(const [a,b] of [['Le jardin','Le jardin 2'],['Le jardin','Le jardin du matin'],['Le port','Le pont']])assert(t(a,b)>=.5&&t(a,b)<.95,a+' '+b);
+ for(const [a,b] of [['Le jardin 1','Le jardin 2'],['La route','La rate'],['Le jardin partie 2','Le port'],['','Le jardin']])assert(t(a,b)<.5,a+' '+b);
+ for(const [a,b,meme] of [['Kourel du quai','Groupe du quai',true],['Moustapha','Mustafa',true],['','Maxime',true],['Kourel A','Kourel B',false],['Maxime','Dominique',false]])assert.equal(F.memeNom(a,b),meme,a+' '+b);
+ assert.deepEqual([F.porte('Le jardin - Kourel A','Kourel A'),F.porte('piste 3','Kourel du port'),F.porte('Le jardin','Kurel')],[true,false,false]);
+});

@@ -719,7 +719,7 @@ function ficheRetour(id){
  <div class="st-deux">${bouton('retour-ok:'+id,'Enregistrer','st-or')}${bouton('retour-oter:'+id,'Retirer ce vocal','st-danger')}</div>`)
 }
 
-/* ---------- Vocaux reçus par « Partager vers TURÂTH » ---------- */
+/* ---------- Reçu par « Partager vers TURÂTH » : des vocaux à épingler ici, ou de quoi ajouter une œuvre (oeuvres/ajout.js) ---------- */
 async function recu(l){
  const f=aPoser;
  $('#st').innerHTML=`<header class="st-tete st-haut"><a class="st-carre" href="#studio" aria-label="Retour">${ic('gauche')}</a><div class="st-titres"><h1>Vocal reçu</h1><p>${f.length?f.length+' son'+(f.length>1?'s':'')+' à épingler':'Rien à épingler'}</p></div></header>
@@ -727,13 +727,20 @@ async function recu(l){
  <div class="st-pile">${l.map(p=>bouton('vers:'+p.id,`<b dir="auto">${e(p.titre)}</b><small>${e(C.resume(p)||'À compléter')}</small>`)).join('')}${f.length===1?bouton('vers-neuf','<b>Une nouvelle répétition</b><small>Ce son devient son audio de référence</small>'):''}</div>${bouton('recus-non','Ne rien garder','st-discret')}`
  :'<p class="st-vide">Aucun vocal en attente.</p><a class="st-lien" href="#studio">Toutes les répétitions</a>'}`
 }
+const PAS_PRIS={sorte:'Ce n’est ni un texte, ni un enregistrement.',taille:'Trop lourd pour un partage : 120 Mo par fichier, 600 en tout. Choisis-le ici.',nombre:'Quarante fichiers au plus à la fois.',lecture:'Ce fichier n’a pas pu être lu.'};
 let enReception=false;
 async function prendreRecus(){
- if(enReception||aPoser.length)return;
+ if(enReception)return;
  enReception=true;
- const f=[];
- try{for(const v of await S.recus())try{f.push(await S.recu(v))}catch(err){erreur(err)}}finally{enReception=false}
- if(!f.length)return;
+ const f=[],refus=[];let oeuvre;
+ try{
+  const l=await S.recus();oeuvre=l.some(v=>v.oeuvre);
+  if(!l.length||aPoser.length&&!oeuvre)return;
+  for(const v of l)if(v.refus)refus.push({nom:v.nom,raison:PAS_PRIS[v.refus]||PAS_PRIS.lecture});else try{f.push(await S.recu(v))}catch(err){refus.push({nom:v.nom,raison:err.message})}
+ }finally{enReception=false}
+ if(oeuvre){S.viderRecus();return Oeuvres.prendre(f,refus)}
+ if(refus.length)notice(refus.length>1?refus.length+' fichiers ne sont pas pris : le Studio reçoit des enregistrements.':'« '+refus[0].nom+' » n’est pas pris. '+refus[0].raison);
+ if(!f.length)return S.viderRecus();
  aPoser=f;if(location.hash==='#studio/recu')ouvrir('recu','').catch(erreur);else location.hash='studio/recu'
 }
 

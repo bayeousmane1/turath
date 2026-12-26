@@ -29,13 +29,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Studio de répétition : le micro pour se tester, l'envoi d'un essai ou d'un projet, et les vocaux reçus par « Partager ».
+/** Studio de répétition : le micro pour se tester, l'envoi d'un essai ou d'un projet, et ce que l'on reçoit par « Partager ».
  *  Rien ne part sans un appui : l'envoi ouvre WhatsApp (ou le choix d'Android) avec le fichier, et c'est la personne qui valide. */
 final class StudioPont {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final int ASK_MICRO=7343,LIMITE=700000,BLOC=384*1024;
-    static final long MAX_ENVOI=220L<<20,MAX_RECU=40L<<20;
-    static final int MAX_FICHIERS=5;
+    static final long MAX_ENVOI=220L<<20,MAX_RECU=120L<<20,MAX_TOUT=600L<<20;
+    static final int MAX_FICHIERS=40;
     private final Activity host;
     private final WebView web;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -65,13 +65,16 @@ final class StudioPont {
                 page=reply;
                 String op=o.optString("op");
                 int i=o.optInt("i");
-                // Les vocaux reçus se lisent depuis n'importe quel écran : la page y conduit d'elle-même.
-                if("recus".equals(op)){fil.execute(()->lister(i));return;}
+                // Ce que l'on a partagé se lit depuis n'importe quel écran, l'accueil d'abord : la page conduit ensuite au bon endroit.
+                switch(op){
+                    case "recus":fil.execute(()->lister(i));return;
+                    case "lire":{int n=o.optInt("n");long pos=o.optLong("pos");fil.execute(()->lire(i,n,pos));return;}
+                    case "vider":fil.execute(()->{vider(dossier(host,"recu"));repondre(i,true,"");});return;
+                    default:
+                }
                 if(!onPage())return;
                 switch(op){
                     case "micro":micro(i);break;
-                    case "lire":{int n=o.optInt("n");long pos=o.optLong("pos");fil.execute(()->lire(i,n,pos));break;}
-                    case "vider":fil.execute(()->{vider(dossier(host,"recu"));repondre(i,true,"");});break;
                     case "debut":{String nom=o.optString("nom"),t=o.optString("texte");fil.execute(()->debut(i,nom,t));break;}
                     case "bloc":{String d=o.optString("d");fil.execute(()->bloc(i,d));break;}
                     case "fin":{boolean w=o.optBoolean("whatsapp");fil.execute(()->fin(i,w));break;}
@@ -146,11 +149,11 @@ final class StudioPont {
         });
     }
 
-    /* Vocaux reçus par « Partager » : gardés à part par StudioRecevoir, lus par morceaux, puis effacés. */
+    /* Ce que l'on a reçu par « Partager » : gardé à part par StudioRecevoir, lu par morceaux, puis effacé. */
     static File index(Context c){return new File(dossier(c,"recu"),"index.json");}
     static JSONArray recus(Context c){
         File f=index(c);
-        if(!f.isFile()||f.length()>20000)return new JSONArray();
+        if(!f.isFile()||f.length()>60000)return new JSONArray();
         try(FileInputStream in=new FileInputStream(f)){
             byte[] b=new byte[(int)f.length()];int n=0,k;
             while(n<b.length&&(k=in.read(b,n,b.length-n))>0)n+=k;

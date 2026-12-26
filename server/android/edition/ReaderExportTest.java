@@ -16,6 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -66,18 +67,39 @@ public class ReaderExportTest {
         assertNotNull(d);
         assertEquals("Envoyer cette œuvre ?",shadowOf(d).getTitle().toString());
         assertTrue(shadowOf(d).getMessage().toString().contains("sans tes notes ni les sons"));
+        assertEquals(OEUVRE,ecrire(d,"TURATH-oeuvre.json","application/json"));
+    }
+    /** On accepte, on choisit l'endroit, et le fichier s'écrit : rend ce qu'il contient. */
+    private String ecrire(AlertDialog d,String nom,String type) throws Exception{
+        recus.clear();
         d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         shadowOf(Looper.getMainLooper()).idle();
         Intent i=shadowOf(app).getNextStartedActivityForResult().intent;
         assertEquals(Intent.ACTION_CREATE_DOCUMENT,i.getAction());
-        assertEquals("TURATH-oeuvre.json",i.getStringExtra(Intent.EXTRA_TITLE));
-        Uri ou=Uri.parse("content://essai/oeuvre.json");
+        assertEquals(nom,i.getStringExtra(Intent.EXTRA_TITLE));
+        assertEquals(type,i.getType());
+        Uri ou=Uri.parse("content://essai/"+nom);
         ByteArrayOutputStream ecrit=new ByteArrayOutputStream();
         shadowOf(app.getContentResolver()).registerOutputStream(ou,ecrit);
         assertTrue(export.result(37,Activity.RESULT_OK,new Intent().setData(ou)));
         attendre(()->!recus.isEmpty());
-        assertEquals(OEUVRE,ecrit.toString("UTF-8"));
         assertEquals("enregistre",recus.get(0));
+        return ecrit.toString("UTF-8");
+    }
+    private static String fiche(String nom,String texte) throws Exception{
+        return new JSONObject().put("schema","turath-fiche-1").put("nom",nom).put("texte",texte).toString();
+    }
+    @Test public void saFicheSEcritEnTexte() throws Exception{
+        String texte="Titre : Le jardin\nSource du texte : Jeu d’essai\n\n1\nالْوَلَدُ يَفْتَحُ الْبَابَ * يَكْتُبُ الدَّرْسَ\n";
+        AlertDialog d=demander("oeuvres/le-jardin",fiche("TURATH-le-jardin.txt",texte));
+        assertNotNull(d);
+        assertEquals("Envoyer sa fiche ?",shadowOf(d).getTitle().toString());
+        assertEquals(texte,ecrire(d,"TURATH-le-jardin.txt","text/plain"));
+        // L'œuvre elle-même s'envoie encore après, sous son nom à elle.
+        assertEquals(OEUVRE,ecrire(demander("oeuvres/le-jardin",OEUVRE),"TURATH-oeuvre.json","application/json"));
+        for(String nom:new String[]{"../le-jardin.txt","TURATH-le-jardin.html","TURATH-.txt/x.txt","TURATH-Le jardin.txt",""})refuser(REFUS,"oeuvres/le-jardin",fiche(nom,texte));
+        refuser(REFUS,"oeuvres/le-jardin",fiche("TURATH-le-jardin.txt"," \n"));
+        for(String ecran:new String[]{"parametres","wirds","quran/live"})refuser(REFUS,ecran,fiche("TURATH-le-jardin.txt",texte));
     }
     @Test public void chaqueEcranNEnregistreQueLeSien() throws Exception{
         for(String ecran:new String[]{"home","oeuvres","livres/le-jardin","qasaid/exemple-jardin"})refuser(INCONNU,ecran,OEUVRE);

@@ -325,8 +325,12 @@ def proposer(x, vers, reperes=(), fois=None, dire=lambda s: None):
 
 # ---- Suivre un calage déjà fait ----
 
-class Perdu(SystemExit):
-    """Le calage donné ne mène nulle part."""
+class Etranger(SystemExit):
+    """Le calage donné n'est pas celui de cette voix."""
+
+
+class Perdu(Etranger):
+    """Il ne mène nulle part."""
     def __init__(self):
         super().__init__('ce calage ne suit pas la voix : est-ce bien celui de cet enregistrement ?')
 
@@ -456,7 +460,7 @@ def suivre(x, lus, fin, fois=None, dire=lambda s: None, ouie=None):
     dit = np.concatenate([[0], np.cumsum(m['voix'])]) * PAS
     cadres = _cadrer(t, w, lu, dit, libre)
     if not cadres:
-        raise SystemExit(f'le dernier sous-titre commence à {_heure(lu[-1])} et la voix s’arrête à {_heure(t[-1])} : est-ce bien le calage de cet enregistrement ? S’il s’arrête avant la fin du texte, ôte les sous-titres en trop')
+        raise Etranger(f'le dernier sous-titre commence à {_heure(lu[-1])} et la voix s’arrête à {_heure(t[-1])} : est-ce bien le calage de cet enregistrement ? S’il s’arrête avant la fin du texte, ôte les sous-titres en trop')
     # Un vers que suit un long silence n'en est pas plus long : c'est le temps de voix qui dit combien de passages attendre.
     voix = np.maximum(np.diff(np.interp(np.append(lu, bout) + cadres[0], np.arange(len(dit)) * PAS, dit)), .1)
     longs = voix * allure / max(float(np.median(voix[1:-1] if K > 3 else voix)), .1)

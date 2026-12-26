@@ -59,14 +59,22 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Les anciennes révisions et leur calendrier sont repris. Guide et mesures : `docs/APPRENTISSAGE.md`.
 
 ### Khassaïdes et œuvres
-- Nouvel espace dans Livres : une œuvre se lit vers par vers, avec phonétique, français et wolof au choix. Texte collé, pris dans « Mes fichiers » ou reçu d’un proche ; la source est obligatoire.
+- Nouvel espace dans Livres : une œuvre se lit vers par vers, avec phonétique, français et wolof au choix. Texte collé, pris dans tes fichiers ou reçu d’un proche ; la source est obligatoire.
 - Une ou plusieurs voix par œuvre (50 Mo par enregistrement). Le vers récité s’éclaire et reste au centre ; toucher un vers y amène le son. Répétition d’un passage 3 fois, 5 fois ou sans fin, vitesse, petit lecteur qui suit à l’accueil et dans Livres (sauf Qaṣâ’id, Studio et Dollu).
 - Atelier de calage : on marque le début de chaque vers en écoutant, puis on corrige au dixième de seconde. Sur un WAV simple, les silences proposent un repère.
 - Envoi d’une œuvre en un fichier, avec ou sans ses voix ; les notes restent privées. Dans l’application Android, le texte et les repères s’enregistrent enfin où l’on veut (le bouton n’y faisait rien). La sauvegarde garde textes, repères et notes, pas les enregistrements.
 - « Apprendre ce texte » envoie l’œuvre dans l’Apprentissage. Depuis le Patrimoine Soufi, une œuvre s’ouvre si son texte est là ; sinon sa fiche s’affiche, sans texte inventé.
 - « Vérifier à l’oreille » : chaque début de vers se fait entendre, l’un après l’autre ; on répond « Juste » ou on le déplace d’un dixième de seconde. La place est retenue. Une voix à vérifier devient « vérifiée » au dernier « Juste », et le redemande si un repère bouge ensuite.
 - Une œuvre reçue que l’on a déjà la complète : ses voix et ses repères s’ajoutent, sans effacer ceux qui étaient là.
-- Les deux moitiés d’un vers se séparent aussi par l’étoile d’un texte arabe, ou par trois points tapés entre elles.
+- « Ajouter » tient en un bouton, « Choisir mes fichiers » : textes, Word, LibreOffice, EPUB, pages web, sous-titres, enregistrements et œuvres reçues se choisissent ensemble, une œuvre ou tout un dossier. Chaque fichier est reconnu et rangé avec son œuvre ; une carte par œuvre dit ce qui lui manque ; le cheikh, la source et le genre s’écrivent une fois « Pour toutes » ; « Tout enregistrer » garde celles qui sont complètes. Un fichier illisible est nommé et n’arrête pas les autres.
+- Depuis WhatsApp ou tes fichiers, « Partager » puis « TURÂTH · Ajouter une œuvre » ouvre cette page avec les textes et les enregistrements choisis, quarante à la fois.
+- « La fiche TURÂTH » : un même modèle pour tous les documents, à copier ou à partager, avec sa consigne pour la personne qui les prépare. L’application la lit, et écrit celle d’une œuvre déjà là (« Envoyer cette œuvre » › « Sa fiche (texte) »).
+- Jusqu’à seize voix par œuvre dès l’ajout, chacune avec son nom, Kurel ou Rajass et sa source. Une voix dont l’enregistrement manque, ou pèse trop lourd, garde ses temps jusqu’à ce qu’on le lui donne.
+- Sans fiche, le texte se reconnaît tout seul : les numéros, les titres, la phonétique et les traductions, sous chaque vers ou à la suite. Les deux moitiés se trouvent à l’étoile, à un blanc, à la phonétique ou au mètre : sept mètres classiques essayés, écrits d’une pièce, coupés juste. Ce dont l’application doute est à relire, vers par vers ; elle ne corrige ni n’ajoute rien.
+- Déplacer la coupe d’un vers se fait en touchant un mot. Une œuvre enregistrée se corrige encore, un vers ou tout le texte : les repères des voix, les notes et les vers gardés suivent.
+- Un enregistrement joint avec ses sous-titres est calé aussitôt, à vérifier à l’oreille.
+- Une œuvre renvoyée par quelqu’un rejoint la tienne même si tu as corrigé ton texte entre-temps : le tien reste.
+- Rien de ce qui attend ne se perd : une liste commencée et des corrections pas encore enregistrées reviennent, même si l’application s’est fermée ; une feuille refermée trop tôt garde ce que tu y avais écrit. Une sauvegarde restaurée nomme les œuvres que tu avais corrigées depuis, et rend aussi les notes et les voix en attente.
 - Aucune œuvre n’est fournie avec l’application, et rien n’est publié en ligne. Guide : `docs/OEUVRES.md`.
 
 ### Qaṣâ’id des Cheikhs
@@ -75,15 +83,25 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Écoute suivie sans coupure, chaque vers une, trois ou cinq fois, passage répété, vitesse de 0,75× à 1,25× sans changer la hauteur, minuterie de sommeil, écoute écran éteint avec ses boutons. Écran éteint, trois minutes se préparent d’avance : un réseau qui se perd un moment ne coupe pas la voix.
 - Hors connexion : ce qui a été écouté reste sur l’appareil, et une voix entière se télécharge d’un appui, avec son poids. Pause, reprise au dernier octet, annulation, place occupée et effacement voix par voix. Si le réseau manque en pleine écoute, une voix gardée se propose au même vers.
 - Accueil par cheikh, avec des médaillons sans portrait, filtres Kurel et Rajass, recherche qui ignore accents et signes, reprise au vers où l’on était, partage d’un vers en image.
+- Plein écran : le vers en cours, seul et en grand, ses mots allumés l’un après l’autre (une estimation, entre deux repères de la voix), sur un fond qui respire avec elle. « Le Fil », en tête de l’onglet, mène d’un court passage à un autre et d’un maître à l’autre ; « Suivre en entier » ouvre la qaṣîda au vers que l’on entend. On glisse d’un vers à l’autre, et vers la fin de chaque passage, « Ensuite » dit lequel suit. La voix ne s’arrête ni en y entrant, ni en en sortant.
+- L’accueil de l’application rend la qaṣîda commencée, au vers même où l’on en est : « Reprendre » l’ouvre en grand et la voix part. Rien n’est commencé : la carte ouvre « Le Fil ». Les Qaṣâ’id ont aussi leur raccourci, en haut de l’accueil ; le Patrimoine reste dans « Livres » et dans le « Portrait du jour ».
+- Une qaṣîda parue depuis la dernière visite porte l’étiquette « Nouvelle », jusqu’à ce qu’on l’ouvre ou pendant trois semaines : un filtre les réunit en tête de la liste, et la carte de l’accueil y mène. L’appareil le sait en comparant la liste reçue à celle qu’il avait ; rien n’est envoyé.
 - Prêt pour des centaines de qaṣâ’id : la liste se dessine par tranches de quarante lignes, un filtre « Favoris » rejoint « Téléchargées », et la flèche du haut ramène à la ligne que l’on avait quittée. La liste n’est plus lue au lancement de l’application, ni rangée dans la mémoire que se partagent les rubriques.
 - Recueils : les parties d’une œuvre longue, ou les poèmes d’un même livre, tiennent en une ligne (« 12 parties sur 30 ») et ont leur page. Le lecteur dit la place (« Partie 3 / 30 »), mène à la partie précédente et à la suivante, et les enchaîne avec la même voix, écran éteint aussi.
 - La liste publiée peut s’enrichir sans casser les applications déjà installées : ce qu’une application ne sait pas lire est laissé de côté, et elle invite à se mettre à jour.
 - « Vérifier cet appareil » essaie la lecture, la vitesse et l’écran éteint avec des sons de synthèse, et dit ce qui marche. L’essai « écran éteint » ne compte plus un son ralenti pour un arrêt, et demande ce que l’on a entendu.
 - Chaque voix porte son nom, sa source et l’accord de diffusion, visibles sous le texte. Aucun son ni texte n’est fourni avec l’application : ils viennent d’un site public séparé, et chaque morceau est contrôlé avant d’être gardé. Seules adresses ajoutées : ce site et ses suites possibles, `-2` à `-99`.
 - Outil de préparation : il propose les débuts de vers et les reprises d’un enregistrement, dit quand il doute, et ne publie qu’une voix vérifiée à l’oreille dans l’application. Il sait aussi retirer une voix, en ajouter une après coup, caler un enregistrement qui s’arrête avant la fin du texte, et ranger une qaṣîda dans un recueil, à son rang. Il part aussi de sous-titres déjà calés, même mal : il en tire le texte sans rien corriger, refait chaque début sur la voix, reconnaît les vers redits à leurs paroles, et dit combien de débuts ces paroles confirment, combien suivent un silence, et quelles parties sont à écouter en entier. Guide, format et mesures : `docs/QASAID.md`.
-- L’atelier en ligne : le même outil, sur les machines de GitHub, cale les voix qu’on lui envoie, les rend à écouter et publie ce que l’oreille a accepté. Sans ordinateur et sans frais. Guide : `docs/ATELIER.md`.
+- Récitations de plus d’une heure : les temps s’écrivent avec l’heure (1:02:03).
 - Les six onglets de l’espace Livres passent sur deux rangées quand l’écran est trop étroit pour une seule.
 - Sur iPhone aussi, avec le vers en cours et ses commandes sur l’écran verrouillé, et une lecture simple de secours pour les Safari qui n’enchaînent pas les vers. « Vérifier cet appareil » a réussi sur un iPhone 14.
+
+### L’atelier
+- L’espace de qui publie pour tous, au bas des œuvres : choisir ses fichiers, écouter, publier. Une machine de GitHub cale chaque vers sur la voix, rend le résultat à l’application, et met en ligne ce que l’oreille a accepté. Sans ordinateur et sans frais. Guide : `docs/ATELIER.md`.
+- Une seule carte dit quoi faire maintenant. L’oreille n’entend que les débuts dont l’outil doute, et quelques témoins ; un témoin faux en fait écouter dix autres, un deuxième tout le reste.
+- Ce qui manque pour publier (d’où vient l’enregistrement, qui a donné son accord) se demande une fois, pour toutes les voix. Une correction se publie en un geste, sans changer d’adresse ; une qaṣîda se retire en deux.
+- Un envoi coupé reprend au dernier morceau. Un enregistrement de plus de 50 Mo part entier, jusqu’à 500 Mo, et la voix qui revient est légère. Ce qui est commencé sur un appareil se continue sur un autre.
+- Il faut une clé GitHub, limitée au seul dépôt des voix. Elle reste chiffrée sur l’appareil ; ni la sauvegarde ni une œuvre envoyée ne l’emportent. Sans clé, rien ne change dans l’application. Seule adresse ajoutée : ce dépôt, par l’interface publique de GitHub.
 
 ### Studio de répétition
 - Nouvel onglet « Studio » dans l'espace Livres, pour répéter une qaṣîda avec son Kourel : les pages (PDF ou photos) et l'audio de référence sur le même écran.

@@ -1,6 +1,7 @@
 """Essaie une seule rubrique dans un navigateur, sur la page déjà construite par construire.sh.
 Usage : python3 server/android/verifier.py <dossier> <rubrique> [largeurxhauteur …]
 La rubrique apporte son contrôle : <rubrique>/check_<rubrique>.py, fonction check_<rubrique>(browser, route, entry, width, height, capture).
+Un contrôle de plus dans une rubrique s'essaie sous son nom : « scene » trouve qasaid/check_scene.py.
 Les captures vont dans <dossier>/captures. Rien ne sort sur le réseau."""
 from importlib import import_module
 from pathlib import Path
@@ -14,11 +15,13 @@ ENTREE = 'https://appassets.androidplatform.net/assets/www/index.html'
 
 
 def main():
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    ici = Path(__file__).resolve().parent
+    sys.path.insert(0, str(ici))
     dossier, nom = Path(sys.argv[1]).resolve(), sys.argv[2]
+    range_dans = nom if (ici / nom / f'check_{nom}.py').is_file() else next(ici.glob(f'*/check_{nom}.py')).parent.name
     page_livree, captures = dossier / 'turath-v041/dist', dossier / 'captures'
     captures.mkdir(exist_ok=True)
-    controle = getattr(import_module(f'{nom}.check_{nom}'), f'check_{nom}')
+    controle = getattr(import_module(f'{range_dans}.check_{nom}'), f'check_{nom}')
 
     def route(r):
         u = urlparse(r.request.url)

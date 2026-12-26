@@ -144,13 +144,15 @@ async function envoyer(blob,nom,texte,whatsapp=true){
  try{await navigator.clipboard.writeText(texte)}catch{}
  return 'fichier'
 }
-/* ---- Vocaux reçus par « Partager vers TURÂTH » ---- */
+/* ---- Reçu par « Partager vers TURÂTH » : des vocaux, ou les textes et les sons d'une œuvre ---- */
 async function recus(){if(!pont())return [];try{return (await demander({op:'recus'},6000)).fichiers||[]}catch{return []}}
 async function recu(f){
- const parts=[];let pos=0;
- for(;;){const r=await demander({op:'lire',n:f.n,pos});if(!r.ok)throw Error('Ce vocal n’a pas pu être lu : partage-le de nouveau.');
-  const o=Uint8Array.from(atob(r.d),c=>c.charCodeAt(0));parts.push(o);pos+=o.length;if(r.fin||!o.length)break}
- return new File(parts,f.nom||'vocal',{type:f.type||'audio/ogg'})
+ let b=new Blob([]),parts=[],pos=0,n=0;
+ for(;;){const r=await demander({op:'lire',n:f.n,pos});if(!r.ok)throw Error('Ce fichier n’a pas pu être lu : partage-le de nouveau.');
+  const o=Uint8Array.from(atob(r.d),c=>c.charCodeAt(0));parts.push(o);pos+=o.length;n+=o.length;
+  if(n>8e6){b=new Blob([b,...parts]);parts=[];n=0}      // un long enregistrement ne s'entasse pas en mémoire
+  if(r.fin||!o.length)break}
+ return new File([b,...parts],f.nom||'vocal',{type:f.type||(f.sorte==='texte'?'text/plain':'audio/ogg')})
 }
 const viderRecus=()=>pont()?demander({op:'vider'}).catch(()=>{}):null;
 const surEvenement=f=>{brancher();evenements.add(f)};

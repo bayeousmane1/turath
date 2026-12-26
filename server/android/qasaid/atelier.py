@@ -23,7 +23,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -126,7 +125,12 @@ class GitHub:
         for f in list(lot['assets']):
             if f['name'] == nom:
                 self.oter(lot, f)
-        f = self.json('POST', f"{self.envois}/releases/{lot['id']}/assets?{urllib.parse.urlencode({'name': nom, **({'label': etiquette} if etiquette else {})})}", octets, sorte)
+        try:
+            f = self.json('POST', f"{self.envois}/releases/{lot['id']}/assets?{urllib.parse.urlencode({'name': nom, **({'label': etiquette} if etiquette else {})})}", octets, sorte)
+        except Refus as e:
+            if e.code != 404:
+                raise
+            return None                        # on a renoncé à ce lot : plus personne n'attend cette pièce
         if (f.get('label') or '') != etiquette:
             f = self.json('PATCH', f"releases/assets/{f['id']}", {'name': nom, 'label': etiquette})
         lot['assets'].append(f)
@@ -324,19 +328,15 @@ def caler(lots, numero, rang):
             e['refus'] = preparer.clair(x)
         except (Refus, preparer.Arret):
             raise                              # la machine est tombée, pas la voix
-        except Exception as x:                 # noqa: BLE001 : le journal est public, la cause va dans le lot
-            e['refus'] = f'une erreur que l’atelier ne connaît pas : {type(x).__name__}, {str(x)[:200]}'
+        except Exception as x:                 # noqa: BLE001 : le journal est public, la cause va dans les notes du lot
+            e['refus'] = 'l’atelier n’a pas pu caler cette voix'
+            print(f'{type(x).__name__} : {str(x)[:200]}', file=dit)
     e['notes'] = [x.strip() for x in dit.getvalue().splitlines() if x.strip() and not x.startswith('À ouvrir') and not re.match(r' +(écoute \d|\d passages? par vers)', x)][:80]
     lots.joindre(lot, f"voix-{d['n']}-{rang}.json", court(e).encode(), sorte='application/json')
     print('Refusée : la raison est dans le lot.' if e['refus'] else 'Calée.')
 
 
 # ---- Publier ----
-
-def nu(s):
-    """Les seules lettres et chiffres, sans accent ni casse."""
-    return ''.join(c for c in unicodedata.normalize('NFKD', s).casefold() if c.isalnum())
-
 
 def git(depot, *a, **plus):
     r = subprocess.run(['git', '-C', str(depot), *a], capture_output=True, text=True, encoding='utf-8', **plus)
@@ -412,9 +412,10 @@ def fiche_de(c, d, depot):
     if x:
         assert not x.get('exemple'), f"« {d['id']} » est le nom d’un exemple : change l’adresse de cette qaṣîda"
         connus = {m[k]: m['id'] for m in json.loads((ICI.parent / 'patrimoine/maitres.json').read_text(encoding='utf-8'))['maitres'] for k in ('id', 'nom')}
-        assert nu(connus.get(la['maitre'], la['maitre'])) == nu(connus.get(p['maitre'], p['maitre'])), f"une autre qaṣîda porte déjà l’adresse « {d['id']} » : « {la['titre']} ». Change celle-ci"
-        ici = {v['id'] for v in p['voix']}
+        assert preparer.nu(connus.get(la['maitre'], la['maitre'])) == preparer.nu(connus.get(p['maitre'], p['maitre'])), f"une autre qaṣîda porte déjà l’adresse « {d['id']} » : « {la['titre']} ». Change celle-ci"
+        ici, rangs = {v['id'] for v in p['voix']}, {v['id']: i for i, v in enumerate(la['voix'])}
         p['voix'] += [{k: v[k] for k in ('id', 'nom', 'style', 'origine', 'source', 'accord', 'depot') if k in v} for v in la['voix'] if v['id'] not in ici]
+        p['voix'].sort(key=lambda v: rangs.get(v['id'], len(rangs)))      # chacune garde sa place, et une nouvelle vient après elles
     if d['voix']:                              # les voix d'une même demande vont ensemble
         ou = place(depot, sum(t['octets'] for t in f['pistes'] if t['id'] in d['voix']))
         p['voix'] = [{**v, 'depot': ou} if 'de' in v else v for v in p['voix']]
@@ -466,6 +467,7 @@ def clore(lots, depot, seul=None, passees=(), envoyer=True):
     en_ligne, change, encore, n = [], False, False, 0
     passees = {(v['lot'], v['rang']) for v in passees}
     for lot in [lots.lot(seul)] if seul else lots.lots():
+        lot = lot and attendue(lot) and lots.lot(lot['id'])      # relu à son tour : on a pu y renoncer pendant que l'atelier s'occupait des autres
         a = lot and attendue(lot)
         if not a:
             continue
@@ -493,6 +495,10 @@ def clore(lots, depot, seul=None, passees=(), envoyer=True):
         repondre(lots, lot, d['n'], 'prete' if any(not e['refus'] for e in voix.values()) else 'refusee', {'voix': voix})
         n += 1
     if change and envoyer:
+        if any(demande(lots.lot(lot['id']) or {}) != d for lot, d, _ in en_ligne):      # on vient de renoncer à l'une d'elles : tout se refait sans elle
+            for x in depots(depot):
+                git(x, 'reset', '-q', '--hard', 'origin/main')
+            return clore(lots, depot, seul, passees)
         for x in reversed(depots(depot)):      # les suites d'abord : le catalogue n'annonce que des voix déjà là
             if tete(x) != git(x, 'rev-parse', 'origin/main'):
                 git(x, 'push', '-q', 'origin', 'HEAD:main')      # refusé si quelqu'un a envoyé entre-temps : rien n'est dit publié, et le prochain passage repart de là

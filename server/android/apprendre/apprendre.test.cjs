@@ -45,7 +45,10 @@ test('Warsh dans la numérotation de l’application',()=>{
   a.deepEqual(T.regrouper(['a ۖ','ا ب ۖ ت','ث'].slice(1),[2,1,1],''),['ا ب ۖ','ت','ث']);a.throws(()=>T.regrouper(['ب ت'],[1],''));a.equal(T.regrouper(['ب ت'],[0,2],'بسم')[0],'بسم');
 });
 test('Un texte ajouté : une ligne à la fois, avec ou sans lettres arabes',async()=>{
-  const t=T.ouvrir({corpus:Q,coupes:[],livre:async()=>['بيت أول للتجربة','','Ligne en français','***']}),l=await t.texte('x1');a.deepEqual(l.map(v=>[v.cle,v.arabe,v.mots.length]),[['Lx1:1',true,3],['Lx1:2',false,3]]);
+  const t=T.ouvrir({corpus:Q,coupes:[],livre:async()=>['بيت أول للتجربة','','Ligne en français','***']}),l=await t.texte('x1');
+  // Une œuvre corrigée s'apprend corrigée ; un livre, qui ne change pas, n'est lu qu'une fois.
+  let dit='Le vent se lève';const o=T.ouvrir({corpus:Q,coupes:[],livre:async()=>[dit]});for(const id of ['oe_x','x'])await o.texte(id);dit='Le vent tombe';a.deepEqual([(await o.texte('oe_x'))[0].t,(await o.texte('x'))[0].t],['Le vent tombe','Le vent se lève']);
+  a.deepEqual(l.map(v=>[v.cle,v.arabe,v.mots.length]),[['Lx1:1',true,3],['Lx1:2',false,3]]);
 });
 
 test('La mémoire : réussir éloigne le retour, oublier le rapproche',()=>{

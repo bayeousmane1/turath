@@ -181,26 +181,30 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
  /* Ce qui a été entendu reste, même si le téléchargement qui l'a apporté est annulé ensuite. */
  const ecoute=k=>{for(const t of telecharges.values())t.ajouts.delete(k)};
  const manque=m=>!gardes.has(m.cle)&&!recus.has(m.cle);
- const delaisser=(d,i,vers=2)=>{
+ /* « prevu » : ce qui se demande pour après, ailleurs que dans la voix que l'on écoute. L'un et l'autre n'abandonnent que leurs propres demandes. */
+ const delaisser=(d,i,vers=2,prevu=false)=>{
   const utiles=new Set(C.preparer(d,i,vers).map(j=>d.m[j].cle));utiles.add(d.m[i].cle);
-  for(const f of fond)if(!f.cles.some(k=>utiles.has(k)))f.arret.abort();
+  for(const f of fond)if(f.prevu===prevu&&!f.cles.some(k=>utiles.has(k)))f.arret.abort();
   return utiles
  };
  /* Le morceau voulu d'abord, sans attendre que le lecteur soit prêt à le recevoir ; puis les vers qui viennent, en fond.
     Ce qui n'est plus utile est abandonné ; ce qui est déjà en chemin continue, sauf s'il est loin derrière d'autres dans un téléchargement.
-    Quand le fichier ne peut venir qu'en entier, tout ce qui manque se demande en une fois : le relire depuis le début à chaque vers coûterait bien plus. */
- async function preparer(d,i,vers=2){
+    Quand le fichier ne peut venir qu'en entier, tout ce qui manque se demande en une fois : le relire depuis le début à chaque vers coûterait bien plus. Ce qui n'est
+    que prévu, lui, attend alors son heure : un passage du Fil ne vaut pas un fichier entier d'avance. */
+ async function preparer(d,i,vers=2,prevu=false){
   await pret();
-  const utiles=delaisser(d,i,vers),voulus={...d,m:d.m.filter(m=>utiles.has(m.cle)&&m.i!==i)};
+  const utiles=delaisser(d,i,vers,prevu),voulus={...d,m:d.m.filter(m=>utiles.has(m.cle)&&m.i!==i)};
   const loin=(k,rang)=>{const x=recus.get(k);return!!x&&!x.n&&x.devant()>rang},utile=k=>!gardes.has(k)&&!secours.has(k)&&!recus.has(k);
   const partir=(l,presse)=>{
-   const f={arret:new AbortController,cles:l.m.map(m=>m.cle)};fond.add(f);if(presse)urgences++;
+   const f={arret:new AbortController,cles:l.m.map(m=>m.cle),prevu};fond.add(f);if(presse)urgences++;
    f.fin=course(d,l,{arret:f.arret.signal,priorite:presse?'high':'low'}).catch(()=>{}).finally(()=>{fond.delete(f);if(presse)urgences--})
   };
-  if(!plages){const m=d.m.filter(m=>utile(m.cle));if(m.length)partir({m},true);return}
-  if(utile(d.m[i].cle)||loin(d.m[i].cle,0))partir({m:[d.m[i]]},true);
+  if(!plages){const m=prevu?[]:d.m.filter(m=>utile(m.cle));if(m.length)partir({m},true);return}
+  if(utile(d.m[i].cle)||loin(d.m[i].cle,0))partir({m:[d.m[i]]},!prevu);
   for(const l of C.lots(voulus,{has:k=>!utile(k)&&!loin(k,2)}))if(!l.m.some((m,n)=>n&&l.m[n-1].b!==m.a))partir(l)
  }
+ /* Ce morceau est là : rangé, ou en mémoire faute de place. */
+ const present=m=>gardes.has(m.cle)||secours.has(m.cle);
  const relacher=(cles=null)=>Promise.all([...fond].filter(f=>!cles||f.cles.some(k=>cles.includes(k))).map(f=>{f.arret.abort();return f.fin}));
  /* La personne insiste : une demande endormie jusqu'au prochain essai repart tout de suite. */
  function insister(){for(const x of recus.values())x.secouer()}
@@ -322,7 +326,7 @@ function creer({magasin=tiroir(),site,demander=(u,o)=>fetch(u,o),attendre=attent
   const l=[...telecharges.values()];for(const t of l)t.arret.abort();await Promise.all([relacher(),...l.map(t=>t.promesse)]);
   telecharges.clear();await pret();await oter([...gardes,...secours.keys()])
  }
- return{vider,insister,ancienne,get pret(){return pret()},gardes,flux,preparer,relacher,telecharger,suspendre,annuler,etat,fiche,fiches,gardee,parcourir,rayons,menage,accorder,resume,effacer,oter,telecharges,get pleine(){return pleine},get coupee(){return coupee},get plages(){return plages}}
+ return{vider,insister,ancienne,present,get pret(){return pret()},gardes,flux,preparer,relacher,telecharger,suspendre,annuler,etat,fiche,fiches,gardee,parcourir,rayons,menage,accorder,resume,effacer,oter,telecharges,get pleine(){return pleine},get coupee(){return coupee},get plages(){return plages}}
 }
 return{creer,tiroir,FILE}
 })();

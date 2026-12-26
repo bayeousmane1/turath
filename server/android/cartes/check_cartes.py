@@ -274,6 +274,7 @@ def check_cartes(browser, route, entry, width, height, capture):
     p.goto(entry + '#oeuvres')
     oe = lambda k: p.locator('[data-oe="' + k + '"]').first.click()
     p.locator('.oe-carte a').click()
+    p.locator('a[href$="/coller"]').click()
     p.fill('#oe-colle', VERS)
     oe('apercu')
     for k, v in [('titre', 'Le jardin au matin'), ('maitre', 'Camille'), ('source', 'Carnet de voyage')]:
@@ -290,7 +291,9 @@ def check_cartes(browser, route, entry, width, height, capture):
     toucher('envoyer', 'window.__cartes.envoi')
     envoyees('statut', 1)
     assert js('__cartes.envoi.texte') == 'Camille · Le jardin au matin'
-    p.locator('.ca-feuille [data-ca=fermer]').click()
+    p.go_back()  # Retour referme la carte, et laisse l'œuvre où elle était
+    attendre("!document.querySelector('.ca-feuille').open")
+    assert js("document.querySelectorAll('.oe-vers [data-oe^=\"vers:\"]').length") == 4, js('location.hash')
 
     # ---- Une étape du Patrimoine : notre texte, avec l'illustration du lieu ----
     p.goto(entry + '#patrimoine')

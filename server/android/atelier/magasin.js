@@ -1,0 +1,22 @@
+/* L'atelier, sur l'appareil : la clé, ce qui est en route, les morceaux déjà envoyés, pour qu'une coupure n'en refasse aucun, et les enregistrements trop lourds pour une œuvre, le temps qu'il les allège.
+   Rien de tout cela n'entre dans la sauvegarde. */
+const AtelierMagasin=(()=>{
+'use strict';
+let ouverture;
+const base=()=>ouverture??=new Promise((ok,non)=>{
+ const r=indexedDB.open('turath-atelier-1',1);
+ r.onupgradeneeded=()=>['cle','envois','sons','gros'].forEach(n=>r.result.createObjectStore(n));
+ r.onsuccess=()=>ok(r.result);r.onerror=()=>{ouverture=undefined;non(r.error)}
+});
+async function agir(n,op,...a){
+ const db=await base();
+ return new Promise((ok,non)=>{const t=db.transaction(n,op.startsWith('get')?'readonly':'readwrite'),r=t.objectStore(n)[op](...a);t.oncomplete=()=>ok(r.result);t.onabort=()=>non(OeuvresMagasin.dire(t.error))})
+}
+/* La clé est chiffrée par une autre, que le navigateur garde pour lui et ne donne à aucun programme : une copie des fichiers de l'appareil ne la livre pas. */
+async function garderCle(texte){
+ const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),iv=crypto.getRandomValues(new Uint8Array(12));
+ return agir('cle','put',{k,iv,s:await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(texte))},'github')
+}
+async function cle(){const x=await agir('cle','get','github');return x?new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:x.iv},x.k,x.s)):''}
+return {agir,garderCle,cle,oublierCle:()=>agir('cle','delete','github')}
+})();

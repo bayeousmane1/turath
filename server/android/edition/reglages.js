@@ -77,11 +77,11 @@ const Reglages=(()=>{
   }
   async function restaurer(){
     const s=venu;if(!s)return;venu=null;
-    const fait=[],rate=[];
-    for(const [nom,g] of gardes())if(s.contenu[nom])try{await g.rendre(s.contenu[nom]);fait.push(nom)}catch{rate.push(nom)}
+    const rate=[],dits=[];      // dits : ce que les rubriques en disent elles-mêmes ; une panne de l'appareil, elle, parlerait anglais
+    for(const [nom,g] of gardes())if(s.contenu[nom])try{const dit=await g.rendre(s.contenu[nom]);if(typeof dit==='string'&&dit)dits.push(dit)}catch(err){rate.push(nom);if(err.name==='Error')dits.push(err.message)}
     if(s.contenu.reglages&&neuf()){etat=sain(s.contenu.reglages);changer('theme',etat.theme)}
     route();
-    $('#rg-venu').innerHTML=rate.length?`<p class="rg-erreur" role="alert">Une partie n’a pas pu être restaurée (${e(rate.join(', '))}). Le reste est en place.</p>`:`<p class="rg-ok">${icon('coche',18)} Tout est restauré.</p>`;
+    $('#rg-venu').innerHTML=rate.length?`<p class="rg-erreur" role="alert">Une partie n’a pas pu être restaurée (${e(rate.join(', '))}). Le reste est en place.${dits.map(m=>'<br>'+e(m)).join('')}</p>`:`<p class="rg-ok">${icon('coche',18)} <span>${dits.length?'Ta sauvegarde est revenue.'+dits.map(m=>'<br>'+e(m)).join(''):'Tout est restauré.'}</span></p>`;
     $('#rg-venu').scrollIntoView({block:'nearest'});
   }
   main.addEventListener('click',ev=>{

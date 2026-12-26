@@ -10,7 +10,7 @@ const texte=(s,n=240)=>typeof s==='string'&&s.length<=n&&!/[\x00-\x08\x0b-\x1f\x
 const requis=(s,n)=>texte(s,n)&&!!s.trim();
 const libre=(s,n)=>s===undefined||texte(s,n);
 const vrai=x=>x===undefined||x===true;
-const RESERVES=['cache','essai','cheikh','recueil'];  // des adresses de l'onglet : #qasaid/cache…
+const RESERVES=['cache','essai','cheikh','recueil','fil'];  // des adresses de l'onglet : #qasaid/cache…
 const cleQ=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]{1,59}$/.test(s)&&!RESERVES.includes(s);
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[0-9a-f]+$/.test(s);
 const liste=(l,min,max)=>Array.isArray(l)&&l.length>=min&&l.length<=max;
@@ -159,7 +159,8 @@ function deplier(v){
  if(DEPLIEES.has(v))return DEPLIEES.get(v);
  let place=octetsDe(v.tete);
  const m=v.morceaux.map(([debut,octets,cle,vers,genre],i,l)=>{const x={i,debut,fin:i+1<l.length?l[i+1][0]:v.duree,octets,cle,vers,reprise:vers>=0&&!genre,a:place,b:place+octets,moities:[]};place+=octets;return x});
- for(const [ms,,marque] of v.reperes)if(marque===2){const x=m[dernier(m,ms)];if(x)x.moities.push(ms)}
+ // « attaque » : l'instant où la voix part vraiment, un souffle après le début du morceau.
+ for(const [ms,,marque] of v.reperes){const x=m[dernier(m,ms)];if(!x)continue;if(marque===2)x.moities.push(ms);else x.attaque??=ms}
  const premiers=new Map;for(const x of m)if(x.vers>=0&&!x.reprise&&!premiers.has(x.vers))premiers.set(x.vers,x.i);
  const o={v,id:v.id,nom:v.nom,style:v.style,duree:v.duree,poids:m.reduce((s,x)=>s+x.octets,0),m,premiers,reprises:m.some(x=>x.reprise)};
  DEPLIEES.set(v,o);return o
@@ -196,10 +197,10 @@ function changer(d,i,autre){
 }
 /* La voix w d'une qaṣîda, retrouvée parmi celles (l) de sa voisine dans un recueil : par le nom que l'on voit à l'écran d'abord, puis par son identifiant. */
 const memeVoix=(l,w)=>l.find(v=>v.nom===w.nom&&v.style===w.style)||l.find(v=>v.nom===w.nom)||l.find(v=>v.id===w.id&&v.style===w.style);
-/* Le morceau d'après. ici : {i, tour} ; regles : {fois: chaque vers dit n fois, boucle: {x, y, fois} d'un morceau à un autre, sans: sauter les reprises}.
-   Rend {i, tour}, avec fini:true quand une boucle vient de se terminer, ou null à la fin. */
+/* Le morceau d'après. ici : {i, tour} ; regles : {fois: chaque vers dit n fois, boucle: {x, y, fois} d'un morceau à un autre, sans: sauter les reprises,
+   borne: le dernier morceau à dire, quand on n'écoute qu'un passage}. Rend {i, tour}, avec fini:true quand une boucle vient de se terminer, ou null à la fin. */
 function suivant(d,ici,regles={}){
- const n=d.m.length,joue=k=>!(regles.sans&&d.m[k].reprise),tour=ici.tour||1;
+ const n=Math.min(d.m.length,(regles.borne??Infinity)+1),joue=k=>!(regles.sans&&d.m[k].reprise),tour=ici.tour||1;
  let k=ici.i+1;while(k<n&&!joue(k))k++;
  const B=regles.boucle;
  if(B&&ici.i>=B.x&&ici.i<=B.y){
@@ -230,6 +231,151 @@ function voisin(d,i,sens){
  if(sens>0){for(let k=b+1;k<d.m.length;k++)if(d.m[k].vers>=0&&!d.m[k].reprise)return k;return -1}
  for(let k=a-1;k>=0;k--)if(d.m[k].vers>=0&&!d.m[k].reprise)return k;
  return -1
+}
+
+/* ---- Les mots qui s'allument ----
+   La voix n'est repérée qu'à la moitié de vers. À l'intérieur, le temps se partage entre les mots au poids de leurs syllabes, brèves et longues, quand les voyelles
+   sont écrites ; sinon au nombre de leurs lettres. C'est une estimation, et jamais une mesure : rien à l'écran ne dit le contraire. */
+const demis=v=>[v[0],v[1]].filter(s=>typeof s==='string'&&s.trim());  // une moitié vide ne compte pas
+/* Un texte en bouts qui, mis à la suite, le redonnent tel quel : les mots, et ce qui les sépare (espaces, signe isolé). */
+const enMots=s=>String(s??'').split(/(\s+)/).filter(Boolean).map(x=>({s:x,mot:/[\p{L}\p{N}]/u.test(x)}));
+const SIGNES=/([\u0621-\u064a\u066e-\u06d3])([\u064b-\u065f\u0670\u06d6-\u06ed\u08d3-\u08ff]*)/g;
+/* Le poids d'un mot, en brèves : « ma » 1, « mâ » ou « man » 2. Ne se prononcent pas : l'alif de liaison (sauf en tête de la moitié), le lâm que la lettre suivante
+   absorbe, l'alif qui suit un tanwîn ou un wâw de pluriel. Le trait qui allonge une ligne (ـ) n'est pas une lettre. */
+function poids(mot,tete=false){
+ mot=mot.normalize('NFC').replace(/ـ/g,'');
+ const l=[...mot.matchAll(SIGNES)].map(([,c,m])=>({c,m,v:/[\u064e-\u0650]/.test(m),n:/[\u064b-\u064d]/.test(m),d:m.includes('\u0651')}));
+ if(!l.some(x=>x.m))return Math.max(1,(mot.match(/[\p{L}\p{N}]/gu)||[]).length);  // sans voyelles écrites, ou en lettres latines
+ let p=0;
+ l.forEach((x,i)=>{
+  const y=l[i-1],z=l[i+1],nue=!x.v&&!x.n&&!x.d;
+  if(x.n)p+=2;else if(x.v)p+=1;
+  if(x.d)p+=x.v||x.n?1:2;
+  if(x.m.includes('\u0670'))p+=1;
+  if(!nue)return;
+  if(x.c==='آ')p+=2;
+  else if(x.c==='ٱ'||x.c==='ا'&&!i)p+=tete&&!i?1:0;
+  else if('اى'.includes(x.c)&&y?.n)return;
+  else if(x.c==='ا'&&!z&&y?.c==='و'&&!y.v)return;
+  else if(x.c==='ا'&&i===1&&z?.c==='ل'&&!z.v&&!z.n&&!z.d)return;  // « wa n-nûr » : l'article après une lettre de liaison
+  else if(x.c==='ل'&&z?.d)return;
+  else p+=1
+ });
+ return Math.max(1,p)
+}
+/* La dernière syllabe d'une moitié est tenue. Sa part est réglée sur une vraie qaṣîda dite par une voix seule et par un groupe, où l'oreille de l'outil (paroles.py) a retrouvé
+   chaque mot : le dernier d'une moitié en prend quatre dixièmes. Le mot allumé est alors le bon les trois quarts du temps, et son voisin presque tout le reste.
+   Au-delà de LENT millisecondes par brève, ce n'est plus la voix, c'est le silence qui la suit : les mots ne s'y étirent pas. */
+const TENUE=.15,LENT=800;
+const mesurer=(textes,tete=true)=>textes.map(s=>{const l=enMots(s).filter(x=>x.mot).map((x,i)=>poids(x.s,tete&&!i)),somme=l.reduce((a,b)=>a+b,0);return{l,total:somme&&somme+Math.max(2,somme*TENUE)}});
+/* Des textes dits l'un après l'autre entre deux instants : quand commence chaque mot, et quand la voix finit, au plus tard à « fin ». */
+function repartir(textes,debut,fin,lent=LENT){
+ const M=mesurer(textes),total=M.reduce((s,x)=>s+x.total,0),de=Math.min(debut,fin),pas=total?Math.min((fin-de)/total,lent):0,l=[];let t=de;
+ for(const x of M){let u=t;for(const p of x.l){l.push(u);u+=p*pas}t+=x.total*pas}
+ return{l,fin:Math.min(fin,t)}
+}
+/* L'instant où commence chaque mot d'une moitié de vers, du premier au dernier. */
+const instants=(texte,debut,fin,lent)=>repartir([texte],debut,fin,lent).l;
+/* Les moments d'un morceau : la première moitié, puis la seconde, autant de fois qu'elle est dite. Sans repère entre les deux, un seul moment pour le vers entier. */
+function moments(x,v){
+ const l=demis(v),a=x.attaque??x.debut;
+ if(l.length<2||!x.moities.length)return[{textes:l,de:a,a:x.fin,rang:0}];
+ const n=enMots(l[0]).filter(y=>y.mot).length;
+ return[{textes:[l[0]],de:a,a:x.moities[0],rang:0},...x.moities.map((t,i)=>({textes:[l[1]],de:t,a:x.moities[i+1]??x.fin,rang:n}))]
+}
+/* L'allure de cette voix : la durée ordinaire d'une brève, d'après quelques dizaines de ses moitiés. Une moitié bien plus longue que les autres finit par un silence. */
+const ALLURES=new WeakMap;
+function allure(d,vers){
+ let k=ALLURES.get(d);if(k)return k;
+ const l=d.m.filter(x=>x.vers>=0&&vers[x.vers]),pas=Math.max(1,Math.floor(l.length/40)),r=[];
+ for(let i=0;i<l.length;i+=pas)for(const y of moments(l[i],vers[l[i].vers])){const n=mesurer(y.textes).reduce((s,z)=>s+z.total,0);if(n&&y.a>y.de)r.push((y.a-y.de)/n)}
+ r.sort((a,b)=>a-b);k=r.length?Math.min(LENT,r[r.length>>1]*1.6):LENT;ALLURES.set(d,k);return k
+}
+/* Ce que l'écran allume pendant le morceau i : [{t, k, vif}]. À partir de t, les k premiers mots du vers sont dits ; « vif » : le mot de rang k se dit. */
+function paroles(d,i,vers){
+ const x=d.m[i],v=vers[x?.vers];if(!v)return[];
+ const lent=allure(d,vers);
+ return moments(x,v).flatMap(y=>{const r=repartir(y.textes,y.de,y.a,lent),l=r.l.map((t,j)=>({t,k:y.rang+j,vif:true}));if(l.length&&y.a-r.fin>250)l.push({t:r.fin,k:y.rang+l.length,vif:false});return l})
+}
+
+/* ---- Le Fil ----
+   Des passages courts, l'un après l'autre, d'une qaṣîda puis d'une autre. Tout se décide ici, à partir d'une graine : les mêmes entrées donnent le même Fil. */
+/* Une voix découpée en passages : un à quatre vers qui se suivent dans le texte et dans la voix, d'une même partie, d'une trentaine de secondes quand les vers le permettent.
+   Chaque suite de vers se partage en parts égales, refrains compris : aucune ne finit par un reste d'un seul vers. x et y : le premier et le dernier morceau, reprises comprises. */
+const CIBLE=27e3,VERS_MAX=4,EXTRAITS=new WeakMap;
+function extraits(d,parties=[]){
+ let r=EXTRAITS.get(d);if(r)return r;r=[];
+ const tetes=new Set(parties.map(p=>p[0]));let l=[];
+ const partager=()=>{
+  const n=l.length,t=l.map((u,i)=>(i+1<n?d.m[l[i+1].x].debut:d.m[u.y].fin)-d.m[u.x].debut),total=t.reduce((s,x)=>s+x,0),parts=Math.min(n,Math.max(1,Math.ceil(n/VERS_MAX),Math.round(total/CIBLE)));let i=0,fait=0;
+  for(let k=1;k<=parts&&n;k++){
+   const reste=parts-k,min=Math.max(i+1,n-reste*VERS_MAX),max=Math.min(i+VERS_MAX,n-reste),but=total*k/parts;let j=i;
+   while(j<max&&(j<min||Math.abs(fait+t[j]-but)<=Math.abs(fait-but)))fait+=t[j++];
+   const u=l[i],w=l[j-1];r.push({a:u.v,b:w.v,x:u.x,y:w.y,ms:d.m[w.y].fin-d.m[u.x].debut,tete:!u.v||tetes.has(u.v)});i=j
+  }
+  l=[]
+ };
+ for(const m of d.m){
+  if(m.vers<0||m.reprise)continue;
+  if(l.length&&(m.vers!==l.at(-1).v+1||tetes.has(m.vers)))partager();
+  l.push({v:m.vers,x:m.i,y:passage(d,m.i)[1]})
+ }
+ partager();EXTRAITS.set(d,r);return r
+}
+/* Le passage où se trouve le morceau i ; pendant une introduction ou un refrain, celui qui vient. */
+const extraitA=(d,parties,i)=>{const l=extraits(d,parties);return l.find(x=>i<=x.y)||l.at(-1)};
+/* Un hasard qui se refait à l'identique, entre 0 et 1. */
+function sort(graine,tour,nom){
+ let h=2166136261^graine;const s=tour+'/'+nom;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
+ h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^h>>>16)>>>0)/4294967296
+}
+/* Des vers entendus : [début, fin, début, fin…], dans l'ordre, sans se toucher. */
+function joindre(l,a,b){
+ const r=[];for(let i=0;i<l.length;i+=2)if(l[i+1]<a-1||l[i]>b+1)r.push([l[i],l[i+1]]);else{a=Math.min(a,l[i]);b=Math.max(b,l[i+1])}
+ return[...r,[a,b]].sort((x,y)=>x[0]-y[0]).flat()
+}
+const entendus=(l,a,b)=>{let n=0;for(let i=0;i<l.length;i+=2)n+=Math.max(0,Math.min(b,l[i+1])-Math.max(a,l[i])+1);return n};
+/* Ce que le Fil retient : sa graine, le nombre de passages dits, et pour chaque qaṣîda le tour où elle est venue (t), le vers où commençait son passage (a) et les vers
+   entendus (d). Rien de tout cela ne touche à la place où l'on en est dans une qaṣîda que l'on suit. */
+const FIL_MAX=1500;
+function fil(o,graine=0){
+ const m={v:1,graine,tour:0,q:{}};if(!o||typeof o!=='object'||o.v!==1||!entier(o.graine,0,4294967295)||!entier(o.tour,0,1e9))return m;
+ m.graine=o.graine;m.tour=o.tour;if(o.geste===true)m.geste=true;if(entier(o.scene,1,9))m.scene=o.scene;  // les gestes déjà faits : ce que la page n'a plus à dire
+ const bon=l=>liste(l,0,400)&&l.length%2===0&&l.every((n,i)=>entier(n,0,2999)&&(!i||n>=l[i-1]+(i%2?0:2)));
+ Object.entries(o.q&&typeof o.q==='object'?o.q:{}).filter(([id,x])=>cleQ(id)&&x&&entier(x.t,0,m.tour)&&bon(x.d)).sort((a,b)=>b[1].t-a[1].t).slice(0,FIL_MAX)
+  .forEach(([id,x])=>{m.q[id]={t:x.t,d:[...x.d],...(entier(x.a,0,2999)?{a:x.a}:{})}});
+ return m
+}
+/* Un passage compte dès qu'il commence : le suivant ne le redonnera pas. */
+function filDit(m,id,x){m.tour++;m.q[id]={t:m.tour,a:x.a,d:joindre(m.q[id]?.d||[],x.a,x.b)};return m}
+/* La qaṣîda du passage suivant ; avant : {id, maitre, style} du passage que l'on quitte ; possible : celles que l'on peut entendre maintenant.
+   Jamais la même deux fois de suite quand il y en a une autre. Ensuite, dans cet ordre d'importance : un autre maître, une que l'on n'a pas entendue ou qui se repose depuis
+   longtemps, une autre façon de réciter ; le hasard départage. Une seule lecture de la liste : des milliers de titres ne se sentent pas. */
+function filQasida(l,m,{avant=null,maitre='',style='tous',possible=null}={}){
+ let choix=null,prix=Infinity,seule=null;
+ for(const q of l){
+  if(maitre&&q.maitre!==maitre||style!=='tous'&&!q.voix.some(v=>v.style===style)||possible&&!possible(q))continue;
+  if(q.id===avant?.id){seule=q;continue}
+  const x=m.q[q.id],p=(x?2/(1+(m.tour-x.t)/12)+.6*Math.min(1,entendus(x.d,0,2999)/q.vers):0)+(avant&&q.maitre===avant.maitre?1.5:0)+(avant&&!q.voix.some(v=>v.style!==avant.style)?.7:0)+.5*sort(m.graine,m.tour,q.id);
+  if(p<prix){prix=p;choix=q}
+ }
+ return choix||seule
+}
+/* La voix qui dira le passage : de l'autre style que la précédente s'il y en a une, et au hasard entre celles qui restent. */
+function filVoix(l,m,id,{avant=null,style='tous'}={}){
+ const bonnes=l.filter(v=>style==='tous'||v.style===style),autres=bonnes.filter(v=>avant&&v.style!==avant.style),c=autres.length?autres:bonnes;
+ return c[Math.floor(sort(m.graine,m.tour,'voix/'+id)*c.length)]||null
+}
+/* Le passage à dire, parmi l : l'un de ceux que l'on n'a pas entendus, ici ou en suivant la qaṣîda (loin : le vers le plus loin où l'on soit allé) ; de préférence le début
+   du texte ou d'une partie. Le même ne revient pas deux fois de suite, sauf s'il est seul. */
+function filPassage(l,m,id,loin=-1){
+ const e=m.q[id];let choix=null,prix=Infinity;
+ for(const x of l){
+  if(l.length>1&&x.a===e?.a)continue;
+  const n=x.b-x.a+1,su=Math.min(n,Math.max(entendus(e?.d||[],x.a,x.b),loin-x.a+1)),p=4*Math.max(0,su)/n+(x.tete?0:1)+.9*sort(m.graine,m.tour,id+'/'+x.a);
+  if(p<prix){prix=p;choix=x}
+ }
+ return choix
 }
 
 /* ---- Ce qui est gardé sur l'appareil ---- */
@@ -357,11 +503,19 @@ function reunir(a,b){
  return Object.keys(m.q).length>PLACES_MAX?memoire(m):m
 }
 const avancee=(vers,n)=>Math.round(100*(vers+1)/n);
+/* Celles qui ont paru depuis la dernière visite : {id : quand on l'a vue paraître}. La première liste reçue n'en apporte aucune : tout y serait nouveau. Une qaṣîda cesse de l'être
+   au bout de trois semaines, quand elle quitte le site, ou dès qu'on l'ouvre (la page l'ôte alors d'ici). l : la liste reçue ; avant : celle que l'on avait. Sans liste, on ne fait que relire. */
+const NEUVE=21*864e5,NEUVES_MAX=500;
+function neuves(deja,maintenant,l=null,avant=[]){
+ const vues=new Map(Object.entries(deja&&typeof deja==='object'?deja:{}).filter(([id,t])=>cleQ(id)&&entier(t,1,maintenant)&&maintenant-t<NEUVE));
+ const connues=new Set(avant.map(q=>q.id)),r=l?l.filter(q=>!q.exemple).map(q=>[q.id,vues.get(q.id)??(avant.length&&!connues.has(q.id)?maintenant:0)]).filter(x=>x[1]):[...vues];
+ return Object.fromEntries(r.sort((a,b)=>b[1]-a[1]).slice(0,NEUVES_MAX))
+}
 
 /* ---- Dire les choses ---- */
 const temps=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600);return (h?h+':'+String(Math.floor(s/60)%60).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0')};
-const minutes=ms=>ms<6e4?Math.round(ms/1000)+'\u00a0s':Math.round(ms/6e4)+'\u00a0min';
+const minutes=ms=>{const m=Math.round(ms/6e4),r=m%60;return ms<6e4?Math.round(ms/1000)+'\u00a0s':m<60?m+'\u00a0min':Math.floor(m/60)+'\u00a0h'+(r?'\u00a0'+String(r).padStart(2,'0'):'')};
 const mo=o=>o<1e5?Math.max(1,Math.round(o/1e3))+'\u00a0ko':(o<9.95e6?(o/1e6).toFixed(1).replace('.',','):Math.round(o/1e6))+'\u00a0Mo';
-return{VOIX_MAX,STYLES,FOIS,VITESSES,GENRES,NIVEAU,PLACES_MAX,catalogue,recueilDe,rangDans,nomVoisine,lignes,indexer,fiche,rayon,rayonLu,clesRayon,etatRayon,deplier,dernier,morceauA,versA,moitieA,passage,depart,changer,memeVoix,suivant,boucle,voisin,etat,versGarde,lots,preparer,plier,sons,trouve,filtrer,compter,decompte,neuf,memoire,reunir,avancee,temps,minutes,mo,octetsDe}
+return{neuves,VOIX_MAX,STYLES,FOIS,VITESSES,GENRES,NIVEAU,PLACES_MAX,catalogue,recueilDe,rangDans,nomVoisine,lignes,indexer,fiche,rayon,rayonLu,clesRayon,etatRayon,deplier,dernier,morceauA,versA,moitieA,passage,depart,changer,memeVoix,suivant,boucle,voisin,demis,enMots,poids,instants,paroles,extraits,extraitA,sort,joindre,entendus,fil,filDit,filQasida,filVoix,filPassage,etat,versGarde,lots,preparer,plier,sons,trouve,filtrer,compter,decompte,neuf,memoire,reunir,avancee,temps,minutes,mo,octetsDe}
 })();
 if(typeof module==='object')module.exports=QasaidCoeur;

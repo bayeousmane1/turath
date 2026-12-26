@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import atelier                    # noqa: E402
@@ -28,7 +30,7 @@ class Atelier(unittest.TestCase):
     def setUpClass(cls):
         cls.vers = essai.phrases(12, 3)
         x, cls.vrais = essai.recitation(cls.vers, graine=3, moitie=1.4, souffle=.4)
-        cls.son, cls.fin = exemple.wav(x), len(x) // 16
+        cls.x, cls.son, cls.fin = x, exemple.wav(x), len(x) // 16
 
     def setUp(self):
         t = tempfile.TemporaryDirectory()
@@ -177,6 +179,12 @@ class Atelier(unittest.TestCase):
         lot = self.envoyer(1, 'caler', ['voix-1'], {**f, 'pistes': [p]}, fiche, calages, {'voix-1': {'octets': len(bruit), 'sha256': p['sha256'], 'parts': [self.lots.deposer(bruit)]}}, id_='pas-un-son')
         self.passer()
         self.assertIn('n’est pas un son lisible', self.lire(lot, 1)[1]['voix']['voix-1']['refus'])
+        # Une panne de l'outil se dit en français ; sa cause reste dans les notes.
+        lot = self.envoyer(1, 'caler', ['voix-1'], f, fiche, calages, id_='panne')
+        with mock.patch.object(preparer, 'proposer', side_effect=ValueError('cannot do that')):
+            self.passer()
+        v = self.lire(lot, 1)[1]['voix']['voix-1']
+        self.assertEqual((v['refus'], v['notes']), ('l’atelier n’a pas pu caler cette voix', ['ValueError : cannot do that']))
         self.assertNotIn('Récitante', self.journal.getvalue())
 
     def test_ce_qui_n_est_pas_verifie_ne_se_publie_pas(self):
@@ -215,6 +223,52 @@ class Atelier(unittest.TestCase):
         lot = self.envoyer(1, 'publier', [p['id']], {**f, 'pistes': [p]}, fiche, sons=sons)
         self.passer()
         self.assertEqual(self.lire(lot, 1)[0], 'publiee', self.lire(lot, 1))
+
+    def verifiee(self, nom='Récitante d’essai', id_='voix-1', plus=0):
+        """Une voix que l'oreille a déjà jugée : (sa piste, ce que dit sa fiche, son enregistrement). plus : des secondes de silence à la fin, pour en faire un autre."""
+        exact, duree, _ = preparer.a_ecouter(exemple.wav(np.pad(self.x, (0, 16000 * plus))), 40)
+        p = {'id': id_ + '-exact', 'nom': nom + ' · vérifiée', 'duree': duree, 'type': 'audio/webm', 'octets': len(exact), 'sha256': atelier.empreinte(exact), 'reperes': self.vrais}
+        return p, {'piste': p['id'], 'id': id_, 'nom': nom, 'style': 'rajass', 'source': 'Son de synthèse.', 'accord': 'Fabriqué pour l’essai.'}, {p['id']: {'octets': len(exact), 'sha256': p['sha256'], 'parts': [self.lots.deposer(exact)]}}
+
+    def en_ligne(self):
+        return json.loads(subprocess.run(['git', '-C', self.loin, 'show', 'main:catalogue.json'], capture_output=True, text=True, encoding='utf-8', check=True).stdout)['qasaid']
+
+    def test_y_renoncer_pendant_la_publication(self):
+        """Deux œuvres partent ensemble. On renonce à l'une pendant que l'autre se range, puis après qu'elle s'est rangée elle-même : elle ne paraît pas, et l'autre paraît."""
+        f, fiche, _ = self.oeuvre()
+        p, w, sons = self.verifiee()
+        vrai = atelier.publier
+        for k, quand in enumerate(('avant', 'après')):
+            with self.subTest(quand):
+                reste = self.envoyer(1, 'publier', [p['id']], {**f, 'pistes': [p]}, {**fiche, 'voix': [w]}, sons=sons, id_=f'reste-{k}')
+                quitte = self.envoyer(1, 'publier', [p['id']], {**f, 'pistes': [p]}, {**fiche, 'voix': [w]}, sons=sons, id_=f'quitte-{k}')
+                if quand == 'avant':           # les plus récents passent d'abord : ici, celle qui reste
+                    reste, quitte = quitte, reste
+                noms = {reste['id']: 'reste', quitte['id']: 'quitte'}
+
+                def publier(lots, lot, d, depot, quitte=quitte):
+                    r = vrai(lots, lot, d, depot)
+                    if quitte['id'] in self.faux.lots:
+                        self.lots.fermer(quitte)
+                    return r
+                avant = [q['id'] for q in self.en_ligne()] if k else []
+                with mock.patch.object(atelier, 'publier', publier):
+                    self.passer()
+                neuves = [q['id'] for q in self.en_ligne() if q['id'] not in avant]
+                self.assertEqual(neuves, [atelier.demande(self.faux.lots[reste['id']])['id']], noms)
+                self.assertEqual(self.lire(reste, 1)[0], 'publiee')
+
+    def test_l_ordre_des_voix(self):
+        """Une voix ajoutée vient après celles qui sont en ligne ; une voix remplacée garde sa place."""
+        f, fiche, _ = self.oeuvre()
+        lot = None
+        for n, (id_, attendu) in enumerate((('une', ['une']), ('deux', ['une', 'deux']), ('trois', ['une', 'deux', 'trois']), ('une', ['une', 'deux', 'trois'])), 1):
+            p, w, sons = self.verifiee(f'Voix {n}', id_, n)
+            lot = self.envoyer(n, 'publier', [p['id']], {**f, 'pistes': [p]}, {**fiche, 'voix': [w]}, sons=sons, lot=lot)
+            self.passer()
+            self.assertEqual(self.lire(lot, n)[0], 'publiee', self.lire(lot, n))
+            self.assertEqual([v['id'] for v in self.en_ligne()[0]['voix']], attendu)
+        self.assertEqual(self.en_ligne()[0]['voix'][0]['nom'], 'Voix 4')
 
     def test_le_premier_depot_est_plein(self):
         """Une voix de trop attend que sa suite existe ; elle s'y range, le catalogue le dit, et elle en repart quand on la retire. Les textes restent dans le premier dépôt."""
