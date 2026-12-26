@@ -18,6 +18,35 @@ Une œuvre reçue que tu as déjà la complète : ses voix et ses repères s’a
 
 Touche un vers pour le retrouver dans un son calé. Le bouton … permet de garder un vers, de le copier ou de prendre une note. Pour apprendre un passage, touche ↻ et choisis ses deux bornes. Fais défiler le texte pour suspendre le suivi.
 
+## La fiche TURÂTH
+
+C’est le même modèle pour tous tes documents, à remplir dans Word ou ailleurs. L’outil qui prépare les voix la lit telle quelle ([son guide](QASAID.md)) ; la page « Ajouter » la lira avec le prochain envoi.
+
+```
+Titre : le titre de l’œuvre
+Cheikh : son auteur
+Source du texte : édition et page, ou personne
+Voix : qui récite, Kurel
+Source de la voix : d’où vient l’enregistrement
+
+1
+الْوَلَدُ يَفْتَحُ الْبَابَ * يَكْتُبُ الدَّرْسَ
+al-waladu yaftaḥu l-bāba, yaktubu d-darsa
+L’enfant ouvre la porte, il écrit sa leçon.
+
+2
+الْفَلَّاحُ يَزْرَعُ الْقَمْحَ * يَجْمَعُ الْخَشَبَ
+-
+Le paysan sème le blé, il ramasse le bois.
+```
+
+- Un bloc par vers : son numéro, le vers avec une étoile entre ses deux moitiés, puis la phonétique, le français et le wolof. Un tiret seul tient la place d’une ligne qui manque avant une autre.
+- Ce que tu ne sais pas reste vide.
+- Un titre de partie s’écrit seul sur sa ligne, après un dièse : `# Titre de la partie`.
+- Une voix est « Kurel » quand un groupe récite, « Rajass » quand c’est une seule personne. S’il y en a plusieurs, recommence « Voix » et « Source de la voix » pour chacune, et « Accord » pour l’autorisation de la diffuser.
+- Un même document peut porter plusieurs œuvres : chaque « Titre : » en commence une. Ce qui est écrit avant le premier vaut pour toutes.
+- La fiche accepte aussi « Titre arabe », « Voie », « Genre », « Recueil », « Rang », « Source de la traduction » et « Son », le nom du fichier de l’enregistrement.
+
 ## Apprendre, retrouver, supprimer
 
 - Dans une œuvre, le bouton … propose « Apprendre ce texte » : le texte passe dans l’Apprentissage, vers par vers, sans sa traduction.

@@ -25,6 +25,11 @@ def _trames(x, n, saut, noyau, taille=2048):
     return np.concatenate([(np.abs(np.fft.rfft(vue[i:i + taille] * f)) ** 2).astype(np.float32) @ noyau for i in range(0, nb, taille)])
 
 
+def plancher_de(forces, part):
+    """Le bruit de fond : ce que dépassent presque toutes les trames, et jamais à plus de 45 dB sous la voix. Un silence de machine, au milieu, ferait passer le souffle du micro pour une voix."""
+    return max(np.percentile(forces, part), np.percentile(forces, 95) * 10 ** -4.5) + 1e-9
+
+
 def mesures(x):
     x = np.asarray(x, np.float32)
     mel = lambda h: 2595 * np.log10(1 + h / 700)
@@ -32,7 +37,7 @@ def mesures(x):
     hz = np.fft.rfftfreq(512, 1 / F)
     bandes = np.stack([np.clip(np.minimum((hz - a) / (b - a), (c - hz) / (c - b)), 0, None) for a, b, c in zip(bords, bords[1:], bords[2:])], 1).astype(np.float32)
     P = _trames(x, 512, int(F * PAS), bandes)
-    plancher = np.percentile(P.sum(1), 3) + 1e-9
+    plancher = plancher_de(P.sum(1), 3)
     L = np.log10(P + plancher / 24 + 1e-10)
     # L'air : douze notes, quelle que soit l'octave. Un groupe et une personne seule donnent ainsi le même dessin.
     hz = np.fft.rfftfreq(4096, 1 / F)
@@ -41,7 +46,10 @@ def mesures(x):
     A = np.sqrt(_trames(x, 4096, int(F * PAS) * 2, notes)).repeat(2, 0)[:len(L)]
     A = np.pad(A, ((0, len(L) - len(A)), (0, 0)), 'edge')
     e = 10 * np.log10(P.sum(1) + plancher)
-    voix = e > np.percentile(e, 3) + .35 * (np.percentile(e, 95) - np.percentile(e, 3))
+    bas, haut = np.percentile(e, (3, 95))
+    voix = e > bas + .35 * (haut - bas)
+    if haut - bas < 1:                         # le même niveau d'un bout à l'autre : personne ne parle
+        raise SystemExit('aucune voix entendue dans cet enregistrement (silence, ou deux canaux qui s’annulent) : vérifie le fichier.')
     A = A / (np.linalg.norm(A, axis=1, keepdims=True) + 1e-6)
     A = (A - A[voix].mean(0)) * voix[:, None]
     # Les mots : la forme du spectre, sans son niveau ni sa couleur moyenne.
@@ -91,6 +99,17 @@ def attaques(m):
     return np.array(t) * PAS, np.clip((w - banal) / max(1 - banal, .2), 0, 1)
 
 
+def _entendre(x):
+    """Les mesures, les attaques et leur souffle, la voix entendue avant chacune, et le dessin de l'air. La dernière « attaque » est la fin de la voix."""
+    m = mesures(x)
+    t, w = attaques(m)
+    fin = (np.nonzero(m['voix'])[0][-1] + 12) * PAS
+    garde = t < fin - .3
+    t, w = np.append(t[garde], fin), np.append(w[garde], 1.)
+    hors = np.concatenate([[0], np.cumsum(m['voix'])])[np.minimum(np.rint(t / PAS).astype(int), len(m['voix']))] * PAS
+    return m, t, w, hors, _Dessin(m['A'], 12)
+
+
 # ---- Le meilleur découpage ----
 
 class _Dessin:
@@ -108,11 +127,9 @@ class _Dessin:
         return d / (np.linalg.norm(d, axis=-1, keepdims=True) + 1e-6)
 
 
-def _decouper(t, w, types, durees, modeles, dessin, fenetres, hors):
-    """Place les bornes de chaque unité parmi les attaques. types : 0 première moitié, 1 seconde moitié, 2 refrain ;
-    durees et modeles : par type ; fenetres : {borne: (instant, écart permis)}, d'après le doigt ;
-    hors : secondes de voix avant chaque attaque. Rend (bornes, note) ou None."""
-    n, unites = len(t), len(types)
+def _notes(t, types, durees, modeles, dessin, paquet=100000):
+    """Pour chaque attaque et chacune de celles qui la précèdent, la note d'une moitié qui irait de l'une à l'autre. Rend (les précédentes, {type: notes})."""
+    n = len(t)
     larg = max(1, int((np.arange(n) - np.searchsorted(t, t - 1.8 * max(durees))).max()))
     pred = np.arange(n)[:, None] - np.arange(1, larg + 1)
     bon = pred >= 0
@@ -124,8 +141,21 @@ def _decouper(t, w, types, durees, modeles, dessin, fenetres, hors):
         j, q = np.nonzero(bon & (d > .5 * D) & (d < 1.8 * D))
         s = -9 * np.log(d[j, q] / D) ** 2
         if modeles is not None:
-            s = s + 2.2 * (dessin(t[pred[j, q]], t[j]) @ modeles[k])
+            s = s + 2.2 * np.concatenate([dessin(t[pred[j[i:i + paquet], q[i:i + paquet]]], t[j[i:i + paquet]]) @ modeles[k] for i in range(0, len(j), paquet)] or [s])
         S[k][j, q] = s
+    return pred, S
+
+
+# Laisser de la voix dehors, au début ou à la fin, coûte une fois : une vraie introduction le mérite, une syllabe perdue non.
+_perdu = lambda s: 1.3 * (1 - np.exp(-s / .5)) + .02 * s
+
+
+def _decouper(t, w, types, durees, modeles, dessin, fenetres, hors):
+    """Place les bornes de chaque unité parmi les attaques. types : 0 première moitié, 1 seconde moitié, 2 refrain ;
+    durees et modeles : par type ; fenetres : {borne: (instant, écart permis)}, d'après le doigt ;
+    hors : secondes de voix avant chaque attaque. Rend (bornes, note) ou None."""
+    n, unites = len(t), len(types)
+    pred, S = _notes(t, types, durees, modeles, dessin)
     gain = [.55 * w, w, w]                     # une respiration compte plus à la fin d'un vers qu'à sa moitié
 
     def permis(note, u):
@@ -134,22 +164,20 @@ def _decouper(t, w, types, durees, modeles, dessin, fenetres, hors):
         ou, ecart = fenetres[u]
         return np.where(np.abs(t - ou) <= ecart, note - .18 * ((t - ou) / MAIN) ** 2, -1e9)
 
-    # Laisser de la voix dehors, au début ou à la fin, coûte une fois : une vraie introduction le mérite, une syllabe perdue non.
-    perdu = lambda s: 1.3 * (1 - np.exp(-s / .5)) + .02 * s
-    note, choix = permis(w - (0 if 0 in fenetres else perdu(hors)), 0), []
+    note, choix = permis(w - (0 if 0 in fenetres else _perdu(hors)), 0), []
     for u, k in enumerate(types):
         v = note[pred] + S[k]
         c = v.argmax(1)
-        choix.append(pred[np.arange(n), c])
+        choix.append(c.astype(np.uint16))
         note = permis(v[np.arange(n), c] + gain[k], u + 1)
     if unites not in fenetres:
-        note = note - perdu(hors[-1] - hors)
+        note = note - _perdu(hors[-1] - hors)
     j = int(note.argmax())
     if note[j] < -1e8:
         return None
     b = [j]
     for c in reversed(choix):
-        b.append(int(c[b[-1]]))
+        b.append(int(pred[b[-1], c[b[-1]]]))
     return np.array(b[::-1]), float(note.max())
 
 
@@ -237,15 +265,7 @@ def proposer(x, vers, reperes=(), fois=None, dire=lambda s: None):
     """x : son mono à 16 kHz ; vers : nombre de vers ; fois : fois où chaque vers est dit de suite, si on le sait ;
     reperes : ceux déjà posés au doigt. Chacun est recalé sur l'attaque la plus vraisemblable, et la suite est proposée d'après eux.
     Rend (repères, doute par passage, {fois, demi, biais})."""
-    m = mesures(x)
-    if not m['voix'].any():
-        raise SystemExit('aucune voix entendue dans cet enregistrement (silence, ou deux canaux qui s’annulent) : vérifie le fichier.')
-    t, w = attaques(m)
-    fin = (np.nonzero(m['voix'])[0][-1] + 12) * PAS
-    garde = t < fin - .3
-    t, w = np.append(t[garde], fin), np.append(w[garde], 1.)
-    hors = np.concatenate([[0], np.cumsum(m['voix'])])[np.minimum(np.rint(t / PAS).astype(int), len(m['voix']))] * PAS
-    dessin = _Dessin(m['A'], 12)
+    m, t, w, hors, dessin = _entendre(x)
     main = [(r[0] / 1000, r[1], r[2]) for r in reperes]
     if sum(k != 2 for *_, k in main) < 2:
         T, l, biais = t[-1] - t[0], [], 0.
@@ -296,3 +316,205 @@ def proposer(x, vers, reperes=(), fois=None, dire=lambda s: None):
         doute.append(round(float(d[u:u + 1 + (v >= 0)].max()), 2))
         u += 1 + (v >= 0)
     return r, doute, dict(fois=q, demi=s['durees'][:2], biais=biais)
+
+
+# ---- Suivre un calage déjà fait ----
+
+class Perdu(SystemExit):
+    """Le calage donné ne mène nulle part."""
+    def __init__(self):
+        super().__init__('ce calage ne suit pas la voix : est-ce bien celui de cet enregistrement ?')
+
+
+def _heure(s):
+    return f'{int(s) // 3600}:{int(s) // 60 % 60:02}:{int(s) % 60:02}' if s >= 3600 else f'{int(s) // 60}:{int(s) % 60:02}'
+
+
+def _silences(m, t, w, hors, long=1.):
+    """Ajoute aux attaques les fins de voix que suit un silence : un vers peut y finir, rien n'y commence. Rend (t, w, hors, celles-là)."""
+    v = np.concatenate([[0], m['voix'], [0]]).astype(int)
+    de, a = np.nonzero(np.diff(v) == 1)[0], np.nonzero(np.diff(v) == -1)[0]
+    bouts = np.array([x for x, y in zip(a[:-1], de[1:]) if (y - x) * PAS > long]) * PAS + .1
+    bouts = bouts[(bouts > t[0]) & (bouts < t[-1])]
+    ou = np.searchsorted(t, bouts)
+    clos = np.insert(np.zeros(len(t), bool), ou, True)
+    return np.insert(t, ou, bouts), np.insert(w, ou, 1.), np.insert(hors, ou, np.interp(bouts, t, hors)), clos
+
+
+def _cadrer(t, w, lu, dit, libre, large=60.):
+    """Ce qui sépare d'ordinaire l'instant lu de l'attaque : l'arrondi, le retard d'un doigt, ou un enregistrement coupé ailleurs. Celui qui met le plus de
+    respirations sous les débuts, et de la voix dans chaque vers ; sans respirations pour le dire, rien ne bouge. dit : les secondes de voix jusqu'à chaque instant ;
+    libre : le premier instant lu n'est que le début du fichier.
+    Rend le meilleur, et le plus proche s'il en est loin : un grand écart tient parfois du hasard."""
+    f = np.zeros(int((t[-1] + 2 * large) / PAS) + 400)
+    cloche = 1 - .18 * (np.arange(-60, 61) * PAS / .25) ** 2
+    for x, y in zip(np.rint((t + large) / PAS).astype(int), w):
+        if x >= 60:
+            f[x - 60:x + 61] = np.maximum(f[x - 60:x + 61], y * cloche[:len(f[x - 60:x + 61])])
+    essais = np.arange(-large, large + PAS, .05)
+    ou = np.rint((lu[None, int(libre):] + essais[:, None] + large) / PAS).astype(int)
+    tient = (lu[-1] + essais < t[-1] - .5) & (lu[int(libre)] + essais > -1)      # tous les vers dans l'enregistrement
+    voix = np.diff(np.interp(lu[None] + essais[:, None], np.arange(len(dit)) * PAS, dit), axis=1)
+    muets = (voix < .2 * np.median(voix[len(voix) // 2])).mean(1) if len(lu) > 1 else 0
+    note = np.where(tient, f[np.clip(ou, 0, len(f) - 1)].mean(1) - 3 * muets, -1)
+    proche = np.abs(essais - .25) < 1.3
+    b = int(np.argmax(np.where(proche, note - .04 * (essais - .25) ** 2, -2)))
+    loin = int(np.argmax(np.where(proche, -2, note)))
+    return [float(essais[i]) for i in ((loin, b) if note[loin] > note[b] + .2 else (b,)) if tient[i]]
+
+
+def _chemin(t, w, hors, clos, pred, S, a, large, nombres, finesse, prix):
+    """Le meilleur chemin qui commence chaque sous-titre près de l'instant lu, et place dans chacun autant de passages que le son en montre.
+    a : les instants lus, None quand le premier n'est que le début du fichier, et la fin lue ; large : l'écart permis, en secondes ;
+    nombres : (le moins, le plus) de passages par sous-titre ; prix : ce qu'une moitié doit valoir pour mériter sa place. Entre deux sous-titres, la voix peut dire autre chose : un trou, qui coûte une fois.
+    Rend ([(sous-titre, début, moitié, fin)], [(sous-titre, début, fin)] des trous), en rangs d'attaques, ou None."""
+    K, n = len(a) - 1, len(t)
+    ou = lambda x: int(np.searchsorted(t, x))
+    fenetre = [(0, max(1, ou(a[1] - 1))) if x is None else (ou(x - large), ou(x + large)) for x in a[:-1]]
+    dernier = min(n, ou(a[-1] + 2 * large) + 1)
+
+    def loin(i, j):                            # l'écart avec l'instant lu ; au-delà du banal, c'est une erreur du calage, et sa taille ne compte plus guère
+        z = np.abs(t[j] - a[i]) / finesse
+        return np.where(z < 3, .18 * z * z, 1.62 + .36 * (z - 3)) + 1e9 * clos[j]
+
+    lo, hi = fenetre[0]
+    j = np.arange(lo, hi)
+    depart = w[j] - (_perdu(hors[j]) + 1e9 * clos[j] if a[0] is None else loin(0, j))
+    suivi = []
+    for i in range(K):
+        bas, haut = lo, fenetre[i + 1][1] if i + 1 < K else dernier
+        if haut <= bas or len(depart) == 0:
+            return None
+        P = pred[bas:haut] - bas
+        s = [np.where(P >= 0, S[k][bas:haut], -1e9) for k in (0, 1)]
+        P, r = np.maximum(P, 0), np.arange(haut - bas)
+        N = np.full(haut - bas, -1e9)
+        N[:len(depart)] = depart[:haut - bas]
+        tours = []
+        for _ in range(nombres[i][1]):
+            v = (N - 1e9 * clos[bas:haut])[P] + s[0]       # rien ne commence où la voix se tait
+            c0 = v.argmax(1)
+            M = v[r, c0] + .55 * w[bas:haut] - prix - 1e9 * clos[bas:haut]
+            v = M[P] + s[1]
+            c1 = v.argmax(1)
+            N = v[r, c1] + w[bas:haut] - prix
+            tours.append((c0, c1, N))
+        F = np.stack([f if q + 1 >= nombres[i][0] else np.full_like(f, -1e9) for q, (*_, f) in enumerate(tours)])
+        if i + 1 < K:
+            lo, hi = fenetre[i + 1]
+            lo = max(lo, bas)
+            j = np.arange(lo, haut)
+            droit, q = F[:, lo - bas:].max(0), F[:, lo - bas:].argmax(0)
+            # Un trou : le passage finit plus tôt, et la voix dit autre chose jusqu'au vers suivant.
+            meilleur, qui = F.max(0), F.argmax(0)
+            trou = meilleur[:, None] - .5 - _perdu(np.maximum(hors[j][None] - hors[bas:haut][:, None], 0)) + w[j][None]
+            trou = np.where(t[bas:haut][:, None] < t[j][None] - .8, trou, -1e9)
+            d = trou.argmax(0)
+            saute = trou[d, np.arange(len(j))] > droit
+            depart = np.where(saute, trou[d, np.arange(len(j))], droit) - loin(i + 1, j)
+            suivi.append((bas, tours, np.where(saute, qui[d], q), np.where(saute, d + bas, j), j))
+        else:
+            f = F - _perdu(hors[-1] - hors[bas:haut])
+            q, e = np.unravel_index(int(f.argmax()), f.shape)
+            if f[q, e] < -1e8:
+                return None
+            suivi.append((bas, tours, q, e + bas, None))
+    passages, trous, ici = [], [], None
+    for i in range(K - 1, -1, -1):
+        bas, tours, q, fin, j = suivi[i]
+        if j is not None:
+            k = ici - j[0]
+            q, fin = int(q[k]), int(fin[k])
+            if fin != ici:
+                trous.append((i, fin, ici))
+        e = int(fin)
+        for c0, c1, _ in reversed(tours[:int(q) + 1]):
+            d1 = int(pred[e, c1[e - bas]])
+            d0 = int(pred[d1, c0[d1 - bas]])
+            passages.append((i, d0, d1, e))
+            e = d0
+        ici = e
+    return passages[::-1], trous[::-1]
+
+
+def suivre(x, lus, fin, fois=None, dire=lambda s: None, ouie=None):
+    """Reprend un calage déjà fait, à la seconde près, et le précise sur le son : chaque début va sur l'attaque qui convient, les secondes moitiés et les reprises se placent.
+    lus : [instant en ms, vers] de chaque sous-titre, dans l'ordre ; fin : celle du dernier, en ms ; fois : passages que dit d'ordinaire un sous-titre, si on le sait.
+    Rend (repères, doute par passage, {fois, demi, biais, ecarts, redits, places : le sous-titre de chaque passage})."""
+    m, t, w, hors, dessin = ouie or _entendre(x)
+    lu, K = np.array([l[0] / 1000 for l in lus]), len(lus)
+    bout = max(min(fin / 1000, t[-1]), lu[-1] + .1)
+    longs = np.diff(np.append(lu, bout))
+    allure = float(np.median(longs[1:-1] if K > 3 else longs))
+    libre = lu[0] < 1.5 and K > 1              # « 00:00:00 » dit que le fichier commence, pas que le premier vers commence
+    large = float(np.clip(.35 * allure, 1.5, 4))
+    dit = np.concatenate([[0], np.cumsum(m['voix'])]) * PAS
+    cadres = _cadrer(t, w, lu, dit, libre)
+    if not cadres:
+        raise SystemExit(f'le dernier sous-titre commence à {_heure(lu[-1])} et la voix s’arrête à {_heure(t[-1])} : est-ce bien le calage de cet enregistrement ? S’il s’arrête avant la fin du texte, ôte les sous-titres en trop')
+    # Un vers que suit un long silence n'en est pas plus long : c'est le temps de voix qui dit combien de passages attendre.
+    voix = np.maximum(np.diff(np.interp(np.append(lu, bout) + cadres[0], np.arange(len(dit)) * PAS, dit)), .1)
+    longs = voix * allure / max(float(np.median(voix[1:-1] if K > 3 else voix)), .1)
+    t, w, hors, clos = _silences(m, t, w, hors)
+    essais = []
+    for q, cadre in [(q, c) for c in cadres for q in ([fois] if fois else (1, 2, 3))]:
+        if essais and cadre != essais[0][2]['cadre']:
+            break                              # le plus proche ne sert que si l'autre ne mène nulle part
+        nb = np.maximum(1, np.rint(longs * q / allure)).astype(int)
+        durees, modeles, decalage, finesse, prix, e = [allure / q / 2] * 2 + [0], None, cadre, .8, 0., None
+        for tour in range(12):
+            pred, S = _notes(t, (0, 1), durees, modeles, dessin)
+            # D'abord autant de passages que la durée en laisse attendre ; une fois l'air connu, c'est lui qui en décide.
+            nombres = [(1 if tour or i in (0, K - 1) else int(b), int(b) + bool(tour)) for i, b in enumerate(nb)]
+            lieux = [None if libre else lu[0] + decalage, *(lu[1:] + decalage), bout + max(decalage, 0)]
+            c = _chemin(t, w, hors, clos, pred, S, lieux, large, nombres, finesse, prix)
+            if not c and not tour:             # un vers dure bien plus que les autres sans en dire davantage
+                c = _chemin(t, w, hors, clos, pred, S, lieux, large, [(1, int(b)) for b in nb], finesse, prix)
+            if not c or e and c == e['chemin']:
+                break
+            p = np.array(c[0])
+            a, b, rang = t[p[:, 1:3]].ravel(), t[p[:, 2:4]].ravel(), np.tile([0, 1], len(p))
+            durees = [float(np.median((b - a)[rang == k])) for k in (0, 1)] + [0]
+            modeles = _modeles(a, b, rang, dessin)
+            air = (dessin(a, b) * np.stack([modeles[k] for k in rang])).sum(1)
+            premiers = np.searchsorted(p[:, 0], np.arange(K))       # le premier passage de chaque sous-titre
+            ecarts = t[p[premiers, 1]] - lu
+            sus = ecarts[1:] if libre else ecarts
+            decalage = float(np.clip(np.median(sus), cadre - .5, cadre + .5))
+            finesse = float(np.clip(1.9 * np.median(np.abs(sus - decalage)), .2, .8))
+            prix = .55 * float(np.median(-9 * np.log((b - a) / np.array(durees)[rang]) ** 2 + 2.2 * air + np.where(rang == 0, .55, 1) * w[p[:, 2:4].ravel()]))
+            e = dict(chemin=c, p=p, a=a, b=b, rang=rang, air=air, souffle=w[p[:, 1:3].ravel()], durees=durees, modeles=modeles, ecarts=ecarts, decalage=decalage, finesse=finesse,
+                     premiers=premiers, cadre=cadre)
+        if not e:
+            continue
+        # Les mots tranchent, comme sans calage : les passages d'un même vers disent la même chose, ses deux moitiés non.
+        moities = _redites(_ressemble(m, e['a'], e['b']), np.arange(2 * len(e['p'])) // 2)
+        redites = _redites(_ressemble(m, e['a'][::2], e['b'][1::2]), e['p'][:, 0]) if q > 1 else 0.
+        essais.append((redites if moities < .35 and redites > .35 else -moities if q == 1 else -1, q, e))
+        dire(f"{q} passage{'s' * (q > 1)} par vers : air {e['air'].mean():.2f}, respirations {e['souffle'].mean():.2f}, mots redits {redites:+.2f}, moitiés {moities:+.2f}")
+    if not essais:
+        raise Perdu()
+    _, q, e = max(essais, key=lambda y: y[0])
+    p, passages = e['p'], len(e['p'])
+    d = _doute(e).reshape(-1, 2).max(1)
+    # Un début trouvé loin de celui qui était lu, ou un vers plus long que les autres, demande une oreille.
+    loin = np.abs(e['ecarts'] - e['decalage'])
+    for i in range(K):
+        if i or not libre:
+            d[e['premiers'][i]] = max(d[e['premiers'][i]], min(1, .5 * loin[i] / max(3 * e['finesse'], .75)))
+    r, doute, dits, redits = [], [], set(), []
+    trous = {i: (j0, j1) for i, j0, j1 in e['chemin'][1]}
+    for y in range(passages):
+        i, j0, jm, j1 = p[y]
+        v = lus[i][1]
+        r += [[int(round(t[j0] * 1000)), v, int(v not in dits)], [int(round(t[jm] * 1000)), v, 2]]
+        if v in dits:
+            redits.append(v)
+        dits.add(v)
+        doute.append(round(float(d[y]), 2))
+        if i in trous and (y + 1 == passages or p[y + 1][0] != i):   # la voix dit autre chose avant le vers suivant : un refrain, une annonce
+            a, b = trous[i]
+            if hors[b] - hors[a] > 2:
+                r.append([int(round(t[a] * 1000)), -1, 0])
+                doute.append(.6)
+    return r, doute, dict(fois=q, demi=e['durees'][:2], biais=e['decalage'], ecarts=e['ecarts'], redits=redits, places=p[:, 0].tolist())

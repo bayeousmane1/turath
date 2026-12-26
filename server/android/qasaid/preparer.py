@@ -1,21 +1,23 @@
 """Prépare les voix des Qaṣâ’id des Cheikhs : du texte et des enregistrements reçus jusqu'au dépôt que l'application écoute.
 
-    python3 preparer.py proposer fiche.json | œuvre.json | œuvre.zip [--voix nom] [--fois n] [--jusqua n] [--a-caler]
+    python3 preparer.py proposer fiche | œuvre.json | œuvre.zip [--voix nom] [--fois n] [--jusqua n] [--a-caler]
                                                              des repères à vérifier : une œuvre .zip à ouvrir dans l'application
     python3 preparer.py comparer vérifiée.json proposée.zip  la justesse des repères proposés, une fois vérifiés à l'oreille
-    python3 preparer.py publier vérifiée.json fiche.json <dépôt des voix>
+    python3 preparer.py publier vérifiée.json fiche <dépôt des voix>
                                                              coupe aux vers, contrôle, et met à jour le catalogue
     python3 preparer.py retirer <qaṣîda> <dépôt des voix> [--voix identifiant]
                                                              retire une qaṣîda entière, ou une seule de ses voix
 
 On part du texte et des sons reçus, rangés à côté de la fiche, ou d'une œuvre envoyée par l'application (Livres › Œuvres › … › Envoyer cette œuvre).
 Une œuvre envoyée sans ses sons les retrouve à côté d'elle, tels qu'ils ont été enregistrés ou dans le .zip rendu par « proposer ».
-La fiche dit d'où vient chaque chose :
+La fiche dit d'où vient chaque chose. C'est la fiche TURÂTH, la même que dans l'application, avec son texte en dessous (un fichier de texte, un document Word ou
+des sous-titres : voir docs/OEUVRES.md), chaque voix nommant son enregistrement par « Son : … ». Ou bien un fichier .json, qui sait dire quelques choses de plus :
     {"id": "…", "maitre": "cheikh-…", "voie": "…", "une": true,
      "titre": "…", "arabe": "…", "texte": "vers.txt", "source": {"texte": "…", "traduction": "…"},          (inutiles si l'on part d'une œuvre)
      "voix": [{"fichier": "voix.mp3" ou "de": "nom de la voix dans l'œuvre", "id": "…", "nom": "…", "style": "kurel" ou "rajass",
                "origine": "…", "source": "…", "accord": "…"}]}
-Une voix peut dire aussi : "debut", la seconde où commence le premier vers quand une annonce ou un prélude le précède ;
+Une voix peut dire aussi : "calage", les sous-titres (.srt) d'une récitation déjà calée, un vers par sous-titre : « proposer » part de leurs temps, et le texte
+en est tiré quand la fiche ne nomme pas de "texte" ; "debut", la seconde où commence le premier vers quand une annonce ou un prélude le précède ;
 "partielle": true, si l'enregistrement ne dit pas tous les vers (« --jusqua 7 » s'il s'arrête au vers 7) ; "depot", le dépôt où la ranger quand le premier est plein.
 
 Le son est encodé une seule fois (Opus, mono), par « proposer » : ce que l'oreille vérifie dans l'application est, paquet pour paquet, ce qui sera publié.
@@ -40,9 +42,11 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
-import numpy as np
+os.environ.setdefault('OMP_NUM_THREADS', '1')     # avant numpy : sur d'aussi petites matrices, plusieurs fils se gênent, et tout prend quatre fois plus longtemps
+import numpy as np                # noqa: E402
 
-import webm
+import soustitres                 # noqa: E402
+import webm                       # noqa: E402
 
 ICI = Path(__file__).resolve().parent
 PREMIER = 'turath-qasaid-audio'      # le catalogue, les fiches et les premières voix ; les dépôts suivants (-2 à -99) n'ont que des voix
@@ -51,12 +55,17 @@ RESERVES = ('cache', 'essai', 'cheikh', 'recueil')     # des adresses de l'ongle
 DEPOTS = 900e6           # un dépôt servi par GitHub Pages reste sous 1 Go : au-delà, un second dépôt prend la suite
 ANCIENNE_LIMITE = 2000   # les applications d'avant les recueils ne lisent pas une liste plus longue ; celles d'aujourd'hui vont jusqu'à 12 000 (coeur.js)
 FICHIER = 95e6           # GitHub refuse un fichier de plus de 100 Mio
+OEUVRE, MOINDRE = 50e6, 24     # une voix plus lourde ne s'ouvre pas dans Livres › Œuvres (oeuvres/coeur.js) ; en dessous de ce débit, une voix s'abîme
 # Ce qui distingue la voix rendue par « proposer » de l'enregistrement reçu, et où en est son calage (l'application écrit « vérifiée » elle-même).
 EXACT, A_VERIFIER, A_CALER, VERIFIEE = '-exact', ' · à vérifier', ' · à caler', ' · vérifiée'
 ETATS = re.compile(f'({A_VERIFIER}|{A_CALER}|{VERIFIEE}| \\(reçue\\))$')
 court = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 empreinte = lambda b: hashlib.sha256(b).hexdigest()
 motif = lambda erreur: (re.findall(r'^\w*Error: (.*)', erreur, re.M) or [erreur.strip()[-300:]])[0]      # la phrase utile d'une erreur de Node
+
+
+class Arret(Exception):
+    """Le travail s'est arrêté en route : la mémoire a manqué, ou la machine s'est éteinte. Le fichier n'y est pour rien."""
 
 
 def clair(e):
@@ -82,16 +91,35 @@ def origine(t):
     return i.removesuffix(EXACT), n
 
 
+heure = lambda ms: (f'{ms // 3600000}:{ms // 60000 % 60:02}' if ms >= 3600000 else str(ms // 60000)) + f':{ms // 1000 % 60:02}'      # 2:05:09, 5:09
+
+
 def lister(l):
     return ', '.join(f"{t['id']} ({t['nom']}, {t['duree'] // 1000} s, {len(t['reperes'])} repères)" for t in l)
 
 
 # ---- Lire ce qui a été reçu ----
 
+def bureau(b, nom):
+    """Le texte d'un document Word ou OpenDocument : un paragraphe par ligne, comme on le verrait."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(b)) as z:
+            dedans = next(x for x in z.infolist() if x.filename in ('word/document.xml', 'content.xml'))
+            assert dedans.file_size < 50e6, f'{nom} est trop long pour un texte'
+            s = z.read(dedans).decode('utf-8')
+    except (zipfile.BadZipFile, StopIteration):
+        raise SystemExit(f'{nom} n’est pas un document Word (.docx) ou OpenDocument (.odt) lisible.') from None
+    s = re.sub(r'<(?:w:br|w:cr|text:line-break)\b[^>]*>|</(?:w:p|text:p|text:h)>', '\n', re.sub(r'<(?:w:tab|text:tab)\b[^>]*>', '\t', re.sub(r'\s*\n\s*', ' ', s)))
+    return html.unescape(re.sub('<[^>]+>', '', s))
+
+
 def lire(fichier):
     b = fichier.read_bytes()
+    if b[:2] == b'PK':
+        return bureau(b, fichier.name)
+    zeros = b[:400:2].count(0), b[1:400:2].count(0)      # « Unicode » sans sa marque : les chiffres et les fins de ligne y ont un octet nul
     try:
-        return b.decode('utf-16' if b[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig')
+        return b.decode('utf-16' if b[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8-sig' if not any(zeros) else 'utf-16-be' if zeros[0] > zeros[1] else 'utf-16-le')
     except UnicodeDecodeError:
         raise SystemExit(f'{fichier.name} n’est pas un texte en UTF-8 : enregistre-le de nouveau en choisissant « UTF-8 ».') from None
 
@@ -103,23 +131,75 @@ def lire_json(fichier):
         raise SystemExit(f'{fichier.name} : guillemet, virgule ou accolade à revoir, ligne {e.lineno}, colonne {e.colno}.') from None
 
 
-def ouvrir(chemin):
-    """(œuvre, {identifiant de voix: octets du son}) d'un envoi .zip ou .json, ou d'une fiche posée à côté du texte et des sons reçus."""
+def lire_fiche(fichier):
+    """Ce que dit la fiche d'une qaṣîda : un fichier .json, ou la fiche TURÂTH, celle de l'application (oeuvres/fiche.js), dans un texte, un document Word ou des sous-titres."""
+    s = lire(fichier)
+    if s.lstrip()[:1] in ('{', '['):
+        return forme(lire_json(fichier))
+    with pour(fichier.name):
+        x = soustitres.texte(s)
+        c, voix = x['champs'], x['voix']
+        manque = [nom for nom, la in (('Titre', c.get('titre')), ('Cheikh', c.get('maitre')), ('Voix', voix)) if not la]
+        assert not manque, 'il manque en tête : ' + ', '.join(f'« {nom} : … »' for nom in manque)
+        noms, connus = [], json.loads((ICI.parent / 'patrimoine/maitres.json').read_text(encoding='utf-8'))['maitres']
+        for i, v in enumerate(voix, 1):
+            assert v.get('nom'), f'« Voix : … » manque : qui récite dans l’enregistrement {i} ?'
+            noms.append(soustitres.adresse(v['nom'], noms, 'voix'))
+        maitre = soustitres.demander('F.maitreDe(...a)', c['maitre'], connus) or c['maitre']      # « Serigne Touba », « Cheikh Ahmadu Bamba » : un seul cheikh dans l'onglet
+        p = {'id': soustitres.adresse(c['titre']), 'titre': c['titre'], 'arabe': c.get('arabe', ''), 'maitre': maitre, 'source': {'texte': c.get('source', ''), 'traduction': c.get('traduction', '')},
+             'voix': [{'id': i, 'nom': v['nom'], 'style': v.get('style', ''), 'source': v.get('source', ''), 'accord': v.get('accord', ''), 'fichier': v.get('fichier', '')} for i, v in zip(noms, voix)]}
+        if c.get('voie'):
+            p['voie'] = c['voie']
+        if c.get('recueil'):
+            la = soustitres.demander('F.place(a[0])', c.get('rang', ''))
+            assert la, f"« Rang : {c.get('rang', '…')} » : la place de cette qaṣîda dans son recueil, « 3 » ou « 3/12 »"
+            p.update(recueil={'id': soustitres.adresse(c['recueil'], (), 'livre'), 'titre': c['recueil'], **({'total': la['total']} if 'total' in la else {})}, rang=la['rang'])
+        # Des temps devant chaque vers sont ceux de la première voix ; sinon, le document est le texte.
+        if x['temps']:
+            p['voix'][0]['calage'] = fichier.name
+        else:
+            p['texte'] = fichier.name
+    return forme(p)
+
+
+def forme(p):
+    """Une fiche .json s'écrit à la main : ce qui n'a pas la forme attendue est nommé avant tout le reste."""
+    assert isinstance(p, dict), 'la fiche s’écrit entre accolades : { … }'
+    assert 'calage' not in p, '« calage » s’écrit dans la voix qu’il cale, pas à côté du titre'
+    assert isinstance(p.get('source') or {}, dict), '« source » s’écrit entre accolades : "source": {"texte": "…"}'
+    voix = p.get('voix') or []
+    assert isinstance(voix, list) and all(isinstance(v, dict) for v in voix), '« voix » s’écrit entre crochets, avec des accolades autour de chaque voix, même quand il n’y en a qu’une : "voix": [{ … }]'
+    for d, ou, noms in ((p, '', ('id', 'titre', 'arabe', 'maitre', 'texte')), (p.get('source') or {}, 'source : ', ('texte', 'traduction')),
+                        *((v, f"voix {i} : ", ('id', 'nom', 'fichier', 'calage', 'style', 'origine', 'source', 'accord', 'de')) for i, v in enumerate(voix, 1))):
+        for k in noms:
+            assert isinstance(d.get(k) or '', str), f'{ou}« {k} » s’écrit entre guillemets'
+    return p
+
+
+def ouvrir(chemin, seule=None):
+    """(œuvre, {identifiant de voix: octets du son}) d'un envoi .zip ou .json, ou d'une fiche (lire_fiche) posée à côté du texte et des sons reçus.
+    seule : la voix que l'on veut ; les sons des autres voix de la fiche n'ont pas à être là."""
     chemin = Path(chemin)
     sons = {}
-    if chemin.read_bytes()[:2] == b'PK':
+
+    def oeuvre(f):
+        assert isinstance(f, dict) and f.get('schema') == 'turath-oeuvre-1' and f.get('vers') and isinstance(f.get('pistes'), list), f'{chemin.name} n’est pas une œuvre de l’application'
+        return f
+    assert not chemin.is_dir(), f'« {chemin.name} » est un dossier : donne la fiche ou l’œuvre qu’il contient'
+    if chemin.read_bytes()[:2] == b'PK' and chemin.suffix.lower() not in ('.docx', '.odt'):
         assert zipfile.is_zipfile(chemin), f'{chemin.name} est abîmé ou incomplet : envoie-le de nouveau'
         with zipfile.ZipFile(chemin) as z:
             assert z.testzip() is None, f'{chemin.name} est abîmé : envoie-le de nouveau'
             assert 'oeuvre.json' in z.namelist(), f'{chemin.name} n’est pas une œuvre de l’application'
-            f = json.loads(z.read('oeuvre.json'))
+            f = oeuvre(json.loads(z.read('oeuvre.json')))
             for p in f['pistes']:
                 if p['id'] + '.audio' in z.namelist():
                     sons[p['id']] = z.read(p['id'] + '.audio')
     else:
-        f = lire_json(chemin)
+        f = lire_json(chemin) if lire(chemin).lstrip()[:1] in ('{', '[') else {}
         if 'schema' not in f:
-            return composer(chemin.parent, f)
+            return composer(chemin.parent, lire_fiche(chemin), seule)
+        oeuvre(f)
 
         def reconnaitre(taille, octets):
             for p in f['pistes']:
@@ -135,38 +215,84 @@ def ouvrir(chemin):
                     print(f'{s.name} est abîmé ou incomplet : laissé de côté')
             elif s.is_file():
                 reconnaitre(s.stat().st_size, s.read_bytes)
-    assert f.get('schema') == 'turath-oeuvre-1' and f['vers'], f'{chemin.name} n’est pas une œuvre de l’application'
     for p in f['pistes']:
         assert p['id'] not in sons or empreinte(sons[p['id']]) == p['sha256'], f"le son de « {p['nom']} » n’est pas celui de l’œuvre"
     return f, sons
 
 
 def decouper(fichier):
-    """Les vers d'un texte, avec le découpage de l'application."""
-    r = subprocess.run(['node', '-e', "console.log(JSON.stringify(require(process.argv[1]).decouper(require('fs').readFileSync(0,'utf8'))))", str(ICI.parent / 'oeuvres/coeur.js')],
-                       input=lire(fichier), capture_output=True, text=True, encoding='utf-8')
-    assert r.returncode == 0, motif(r.stderr)
-    vers = json.loads(r.stdout)
-    trop = [str(i) for i, v in enumerate(vers, 1) if len(v) > 5]
-    assert not trop, f"{fichier.name} : plus de cinq colonnes au vers {', '.join(trop[:8])} : une seule barre verticale entre deux colonnes"
-    return vers
+    """(les vers d'un texte, ses titres, ce qui est à relire), comme les reconnaît l'écran « Ajouter une œuvre »."""
+    with pour(fichier.name):
+        r = soustitres.texte(lire(fichier))
+    return r['vers'], r['parties'], [(soustitres.LE_TEXTE if sorte == ['ensemble'] else f'vers {i + 1}', quoi) for i, quoi, *sorte in r['relire']]
 
 
-def composer(dossier, p):
-    """Une œuvre faite du texte et des sons reçus, avec le découpage en vers de l'application (une ligne par vers, ou deux)."""
-    manque = [k for k in ('id', 'titre', 'maitre', 'texte', 'voix') if not p.get(k)]
+def lire_calage(dossier, v):
+    """(les sous-titres d'une voix, leurs vers en colonnes, ce qui est à relire)."""
+    with pour(v.get('nom') or v.get('id') or 'une voix', v['calage']):
+        l, coupes = soustitres.lire(lire(dossier / v['calage']))
+        vers, relire = soustitres.colonnes(l)
+        return l, vers, coupes + relire
+
+
+def d_ou_vient(p):
+    """La voix dont le calage donne le texte : la première de la fiche qui en a un. None quand le texte est à part."""
+    return None if p.get('texte') else next((v for v in p.get('voix') or [] if v.get('calage')), None)
+
+
+def texte_de(dossier, p, dire=lambda s: None):
+    """(les vers, les titres) de la fiche : ceux de son texte, sinon ceux de la première voix déjà calée."""
+    v, sans = d_ou_vient(p), ' : si le texte est dans les sous-titres, ôte « texte » de la fiche et nomme-les dans la voix, à « calage »'
+    if not v:
+        assert not p['texte'].lower().endswith(('.srt', '.vtt')), f"« {p['texte']} » n’est pas un texte seul{sans}"
+        assert (dossier / p['texte']).is_file() or not any(w.get('calage') for w in p['voix']), f"« {p['texte']} » est introuvable{sans}"
+        vers, titres, relire = decouper(dossier / p['texte'])
+    else:
+        l, lus, relire = lire_calage(dossier, v)
+        (vers, ordre), titres = soustitres.ordonner(lus), []
+        nom = lambda i: l[ordre.index(i)].nom
+        relire += [(nom(i), f'presque le même que le {nom(j)} : si c’est ce vers redit, écris-le pareil ; sinon le texte aurait un vers de trop') for i, j in soustitres.presque(vers)]
+    dire(f"Texte tiré de {v['calage'] if v else p['texte']} : {len(vers)} vers. Le premier : " + ', '.join(f'{k} « {x} »' for k, x in zip(('première moitié', 'seconde moitié', 'phonétique', 'français', 'wolof'), vers[0]) if x))
+    if relire:
+        dire('    À relire, rien n’est corrigé ici :')
+    for qui, quoi in relire[:20]:
+        dire(f'    {qui} : {quoi}')
+    if len(relire) > 20:
+        dire(f'    et {len(relire) - 20} autres')
+    return vers, titres
+
+
+def composer(dossier, p, seule=None):
+    """Une œuvre faite du texte et des sons reçus : un texte au découpage de l'application (une ligne par vers, ou deux), ou des sous-titres déjà calés."""
+    manque = [k for k in ('id', 'titre', 'maitre', 'texte', 'voix') if not p.get(k) and not (k == 'texte' and any(v.get('calage') for v in p.get('voix') or []))]
     assert not manque, 'il manque dans la fiche : ' + ', '.join(manque)
     identifiants(p)
+    vers, titres = texte_de(dossier, p, print)
     f = {'schema': 'turath-oeuvre-1', 'id': p['id'], 'titre': p['titre'], 'arabe': p.get('arabe', ''), 'maitre': p['maitre'], 'genre': 'poeme', 'statut': 'a-relire',
-         'source': p.get('source') or {}, 'vers': decouper(dossier / p['texte']), 'parties': p.get('parties', []), 'pistes': []}
+         'source': p.get('source') or {}, 'vers': vers, 'parties': p.get('parties', titres), 'pistes': []}
     sons = {}
-    for v in p['voix']:
+    voix = [v for v in p['voix'] if seule in (None, v['id'], v.get('nom'))]
+    assert voix, f'aucune voix « {seule} » dans la fiche : ' + ', '.join(v['id'] for v in p['voix'])
+    for v in voix:
         with pour(v.get('nom') or v['id'], v.get('fichier')):
-            assert v.get('nom') and v.get('fichier'), 'il manque « nom » ou « fichier » dans la fiche'
+            assert v.get('nom') and v.get('fichier'), 'il manque « nom » ou « fichier » dans la fiche (dans la fiche TURÂTH, « Son : … »)'
             assert type(v.get('debut', 0)) in (int, float), '« debut » est un nombre de secondes, par exemple 8.5'
+            assert not (v.get('calage') and 'debut' in v), '« calage » dit déjà où commence chaque vers : ôte « debut »'
             s = (dossier / v['fichier']).read_bytes()
-            f['pistes'].append({'id': v['id'], 'nom': v['nom'], 'duree': len(decoder(s)) // 16, 'type': 'audio/mpeg', 'octets': len(s), 'sha256': empreinte(s),
-                                'reperes': [[round(v['debut'] * 1000), 0, 1]] if 'debut' in v else []})
+            t = {'id': v['id'], 'nom': v['nom'], 'duree': len(decoder(s)) // 16, 'type': 'audio/mpeg', 'octets': len(s), 'sha256': empreinte(s),
+                 'reperes': [[round(v['debut'] * 1000), 0, 1]] if 'debut' in v else []}
+            if v.get('calage'):
+                l, lus, _ = lire_calage(dossier, v)
+                assert l[-1].debut < t['duree'], (f"{v['calage']} va jusqu’à {heure(l[-1].fin)} et l’enregistrement dure {heure(t['duree'])} : ils ne vont pas ensemble. "
+                                                  'Si l’enregistrement s’arrête avant la fin du texte, ôte des sous-titres les vers qu’il ne dit pas')
+                try:
+                    places = soustitres.situer(lus, f['vers'], [x.nom for x in l])
+                except AssertionError as e:
+                    w = d_ou_vient(p)
+                    raise AssertionError(f"{e}. " + (f"Le texte vient de {w['calage']}, {len(f['vers'])} vers : mets en premier, dans la fiche, la voix qui dit tout, ou donne le texte entier à part, dans « texte »"
+                                                      if w else f"Le texte est celui de {p['texte']}, {len(f['vers'])} vers")) from None
+                t['calage'] = {'debuts': [[x.debut, i] for x, i in zip(l, places)], 'fin': l[-1].fin}
+            f['pistes'].append(t)
             sons[v['id']] = s
     return f, sons
 
@@ -189,6 +315,8 @@ def ffmpeg(son, *options, mots='error'):
         t.write(son)
         t.flush()
         r = subprocess.run(['ffmpeg', '-hide_banner', '-nostdin', '-v', mots, '-i', t.name, '-vn', '-ac', '1', *options], capture_output=True)
+    if r.returncode in (255, -9, -15):
+        raise Arret('le travail sur ce son s’est arrêté avant la fin (mémoire pleine, ou programme interrompu) : relance')
     assert r.returncode == 0, 'ce fichier n’est pas un son lisible (' + (r.stderr.decode(errors='replace').strip().splitlines() or ['ffmpeg'])[-1][:200] + ')'
     return r
 
@@ -232,21 +360,42 @@ def a_proposer(f, sons, voulue):
     return l
 
 
+def en_ordre(r, doute, duree):
+    """L'application veut des instants qui avancent toujours, tous dans l'enregistrement : (repères, doutes des seuls passages gardés)."""
+    l, d, doute = [], [], iter(doute)
+    for m in r:
+        q = None if m[2] == 2 else next(doute)
+        if m[0] < duree and (not l or m[0] > l[-1][0]):
+            l.append(m)
+            d += [] if q is None else [q]
+    return l, d
+
+
+CONFIRMES = .6       # la part des débuts que les paroles confirment : en dessous, l'essai sur des morceaux de vraies voix trouve des calages décalés
+
+
 def proposer(o):
+    import paroles
     import reperes
-    f, sons = ouvrir(o.oeuvre)
+    f, sons = ouvrir(o.oeuvre, o.voix)
     voix = a_proposer(f, sons, o.voix)
     admise({**f, 'pistes': []})              # avant le long calcul
-    ajout, exacts, n = [], {}, min(o.jusqua or len(f['vers']), len(f['vers']))
+    assert not (o.jusqua and any(p.get('calage') for p in voix)), '--jusqua ne sert pas avec un « calage » : ôte des sous-titres les vers que l’enregistrement ne dit pas'
+    ajout, exacts, bilans, n = [], {}, [], min(o.jusqua or len(f['vers']), len(f['vers']))
     noter = lambda s: print('   ', s)
     for p in voix:
         with pour(p['nom']):
-            opus, paquets = une_fois(sons[p['id']], o.debit)
-            duree = len(paquets) * 20
-            tete, corps, index = webm.assembler(opus, paquets, list(range(0, duree, 5000)))
-            exact = tete + b''.join(corps) + index
+            exact, duree, debit = a_ecouter(sons[p['id']], o.debit)
+            if debit < o.debit:
+                print(f"{p['nom']} : {heure(duree)}, encodée à {debit} kb/s au lieu de {o.debit} pour tenir dans les {OEUVRE / 1e6:.0f} Mo d’une œuvre")
             x, r, doute = decoder(exact), [], []
-            if not o.a_caler:
+            lu, seul = p.get('calage'), False
+            if not lu and not p['reperes'] and not o.jusqua and len(f['vers']) >= paroles.ASSEZ and paroles.Texte(f['vers']).lisible:
+                # Sans sous-titres ni repère au doigt, les vers se partagent d'abord l'enregistrement à parts égales : les paroles font le reste.
+                lu, seul = {'debuts': [[duree * i // n + i, i] for i in range(n)], 'fin': duree}, True
+            if lu and not o.a_caler:
+                r, doute, info = paroles.caler(x, f['vers'], lu['debuts'], lu['fin'], o.fois, noter)
+            elif not o.a_caler:
                 try:
                     r, doute, info = reperes.proposer(x, n, p['reperes'], o.fois, noter)
                 except SystemExit as e:
@@ -255,7 +404,7 @@ def proposer(o):
                     print(f"{p['nom']} : {e} Ils sont laissés de côté (un MP3 à débit variable décale ce que l’on cale après un saut).")
                     r, doute, info = reperes.proposer(x, n, (), o.fois, noter)
                     p = {**p, 'reperes': []}   # rien n'a servi de ce qui était posé
-            r = [m for i, m in enumerate(r) if m[0] < duree and (not i or m[0] > r[i - 1][0])]
+            r, doute = en_ordre([m for m in r if m[2] != 2 or f['vers'][m[1]][1]], doute, duree)      # un vers d'une pièce n'a pas de seconde moitié à éclairer
         cle, nom = origine(p)
         cle, nom = cle[:70] + EXACT, nom[:200] + (A_CALER if o.a_caler else A_VERIFIER)
         exacts[cle] = exact
@@ -264,13 +413,40 @@ def proposer(o):
             print(f"{p['nom']} : {duree / 1000:.0f} s, à caler au doigt")
             continue
         a_revoir = sorted(((q, m) for q, m in zip(doute, [y for y in r if y[2] != 2]) if q > .45), reverse=True)
-        print(f"{p['nom']} : {len(doute)} passages pour {n} vers, chaque vers {info['fois']} fois, moitiés de {info['demi'][0]:.1f} s et {info['demi'][1]:.1f} s"
-              + (f", retard du doigt retiré {info['biais'] * 1000:.0f} ms" if info['biais'] else ''))
-        print('    à écouter d’abord :', ', '.join(f"{'refrain' if m[1] < 0 else 'vers ' + str(m[1] + 1)} à {m[0] // 60000}:{m[0] // 1000 % 60:02}" for q, m in a_revoir[:12]) or 'rien de particulier')
+        dits = len({m[1] for m in r if m[1] >= 0})
+        print(f"{p['nom']} : {len(doute)} passages pour {dits} vers, chaque vers {info['fois']} fois{' en général' if len(doute) != info['fois'] * dits else ''}, moitiés de {info['demi'][0]:.1f} s et {info['demi'][1]:.1f} s"
+              + (f", retard du doigt retiré {info['biais'] * 1000:.0f} ms" if info['biais'] and not lu else ''))
+        if lu:
+            suivi(lu['debuts'], info, seul)
+        if lu and not seul:
+            dits = {i for _, i in p['calage']['debuts']}
+            tus = [str(i + 1) for i in range(len(f['vers'])) if i not in dits]
+            if tus:
+                print('    dans le texte, mais dans aucun sous-titre : vers', ', '.join(tus[:12]) + (f' et {len(tus) - 12} autres' if len(tus) > 12 else ''))
+            if duree - p['calage']['fin'] > 1500 * sum(info['demi'][:2]):
+                print(f"    l’enregistrement dure encore {heure(duree - p['calage']['fin'])} après le dernier sous-titre : manque-t-il des vers ?")
+        print('    à écouter d’abord :', ', '.join(f"{'refrain' if m[1] < 0 else 'vers ' + str(m[1] + 1)} à {heure(m[0])}" for q, m in a_revoir[:12]) + (f' et {len(a_revoir) - 12} autres' if len(a_revoir) > 12 else '') or 'rien de particulier')
+        zones = info.get('faibles', [])
+        for a, v, b, w in zones[:8]:
+            print(f"    à écouter en entier, de {heure(a)} à {heure(b)} (vers {v + 1} à {w + 1}) : les paroles n’y confirment pas la moitié des débuts")
+        if len(zones) > 8:
+            print(f"    et {len(zones) - 8} autres zones à écouter en entier, entre {heure(zones[8][0])} et {heure(zones[-1][2])} :", ', '.join(f'{heure(a)}-{heure(b)}' for a, _, b, _ in zones[8:]))
         poses = sum(m[2] == 1 for m in p['reperes'])
-        if max(doute) > (.55 if poses < 3 else .7):      # ce que ce seuil laisse passer et arrête à tort : python3 essai.py
-            print('    RÉSULTAT INCERTAIN : tout peut être décalé. ' + ('Marque aussi au doigt les reprises et le refrain, jusqu’au vers qui les suit' if poses > 2 else
-                  'Relance avec --a-caler, cale au doigt les trois premiers vers dans l’application, avec leurs reprises et le refrain qui les suit') + ', puis repars de l’œuvre renvoyée.')
+        incertain = ''
+        if lu and info.get('confirmes') is None:
+            incertain = 'les paroles n’ont pas pu être contrôlées. Si les sous-titres étaient en avance ou en retard, tout peut être décalé d’un vers : écoute d’abord les vers 2 et 3, puis le dernier'
+        elif lu and info['reconnues'] < .4:
+            incertain = 'les paroles ne se reconnaissent pas. Est-ce le bon texte pour cet enregistrement' + (' ?' if seul else ', et le bon calage ?')
+        elif lu and info['confirmes'] < CONFIRMES:
+            incertain = 'trop peu de débuts sont confirmés par les paroles. Écoute-les tous'
+        elif not lu and max(doute) > (.55 if poses < 3 else .7):    # ce que ce seuil laisse passer et arrête à tort : python3 essai.py
+            incertain = 'tout peut être décalé. ' + ('Marque aussi au doigt les reprises et le refrain, jusqu’au vers qui les suit' if poses > 2 else
+                'Relance avec --a-caler, cale au doigt les trois premiers vers dans l’application, avec leurs reprises et le refrain qui les suit') + ', puis repars de l’œuvre renvoyée.'
+        if incertain:
+            print('    RÉSULTAT INCERTAIN :', incertain)
+        bilans.append({'nom': p['nom'], 'duree': duree, 'octets': len(exact), 'passages': len(doute), 'vers': len({m[1] for m in r if m[1] >= 0}), 'incertain': incertain,
+                       **{k: None if info.get(k) is None else round(float(info[k]), 3) for k in ('reconnues', 'confirmes', 'souffles')},
+                       'ecouter': [m[0] for _, m in a_revoir], 'faibles': [[a, b] for a, _, b, _ in info.get('faibles', [])]})
     sortie = Path(o.sortie or Path(o.oeuvre).with_name(f['id'] + (f'-{origine(voix[0])[0]}' if o.voix else '') + ('-a-caler.zip' if o.a_caler else '-a-verifier.zip')))
     f = {**f, 'pistes': ajout}
     admise(f)
@@ -279,6 +455,40 @@ def proposer(o):
         for cle, son in exacts.items():
             z.writestr(cle + '.audio', son)
     print(f'À ouvrir dans l’application (Livres › Œuvres › Ajouter › Œuvre reçue), {sortie.stat().st_size / 1e6:.1f} Mo :', sortie)
+    return bilans
+
+
+def suivi(debuts, info, seul=False):
+    """Ce que le son dit d'un calage déjà fait : ses paroles reconnues ou non, à quoi ses temps sont arrondis, leur décalage commun, et les débuts qui en étaient loin.
+    seul : il n'y avait pas de calage, seulement un texte."""
+    vu = info.get('reconnues')
+    if vu is None:
+        print('    paroles : non contrôlées (il faut un texte arabe avec ses voyelles, et au moins huit vers)')
+    else:
+        print(f"    paroles : le bon vers l’emporte sur ses voisins dans {100 * vu:.0f} % des passages, et elles confirment {100 * info['confirmes']:.0f} % des débuts à 0,3 s près" + (
+            '' if vu >= .85 else ' (l’écho, un groupe ou la musique couvrent les mots : écoute aussi les vers redits)' if vu >= .4 else ''))
+        print(f"    silences : {100 * info['souffles']:.0f} % des débuts suivent un silence de la voix" + (
+            '' if info['souffles'] > .5 else '. Elle enchaîne ses vers : seules les paroles ont dit où chacun commence. Un début pris trop tôt le serait partout : écoute d’abord trois vers du milieu'))
+    if info['redits'] and info['fois'] == 1:
+        r = sorted({v: info['redits'].count(v) + 1 for v in info['redits']}.items())
+        print('    vers redits :', ', '.join(f"{v + 1}{f' ({n} fois)' if n > 2 else ''}" for v, n in r[:30]) + (f' et {len(r) - 30} autres' if len(r) > 30 else ''))
+    if seul:
+        return print('    calée sans sous-titres, sur les seules paroles')
+    g = soustitres.grain([a for a, _ in debuts])
+    e = info['ecarts'] - info['biais']
+    e = e[1:] if debuts[0][0] < 1500 and len(e) > 1 else e       # le premier part souvent du début du fichier
+    if info.get('repris') and np.nanmedian(np.abs(info['ecarts'])) > .2 * sum(info['demi'][:2]):      # reparti de zéro, il retrouve parfois les temps reçus : ils n'étaient pas en cause
+        print('    ton calage était faux presque partout : l’outil est reparti de zéro, sur les seules paroles. Écoute chaque début')
+    k = len(debuts) - len(e)
+    s = lambda x: f'{x:.2f}'.replace('.', ',') + ' s'
+    print(f"    ton calage : {'arrondi à la seconde, ' if g == 1 else 'arrondi à la demi-seconde, ' if g == .5 else ''}{s(abs(info['biais']))} {'avant' if info['biais'] >= 0 else 'après'} la voix en moyenne ; "
+          f"ce décalage retiré, neuf débuts sur dix étaient à moins de {s(np.nanpercentile(np.abs(e), 90))}")
+    loin = sorted(((abs(x), x, i + k) for i, x in enumerate(e) if abs(x) > max(1., 2 * g)), reverse=True)
+    if loin:
+        print(f"    ce décalage retiré, encore déplacés de plus {'d’une seconde' if g < 1 else 'de deux secondes'} :", ', '.join(f"vers {debuts[i][1] + 1} ({'+' if x > 0 else '−'}{s(abs(x))})" for _, x, i in loin[:12]) + (f' et {len(loin) - 12} autres' if len(loin) > 12 else ''))
+    absents = [str(debuts[i][1] + 1) for i, x in enumerate(info['ecarts']) if np.isnan(x)]
+    if absents:
+        print('    dans ton calage, mais pas entendus :', 'vers ' + ', '.join(absents[:12]) + (f' et {len(absents) - 12} autres' if len(absents) > 12 else ''))
 
 
 def ecarts(verifies, proposes):
@@ -310,6 +520,9 @@ def comparer(o):
 
 
 # ---- Couper ----
+
+deja = lambda son: son[:4] == b'\x1aE\xdf\xa3' and b'TURATH' in son[:300]      # déjà encodé ici
+
 
 def niveau(son):
     """Le gain qui amène la voix au niveau commun, sans rien changer d'autre : ni compression, ni filtre."""
@@ -354,12 +567,29 @@ def onde(x, n=192):
     return base64.b64encode(np.clip(255 * (b / b.max()) ** .8, 4, 255).astype(np.uint8).tobytes()).decode()
 
 
-def une_fois(son, debit=40):
-    """(OpusHead, paquets). Un son déjà encodé ici est repris tel quel : il ne l'est jamais deux fois."""
-    if son[:4] == b'\x1aE\xdf\xa3' and b'TURATH' in son[:300]:
+def une_fois(son, debit=40, gain=None, borne=False):
+    """(OpusHead, paquets). Un son déjà encodé ici est repris tel quel : il ne l'est jamais deux fois. borne : le débit ne se dépasse pas, même là où le son le demande."""
+    if deja(son):
         return webm.relire(son)
-    return webm.paquets_ogg(ffmpeg(son, '-ar', '48000', '-af', f'volume={niveau(son)}dB', '-c:a', 'libopus', '-b:a', f'{debit}k', '-vbr', 'on',
-                                   '-frame_duration', '20', '-application', 'audio', '-f', 'ogg', 'pipe:1').stdout)
+    return webm.paquets_ogg(ffmpeg(son, '-ar', '48000', '-af', f'volume={niveau(son) if gain is None else gain}dB', '-c:a', 'libopus', '-b:a', f'{debit}k',
+                                   '-vbr', 'constrained' if borne else 'on', '-frame_duration', '20', '-application', 'audio', '-f', 'ogg', 'pipe:1').stdout)
+
+
+def a_ecouter(son, debit=40):
+    """La voix que l'oreille vérifiera, puis que l'on publiera : (fichier où le saut est exact, durée en ms, débit). Une très longue récitation est encodée
+    à un débit moindre, pour tenir dans une œuvre."""
+    def fichier(opus, paquets):
+        tete, corps, index = webm.assembler(opus, paquets, list(range(0, len(paquets) * 20, 5000)))
+        return tete + b''.join(corps) + index, len(paquets) * 20
+    gain = None if deja(son) else niveau(son)
+    f, duree = fichier(*une_fois(son, debit, gain))
+    if len(f) > OEUVRE:
+        debit = min(debit, int(OEUVRE * 8 / duree * .97 - 3))      # le fichier ajoute à peu près 3 kb/s au son
+        assert debit >= MOINDRE and gain is not None, \
+            f'{heure(duree)} : trop long pour une seule œuvre ({OEUVRE / 1e6:.0f} Mo au plus). Partage l’enregistrement et son texte en deux parties, chacune avec sa fiche'
+        f, duree = fichier(*une_fois(son, debit, gain, True))
+        assert len(f) <= OEUVRE, f'{len(f) / 1e6:.0f} Mo : trop lourd pour une œuvre ({OEUVRE / 1e6:.0f} Mo au plus). Relance avec un débit plus petit : --debit {debit - 6}'
+    return f, duree, debit
 
 
 def encoder(son, reperes, debit=40):
@@ -429,13 +659,20 @@ def atelier(chemin):
 
 def publier(o):
     f, sons = ouvrir(o.oeuvre)
-    p = lire_json(Path(o.fiche))
+    p = lire_fiche(Path(o.fiche))
     # Une œuvre faite par « proposer fiche.json » porte l'identifiant de sa fiche ; celle qui est née dans l'application en a un tiré au sort.
     assert f['id'] == p.get('id') or re.fullmatch('[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', f['id']), f"la fiche parle de « {p.get('id')} » et l’œuvre renvoyée de « {f['id']} » : ce ne sont pas les mêmes"
-    if 'texte' in p:                           # la fiche et son texte l'emportent : c'est là que l'on corrige
-        vers = decouper(Path(o.fiche).parent / p['texte'])
-        assert len(vers) == len(f['vers']), f"le texte de la fiche a {len(vers)} vers et l’œuvre calée {len(f['vers'])} : les repères ne vont plus avec, repars de « proposer »"
-        f['vers'] = vers
+    if p.get('texte') or any(v.get('calage') for v in p.get('voix') or []):      # la fiche et son texte l'emportent : c'est là que l'on corrige
+        (vers, titres), d_ou = texte_de(Path(o.fiche).parent, p), p.get('texte') or d_ou_vient(p)['calage']
+        assert len(vers) == len(f['vers']), (f"le texte de la fiche ({d_ou}) a {len(vers)} vers et l’œuvre calée {len(f['vers'])} : les repères ne vont plus avec, repars de « proposer »"
+                                             + ('' if p.get('texte') else '. Si tu viens de corriger un vers redit, corrige-le de la même façon à chaque fois qu’il est écrit'))
+        case = lambda v, c: v[c] if len(v) > c else ''
+        perdues = [nom for c, nom in ((2, 'la phonétique'), (3, 'la traduction française'), (4, 'la traduction wolof')) if any(case(v, c) for v in f['vers']) and not any(case(v, c) for v in vers)]
+        assert not perdues, f"{d_ou} n’a pas {' ni '.join(perdues)} que porte l’œuvre vérifiée : le texte publié les perdrait. Remets-les dans ce fichier, ou reprends pour le texte celui d’où elles venaient"
+        autres = [str(i) for i, (a, b) in enumerate(zip(vers, f['vers']), 1) if any(case(a, c) != case(b, c) for c in range(5))]
+        if autres:
+            print(f"  Texte repris de {d_ou} : {len(autres)} vers {'changés' if len(autres) > 1 else 'changé'} depuis l’œuvre vérifiée ({', '.join(autres[:12])}{'…' if len(autres) > 12 else ''})")
+        f['vers'], f['parties'] = vers, titres or f['parties']
     f.update({k: p[k] for k in ('titre', 'arabe', 'source', 'relecteur', 'parties') if k in p})
     with atelier(o.depot) as depot:
         ajouter(depot, f, sons, p, o.debit)
@@ -666,7 +903,9 @@ def accueil(depot, l):
     """La page publique du dépôt, sans script : chaque qaṣîda, ses voix, leur source et l'accord reçu. Le jeu d'essai vient après, sous son propre titre."""
     e = html.escape
     # Durées et poids se disent comme dans l'application : « 39 s », « 12 min », « 73 ko », « 4,1 Mo ».
-    duree = lambda ms: f'{int(ms / 1000 + .5)}\u00a0s' if ms < 60000 else f'{int(ms / 60000 + .5)}\u00a0min'
+    def duree(ms):
+        mn = int(ms / 60000 + .5)
+        return f'{int(ms / 1000 + .5)}\u00a0s' if ms < 60000 else f'{mn}\u00a0min' if mn < 60 else f'{mn // 60}\u00a0h' + (f'\u00a0{mn % 60:02}' if mn % 60 else '')
     poids = lambda o: f'{max(1, int(o / 1000 + .5))}\u00a0ko' if o < 1e5 else (f'{o / 1e6:.1f}'.replace('.', ',') if o < 9.95e6 else str(int(o / 1e6 + .5))) + '\u00a0Mo'
 
     def bloc(q):
@@ -737,6 +976,8 @@ def main():
         if not e.args:
             raise
         raise SystemExit(f'Refusé : {clair(e)}') from None
+    except Arret as e:
+        raise SystemExit(f'Arrêté : {e}') from None
 
 
 if __name__ == '__main__':

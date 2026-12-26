@@ -69,7 +69,13 @@ Les voix ont leur propre dépôt public, `turath-qasaid-audio`, servi par GitHub
 
 ## Préparer une qaṣîda
 
-Il faut son texte avec sa source, et de une à cinq voix : pour chacune, l'enregistrement, le nom exact, le style (Kurel, récitée par un groupe, ou Rajass, récitée par une seule personne), la source et l'accord de la personne ou du groupe. Ces fichiers restent hors des dépôts publics. Une fiche les réunit dans un même dossier :
+Le chemin le plus simple est dans l'application : elle envoie la qaṣîda à l'atelier en ligne, qui la cale, la rend à écouter et la publie ([ATELIER.md](ATELIER.md)). Ce qui suit est la même chose à la main, avec le même outil.
+
+Il faut son texte avec sa source, et de une à cinq voix : pour chacune, l'enregistrement, le nom exact, le style (Kurel, récitée par un groupe, ou Rajass, récitée par une seule personne), la source et l'accord de la personne ou du groupe. Ces fichiers restent hors des dépôts publics. Une fiche les réunit dans un même dossier.
+
+**La fiche TURÂTH**, celle de l'application ([son modèle](OEUVRES.md#la-fiche-turâth)), se donne telle quelle à `proposer` puis à `publier` : un fichier de texte, un document Word ou des sous-titres, ses renseignements en tête et ses vers dessous. Chaque voix nomme son enregistrement, `Son : voix.mp3`. L'outil tire les identifiants des noms, comme l'application, et des temps placés devant les vers calent la première voix. Une seule fiche par document, ici.
+
+**Un fichier `.json`** dit la même chose, et sert quand il faut en dire plus :
 
 ```json
 {"id": "identifiant-court", "maitre": "cheikh-…", "titre": "…", "arabe": "…",
@@ -77,7 +83,7 @@ Il faut son texte avec sa source, et de une à cinq voix : pour chacune, l'enreg
  "voix": [{"fichier": "voix.mp3", "id": "…", "nom": "…", "style": "kurel", "origine": "…", "source": "…", "accord": "…"}]}
 ```
 
-`vers.txt` suit le format des Œuvres (`docs/OEUVRES.md`) : une ligne par vers, moitiés séparées par une étoile, ou cinq colonnes. La source du texte couvre aussi la phonétique ; une traduction demande la sienne. La fiche peut dire en plus :
+`vers.txt` est un texte que l'application saurait lire (`docs/OEUVRES.md`) : une ligne par vers, moitiés séparées par une étoile, cinq colonnes, ou les vers d'une fiche. Un document Word convient aussi. La source du texte couvre aussi la phonétique ; une traduction demande la sienne. La fiche peut dire en plus :
 
 | Champ | Sens |
 |---|---|
@@ -93,15 +99,16 @@ Titre, maître, sources, relecture, droits et accords se lisent dans l'applicati
 | Champ | Quand |
 |---|---|
 | `"debut": 8.5` | Une annonce ou un prélude précède le premier vers : la seconde où il commence, à la demi-seconde près. La seconde entière qu'affiche un lecteur (« 0:08 ») ne suffit que si rien ne s'entend dans la seconde et demie qui précède le vers ; après une annonce parlée, écris-la au dixième (« 8.7 ») |
+| `"calage": "voix.srt"` | Un calage existe déjà, même médiocre : des sous-titres (`.srt` ou `.vtt`), un vers par sous-titre. `proposer` refait chaque début sur la voix. Sans `"texte"` dans la fiche, le texte vient aussi des sous-titres : ceux de la première voix qui en a. Il remplace `"debut"` ([Partir d'un calage qui existe déjà](#partir-dun-calage-qui-existe-déjà)) |
 | `"partielle": true` | L'enregistrement ne dit pas tous les vers. S'il s'arrête avant la fin du texte, `proposer … --jusqua 7` nomme le dernier vers dit, avec `--voix` si les autres voix disent tout. S'il saute des vers au milieu, on cale au doigt tous les vers dits dans `…-a-caler.zip`, on les vérifie à l'oreille, et on publie sans repasser par `proposer` |
 | `"de": "…"` | La fiche part d'une œuvre de l'application : le nom de la voix dans cette œuvre |
 | `"depot": "turath-qasaid-audio-2"` | Le premier dépôt est plein |
 
-1. **Proposer les repères.** `python3 server/android/qasaid/preparer.py proposer fiche.json` encode chaque voix une fois, cherche le début de chaque vers, de sa seconde moitié et de ses reprises, et rend une œuvre légère, `…-a-verifier.zip`. Il dit les passages à écouter d'abord. On peut aussi partir d'une œuvre déjà calée au doigt et envoyée par l'application.
+1. **Proposer les repères.** `python3 server/android/qasaid/preparer.py proposer <fiche>` encode chaque voix une fois, cherche le début de chaque vers, de sa seconde moitié et de ses reprises, et rend une œuvre légère, `…-a-verifier.zip`. Il dit les passages à écouter d'abord. On peut aussi partir d'une œuvre déjà calée au doigt et envoyée par l'application, ou de sous-titres (`"calage"`) : c'est le plus sûr quand le texte porte ses voyelles et compte au moins vingt-quatre vers.
 2. **Si le résultat est annoncé incertain**, ou si un groupe chante un refrain ou laisse les vers se chevaucher : `proposer … --a-caler` rend la même œuvre sans repère, `…-a-caler.zip`. Ouverte dans l'application, elle ajoute à l'œuvre une voix « · à caler ». On y cale au doigt les trois premiers vers, avec leurs reprises (« Encore le même ») et le refrain qui les suit (« Refrain ou silence »), on renvoie l'œuvre, et `proposer` repart de ces points. L'œuvre renvoyée porte alors deux versions de la même voix : l'outil les nomme avec leur nombre de repères, et `--voix` suivi de l'identifiant choisit celle qui vient d'être calée.
 3. **Vérifier à l'oreille.** Dans l'application : Livres › Œuvres › Ajouter › Œuvre reçue, puis … › Caler le son › Vérifier à l'oreille. Chaque début se fait entendre ; on répond « Juste », ou on l'avance ou le recule d'un dixième de seconde. La place est retenue d'une fois sur l'autre.
 4. **Renvoyer** l'œuvre, texte et repères seuls (… › Envoyer cette œuvre). Le fichier se pose à côté du `…-a-verifier.zip`, qui a gardé les sons. `preparer.py comparer` dit alors combien des repères proposés étaient justes.
-5. **Publier.** `python3 server/android/qasaid/preparer.py publier vérifiée.json fiche.json <dépôt des voix>` coupe aux vers, contrôle tout avec les règles mêmes de l'application, met à jour le catalogue et la page d'accueil du site, puis nomme les dépôts de voix à envoyer. Rien ne change dans l'application : elle lit la liste sur le site.
+5. **Publier.** `python3 server/android/qasaid/preparer.py publier vérifiée.json <fiche> <dépôt des voix>` coupe aux vers, contrôle tout avec les règles mêmes de l'application, met à jour le catalogue et la page d'accueil du site, puis nomme les dépôts de voix à envoyer. Rien ne change dans l'application : elle lit la liste sur le site.
 
 Le nom d'une voix dit où elle en est :
 
@@ -115,7 +122,7 @@ L'outil ne publie qu'une voix vérifiée. Il refuse une sixième voix, une voix 
 
 ### Les parties d'une œuvre, les poèmes d'un livre
 
-La fiche d'une partie nomme son recueil et son rang :
+La fiche d'une partie nomme son recueil et son rang. Dans la fiche TURÂTH, `Recueil : Les saisons d’essai` et `Rang : 3/30` ; dans un fichier `.json` :
 
 ```json
 "recueil": {"id": "essai-saisons", "titre": "Les saisons d’essai", "total": 30},
@@ -133,18 +140,68 @@ La fiche d'une partie nomme son recueil et son rang :
 
 ### Corriger, ajouter une voix
 
-- Une lettre du texte : on la corrige dans `vers.txt`, à côté de la fiche, sans changer le nombre de vers, et on republie avec la même œuvre vérifiée. Les sons ne changent pas.
+- Une lettre du texte : on la corrige dans `vers.txt`, à côté de la fiche, sans changer le nombre de vers, et on republie avec la même œuvre vérifiée. Quand le texte vient de sous-titres, c'est là qu'on la corrige, de la même façon à chaque fois que ce vers est écrit. Les sons ne changent pas, et l'outil nomme les vers changés.
 - Un repère : on le déplace dans l'application (… › Caler le son), on reprend « Vérifier à l'oreille » de ce repère jusqu'au dernier « Juste », on renvoie l'œuvre, et on republie.
-- Une voix de plus : `proposer fiche.json --voix <la nouvelle>`, puis les étapes 3 à 5 pour cette seule voix. Si le texte a été corrigé depuis, on supprime d'abord l'œuvre dans l'application, avant d'ouvrir le nouveau `.zip`. À la publication, une voix de la fiche absente de l'œuvre renvoyée reste comme elle est déjà publiée, et l'outil le dit.
+- Une voix de plus : `proposer <fiche> --voix <la nouvelle>`, puis les étapes 3 à 5 pour cette seule voix. Le texte corrigé entre-temps dans l'application reste, et la nouvelle voix le rejoint. À la publication, une voix de la fiche absente de l'œuvre renvoyée reste comme elle est déjà publiée, et l'outil le dit.
 - La fiche doit nommer l'enregistrement que l'oreille a vérifié : l'outil refuse un fichier d'une autre durée.
 
 ### Retirer une voix
 
-`python3 server/android/qasaid/preparer.py retirer <qaṣîda> <dépôt des voix> [--voix identifiant]`, puis envoyer chaque dépôt que l'outil nomme : un son rangé dans une suite (`-2`…) reste en ligne tant que cette suite n'est pas envoyée. Le site cesse de la servir en quelques minutes, et elle quitte chaque appareil à sa lecture suivante du catalogue. Il faut aussi l'ôter de la fiche : la publication suivante la remettrait en ligne.
+`python3 server/android/qasaid/preparer.py retirer <qaṣîda> <dépôt des voix> [--voix identifiant]`, puis envoyer chaque dépôt que l'outil nomme : un son rangé dans une suite (`-2`…) reste en ligne tant que cette suite n'est pas envoyée. Le site cesse de la servir en quelques minutes, et elle quitte chaque appareil à sa lecture suivante du catalogue. Il faut aussi l'ôter de la fiche : la publication suivante la remettrait en ligne. Si le texte venait de ses sous-titres, il vient ensuite de ceux de la voix suivante : l'outil nomme les vers que cela change, et refuse de publier un texte qui perdrait sa phonétique ou une traduction.
 
 L'historique public du dépôt garde l'ancien fichier. Pour qu'il disparaisse aussi, il faut recommencer cet historique : une branche `main` neuve, sans passé, avec le contenu du jour. GitHub peut garder quelque temps l'ancien envoi pour qui en connaît l'adresse exacte ; supprimer le dépôt et le recréer sous le même nom l'efface tout de suite.
 
-### Comment les repères sont proposés
+### Partir d'un calage qui existe déjà
+
+Les sous-titres d'une récitation donnent son texte et des temps. Le texte est repris tel quel ; les temps ne sont qu'un point de départ. La fiche se passe de `"texte"`, et chaque voix nomme les siens :
+
+```json
+{"id": "identifiant-court", "maitre": "cheikh-…", "titre": "…", "source": {"texte": "…"},
+ "voix": [{"fichier": "voix.mp3", "calage": "voix.srt", "id": "…", "nom": "…", "style": "rajass", "source": "…", "accord": "…"},
+          {"fichier": "groupe.mp3", "calage": "groupe.srt", "id": "…", "nom": "…", "style": "kurel", "source": "…", "accord": "…"}]}
+```
+
+`python3 server/android/qasaid/preparer.py proposer <fiche>` fait le reste (il faut ffmpeg, Node et numpy), puis on reprend à l'étape 3.
+
+- Un sous-titre par vers : l'arabe d'abord, en deux moitiés (deux lignes, ou une étoile entre elles) ou d'une pièce ; ensuite, si elles y sont, la phonétique, la traduction française et la wolof, une ligne chacune. Un tiret seul tient la place d'une ligne qui manque. Quand l'arabe est d'une pièce, la virgule de la phonétique dit où finit la première moitié ; sans elle, c'est le mètre, que l'outil apprend sur tout le poème. S'il n'en reconnaît aucun, le vers reste d'un bloc. Le même programme lit les textes dans l'application (`oeuvres/texte.js`, [guide](OEUVRES.md#ajouter-et-lire)).
+- L'outil montre comment il a lu le premier vers, colonne par colonne : c'est là que se voit une traduction prise pour la phonétique.
+- Un vers redit peut avoir son propre sous-titre, écrit pareil, ou aucun : l'outil l'entend. Un vers que l'enregistrement ne dit pas ne doit pas avoir de sous-titre.
+- Rien n'est corrigé. Là où l'arabe et la phonétique ne disent pas la même chose, où deux vers sont presque les mêmes, où un sous-titre a une ligne de trop ou une ligne vide au milieu, l'outil donne le numéro et l'heure du sous-titre : c'est à qui connaît le texte d'en juger. Un fichier où un vers se perdrait est refusé.
+- Les sous-titres d'une seconde voix se rapportent au texte de la première, à deux ou trois lettres près. La voix qui dit tout le texte passe donc en premier.
+
+`paroles.py` cale alors la voix sur ses paroles. Il apprend sur l'enregistrement lui-même ce qui ouvre un vers et sa seconde moitié, le pas du récitant, et le son de chaque lettre dans sa voix, puisque le texte dit lesquelles il prononce. Rien d'extérieur n'est consulté et aucun enregistrement ne sort de la machine. Les lignes « écoute 1 », « écoute 2 »… disent où il en est : il réécoute tout, jusqu'à ce que plus rien ne bouge. Un vers ne commence jamais dans un silence ; et si presque aucun début n'en suit un, l'outil a pris une syllabe de trop : il recommence à la fin des silences. Quand la voix enchaîne ses vers sans pause, la tenue qui ferme un vers s'attaque comme le premier mot du suivant : il essaie aussi l'instant des sous-titres et la syllabe d'après, et garde le découpage dont les paroles se reconnaissent le mieux.
+
+Il faut un texte arabe avec ses voyelles et au moins huit vers. Sinon les repères suivent la voix au plus près des sous-titres, sans contrôle des paroles : si les temps reçus étaient faux de plus d'un demi-vers, tout peut être décalé d'un vers. L'outil l'annonce, et dit quoi écouter d'abord.
+
+| Ce qu'il annonce | Ce que cela veut dire |
+|---|---|
+| Le bon vers l'emporte sur ses voisins dans plus de 85 % des passages | Les paroles confirment les vers et les reprises |
+| N % des débuts confirmés à 0,3 s près | Les paroles, seules, placent ce début au même endroit que l'attaque de la voix. C'est la mesure la plus honnête : au-dessus de 95 %, une voix de soliste qui respire entre ses vers est presque toujours juste partout |
+| N % des débuts suivent un silence | Une preuve de plus, qui ne doit rien aux paroles. Près de 100 % pour un soliste qui respire entre ses vers ; peu, quand les vers se chevauchent |
+| « Elle enchaîne ses vers » | Moins de la moitié des débuts suivent un silence : seules les paroles ont dit où chaque vers commence. Une erreur serait la même partout, d'une syllabe : trois vers du milieu suffisent à la voir |
+| « À écouter en entier, de … à … » | Une partie où les paroles ne confirment pas la moitié des débuts, même si le reste est bon |
+| De 40 à 85 % | L'écho, un groupe ou la musique couvrent les mots. Les débuts restent bons en général ; un vers redit peut être pris pour son voisin |
+| « Ton calage était faux presque partout » | Les temps des sous-titres ne menaient nulle part : l'outil est reparti de zéro, sur les seules paroles |
+| « RÉSULTAT INCERTAIN », moins de 40 % | Les paroles ne se reconnaissent pas : autre texte, autre enregistrement, ou son trop couvert |
+| « RÉSULTAT INCERTAIN », trop peu de débuts confirmés | Moins de 60 % : le calage est peut-être décalé ici ou là. Chaque début s'écoute |
+| « RÉSULTAT INCERTAIN », paroles non contrôlées | Texte sans voyelles, ou moins de huit vers : seule l'oreille peut confirmer |
+
+Mesures sur deux vrais enregistrements d'un même texte, d'une demi-heure environ, dont on a faussé exprès les sous-titres. Un début est juste à 0,15 seconde près et au bon vers. La référence est le calage que l'outil rend avec les sous-titres reçus ; chacun de ses débuts a été regardé sur l'image du son, pas encore écouté.
+
+| Sous-titres | Solo | Groupe avec écho |
+|---|---|---|
+| Faux de trois secondes en moyenne, au hasard | 100 % | 96 % |
+| Quinze vers de suite décalés d'un vers | 100 % | 100 % |
+| Des temps qui dérivent peu à peu, jusqu'à un vers et demi | 100 % | 94 % |
+| Des temps répartis également, sans écouter | 100 % | 91 % |
+
+Une récitation d'essai de deux heures vingt et 1 056 vers, dite par une voix de synthèse, avec des temps arrondis à la seconde et faux d'une seconde environ, se cale en huit minutes et 3 Go de mémoire : ses 1 119 passages sont tous trouvés, chaque début à 0,15 seconde près. Une vraie voix, avec son écho, donne moins.
+
+L'écho seul gêne peu : des vers de synthèse, noyés dans une réverbération aussi forte que la voix, gardent au moins 97 % de débuts justes. C'est le souffle qui trompe l'outil. Quand il approche de la force de la voix, un début peut tomber une syllabe trop tard sans être toujours signalé : un tel enregistrement s'écoute en entier.
+
+Une voix doit tenir dans les 50 Mo d'une œuvre. Jusqu'à deux heures vingt environ, rien ne change ; au-delà, l'outil l'encode à un débit moindre (32 kb/s pour trois heures) et le dit. Après quatre heures, il demande de partager l'enregistrement et son texte en deux parties.
+
+### Comment les repères sont proposés sans calage
 
 `reperes.py` ne comprend pas les paroles. Il s'appuie sur ce que l'on sait d'une qaṣîda : le nombre de vers, leurs durées voisines puisqu'ils ont le même mètre, l'attaque de la voix après une respiration, l'air qui revient, les mots qu'une reprise redit. Le meilleur découpage de tout l'enregistrement est cherché d'un seul coup, pour qu'une erreur ne décale pas la suite. Des repères posés au doigt servent de points d'appui, et sont recalés sur l'attaque de la voix.
 
@@ -211,6 +268,7 @@ Dans une fiche aussi, un champ inconnu est laissé de côté ; une valeur fausse
 | `controle.js` | « Vérifier cet appareil » |
 | `Qasaid*.java` | L'écoute écran éteint |
 | `preparer.py`, `reperes.py`, `webm.py`, `controler.cjs` | La préparation des voix : l'outil, les repères proposés, le fichier coupé aux vers, le contrôle d'un dépôt |
+| `soustitres.py`, `paroles.py` | Partir d'un calage : lire des sous-titres, puis caler la voix sur ses paroles |
 | `essai.py` | Des récitations de synthèse dont on connaît les vrais débuts, et la mesure de justesse |
 | `exemple.py`, `exemple/` | Le jeu d'essai : textes sans rapport avec la religion, sons de synthèse, tout y est marqué « exemple ». Il n'est pas dans l'application : elle le lit sur le site des voix |
 
