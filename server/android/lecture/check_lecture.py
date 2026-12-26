@@ -18,6 +18,11 @@ DEBORDE = """()=>{const l=innerWidth;
  const o=[...document.querySelectorAll('#quran-space *,#q-modal *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>l+1||r.left<-1)});
  if(!o.length&&document.documentElement.scrollWidth<=l+1)return null;
  return o.filter(e=>!o.some(x=>x!==e&&e.contains(x))).slice(0,5).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' « '+e.textContent.trim().slice(0,24)+' »')}"""
+# L'espace, en pixels, entre l'encre la plus basse de la basmala et la première carte.
+SOUS_LA_BASMALA = """(()=>{const e=document.querySelector('.q-basmala'),s=getComputedStyle(e),c=document.createElement('canvas').getContext('2d'),pied=document.createElement('i');
+ c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;c.direction='rtl';
+ pied.style.display='inline-block';e.append(pied);const ligne=pied.getBoundingClientRect().bottom;pied.remove();
+ return document.querySelector('#q-passages .q-verse').getBoundingClientRect().top-ligne-c.measureText(e.textContent).actualBoundingBoxDescent})()"""
 # Le texte arabe d'une carte, sans le signe de fin de verset que la page ajoute.
 ARABE = "e=>e.querySelector('.q-ar').firstChild.textContent.trim()"
 
@@ -209,6 +214,8 @@ def check_lecture(browser, route, entry, width, height, capture):
     assert texte('.ql-bandeau p') == 'Médinoise · 286 versets' and texte('#q-repere') == 'Juz 1 · Hizb 1 · Page 2'
     # Hors de la Fâtiha et d'at-Tawba, la basmala ouvre la sourate, entière.
     assert texte('.q-basmala') == js("__lc.arabe('1:1')")
+    # Entière à l'œil aussi : la première carte, posée dessous, laisse voir le bas de ses derniers signes.
+    assert js(SOUS_LA_BASMALA) >= 4, ('la carte couvre la basmala', js(SOUS_LA_BASMALA))
     assert js("document.querySelectorAll('#q-passages .q-verse').length") == 20
     # Le bas de page dit où il mène : la sourate d'avant, la suite de celle-ci.
     suite = js("[...document.querySelectorAll('.q-page-nav button')].map(b=>[b.dataset.q,b.querySelector('small')?.textContent||'',b.querySelector('b').textContent])")

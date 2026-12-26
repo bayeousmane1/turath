@@ -281,7 +281,7 @@ const Kamil=(()=>{
   }
   function hero(T){
     const K=k.K,c=chef(),f=T.finis===T.total,fin=finEstimee();
-    return `${KV.coins()}<div class="k-he"><p class="k-puce">Kamil n° ${T.n} · ${k.net==='local'?'Sur place':'Assemblée'}</p><h2 dir="auto">${esc(K.t)}</h2><progress class="km-jauge" max="100" value="${T.pct}" aria-label="Avancement"></progress><p class="k-cpt"><b>${T.finis}</b> / ${T.total} ${KC.unite(K,2)} ${fem(K)?'terminées':'terminés'}</p><p class="km-sous">${[RIWAYA[K.r],K.k?nb(K.k,'Kamil terminé','Kamils terminés'):'',f?'complet':K.du&&!K.z?`à terminer avant <b>${heure(K.du*6e4)}</b>`:'',f?'':fin?`fin vers <b>${fin}</b>`:K.du?'':'code '+K.c].filter(Boolean).map(x=>`<span>${x}</span>`).join(' · ')}</p></div>${KV.anneau(T.pct,`${T.finis} / ${T.total}`)}
+    return `${KV.coins()}<div class="k-he"><p class="k-puce">Kamil n° ${T.n} · ${k.net==='local'?'Sur place':'Assemblée'}</p><h2 dir="auto">${esc(K.t)}</h2><progress class="km-jauge" max="100" value="${T.pct}" aria-label="Avancement"></progress><p class="k-cpt"><b>${T.finis}</b> / ${T.total} ${KC.unite(K,2)} ${fem(K)?'terminées':'terminés'}</p><p class="km-sous">${[RIWAYA[K.r],K.k?nb(K.k,'Kamil terminé','Kamils terminés'):'',f?'complet':K.du&&!K.z?`à terminer avant <b>${heure(K.du*6e4)}</b>`:'',f?'':fin?`fin vers <b>${fin}</b>`:K.du?'':'code '+K.c].filter(Boolean).map(x=>`<span>${x}</span>`).join(' · ')}</p></div>${KV.anneau(T.pct,`${T.finis} / ${T.total}`)}
       <div class="km-deuxb"><a class="k-or" href="#kamil/${K.c}/qr">${ic('qr')} Afficher le QR Code</a><a class="km-verre" href="#kamil/${K.c}/tv">${ic('tv')} Mode Écran TV</a></div>`;
   }
   function carte(x,f){
