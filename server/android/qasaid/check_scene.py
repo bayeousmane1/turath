@@ -14,16 +14,17 @@ MONTRE = """()=>{clearInterval(window.__m);const a=__sons.at(-1),n=__sons.length
 TROU = 'Math.round(clearInterval(window.__m)??window.__trou)'
 SANS_COUPURE = 120  # en millisecondes ; un rechargement du son en prend bien plus
 # La lumière, à chaque fois qu'elle change : l'instant du son, le vers montré, combien de mots sont allumés, lequel se dit, combien il y en a.
-LUMIERE = """()=>{const l=window.__mots=[];let av='';cancelAnimationFrame(window.__mf);const f=()=>{
- const z=document.querySelector('.qs-scene .qs-tableau[data-r=ici],.qs-lecture .qs-actif');if(z){
+# Et, pour chaque vers, la plus longue attente entre deux images : une machine surchargée en saute, et des mots passent sans qu'on les voie.
+LUMIERE = """()=>{const l=window.__mots=[],g=window.__gels={};let av='',h=performance.now(),d=0;cancelAnimationFrame(window.__mf);const f=()=>{
+ const z=document.querySelector('.qs-scene .qs-tableau[data-r=ici],.qs-lecture .qs-actif'),u=performance.now(),t=(__sons.at(-1)?.currentTime||0)*1000;if(z){
   const m=[...z.querySelectorAll('.qs-parole')],k=+(z.dataset.k??z.id.slice(4)-1),n=m.filter(x=>x.matches('.qs-lueur')).length,v=m.findIndex(x=>x.matches('.qs-vif')),c=[k,n,v]+'';
-  if(c!==av){av=c;l.push([__sons.at(-1).currentTime*1000,k,n,v,m.length])}}
- window.__mf=requestAnimationFrame(f)};f()}"""
+  g[k]=Math.max(g[k]||0,u-h);if(c!==av||t<d){av=c;l.push([t,k,n,v,m.length])}}
+ h=u;d=t;window.__mf=requestAnimationFrame(f)};f()}"""
 ICI_K = "document.querySelector('.qs-tableau[data-r=ici]')?.dataset.k"
 # Tout est posé : plus rien ne bouge que le fond, qui vit sans fin.
 REPOS = '!document.getAnimations().some(a=>a.playState==="running"&&a.effect.getTiming().iterations!==Infinity)'
-# Pendant l'écoute, les mots et les traits du passage changent sans cesse : c'est le reste qui doit être posé.
-POSE = REPOS.replace('"running"', '"running"&&!a.effect.target.closest(".qs-parole,#qs-segs")')
+# Pendant l'écoute, les mots et les traits du passage changent sans cesse, et le halo respire à chaque mot : c'est le reste qui doit être posé.
+POSE = REPOS.replace('"running"', '"running"&&!a.effect.target.closest(".qs-parole,#qs-segs,.qs-halo")')
 # Ce que l'appareil fait de l'écran quand la page le lui demande.
 VEILLE = "window.TurathKamil={postMessage(s){const x=JSON.parse(s);if(x.op==='ecran')window.__veille=x.veille}};"
 # Le Fil tire toujours les mêmes passages, dans le même ordre : son hasard part d'un nombre connu.
@@ -141,6 +142,7 @@ class Main:
         assert not self.js(VOIX_HAUTE), (ou, self.js(VOIX_HAUTE))
         self.contraste(ou)
         if jouait:
+            self.eclaires(ou)
             self.geste('lire').click()
             self.joue()
 
@@ -155,6 +157,16 @@ class Main:
         pales = feuille.evaluate(PALES, [png, textes, self.js('innerWidth')])
         feuille.close()
         assert textes and not pales, (ou, self.large, pales)
+
+    def eclaires(self, ou):
+        """Chaque mot se lit aussi quand c'est son tour, sur sa propre lueur : un sur deux à la fois, sans attendre que la voix passe par tous."""
+        mots = "document.querySelectorAll('.qs-scene .qs-tableau[data-r=ici] .qs-parole')"
+        avant = self.js(f'[...{mots}].map(x=>x.className)')
+        for reste in (0, 1) if avant else ():
+            self.js(f"r=>{mots}.forEach((x,i)=>{{x.classList.add('qs-lueur');x.classList.toggle('qs-vif',i%2===r)}})", reste)
+            self.jusque(REPOS)
+            self.contraste(ou + ', les mots éclairés')
+        self.js(f'l=>{mots}.forEach((x,i)=>x.className=l[i])', avant)
 
     def relues(self, touche):
         """Cette touche fait son effet sans que la page relise rien : ce qu'elle montre était prêt."""
@@ -190,6 +202,7 @@ def lumiere_juste(mots, vers, fiche, voix, ou):
     debut = next(m[0] for m in v['morceaux'] if m[3] == vers)
     attaque, moitie = (next(t for t, w, k in v['reperes'] if w == vers and k == n) - debut for n in (1, 2))
     l = [(t, n, vif) for t, k, n, vif, _ in mots if k == vers]
+    l = l[max((i for i in range(1, len(l)) if l[i][0] < l[i - 1][0]), default=0):]  # réécouté : depuis que le son est reparti
     total, un = (len(' '.join(fiche['vers'][vers][:n]).split()) for n in (2, 1))
     assert l and l[0][1] == 0, (ou, 'un vers commence éteint', l[:3])
     assert [n for _, n, _ in l] == sorted(n for _, n, _ in l), (ou, 'un mot s’est éteint', l)
@@ -216,6 +229,25 @@ def check_immersive(browser, route, entry, width, height, capture):
     js(LUMIERE)
     geste('lire').click()
     jusque("document.querySelector('.qs-actif')?.id==='qs-v3'", 9000)
+
+    def bien_vu(vers, encore):
+        """La machine a-t-elle montré toutes les images de ce vers ? Sinon on le réécoute, quatre fois plus lentement, trois fois au plus ; ensuite, il est jugé tel qu'on l'a vu."""
+        vite = 1
+        for _ in range(3):
+            if js(f'__gels[{vers}]') * vite < 150:
+                break
+            vite = .25
+            js(f'__vite({vite})')
+            js(LUMIERE)
+            encore()
+        js('__vite(1)')
+
+    def relire():
+        q.locator('#qs-v2 .qs-touche').click()
+        jusque("document.querySelector('.qs-actif')?.id==='qs-v2'")
+        jusque("document.querySelector('.qs-actif')?.id==='qs-v3'", 40000)
+
+    bien_vu(1, relire)
     lumiere_juste(js('__mots'), 1, barque, 'voix-c', 'texte')
     avant = js('history.length')
     js(MONTRE)
@@ -234,16 +266,25 @@ def check_immersive(browser, route, entry, width, height, capture):
     # Dans les commandes, l'heure se corrige en place : un texte remplacé ferait recalculer l'allure de toute la page.
     js("""()=>{window.__deja=__mots.length;window.__touches=[];const o=new MutationObserver(l=>__touches.push(l.map(x=>x.type+' '+(x.attributeName||'')+(x.type==='childList'?x.target.id||x.target.className:''))));
      o.observe(document.querySelector('.qs-toile'),{subtree:true,childList:true,characterData:true,attributes:true});o.observe(document.querySelector('.qs-bord'),{subtree:true,childList:true})}""")
-    n = compte()['LayoutCount']
+    n, heure = compte()['LayoutCount'], js('performance.now()')
     m.passer(1300)
-    (touches, passes), faits = js('[__touches,__mots.length-__deja]'), compte()['LayoutCount'] - n
+    (touches, passes, duree), faits = js('[__touches,__mots.length-__deja,performance.now()]'), compte()['LayoutCount'] - n
     # Une fois par mot, et rien entre deux. Relevés d'un seul coup : un mot qui change à cet instant même peut n'être pas encore noté.
     assert all(t.startswith('attributes') for l in touches for t in l) and len(touches) <= passes + 1, (passes, touches)
-    assert faits <= 8, ('mises en page pendant l’écoute', faits)  # l'heure, quatre fois par seconde
+    assert faits <= 3 + (duree - heure) / 250, ('mises en page pendant l’écoute', faits, duree - heure)  # l'heure, quatre fois par seconde
     # Sans qu'on y touche, les commandes s'effacent ; la voix continue, et l'écran reste allumé.
     jusque("document.querySelector('#qs-page').matches('.qs-efface')", 7000)
     assert js('window.__veille') is True
     ici('fin', 9000)
+
+    def revoir():
+        page.keyboard.press('ArrowUp')
+        ici(3)
+        geste('lire').click()
+        m.joue()
+        ici('fin', 40000)
+
+    bien_vu(3, revoir)
     lumiere_juste(js('__mots'), 3, barque, 'voix-c', 'scène')
 
     # ---- La fin : la qaṣîda est seule, rien ne s'enchaîne ----
@@ -392,28 +433,28 @@ def check_gestes(browser, route, entry, width, height, capture):
     efface = "document.querySelector('#qs-page').matches('.qs-efface')"
     tout = "[location.hash,document.querySelector('.qs-deux .qs-ici,#qs-qui')?.outerHTML,document.querySelectorAll('dialog[open]').length,[...document.querySelectorAll('.qs-bord [aria-pressed]')].map(b=>b.getAttribute('aria-pressed')).join(),localStorage['turath.qasaid.1'].replace(/\"i\":\\d+|\"loin\":\\d+|\"vers\":\\d+|\"t\":\\d+/g,'')].join('|')"
     js('__vite(.0625)')  # le temps de les toucher toutes, la voix n'avance presque pas
-    # Presque : elle passe quand même d'un vers à l'autre, ou d'une moitié à l'autre, et la page le note aussitôt. On attend que ce soit fait, ou à plus de trois secondes.
-    # Effacée, la ligne du temps ne suit plus la voix, et le temps du son ne part pas du début : on relève l'écart entre les deux pendant qu'elle est là.
-    jusque(efface, 9000)
-    page.touchscreen.tap(*commandes[0][1:])
-    jusque('!' + efface)
-    m.passer(400)
-    voix, ecart = js(f"[JSON.parse(localStorage['turath.qasaid.1']).q['{JARDIN}'].voix,document.querySelector('#qs-curseur').value-__sons.at(-1).currentTime*1000]")
-    passages = sorted({x[0] for v in m.site.fiches[JARDIN]['voix'] if v['id'] == voix for x in v['reperes'] + v['morceaux']})
-    calme = lambda: jusque(f"!{passages}.some(t=>(d=>d>-30&&d<200)(t-({ecart})-__sons.at(-1).currentTime*1000))", 9000)
+    # Presque : d'une moitié de vers à l'autre, la page note aussitôt où elle en est. Avant chaque toucher, la voix repart donc du début du vers 4 : à cette vitesse, rien ne change avant vingt secondes.
+    voix = js(f"JSON.parse(localStorage['turath.qasaid.1']).q['{JARDIN}'].voix")
+    debut = next(t for v in m.site.fiches[JARDIN]['voix'] if v['id'] == voix for t, w, n in v['reperes'] if (w, n) == (3, 1))
+
+    def repartir():
+        js("""t=>{const c=document.querySelector('#qs-curseur');c.value=t;for(const n of ['input','change'])c.dispatchEvent(new Event(n,{bubbles:true}))}""", debut + 150)
+        ici(3)
+        m.joue()
+
     quart = (360, 393, 800, 1280).index(width)  # chacune prend quatre secondes à s'effacer : les quatre tailles se les partagent, sauf les deux qui comptent le plus
     for nom, x, y in [c for i, c in enumerate(commandes) if i % 4 == quart or c[0] in ('lire', 'qs-fine')]:
+        repartir()
         jusque(efface, 9000)
         m.passer(520)  # le temps que leur fondu s'achève
-        calme()
         avant, vers, heure = js(tout), k(), js('__sons.at(-1).currentTime')
         page.touchscreen.tap(x, y)
         jusque('!' + efface)
         m.passer(160)
         assert js(JOUE) and js(tout) == avant and k() == vers and 0 <= js('__sons.at(-1).currentTime') - heure < 1, ('une commande est partie avec le toucher qui la ramenait', nom, width, vers, k(), avant, js(tout))
     # ---- Un balayage parti de la ligne du temps reste un balayage ; un toucher bref y mène ; son bouton rond se tire ----
-    calme()
-    vers = int(k())
+    repartir()
+    vers = 3
     eveillees = lambda: page.keyboard.press('Shift')  # les commandes sont là, et pour quatre secondes encore : une machine chargée n'y change rien
     eveillees()
     m.balayer(-170, de=m.ligne(.15 if js("(c=>c.value/c.max>.5)(document.querySelector('#qs-curseur'))") else .85))  # loin du bouton rond
@@ -639,6 +680,7 @@ def check_fil(browser, route, entry, width, height, capture):
     suite = [m.passage()]
     vue('passage')
     for _ in range(4):
+        jusque("document.querySelectorAll('.qs-film').length===2", 9000)  # le suivant est là, prêt à monter
         avant = m.calme()
         # Sous le dernier vers du passage, son titre et son maître s'annoncent, sans se dire au lecteur d'écran.
         js('__vite(3)')
@@ -666,26 +708,23 @@ def check_fil(browser, route, entry, width, height, capture):
 
     # ---- Il avance tout seul, après une respiration, et rien ne parle par-dessus la récitation ; en pause, il attend ----
     m.joue()
-    js('__vite(5)')
-    seul = m.change(delai=9000)
+    seul = m.change(lambda: js('__vite(5)'), delai=9000)
     assert seul[0] != suite[-1][0] and js(annonce) == '', (seul, js(annonce))
     m.joue()
     js('__vite(1)')
     # Un doigt posé retient la page : le passage suivant attend qu'il se lève, et un balayage n'en saute pas un.
     m.joue()
-    js("()=>{const a=__sons.at(-1);window.__finie=false;a.addEventListener('ended',()=>{window.__finie=true},{once:true})}")
+    js("()=>{const a=__sons.at(-1);window.__finie=false;a.addEventListener('ended',()=>{window.__finie=true},{once:true});window.__souffle=2500}")  # le temps d'y poser le doigt, si lente que soit la machine
     js('__vite(5)')
     jusque('window.__finie', 12000)
     touche = lambda genre, points: m.cdp.send('Input.dispatchTouchEvent', {'type': genre, 'touchPoints': points})
     touche('touchStart', [{'x': width * .4, 'y': height * .4}])
     js('__vite(1)')
-    m.passer(1500)
+    m.passer(3100)
     assert m.passage() == seul, ('le Fil a avancé sous le doigt', seul, m.passage())
-    touche('touchEnd', [])
-    seul = m.change(delai=4000)
-    if not js(JOUE):  # le doigt levé sans avoir glissé a pu compter pour un toucher : en pause, comme ailleurs
-        geste('lire').click()
-    m.joue()
+    seul = m.change(lambda: touche('touchEnd', []), delai=4000)
+    js('()=>{window.__souffle=0}')
+    m.joue()  # posé si longtemps, il ne compte pas pour un toucher : rien n'est mis en pause
     # En pause, l'or passe au bouton qui fait écouter.
     dore = "(b=>getComputedStyle(b).backgroundImage.includes('gradient'))"
     assert not js(f"{dore}(document.querySelector('.qs-bord .qs-lire>i'))") and js(f"{dore}(document.querySelector('.qs-bord .qs-or'))")
@@ -698,10 +737,10 @@ def check_fil(browser, route, entry, width, height, capture):
     m.joue()
 
     # ---- Ce que l'on fait du passage : le garder, marquer son vers, le partager, changer de voix ----
-    while m.passage()[0] != JARDIN or m.passage()[3] == 7:  # le premier passage du jardin : la qaṣîda continue après lui
+    while (p := m.passage())[0] != JARDIN or p[3] == 7:  # le premier passage du jardin : la qaṣîda continue après lui
         m.suivant()
     m.joue()
-    js('__vite(.5)')  # tout ce qui suit se fait sur ce passage : il dure le temps qu'il faut, si lente que soit la machine
+    js('__vite(.125)')  # tout ce qui suit se fait sur ce passage : il dure le temps qu'il faut, si lente que soit la machine
     choisi = m.passage()
     retenu = f"JSON.parse(localStorage['turath.qasaid.1']).q['{JARDIN}']"
     geste('garder').click()
@@ -792,6 +831,7 @@ def check_fil(browser, route, entry, width, height, capture):
     assert dite == JARDIN and a <= int(js(ICI_K)) <= b
 
     # ---- Sans réseau : seulement ce qui est gardé, sans une demande de plus, même en rouvrant l'application ----
+    js('__vite(.0625)')  # la voix n'avance presque plus : d'elle-même, elle ne demande pas le vers d'après
     m.calme()
     gardes = list(site.voix())
     site.coupe = True
@@ -918,22 +958,21 @@ def check_fil_entre(browser, route, entry, width, height, capture):
     dit = m.passage()
 
     # On vient d'entendre un passage, on en veut une autre voix : c'est lui qui se redit, et le suivant attend son tour.
-    m.js('__vite(5)')
+    m.js('()=>{window.__souffle=2500;__vite(5)}')  # le temps de la demander, si lente que soit la machine
     m.jusque(f'{JOUE}&&{muet}', 12000)
-    m.js('__vite(1)')
+    m.js('()=>{window.__souffle=0;__vite(1)}')
     m.q.locator('#qs-outils [data-qs^="bascule:"]').click()
     m.joue()
     redit = m.passage()
     assert redit[0] == dit[0] and redit[1] != dit[1] and redit[2] == dit[2], (dit, redit)
-    m.passer(1500)
+    m.passer(3100)
     assert m.passage() == redit and not m.js(muet), ('le Fil est parti au suivant', m.passage())
 
     # Écran éteint, l'appareil retient les minuteurs et ne les rend qu'au réveil : le suivant part quand même, sans respirer.
     m.js("""()=>{const s=setTimeout,c=clearTimeout,l=new Map;let n=0;window.setTimeout=(f,ms=0,...a)=>ms<300?s(f,ms,...a):(l.set(--n,()=>f(...a)),n);window.clearTimeout=x=>l.delete(x)||c(x);
      for(const[k,v]of[['hidden',true],['visibilityState','hidden']])Object.defineProperty(document,k,{configurable:true,get:()=>v});
      window.__rallumer=()=>{window.setTimeout=s;window.clearTimeout=c;delete document.hidden;delete document.visibilityState;for(const f of l.values())f()}}""")
-    m.js('__vite(5)')
-    suivi = m.change(delai=15000)
+    suivi = m.change(lambda: m.js('__vite(5)'), delai=15000)
     m.joue()
     m.js('()=>{__vite(1);__rallumer()}')
     assert suivi[0] != redit[0] and not m.js(muet), suivi

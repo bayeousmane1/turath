@@ -29,15 +29,17 @@ window.TurathQasaid={dits:[],postMessage(s){this.dits.push(JSON.parse(s))},dire(
 window.TurathSave={postMessage:s=>{window.copie=s}};
 document.addEventListener('securitypolicyviolation',e=>(window.__refus=window.__refus||[]).push(e.violatedDirective+' '+e.blockedURI));"""
 # Un appareil qui sait qu'il n'a plus Internet, et des patiences raccourcies : cinq minutes d'attente, dix secondes entre deux lectures de la liste.
+# La respiration du Fil entre deux passages, elle, s'allonge quand l'essai doit y faire quelque chose.
 ALEAS = """Object.defineProperty(Navigator.prototype,'onLine',{get:()=>!sessionStorage.horsligne});
-{const T=window.setTimeout;window.setTimeout=(f,d,...x)=>T(f,d===3e5?+(sessionStorage.patience||d):d===1e4?200:d,...x)}"""
+{const T=window.setTimeout;window.setTimeout=(f,d,...x)=>T(f,d===3e5?+(sessionStorage.patience||d):d===1e4?200:d===900&&window.__souffle||d,...x)}"""
 # Un appareil dont le lecteur de flux se met à refuser ce qu'on lui donne, dès que l'essai le demande.
 PANNE = """{const P=SourceBuffer.prototype,a=P.appendBuffer;P.appendBuffer=function(b){if(window.__casse)throw new DOMException('refus','InvalidStateError');return a.call(this,b)}}"""
 JOUE = "document.querySelector('#qs-page.qs-joue')"
 # Où en est la page quand une attente échoue : sans cela, un échec rare ne dit pas ce qui manquait.
 ETAT = """()=>JSON.stringify({adresse:location.hash,joue:!!document.querySelector('#qs-page.qs-joue'),actif:document.querySelector('.qs-actif')?.id||'',
  gardes:[...document.querySelectorAll('.qs-vers')].map(x=>+x.classList.contains('qs-la')).join(''),avis:document.querySelector('#status')?.textContent||'',
- sons:(window.__sons||[]).map(a=>[+a.paused,+a.currentTime.toFixed(1),a.readyState,a.error?.code||0])})"""
+ sons:(window.__sons||[]).map(a=>[+a.paused,+a.currentTime.toFixed(1),a.readyState,a.error?.code||0]),
+ bouge:[...new Set(document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getTiming().iterations!==Infinity).map(a=>a.effect.target.getAttribute('class')||a.effect.target.id))]})"""
 
 
 def empreinte(b):
