@@ -105,8 +105,27 @@ def existe(dossier, base, page, lien):
     return (f / 'index.html').is_file() if chemin.endswith('/') else f.is_file()
 
 
+def tete(dossier):
+    """Ce que la page nomme sans l'afficher : icônes, et l'image que WhatsApp montre avec le lien. Un fichier oublié ne se verrait qu'une fois le lien envoyé."""
+    site = dossier / CHEMIN.strip('/') if (dossier / CHEMIN.strip('/')).is_dir() else dossier
+    page = (site / 'index.html').read_text(encoding='utf-8')
+    for lien in re.findall(r'<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"', page):
+        assert (site / lien).is_file(), ('fichier nommé dans la tête, absent', lien)
+    image = re.search(r'<meta property="og:image" content="([^"]+)">', page)[1]
+    assert image.startswith(REGLAGES['adresse']), image
+    f = site / image[len(REGLAGES['adresse']):]
+    assert f.is_file() and f.stat().st_size < 300_000, ('image du lien partagé, absente ou trop lourde', image)
+    octets = f.read_bytes()
+    i = 2
+    while octets[i] == 0xFF and octets[i + 1] not in (0xC0, 0xC1, 0xC2):   # JPEG : on avance de bloc en bloc jusqu'à celui qui donne la taille
+        i += 2 + int.from_bytes(octets[i + 2:i + 4], 'big')
+    taille = int.from_bytes(octets[i + 7:i + 9], 'big'), int.from_bytes(octets[i + 5:i + 7], 'big')
+    assert octets[:2] == b'\xff\xd8' and taille == (1200, 630), (image, taille)
+
+
 def controler(dossier, captures=None):
     dossier = Path(dossier).resolve()
+    tete(dossier)
     s = serveur(dossier)
     base = f'http://127.0.0.1:{s.server_port}'
     photo = (lambda p, nom, **k: p.screenshot(path=str(captures / f'site-{nom}.png'), **k)) if captures else (lambda *a, **k: None)
