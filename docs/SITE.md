@@ -37,8 +37,8 @@ python3 server/site/check_site.py docs                  # les ouvre comme un vis
 Le site public est un dépôt à part. Il ne reçoit que les pages finies : ni le code du projet, ni ses guides, ni son historique.
 
 ```sh
-python3 server/site/construire.py --publication <dossier neuf>    # prépare le site entier
-python3 server/site/check_site.py <dossier>                       # le contrôle tel qu'il sera servi
+python3 server/site/construire.py --publication <dossier>    # prépare le site entier
+python3 server/site/check_site.py <dossier>                  # le contrôle tel qu'il sera servi
 ```
 
-Le dossier obtenu devient le contenu du dépôt public. Seuls les dossiers nommés dans `construire.py` y entrent.
+`<dossier>` est neuf, ou bien la copie locale du dépôt public : son contenu est alors remplacé, puis il reste à l'enregistrer et à l'envoyer. Tout autre dossier déjà rempli est refusé. Seuls les dossiers nommés dans `construire.py` entrent dans le site.

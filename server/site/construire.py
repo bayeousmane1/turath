@@ -3,6 +3,7 @@
 
     python3 server/site/construire.py docs                       pose les pages dans docs/, à côté de app/, k/, d/ et s/
     python3 server/site/construire.py --publication <dossier>    prépare le site public entier : ces pages, plus app/, k/, d/ et s/, et rien d'autre du projet
+                                                                 <dossier> est neuf, ou bien la copie locale du dépôt du site : son contenu est alors remplacé
 
 Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans sa politique de sécurité : elle n'appelle
 aucun autre site, et un code ajouté après coup ne s'exécute pas. Tant que le site public n'est pas ouvert pour de bon,
@@ -129,10 +130,23 @@ def poser(dossier, r, indexer):
     return pages
 
 
+def vider(dossier, r):
+    """Seule la copie locale du dépôt du site peut être vidée : son adresse d'envoi doit porter le nom du site, et rien ne doit y attendre d'être enregistré."""
+    git = lambda *a: subprocess.run(['git', '-C', str(dossier), *a], capture_output=True, text=True, check=True).stdout.strip()
+    nom = r['adresse'].split('/')[2]
+    assert (dossier / '.git').exists(), f'{dossier} n’est pas vide'
+    assert re.search(r'[/:]' + re.escape(nom) + r'(\.git)?/?$', git('remote', 'get-url', 'origin')), f'{dossier} n’est pas la copie du dépôt {nom}'
+    assert not git('status', '--porcelain'), f'{dossier} contient des changements non enregistrés'
+    for f in dossier.iterdir():
+        if f.name != '.git':
+            shutil.rmtree(f) if f.is_dir() and not f.is_symlink() else f.unlink()
+
+
 def publication(dossier, r):
-    """Le site public entier, dans un dossier neuf : rien du projet n'y entre sans être nommé ici."""
+    """Le site public entier : rien du projet n'y entre sans être nommé ici."""
     dossier = Path(dossier)
-    assert not dossier.exists() or not any(dossier.iterdir()), f'{dossier} n’est pas vide'
+    if dossier.exists() and any(dossier.iterdir()):
+        vider(dossier, r)
     site = dossier / r['adresse'].split('/', 3)[3].strip('/')
     for nom in PUBLICS:
         shutil.copytree(PROJET / 'docs' / nom, site / nom)
@@ -156,7 +170,7 @@ def main(args):
     r = reglages()
     if len(args) == 2 and args[0] == '--publication':
         site = publication(args[1], r)
-        n = [f for f in Path(args[1]).rglob('*') if f.is_file()]
+        n = [f for f in Path(args[1]).rglob('*') if f.is_file() and '.git' not in f.relative_to(args[1]).parts]
         print(f'PASS site public : {len(n)} fichiers, {sum(f.stat().st_size for f in n) / 1e6:.1f} Mo, servi sous {r["adresse"]} ({site})')
     elif len(args) == 1:
         pages = poser(args[0], r, False)
