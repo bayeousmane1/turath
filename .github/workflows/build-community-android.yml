@@ -16,6 +16,25 @@ concurrency:
   group: turath-community-android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  voix:
+    # La préparation des voix n'entre pas dans l'application : elle s'essaie à côté, en même temps, et l'APK n'en dépend pas.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Qaṣâ'id, préparation des voix de bout en bout (sons de synthèse, d'une fiche au dépôt contrôlé), puis l'atelier en ligne devant un GitHub d'essai
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy==2.5.3
+          python server/android/qasaid/preparer_test.py
+          python server/android/qasaid/atelier_test.py
   android_asr:
     runs-on: ubuntu-24.04
     # 15 à 20 minutes d’ordinaire ; bien plus quand les paquets du système arrivent au compte-gouttes.
@@ -138,12 +157,6 @@ jobs:
           path: turath-v041/web/
           if-no-files-found: error
           retention-days: 10
-      - name: Qaṣâ'id, préparation des voix de bout en bout (sons de synthèse, d'une fiche au dépôt contrôlé), puis l'atelier en ligne devant un GitHub d'essai
-        run: |
-          sudo apt-get install -y -qq ffmpeg
-          pip install -q numpy==2.5.3
-          python server/android/qasaid/preparer_test.py
-          python server/android/qasaid/atelier_test.py
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository
