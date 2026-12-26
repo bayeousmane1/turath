@@ -136,7 +136,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 ### Carnet de douas
 - Nouvel espace « Carnet de douas » (menu Plus, ligne de l'accueil) : tes intentions, écrites avec tes mots, pour qui tu les fais, et le moment où y revenir (`docs/DOUAS.md`).
 - TURÂTH n'y écrit aucune doua et n'y compte rien : ni série, ni score. Un verset du Coran peut être joint ; il est toujours montré en entier, avec sa référence. La note d'un verset, dans le lecteur du Coran, propose d'en faire une intention.
-- Moments : Fajr, Vendredi, Nuit, et jusqu'à douze moments à soi (jours et heure choisis ; aucune heure de prière n'est calculée). Le carnet s'ouvre sur l'onglet du moment.
+- Moments : Fajr, Vendredi, Nuit, et jusqu'à douze moments à soi (jours et heure choisis par toi). Le carnet s'ouvre sur l'onglet du moment.
 - Une date qui compte (examen, voyage) fait passer l'intention en tête ce jour-là. « Me recueillir » montre les intentions une à une, en plein écran, écran allumé.
 - « Elle a été exaucée » : c'est le lecteur qui le dit, avec un mot de gratitude s'il veut. Ranger, reprendre, changer l'ordre, confier à un proche par le partage du téléphone.
 - Privé : rien n'est envoyé ; le carnet n'est ni dans la recherche, ni dans le Cercle, ni dans le mode familial. Un code peut le fermer : il est alors chiffré sur l'appareil (AES-GCM 256, clé tirée du code par PBKDF2-SHA-256), se referme seul, et un code oublié ne se retrouve pas.
@@ -152,6 +152,21 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - La fiche d'un temps fort dit sa date, d'où elle vient, ce qu'il commémore, les deux années suivantes, et mène au Dollu, au Khatm Kamil, à la Séance de dahira et aux Qaṣâ'id. Le calendrier ne prescrit aucune pratique.
 - Rappels : 7 jours avant, 2 jours avant, le jour même, à l'heure choisie. Sur Android, une notification, reposée après un redémarrage, discrète sur l'écran verrouillé (« TURÂTH — Un temps fort approche. »). Sur iPhone, un fichier pour l'agenda, avec ses alarmes.
 - Rien n'est envoyé ; les réglages partent dans le fichier unique de sauvegarde.
+
+### Heures de prière
+- Nouvel espace « Heures de prière » (prochaine prière sur l'accueil, menu Plus) : les cinq prières du jour et le lever du soleil, calculées sur l'appareil pour 35 000 villes et villages ou la position, sans connexion (`docs/PRIERES.md`).
+- Le haut de l'écran est le ciel de la ville à cet instant : hauteur du Soleil, Lune, couleurs, et la courbe du jour avec ses prières. En dessous : les heures, la nuit (milieu et dernier tiers), le mois, le Ramadan.
+- Dix-huit conventions. Celle du pays est prise d'office quand l'État publie ses horaires, minutes ajoutées comprises ; ailleurs, une convention est proposée. En Europe et en Amérique du Nord, où les mosquées ne suivent pas toutes la même, l'application montre les heures selon trois calculs courants et demande laquelle est la bonne. Au Sénégal, aucun angle officiel n'a été trouvé, et l'écran le dit.
+- « Régler sur ma mosquée » : on recopie les heures affichées aujourd'hui, et l'application retrouve l'angle, les minutes ajoutées, ou l'heure où l'on prie ensemble. À partir de la liste publiée d'un 18 février, elle retrouve celle du 18 mars à la minute près.
+- La prière en commun est affichée à côté du début du temps, sans les confondre ; le vendredi a la sienne. Une ville « au pays » se suit de loin.
+- Ramadan : fin du repas, Fajr et rupture jour par jour ; le premier jour suit le réglage du Calendrier spirituel. Nuits d'été trop claires et jours polaires : heure estimée, marquée « ≈ » partout, trois méthodes au choix. Le retour du Maroc à l'heure GMT (20 septembre 2026) est connu, même d'un téléphone qui n'est pas à jour.
+- Sur Android : rappels à l'heure, avant l'heure ou avant la prière en commun, réveil du Fajr au volume des alarmes, son du téléphone ou enregistrement choisi, widget en quatre tailles. Application fermée, sans Internet, après un redémarrage, et même avant le code du téléphone pour le réveil du Fajr. L'écran dit ce qui empêcherait un appel de sonner. Sur iPhone : un fichier pour l'agenda.
+- « Partager en image » : le jour, le mois ou le Ramadan, au nom de sa mosquée ou de son dahira ; feuille A4 à imprimer. « Écran de la mosquée » : une horloge en grand pour une télé ou une tablette.
+- Aucun enregistrement de l'appel n'est embarqué, aucune prière n'est à cocher, rien n'est envoyé. Les réglages partent dans le fichier unique de sauvegarde.
+- Rappels du carnet de douas et du Dollu : après « Forcer l'arrêt » dans les réglages d'Android, ils reviennent à la prochaine ouverture. Un avis touché alors qu'Android avait fermé l'application ouvre bien le bon écran.
+- Carnet de douas : quand la ville est choisie, le moment « Fajr » dit à quelle heure il est aujourd'hui. Calendrier spirituel : la fiche du Ramadan mène aux heures du mois.
+- Affichage agrandi : le Calendrier spirituel, Mes Dollu, le Studio, l'Apprentissage, le Khatm Kamil, le Patrimoine et le mode familial tiennent à l'écran à la plus grande taille, sans mot ni bouton coupé. La recette le vérifie pour toutes les rubriques.
+- Édition iPhone : quand une image est prête, le bouton « Partager » se pose devant la feuille ouverte ; les deux images d'un mois partent ensemble.
 
 ### Séance de dahira
 - Nouvel espace « Séance de dahira » (menu Plus) : le programme d'une soirée sur une seule fiche, avec le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id qu'elle ouvre (`docs/SEANCE.md`).
@@ -212,7 +227,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Direction et distance calculées sur l'ellipsoïde terrestre, nord magnétique corrigé avec le modèle mondial WMM 2025, champ mesuré comparé au champ attendu pour repérer un métal ou un aimant proche.
 - Calage sans aimant : soleil, lune, ombre d'un stylo ou marche de 30 mètres, puis maintien par le gyroscope.
 - Précision réelle affichée en degrés, avec la raison quand elle baisse.
-- 34 405 lieux hors connexion, dont 153 localités du Sénégal ; coordonnées saisies à la main possibles.
+- 35 340 lieux hors connexion, dont 1 088 localités du Sénégal, trouvées aussi par leur nom courant ou par un quartier ; coordonnées saisies à la main possibles.
 - Autorisations Android ajoutées : position, caméra et vibration, demandées seulement à l'usage pour les deux premières. Les vibrations du chapelet, muettes jusqu'ici faute d'autorisation, sont aussi activées.
 - Méthode, vérifications et limites : `docs/QIBLA.md`.
 
@@ -274,6 +289,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Écoute & Trajet : 27 essais des règles et du lecteur, service Android essayé sur un Android 15 simulé, écran contrôlé à quatre tailles avec des récitants joués par l'essai. Non vérifié sur un téléphone réel : le son des récitants et le silence entre deux versets, la lecture écran éteint sur un long trajet, les boutons du casque et de la voiture.
 - Carnet de douas : 24 essais des règles, les mêmes instants de rappel recalculés du côté Android, 10 essais des notifications et de l'écran protégé sur un Android 15 simulé, écrans contrôlés à quatre tailles et dans les trois thèmes, édition iPhone (fichier d'agenda, masquage, chiffrement dans le moteur de Safari). Non vérifié sur un téléphone réel : une notification reçue en veille et après un redémarrage, l'aperçu masqué des applications récentes, le fichier d'agenda ouvert par l'iPhone.
 - Calendrier spirituel : 28 essais du calcul et des règles (nouvelles lunes, calendrier saoudien retrouvé sur 936 mois sauf trois, annonces du Sénégal, dates, rappels, fichier d'agenda, sauvegarde), les mêmes instants de rappel recalculés du côté Android, 10 essais des notifications sur un Android 15 simulé, écrans contrôlés à quatre tailles et dans les trois thèmes avec l'horloge fixée, édition iPhone (date du jour, fiche et fichier d'agenda dans le moteur de Safari). Non vérifié sur un téléphone réel : une notification reçue en veille et après un redémarrage, le fichier d'agenda ouvert par l'iPhone. Une date calculée peut différer de l'annonce d'un jour.
+- Heures de prière : position du Soleil comparée à l'éphéméride DE421 (38 210 instants, cinq secondes d'écart au plus à une latitude ordinaire) et à une bibliothèque indépendante (42 962 heures dans 626 villes) ; 64 essais du calcul, des règles et du ciel ; les mêmes rappels recalculés du côté Android (7 517 contrôles) et 23 essais sur un Android 15 simulé (retard, arrêt forcé, son effacé, redémarrage avant le code, widget en très grande police) ; écrans, tableaux et images contrôlés à quatre tailles, dans les trois thèmes et en texte agrandi, avec l'horloge fixée. Non vérifié sur un téléphone réel : l'appel reçu en veille, après un redémarrage et avant le code, le son choisi, le widget sur l'écran d'accueil, le fichier d'agenda ouvert par l'iPhone.
 - Lecture du Coran : 14 essais des règles, page contrôlée à quatre tailles, dans les trois thèmes et l'ambiance Nuit, en texte agrandi, avec un récitant joué par l'essai ; le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque. Non vérifié sur un téléphone réel : le son des récitants en ligne.
 - Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
 - Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).

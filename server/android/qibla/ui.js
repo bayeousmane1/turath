@@ -480,7 +480,10 @@ const Qibla=(()=>{
     if(!d.open)d.showModal();
   }
   function closeSheet(kind){const d=$('.qb-sheet');if(d?.open&&(!kind||kind===sheetKind)){d.close();sheetKind='';if(walkRun)endWalk()}}
-  const cityRow=(p,i)=>`<li><button type="button" data-qb="ville" data-i="${i}"><b>${esc(p.name)}</b><small>${esc(country(p.cc))}</small></button></li>`;
+  const cityRow=(p,i,text='')=>{
+    const near=C.landmark(places,p,found),by=near?', '+(near.km<60?(/^[aeiouyàâäéèêëîïôöùûü]/i.test(near.name)?'près d’':'près de '):'vers ')+near.name:'';
+    return `<li><button type="button" data-qb="ville" data-i="${i}"><b>${esc(p.name)}</b><small>${esc([C.known(p,text),country(p.cc)+by].filter(Boolean).join(' · '))}</small></button></li>`;
+  };
   let found=[];
   function placeSheet(){
     sheet('lieu','Ton lieu',`<button type="button" class="qb-main" data-qb="gps">${ic('aim')} Utiliser ma position</button><p class="qb-gps" role="status" hidden></p>
@@ -493,7 +496,7 @@ const Qibla=(()=>{
     const ul=$('.qb-cities');if(!ul||!places)return;
     if(C.plain(text).length<2){const z=Intl.DateTimeFormat().resolvedOptions().timeZone;found=places.filter(p=>p.zone===z).sort((a,b)=>b.rank-a.rank).slice(0,6)}
     else found=C.searchPlaces(places,text,14);
-    ul.innerHTML=found.map(cityRow).join('')||'<li class="qb-none">Aucune ville de ce nom. Essaie une ville voisine : à cette distance, la direction ne change presque pas.</li>';
+    ul.innerHTML=found.map((p,i)=>cityRow(p,i,text)).join('')||'<li class="qb-none">Aucune ville de ce nom. Essaie une ville voisine : à cette distance, la direction ne change presque pas.</li>';
   }
   function tuneSheet(){
     const pr=precision(),m=mem.place&&model(),s=mem.place&&C.sun(mem.place,now());
@@ -576,5 +579,6 @@ const Qibla=(()=>{
     // Une position GPS de plus d'une heure se rafraîchit sans rien demander.
     if(mem.place?.src==='gps'&&now()-mem.place.at>3600000)locate(true);
   }
-  return {page,mount};
+  // Les heures de prière se servent de la même liste de villes.
+  return {page,mount,villes:readPlaces};
 })();

@@ -3,6 +3,7 @@ const Famille=(()=>{
   const KEY='turath.famille.1';
   const TOUTES=[
     {id:'quran',label:'Lire le Coran',hint:'Texte et traduction du sens',href:'#quran',open:['quran','mushaf'],icon:'quran'},
+    {id:'prieres',label:'Heures de prière',hint:'La prochaine, et les cinq du jour',href:'#prieres',open:['prieres'],icon:'mosquee'},
     {id:'apprendre',label:'Apprendre',hint:'Mémoriser le Coran',href:'#apprendre',open:['apprendre'],icon:'apprendre'},
     {id:'direct',label:'Direct',hint:'Suivre une récitation',href:'#quran/live-intelligent',open:['quran/live-intelligent','quran/live'],icon:'live'},
     {id:'wirds',label:'Mes wirds',hint:'Lecture et chapelet',href:'#wirds',open:['wirds'],icon:'star'},

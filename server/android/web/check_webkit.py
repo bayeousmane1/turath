@@ -4,7 +4,8 @@
 
 La page démarre, chaque rubrique du menu s'affiche sans erreur ni débordement, le Coran et une explication se lisent,
 un verset touché dans une page de texte se range au-dessus de sa fiche, le carnet de douas se chiffre et se rouvre,
-le calendrier donne la date de l'hégire et son fichier d'agenda, puis toute l'application se range pour le hors connexion.
+le calendrier donne la date de l'hégire et son fichier d'agenda, les heures de prière leur ciel, leur tableau et leur image,
+puis toute l'application se range pour le hors connexion.
 Le serveur n'est pas appelé."""
 import json
 import re
@@ -191,6 +192,51 @@ def main(args):
         assert not v['err'] and not v['csp'] and v['large'] <= 1, ('mes rappels', v)
         photo('calendrier-rappels')
         w.js("localStorage.removeItem('turath.calendrier.1');localStorage.removeItem('turath.calendrier.vu')")
+
+        # ── Heures de prière : la ville cherchée, le ciel, les heures, le mois, et l'image fabriquée par ce moteur ──
+        w.js("location.hash='#prieres'")
+        w.attendre("!!document.querySelector('#pr-page [data-pr=ville]')")
+        w.js(toucher, '#pr-page [data-pr=ville]')
+        w.attendre("!!document.querySelector('#pr-cherche')")
+        w.js(saisir, '#pr-cherche', 'thies')
+        w.attendre("(document.querySelector('#pr-villes strong')||{}).textContent==='Thiès'")
+        w.js(toucher, '#pr-villes [data-pr="choisir:0"]')
+        w.attendre("document.querySelectorAll('#pr-jour .pr-l').length===5&&!document.querySelector('#pr-boite').open")
+        du_jour = w.js("return [...document.querySelectorAll('#pr-jour .pr-l time,#pr-jour .pr-l-lever:not(.pr-l-demain) time')].map(x=>x.textContent)")
+        assert len(du_jour) == 6 and du_jour == sorted(du_jour) and all(re.fullmatch(r'\d\d:\d\d', x) for x in du_jour), du_jour
+        assert w.js("const b=document.querySelector('#pr-heros svg').getBoundingClientRect();return b.width>300&&b.height>200")
+        time.sleep(.4)
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'] and v['large'] <= 1, ('heures de prière', v)
+        photo('prieres')
+        w.js("location.hash='#prieres/mois'")
+        w.attendre("document.querySelectorAll('#pr-page tbody tr:not(.pr-lunaison)').length>=28")
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'] and v['large'] <= 1, ('le mois', v)
+        photo('prieres-mois')
+        w.js("location.hash='#prieres/ecran'")
+        w.attendre("!!document.querySelector('#pr-mur #pr-montre')")
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'] and v['large'] <= 1, ('l’écran de la mosquée', v)
+        photo('prieres-mosquee')
+        w.js("location.hash='#prieres'")
+        w.attendre("!!document.querySelector('#pr-jour')")
+        # Le ciel est un dessin SVG posé sur une toile : si ce moteur la disait « souillée », aucune image ne pourrait en sortir.
+        w.js("window.__image=null;const o=URL.createObjectURL,c=HTMLAnchorElement.prototype.click;window.__rendre=()=>{URL.createObjectURL=o;HTMLAnchorElement.prototype.click=c};"
+             "URL.createObjectURL=b=>{window.__image=b;return o.call(URL,b)};HTMLAnchorElement.prototype.click=function(){}")
+        w.js(toucher, '#pr-page [data-pr="partager:jour"]')
+        w.attendre("!!(document.querySelector('.ca-feuille #ca-scene')||{dataset:{}}).dataset.pret", 20)
+        time.sleep(.5)
+        photo('prieres-image')
+        w.js(toucher, '.ca-feuille [data-ca=garder]')
+        w.attendre("!!window.__image", 20)
+        image = w.asynchrone("const fin=arguments[arguments.length-1];window.__image.arrayBuffer().then(t=>{const o=new Uint8Array(t);fin([window.__image.type,o.length,o[0],o[1]])},()=>fin([]))")
+        w.js("window.__rendre()")
+        assert image and image[0] == 'image/jpeg' and image[1] > 40_000 and image[2:] == [0xff, 0xd8], image
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'], ('l’image des heures', v)
+        w.js("document.querySelector('.ca-feuille [data-ca=fermer]').click()")
+        w.js("localStorage.removeItem('turath.prieres.1');localStorage.removeItem('turath.prieres.vu')")
 
         # ── Hors connexion : le mode se met en place et tout finit rangé, fichier par fichier ──
         w.attendre("!!navigator.serviceWorker&&!!navigator.serviceWorker.controller", 20)

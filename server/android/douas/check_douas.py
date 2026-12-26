@@ -386,7 +386,7 @@ def check_douas(browser, route, entry, width, height, capture):
 
     # ---- Moments et rappels : l'heure est choisie par la personne ; le rappel ne contient jamais une intention ----
     ouvrir('douas/reglages', "!!document.querySelector('#do-page .do-bloc')")
-    assert 'TURÂTH ne calcule pas les heures de prière' in texte('#do-page') and len(js("[...document.querySelectorAll('.do-rangs button')].map(x=>x.textContent)")) == 3
+    assert 'c’est toi qui la choisis' in texte('#do-page') and len(js("[...document.querySelectorAll('.do-rangs button')].map(x=>x.textContent)")) == 3
     tient('réglages')
     vue('reglages')
     geste('moment:nuit')
@@ -400,7 +400,7 @@ def check_douas(browser, route, entry, width, height, capture):
     feuille()
     geste('moment:fajr')
     feuille('Fajr')
-    assert 'TURÂTH ne calcule pas l’heure du Fajr' in texte('#do-feuille')
+    assert 'Celle du Fajr est dans « Heures de prière », une fois ta ville choisie.' in texte('#do-feuille')
     p.fill('#do-m-heure', '05:40')
     geste('m-rappel', '#do-feuille')
     assert js("document.querySelector('#do-feuille [data-do=m-rappel]').getAttribute('aria-checked')") == 'true'
@@ -655,6 +655,7 @@ def check_douas(browser, route, entry, width, height, capture):
     claire = js('window.__copie')
     assert T2 in claire
     js("localStorage.removeItem('turath.douas.1')")
+    js("localStorage.setItem('turath.prieres.1',JSON.stringify({v:1,lieu:{nom:'Dakar',cc:'SN',lat:14.6937,lon:-17.4441,zone:'Africa/Dakar',src:'ville'},su:true}))")
     p.reload()
     attendre("!!document.querySelector('#rg-fichier')")
     p.set_input_files('#rg-fichier', files=[{'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': claire.encode()}])
@@ -665,6 +666,15 @@ def check_douas(browser, route, entry, width, height, capture):
     geste('onglet:toutes')
     attendre("document.querySelectorAll('#do-liste .do-carte').length===7")
     assert sorted(cartes()) == avant and 'carnet' in garde()
+
+    # ---- Une ville choisie dans « Heures de prière » : le Fajr du jour est donné, l'heure du moment reste celle de la personne ----
+    ouvrir('douas/reglages', "!!document.querySelector('#do-page .do-bloc')")
+    geste('moment:fajr')
+    feuille('Fajr')
+    assert 'Aujourd’hui, le Fajr est à 06:16 (Dakar) ; il change au fil de l’année.' in texte('#do-feuille'), texte('#do-feuille')
+    assert p.input_value('#do-m-heure') == '05:40'
+    p.go_back()
+    feuille()
 
     # ---- Depuis le lecteur du Coran : la note d'un verset propose d'en faire une intention ----
     ouvrir('quran/2:255', "!!document.querySelector('.q-verse.q-current [data-q=note]')")

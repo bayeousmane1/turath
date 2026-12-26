@@ -388,6 +388,10 @@ def premier_temps(navigateur, iphone, site, captures):
     assert js("navigator.mediaSession.metadata.album") == 'TURÂTH · Écoute & Trajet'
     # Sur iPhone, un saut de quelques secondes prendrait la place de « piste suivante » : seules les commandes de piste sont posées.
     assert sorted(js("Object.keys(__gestes).filter(n=>__gestes[n])")) == ['nexttrack', 'pause', 'play', 'previoustrack', 'stop'], js("Object.keys(__gestes).filter(n=>__gestes[n])")
+    # Le verset suivant est demandé d'avance, un instant après que le premier a commencé.
+    fin = time.time() + 8
+    while len(recitants.versets()) < 2 and time.time() < fin:
+        p.wait_for_timeout(40)
     assert recitants.versets()[:2] == ['001001', '078001'], recitants.versets()
     js("__gestes.pause()")
     assert attendre(p, "navigator.mediaSession.playbackState==='paused'") and attendre(p, "document.querySelector('#ec-scene').dataset.etat==='pause'")
@@ -477,6 +481,45 @@ def premier_temps(navigateur, iphone, site, captures):
     assert not any('douas' in a['nom'] for a in appels), 'le carnet n’appelle aucun serveur'
     js("localStorage.removeItem('turath.douas.1')")
 
+    # ── Heures de prière : la position vient du navigateur et reste ici ; l'agenda sonne à la place de l'application ──
+    avant, HEURE = len(appels), r'([01]\d|2[0-3]):[0-5]\d'
+    cx.grant_permissions(['clipboard-read', 'clipboard-write', 'geolocation'])
+    cx.set_geolocation({'latitude': 14.6928, 'longitude': -17.4467})
+    aller('#prieres', "!!document.querySelector('#pr-page [data-pr=gps]')")
+    p.locator('#pr-page [data-pr=gps]').click()
+    assert attendre(p, "document.querySelectorAll('#pr-jour .pr-l').length===5") and avis('C’est prêt : Dakar.')
+    du_jour = js("[...document.querySelectorAll('#pr-jour .pr-l time,#pr-jour .pr-l-lever:not(.pr-l-demain) time')].map(x=>x.textContent)")
+    assert len(du_jour) == 6 and all(re.fullmatch(HEURE, x) for x in du_jour) and du_jour == sorted(du_jour), du_jour
+    assert not p.locator('#pr-page .pr-cloche,#pr-page .pr-invite').count(), 'pas de cloche qui ne sonnerait pas'
+    assert js("document.documentElement.scrollWidth<=innerWidth"), 'heures de prière trop larges'
+    photo('prieres')
+    p.locator('#pr-page [data-pr=agenda]').first.click()
+    assert attendre(p, "document.querySelector('#pr-boite')?.open")
+    p.locator('#pr-boite [data-pr="ag-jours:7"]').click()
+    with p.expect_download() as recu:
+        p.locator('#pr-boite [data-pr=ag-faire]').click()
+    ics = Path(recu.value.path()).read_bytes().decode('utf-8')
+    assert recu.value.suggested_filename == 'turath-prieres.ics' and avis('Ouvre ce fichier pour l’ajouter à ton agenda.')
+    assert ics.startswith('BEGIN:VCALENDAR\r\n') and 30 <= ics.count('BEGIN:VEVENT') <= 35 and ics.count('BEGIN:VALARM') == ics.count('BEGIN:VEVENT'), ics[:300]
+    assert '-17.4' not in ics and '14.69' not in ics, 'le fichier dit la ville, pas la position'
+    # L'image part par la feuille de partage du téléphone, et rien d'autre avec elle.
+    js("__partages.length=0")
+    p.locator('#pr-page [data-pr="partager:jour"]').first.click()
+    assert attendre(p, "!!document.querySelector('.ca-feuille #ca-scene')?.dataset.pret", 15000)
+    p.locator('.ca-feuille [data-ca=envoyer]').click()
+    assert attendre(p, "__partages.length===1", 15000)
+    fichiers = js("__partages[0].fichiers")
+    assert len(fichiers) == 1 and re.fullmatch(r'heures-dakar-[a-z0-9-]+\.jpg\|image/jpeg\|true', fichiers[0]), fichiers
+    p.keyboard.press('Escape')
+    assert attendre(p, "!document.querySelector('.ca-feuille')?.open")
+    # L'écran de la mosquée reste allumé, et rend la veille en partant.
+    js("__veilles.length=0")
+    aller('#prieres/ecran', "!!document.querySelector('#pr-mur')&&__veilles.includes(1)")
+    photo('mosquee')
+    aller('#prieres', "!!document.querySelector('#pr-jour')&&__veilles.includes(0)")
+    assert len(appels) == avant, 'les heures de prière n’appellent aucun serveur'
+    js("localStorage.removeItem('turath.prieres.1')")
+
     # ── Installée sur l'écran d'accueil : pas d'invitation, et un fichier à garder part par la feuille de partage ──
     js("sessionStorage.setItem('installee','1');localStorage.removeItem('turath.web.1')")
     p.goto(site + 'app/' + fiche)
@@ -486,6 +529,35 @@ def premier_temps(navigateur, iphone, site, captures):
     assert attendre(p, "__partages.length===1") and js("__partages[0].fichiers") == ['seance.ics|text/calendar|true'], js("__partages")
     p.wait_for_timeout(3000)
     assert not p.locator('.tw-invite').count(), 'pas d’invitation dans l’application installée'
+    # Un mois d'heures de prière tient en deux images : un seul partage les emporte ; et la demande d'appui se pose devant la feuille ouverte.
+    js("localStorage.setItem('turath.prieres.1',JSON.stringify({v:1,lieu:{nom:'Dakar',cc:'SN',lat:14.6937,lon:-17.4441,zone:'Africa/Dakar',src:'ville'}}));localStorage.setItem('turath.prieres.vu','1')")
+    p.goto(site + 'app/#prieres/mois')
+    p.reload()
+    assert attendre(p, "!!document.querySelector('.pr-table')&&TurathWeb.installee()")
+    p.locator('#pr-page [data-pr="partager:mois"]').first.click()
+    assert attendre(p, "!!document.querySelector('.ca-feuille #ca-scene')?.dataset.pret", 15000)
+    js("document.querySelector('.ca-feuille input[name=ca-f][value=statut]').click()")
+    assert attendre(p, "(document.querySelector('#ca-scene').dataset.pret||'').startsWith('statut/')&&document.querySelector('#ca-scene').dataset.pret.endsWith('/2')", 15000), js("document.querySelector('#ca-scene').dataset.pret")
+    js("__partages.length=0;window.__refus=true")
+    p.locator('.ca-feuille [data-ca=garder]').click()
+    assert attendre(p, "!!document.querySelector('.tw-reprise')", 15000)
+    p.locator('.tw-reprise .tw-oui').click()          # cachée derrière la feuille, elle ne pourrait pas être touchée
+    assert attendre(p, "__partages.length===1&&!document.querySelector('.tw-voile')")
+    fichiers = js("__partages[0].fichiers")
+    assert len(fichiers) == 2 and all(re.fullmatch(r'heures-dakar-[a-z0-9-]+\.jpg\|image/jpeg\|true', x) for x in fichiers) and fichiers[0] != fichiers[1], fichiers
+    assert 'téléchargements' not in p.locator('.ca-feuille').inner_text(), 'rien n’est dans les téléchargements'
+    # La feuille refermée pendant la demande vaut « Annuler » : rouverte, elle répond.
+    js("window.__refus=true")
+    p.locator('.ca-feuille [data-ca=garder]').click()
+    assert attendre(p, "!!document.querySelector('.tw-reprise')", 15000)
+    p.keyboard.press('Escape')
+    assert attendre(p, "!document.querySelector('.ca-feuille')?.open&&!document.querySelector('.tw-voile')") and js("__partages.length") == 1
+    p.locator('#pr-page [data-pr="partager:mois"]').first.click()
+    assert attendre(p, "!!document.querySelector('.ca-feuille #ca-scene')?.dataset.pret", 15000)
+    p.locator('.ca-feuille [data-ca=envoyer]').click()
+    assert attendre(p, "__partages.length===2", 15000), 'la feuille rouverte ne répond plus'
+    p.keyboard.press('Escape')
+    js("localStorage.removeItem('turath.prieres.1');localStorage.removeItem('turath.prieres.vu')")
 
     assert not js("__csp"), js("__csp")
     assert not dehors, dehors

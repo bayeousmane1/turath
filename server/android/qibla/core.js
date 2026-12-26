@@ -302,6 +302,22 @@ const QiblaCore=(()=>{
     }
     return hit.sort((a,b)=>b[0]-a[0]).slice(0,limit).map(x=>x[1]);
   }
+  // Ce qu'on a tapé peut être un autre nom du lieu, ou un de ses quartiers : la ligne le montre, pour s'expliquer.
+  const known=(p,text)=>{
+    const q=plain(text),l=p.alias.split('|');
+    return q.length<2||plain(p.name).includes(q)?'':l.find(a=>plain(a)===q)||l.find(a=>plain(a).startsWith(q))||l.find(a=>plain(a).includes(q))||'';
+  };
+  // Un village, ou une ville qui a une plus grande homonyme dans le même pays : la grande ville la plus proche la situe.
+  function landmark(list,p,among=[]){
+    if(p.rank>=36&&!among.some(o=>o!==p&&o.cc===p.cc&&o.rank>=p.rank&&plain(o.name)===plain(p.name)))return null;
+    let best=null,far=400;
+    for(const c of list){
+      if(c.rank<50||c===p||c.cc!==p.cc||Math.abs(c.lat-p.lat)>3.6)continue;
+      const km=Math.hypot((c.lat-p.lat)*111.2,turn(p.lon,c.lon)*111.2*cos(p.lat));
+      if(km<far){far=km;best={name:c.name,km}}
+    }
+    return best;
+  }
   function nearest(list,p,max=120){
     let best=null,score=Infinity;
     for(const c of list){
@@ -323,7 +339,7 @@ const QiblaCore=(()=>{
     }
     return bins.filter(b=>b&&q.km-b.km>60);
   }
-  return {KAABA,mod,turn,valid,geodesic,sphere,qibla,destination,wind,windName,magnetic,sun,moon,star,planet,nightSky,sunMoments,sunHours,rasd,
-    rotate,inverse,unit,blend,yaw,fromEuler,screenUp,screenRight,pose,project,compassError,lockError,placeError,grade,walk,plain,readPlaces,searchPlaces,nearest,along,tan,sin,cos};
+  return {KAABA,mod,turn,valid,geodesic,sphere,qibla,destination,wind,windName,magnetic,sidereal,sunEq,moonEq,sun,moon,star,planet,nightSky,sunMoments,sunHours,rasd,
+    rotate,inverse,unit,blend,yaw,fromEuler,screenUp,screenRight,pose,project,compassError,lockError,placeError,grade,walk,plain,readPlaces,searchPlaces,known,landmark,nearest,along,tan,sin,cos};
 })();
 if(typeof module!=='undefined')module.exports=QiblaCore;

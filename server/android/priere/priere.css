@@ -1,0 +1,477 @@
+/* Heures de prière : le ciel et la prochaine prière, la feuille du jour, le mois et le Ramadan, les réglages, l'écran de la mosquée, les feuilles. */
+:is(.pr,.pr-boite,.pr-bandeau){--pr-or1:#f1d894;--pr-or2:#c8a24e;--pr-or:linear-gradient(180deg,var(--pr-or1),var(--pr-or2));--pr-rouge:#a3372a;--pr-chiffres:"Noto Serif","Times New Roman",Times,serif;--pr-huit:polygon(29.3% 0,70.7% 0,100% 29.3%,100% 70.7%,70.7% 100%,29.3% 100%,0 70.7%,0 29.3%)}
+html:is([data-theme=emerald],[data-theme=lapis]) :is(.pr,.pr-boite){--pr-rouge:#ffa293}
+:where(.pr,.pr-boite) :is(h1,h2,h3,p,ul,ol,dl,dd){margin:0;padding:0}
+:where(.pr,.pr-boite) :is(ul,ol){list-style:none}
+:where(.pr,.pr-boite) button{min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:where(.pr,.pr-boite) button:disabled{opacity:.35;cursor:default}
+:is(.pr,.pr-boite) :focus-visible,.pr-bandeau:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+:is(.pr-ciel,.pr-mur) :focus-visible{outline-color:var(--pr-or1)}
+.pr-s{flex:none;display:block}
+.pr [hidden],.pr-boite [hidden]{display:none!important}
+.pr-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(.pr,.pr-boite,.pr-bandeau) time{font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+:is(.pr,.pr-boite,.pr-bandeau) time i{margin-right:.16em;color:inherit;font:400 .74em/1 system-ui,sans-serif}
+
+/* La page va d'un bord à l'autre : le ciel commence tout en haut, elle porte elle-même son bouton de retour. */
+.shell .workspace:has(.pr)>:is(header,footer){display:none}
+.shell .workspace:has(.pr-ecran)>main{max-width:none;padding:0}
+@media(max-width:900px){.shell .workspace:has(.pr-ecran)>main{padding-bottom:calc(63px + max(6px,env(safe-area-inset-bottom)))}}
+.pr-ecran{container-type:inline-size;position:relative;overflow-x:clip;min-height:calc(100dvh/var(--lv-zoom,1) - 70px);background:var(--bg)}
+
+/* ---- Le ciel : la scène est ancrée en bas, le texte vit au-dessus de la course du Soleil ---- */
+.pr-ciel,.pr-feuille{--s:121.12cqw}
+.pr-ciel{position:relative;overflow:hidden;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(var(--s)*.54) max(14px,env(safe-area-inset-left));background:#0a323e;color:#fff9ea}
+.pr-ciel-nuit{background:#050a20}
+.pr-scene{position:absolute;left:0;bottom:0;width:100%;height:var(--s);overflow:visible;pointer-events:none}
+.pr-c-nom{font-family:system-ui,sans-serif;font-weight:400;letter-spacing:.01em}
+.pr-c-fort{font-weight:700}
+.pr-tete{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pr-tete>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.pr-tete>span{flex:none;width:46px}
+.pr .pr-tete h1{margin:0;font:700 1.25rem/1.2 var(--book);letter-spacing:.005em;text-align:center;overflow-wrap:anywhere}
+.pr-tete p{color:var(--muted);font-size:.92rem;text-align:center}
+.pr-ville{position:relative;display:flex;align-items:center;gap:5px;max-width:100%;min-height:44px;margin:-9px 0 -13px;padding:0 10px;color:#f6ecd2;font-size:.9rem;line-height:1.25}
+.pr-ville span{min-width:0;overflow-wrap:break-word;text-align:center;text-wrap:balance}
+.pr-ville i{font-style:normal}
+.pr-rond{flex:none;display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--accent);text-decoration:none}
+.pr-ciel .pr-rond{border-color:#fff9ea3d;background:#06241b59;color:#fff9ea}
+.pr-suite{position:relative;padding-top:12px;text-align:center}
+.pr-s-nom{color:#f6dfa4;font:700 1.875rem/1.15 var(--book)}
+.pr-s-nom span{margin-left:.12em;color:#fff9ea;font-weight:400;font-size:.8em}
+.pr-s-heure{font:400 5.75rem/.98 var(--pr-chiffres);letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums}
+.pr-s-reste{margin-top:2px}
+.pr-s-reste span{display:inline-block;padding:4px 18px 5px;border-radius:99px;background:var(--pr-or);color:#06241b;font-weight:700;font-size:1.19rem;line-height:1.35;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px #04170f40}
+.pr-s-mois{font:400 1.56rem/1.2 var(--pr-chiffres);font-variant-numeric:lining-nums tabular-nums}
+.pr-s-mot{max-width:19em;margin:10px auto 0;color:#f6ecd2;font-size:1.06rem;line-height:1.45;text-wrap:balance}
+
+/* ---- La feuille : la lumière du ciel se pose sur son bord ---- */
+.pr-feuille{position:relative;margin-top:-30px;padding:6px 16px 28px;border-radius:26px 26px 0 0;background:radial-gradient(calc(var(--s)*.4) 74px at var(--pr-lx,50%) 0,var(--pr-lc,#0000),#0000) var(--bg);color:var(--text)}
+.pr-date{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 4px}
+.pr-date .pr-rond{width:44px;height:44px}
+.pr-d-txt{flex:1;min-width:0;display:grid;justify-items:center;min-height:44px;align-content:center;text-align:center}
+.pr-d-txt:disabled{opacity:1}
+.pr-d-txt strong{font:700 clamp(1rem,4.6cqw,1.19rem)/1.25 var(--book);text-wrap:balance}
+.pr-d-txt strong span{font-weight:400}
+.pr-d-txt small{color:var(--muted);font-size:.88rem;line-height:1.3}
+.pr-d-txt em{margin-top:2px;color:var(--accent);font-style:normal;font-weight:650;font-size:.86rem;text-decoration:underline;text-underline-offset:3px}
+.pr-l,.pr-l-lever,.pr-l-la{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) 44px;column-gap:12px;align-items:center}
+.pr-l{min-height:51px;padding:3px 0}
+.pr-l-txt p{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:9px}
+/* Le fil de la journée prend la couleur des heures : la nuit, l'aube, le plein jour, l'or du soir. */
+:is(.pr-l,.pr-l-lever,.pr-l-la)::before{content:"";position:absolute;left:18px;top:0;bottom:0;width:4px;background:linear-gradient(var(--ha),var(--hb) 50%,var(--hc))}
+.pr-l-la::before{background:var(--ha)}
+.pr-h-fajr{--ha:#4a60a1;--hb:#5a6fae;--hc:#a5908e}
+.pr-h-lever{--ha:#a5908e;--hb:#f0b06e;--hc:#97aa96}
+.pr-h-dhuhr{--ha:#97aa96;--hb:#3ea3bd;--hc:#8dad8d}
+.pr-h-asr{--ha:#8dad8d;--hb:#dcb65c;--hc:#de9b57}
+.pr-h-maghrib{--ha:#de9b57;--hb:#e07f52;--hc:#8d6873}
+.pr-h-isha{--ha:#8d6873;--hb:#3a5194;--hc:#4a60a1}
+.pr-liste>:first-child::before{top:50%}
+.pr-liste>:last-child::before{bottom:50%}
+.pr-astre{position:relative;display:block;width:40px;height:40px}
+/* Quand la place manque, c'est le nom arabe qui passe à la ligne ; l'heure garde la sienne. */
+.pr-l-noms{flex:1 1 0;min-width:min-content;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:9px;overflow-wrap:normal}
+.pr-l-nom{font-weight:700;font-size:1.06rem;line-height:1.2}
+.pr-l-ar{color:var(--muted);font:400 1.05rem/1.2 'Noto Naskh Arabic','Amiri',serif}
+.pr-l-wo{color:var(--muted);font-size:.88rem;line-height:1.3}
+.pr-l-heure{margin-left:auto;font:700 1.44rem/1.05 var(--pr-chiffres)}
+:is(.pr,.pr-boite) .pr-l-heure i{margin-right:3px;color:var(--gold);font-size:1.1rem}
+/* Dans le ciel, l'heure reste au milieu : son signe se pose à côté. */
+.pr-s-heure time{position:relative;display:inline-block}
+:is(.pr,.pr-boite) .pr-s-heure i{position:absolute;right:100%;top:50%;margin-right:.18em;font-size:.44em;transform:translateY(-50%)}
+.pr-l-mosquee{margin-left:auto;color:var(--gold);font-size:.88rem;line-height:1.3}
+.pr-l-mosquee time{font-weight:700}
+.pr-l-mosquee.pr-fini{color:var(--muted)}
+.pr-l-mosquee.pr-fini time{font-weight:400}
+.pr-l-mosquee.pr-tot{display:inline-flex;align-items:center;gap:4px;color:var(--pr-rouge)}
+.pr-l-suite,.pr-l-demain{z-index:0}
+:is(.pr-l-suite,.pr-l-demain)::after{content:"";position:absolute;z-index:-1;inset:0 -8px 0 46px;border-radius:16px;background:linear-gradient(90deg,#0000,var(--soft) 26%)}
+.pr-l-passe :is(.pr-l-nom,.pr-l-heure){color:var(--muted)}
+.pr-cloche{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--muted)}
+.pr-cloche[aria-pressed=true] .pr-s{box-sizing:content-box;padding:7px;border-radius:50%;background:var(--pr-or);color:#06241b}
+.pr-l-lever{grid-template-columns:40px minmax(0,1fr) auto 44px;min-height:32px;color:var(--muted)}
+.pr-l-lever .pr-l-nom{font-weight:400;font-size:.95rem}
+.pr-l-lever .pr-l-heure{font-weight:400;font-size:1.19rem}
+.pr-l-lever.pr-l-demain{min-height:40px}
+.pr-l-demain :is(.pr-l-nom,.pr-l-heure){color:var(--gold);font-weight:700}
+.pr-l-pt{position:relative;justify-self:center;width:10px;height:10px;border:2px solid var(--pr-or2);border-radius:50%;background:var(--bg)}
+.pr-l-la{grid-template-columns:40px minmax(0,1fr);min-height:28px;color:var(--accent);font-weight:650;font-size:.88rem}
+.pr-l-la span:last-child{display:flex;align-items:center;gap:6px;white-space:nowrap}
+html.lv-zoom .pr-l-la span:last-child{white-space:normal}
+.pr-l-la span:last-child::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--pr-or2),#0000)}
+.pr-l-point{position:relative;justify-self:center;width:14px;height:14px;border-radius:50%;background:#f8c965;box-shadow:0 0 0 3px var(--bg),0 0 12px 5px #f8c96599}
+/* Sans l'application Android, pas de cloche : l'heure va jusqu'au bord. */
+.pr-muet .pr-l{grid-template-columns:40px minmax(0,1fr)}
+.pr-muet .pr-l-lever{grid-template-columns:40px minmax(0,1fr) auto}
+.pr-legende{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:4px;color:var(--gold);font-size:.9rem;text-align:center}
+.pr-legende span{min-width:0;overflow-wrap:anywhere}
+.pr-source{margin-top:2px;color:var(--muted);font-size:.88rem;text-align:center}
+.pr-source .pr-lien{justify-content:center;max-width:100%;color:var(--muted);font-weight:400;font-size:inherit;line-height:1.35;text-align:center;text-wrap:balance;text-decoration-color:color-mix(in srgb,var(--muted) 45%,#0000)}
+
+/* ---- Sous la liste : le jeûne, les entrées, la nuit, la ville du pays, la mosquée ---- */
+.pr-reste{display:grid;gap:16px;margin-top:14px}
+.pr-carte{display:block;width:100%;min-width:0;padding:16px;border:1px solid var(--line);border-radius:24px;background:var(--panel);color:var(--text)}
+.pr .pr-carte-t{display:flex;align-items:center;gap:8px;color:var(--text);font:700 1.19rem/1.2 var(--book);overflow-wrap:anywhere}
+.pr-carte-t .pr-s{color:var(--gold)}
+.pr-acces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px}
+.pr-tuile{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:2px;width:100%;min-width:0;color:var(--text);text-align:center;text-decoration:none}
+.pr-tuile span{margin-top:6px;font-weight:700;font-size:.9rem;line-height:1.25}
+.pr-tuile small{font-size:.85rem;line-height:1.3}
+.pr-image{display:block;width:100%;height:70px;border-radius:18px}
+.pr-bande{display:block;width:100%;height:auto;aspect-ratio:328/98;margin-top:12px;border-radius:16px}
+.pr-b-bout{font:400 12.5px system-ui,sans-serif}
+.pr-reperes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.pr-reperes dt{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:.9rem}
+.pr-reperes dd{font:700 1.44rem/1.2 var(--pr-chiffres)}
+.pr-doute{margin-top:10px;color:var(--muted);font-size:.88rem;line-height:1.45}
+.pr-reperes small{font:400 .88rem system-ui,sans-serif}
+.pr-rep{flex:none;width:14px;height:14px;clip-path:polygon(50% 0,64.64% 14.64%,85.36% 14.64%,85.36% 35.36%,100% 50%,85.36% 64.64%,85.36% 85.36%,64.64% 85.36%,50% 100%,35.36% 85.36%,14.64% 85.36%,14.64% 64.64%,0 50%,14.64% 35.36%,14.64% 14.64%,35.36% 14.64%);background:var(--muted)}
+.pr-rep-or{background:var(--pr-or2)}
+.pr-bientot{margin-top:12px;padding:9px 14px;border-radius:14px;background:var(--soft);font-size:.98rem;text-align:center}
+.pr-pays{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:14px;padding:12px 16px 12px 12px}
+.pr-vitre{display:block;flex:none;width:72px;height:72px;border-radius:16px}
+.pr-p-corps{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.pr-p-txt,.pr-p-h{min-width:0;display:grid}
+.pr-p-h{margin-left:auto;text-align:right}
+.pr-p-sur{color:var(--gold);font-weight:700;font-size:.88rem}
+.pr-p-txt strong{font:700 1.3rem/1.2 var(--book);overflow-wrap:anywhere}
+.pr-p-h b{font-size:1.02rem}
+.pr-p-corps small{font-size:.88rem;line-height:1.3}
+.pr-ma-tete{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}
+.pr-ma-tete>div{min-width:0}
+.pr-ma-dessin{flex:none;display:block;width:96px;height:52px;color:var(--accent);opacity:.9}
+.pr-oct{flex:none;display:grid;place-items:center;width:46px;height:46px;background:var(--soft);color:var(--accent);clip-path:var(--pr-huit)}
+.pr-rang{display:flex;align-items:center;gap:13px;width:100%;min-height:60px;padding:6px 0;border-radius:14px;color:var(--text);text-align:start;text-decoration:none}
+.pr-rang>span:not(.pr-oct,.pr-etat){flex:1;min-width:0;display:grid;gap:1px}
+.pr-rang strong{font-weight:700;font-size:1rem;line-height:1.3;overflow-wrap:anywhere}
+.pr-rang small{font-size:.88rem;line-height:1.35}
+.pr-rang>.pr-s{color:var(--muted)}
+.pr-voisins{padding-block:8px}
+.pr-alerte{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:10px 0 6px;padding:14px;border:1px solid var(--pr-rouge);border-radius:18px;background:var(--panel);line-height:1.45}
+.pr-alerte>.pr-s{margin-top:1px;color:var(--pr-rouge)}
+.pr-alerte>div,.pr-alerte>.pr-gps{grid-column:1/-1}
+.pr-alerte>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:6px}
+.pr-invite{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:12px;border-color:var(--pr-or2)}
+.pr-invite p{display:grid;gap:3px}
+.pr-invite p strong{font:700 1.1rem/1.25 var(--book)}
+.pr-invite p span{color:var(--muted);font-size:.92rem;line-height:1.4}
+.pr-invite>div{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+.pr-invite .pr-fin{margin:-6px -6px 0 0;background:none;color:var(--muted)}
+
+/* ---- Boutons, liens, choix : partout ---- */
+.pr-plein,.pr-contour{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border-radius:99px;font-weight:650;font-size:.97rem;line-height:1.25;text-align:center;text-decoration:none}
+.pr-plein{background:var(--accent);color:var(--bg)}
+.pr-contour{border:1px solid var(--line);background:var(--panel);color:var(--accent)}
+.pr-ou .pr-plein,.pr-boite .pr-plein{box-shadow:0 12px 22px -16px #002819}
+.pr-large{width:100%;min-height:52px}
+.pr-reste>.pr-large{background:none}
+.pr-lien{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--accent);font-weight:650;font-size:.93rem;text-decoration:underline;text-underline-offset:3px}
+.pr-note .pr-lien{min-height:0;padding:12px 4px;margin:-12px -4px;font-size:inherit}
+.pr-mini{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--accent);font-weight:650;font-size:.88rem;line-height:1.2}
+.pr-aide{color:var(--muted);font-size:.93rem;line-height:1.5}
+.pr-aide strong{color:var(--text)}
+.pr-note{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:.92rem;line-height:1.5}
+.pr-note .pr-s{margin-top:3px}
+.pr-note strong{color:var(--text)}
+.pr-gps{padding:10px 14px;border-radius:14px;background:var(--soft);color:var(--text);font-size:.95rem;line-height:1.45}
+.pr-choix{display:flex;flex-wrap:wrap;gap:8px}
+.pr-choix button{flex:1 1 auto;display:grid;place-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--text);font-size:.92rem;line-height:1.2;text-align:center}
+.pr-choix button:is([aria-checked=true],[aria-pressed=true]){border-color:var(--pr-or2);background:var(--pr-or);color:#1c2a22;font-weight:700}
+.pr-bascule{flex:none;display:grid;place-items:center;width:60px;height:48px}
+.pr-bascule span{position:relative;width:52px;height:30px;border-radius:99px;background:var(--line);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 55%,#0000);transition:background .15s}
+.pr-bascule span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fffaf0;box-shadow:0 1px 3px #0006;transition:translate .15s}
+.pr-bascule[aria-checked=true] span{background:var(--pr-or)}
+.pr-bascule[aria-checked=true] span::after{translate:22px 0}
+.pr-ou{display:grid;gap:10px;max-width:520px;margin:0 auto;padding-top:20px}
+.pr-ou .pr-aide{margin-top:4px;text-align:center}
+.pr-proches:empty{display:none}
+.pr-proches{margin-top:8px;text-align:center}
+.pr-proches p{color:var(--muted);font-size:.9rem}
+.pr-proches div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.pr-puce{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:99px;background:var(--panel);font-size:.95rem}
+
+/* ---- Le mois, le Ramadan, les réglages ---- */
+.shell .workspace:has(.pr-sous)>main{padding-top:0}
+.pr-sous{container-type:inline-size;max-width:760px;display:grid;gap:14px;padding:0 0 28px}
+.pr-sous>*{min-width:0}
+.pr .pr-sous h2,.pr-sous>h2{margin:10px 4px -4px;color:var(--muted);font:650 .78rem/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.pr-nav{display:flex;align-items:center;gap:10px}
+.pr-nav p{flex:1;min-width:0;display:grid;gap:1px;text-align:center}
+.pr-nav strong{font:700 1.2rem/1.25 var(--book)}
+.pr-nav small{font-size:.9rem;line-height:1.35;text-wrap:balance}
+.pr-sous>.pr-tete{position:sticky;z-index:3;top:0;margin:0 calc(-1*var(--gutter));padding:max(8px,env(safe-area-inset-top)) var(--gutter) 8px;background:var(--bg)}
+/* L'en-tête du tableau reste sous le titre quand les jours défilent. */
+.pr-table{padding:0 6px 8px;overflow:clip}
+.pr-table table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:.87rem;font-variant-numeric:lining-nums tabular-nums}
+.pr-table thead th{position:sticky;z-index:2;top:calc(62px + max(0px,env(safe-area-inset-top) - 8px));padding:12px 1px 8px;border-bottom:1px solid var(--line);background:var(--panel);color:var(--muted);font:650 .69rem/1.2 system-ui,sans-serif;letter-spacing:-.02em;text-align:center;vertical-align:bottom}
+.pr-table thead th:first-child{width:14.5%}
+.pr-table thead th:nth-child(6){width:16.5%}  /* « Maghrib » et « Rupture » sont les mots les plus longs */
+.pr-table :is(td,tbody th){height:42px;padding:3px 1px;border-bottom:1px solid var(--line);text-align:center}
+.pr-table tr>:first-child{padding-left:5px;text-align:left}
+.pr-table tbody th{display:table-cell;font-weight:400;line-height:1.15;white-space:nowrap}
+.pr-table tbody th b{font:700 1.08rem/1.15 var(--pr-chiffres)}
+.pr-table tbody th i{font-size:.7rem}
+.pr-table tbody th small{display:block;font-size:.7rem}
+.pr-est{font-style:italic}
+.pr-table i{color:var(--gold);font-style:normal;font-weight:650}
+.pr-table .pr-lunaison th{height:30px;color:var(--gold);font-weight:650;font-size:.84rem;text-align:center}
+.pr-lunaison .pr-s{display:inline-block;vertical-align:-2px}
+.pr-ven :is(td,th){background:color-mix(in srgb,var(--soft) 55%,#0000)}
+.pr-auj :is(td,th){background:var(--soft);font-weight:700}
+.pr-auj th{box-shadow:inset 3px 0 0 var(--pr-or2)}
+@container (max-width:320px){
+ .pr-ville i{display:none}
+ .pr-table{overflow:auto hidden}
+ .pr-table table{table-layout:auto;min-width:440px}
+ .pr-table thead th{position:static}
+ .pr-table thead th:is(:first-child,:nth-child(6)){width:auto}
+ .pr-table tr:not(.pr-lunaison)>:first-child{position:sticky;z-index:1;left:0;background:var(--panel)}
+ .pr-table .pr-auj>:first-child{background:var(--soft)}
+ .pr-table .pr-lunaison th{text-align:left}
+}
+.pr-gestes{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.pr-sous>.pr-gestes>*{flex:1 1 14em}
+.pr-bloc{display:grid;gap:12px}
+.pr-bloc .pr-rang{padding-block:4px}
+.pr-bloc>.pr-rang+.pr-rang{margin-top:-8px}
+.pr-cloches li+li{border-top:1px solid var(--line)}
+.pr-etat{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--muted)}
+.pr-etat.pr-oui{background:var(--pr-or);color:#06241b}
+.pr-etats{display:grid;padding-block:6px}
+.pr-etats li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:56px;padding:6px 0}
+.pr-etats li+li{border-top:1px solid var(--line)}
+.pr-etats li>span{flex:1 1 9em;min-width:0;display:grid;gap:1px}
+.pr-etats small{font-size:.88rem;line-height:1.35}
+.pr-bon>.pr-s{color:var(--accent)}
+.pr-manque>.pr-s:first-child{color:var(--pr-rouge)}
+.pr-son{display:grid;gap:8px}
+.pr-son+.pr-son{padding-top:12px;border-top:1px solid var(--line)}
+.pr-son>span{display:grid;gap:1px}
+.pr-son small{font-size:.88rem;overflow-wrap:anywhere}
+.pr-son>div{display:flex;flex-wrap:wrap;gap:8px}
+.pr-reglage{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.pr-reglage>span{flex:1 1 9em;min-width:0;display:grid;gap:2px}
+.pr-reglage small{font-size:.88rem;line-height:1.4}
+.pr-fin-reglage{border-top:1px solid var(--line)}
+.pr-fin-reglage summary{min-height:44px;padding:11px 0;color:var(--accent);font-weight:650;cursor:pointer}
+.pr-fin-reglage li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:50px}
+.pr-fin-reglage .pr-reglage{margin:12px 0 10px}
+.pr-pas{flex:none;display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:99px}
+.pr-pas button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft);color:var(--accent)}
+.pr-pas output{min-width:62px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+
+/* ---- Les feuilles ---- */
+dialog.pr-boite{width:min(620px,calc(100vw/var(--lv-zoom,1)));max-width:none;max-height:min(calc(90dvh/var(--lv-zoom,1)),860px);margin:auto auto 0;padding:0 18px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;background:var(--bg);color:var(--text);overflow:auto;overscroll-behavior:contain;box-shadow:0 -18px 44px -18px #0028194d}
+dialog.pr-boite::backdrop{background:#04170fa6}
+dialog.pr-boite[open]{display:grid;gap:14px;align-content:start}
+.pr-boite>*{min-width:0}
+.pr-f-tete{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin:0 -18px;padding:12px 12px 12px 18px;border-bottom:1px solid var(--line);background:var(--bg)}
+.pr-boite .pr-f-tete h2{flex:1;min-width:0;color:var(--text);font:700 1.3rem/1.25 var(--book);overflow-wrap:anywhere}
+.pr-f-tete h2:focus{outline:0}
+/* Une réponse courte (un refus du téléphone, un oubli) : sous le titre, toujours visible, et lue à voix haute. */
+.pr-dit{flex:0 0 100%;color:var(--accent);font-weight:600;font-size:.95rem;line-height:1.4}
+.pr-dit:not(:empty){padding:8px 6px 2px 0}
+/* Pour les lecteurs d'écran seulement. */
+.pr-compte{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pr-fin{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft)}
+.pr-f-tete .pr-fin:first-child{margin-left:-8px}
+.pr-boite h3{margin-top:4px;color:var(--muted);font:650 .78rem/1.3 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.pr-boite :is(input:not([type=checkbox]),select){min-width:0;min-height:48px;border-color:var(--line);border-radius:14px;background:var(--panel)}
+.pr-champ{position:relative;display:block}
+.pr-champ .pr-s{position:absolute;z-index:1;left:14px;top:50%;margin-top:-10px;color:var(--muted);pointer-events:none}
+.pr-champ input:not([type=checkbox]){padding-left:44px;font-size:1rem}
+.pr-villes{display:grid}
+.pr-villes li+li{border-top:1px solid var(--line)}
+.pr-villes button{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;width:100%;min-height:50px;padding:10px 4px;text-align:start}
+.pr-villes strong{font-size:1.03rem}
+.pr-villes small{font-size:.9rem}
+.pr-trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.pr-trois button{display:grid;align-content:start;gap:10px;padding:14px 6px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:center}
+.pr-trois button>span{display:grid;gap:1px}
+.pr-trois time{font:700 1.35rem/1.15 var(--pr-chiffres)}
+.pr-trois em{color:var(--muted);font-style:normal;font-size:.82rem;line-height:1.3;overflow-wrap:anywhere}
+.pr-options{display:grid;gap:8px}
+.pr-option{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:start}
+.pr-option>span{flex:1;min-width:0;display:grid;gap:1px}
+.pr-option strong{font-size:1rem;line-height:1.3}
+.pr-option small{font-size:.88rem;line-height:1.35;overflow-wrap:anywhere}
+.pr-option>.pr-s{color:var(--accent)}
+.pr-option[aria-checked=true]{border-color:var(--pr-or2);background:var(--soft);box-shadow:inset 0 0 0 1px var(--pr-or2)}
+.pr-caler{display:grid;gap:8px}
+.pr-boite .pr-caler label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:1rem}
+.pr-caler label>span{min-width:0;display:grid;gap:1px}
+.pr-caler small{font-weight:400;font-size:.88rem}
+.pr-boite .pr-caler input:not([type=checkbox]){flex:none;width:8.6em;font-weight:700;font-size:1.1rem;text-align:center}
+.pr-boite .pr-caler .pr-nomme input:not([type=checkbox]){flex:1 1 9em;width:auto;font-weight:400;font-size:1rem;text-align:start}
+.pr-caler .pr-large{margin-top:8px}
+.pr-lecture{display:grid;gap:8px}
+.pr-lecture>li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.pr-lecture>li>span{flex:1;min-width:0;display:grid;gap:2px}
+.pr-lecture>li>.pr-s{margin-top:2px;color:var(--accent)}
+.pr-lecture strong{display:flex;justify-content:space-between;gap:10px;font-size:1.05rem}
+.pr-lecture b{font-weight:650;font-size:.95rem}
+.pr-lecture small{font-size:.9rem;line-height:1.4}
+.pr-lecture .pr-lien{justify-self:start;text-align:start}
+.pr-lecture .pr-reglage{margin-top:4px;font-size:.93rem}
+.pr-l-loin{border-color:var(--pr-rouge)!important}
+.pr-l-loin>.pr-s{color:var(--pr-rouge)!important}
+.pr-communs{display:grid}
+.pr-communs li{display:grid;grid-template-columns:minmax(0,1fr) 9.6em;align-items:center;gap:8px 10px;padding:9px 0}
+.pr-communs li+li{border-top:1px solid var(--line)}
+.pr-communs li>span{display:grid;gap:1px}
+.pr-communs small{font-size:.88rem;line-height:1.35}
+.pr-boite .pr-communs input:not([type=checkbox]){grid-column:2;font-weight:700;text-align:center}
+.pr-simple li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:44px;padding:8px 10px;border-radius:12px}
+.pr-simple li+li{box-shadow:0 -1px 0 var(--line)}
+.pr-simple time{font:700 1.25rem/1.2 var(--pr-chiffres)}
+.pr-simple .pr-ici{background:var(--soft);font-weight:700}
+.pr-comment{display:grid;gap:14px;line-height:1.55}
+.pr-comment ul{display:grid;gap:8px}
+.pr-comment li{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.pr-comment li strong{color:var(--accent)}
+.pr-comment q{quotes:none;font:400 1.3rem/1.75 'Noto Naskh Arabic','Amiri',serif}
+.pr-comment small{font-size:.88rem}
+
+/* ---- Sur l'accueil : la prochaine prière, sous son ciel ---- */
+.pr-bandeau{display:flex;align-items:center;gap:14px;min-height:84px;margin-bottom:12px;padding:8px 16px 8px 8px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);text-decoration:none;box-shadow:0 4px 14px #0f352b12;-webkit-tap-highlight-color:transparent}
+.pr-bandeau .pr-vitre{width:68px;height:68px;border-radius:14px}
+.pr-bandeau strong{font:700 1.3rem/1.2 var(--book)}
+.pr-bandeau i{color:var(--muted);font:400 .95rem/1.2 system-ui,sans-serif}
+.pr-bandeau .pr-p-h b{font:700 1.6rem/1.1 var(--pr-chiffres)}
+.pr-vierge{min-height:68px;margin:12px 0 0}
+.pr-vierge>span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px}
+.pr-vierge strong{font-size:1.08rem}
+.pr-vierge small{font-size:.88rem;line-height:1.35}
+.pr-vierge>.pr-s{color:var(--accent)}
+
+/* ---- L'écran de la mosquée : on le lit du fond de la salle ---- */
+.shell .workspace:has(.pr-salle)>main{max-width:none;padding:0}
+body.pr-seul .mobile-nav,body.pr-seul.fam-sub .fam-back{display:none}
+.pr-mur{isolation:isolate;position:fixed;z-index:60;inset:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(3vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(2.6vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));background:#0a323e;color:#fff9ea}
+.pr-mur.pr-ciel-nuit{background:#050a20}
+/* L'affichage agrandi n'a pas prise ici : le mur a déjà ses propres tailles, réglées sur l'écran. */
+html.lv-zoom .pr-mur{zoom:calc(1/var(--lv-zoom,1))}
+.pr-mur>:not(.pr-scene){position:relative}
+.pr-mur::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#04170fd1,#04170fa8 30%,#04170f00 58%),linear-gradient(0deg,#04170f99,#04170f00 46%)}
+.pr-mur .pr-scene{--w:50vw;z-index:-1;left:auto;right:1vw;bottom:auto;top:calc(56vh - var(--w)*.8957);width:var(--w);height:calc(var(--w)*1.2112)}
+.pr-mur>header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4vh 4vw;font-size:clamp(17px,2.9vh,40px)}
+.pr-mur>header p:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#f6dfa4;font:700 1.55em/1.2 var(--book);overflow-wrap:anywhere}
+.pr-mur>header p:last-child{display:flex;flex-wrap:wrap;gap:0 1.1em}
+.pr-mur>header p:last-child span+span{color:#f6dfa4}
+.pr-mur-h{align-self:center;padding-bottom:4vh}
+#pr-montre{font:400 min(27vh,17vw)/.95 var(--pr-chiffres);letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+#pr-montre small{color:#f6dfa4;font-size:.34em;letter-spacing:0}
+#pr-mur-s{margin-top:.25em;font:400 min(6.6vh,5vw)/1.2 var(--pr-chiffres);font-variant-numeric:lining-nums tabular-nums}
+#pr-mur-s b{color:#f6dfa4}
+.pr-mur ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.2vw}
+.pr-mur li{display:grid;justify-items:center;align-content:start;gap:.3vh;padding:1.7vh .6vw 1.5vh;border:1px solid #fff9ea2e;border-radius:2.4vh;background:#04170f8c;text-align:center}
+.pr-mur li .pr-astre{width:6vh;height:6vh}
+.pr-mur li strong{font:700 clamp(15px,3.4vh,46px)/1.15 var(--book)}
+.pr-mur li span{color:#e9dfc4;font:400 clamp(14px,2.7vh,36px)/1.3 'Noto Naskh Arabic','Amiri',serif}
+.pr-mur li time{font:700 clamp(24px,7.4vh,104px)/1.05 var(--pr-chiffres)}
+.pr-mur li small{min-height:1.4em;color:#f6dfa4;font-size:clamp(13px,2.5vh,34px);line-height:1.4}
+.pr-mur li small b{font-variant-numeric:lining-nums tabular-nums}
+.pr-mur .pr-la{border-color:#f1d894b3}
+.pr-mur .pr-ici{border-color:#0000;background:var(--pr-or);color:#06241b}
+.pr-mur .pr-ici :is(span,small){color:#17382b}
+/* Les boutons se posent sur l'en-tête quand on touche l'écran, puis s'effacent. */
+.pr-mur>.pr-mur-b{position:absolute;z-index:2;inset:0 0 auto;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:max(2.2vh,env(safe-area-inset-top)) 3vw 2.2vh;background:#04170ff0;transition:opacity .4s}
+.pr-verre{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 18px;border:1px solid #fff9ea59;border-radius:99px;background:#0d3a2e;color:#fff9ea;font-weight:650;font-size:.95rem;text-decoration:none}
+body.pr-nu .pr-mur{cursor:none}
+body.pr-nu .pr-mur-b:not(:focus-within){opacity:0;pointer-events:none}
+@media(orientation:portrait){
+ .pr-mur::before{background:linear-gradient(0deg,#04170fcc,#04170f00 58%),linear-gradient(180deg,#04170f66,#04170f00 40%)}
+ .pr-mur .pr-scene{--w:100vw;right:0;top:calc(47vh - var(--w)*.8957)}
+ .pr-mur>header{justify-content:center;font-size:clamp(15px,2vh,30px);text-align:center}
+ .pr-mur>header p:last-child{justify-content:center}
+ .pr-mur-h{align-self:start;padding-top:2.4vh;text-align:center}
+ #pr-montre{font-size:min(24vw,17vh)}
+ #pr-mur-s{font-size:min(7vw,4vh)}
+ .pr-mur ol{grid-template-columns:minmax(0,1fr);gap:.8vh}
+ .pr-mur li{grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;justify-items:start;gap:0 2.6vw;padding:.7vh 3.4vw;border-radius:1.8vh;background:#04170fd9;text-align:start}
+ .pr-mur li .pr-astre{width:4.6vh;height:4.6vh}
+ .pr-mur li strong{font-size:clamp(16px,2.6vh,40px)}
+ .pr-mur li span{font-size:clamp(15px,2.2vh,32px)}
+ .pr-mur li time{grid-column:4;justify-self:end;font-size:clamp(23px,4.4vh,72px)}
+ .pr-mur li small{grid-column:2/-1;justify-self:end;min-height:0;font-size:clamp(13px,1.8vh,26px)}
+ .pr-mur li small:empty{display:none}
+ .pr-mur .pr-ici{background:var(--pr-or)}
+}
+/* Une tablette debout est plus large qu'un téléphone : le même dessin y monterait jusque dans l'heure. */
+@media(max-aspect-ratio:1) and (min-aspect-ratio:21/40){.pr-mur .pr-scene{--w:40vh;right:calc(50vw - 20vh);top:calc(47.4vh - var(--w)*.8957)}}
+
+/* Sur un téléphone, tout le jour tient à l'écran, sans faire défiler : on resserre à mesure que la hauteur manque. */
+@media(max-height:870px){
+ .pr-suite{padding-top:8px}
+ .pr-s-nom{font-size:1.75rem}
+ .pr-s-heure{font-size:5rem}
+ .pr-ciel{padding-bottom:calc(var(--s)*.53)}
+ .pr-feuille{margin-top:-46px}
+ .pr-date{padding:2px 0 0}
+ .pr-l{min-height:47px;padding:2px 0}
+ .pr-l-lever{min-height:27px}
+ .pr-l-la{min-height:24px}
+}
+@media(max-height:785px){
+ .pr-feuille{margin-top:-62px}
+ .pr-suite{padding-top:2px}
+ .pr-s-nom{font-size:1.5rem}
+ .pr-s-heure{font-size:4.3rem}
+ .pr-s-reste span{padding:3px 15px 4px;font-size:1.06rem}
+ .pr-s-mois{font-size:1.3rem}
+ .pr-l{min-height:44px;padding:0}
+ .pr-l-lever{min-height:25px}
+ .pr-l-la{min-height:22px}
+}
+/* Tablette debout. */
+@container (min-width:620px){
+ .pr-ciel,.pr-feuille{--s:min(121.12cqw,640px)}
+ .pr-image{height:92px}
+ .pr-b-bout{font-size:7.4px}
+ .pr-s-nom{font-size:2.25rem}
+ .pr-s-heure{font-size:7.5rem}
+ .pr-s-reste{margin-top:6px}
+ .pr-s-reste span{padding:5px 22px 6px;font-size:1.4rem}
+ .pr-s-mois{font-size:1.875rem}
+ .pr-feuille{padding:10px 24px 40px}
+ .pr-jour,.pr-reste,.pr-feuille>.pr-alerte{max-width:660px;margin-inline:auto}
+ .pr-l{min-height:60px}
+}
+/* Tablette couchée, ordinateur : le ciel reste, la feuille défile. */
+@container (min-width:900px){
+ .pr-ciel{--s:min(70cqw,calc(100dvh/var(--lv-zoom,1)));position:sticky;top:0;float:left;width:58%;height:calc(100dvh/var(--lv-zoom,1));min-height:600px;padding-inline:44px}
+ .pr-b-bout{font-size:9.4px}
+ .pr-suite{padding-top:max(8px,calc((100dvh/var(--lv-zoom,1) - 620px)*.12))}
+ .pr-s-nom{font-size:2.5rem}
+ .pr-s-heure{font-size:min(9.4rem,18.5vh)}
+ .pr-s-reste span{font-size:1.5rem}
+ .pr-s-mois{font-size:2.1rem}
+ .pr-feuille{min-height:calc(100dvh/var(--lv-zoom,1));margin:0 0 0 calc(58% - 28px);padding:16px 28px 40px;border-radius:28px 0 0 28px;background:var(--bg)}
+}
+/* Téléphone couché : le ciel à gauche, les heures à droite. */
+@media(orientation:landscape) and (max-height:520px){
+ .pr-ecran .pr-ciel{--h:calc(100dvh/var(--lv-zoom,1) - 70px);--s:calc(var(--h)*1.06);position:sticky;top:0;float:left;width:46%;height:var(--h);min-height:0;padding:8px 34px 0 14px}
+ .pr-ecran .pr-scene{bottom:calc(var(--s)*-.06)}
+ .pr-ecran .pr-tete h1{display:none}
+ .pr-ecran .pr-ville{margin:0}
+ .pr-ecran .pr-suite{padding-top:0}
+ .pr-ecran .pr-s-nom{font-size:1.2rem}
+ .pr-ecran .pr-s-heure{font-size:3.1rem}
+ .pr-ecran .pr-s-reste{margin-top:0}
+ .pr-ecran .pr-s-reste span{padding:1px 12px 2px;font-size:.95rem}
+ .pr-ecran .pr-s-mois{font-size:1.05rem}
+ .pr-ecran .pr-s-mot{display:none}
+ .pr-ecran .pr-feuille{min-height:var(--h,320px);margin:0 0 0 calc(46% - 20px);padding:8px 18px 28px;border-radius:22px 0 0 22px;background:var(--bg)}
+}
+@media(min-width:700px){dialog.pr-boite{margin:auto;border-bottom:1px solid var(--line);border-radius:24px}.pr-table table{font-size:1.02rem}.pr-table{padding:0 12px 10px}.pr-table thead th{font-size:.85rem}.pr-table tbody th :is(i,small){font-size:.8rem}}
+@media(max-width:380px){.pr-table{margin-inline:-7px;width:auto;padding-inline:1px}.pr-table table{font-size:.83rem}.pr-table thead th{font-size:.67rem;letter-spacing:-.025em}.pr-table tbody th small{font-size:.68rem}.pr-trois time{font-size:1.15rem}.pr-communs li{grid-template-columns:minmax(0,1fr) 8.8em}}
+
+/* La vie du ciel : lente, par petites marches, et elle se repose après une quarantaine de secondes. Rien si l'on préfère moins de mouvement. */
+@media(prefers-reduced-motion:no-preference){
+ .pr-halo,.pr-scint-2,.pr-scint-3,.pr-eclat-2,.pr-eclat-3{animation:pr-souffle 7s steps(12) 6 alternate}
+ .pr-scint-3,.pr-eclat-3{animation-duration:9s;animation-delay:-3s}
+ .pr-eclat-2{animation-duration:5s}
+}
+@media(prefers-reduced-motion:reduce){.pr-bascule span,.pr-bascule span::after,.pr-mur-b{transition:none}}
+@keyframes pr-souffle{from{opacity:1}to{opacity:.55}}

@@ -149,7 +149,7 @@ function reglages(m){
  const choix=(op,l,v)=>`<div class="do-choix">${l.map(([x,t,s])=>touche(op+':'+x,`<span><strong>${e(t)}</strong>${s?`<small>${e(s)}</small>`:''}</span>${v===x?signe('coche',20):''}`,'',` aria-pressed="${v===x}"`)).join('')}</div>`;
  return `<div class="do-tete"><a class="do-rond" href="#douas" aria-label="Retour au carnet">${signe('recul',21)}</a><h1>Moments et code</h1><span></span></div>
   <section class="do-bloc"><h2>Mes moments</h2>
-   <p class="do-aide">Un moment range tes intentions. Tu peux lui donner une heure : c’est toi qui la choisis, TURÂTH ne calcule pas les heures de prière.</p>
+   <p class="do-aide">Un moment range tes intentions. Tu peux lui donner une heure : c’est toi qui la choisis.</p>
    <div class="do-rangs">${m.moments.map(ligne).join('')}</div>
    ${m.moments.length<C.MOMENTS?touche('moment:nouveau',`${signe('plus',19)} Ajouter un moment`,'do-contour'):''}</section>
   <section class="do-bloc"><h2>Rappels</h2>
@@ -292,6 +292,11 @@ function feuilleExaucee(id){
   <label class="do-champ"><span>Un mot de gratitude</span><textarea id="do-merci" rows="3" maxlength="${C.MERCI}" dir="auto">${e(i.merci||'')}</textarea></label>
   <div class="do-f-pied"><button type="submit" class="do-or">${signe('coche',20)} ${i.etat==='exaucee'?'Enregistrer':'Oui, elle a été exaucée'}</button></div></form>`);
 }
+/* L'heure du Fajr vient des « Heures de prière », pour la ville que la personne y a choisie. Celle du moment reste la sienne. */
+function leFajr(){
+ const f=present('prieres')?Priere.fajr():null;
+ return 'Choisis l’heure qui te convient.'+(f?` Aujourd’hui, le Fajr est ${f.estime?'vers':'à'} ${f.heure} (${f.lieu}) ; il change au fil de l’année.`:present('prieres')?' Celle du Fajr est dans « Heures de prière », une fois ta ville choisie.':'');
+}
 function feuilleMoment(id){
  const m=lu(),neuf=id==='nouveau',mo=neuf?{id:'',nom:'',jours:[0,1,2,3,4,5,6],heure:'',rappel:false}:C.leMoment(m,id);if(!mo)return;
  const fixe=C.FIXES.some(f=>f.id===mo.id),natif=!!pont();
@@ -299,7 +304,7 @@ function feuilleMoment(id){
  ouvrir('moment',neuf?'Un nouveau moment':mo.nom,`<form class="do-forme" data-do="poser-moment" autocomplete="off">
   ${fixe?'':`<label class="do-champ"><span>Son nom</span><input type="text" id="do-m-nom" maxlength="${C.NOM}" dir="auto" placeholder="Jeudi soir, avant de dormir…" value="${e(mo.nom)}"></label>
   <fieldset><legend>Quels jours</legend><div class="do-puces do-jours">${[1,2,3,4,5,6,0].map(j=>touche('jour:'+j,C.JOURS[j].slice(0,3),'',` aria-pressed="${mo.jours.includes(j)}"${dit(C.JOURS[j])}`)).join('')}</div></fieldset>`}
-  <fieldset><legend>Son heure</legend><p class="do-aide">${mo.id==='fajr'?'Choisis l’heure qui te convient : TURÂTH ne calcule pas l’heure du Fajr.':'Facultative. Autour de cette heure, le carnet s’ouvre sur ce moment.'}</p>
+  <fieldset><legend>Son heure</legend><p class="do-aide">${mo.id==='fajr'?e(leFajr()):'Facultative. Autour de cette heure, le carnet s’ouvre sur ce moment.'}</p>
    <div class="do-dates"><label><span>Heure</span><input type="time" id="do-m-heure" value="${e(mo.heure)}"></label></div></fieldset>
   ${natif?`<fieldset><legend>Rappel</legend>${touche('m-rappel',`<span><strong>Me le rappeler à cette heure</strong><small>Une notification discrète, même carnet fermé</small></span><i class="do-inter"></i>`,'do-bascule',` role="switch" aria-checked="${mo.rappel}"`)}</fieldset>`:''}
   <div class="do-f-pied"><button type="submit" class="do-or">${signe('coche',20)} Enregistrer</button>

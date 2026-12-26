@@ -11,7 +11,7 @@ Dans l'application : menu **Plus**, puis **Calendrier spirituel**. Sur l'accueil
 - **Il n'annonce pas le croissant.** Ses dates sont calculées. L'annonce fait foi : celle de la commission nationale, de ta communauté ou de ta mosquée.
 - **Il ne prescrit rien.** Aucun jeûne, aucune récitation, aucun nombre de fois. « Préparer un Dollu » ou « Organiser un Khatm Kamil » ouvrent un outil, sans rien conseiller.
 - **Il ne choisit pas ta tradition.** Au départ, seules les fêtes islamiques ont leurs rappels. Le reste, c'est toi qui l'allumes.
-- **Il ne donne pas les heures de prière.**
+- **Il ne donne pas les heures de prière** : elles ont leur espace, [Heures de prière](PRIERES.md).
 
 ## L'écran
 
@@ -55,7 +55,7 @@ Toucher un temps fort ouvre sa fiche.
 - **Une note courte** : ce que le temps fort commémore, et où. Rien d'autre.
 - **Me le rappeler** : le rappel de ce temps fort seul, quelle que soit sa tradition.
 - **Une autre date est annoncée ?** (voir plus bas).
-- **Préparer avec TURÂTH** : des raccourcis vers le Dollu, le Khatm Kamil, la Séance de dahira et les Qaṣâ'id. Ce sont des raccourcis, pas des conseils.
+- **Préparer avec TURÂTH** : des raccourcis vers le Dollu, le Khatm Kamil, la Séance de dahira et les Qaṣâ'id ; pour le Ramadan, aussi vers les heures de tout le mois. Ce sont des raccourcis, pas des conseils.
 - **Les années suivantes** : les deux prochaines dates, calculées longtemps à l'avance, pour préparer un voyage.
 - **Partager la date** : le nom, la date, et « Date calculée : l'annonce fait foi » quand c'est le cas.
 

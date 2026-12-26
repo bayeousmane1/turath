@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Les notifications du Khatm Kamil, les rappels du Dollu, du carnet de douas et du calendrier, l'écoute écran éteint (qaṣâ’id, Écoute & Trajet) et les fichiers enregistrés
-par la page, exécutés sur Android 15 : les vrais fichiers Java de l'application. Le Kamil y parle à un serveur d'essai ; le reste ne quitte pas l'appareil.
+"""Les notifications du Khatm Kamil, les rappels du Dollu, du carnet de douas et du calendrier, les heures de prière et leur widget, l'écoute écran éteint
+(qaṣâ’id, Écoute & Trajet) et les fichiers enregistrés par la page, exécutés sur Android 15 : les vrais fichiers Java de l'application, et les vrais dessins du
+widget. Le Kamil y parle à un serveur d'essai ; le reste ne quitte pas l'appareil.
 
-Android tourne ici dans une machine Java (Robolectric). Il faut Java 17, Maven et Node ; le premier passage télécharge environ 400 Mo.
-Usage : python3 avis.py [port]
+Android tourne ici dans une machine Java (Robolectric). Il faut Java 17, Maven, Node, et l'outil aapt2 pour les dessins du widget : celui du SDK Android
+(ANDROID_HOME), ou celui d'Ubuntu (apt-get install aapt android-framework-res). Le premier passage télécharge environ 400 Mo.
+Usage : python3 avis.py [port] [--priere] [--photos=<dossier>]
+        --priere : seulement les heures de prière ; --photos : y enregistre les images du widget.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,8 +24,12 @@ QASAID = KAMIL.parent / 'qasaid'
 ECOUTE = KAMIL.parent / 'ecoute'
 DOUAS = KAMIL.parent / 'douas'
 CALENDRIER = KAMIL.parent / 'calendrier'
+PRIERE = KAMIL.parent / 'priere'
 EDITION = KAMIL.parent / 'edition'
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8931
+ARGS = [x for x in sys.argv[1:] if not x.startswith('--')]
+PORT = int(ARGS[0]) if ARGS else 8931
+SEULE = '--priere' in sys.argv
+PHOTOS = next((x.split('=', 1)[1] for x in sys.argv if x.startswith('--photos=')), None)
 # Android 15 en deux exemplaires : l'original pour compiler, et celui que Robolectric sait exécuter.
 ANDROID = {'api': 'org.robolectric:android-all:15-robolectric-12650502', 'moteur': 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7'}
 POM = '''<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>essai</groupId><artifactId>avis</artifactId><version>1</version>
@@ -87,6 +95,49 @@ def maven(d, *a):
             time.sleep(5 + 10 * essai)
 
 
+def outil_ressources():
+    """aapt2 et les ressources d'Android : ceux du SDK s'il est là, sinon ceux d'Ubuntu."""
+    sdk = Path(os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT') or '/nulle/part')
+    def rang(f):
+        return [int(x) for x in re.findall(r'\d+', f.parent.name)]
+    outils = sorted((f for f in sdk.glob('build-tools/*/aapt2') if re.fullmatch(r'[\d.]+', f.parent.name)), key=rang)
+    cadres = sorted((f for f in sdk.glob('platforms/android-*/android.jar') if re.fullmatch(r'android-\d+', f.parent.name)), key=rang)
+    if outils and cadres:
+        return outils[-1], cadres[-1]
+    ubuntu, cadre = shutil.which('aapt2'), Path('/usr/share/android-framework-res/framework-res.apk')
+    if ubuntu and cadre.is_file():
+        return ubuntu, cadre
+    sys.exit('aapt2 est introuvable : installer le SDK Android, ou « apt-get install aapt android-framework-res ».')
+
+
+def widget(d, src):
+    """Compile les vrais dessins du widget et le vrai bout de manifeste, comme le fera l'application : R.java, et de quoi les lire pendant l'essai."""
+    sys.path.insert(0, str(PRIERE))
+    from importlib import util
+    spec = util.spec_from_file_location('priere_install', PRIERE / 'install.py')
+    pose = util.module_from_spec(spec)
+    spec.loader.exec_module(pose)
+    dossier = d / 'widget'
+    (dossier / 'assets').mkdir(parents=True)
+    pose.ressources(dossier / 'res')
+    ancres = ("'CalendrierPont.java',", '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>',
+              "shutil.copyfile(ROOT/'icon-192.png',draw/'turath_icon.png')", '<receiver android:name=".CalendrierRappel"')
+    projet = pose.projet('\n'.join(ancres))
+    droits = '\n'.join(re.findall(r'<uses-permission [^>]*/>', projet)) + '<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>'
+    recepteurs = '\n'.join(re.findall(r'<receiver android:name="\.Priere\w+".*?</receiver>', projet, re.S))
+    assert recepteurs.count('<receiver ') == 3, recepteurs
+    manifeste = dossier / 'AndroidManifest.xml'
+    manifeste.write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.turath.app"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>'
+                         f'{droits}<application android:label="TURÂTH"><activity android:name=".MainActivity" android:exported="true"/>{recepteurs}</application></manifest>', encoding='utf-8')
+    aapt2, cadre = outil_ressources()
+    lancer(aapt2, 'compile', '--dir', dossier / 'res', '-o', dossier / 'res.zip')
+    lancer(aapt2, 'link', '-I', cadre, '--manifest', manifeste, '-o', dossier / 'res.apk', '--java', src, '--auto-add-overlay', dossier / 'res.zip')
+    reglage = dossier / 'classes/com/android/tools/test_config.properties'
+    reglage.parent.mkdir(parents=True)
+    reglage.write_text(f'android_resource_apk={dossier / "res.apk"}\nandroid_merged_manifest={manifeste}\nandroid_merged_assets={dossier / "assets"}\nandroid_custom_package=org.turath.app\n')
+    return dossier / 'classes'
+
+
 def main():
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix='kamil-avis-') as d:
@@ -110,7 +161,8 @@ def main():
                   *(QASAID / n for n in ('QasaidRegles.java', 'QasaidPont.java', 'QasaidService.java')),
                   *(ECOUTE / n for n in ('EcouteRegles.java', 'EcoutePont.java', 'EcouteService.java')),
                   *(DOUAS / n for n in ('DouasRegles.java', 'DouasPont.java', 'DouasRappel.java')),
-                  *(CALENDRIER / n for n in ('CalendrierRegles.java', 'CalendrierPont.java', 'CalendrierRappel.java')), EDITION / 'ReaderExport.java']:
+                  *(CALENDRIER / n for n in ('CalendrierRegles.java', 'CalendrierPont.java', 'CalendrierRappel.java')),
+                  *(PRIERE / n for n in ('PriereRegles.java', 'PrierePont.java', 'PriereRappel.java', 'PriereVeille.java', 'PriereWidget.java')), EDITION / 'ReaderExport.java']:
             texte = f.read_text(encoding='utf-8')
             for marque, valeur in (('__URL__', f'http://127.0.0.1:{PORT}'), ('__CLE__', 'essai'), ('__PAGE__', f'http://127.0.0.1:{PORT}/')):
                 texte = texte.replace(marque, valeur)
@@ -121,18 +173,29 @@ def main():
         shutil.copy(ECOUTE / 'EcouteServiceTest.java', app)
         shutil.copy(DOUAS / 'DouasRappelTest.java', app)
         shutil.copy(CALENDRIER / 'CalendrierRappelTest.java', app)
+        shutil.copy(PRIERE / 'PriereRappelTest.java', app)
+        dessins = widget(d, src)
         shutil.copy(EDITION / 'ReaderExportTest.java', app)
         chemin = os.pathsep.join([str(classes), cp, str(jar)])
         lancer('javac', '-encoding', 'UTF-8', '-nowarn', '-d', classes, '-cp', chemin, *src.rglob('*.java'))
+        java = ['java', '--add-opens', 'java.base/java.io=ALL-UNNAMED', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Drobolectric.offline=true', f'-Drobolectric.dependency.dir={d / "moteur"}', *([f'-Dphotos={Path(PHOTOS).resolve()}'] if PHOTOS else [])]
+        # Les heures de prière ont besoin des dessins du widget : une machine à part, en même temps que les autres.
+        heures = subprocess.Popen([*java, '-cp', os.pathsep.join([str(dessins), chemin]), 'org.junit.runner.JUnitCore', 'org.turath.app.PriereRappelTest'],
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8')
+        if SEULE:
+            print(heures.communicate()[0])
+            sys.exit(heures.returncode)
         serveur = subprocess.Popen(['node', str(ICI / 'serveur_avis.cjs'), str(PORT)], stdout=subprocess.PIPE, text=True)
         try:
             assert serveur.stdout.readline().strip() == 'pret'
-            lancer('java', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', f'-Dessai=http://127.0.0.1:{PORT}', '-Drobolectric.offline=true',
-                   f'-Drobolectric.dependency.dir={d / "moteur"}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest', 'org.turath.app.DolluRappelTest',
+            lancer(*java, f'-Dessai=http://127.0.0.1:{PORT}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest', 'org.turath.app.DolluRappelTest',
                    'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest', 'org.turath.app.CalendrierRappelTest', 'org.turath.app.ReaderExportTest')
         finally:
             serveur.terminate()
-    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, écoute écran éteint, fichiers enregistrés sur Android 15 ({time.time() - t0:.0f} s)')
+            sortie = heures.communicate()[0]
+            print(sortie)
+        assert heures.returncode == 0, 'les heures de prière ont échoué'
+    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, heures de prière et widget, écoute écran éteint, fichiers enregistrés sur Android 15 ({time.time() - t0:.0f} s)')
 
 
 if __name__ == '__main__':

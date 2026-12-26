@@ -57,6 +57,8 @@ final class DolluPont {
         return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&DolluRegles.ecran(Uri.parse(u).getFragment());
     }
     void install(){
+        // Un arrêt forcé retire les alarmes sans prévenir : la prochaine est reposée à chaque ouverture.
+        try{DolluRappel.programmer(host);}catch(RuntimeException ignored){}
         if(!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))return;
         WebViewCompat.addWebMessageListener(web,"TurathDollu",Collections.singleton(ORIGIN),(view,message,origin,mainFrame,reply)->{
             if(!mainFrame||!ORIGIN.equals(origin.toString()))return;

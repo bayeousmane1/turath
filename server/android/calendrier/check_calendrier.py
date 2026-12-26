@@ -277,6 +277,7 @@ def check_calendrier(browser, route, entry, width, height, capture):
     assert texte('.cl-origine') == 'Date calculée d’après le croissant visible au Sénégal. L’annonce fait foi.'
     assert 'naissance de Serigne Fallou Mbacké' in texte('.cl-f-note')
     assert js("[...document.querySelectorAll('#cl-feuille .cl-outil')].map(x=>x.getAttribute('href'))")[:3] == ['#dollu', '#kamil', '#seance']
+    assert not js("!!document.querySelector('#cl-feuille .cl-outil[href=\"#prieres/ramadan\"]')"), 'le tableau du Ramadan ne vient qu’avec le Ramadan'
     assert js("[...document.querySelectorAll('.cl-suite b')].map(x=>x.textContent)") == ['1449', '1450']
     assert texte('.cl-f-cloche small') == '2 jours avant à 09:00' and p.locator('#cl-feuille .cl-bascule').get_attribute('aria-checked') == 'true'
     tient('fiche', '#cl-feuille')

@@ -33,7 +33,7 @@ import java.util.Locale;
 import org.json.JSONObject;
 
 /**
- * Orientation, position et autorisation de caméra pour la seule page Qibla.
+ * Orientation et autorisation de caméra pour la seule page Qibla ; position pour elle et pour trouver la ville des heures de prière.
  * Rien n'est enregistré ni envoyé : les mesures vont à la page locale, et tout s'arrête quand on la quitte.
  */
 final class QiblaSensors implements SensorEventListener, LocationListener {
@@ -69,7 +69,7 @@ final class QiblaSensors implements SensorEventListener, LocationListener {
                 // Les arrêts sont acceptés de partout : la page est peut-être déjà partie.
                 if("stop".equals(action)){stop();return;}
                 if("walkstop".equals(action)){if(walking)endLocation();return;}
-                if(!onPage())return;
+                if(!("locate".equals(action)?onPlace():onPage()))return;
                 page=reply;
                 switch(action){
                     case "start":wanted=true;resume();break;
@@ -83,10 +83,14 @@ final class QiblaSensors implements SensorEventListener, LocationListener {
     }
 
     static boolean allowedRoute(String fragment){return fragment!=null&&(fragment.equals("qibla")||fragment.matches("qibla/(boussole|ciel|carte|ra)"));}
-    private boolean onPage(){
+    /* Les heures de prière demandent la position elles aussi, une fois, pour choisir la ville. Ni la boussole ni la caméra. */
+    static boolean placeRoute(String fragment){return allowedRoute(fragment)||"prieres".equals(fragment)||"prieres/reglages".equals(fragment);}
+    private String fragment(){
         String u=web.getUrl();
-        return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")&&allowedRoute(Uri.parse(u).getFragment());
+        return u!=null&&u.startsWith(ORIGIN+"/assets/www/index.html#")?Uri.parse(u).getFragment():null;
     }
+    private boolean onPage(){return allowedRoute(fragment());}
+    private boolean onPlace(){return placeRoute(fragment());}
     private void send(String json){
         if(page==null||host.isDestroyed())return;
         try{page.postMessage(json);}catch(RuntimeException ignored){}
@@ -193,7 +197,7 @@ final class QiblaSensors implements SensorEventListener, LocationListener {
     }
     @Override public void onLocationChanged(Location l){
         if(!locating)return;
-        if(!onPage()){stop();return;}
+        if(!(walking?onPage():onPlace())){stop();return;}
         if(walking){report(l);return;}
         float acc=l.hasAccuracy()?l.getAccuracy():9999;
         if(acc<best*.8f){best=acc;report(l);}

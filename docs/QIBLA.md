@@ -21,7 +21,7 @@ Onglet **Qibla** de la barre du bas, ou menu latéral. Tout est calculé sur l'a
 
 ## Vie privée
 
-La position et l'image de la caméra restent sur l'appareil. Android demande l'autorisation au moment où l'on s'en sert. Un refus n'empêche rien : on choisit sa ville dans une liste de 34 405 lieux, ou on entre des coordonnées. Les capteurs, le GPS et la caméra s'arrêtent dès que l'on quitte la page.
+La position et l'image de la caméra restent sur l'appareil. Android demande l'autorisation au moment où l'on s'en sert. Un refus n'empêche rien : on choisit sa ville dans une liste de 35 340 lieux, ou on entre des coordonnées. Les capteurs, le GPS et la caméra s'arrêtent dès que l'on quitte la page.
 
 ## Vérifications
 

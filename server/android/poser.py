@@ -8,11 +8,11 @@ import sys
 import tempfile
 
 ICI = Path(__file__).resolve().parent
-RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'qasaid', 'direct', 'seance', 'ecoute', 'douas', 'calendrier', 'lecture']
+RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'qasaid', 'direct', 'seance', 'ecoute', 'douas', 'calendrier', 'priere', 'lecture']
 ESSAIS = ['wird/wird.test.cjs', 'edition/sauvegarde.test.cjs', 'livres/livres.test.cjs',
           'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs',
           'oeuvres/oeuvres.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs', 'dollu/dollu.test.cjs',
-          'cartes/cartes.test.cjs', 'qasaid/qasaid.test.cjs', 'qasaid/cache.test.cjs', 'qasaid/moteur.test.cjs', 'qasaid/vues.test.cjs', 'seance/seance.test.cjs', 'ecoute/ecoute.test.cjs', 'douas/douas.test.cjs', 'calendrier/lune.test.cjs', 'calendrier/calendrier.test.cjs', 'lecture/lecture.test.cjs']
+          'cartes/cartes.test.cjs', 'qasaid/qasaid.test.cjs', 'qasaid/cache.test.cjs', 'qasaid/moteur.test.cjs', 'qasaid/vues.test.cjs', 'seance/seance.test.cjs', 'ecoute/ecoute.test.cjs', 'douas/douas.test.cjs', 'calendrier/lune.test.cjs', 'calendrier/calendrier.test.cjs', 'priere/priere.test.cjs', 'priere/ciel.test.cjs', 'lecture/lecture.test.cjs']
 
 
 def lancer(*commande, **env):
@@ -52,6 +52,9 @@ def main():
             # Les rappels du calendrier spirituel (l'instant d'un rappel, le rappel manqué téléphone éteint), de même.
             lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('CalendrierRegles.java', 'CalendrierReglesTest.java')])
             lancer('java', '-cp', d, 'org.turath.app.CalendrierReglesTest')
+            # Les rappels des heures de prière (l'année confiée au téléphone, le prochain appel, le widget), de même.
+            lancer('javac', '-nowarn', '-encoding', 'UTF-8', '-d', d, *[racine / x for x in ('PriereRegles.java', 'PriereReglesTest.java')])
+            lancer('java', '-cp', d, 'org.turath.app.PriereReglesTest')
         return
     # La page des participants est livrée construite : elle doit correspondre à ses sources.
     lancer(sys.executable, ICI / 'kamil/build_page.py', '--verifie')

@@ -4,9 +4,9 @@ package org.turath.app;
 final class CartesRegles {
     private CartesRegles(){}
     static final int MAX=10,POIDS=4*1024*1024;
-    /** Les écrans d'où une carte peut partir : la lecture du Coran, d'un livre, d'une œuvre, d'une qaṣîda, et le Patrimoine. */
+    /** Les écrans d'où une carte peut partir : la lecture du Coran, d'un livre, d'une œuvre, d'une qaṣîda, le Patrimoine et les heures de prière. */
     static boolean ecran(String f){
-        return f!=null&&!f.contains("..")&&!f.contains("//")&&f.matches("(quran|livres|oeuvres|patrimoine|qasaid)(/[A-Za-z0-9:_/-]{1,80})?");
+        return f!=null&&!f.contains("..")&&!f.contains("//")&&f.matches("(quran|livres|oeuvres|patrimoine|qasaid|prieres)(/[A-Za-z0-9:_/-]{1,80})?");
     }
     static boolean rang(int n){return n>=1&&n<=MAX;}
     static String nom(int n){return "turath-carte-"+n+".jpg";}

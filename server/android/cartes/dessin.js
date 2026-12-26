@@ -94,6 +94,19 @@ function tenir(g,genre,trait,large){
  while(pose()>large&&t.length>8)t=t.slice(0,-2).trimEnd()+'…';
  return t
 }
+/* La signature : l'étoile, le nom en lettres latines, puis le nom en arabe, posés côte à côte autour de « milieu ». */
+function signer(g,milieu,y,taille,or){
+ const a='TURÂTH',b='تراث',espace=v=>{if('letterSpacing' in g)g.letterSpacing=v+'px'};
+ g.textBaseline='middle';g.direction='ltr';
+ g.font=police('','signature',taille);espace(ESPACES.signature);const la=g.measureText(a).width;
+ espace(0);g.font=police('','griffe',taille*1.300);const lb=g.measureText(b).width;
+ const r=taille*.460,total=r*2+14+la+16+lb;let px=milieu-total/2;
+ g.globalAlpha=.920;g.strokeStyle=or;g.lineWidth=1.400;etoile(g,px+r,y,r);g.stroke();px+=r*2+14;
+ g.fillStyle=or;g.textAlign='left';
+ g.font=police('','signature',taille);espace(ESPACES.signature);g.fillText(a,px,y+1);px+=la+16;
+ espace(0);g.direction='rtl';g.font=police('','griffe',taille*1.300);g.fillText(b,px,y-2);
+ g.globalAlpha=1;g.direction='ltr'
+}
 function ecrire(g,l,S,genre,x){
  const large=l-2*C.MARGE,milieu=l/2;
  g.textAlign='center';g.textBaseline='middle';g.globalAlpha=1;g.direction='ltr';if('letterSpacing' in g)g.letterSpacing='0px';
@@ -108,18 +121,7 @@ function ecrire(g,l,S,genre,x){
    g.beginPath();g.moveTo(milieu-170,x.y);g.lineTo(milieu-20,x.y);g.moveTo(milieu+20,x.y);g.lineTo(milieu+170,x.y);g.stroke();
    g.globalAlpha=1;etoile(g,milieu,x.y,9);g.fill();break
   }
-  case 'signature':{
-   // L'étoile, le nom en lettres latines, puis le nom en arabe : trois morceaux posés côte à côte.
-   const a='TURÂTH',b='تراث';
-   g.font=police(genre,'signature',x.taille);if('letterSpacing' in g)g.letterSpacing=ESPACES.signature+'px';const la=g.measureText(a).width;
-   if('letterSpacing' in g)g.letterSpacing='0px';g.font=police(genre,'griffe',x.taille*1.300);const lb=g.measureText(b).width;
-   const r=x.taille*.460,total=r*2+14+la+16+lb;let px=milieu-total/2;
-   g.globalAlpha=.920;g.strokeStyle=S.or;g.lineWidth=1.400;etoile(g,px+r,x.y,r);g.stroke();px+=r*2+14;
-   g.fillStyle=S.or;g.textAlign='left';
-   g.font=police(genre,'signature',x.taille);if('letterSpacing' in g)g.letterSpacing=ESPACES.signature+'px';g.fillText(a,px,x.y+1);px+=la+16;
-   if('letterSpacing' in g)g.letterSpacing='0px';g.direction='rtl';g.font=police(genre,'griffe',x.taille*1.300);g.fillText(b,px,x.y-2);
-   break
-  }
+  case 'signature':signer(g,milieu,x.y,x.taille,S.or);break;
   default:{
    // tete, date, ref, credit, suite : une ligne, dans la couleur de l'or ou de l'encre douce.
    const t=tenir(g,genre,x,large);
@@ -146,5 +148,5 @@ function peindre(toile,carte,page,nomStyle,image){
  return toile
 }
 const versBlob=(toile,qualite=.920)=>new Promise((ok,non)=>{try{toile.toBlob(b=>b?ok(b):non(Error('image')),'image/jpeg',qualite)}catch(err){non(err)}});
-return {preparer,mesureur,peindre,versBlob,police}
+return {preparer,mesureur,peindre,versBlob,police,signer,arrondi}
 })();

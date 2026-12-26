@@ -241,6 +241,7 @@ function ponts(ev){
  if(!ev.outil&&ev.tr!=='perso')return '';
  const l=OUTILS.filter(([id])=>present(C.OUTILS[id].vers)).sort((a,b)=>(b[0]===ev.outil)-(a[0]===ev.outil)).map(([id,image])=>{const o=C.OUTILS[id];return `<a class="cl-outil" href="#${o.vers}"><span class="t-disc">${icon(image)}</span><span><strong>${e(o.nom)}</strong><small>${e(o.sous)}</small></span>${signe('avance',17)}</a>`});
  if(present('qasaid'))l.push(`<a class="cl-outil" href="#qasaid"><span class="t-disc">${icon('qasaid')}</span><span><strong>Qaṣâ’id des Cheikhs</strong><small>Suivre une qaṣîda vers par vers</small></span>${signe('avance',17)}</a>`);
+ if(ev.id==='ramadan'&&present('prieres'))l.unshift(`<a class="cl-outil" href="#prieres/ramadan"><span class="t-disc">${icon('mosquee')}</span><span><strong>Les heures du Ramadan</strong><small>Fin du repas et rupture, jour par jour</small></span>${signe('avance',17)}</a>`);
  return l.length?`<h3>Préparer avec TURÂTH</h3><div class="cl-outils">${l.join('')}</div>`:'';
 }
 function feuilleEvenement(id){

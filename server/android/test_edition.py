@@ -19,6 +19,7 @@ from cartes.check_cartes import check_cartes
 from qasaid.check_qasaid import check_qasaid
 from ecoute.check_ecoute import check_ecoute
 from calendrier.check_calendrier import check_calendrier
+from priere.check_priere import check_priere
 from douas.check_douas import check_douas
 from lecture.check_lecture import check_lecture
 from direct.check_direct import check_direct
@@ -120,6 +121,7 @@ with sync_playwright() as pw:
         check_ecoute(browser,route,entry,width,height,capture)
         check_douas(browser,route,entry,width,height,capture)
         check_calendrier(browser,route,entry,width,height,capture)
+        check_priere(browser,route,entry,width,height,capture)
         check_lecture(browser,route,entry,width,height,capture)
         check_direct(browser,route,entry,width,height,capture)
         check_apprendre(browser,route,entry,width,height,capture)

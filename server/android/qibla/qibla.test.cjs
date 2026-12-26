@@ -94,6 +94,22 @@ test('Lieux : recherche sans accents, ville la plus proche, trajet',()=>{
   for(const c of way)assert.ok(Math.min(...line.map(p=>Q.sphere(p,c).km))<110,c.name);
   assert.deepEqual(way.map(x=>x.km),way.map(x=>x.km).sort((a,b)=>a-b));
 });
+test('Lieux du Sénégal : orthographes courantes, quartiers, homonymes',()=>{
+  const list=Q.readPlaces(JSON.parse(fs.readFileSync(path.join(__dirname,'lieux.json'),'utf8'))),first=q=>Q.searchPlaces(list,q)[0];
+  for(const [typed,name,by] of [['mbacke','Mbacké',''],['darou mousty','Darou Mousty',''],['porokhane','Porokhane',''],['saly','Saly',''],['yoff','Dakar','Yoff'],['ouakam','Dakar','Ouakam'],
+    ['medina baye','Kaolack','Médina Baye'],['leona niassene','Kaolack','Léona Niassène'],['tivaouane peulh','Niaga Peul','Tivaouane Peulh'],['keur massar sud','Keur Massar','Keur Massar Sud'],
+    ['medina','Médine','Medina'],['mecca','La Mecque','Mecca']]){
+    const p=first(typed);assert.equal(p.name,name,typed);assert.equal(Q.known(p,typed),by,typed);
+  }
+  assert.equal(Q.known(first('touba'),'touba'),'');assert.ok(Q.sphere(first('mbacke'),{lat:14.803,lon:-15.910}).km<4);
+  // Deux villages du même nom : chacun se reconnaît à la ville la plus proche ; une grande ville n'en a pas besoin.
+  const same=Q.searchPlaces(list,'toubacouta',14).filter(p=>p.name==='Toubacouta'),near=same.map(p=>Q.landmark(list,p,same));
+  assert.ok(same.length>1&&near.every(x=>x&&x.km>0)&&new Set(near.map(x=>x.name)).size===near.length,JSON.stringify(near));
+  assert.equal(Q.landmark(list,first('dakar'),[]),null);
+  // Aucun village n'est répété à côté de lui-même.
+  const sn=list.filter(p=>p.cc==='SN'),seen=new Map();assert.ok(sn.length>1000);
+  for(const p of sn){const k=Q.plain(p.name);for(const q of seen.get(k)||[])assert.ok(Q.sphere(p,q).km>4,p.name);seen.set(k,[...seen.get(k)||[],p])}
+});
 test('Carte : tracés valides, pas de point hors du globe',()=>{
   const w=JSON.parse(fs.readFileSync(path.join(__dirname,'monde.json'),'utf8'));
   const check=r=>{let x=0,y=0;assert.equal(r.length%2,0);for(let i=0;i<r.length;i+=2){x+=r[i];y+=r[i+1];assert.ok(Math.abs(x)<=18000&&Math.abs(y)<=9000)}return [x,y]};

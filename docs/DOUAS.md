@@ -10,7 +10,7 @@ Dans l'application : menu **Plus**, puis **Carnet de douas**. La ligne « Carnet
 
 - **Il n'écrit rien à ta place.** TURÂTH ne propose aucune doua, aucune formule, aucun nombre de fois. Tout ce qui s'y lit vient de toi, ou du Coran quand tu joins un verset.
 - **Il ne compte rien.** Ni série de jours, ni score, ni objectif. Le carnet dit seulement combien d'intentions il garde.
-- **Il ne calcule pas l'heure du Fajr.** Si tu veux un rappel, c'est toi qui choisis l'heure.
+- **Il ne choisit pas l'heure à ta place.** Si tu veux un rappel, c'est toi qui la fixes. Quand ta ville est réglée dans [Heures de prière](PRIERES.md), le carnet te dit à quelle heure est le Fajr du jour.
 
 ## Écrire une intention
 

@@ -57,7 +57,8 @@ const Reglages=(()=>{
     // Sur Android, la date n'est notée qu'une fois le fichier écrit à l'endroit choisi.
     if(nativeEdition&&window.TurathSave)window.TurathSave.onmessage=ev=>{if(ev.data==='enregistre')fait()};
     download(`TURATH-sauvegarde-${jourISO}.json`,texte);
-    if(!nativeEdition){fait();notice('Sauvegarde enregistrée dans tes téléchargements.')}
+    // Installée sur un iPhone, l'application ne télécharge rien toute seule : c'est la feuille de partage qui range le fichier.
+    if(!nativeEdition){fait();notice(window.TurathWeb?.ios&&window.TurathWeb.installee()?'Choisis « Enregistrer dans Fichiers » pour garder ta sauvegarde.':'Sauvegarde enregistrée dans tes téléchargements.')}
   }
   const gardes=()=>[...espaces].filter(([,x])=>x.garde).map(([nom,x])=>[x.garde.nom||nom,x.garde]);
   async function ouvrir(fichier){

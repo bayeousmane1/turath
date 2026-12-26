@@ -9,6 +9,7 @@ Un verset, un vers d'un de tes textes ou une étape de vie du Patrimoine devient
 - **Khassaïdes et œuvres.** Touche « … » à côté d'un vers, puis « En image ».
 - **Qaṣâ'id des Cheikhs.** Le vers en cours porte un bouton de partage.
 - **Patrimoine Soufi.** Chaque étape de vie a son bouton « En image ».
+- **Heures de prière.** Le jour, le mois ou le Ramadan, au nom d'une mosquée ou d'un dahira : la même feuille, avec ses propres formats et quatre ciels (voir [Heures de prière](PRIERES.md)).
 
 La feuille montre la vraie carte, en plus petit. Pour le Coran, les livres et les œuvres, « Envoyer le texte seul » garde l'ancien envoi en texte.
 

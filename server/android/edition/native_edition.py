@@ -23,6 +23,9 @@ def install(app):
         ('quranVoice.install();','quranVoice.install();libraryExport.install(web);'),
         ('super.onActivityResult(req,result,data);','super.onActivityResult(req,result,data);if(libraryExport.result(req,result,data))return;'),
         ('protected void onDestroy(){','protected void onDestroy(){libraryExport.close();'),
+        ('web.setWebViewClient(new WebViewClient(){','''web.setWebViewClient(new WebViewClient(){
+            @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){pageReady=false;}
+            @Override public void onPageFinished(WebView v,String u){pageReady=true;String js=pageWaiting;pageWaiting="";if(!js.isEmpty())v.evaluateJavascript(js,null);}'''),
         ('    @Override protected void onActivityResult(','''    // Wirds: after a tap in the reader, fetch the catalogue the administration publishes.
     // Read-only call with the public key; nothing about the reader is sent.
     private volatile boolean wirdFetching=false;
@@ -58,11 +61,14 @@ def install(app):
             return b.toString("UTF-8");
         }finally{c.disconnect();}
     }
+    // Android may have closed the app in the background: the page is then still loading again when a tap arrives. What it asks for waits for the page.
+    private boolean pageReady=false;private String pageWaiting="";
+    private void inPage(String js){if(web==null)return;if(pageReady)web.evaluateJavascript(js,null);else pageWaiting+=js+";";}
     // The Cercle hands back the merged wird progress after a sync the reader started.
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
-        if(s!=null&&s.length()<900000&&web!=null)web.evaluateJavascript("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")",null);
-        // A tapped notification opens its screen: a Kamil, a Dollu, the notebook at the moment it was set for, or a date of the calendar.
-        String k=CalendrierPont.vise(i,DouasPont.vise(i,DolluPont.vise(i,KamilBridge.vise(i))));if(!k.isEmpty()&&web!=null)web.evaluateJavascript("location.hash="+org.json.JSONObject.quote(k),null);}
+        if(s!=null&&s.length()<900000)inPage("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")");
+        // A tapped notification (or the widget) opens its screen: a Kamil, a Dollu, the notebook at the moment it was set for, a date of the calendar, or the prayer times.
+        String k=PrierePont.vise(i,CalendrierPont.vise(i,DouasPont.vise(i,DolluPont.vise(i,KamilBridge.vise(i)))));if(!k.isEmpty())inPage("location.hash="+org.json.JSONObject.quote(k));}
     // Wirds: the reader may count with the volume keys. The page answers whether it counted;
     // otherwise the key keeps its usual role. Only on the local wird space.
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e){

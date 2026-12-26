@@ -34,6 +34,7 @@ Installe **avant** de t'en servir. Sur iPhone, Safari et l'application installé
 | **Qaṣâ'id des Cheikhs** | Suivre et écouter vers par vers, changer de voix, garder une voix hors connexion, comme sur Android. L'écran verrouillé montre le vers et le commande. |
 | **Écoute & Trajet** | Sourates, juz et sons de l'appareil à la suite, grand écran, listes gardées. L'écran verrouillé montre la piste et la commande. La minuterie de sommeil arrête le son à l'heure choisie, sans le baisser petit à petit : l'iPhone ne le permet pas à une page. |
 | **Carnet de douas** | Écrire, ranger par moment, se recueillir écran allumé, fermer par un code (carnet chiffré). Le rappel passe par l'agenda : « Ajouter à mon agenda ». |
+| **Heures de prière** | Le jour, le mois, le Ramadan, le réglage sur sa mosquée, l'écran de la mosquée, les images à partager. Les rappels passent par l'agenda : « Dans mon agenda ». |
 | **Calendrier spirituel** | La date de l'hégire, les temps forts, ses propres dates, le réglage d'un mois sur l'annonce. Les rappels passent par l'agenda : « Mettre mes dates dans mon agenda ». |
 | **Livres, Khassaïdes et œuvres** | Lire, importer un PDF ou un texte, annoter. |
 | **Studio de répétition** | Boucle entre deux repères, vitesse, PDF en continu. L'essai au micro reste à confirmer sur l'appareil. |
@@ -44,7 +45,8 @@ Le partage passe par la feuille de partage de l'iPhone (WhatsApp, Messages, AirD
 ## Ce qui demande encore l'application Android
 
 - **Direct intelligent** et **récitation au micro dans Apprentissage**. Le moteur qui reconnaît la récitation est embarqué dans l'application Android ; un navigateur ne peut pas le faire tourner. Sur iPhone, Apprentissage s'utilise en touchant les mots pour les révéler.
-- **Rappels et notifications** (Dollu, carnet de douas, calendrier spirituel, demandes du Kamil quand l'écran est fermé). Le carnet de douas et le calendrier passent par l'agenda de l'iPhone.
+- **Rappels et notifications** (heures de prière, Dollu, carnet de douas, calendrier spirituel, demandes du Kamil quand l'écran est fermé). Les heures de prière, le carnet de douas et le calendrier passent par l'agenda de l'iPhone.
+- **Le widget** des heures de prière sur l'écran d'accueil.
 - **Écran protégé des captures** dans le carnet de douas : une page ne peut pas l'empêcher. Le carnet se masque seulement quand on quitte l'application.
 - **Kamil sans Internet** par le Wi-Fi du téléphone, et la diffusion sur une télé.
 - **Le Cercle**, et la connexion Google ou Facebook.
@@ -66,11 +68,11 @@ Elles se font seules. Une nouvelle version se télécharge en silence pendant qu
 
 À chaque compilation, l'édition est contrôlée :
 
-- à la taille d'un iPhone 14, avec un serveur joué sur place par les règles mêmes de l'application : créer une Séance, un Kamil, partager un Dollu, recevoir le catalogue des wirds, partager, copier, ajouter à l'agenda, imprimer, écouter un vers d'une qaṣîda et le commander depuis l'écran verrouillé, enchaîner les sourates d'Écoute & Trajet et passer d'une piste à l'autre depuis l'écran verrouillé, tenir un carnet de douas (fichier d'agenda sans aucune intention, écran allumé, masquage), invitation à installer, accord pour la boussole (donné, refusé, retenu) ;
+- à la taille d'un iPhone 14, avec un serveur joué sur place par les règles mêmes de l'application : créer une Séance, un Kamil, partager un Dollu, recevoir le catalogue des wirds, partager, copier, ajouter à l'agenda, imprimer, écouter un vers d'une qaṣîda et le commander depuis l'écran verrouillé, enchaîner les sourates d'Écoute & Trajet et passer d'une piste à l'autre depuis l'écran verrouillé, tenir un carnet de douas (fichier d'agenda sans aucune intention, écran allumé, masquage), trouver ses heures de prière par la position, les mettre dans l'agenda, les partager en image et garder allumé l'écran de la mosquée, invitation à installer, accord pour la boussole (donné, refusé, retenu) ;
 - hors connexion : tout se range, l'application redémarre sans réseau, une nouvelle version remplace l'ancienne sans mélange, un fichier inattendu est refusé ;
-- dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, carnet de douas chiffré par un code puis rouvert, calendrier spirituel (date de l'hégire, fiche d'un temps fort, fichier d'agenda), mise en place du mode hors connexion.
+- dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, carnet de douas chiffré par un code puis rouvert, calendrier spirituel (date de l'hégire, fiche d'un temps fort, fichier d'agenda), heures de prière (ville cherchée, jour, mois, écran de la mosquée, image à partager), mise en place du mode hors connexion.
 
-Ce moteur n'est pas un iPhone. Sur un iPhone 14 (Safari 26.1), « Vérifier cet appareil » a réussi : les vers des Qaṣâ'id s'enchaînent sans coupure, se relisent sans Internet, et la voix tient vingt-cinq secondes écran éteint. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets d'Écoute & Trajet, écran allumé puis éteint, une longue écoute des Qaṣâ'id écran éteint, la feuille de partage, l'ajout à l'agenda, l'écran qui reste allumé, le masquage du carnet de douas quand on quitte l'application, le téléchargement des gros livrets du mushaf.
+Ce moteur n'est pas un iPhone. Sur un iPhone 14 (Safari 26.1), « Vérifier cet appareil » a réussi : les vers des Qaṣâ'id s'enchaînent sans coupure, se relisent sans Internet, et la voix tient vingt-cinq secondes écran éteint. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets d'Écoute & Trajet, écran allumé puis éteint, une longue écoute des Qaṣâ'id écran éteint, la feuille de partage, l'ajout à l'agenda (des heures de prière surtout : trente jours d'un coup), l'écran qui reste allumé, le masquage du carnet de douas quand on quitte l'application, le téléchargement des gros livrets du mushaf.
 
 ## Pour qui construit l'application
 

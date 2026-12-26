@@ -10,12 +10,14 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.service.notification.StatusBarNotification;
+import android.webkit.WebView;
 import java.util.Calendar;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -113,6 +115,11 @@ public class DolluRappelTest {
         new DolluRappel().onReceive(c,new Intent(Intent.ACTION_BOOT_COMPLETED));
         assertEquals(t,prochaine());
         assertEquals("redémarrer ne sonne pas",0,vues().length);
+        // « Forcer l'arrêt » retire les alarmes sans prévenir l'application : la prochaine ouverture les remet.
+        a.cancel(shadowOf(a).peekNextScheduledAlarm().operation);
+        MainActivity ecran=Robolectric.buildActivity(MainActivity.class).setup().get();
+        new DolluPont(ecran,new WebView(ecran)).install();
+        assertEquals("reposée à l'ouverture",t,prochaine());
         // Plus aucun Dollu à rappeler (rappels coupés ou Dollu supprimé) : plus d'alarme.
         DolluRappel.regler(c,new JSONArray());
         assertEquals(0,prochaine());

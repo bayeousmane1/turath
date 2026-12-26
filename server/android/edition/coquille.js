@@ -44,7 +44,7 @@ function route(){
 /* Le menu : seuls les espaces présents dans cette édition y figurent. */
 const MENU=[
   ['Coran',[['quran','quran','Lire le Coran'],['apprendre','apprendre','Apprentissage'],['mushaf','page','Mushaf Warsh'],['quran/live-intelligent','live','Direct intelligent'],['quran/voice','oreille','Retrouver un verset']]],
-  ['Pratique',[['wirds','star','Wirds'],['douas','douas','Carnet de douas'],['calendrier','calendrier','Calendrier spirituel'],['kamil','kamil','Khatm Kamil'],['seance','seance','Séance de dahira'],['ecoute','casque','Écoute & Trajet'],['qibla','qibla','Direction de la Qibla']]],
+  ['Pratique',[['prieres','mosquee','Heures de prière'],['wirds','star','Wirds'],['douas','douas','Carnet de douas'],['calendrier','calendrier','Calendrier spirituel'],['kamil','kamil','Khatm Kamil'],['seance','seance','Séance de dahira'],['ecoute','casque','Écoute & Trajet'],['qibla','qibla','Direction de la Qibla']]],
   ['Livres',[['livres','library','Mes livres'],['oeuvres','audio','Khassaïdes et œuvres'],['qasaid','qasaid','Qaṣâ’id des Cheikhs'],['studio','live','Studio de répétition'],['dollu','read','Mes Dollu et distribution'],['patrimoine','arche','Patrimoine Soufi'],['carnet','saved','Favoris et notes'],['/actions/pdf','pdf','Ouvrir un PDF'],['/actions/audio','audio','Fichier audio']]],
   ['TURÂTH',[['trouver','search','Rechercher'],[CERCLE,'circle','Le Cercle'],['affichage','loupe','Affichage'],['famille','famille','Mode familial'],['parametres','reglages','Paramètres']]]
 ];

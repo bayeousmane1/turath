@@ -177,6 +177,10 @@ public class DouasRappelTest {
         new DouasRappel().onReceive(c,new Intent(Intent.ACTION_BOOT_COMPLETED));
         assertEquals(t,prochaine());
         assertEquals("redémarrer ne sonne pas",0,vues().length);
+        // « Forcer l'arrêt » retire les alarmes sans prévenir l'application : la prochaine ouverture les remet, sans passer par le carnet.
+        a.cancel(shadowOf(a).peekNextScheduledAlarm().operation);
+        ouvrir("home");
+        assertEquals("reposée à l'ouverture",t,prochaine());
         // Carnet effacé, ou rappels coupés : plus d'alarme.
         DouasRappel.regler(c,new JSONArray());
         assertEquals(0,prochaine());

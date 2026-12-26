@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le widget sur une rangée de l'écran d'accueil : une ligne pour la prochaine prière, et les cinq heures du jour. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/priere_fond" android:clipToOutline="true" android:orientation="vertical" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="5dp" android:paddingBottom="5dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="6dp" android:paddingEnd="6dp">
+        <TextView android:id="@+id/priere_nom" android:layout_width="0dp" android:layout_height="24dp" android:layout_weight="1" android:gravity="center_vertical" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="11dp" android:autoSizeMaxTextSize="17sp" android:fontFamily="serif" android:textColor="#FFFFFFFF"/>
+        <Chronometer android:id="@+id/priere_reste" android:format="dans %s" android:layout_width="80dp" android:layout_height="18dp" android:gravity="end|center_vertical" android:paddingStart="6dp" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9dp" android:autoSizeMaxTextSize="12sp" android:textColor="#FFDDE6DC"/>
+        <TextView android:id="@+id/priere_heure" android:layout_width="58dp" android:layout_height="25dp" android:gravity="end|center_vertical" android:paddingStart="8dp" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14dp" android:autoSizeMaxTextSize="20sp" android:fontFamily="serif" android:includeFontPadding="false" android:textColor="#FFF1D894"/>
+    </LinearLayout>
+    <include layout="@layout/priere_rangee"/>
+</LinearLayout>

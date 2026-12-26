@@ -417,6 +417,6 @@ return {MOIS,MOIS_C,JOURS,SIGLES,TRADITIONS,PERSO,EVENEMENTS,OUTILS,DELAIS,FORME
  jourDe,iso,jourIso,aujourdhui,semaineDe,direJour,jourCourt,jourLong,dateH,premier,rang,suivi,debuts,hegire,leJour,unMois,
  heure,propre,vide,net,reunir,change,active,tousLes,trouver,tradition,sonne,basculer,cloche,delai,regler,annoncer,persoPoser,persoOter,
  repereDe,tenue,prochaine,suivantes,phase,visibles,aVenir,prochain,ceJour,semaine,grille,dans,quand,dateHegire,origine,sure,pastille,pl,resume,partage,annonces,
- instant,titreRappel,rappels,proches,declic,agenda};
+ instant,titreRappel,rappels,proches,declic,agenda,ics:{plier:plierLigne,nu}};
 })();
 if(typeof module==='object')module.exports=CalendrierCoeur;
