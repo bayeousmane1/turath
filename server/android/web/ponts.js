@@ -214,7 +214,8 @@ const ancien=typeof DecompressionStream!=='function'||typeof structuredClone!=='
 const MEMOIRE='turath.web.1';
 const trait=(d,nom)=>'<svg viewBox="0 0 24 24" width="24" height="24" '+(nom?'role="img" aria-label="'+nom+'"':'aria-hidden="true"')+'><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PARTAGER='M12 15V3.500M8 7l4-4 4 4M6 11H5v9h14v-9h-1',SUR_ACCUEIL='M7 3.500h10A3.500 3.500 0 0 1 20.500 7v10a3.500 3.500 0 0 1-3.500 3.500H7A3.500 3.500 0 0 1 3.500 17V7A3.500 3.500 0 0 1 7 3.500M12 8.500v7M8.500 12h7',COCHE='M5 12.500l4.500 4.500L19 7.500';
-const safari=!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|Instagram|FBAN|FBAV|Line\/|Snapchat|TikTok|musical_ly/.test(navigator.userAgent);
+/* Une fenêtre ouverte dans WhatsApp, Instagram ou Facebook ne sait pas installer. Safari seul se présente comme « Safari » sans nommer d'autre application. */
+const safari=/Safari\//.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|Ddg\/|YaBrowser|Instagram|FBAN|FBAV|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Bytedance/.test(navigator.userAgent);
 const tablette=ios&&!/iPhone|iPod/.test(navigator.userAgent);
 const POINTS='<span class="tw-lie">« ••• »</span>';
 const android=/Android/.test(navigator.userAgent);

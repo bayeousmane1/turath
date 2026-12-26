@@ -614,6 +614,13 @@ def premier_temps(navigateur, iphone, site, captures):
     if captures:
         autre.screenshot(path=str(captures / 'web-installer-ailleurs-390.png'))
     cx.close()
+    # De même dans la fenêtre d'une application de messages ou de photos, qui ne se dit pas « Safari ».
+    cx = navigateur.new_context(**{**iphone, 'user_agent': re.sub(r' Version/\S+| Safari/\S+', '', iphone['user_agent'])}, locale='fr-FR', service_workers='block')
+    fenetre = cx.new_page()
+    fenetre.goto(site + 'app/#installer')
+    assert attendre(fenetre, "!!document.querySelector('.tw-guide')") and 'Safari/' not in fenetre.evaluate('navigator.userAgent')
+    assert 'Ouvre cette page dans Safari' in fenetre.locator('.tw-guide').inner_text()
+    cx.close()
 
     # ── Venu du site pour installer : la marche à suivre s'ouvre seule, même après un « Plus tard », et tient sur un petit iPhone ──
     for taille in ((390, 664), (320, 480), (820, 1100)):
