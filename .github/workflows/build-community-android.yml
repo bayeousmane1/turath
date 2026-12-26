@@ -138,11 +138,12 @@ jobs:
           path: turath-v041/web/
           if-no-files-found: error
           retention-days: 10
-      - name: Qaṣâ'id, préparation des voix de bout en bout (sons de synthèse, d'une fiche au dépôt contrôlé)
+      - name: Qaṣâ'id, préparation des voix de bout en bout (sons de synthèse, d'une fiche au dépôt contrôlé), puis l'atelier en ligne devant un GitHub d'essai
         run: |
           sudo apt-get install -y -qq ffmpeg
           pip install -q numpy==2.5.3
           python server/android/qasaid/preparer_test.py
+          python server/android/qasaid/atelier_test.py
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository

@@ -1,6 +1,6 @@
 """La préparation des voix, de bout en bout, sur des sons de synthèse : ce que l'outil rend, ce qu'il refuse, et ce qu'il laisse intact.
 
-    python3 preparer_test.py            (il faut ffmpeg, Node et numpy ; une demi-minute)"""
+    python3 preparer_test.py            (il faut ffmpeg, Node et numpy ; quatre à sept minutes)"""
 import contextlib
 import html
 import io
@@ -11,18 +11,30 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 import zipfile
 from pathlib import Path
+from unittest import mock
+
+import numpy as np
 
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import essai                      # noqa: E402
 import exemple                    # noqa: E402
+import paroles                    # noqa: E402
 import preparer                   # noqa: E402
 import reperes                    # noqa: E402
+import soustitres                 # noqa: E402
 
 VERS = ['Le jardin se réveille * sous un voile de brume | | Texte d’essai', 'Le vent traverse * les branches du pommier | | Texte d’essai',
         'La pluie dessine * des cercles dans la mare | | Texte d’essai', 'Le soir descend * sur le toit de la grange | | Texte d’essai']
+
+
+def srt(vers, debuts, fin, sous=lambda v: '\n' + essai.phonetique(v)):
+    """Des sous-titres : un par vers, de son début à celui du suivant. debuts : [instant en ms, vers] ; sous : ce qui suit l'arabe."""
+    h = lambda ms: f'{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}'
+    return '\n'.join(f"{i}\n{h(a)} --> {h(b - 1)}\n{' * '.join(vers[v])}{sous(vers[v])}\n" for i, ((a, v), (b, _)) in enumerate(zip(debuts, [*debuts[1:], [fin, 0]]), 1))
 
 
 def image(d):
@@ -136,17 +148,69 @@ class Preparer(unittest.TestCase):
         (self.recu / 'kurel.wav').unlink()
         self.lancer('proposer', self.recu / 'fiche.json', refus='« kurel.wav » est introuvable')
 
+    def test_un_travail_arrete_n_accuse_pas_le_son(self):
+        for code in (255, -9):
+            with mock.patch.object(preparer.subprocess, 'run', return_value=subprocess.CompletedProcess([], code, b'', b'')), self.assertRaisesRegex(preparer.Arret, 'relance'):
+                preparer.decoder(self.sons['kurel'][0])
+
     def test_une_fiche_mal_remplie(self):
-        for plus, phrase in ((dict(source=None), 'la source du texte manque'), (dict(titre=None), 'il manque dans la fiche : titre'), (dict(id='Mawâhib'), 'l’identifiant « Mawâhib » ne convient pas'),
+        for plus, phrase in ((dict(source=None), 'la source du texte manque'), (dict(titre=None), 'il manque dans la fiche : titre'), (dict(id='Le Pré'), 'l’identifiant « Le Pré » ne convient pas'),
                              (dict(voix={'rajass': dict(debut='0:08')}), '« debut » est un nombre de secondes')):
             self.ecrire(self.recu, **plus)
             self.lancer('proposer', self.recu / 'fiche.json', refus=phrase)
+        for texte, phrase in (('[1]', 'la fiche s’écrit entre accolades'), ('{"id": "essai-pre", "voix": {"id": "a"}}', '« voix » s’écrit entre crochets'), ('{"id": 5}', '« id » s’écrit entre guillemets'),
+                              ('{"id": "essai-pre", "source": "Un livre"}', '« source » s’écrit entre accolades'), ('{"schema": "turath-oeuvre-1", "vers": [["a", "b"]]}', 'n’est pas une œuvre')):
+            (self.recu / 'fiche.json').write_text(texte, encoding='utf-8')
+            self.lancer('proposer', self.recu / 'fiche.json', refus=phrase)
+        self.lancer('proposer', self.recu, refus='est un dossier')
         (self.recu / 'fiche.json').write_text('{"id": "essai-pre",\n "titre" "Le pré"}', encoding='utf-8')
         self.lancer('proposer', self.recu / 'fiche.json', refus='guillemet, virgule ou accolade à revoir, ligne 2')
 
+    def test_la_fiche_de_l_application(self):
+        """La même fiche que dans la page « Ajouter », telle quelle : le texte dessous, les renseignements au-dessus. Un document Word convient aussi."""
+        dits = ('Titre : Le pré\nCheikh : Jeu d’essai\nRecueil : Les saisons d’essai\nRang : 2/4\nSource du texte : Écrit pour l’essai.\nTraduit par : Untel\n\n'
+                'Voix : Kurel d’essai, Kurel\nSon : kurel.wav\nSource de la voix : Son de synthèse.\nAccord : Fabriqué pour l’essai.\n\n'
+                'Voix : Rajass d’essai (solo)\nSon : rajass.wav\nSource de la voix : Son de synthèse.\nAccord : Fabriqué pour l’essai.\n\n')
+        vers = '\n\n'.join(f"{i}\n{v.split(' | ')[0]}\n-\nTexte d’essai" for i, v in enumerate(VERS, 1))
+        t, w = self.recu / 'le pré.txt', self.recu / 'le pré.docx'
+        t.write_text(dits + vers + '\n', encoding='utf-8')
+        with zipfile.ZipFile(w, 'w') as z:
+            z.writestr('word/document.xml', '<w:document><w:body>' + ''.join(f'<w:p><w:r><w:t>{html.escape(x)}</w:t></w:r></w:p>' for x in (dits + vers).split('\n')) + '</w:body></w:document>')
+        p = preparer.lire_fiche(t)
+        self.assertEqual({k: x for k, x in p.items() if k not in ('voix', 'texte')},
+                         {'id': 'le-pre', 'titre': 'Le pré', 'arabe': '', 'maitre': 'Jeu d’essai', 'source': {'texte': 'Écrit pour l’essai.', 'traduction': 'Untel'},
+                          'recueil': {'id': 'les-saisons-dessai', 'titre': 'Les saisons d’essai', 'total': 4}, 'rang': 2})
+        self.assertEqual([(v['id'], v['nom'], v['style'], v['fichier'], v['accord']) for v in p['voix']],
+                         [('kurel-dessai', 'Kurel d’essai', 'kurel', 'kurel.wav', 'Fabriqué pour l’essai.'), ('rajass-dessai', 'Rajass d’essai', 'rajass', 'rajass.wav', 'Fabriqué pour l’essai.')])
+        self.assertEqual({**preparer.lire_fiche(w), 'texte': t.name}, p)
+        self.assertEqual(preparer.decouper(w)[0], preparer.decouper(self.recu / 'vers.txt')[0])
+        # D'un bout à l'autre : proposer, vérifier à l'oreille, publier, sans jamais écrire de .json à la main.
+        self.lancer('proposer', w)
+        with zipfile.ZipFile(self.recu / 'le-pre-a-verifier.zip') as z:
+            f = json.loads(z.read('oeuvre.json'))
+        self.assertEqual([[r[0] for r in x['reperes']] for x in f['pistes']], [[r[0] for r in x['reperes']] for x in self.proposee['pistes']])
+        for x in f['pistes']:
+            x['nom'] = x['nom'].replace('à vérifier', 'vérifiée')
+        (self.recu / 'verifiee.json').write_text(json.dumps(f, ensure_ascii=False), encoding='utf-8')
+        self.lancer('publier', self.recu / 'verifiee.json', w, self.depot)
+        c, fiches = self.catalogue()
+        self.assertEqual([(q['id'], q['recueil'], q['rang'], [v['style'] for v in q['voix']]) for q in c['qasaid']], [('le-pre', 'les-saisons-dessai', 2, ['kurel', 'rajass'])])
+        self.assertEqual(fiches['le-pre']['source'], {'texte': 'Écrit pour l’essai.', 'traduction': 'Untel'})
+        # Des temps devant les vers sont ceux de la première voix, et un cheikh connu porte un seul nom.
+        t.write_text(dits.replace('Jeu d’essai', 'Serigne Touba') + srt(essai.phrases(4), [[8000 * i, i - 1] for i in range(1, 5)], 40000), encoding='utf-8')
+        p = preparer.lire_fiche(t)
+        self.assertEqual((p['maitre'], [v.get('calage') for v in p['voix']], 'texte' in p), ('cheikh-ahmadou-bamba', [t.name, None], False))
+        self.assertEqual([x.debut for x in preparer.lire_calage(self.recu, p['voix'][0])[0]], [8000, 16000, 24000, 32000])
+        for avant, apres, phrase in (('Titre : Le pré\n', '', 'il manque en tête : « Titre : … »'), ('Rang : 2/4', 'Rang : deuxième', '« Rang : deuxième »'),
+                                     ('Voix : Kurel d’essai, Kurel\n', '', '« Voix : … » manque : qui récite dans l’enregistrement 1 ?'), ('Son : kurel.wav\n', '', '« Son : … »')):
+            t.write_text(dits.replace(avant, apres) + vers, encoding='utf-8')
+            self.lancer('proposer', t, refus=phrase)
+        t.write_text(dits + vers + '\n\n' + dits.replace('Le pré', 'La mare') + vers, encoding='utf-8')
+        self.lancer('proposer', t, refus='ce document porte 2 fiches')
+
     def test_les_textes_de_toutes_provenances(self):
         attendu = preparer.decouper(self.recu / 'vers.txt')
-        self.assertEqual(attendu[0], ['Le jardin se réveille', 'sous un voile de brume', '', 'Texte d’essai', ''])
+        self.assertEqual(attendu[0][0], ['Le jardin se réveille', 'sous un voile de brume', '', 'Texte d’essai', ''])
         t = self.recu / 'autre.txt'
         for octets in ('\r\n'.join(VERS).encode('utf-8-sig'), '\r\n'.join(VERS).encode('utf-16')):
             t.write_bytes(octets)
@@ -158,7 +222,7 @@ class Preparer(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, 'n’est pas un texte en UTF-8'):
             preparer.decouper(t)
         t.write_text(VERS[0] + '\na | b | c | d | e | f', encoding='utf-8')
-        with self.assertRaisesRegex(AssertionError, 'plus de cinq colonnes au vers 2'):
+        with self.assertRaisesRegex(SystemExit, 'cinq colonnes.* vers 2'):
             preparer.decouper(t)
 
     def test_caler_au_doigt_puis_reproposer(self):
@@ -229,6 +293,308 @@ class Preparer(unittest.TestCase):
         for a, b in zip([r[0] for r in vrais if r[2] == 1], [r[0] for r in g['pistes'][0]['reperes'] if r[2] == 1], strict=True):
             self.assertLess(abs(a - b), 150)
 
+    def recite(self, nom, vers, temps, voix=None, fin_lue=0, lancer=None):
+        """Une récitation d'essai de trente vers, dont trois sont redits, ou une autre (son, repères, vers), et des sous-titres aux temps donnés : ce qu'en fait « proposer »."""
+        cls, d = type(self), self.base / nom
+        if not hasattr(cls, 'dite'):
+            cls.phrases = essai.phrases(30)
+            x, r = essai.recitation(cls.phrases, moitie=1.6, redits={4: 1, 11: 1, 20: 2})
+            cls.dite = exemple.wav(x), r, len(x) // 16
+        son, r, fin = cls.dite if voix is None else (exemple.wav(voix[0]), voix[1], len(voix[0]) // 16)
+        d.mkdir()
+        (d / 'voix.wav').write_bytes(son)
+        (d / 'voix.srt').write_text(srt(vers or cls.phrases, temps([[ms, v] for ms, v, m in r if m == 1], fin), fin_lue or fin), encoding='utf-8')
+        voix = dict(fichier='voix.wav', calage='voix.srt', id='voix-essai', nom='Voix d’essai', style='rajass', source='Son de synthèse.', accord='Fabriqué pour l’essai.')
+        (d / 'fiche.json').write_text(json.dumps(dict(id='essai-pre', maitre='Jeu d’essai', titre='Le pré', source=dict(texte='Écrit pour l’essai.'), voix=[voix])), encoding='utf-8')
+        dit = (lancer or self.lancer)('proposer', d / 'fiche.json')
+        with zipfile.ZipFile(d / 'essai-pre-a-verifier.zip') as z:
+            f = json.loads(z.read('oeuvre.json'))
+        e = preparer.ecarts(r, f['pistes'][0]['reperes'])
+        return dit, f, sum(x is not None and abs(x) <= 150 for x in e.values()) / len(e)
+
+    def test_des_sous_titres_aux_temps_mediocres(self):
+        """Arrondis à la seconde, en avance, et trompés d'une reprise : le son corrige chaque début, et les paroles disent quel vers est redit."""
+        def temps(l, fin):
+            faux = [0, 700, -600, 300, -900, 500, -200]
+            return [[0 if not v else (ms - 200 + faux[v % 7] + (3700 if v in (4, 20) else 0)) // 1000 * 1000, v] for ms, v in l]
+        dit, f, justes = self.recite('sous-titres', None, temps)
+        self.assertEqual(justes, 1, dit)
+        self.assertIn('vers redits : 5, 12, 21 (3 fois)', dit)
+        self.assertIn('arrondi à la seconde', dit)
+        self.assertRegex(dit, r'le bon vers l’emporte sur ses voisins dans (100|9\d) % des passages')
+        self.assertNotIn('INCERTAIN', dit)
+        self.assertEqual([v[:3] for v in f['vers']], [[*m, essai.phonetique(m)] for m in self.phrases])      # le texte vient des sous-titres, tel quel
+        self.assertTrue(all(k == 2 for _, _, k in f['pistes'][0]['reperes'][1::2]))
+
+    def test_des_sous_titres_faux_partout(self):
+        """Chaque temps tombe au milieu d'un autre vers : il ne reste que les paroles pour dire où l'on est."""
+        dit, _, justes = self.recite('faux-partout', None, lambda l, fin: [[0 if not v else ms - min(v, 3) * 1750, v] for ms, v in l])
+        self.assertIn('ton calage était faux presque partout', dit)
+        self.assertGreater(justes, .9, dit)
+        self.assertNotIn('INCERTAIN', dit)
+
+    def test_un_silence_n_ouvre_aucun_vers(self):
+        """Des temps qui dérivent, et un récitant qui respire longtemps : le début d'un silence s'apprend aussi bien que sa fin, et tout partait une seconde trop tôt sans qu'aucun doute ne le dise."""
+        vers = essai.phrases(24, 1)
+        x, r = essai.recitation(vers, moitie=1.4, souffle=.9)
+        pas = r[2][0] - r[0][0]
+        dit, _, justes = self.recite('silences', vers, lambda l, fin: [[max(0, ms - 3 * pas * v // 48) + v, v] for ms, v in l], (x, r))
+        self.assertEqual(justes, 1, dit)
+        self.assertRegex(dit, r'silences : (100|9\d) % des débuts suivent un silence de la voix')
+        self.assertNotIn('INCERTAIN', dit)
+
+    def test_une_voix_qui_enchaine_ses_vers(self):
+        """Aucune pause entre les vers : la tenue qui ferme un vers s'attaque comme le premier mot du suivant, et tout partait une syllabe trop tôt, même avec des temps justes."""
+        vers = essai.phrases(30, 15)
+        x, r = essai.recitation(vers, graine=15, moitie=2.1, souffle=0)
+        for nom, avance in (('justes', 0), ('en-avance', 400)):         # en avance, ils tombent eux-mêmes sur la tenue du vers d'avant
+            with self.subTest(nom):
+                dit, _, justes = self.recite(f'enchaine-{nom}', vers, lambda l, fin: [[max(0, ms - avance) + v, v] for ms, v in l], (x, r))
+                self.assertGreater(justes, .9, dit)
+                self.assertIn('Elle enchaîne ses vers : seules les paroles ont dit où chacun commence', dit)
+                self.assertNotIn('INCERTAIN', dit)
+
+    def test_une_voix_qui_s_arrete_et_reprend(self):
+        """Dix secondes de silence au milieu, d'autres à la fin, des sous-titres en retard de deux secondes et qui finissent trop tôt : chaque vers garde le sien."""
+        vers = essai.phrases(24, 3)
+        x, r = essai.recitation(vers, moitie=1.4)
+        coupe, vide = r[24][0] - 60, np.zeros(16000 * 10, x.dtype)
+        x, r = np.concatenate([x[:coupe * 16], vide, x[coupe * 16:], vide]), [[ms + (10000 if ms > coupe else 0), v, m] for ms, v, m in r]
+        dit, _, justes = self.recite('arrets', vers, lambda l, fin: [[ms + 2000 if v else 0, v] for ms, v in l], (x, r), r[-1][0] + 2500)
+        self.assertEqual(justes, 1, dit)
+        self.assertNotIn('INCERTAIN', dit)
+
+    def cale(self, vers, temps=lambda l, fin: l, fin=1., texte=None, son=None, **k):
+        """Le calage seul, sans encodage ni ligne de commande. Rend la part des débuts à moins de 0,15 s de leur place, l'écart médian des secondes moitiés, et ce que l'outil sait de son travail."""
+        x, r = son or essai.recitation(vers, **k)
+        bout = len(x) // 16
+        lus = [[max(0, int(ms)) + i, v] for i, (ms, v) in enumerate(temps([[ms, v] for ms, v, m in r if m == 1], bout))]
+        rendus, doute, info = paroles.caler(x, texte or vers, lus, int(bout * fin))
+        e, moities = preparer.ecarts(r, rendus), np.array([ms for ms, _, m in rendus if m == 2])
+        return sum(z is not None and abs(z) <= 150 for z in e.values()) / len(e), float(np.median([np.abs(moities - ms).min() for ms, _, m in r if m == 2])), info
+
+    def test_chaque_vers_dit_deux_fois(self):
+        """Des sous-titres qui dérivent d'un vers et demi, faits pour une image de 24 au lieu de 25, ou en avance d'un vers pendant douze vers : tout pouvait se décaler d'un vers, et le dernier se perdre."""
+        vers = essai.phrases(24, 4)
+        son = essai.recitation(vers, graine=4, moitie=1.6, redits={v: 1 for v in range(24)}, souffle=.8)
+        pas = np.median(np.diff([ms for ms, _, m in son[1] if m == 1]))
+        for nom, temps, fin in (('dérive', lambda l, fin: [[ms - 1.5 * pas * v / 24, v] for ms, v in l], 1), ('24 images', lambda l, fin: [[ms * 24 / 25, v] for ms, v in l], 24 / 25),
+                                ('en avance', lambda l, fin: [[ms - pas * (6 <= v < 18), v] for ms, v in l], 1)):
+            with self.subTest(nom):
+                justes, _, info = self.cale(vers, temps, fin, son=son)
+                self.assertEqual((justes, info['fois']), (1, 2))
+
+    def test_un_long_silence_apres_chaque_vers(self):
+        """La voix se tait deux secondes après chaque vers : le milieu du temps n'est pas celui de la voix, et la seconde moitié se cherche dans ce qui est dit."""
+        for graine, silence in ((7, 2.3), (6, 1.4)):
+            with self.subTest(graine=graine):
+                justes, moities, info = self.cale(essai.phrases(24, graine), lambda l, fin: [[ms // 1000 * 1000, v] for ms, v in l], graine=graine, moitie=1.6, souffle=silence)
+                self.assertEqual((justes, moities < 60, info['reconnues'] > .9), (1, True, True), moities)
+
+    def test_la_seconde_moitie_a_sa_place(self):
+        """L'oreille apprend aussi bien l'attaque de la syllabe d'après, et toutes les secondes moitiés glissaient ensemble : les paroles les ramènent."""
+        justes, moities, _ = self.cale(essai.phrases(30, 2), graine=2, moitie=1.6, souffle=.8)
+        self.assertEqual((justes, moities < 60), (1, True), moities)
+
+    def test_des_vers_sautes(self):
+        """Le texte entier, une récitation qui en saute deux, et des temps qui les supposent dits : les autres gardent leur nom."""
+        vers, dits = essai.phrases(30, 5), [v for v in range(30) if v not in (11, 12)]
+        x, r = essai.recitation([vers[v] for v in dits], graine=5, moitie=1.6, souffle=.8)
+        r = [[ms, dits[v], m] for ms, v, m in r]
+        justes, _, info = self.cale(vers, lambda l, fin: [[fin * v / 30, v] for v in range(30)], son=(x, r))
+        self.assertGreater(justes, .95)
+        self.assertEqual([k for k, z in enumerate(info['ecarts']) if np.isnan(z)], [11, 12])
+
+    def test_des_vers_ecrits_d_une_piece(self):
+        """Rien ne dit où s'arrête la première moitié : les débuts restent justes, et la voix place la seconde."""
+        vers = essai.phrases(24, 6)
+        justes, moities, info = self.cale(vers, texte=[[f'{a} {b}', ''] for a, b in vers], graine=6, moitie=1.6)
+        self.assertEqual((justes, moities < 60, info['reconnues'] > .9), (1, True, True), moities)
+
+    def test_un_son_vide(self):
+        """Un silence, ou un bruit sans voix : un refus en clair, sans plainte du calcul."""
+        vers = essai.phrases(12)
+        for son in (np.zeros(16000 * 60, np.float32), np.zeros(16000 * 60, np.float32) + 1e-4):
+            with warnings.catch_warnings(), self.assertRaises(SystemExit):
+                warnings.simplefilter('error')
+                paroles.caler(son, vers, [[k * 5000, k] for k in range(12)], 60000)
+
+    def test_les_sons_d_un_texte(self):
+        """L'écriture a ses habitudes : le tanwîn sur une tâ’ marbûta, l'alif qui porte sa voyelle, le signe d'invocation."""
+        dits = lambda texte: [''.join(m) for m in paroles.sons(texte)]
+        self.assertEqual(dits('مَدْرَسَةٌ'), dits('مَدْرَسَتُنْ'))
+        self.assertEqual((dits('كِتَابًا جَدِيدًا'), dits('كِتَابًا')), (dits('كِتَابَنْ جَدِيدَا'), dits('كِتَابَا')))
+        self.assertEqual(dits('الشَّمْسُ ﷺ'), dits('الشَّمْسُ'))
+        self.assertFalse(paroles.Texte([['الولد يفتح الباب', 'اليوم في السوق']] * 9).lisible, 'sans ses voyelles, un texte ne dit pas ce que l’on entend')
+
+    def test_ce_que_le_compte_rendu_annonce(self):
+        """Une partie perdue dans une voix bien calée, trop peu de débuts confirmés, des paroles non contrôlées : l'outil le dit chaque fois."""
+        info = dict(fois=1, demi=[1.5, 1.5], biais=0., ecarts=np.zeros(30), redits=[], reconnues=.9, confirmes=.95, repris=False, souffles=.97, faibles=[])
+
+        def ici(*a):
+            dit = io.StringIO()
+            with mock.patch.object(sys, 'argv', ['preparer.py', *map(str, a)]), contextlib.redirect_stdout(dit):
+                preparer.main()
+            return dit.getvalue()
+        for k, (plus, phrase) in enumerate((({}, ''), (dict(confirmes=.55), 'RÉSULTAT INCERTAIN : trop peu de débuts sont confirmés par les paroles. Écoute-les tous'),
+                                            (dict(reconnues=.3), 'RÉSULTAT INCERTAIN : les paroles ne se reconnaissent pas'), (dict(reconnues=None, confirmes=None), 'RÉSULTAT INCERTAIN : les paroles n’ont pas pu être contrôlées'),
+                                            (dict(faibles=[(61000, 9, 95000, 17)]), 'à écouter en entier, de 1:01 à 1:35 (vers 10 à 18)'),
+                                            (dict(faibles=[(k * 5000, k, k * 5000 + 4000, k) for k in range(10)]), 'et 2 autres zones à écouter en entier, entre 0:40 et 0:49 : 0:40-0:44, 0:45-0:49'),
+                                            (dict(ecarts=np.append(np.nan, np.zeros(29))), 'dans ton calage, mais pas entendus : vers 1'),
+                                            (dict(repris=True, ecarts=np.full(30, 1.)), 'ton calage était faux presque partout'),
+                                            (dict(souffles=.12), 'silences : 12 % des débuts suivent un silence de la voix. Elle enchaîne ses vers'))):
+            def caler(x, v, lus, fin, *_, plus=plus):
+                return [m for ms, i in lus for m in ([ms, i, 1], [ms + 1500, i, 2])], [.1] * len(lus), {**info, **plus}
+            with self.subTest(phrase), mock.patch.object(paroles, 'caler', caler):
+                dit, _, _ = self.recite(f'annonce-{k}', None, lambda l, fin: l, lancer=ici)
+                self.assertIn(phrase, dit)
+                self.assertEqual('INCERTAIN' in dit, 'INCERTAIN' in phrase, dit)
+                self.assertEqual('faux presque partout' in dit, 'faux presque partout' in phrase, dit)
+
+    def test_les_titres_d_un_texte(self):
+        """Un livre a ses chapitres : ils ne sont pas des vers, et la fiche peut en donner d'autres."""
+        d = self.base / 'titres'
+        self.poser(d)
+        (d / 'vers.txt').write_text('# Le matin\n' + '\n'.join(VERS[:2]) + '\n# Le soir\n' + '\n'.join(VERS[2:]), encoding='utf-8')
+        dit = self.lancer('proposer', d / 'fiche.json', '--a-caler')
+        with zipfile.ZipFile(d / 'essai-pre-a-caler.zip') as z:
+            f = json.loads(z.read('oeuvre.json'))
+        self.assertEqual((len(f['vers']), f['parties']), (len(VERS), [[0, 'Le matin'], [2, 'Le soir']]), dit)
+        self.ecrire(d, parties=[[1, 'Midi']])
+        self.lancer('proposer', d / 'fiche.json', '--a-caler')
+        with zipfile.ZipFile(d / 'essai-pre-a-caler.zip') as z:
+            self.assertEqual(json.loads(z.read('oeuvre.json'))['parties'], [[1, 'Midi']])
+
+    def test_le_texte_d_un_autre_enregistrement(self):
+        """Les paroles ne se reconnaissent pas : l'outil le dit, au lieu de rendre un calage qui a l'air juste."""
+        dit, _, _ = self.recite('autre-texte', essai.phrases(30, 9), lambda l, fin: l)
+        self.assertIn('RÉSULTAT INCERTAIN : les paroles ne se reconnaissent pas', dit)
+
+    def test_lire_des_sous_titres(self):
+        """Ce qu'on en tire, et ce qu'on refuse en le nommant."""
+        a, b, c = essai.phrases(3)
+        brut = '\ufeff' + srt([a, b, c], [[0, 0], [4000, 1], [8000, 0], [12000, 2]], 16000).replace('\n', '\r\n').replace(a[0], f'<i>{a[0]}</i>', 1)
+        l, relire = soustitres.lire(brut)
+        self.assertEqual((relire, [(x.debut, x.fin, x.nom) for x in l]), ([], [(0, 3999, 'sous-titre 1 (00:00:00)'), (4000, 7999, 'sous-titre 2 (00:00:04)'),
+                                                                                (8000, 11999, 'sous-titre 3 (00:00:08)'), (12000, 15999, 'sous-titre 4 (00:00:12)')]))
+        lus, relire = soustitres.colonnes(l)
+        self.assertEqual((relire, lus), ([], [[*v, essai.phonetique(v)] for v in (a, b, a, c)]))
+        vers, ordre = soustitres.ordonner(lus)
+        self.assertEqual((len(vers), ordre, soustitres.situer(lus, [[*c], [*a], [*b]])), (3, [0, 1, 0, 2], [1, 2, 1, 0]))
+        for texte, phrase in (('', 'aucun sous-titre'), ('[00:01.00]x\n[00:04.00]y', 'aucun sous-titre'), ('00:01 --> 00:02\nx', 'ligne 1 : ce temps ne se lit pas'), ('0:00:01.000,0:00:03.000\nx', 'ligne 1 : ce temps ne se lit pas'),
+                              ('00:00:05,000 --> 00:00:04,000\nx', 'finit avant de commencer'), ('00:00:05,000 --> 00:00:06,000\n\n', 'aucun texte'), ('Mon essai\n\n' + brut[1:], 'ligne 1 : ce texte vient avant le premier temps'),
+                              ('00:00:05,000 --> 00:00:06,000\nx\n\n00:00:04,000 --> 00:00:07,000\ny', 'ligne 4 : ce sous-titre commence avant'),
+                              (f'00:00:05,000 --> 00:00:06,000\n{a[0]}\n\n00:00:05,000 --> 00:00:07,000\n{b[0]}', 'commencent au même instant')):
+            with self.subTest(phrase), self.assertRaisesRegex(AssertionError, phrase):
+                soustitres.lire(texte)
+        with self.assertRaisesRegex(AssertionError, 'aucun vers du texte'):
+            soustitres.situer(lus, [[*c]])
+
+    def test_des_sous_titres_de_toutes_provenances(self):
+        """Tout ce que les logiciels en font : le texte reste entier et dans sa colonne, ou l'outil le dit."""
+        vers = essai.phrases(3)
+        attendu = [[*v, essai.phonetique(v)] for v in vers]
+        temps = [[0, 0], [4000, 1], [8000, 2]]
+        brut = srt(vers, temps, 12000)
+
+        def lus(texte):
+            l, relire = soustitres.lire(texte)
+            v, suite = soustitres.colonnes(l)
+            return v, relire + suite
+        vtt = re.sub(r'(?m)^(\d)$', r'vers-\1', brut).replace(',000', '.000').replace(',999', '.999 align:start')
+        for quoi, texte in {
+                'des flèches changées': brut.replace('-->', '→', 1).replace('-->', '—>', 1).replace('-->', '--&gt;', 1), 'sans lignes vides': brut.replace('\n\n', '\n'), 'sans numéros': re.sub(r'(?m)^\d\n', '', brut),
+                'un .vtt': 'WEBVTT - essai\nKind: captions\n\nSTYLE\n::cue { color: red }\n\n' + vtt.replace('\n\n', '\n\nNOTE une remarque\nsur deux lignes\n\n', 1),
+                'des signes invisibles': brut.replace(vers[0][0], '\u200f&rlm;' + vers[0][0]).replace(' * ', '&nbsp;*&nbsp;'), 'deux moitiés sur deux lignes': brut.replace(' * ', '\n'),
+                'un <br>': brut.replace(' * ', '<br>'), 'une étoile en bout de ligne': brut.replace(' * ', ' *\n'), 'pliés au mauvais mot': re.sub(r'(?m)^(\S+ \S+ \S+ \* \S+) ', r'\1\n', brut),
+                'une tabulation, de longs blancs': brut.replace(' * ', '\t', 1).replace(' * ', '      '), 'des signes seuls': brut.replace(vers[1][0], '♪\n(2)\n' + vers[1][0]),
+                'une phonétique sur deux lignes': re.sub(r'(?m)^(al-.*), (.*)$', r'\1\n\2', brut)}.items():
+            with self.subTest(quoi):
+                self.assertEqual(lus(texte), (attendu, []))
+        with self.subTest('une traduction sans phonétique reste une traduction'):
+            francais = lambda v: '\nLe marchand dessine le pont, puis il écrit la leçon'
+            self.assertEqual(lus(srt(vers, temps, 12000, francais)), ([[*v, '', francais(v)[1:]] for v in vers], []))
+            self.assertEqual(lus(srt(vers, temps, 12000, lambda v: f'\n{essai.phonetique(v)}\n-\nTurjuman wu fi')), ([[*v, essai.phonetique(v), '', 'Turjuman wu fi'] for v in vers], []))
+            self.assertEqual(lus(srt(vers, temps, 12000, lambda v: f'\n{essai.phonetique(v)}\nLe marchand (الْبَائِعُ) dit <<le pont>>')), ([[*v, essai.phonetique(v), 'Le marchand (الْبَائِعُ) dit <<le pont>>'] for v in vers], []))
+        with self.subTest('deux langues à la suite'):
+            self.assertEqual(lus(re.sub(r'(?m)^((?:\d\d:){2}.*)\n(.*)\n(al-.*)$', r'\1\n\2\n\n\1\n\3', brut)), (attendu, []))
+        for quoi, texte, note in (
+                ('une ligne vide au milieu', brut.replace('\nal-', '\n\nal-', 1), 'sous-titre 1 (00:00:00) : une ligne vide le coupe'), ('un sous-titre vide', brut + '\n4\n00:00:12,000 --> 00:00:13,000\n♪\n', 'sous-titre 4 (00:00:12) : sans texte'),
+                ('une ligne de trop', brut.replace('\n\n', '\nune ligne de plus\n\n', 1), 'sous-titre 1 (00:00:00) : plus de lignes que les autres'), ('un chiffre', brut.replace(vers[1][0], '(2) ' + vers[1][0]), 'sous-titre 2 (00:00:04) : un chiffre dans l’arabe'),
+                ('une phonétique d’un autre vers', brut.replace(attendu[1][2], attendu[2][2]), 'sous-titre 2 (00:00:04) : sa phonétique dit autre chose'), ('une lettre d’écart', brut.replace('mu ', 'bu ', 1), 'diffèrent de 1 consonne'),
+                ('pliés au mauvais mot, sans étoile', re.sub(r'(?m)^(\S+ \S+ \S+) \* (\S+) ', r'\1 \2\n', brut), 'La phonétique la fait finir après')):
+            with self.subTest(quoi):
+                self.assertIn(note, ' ; '.join(f'{qui} : {pourquoi}' for qui, pourquoi in lus(texte)[1]))
+        # Un vers d'une pièce se coupe au mot que montre la virgule de la phonétique ; sans elle, au mètre ; et si trois phrases n'en ont pas, la coupe reste à dire.
+        une = brut.replace(' * ', ' ')
+        self.assertEqual(lus(une), (attendu, []))
+        v, relire = lus(srt(vers, temps, 12000, lambda v: '').replace(' * ', ' '))
+        self.assertEqual((v, len(relire), 'mets une étoile entre les deux' in relire[0][1]), ([[' '.join(x), ''] for x in vers], 1, True))
+        with self.subTest('au mètre'):
+            huit = essai.phrases(8, 1)
+            self.assertEqual(lus(srt(huit, [[k * 4000, k] for k in range(8)], 32000, lambda v: '').replace(' * ', ' ')), ([list(x) for x in huit], []))
+        for quoi, texte, phrase in (
+                ('deux vers ensemble', brut.replace(vers[0][1], vers[0][1] + '\n' + ' * '.join(vers[1]), 1), 'sous-titre 1 .* en 3 morceaux'),
+                ('un générique', '1\n00:00:00,000 --> 00:00:01,000\nSous-titres : essai\n\n2\n00:00:01,500 --> 00:00:02,000\nla suite\n\n' + brut.replace('00:00:', '00:01:'), 'rien en arabe : sous-titre 1 .*, sous-titre 2 .* Ôte du fichier'),
+                ('un texte de PDF', '1\n00:00:00,000 --> 00:00:01,000\n\ufe8d\ufedf\ufeee\ufedf\ufeaa\n', 'vient d’un PDF')):
+            with self.subTest(quoi), self.assertRaisesRegex(AssertionError, phrase):
+                lus(texte)
+        for code in ('utf-16', 'utf-16-le', 'utf-16-be', 'utf-8-sig'):
+            (self.d / 'v.srt').write_bytes(brut.encode(code))
+            self.assertEqual(lus(preparer.lire(self.d / 'v.srt')), (attendu, []), code)
+
+    def test_des_vers_qui_se_ressemblent(self):
+        """Une reprise mal recopiée ferait un vers de trop ; et un vers n'est pas pris pour son voisin, qui n'en diffère que d'un mot."""
+        vers = [*essai.phrases(6)]
+        faute = (vers[2][0].replace('ال', 'ا', 1), vers[2][1])
+        self.assertEqual(soustitres.presque([*vers[:3], faute, *vers[3:]]), [(3, 2)])
+        self.assertEqual(soustitres.presque(essai.phrases(48)), [])
+        voisins = [('الْوَلَدُ يَفْتَحُ الْبَابَ', f'{m} فِي السُّوقِ الْكَبِيرِ خَلْفَ الْمَخْزَنِ') for m in ('الْيَوْمَ', 'غَدًا', 'أَمْسِ', 'الْآنَ')]
+        lus = lambda l: [(voisins[i][0].replace('يَفْتَحُ', 'يَفْتَحُو', 1), voisins[i][1]) for i in l]      # une seconde copie, à une lettre près
+        for ordre in ([0, 1, 1, 2, 3], [0, 1, 3], [0, 1, 2, 1, 3]):
+            self.assertEqual(soustitres.situer(lus(ordre), voisins), ordre)
+        self.assertEqual(soustitres.situer([vers[i] for i in (0, 1, 2, 0, 0)], [*vers[:3], vers[0]]), [0, 1, 2, 3, 3])      # un vers qui revient à la fin du texte, puis s'y redit
+
+    def test_une_fiche_et_ses_sous_titres(self):
+        d, vers = self.base / 'calages', essai.phrases(4)
+        self.poser(d)
+        fin = self.sons['kurel'][1][-1][0] + 1000
+        for texte, voix, phrase in (
+                (srt(vers, [[i * 3000, i] for i in range(4)], fin), dict(debut=2), 'ôte « debut »'),
+                (srt(vers, [[i * 60000, i] for i in range(4)], 240000), {}, 'ils ne vont pas ensemble'),
+                (srt(vers, [[i * 3000, i] for i in range(4)], fin), {}, 'ces sous-titres ne disent aucun vers du texte'),
+                ('rien', {}, 'aucun sous-titre dans ce fichier')):
+            with self.subTest(phrase):
+                (d / 'k.srt').write_text(texte, encoding='utf-8')
+                self.ecrire(d, voix={'kurel': dict(calage='k.srt', **voix)})
+                self.lancer('proposer', d / 'fiche.json', refus=phrase)
+        for plus, phrase in ((dict(texte='k.srt'), 'n’est pas un texte seul : si le texte est dans les sous-titres, ôte « texte »'), (dict(texte='absent.txt'), 'est introuvable : si le texte est dans les sous-titres'),
+                             (dict(calage='k.srt'), '« calage » s’écrit dans la voix qu’il cale'), (dict(voix={'kurel': dict(calage=True)}), 'voix 1 : « calage » s’écrit entre guillemets')):
+            with self.subTest(phrase):
+                self.ecrire(d, **{'voix': {'kurel': dict(calage='k.srt')}, **plus})
+                self.lancer('proposer', d / 'fiche.json', refus=phrase)
+        self.ecrire(d, texte=None, voix={'kurel': dict(calage='k.srt')})
+        (d / 'k.srt').write_text(srt(vers, [[i * 3000, i] for i in range(4)], fin), encoding='utf-8')
+        self.lancer('proposer', d / 'fiche.json', '--jusqua', '2', refus='--jusqua ne sert pas avec un « calage »')
+
+    def test_une_tres_longue_voix(self):
+        """Plus de deux heures ne tiennent pas dans une œuvre au débit habituel. La limite est abaissée ici, pour un son court."""
+        son = (self.recu / 'kurel.wav').read_bytes()
+        entier, duree, debit = preparer.a_ecouter(son)
+        self.assertEqual(debit, 40)
+        with mock.patch.object(preparer, 'OEUVRE', .6 * len(entier)):
+            f, d, debit = preparer.a_ecouter(son)
+            self.assertEqual((d, len(f) <= preparer.OEUVRE), (duree, True))
+            self.assertTrue(preparer.MOINDRE <= debit < 40, debit)
+            with self.assertRaisesRegex(AssertionError, 'trop long pour une seule œuvre'):       # déjà encodée ici : jamais une seconde fois
+                preparer.a_ecouter(entier)
+        with mock.patch.object(preparer, 'OEUVRE', .3 * len(entier)), self.assertRaisesRegex(AssertionError, 'Partage l’enregistrement et son texte'):
+            preparer.a_ecouter(son)
+
+    def test_des_instants_qui_avancent(self):
+        r = [[0, 0, 1], [900, 0, 2], [2000, 1, 1], [1500, 1, 2], [1800, 2, 1], [2600, 2, 2], [4000, 3, 1], [9000, 4, 1]]
+        self.assertEqual(preparer.en_ordre(r, [.1, .2, .3, .4, .5], 9000), ([[0, 0, 1], [900, 0, 2], [2000, 1, 1], [2600, 2, 2], [4000, 3, 1]], [.1, .2, .4]))
+
     def test_ce_qui_est_deja_verifie_ne_se_repropose_pas(self):
         (self.recu / 'essai-pre-a-verifier.zip').rename(self.recu / 'sons.zip')
         self.lancer('proposer', self.verifier(faites=['Kurel']))
@@ -260,7 +626,7 @@ class Preparer(unittest.TestCase):
         # Une lettre corrigée dans le texte et le titre : mêmes sons, nouvelle fiche, l'ancienne s'en va.
         (self.recu / 'vers.txt').write_text('\n'.join(VERS).replace('pommier', 'poirier'), encoding='utf-8')
         self.ecrire(self.recu, titre='Le  pré\r\nau matin')
-        self.publier(self.verifier(changer=deplacer))
+        self.assertIn('Texte repris de vers.txt : 1 vers changé depuis l’œuvre vérifiée (2)', self.publier(self.verifier(changer=deplacer)))
         c2, g = self.catalogue()
         self.assertEqual((g['essai-pre']['titre'], g['essai-pre']['vers'][1][1]), ('Le pré au matin', 'les branches du poirier'))
         self.assertEqual({v['id']: v['fichier'] for v in g['essai-pre']['voix']}, fichiers)
@@ -330,7 +696,9 @@ class Preparer(unittest.TestCase):
             self.refuser(phrase, self.verifier())
         self.ecrire(self.recu)
         (self.recu / 'vers.txt').write_text('\n'.join(VERS[:3]), encoding='utf-8')
-        self.refuser('le texte de la fiche a 3 vers et l’œuvre calée 4', self.verifier())
+        self.refuser('le texte de la fiche (vers.txt) a 3 vers et l’œuvre calée 4', self.verifier())
+        (self.recu / 'vers.txt').write_text('\n'.join(v.split('|')[0] for v in VERS), encoding='utf-8')
+        self.refuser('vers.txt n’a pas la traduction française que porte l’œuvre vérifiée', self.verifier())
         (self.recu / 'vers.txt').write_text('\n'.join(VERS), encoding='utf-8')
         self.refuser('n’est pas un dépôt', self.verifier(), depot=self.d / 'turath-qasaid-odio')
         (self.recu / 'essai-pre-a-verifier.zip').unlink()
