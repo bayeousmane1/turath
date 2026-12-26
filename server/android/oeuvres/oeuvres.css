@@ -163,8 +163,6 @@ body[data-space=oeuvres] .workspace>footer,body[data-space=oeuvres]:has(.oe-fixe
 #oe-page.oe-oreille{padding-bottom:0}
 .oe-oreille .oe-atelier{display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100dvh/var(--lv-zoom,1) - 12px)}
 .oe-oreille #oe-attendu{margin-block:auto;font-size:clamp(min(25px,34px/var(--lv-zoom,1)),7vw/var(--lv-zoom,1),34px);text-align:center}
-.oe-oreille #oe-attendu>.oe-vers{scroll-margin-block:8px 290px}
-html.lv-zoom .oe-oreille #oe-attendu>.oe-vers{scroll-margin-bottom:210px}
 .oe-avant{margin:0 0 9px;font:.68em/1.8 'Noto Naskh Arabic',Amiri,'Traditional Arabic',var(--book);color:var(--muted)}
 .oe-oreille .oe-juge{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
 .oe-juge p{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px;line-height:1.4}
@@ -190,7 +188,6 @@ html.lv-zoom .oe-oreille :is(.oe-chronologie,.oe-juge p,[data-oe=cal-juste] span
 @media(max-height:570px) and (orientation:landscape){
  .oe-zone:has(.oe-atelier) .oe-barre{left:52%;right:6px;padding:4px;max-height:75vh;overflow:auto;background:var(--panel)}
  .oe-atelier{width:49%}
- html .oe-oreille #oe-attendu>.oe-vers.oe-actif{scroll-margin-bottom:8px}
 }
 
 

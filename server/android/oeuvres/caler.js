@@ -9,11 +9,13 @@ function OeuvresCaler({C,M,L,x,t,onde,bouton,lien,carte,barre,brancher,temps,err
  const reste=()=>new Set(O.reste(ecoute(),r,x.verifie?.[t.id])),minutes=n=>'≈ '+Math.max(1,Math.round(n*3.2/60))+' min';
  const ici=()=>r[debuts()[oreille]]?.[0],ouir=()=>{const d=L.ms()-ici();if(a.ended||d>=400&&d<2500)entendu=ici()};
  function ecouter(){const ms=ici();fin=ms+1800;L.stop();L.aller(ms);return L.jouer}
+ /* Agrandi, ou long, le vers à juger passerait sous les boutons : la page monte de ce qu'il faut. On mesure, car les navigateurs n'agrandissent pas tous une marge ; les plus anciens comptent sans l'agrandissement, et y viennent en plusieurs fois. */
+ const degager=z=>{for(let k=0;k<4;k++){const u=z.getBoundingClientRect(),b=$('.oe-barre').getBoundingClientRect(),d=Math.min(u.bottom+8-(b.left<u.right?b.top:innerHeight),u.top-8);if(d<1)return;scrollBy({top:d,behavior:'instant'})}};
  function verifier(){
  const d=debuts(),[ms,i,h]=r[d[oreille]],avant=v[r.slice(0,d[oreille]).findLast(m=>m[1]>=0)?.[1]],bout=avant&&(avant[1]||avant[0]).split(/\s+/).slice(-4).join(' ');
  $('#oe-rang').textContent='Début '+(oreille+1)+' sur '+d.length;$('.oe-juge p').hidden=oreille>1;$('#oe-fait').max=d.length;$('#oe-fait').value=oreille;if($('#oe-doute'))$('#oe-doute').hidden=oreille>1;
  $('#oe-attendu').innerHTML=(bout?`<p class="oe-avant" dir="auto">… ${e(bout)}</p>`:'')+(i<0?'<p>Refrain ou silence</p>':carte(v[i],i).replace('oe-vers','oe-vers oe-actif'))+`<p class="oe-instant">${temps(ms)},${Math.floor(ms%1000/100)}${i>=0&&!h?' · reprise':''}</p>`;
-  scrollTo(0,0);$('#oe-attendu>.oe-vers')?.scrollIntoView({block:'nearest'})      // agrandi, ou long, il passerait sous les boutons
+  scrollTo(0,0);const z=$('#oe-attendu>.oe-vers');if(z)degager(z)
  }
  function reprendre(){
  const i=C.trouver(r,L.ms());attendu=(r.slice(0,i+1).reverse().find(m=>m[1]>=0)?.[1]??-1)+1;dernier=L.ms()

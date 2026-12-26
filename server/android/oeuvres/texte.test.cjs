@@ -121,6 +121,9 @@ test('ce qui n’a pas de place est cité, à son vers',()=>{
   r=lu([...V.map(v=>v.join('\n')),V[0][0]].join('\n\n'));a.deepEqual(r.vers[8].slice(0,2),[V[0][0],'']);dit(r,8,/est-ce bien un vers/);
   r=lu(e.join('\n')+'\n\nCopié au bord du fleuve');a.deepEqual(r.vers,pleins());dit(r,7,/« Copié au bord du fleuve »/);
   r=lu(dessous(PH,FR,WO,FR.map(s=>'Note : '+s.toLowerCase())));a.deepEqual(r.vers.map(v=>v[2]),PH);a.equal(r.relire.filter(x=>!x[2]).length,8);
+  // Une ligne égarée sous un seul vers n'est pas sa traduction, et ne se range pas sans le dire ; deux vers traduits, si.
+  for(const i of [0,3,7]){r=lu(V.map((v,j)=>[e[j],PH[j],...(j===i?['une ligne de plus']:[])].join('\n')).join('\n\n'));a.deepEqual(r.vers,pleins(PH,V.map((_,j)=>j===i?'une ligne de plus':'')));a.equal(r.relire.length,1);dit(r,i,/^plus de lignes que les autres sous l’arabe : « une ligne de plus » est-elle à sa place/)}
+  a.deepEqual(lu(V.map((v,j)=>[e[j],PH[j],...(j<2?[FR[j]]:[])].join('\n')).join('\n\n')),net(PH,FR.map((x,j)=>j<2?x:'')));
   r=lu('Un titre '+'bien trop long '.repeat(20)+'\n'+e.join('\n'));a.ok(r.parties[0][1].length<=240);dit(r,0,/trop long : sa fin n’est pas gardée, depuis « /);
   r=lu([...e,'',...FR.slice(0,6)].join('\n'));a.deepEqual(r.vers,pleins());dit(r,7,/6 lignes pour 8 vers/,'ensemble');
   r=lu([...V.map((v,i)=>[...v,FR[i]].join(' | ')).slice(0,3),V[3].join(' '),V[4].join(' | ')+' | '+FR[4]].join('\n'));a.deepEqual(r.vers.map(v=>v[3]),[...FR.slice(0,3),'',FR[4]])

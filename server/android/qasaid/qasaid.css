@@ -405,6 +405,8 @@ body:has(#qs-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!im
 /* Pas la place pour l'égaliseur et l'anneau : la voix qui récite montre l'égaliseur, son pourcentage est déjà écrit sous le nom. */
 .turath-qasida[data-l~=p] .qs-voix:not(.qs-sonne):has(.qs-roue) .qs-egal,.turath-qasida[data-l~=p] .qs-sonne .qs-roue{display:none}
 [data-l~=t] .qs-pilule:not(.qs-choisie,.qs-poche)>.qs-s{display:none}
+/* Sur un petit écran, la phrase sous « Le Fil » prenait trois lignes, et poussait la carte de reprise sous la barre. Le lien la dit toujours à qui ne voit pas. */
+[data-l~=t] .qs-porte small{display:none}
 [data-l~=t] .qs-sync{padding:0 10px;font-size:13px}
 [data-l~=t] .qs-vers.qs-actif{padding-inline:17px}
 .turath-qasida[data-l~=t] .qs-puces button{gap:4px;padding-inline:8px}

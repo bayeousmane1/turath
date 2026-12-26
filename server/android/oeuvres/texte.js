@@ -462,7 +462,7 @@ function ranger(u,noter){
   c=pleines();
   const fr=(c.find(x=>x[1]==='f')||c.find(x=>!x[1])||[])[0],wo=(c.find(x=>x[1]==='w')||c.find(x=>x[0]!==fr)||[])[0],deuxLangues=fr&&wo;
   if(wo&&c.find(x=>x[0]===wo)[1]!=='w'){const i=suites.findIndex(r=>r[wo]);noter(i,`la seconde traduction n’est pas reconnue comme du wolof : ${cite(suites[i][wo])}. Elle est rangée dans la colonne du wolof`,'ensemble')}
-  const usuel=compter(suites.map(r=>r.length))[0][0];
+  const usuel=compter(suites.map(r=>r.length))[0][0],seules=[fr,wo].map(c=>c&&u.length>2&&suites.filter(r=>r[c]).length<2);      // un seul vers a cette ligne : elle s'est peut-être égarée là
   suites=suites.map((r,i)=>{
     if(r.length<2)return r;
     const avant=r.length;let f=fr&&r[fr]||'',w=wo&&r[wo]||'';const autres=r.filter((s,j)=>j&&j!==fr&&j!==wo&&s);
@@ -471,7 +471,8 @@ function ranger(u,noter){
       const s=f||w,l=penche(s);
       if(l)[f,w]=l>0?[s,'']:['',s];else noter(i,`une ligne de moins que les autres sous l’arabe : ${cite(s)} est-elle à sa place ?`)
     }
-    if(autres.length&&!(f&&w)){if(f)w=autres.shift();else f=autres.shift();noter(i,`plus de lignes que les autres sous l’arabe : ${cite([f,w].filter(Boolean).join(' · '))} est-elle à sa place ?`)}
+    const trop=autres.length&&!(f&&w);if(trop){if(f)w=autres.shift();else f=autres.shift()}
+    const ici=(trop?[f,w]:[seules[0]&&f,seules[1]&&w]).filter(Boolean);if(ici.length)noter(i,`plus de lignes que les autres sous l’arabe : ${cite(ici.join(' · '))} est-elle à sa place ?`);
     if(autres.length)noter(i,`${cite(autres.join(' · '))} n’a pas de colonne et n’est pas gardé`);
     return rogner([r[0],f,w])
   });
