@@ -96,6 +96,37 @@ public class DolluRappelTest {
         assertTrue("demain à la même heure : "+(t-ici),t>ici+23*3600000L&&t<=ici+24*3600000L+10*60000);
     }
 
+    /** L'alarme n'est jamais exacte : Android la livre jusqu'à une heure après. L'heure montrée reste celle du rappel. */
+    @Test public void unRappelLivreEnRetardParAndroidEstMontre() throws Exception{
+        for(int retard:new int[]{19,21,45,59}){
+            m.cancelAll();
+            DolluRappel.regler(c,new JSONArray().put(dollu(ID,"Recueil du jeudi",tousLesJours(),dans(10))));
+            long t=prochaine();
+            passer(10+retard,0);
+            sonner();
+            assertEquals(retard+" minutes après",1,vues().length);
+            assertEquals(t,vues()[0].getNotification().when);
+        }
+    }
+
+    /** L'application s'ouvre après l'heure d'un rappel, avant qu'Android n'ait livré son alarme : il est montré, au lieu d'être remis à demain. */
+    @Test public void ouvrirLApplicationNeFaitPasPerdreUnRappelDu() throws Exception{
+        DolluRappel.regler(c,new JSONArray().put(dollu(ID,"Recueil du jeudi",tousLesJours(),dans(10))));
+        long t=prochaine();
+        passer(16,0);
+        MainActivity ecran=Robolectric.buildActivity(MainActivity.class).setup().get();
+        new DolluPont(ecran,new WebView(ecran)).install();
+        assertEquals(1,vues().length);
+        assertTrue("la suite est demain",prochaine()>t+23*3600000L);
+        // L'alarme en retard arrive ensuite : elle ne répète rien. Une nouvelle liste, réglée après l'heure, ne perd rien non plus.
+        m.cancelAll();sonner();
+        assertEquals(0,vues().length);
+        DolluRappel.regler(c,new JSONArray().put(dollu(ID,"Recueil du jeudi",tousLesJours(),dans(10))));
+        passer(12,0);
+        DolluRappel.regler(c,new JSONArray().put(dollu(ID,"Recueil du jeudi",tousLesJours(),dans(10))));
+        assertEquals(1,vues().length);
+    }
+
     @Test public void sansAutorisationRienNeSAfficheEtRienNePlante() throws Exception{
         long ici=ici();
         DolluRappel.regler(c,new JSONArray().put(dollu(ID,"Recueil du jeudi",tousLesJours(),dans(10))));

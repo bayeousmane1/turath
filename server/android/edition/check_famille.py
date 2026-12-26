@@ -59,6 +59,7 @@ def check_affichage(page,entry,width,capture):
         page.wait_for_timeout(400)
         assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),h
     capture(page,f'Affichage-{width}')
+    page.clock.set_fixed_time('2026-12-30T10:00:00Z')      # le portrait du jour au nom le plus long : le résultat ne dépend pas du jour de la recette
     page.goto(entry+'#affichage')
     page.locator('input[name=lv-zoom][value="1.5"]').check()
     for h in RUBRIQUES:

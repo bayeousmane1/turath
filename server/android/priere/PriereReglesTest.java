@@ -67,6 +67,9 @@ public final class PriereReglesTest {
         egal(a.hegire(0),"");a.lune("v7g7h7i7",mois);egal(a.hegire(1),"");a.lune("f7g7h7",mois);egal(a.hegire(1),"");
         a.lune("f7g7h7i7",mois);egal(a.hegire(1),"16 Rajab");
         a.lune("t7u71828",mois);egal(a.hegire(1),"30 Rajab");egal(a.hegire(2),"1er Chaabane");egal(a.hegire(3),"2 Chaabane");
+        // Un mois qui peut commencer un jour plus tôt ou plus tard le dit : « ≈ 1er Ramadan ». Au-delà de vingt-quatre, ce n'est plus un mois.
+        a.lune("t81l2l39",mois);egal(a.hegire(0),"29 Chaabane");egal(a.hegire(1),"≈ 1er Ramadan");egal(a.hegire(2),"≈ 2 Ramadan");egal(a.hegire(3),"3 Ramadan");
+        a.lune("1o2o3o4o",mois);egal(a.hegire(1),"≈ 2 Dhou al-Hijja");a.lune("1p2p3p4p",mois);egal(a.hegire(1),"≈ 2 Dhou al-Hijja");
     }
     private static void dus(){
         PriereRegles.Annee a=dakar();

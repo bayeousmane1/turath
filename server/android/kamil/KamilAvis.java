@@ -195,14 +195,14 @@ final class KamilAvis {
         canaux(c);
         String code=k.optString("c"),titre=k.optString("t","Khatm Kamil"),qui=nom.isEmpty()?no>0?"Lecteur "+no:"Un lecteur":nom;
         NotificationManager m=c.getSystemService(NotificationManager.class);
-        // Plusieurs arrivées à la suite ne sonnent qu'une fois.
+        // Plusieurs arrivées à la suite ne sonnent qu'une fois. Et aucune ne coupe l'appel ou le réveil d'une prière : Android n'a qu'un lecteur.
         long t=SystemClock.elapsedRealtime();
-        boolean calme=alerte>0&&t-alerte<8000;
+        boolean muet=PriereRappel.joue(c,m),calme=muet||alerte>0&&t-alerte<8000;
         if(!calme)alerte=t;
         if(dem){
             int autres=affichees(c,code+":").size();
             if(autres<SEPARES){m.notify(code+":"+n+":"+a,NUMERO,demande(c,code,titre,n,a,no,qui,part,null).setOnlyAlertOnce(calme).setGroupAlertBehavior(calme?Notification.GROUP_ALERT_SUMMARY:Notification.GROUP_ALERT_ALL).build());return;}
-            m.notify(code+":plus",NUMERO,base(c,PRISES,"D’autres demandes attendent votre réponse",titre,code).setOnlyAlertOnce(true).setPublicVersion(publique(c,true,code)).build());
+            m.notify(code+":plus",NUMERO,base(c,PRISES,"D’autres demandes attendent votre réponse",titre,code).setGroup("kamil-"+code).setGroupAlertBehavior(muet?Notification.GROUP_ALERT_SUMMARY:Notification.GROUP_ALERT_ALL).setOnlyAlertOnce(true).setPublicVersion(publique(c,true,code)).build());
             return;
         }
         List<CharSequence> lignes=new ArrayList<>();
@@ -217,6 +217,7 @@ final class KamilAvis {
         for(CharSequence x:lignes)boite.addLine(x);
         Notification.Builder b=base(c,PRISES,nb==1?qui+" a pris "+part:nb+" nouvelles prises",titre,code).setStyle(boite).setNumber(nb).setOnlyAlertOnce(calme).setPublicVersion(publique(c,false,code));
         b.getExtras().putInt("nb",nb);
+        if(muet)b.setGroup("kamil-"+code).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
         m.notify(code+":prises",NUMERO,b.build());
     }
     private static Notification.Builder demande(Context c,String code,String titre,int n,int a,int no,String qui,String part,String note){

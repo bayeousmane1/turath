@@ -25,6 +25,7 @@ ECOUTE = KAMIL.parent / 'ecoute'
 DOUAS = KAMIL.parent / 'douas'
 CALENDRIER = KAMIL.parent / 'calendrier'
 PRIERE = KAMIL.parent / 'priere'
+QIBLA = KAMIL.parent / 'qibla'
 EDITION = KAMIL.parent / 'edition'
 ARGS = [x for x in sys.argv[1:] if not x.startswith('--')]
 PORT = int(ARGS[0]) if ARGS else 8931
@@ -162,7 +163,7 @@ def main():
                   *(ECOUTE / n for n in ('EcouteRegles.java', 'EcoutePont.java', 'EcouteService.java')),
                   *(DOUAS / n for n in ('DouasRegles.java', 'DouasPont.java', 'DouasRappel.java')),
                   *(CALENDRIER / n for n in ('CalendrierRegles.java', 'CalendrierPont.java', 'CalendrierRappel.java')),
-                  *(PRIERE / n for n in ('PriereRegles.java', 'PrierePont.java', 'PriereRappel.java', 'PriereVeille.java', 'PriereWidget.java')), EDITION / 'ReaderExport.java']:
+                  *(PRIERE / n for n in ('PriereRegles.java', 'PrierePont.java', 'PriereRappel.java', 'PriereVeille.java', 'PriereWidget.java')), QIBLA / 'QiblaSensors.java', EDITION / 'ReaderExport.java']:
             texte = f.read_text(encoding='utf-8')
             for marque, valeur in (('__URL__', f'http://127.0.0.1:{PORT}'), ('__CLE__', 'essai'), ('__PAGE__', f'http://127.0.0.1:{PORT}/')):
                 texte = texte.replace(marque, valeur)

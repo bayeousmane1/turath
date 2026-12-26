@@ -34,7 +34,7 @@ public final class PriereVeille extends BroadcastReceiver {
     /** Téléphone déverrouillé : recopie les prochains réveils, ou les retire quand il n'y en a plus. */
     static void garder(Context c,PriereRegles.Annee a,long ici){
         JSONArray l=new JSONArray();
-        if(a!=null)for(PriereRegles.Rappel r:PriereRegles.reveils(a,ici,NOMBRE))l.put(new JSONArray().put(r.t).put(PriereRegles.titre(a,r)));
+        if(a!=null)for(PriereRegles.Rappel r:PriereRegles.reveils(a,ici,NOMBRE))l.put(new JSONArray().put(r.t).put(PriereRegles.titre(a,r)).put(r.fin));
         SharedPreferences s=prefs(c);
         String neuf=l.toString(),canal=PriereRappel.canal(c,PriereRappel.REVEIL);
         if(l.length()==0){if(s.contains(REVEILS))s.edit().remove(REVEILS).apply();}
@@ -71,10 +71,12 @@ public final class PriereVeille extends BroadcastReceiver {
         SharedPreferences s=prefs(c);
         long fait=s.getLong(FAIT,0),tard=s.getLong(PLUS_TARD,0),t=0;
         String titre=null;
+        // Sans l'autorisation des alarmes exactes, Android livre en retard, ici comme après le code. Mais jamais après le lever du soleil.
+        long retard=PriereRappel.exact(c)?PriereRegles.RETARD:PriereRegles.RETARD_ANDROID;
         JSONArray l=liste(s);
         for(int k=0;k<l.length();k++){
             JSONArray r=l.optJSONArray(k);
-            if(r!=null&&r.optLong(0)>fait&&r.optLong(0)<=ici&&ici<r.optLong(0)+PriereRegles.RETARD){t=r.optLong(0);titre=r.optString(1);}
+            if(r!=null&&r.optLong(0)>fait&&r.optLong(0)<=ici&&ici<Math.min(r.optLong(0)+retard,r.optLong(2,Long.MAX_VALUE))){t=r.optLong(0);titre=r.optString(1);}
         }
         if(titre!=null)s.edit().putLong(FAIT,t).apply();
         else if(tard!=0&&tard<=ici){
@@ -91,7 +93,8 @@ public final class PriereVeille extends BroadcastReceiver {
         // La personne a coupé ce canal dans les réglages d'Android : il reste coupé.
         if(n!=null&&n.getImportance()==NotificationManager.IMPORTANCE_NONE)return;
         Uri defaut=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),son=n==null?null:n.getSound();
-        if(n==null||son!=null&&!son.equals(defaut)){
+        // Rendu silencieux par la personne, il reste silencieux aussi : l'avis se pose sur son canal.
+        if(n==null||n.getImportance()>=NotificationManager.IMPORTANCE_DEFAULT&&son!=null&&!son.equals(defaut)){
             // Un fichier choisi par la personne est encore sous clé : seule la sonnerie d'alarme du téléphone peut être lue.
             n=new NotificationChannel(SECOURS,"Réveil du Fajr avant le code",NotificationManager.IMPORTANCE_HIGH);
             n.setDescription("Quand le téléphone a redémarré dans la nuit et attend son code.");

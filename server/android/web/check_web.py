@@ -546,16 +546,18 @@ def premier_temps(navigateur, iphone, site, captures):
     fichiers = js("__partages[0].fichiers")
     assert len(fichiers) == 2 and all(re.fullmatch(r'heures-dakar-[a-z0-9-]+\.jpg\|image/jpeg\|true', x) for x in fichiers) and fichiers[0] != fichiers[1], fichiers
     assert 'téléchargements' not in p.locator('.ca-feuille').inner_text(), 'rien n’est dans les téléchargements'
-    # La feuille refermée pendant la demande vaut « Annuler » : rouverte, elle répond.
-    js("window.__refus=true")
-    p.locator('.ca-feuille [data-ca=garder]').click()
-    assert attendre(p, "!!document.querySelector('.tw-reprise')", 15000)
-    p.keyboard.press('Escape')
-    assert attendre(p, "!document.querySelector('.ca-feuille')?.open&&!document.querySelector('.tw-voile')") and js("__partages.length") == 1
-    p.locator('#pr-page [data-pr="partager:mois"]').first.click()
-    assert attendre(p, "!!document.querySelector('.ca-feuille #ca-scene')?.dataset.pret", 15000)
-    p.locator('.ca-feuille [data-ca=envoyer]').click()
-    assert attendre(p, "__partages.length===2", 15000), 'la feuille rouverte ne répond plus'
+    # La feuille refermée pendant la demande vaut « Annuler » : rouverte, elle répond. « Envoyer » attend la réponse, « Enregistrer » non.
+    for geste, sortir in (('garder', lambda: p.keyboard.press('Escape')), ('envoyer', lambda: p.keyboard.press('Escape')), ('envoyer', p.go_back)):
+        js("__partages.length=0;window.__refus=true")
+        p.locator(f'.ca-feuille [data-ca={geste}]').click()
+        assert attendre(p, "!!document.querySelector('.tw-reprise')", 15000), geste
+        sortir()
+        assert attendre(p, "!document.querySelector('.ca-feuille')?.open&&!document.querySelector('.tw-voile')"), geste
+        p.locator('#pr-page [data-pr="partager:mois"]').first.click()
+        assert attendre(p, "!!document.querySelector('.ca-feuille #ca-scene')?.dataset.pret&&!document.querySelector('.ca-occupe')", 15000), (geste, 'la feuille rouverte reste occupée')
+        assert js("__partages.length") == 0, geste
+        p.locator('.ca-feuille [data-ca=envoyer]').click()
+        assert attendre(p, "__partages.length===1&&!document.querySelector('.ca-occupe')", 15000), (geste, 'la feuille rouverte ne répond plus')
     p.keyboard.press('Escape')
     js("localStorage.removeItem('turath.prieres.1');localStorage.removeItem('turath.prieres.vu')")
 

@@ -279,3 +279,5 @@ html.lv-zoom .pt-grille{grid-template-columns:repeat(auto-fit,minmax(min(130px,1
   .shell .workspace>main:has(>.pt-fiche){padding-top:0}
 }
 @media(prefers-reduced-motion:reduce){.pt *{transition:none!important}}
+/* Écran agrandi : le nom du maître du jour tient en entier, quel que soit le jour. */
+@media(max-width:560px){html.lv-zoom .pt-jour{grid-template-columns:60px minmax(0,1fr);gap:10px;padding-right:10px}html.lv-zoom .pt-jour>svg{display:none}}

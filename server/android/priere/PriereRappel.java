@@ -35,11 +35,11 @@ import org.json.JSONObject;
 public final class PriereRappel extends BroadcastReceiver {
     static final String SONNE="org.turath.app.PRIERE_RAPPEL",ARRET="org.turath.app.PRIERE_ARRET",ENCORE="org.turath.app.PRIERE_ENCORE";
     static final String APPEL="appel",REVEIL="reveil",DOUX="priere_doux",AVANT="priere_avant",AVIS="priere";
-    private static final String PREFS="priere_rappels",PAQUET="paquet",VU="vu",PLUS_TARD="plus_tard",APPELE="appele",DISCRET="TURÂTH",PHRASE="Un rappel t'attend.";
+    private static final String PREFS="priere_rappels",PAQUET="paquet",VU="vu",PLUS_TARD="plus_tard",APPELE="appele",DISCRET="TURÂTH",PHRASE="Un rappel t’attend.";
     private static final int VERT=0xFF0E4D36;
     /** Un réveil qui insiste se tait seul au bout de quatre minutes ; les autres avis s'effacent quand ils ne servent plus. */
     private static final long REVEIL_DUREE=4*60000L,AVIS_DUREE=60*60000L;
-    static final long DIX=10*60000L;
+    static final long DIX=10*60000L,OUBLI=70*86400000L;
     /** Toujours 0 dans l'application : les essais s'en servent pour avancer l'horloge. */
     static long avance=0;
     static long heure(){return System.currentTimeMillis()+avance;}
@@ -163,7 +163,7 @@ public final class PriereRappel extends BroadcastReceiver {
         NotificationManager m=c.getSystemService(NotificationManager.class);
         if(m==null)return;
         NotificationChannel appel=new NotificationChannel(canal(c,APPEL),"Appel à la prière",NotificationManager.IMPORTANCE_HIGH);
-        appel.setDescription("À l'heure où le temps de chaque prière commence.");
+        appel.setDescription("À l’heure où le temps de chaque prière commence.");
         appel.setSound(son(c,APPEL),new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
         NotificationChannel fajr=new NotificationChannel(canal(c,REVEIL),"Réveil du Fajr",NotificationManager.IMPORTANCE_HIGH);
         fajr.setDescription("Sonne comme un réveil, au volume des alarmes, même en mode silencieux.");
@@ -172,7 +172,7 @@ public final class PriereRappel extends BroadcastReceiver {
         doux.setDescription("Une vibration, sans son.");
         doux.setSound(null,null);
         NotificationChannel avant=new NotificationChannel(AVANT,"Avant la prière",NotificationManager.IMPORTANCE_DEFAULT);
-        avant.setDescription("Quelques minutes avant l'appel, ou avant la prière en commun.");
+        avant.setDescription("Quelques minutes avant l’appel, ou avant la prière en commun.");
         for(NotificationChannel n:new NotificationChannel[]{appel,fajr,doux,avant}){
             n.enableVibration(true);n.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             m.createNotificationChannel(n);
@@ -229,12 +229,20 @@ public final class PriereRappel extends BroadcastReceiver {
         return n;
     }
     /** Un réveil, ou un appel au son choisi, joue peut-être encore. */
-    private static boolean joue(Context c,NotificationManager m){
+    static boolean joue(Context c,NotificationManager m){
         SharedPreferences s=prefs(c);
         long duree=s.contains("son_"+APPEL)?s.getLong("duree_"+APPEL,REVEIL_DUREE):0;
         for(StatusBarNotification v:m.getActiveNotifications())
             if(AVIS.equals(v.getTag())&&(v.getId()==1||v.getId()==2&&heure()-s.getLong(APPELE,0)<duree))return true;
         return false;
+    }
+    /**
+     * L'avis d'une autre rubrique (carnet, Dollu, calendrier) qui tombe pendant qu'un appel ou le réveil joue se pose à côté, muet. Ce que la
+     * prière doit passe devant : Android livre parfois les deux alarmes ensemble, et ne laisse sonner que la première.
+     */
+    static void accompagner(Context c,NotificationManager m,Notification.Builder b,String groupe){
+        sonner(c);
+        if(Build.VERSION.SDK_INT>=26&&joue(c,m))b.setGroup(groupe).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
     }
     /**
      * Montre un avis et retire le précédent. Seule exception : un avertissement qui tombe pendant que le réveil ou l'appel joue. Android
@@ -269,8 +277,11 @@ public final class PriereRappel extends BroadcastReceiver {
         NotificationManager m=c.getSystemService(NotificationManager.class);
         if(a==null||m==null||!m.areNotificationsEnabled())return;
         PriereRegles.Rappel r=PriereRegles.choisir(PriereRegles.dus(a,depuis,ici,exact(c)?PriereRegles.RETARD:PriereRegles.RETARD_ANDROID),ici);
-        // Quand l'année d'heures touche à sa fin, l'avis le dit : ouvrir l'application suffit à en préparer une autre.
-        String fin=PriereRegles.finDuPaquet(a)-ici<7*86400000L?" · ouvre TURÂTH pour garder tes rappels":"";
+        // Quand l'année d'heures touche à sa fin, l'avis le dit : ouvrir l'application suffit à en préparer une autre. Depuis Android 12, le
+        // téléphone endort aussi une application que l'on n'a pas ouverte depuis trois mois : l'avis le dit trois semaines avant.
+        // Sauf si la personne a déjà levé cette limite dans les réglages d'Android.
+        boolean oubli=Build.VERSION.SDK_INT>=31&&ici-a.depart*86400000L>OUBLI&&!c.getPackageManager().isAutoRevokeWhitelisted();
+        String fin=oubli||PriereRegles.finDuPaquet(a)-ici<7*86400000L?" · ouvre TURÂTH pour garder tes rappels":"";
         // Les dix minutes demandées sont passées : le réveil sonne de nouveau, et porte l'avertissement qui tombe avec lui.
         if(plusTard!=0&&plusTard<=ici&&ici-plusTard<DIX&&(r==null||!r.appel()))
             montrer(c,m,a.noms[0],"Dix minutes ont passé."+(r==null?"":" "+PriereRegles.titre(a,r,ici)+".")+fin,REVEIL,plusTard,REVEIL_DUREE);

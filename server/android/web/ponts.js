@@ -76,8 +76,8 @@ function reprise(titre,geste,faire){
   // Une feuille ouverte passe devant toute la page : la demande se pose dans elle, sinon personne ne pourrait la toucher.
   const feuille=[...document.querySelectorAll('dialog[open]')].pop();
   (feuille||document.body).append(d);
-  // Si cette feuille se referme par le geste de retour, c'est « Annuler » : celui qui attend l'apprend.
-  feuille?.addEventListener('close',()=>{if(d.isConnected)d.querySelector('.tw-non').click()},{once:true});
+  // Si cette feuille se referme par le geste de retour, c'est « Annuler » : celui qui attend l'apprend, même quand elle s'est déjà vidée.
+  feuille?.addEventListener('close',()=>{fermer();non(new DOMException('Annulé','AbortError'))},{once:true});
   oui.focus()
  })
 }

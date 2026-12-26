@@ -99,7 +99,10 @@ final class QiblaSensors implements SensorEventListener, LocationListener {
 
     /* Orientation */
     void resume(){
-        if(!wanted||running)return;
+        boolean reprendre=again;again=false;
+        // La position demandée par les heures de prière, sans boussole : la recherche reprend là où l'écran éteint l'avait arrêtée.
+        if(!wanted){if(reprendre&&onPlace())listen(false);return;}
+        if(running)return;
         if(!onPage()){wanted=false;return;}
         if(sensors==null){
             sensors=(SensorManager)host.getSystemService(Context.SENSOR_SERVICE);
@@ -117,7 +120,7 @@ final class QiblaSensors implements SensorEventListener, LocationListener {
         web.setKeepScreenOn(true);
         boolean lens=host.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
         send(String.format(Locale.ROOT,"{\"event\":\"ready\",\"mag\":%b,\"gyro\":%b,\"camera\":%b,\"fov\":%.1f}",compass!=null,gyro!=null,lens,lens?lensAngle():0));
-        if(again){again=false;listen(false);}
+        if(reprendre)listen(false);
     }
     void pause(){
         if(sensors!=null)sensors.unregisterListener(this);

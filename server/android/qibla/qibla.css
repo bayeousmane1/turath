@@ -155,3 +155,4 @@ html.lv-zoom .qb-tabs button{padding:4px 2px;white-space:nowrap}
 html.lv-zoom .qb-cards{grid-template-columns:minmax(0,1fr)}
 @media(prefers-reduced-motion:reduce){.qb-eight rect{animation:none}.qb-rays{transition:none}}
 :is(html[data-theme=emerald],html[data-theme=lapis]) .qb-bad{color:#ffb4a8}
+@media(max-width:350px){html.lv-zoom .qb-head{grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}html.lv-zoom .qb .qb-head h1{font-size:1rem}html.lv-zoom .qb-head .qb-round{width:40px;height:40px}}

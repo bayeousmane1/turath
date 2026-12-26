@@ -103,6 +103,7 @@ public final class CalendrierRappel extends BroadcastReceiver {
             // Sur un écran verrouillé qui masque le contenu sensible, seule la version neutre se montre : la tradition que l'on suit reste à soi.
             Notification.Builder b=avis(c,titre,texte).setContentIntent(p).setStyle(new Notification.BigTextStyle().bigText(texte)).setWhen(instant(o)).setShowWhen(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(avis(c,DISCRET,PHRASE).build());
+            PriereRappel.accompagner(c,m,b,"calendrier");
             // Le rappel d'un même temps fort remplace le précédent : « dans 7 jours », puis « dans 2 jours », puis le jour venu.
             try{m.notify("calendrier",vers.hashCode(),b.build());}catch(RuntimeException ignored){}
         }

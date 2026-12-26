@@ -201,3 +201,5 @@ body.ec-repos .ec-plein .ec-scene>.ec-touches{opacity:.66}
 }
 @media(max-width:380px){.ec:not(.ec-plein) .ec-cote{width:64px;height:64px}.ec:not(.ec-plein) .ec-jouer{width:96px;height:96px}.ec:not(.ec-plein) .ec-ar{font-size:2rem}.ec:not(.ec-plein) .ec-scene .ec-titre{font-size:1.45rem}}
 @media(prefers-reduced-motion:reduce){.ec-jouer::after,.ec-s-attente{animation:none!important}.ec-avance i,.ec-plein .ec-scene>*{transition:none!important}}
+html.lv-zoom :is(.ec-portes,.ec-rayon) strong{white-space:normal;overflow:visible}html.lv-zoom :is(.ec-portes,.ec-rayon) button{flex-wrap:wrap}html.lv-zoom :is(.ec-portes,.ec-rayon) span{flex:1 1 88px}
+html.lv-zoom .ec-rayon{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}

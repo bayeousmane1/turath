@@ -5,6 +5,7 @@ const PriereCoeur=(()=>{
 'use strict';
 const S=typeof module==='object'?require('./soleil.js'):PriereSoleil,V=typeof module==='object'?require('./conventions.js'):PriereConventions;
 const {plier,nu}=(typeof module==='object'?require('../calendrier/coeur.js'):CalendrierCoeur).ics;
+const {zoneSure}=typeof module==='object'?require('../qibla/core.js'):QiblaCore;
 const {JOUR,MIN,local,instant}=S;
 
 /* Le nom courant, le nom wolof, le nom arabe et le moment du jour. */
@@ -29,13 +30,6 @@ const minutes=h=>typeof h==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h)?+h.sli
 const p2=n=>String(n).padStart(2,'0');
 const heure=m=>p2(Math.floor(m/60))+':'+p2(m%60);
 const entre=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
-/* Des fuseaux renommés ou créés depuis 2020 : un moteur plus ancien ne les connaît que sous cet autre nom, aux mêmes heures. */
-const ANCIENS={'Europe/Kyiv':'Europe/Kiev','America/Nuuk':'America/Godthab','America/Ciudad_Juarez':'America/Denver','America/Coyhaique':'America/Punta_Arenas'};
-function zoneSure(z){
- if(typeof z!=='string'||!z||z.length>60)return '';
- for(const n of [z,ANCIENS[z]])if(typeof n==='string')try{new Intl.DateTimeFormat('fr',{timeZone:n});return n}catch{}
- return '';
-}
 function unLieu(l){
  if(!l||typeof l!=='object'||!entre(l.lat,-90,90)||!entre(l.lon,-180,180))return null;
  // La position de l'appareil n'est gardée qu'au kilomètre près : c'est trois secondes sur l'heure, et rien de plus précis ne reste.
@@ -45,27 +39,54 @@ function unLieu(l){
 const garde=(o,ok)=>{const r={};for(const c of INSTANTS)if(o&&typeof o==='object'&&Object.prototype.hasOwnProperty.call(o,c)&&ok(o[c],c))r[c]=o[c];return r};
 /* Une heure de prière en commun : à heure fixe (« t ») ou tant de minutes après l'appel (« p »). */
 const unCommun=x=>x&&typeof x==='object'&&(minutes(x.t)!=null||Number.isInteger(x.p)&&x.p>=0&&x.p<=90);
+/* Des angles et des minutes relevés sur une mosquée, ou réglés à la main. */
+function unPerso(p){
+ const r=vide().perso;
+ if(!p||typeof p!=='object')return r;
+ if(entre(p.fajr,8,22))r.fajr=+p.fajr.toFixed(1);
+ if(entre(p.isha,8,22))r.isha=+p.isha.toFixed(1);
+ if(Number.isInteger(p.apres)&&entre(p.apres,0,180))r.apres=p.apres;
+ if(r.apres&&Number.isInteger(p.ramadan)&&entre(p.ramadan,1,180))r.ramadan=p.ramadan;
+ for(const k of ['matin','soir'])if(entre(p[k],.84,5))r[k]=+p[k].toFixed(2);
+ for(const k of ['proche','midi'])if(p[k]===true)r[k]=true;
+ if(p.ombre===1||p.ombre===2)r.ombre=p.ombre;   // l'ombre de l'Asr choisie par la personne, quand sa mosquée en suit une autre
+ return r;
+}
+const desEcarts=o=>garde(o,x=>Number.isInteger(x)&&x!==0&&Math.abs(x)<=ECART);
 /* Ce qui ne vaut qu'autour d'une ville : la convention, les minutes ajoutées, la mosquée et ses heures. */
 function reglages(b){
  const v=vide(),e={};
  for(const k of LOCAUX)e[k]=v[k];
  if(b.methode==='perso'||b.methode==='mosquee'||V.PAR_ID.has(b.methode))e.methode=b.methode;
- const p=b.perso||{};
- if(entre(p.fajr,8,22))e.perso.fajr=+p.fajr.toFixed(1);
- if(entre(p.isha,8,22))e.perso.isha=+p.isha.toFixed(1);
- if(Number.isInteger(p.apres)&&entre(p.apres,0,180))e.perso.apres=p.apres;
- if(e.perso.apres&&Number.isInteger(p.ramadan)&&entre(p.ramadan,1,180))e.perso.ramadan=p.ramadan;
- for(const k of ['matin','soir'])if(entre(p[k],.84,5))e.perso[k]=+p[k].toFixed(2);
- if(p.ombre===1||p.ombre===2)e.perso.ombre=p.ombre;   // l'ombre de l'Asr choisie par la personne, quand sa mosquée en suit une autre
+ e.perso=unPerso(b.perso);
+ if(e.methode!=='mosquee')delete e.perso.ombre;       // elle n'a de sens qu'à côté d'une mosquée
  if(b.asr===2)e.asr=2;
  if(HAUTES.includes(b.hautes))e.hautes=b.hautes;
  if(b.horloge===-60||b.horloge===60)e.horloge=b.horloge;
  e.su=b.su===true;
- e.ecarts=garde(b.ecarts,x=>Number.isInteger(x)&&x!==0&&Math.abs(x)<=ECART);
+ e.ecarts=desEcarts(b.ecarts);
  const m=b.mosquee&&typeof b.mosquee==='object'?b.mosquee:{};
  e.mosquee.nom=propre(m.nom,NOM);
  for(const c of [...CLES,'jumua'])if(unCommun(m.h?.[c]))e.mosquee.h[c]=minutes(m.h[c].t)!=null?{t:m.h[c].t}:{p:m.h[c].p};
+ const r=m.releve;
+ if(e.methode!=='mosquee'&&r&&typeof r==='object')e.mosquee.releve={perso:unPerso(r.perso),ecarts:desEcarts(r.ecarts),asr:r.asr===2?2:1};
  return e;
+}
+/* L'ombre de l'Asr choisie par la personne, même quand sa mosquée en suit une autre. */
+const ombre=e=>e.perso.ombre||e.asr;
+/* Suivre autre chose que sa mosquée. Ses minutes s'en vont, et l'ombre de l'Asr redevient celle que la personne avait choisie ; mais le
+   réglage relevé sur elle est rangé à côté, et se reprend d'un geste. */
+function quitter(e,methode){
+ const n=net(e);
+ if(n.methode==='mosquee')n.mosquee.releve={perso:n.perso,ecarts:n.ecarts,asr:n.asr};
+ n.asr=ombre(n);n.perso={...n.perso};delete n.perso.ombre;n.ecarts={};n.methode=methode;
+ return net(n);
+}
+function reprendre(e){
+ const n=net(e),r=n.mosquee.releve;
+ if(!r)return n;
+ const {ombre,...perso}=r.perso;
+ return net({...n,methode:'mosquee',su:true,perso:n.asr===r.asr?perso:{...perso,ombre:n.asr},ecarts:r.ecarts,asr:r.asr});
 }
 function net(brut){
  const b=brut&&typeof brut==='object'?brut:{},e={...vide(),...reglages(b)};
@@ -73,8 +94,8 @@ function net(brut){
  for(const g of Array.isArray(b.gardes)?b.gardes.slice(0,GARDES):[]){const l=unLieu(g?.lieu);if(l)e.gardes.push({lieu:l,...reglages(g)})}
  for(const g of [e,...e.gardes])if(tenue(g.lieu))g.horloge=0;
  e.cloches=garde(b.cloches,(x,c)=>c!=='lever'&&!!x&&CLOCHES.includes(x)&&(x!=='reveil'||c==='fajr'));
- e.avance=garde(b.avance,(x,c)=>c!=='lever'&&x>0&&AVANCES.includes(x));
- e.commun=garde(b.commun,(x,c)=>c!=='lever'&&x>0&&AVANCES.includes(x));
+ e.avance=garde(b.avance,(x,c)=>c!=='lever'&&AVANCES.includes(x)&&x>0);
+ e.commun=garde(b.commun,(x,c)=>c!=='lever'&&AVANCES.includes(x)&&x>0);
  if([5,10,15,20].includes(b.suhur))e.suhur=b.suhur;
  if(['deux','fr','wo'].includes(b.noms))e.noms=b.noms;
  // Le nom écrit en haut des images : une mosquée, un dahira. Rien d'écrit encore (null) : l'image propose la mosquée. Effacé (''): plus de nom.
@@ -95,7 +116,7 @@ function km(a,b){
 }
 const locaux=e=>Object.fromEntries(LOCAUX.map(k=>[k,e[k]]));
 /* Réglé à la main : quelque chose à garder. La convention du pays, elle, se retrouve toute seule. */
-const regle=e=>e.methode!=='auto'||e.hautes!=='part'||e.horloge!==0||Object.keys(e.ecarts).length>0||Object.keys(e.mosquee.h).length>0||!!e.mosquee.nom;
+const regle=e=>e.methode!=='auto'||e.hautes!=='part'||e.horloge!==0||Object.keys(e.ecarts).length>0||Object.keys(e.mosquee.h).length>0||!!e.mosquee.nom||!!e.mosquee.releve;
 function demenager(e,lieu){
  const n=net(e),l=unLieu(lieu),avant=n.lieu;
  if(!l)return n;
@@ -104,7 +125,7 @@ function demenager(e,lieu){
  const autres=n.gardes.filter(g=>km(g.lieu,avant)>PORTEE),la=autres.find(g=>km(g.lieu,l)<=PORTEE);
  n.gardes=[...regle(n)?[{lieu:avant,...locaux(n)}]:[],...autres.filter(g=>g!==la)].slice(0,GARDES);
  // L'ombre de l'Asr est un choix de la personne : elle la suit. Si c'est la mosquée qui l'avait changée, on revient à la sienne.
- Object.assign(n,la?locaux(la):{...locaux(vide()),asr:n.perso.ombre||n.asr});
+ Object.assign(n,la?locaux(la):{...locaux(vide()),asr:ombre(n)});
  // On arrive dans la ville que l'on suivait de loin : c'est celle d'où l'on vient qui devient la ville lointaine.
  if(n.pays&&km(n.pays,l)<=PORTEE)n.pays=avant;
  return net(n);
@@ -120,12 +141,18 @@ const muet=e=>!CLES.some(c=>e.cloches[c]||e.avance[c]||e.commun[c]);
 function completer(n,g){
  const deux=n.mosquee.nom&&g.mosquee.nom&&n.mosquee.nom!==g.mosquee.nom;
  if(deux)return;                                     // deux mosquées de la même ville : celle d'ici reste
- const choisie=!['auto','perso','mosquee'].includes(n.methode)&&!n.mosquee.nom;
- if((n.methode==='auto'||choisie&&g.methode==='mosquee')&&!Object.keys(n.ecarts).length)Object.assign(n,{methode:g.methode,perso:g.perso,ecarts:g.ecarts});
- if(n.asr===1)n.asr=g.asr;
- if(n.hautes==='part')n.hautes=g.hautes;
+ const choisie=!['auto','perso','mosquee'].includes(n.methode)&&!n.mosquee.nom,quittee=n.mosquee.releve;   // quittée ici exprès : on n'y revient pas
+ const relevee=n.methode==='mosquee',mienne=n.asr;
+ if(!quittee&&(n.methode==='auto'||choisie&&g.methode==='mosquee')&&!Object.keys(n.ecarts).length)Object.assign(n,{methode:g.methode,perso:g.perso,ecarts:g.ecarts});
+ // Une mosquée relevée garde l'ombre et les nuits claires lues sur elle, ici comme dans la sauvegarde ; à côté, le choix fait ici reste.
+ if(n.methode!=='mosquee'){if(n.asr===1)n.asr=ombre(g);if(n.hautes==='part')n.hautes=g.hautes}
+ else if(!relevee){
+  n.asr=g.asr;n.hautes=g.hautes;
+  if(mienne===2){const {ombre:_,...p}=g.perso;n.perso=g.asr===2?p:{...p,ombre:2}}
+ }
  n.su=n.su||g.su;
- n.mosquee={nom:n.mosquee.nom||g.mosquee.nom,h:{...g.mosquee.h,...n.mosquee.h}};
+ const releve=quittee||n.methode!=='mosquee'&&(g.mosquee.releve||g.methode==='mosquee'&&{perso:g.perso,ecarts:g.ecarts,asr:g.asr});
+ n.mosquee={nom:n.mosquee.nom||g.mosquee.nom,h:{...g.mosquee.h,...n.mosquee.h},...releve?{releve}:{}};
 }
 function reunir(e,brut){
  const n=net(e),x=net(brut);
@@ -137,20 +164,24 @@ function reunir(e,brut){
   const ici=connues.find(k=>km(k.lieu,g.lieu)<=PORTEE);
   if(ici)completer(ici,g);else if(regle(g)){n.gardes.push(g);connues.push(g)}
  }
+ // Une autre ville, mais la même personne : son choix pour l'Asr la suit, comme quand elle déménage.
+ if(n.asr===1&&n.methode!=='mosquee'&&km(n.lieu,x.lieu)>PORTEE)n.asr=ombre(x);
  if(muet(n))for(const k of ['cloches','avance','commun'])n[k]=x[k];
  n.suhur=n.suhur||x.suhur;
  if(n.noms==='deux')n.noms=x.noms;
- n.pays=n.pays||x.pays;n.enseigne=n.enseigne??x.enseigne;
+ // Rentré au pays, avec la sauvegarde faite au loin : la ville lointaine est celle d'où l'on vient.
+ n.pays=n.pays||(x.pays&&km(x.pays,n.lieu)<=PORTEE?x.lieu:x.pays);n.enseigne=n.enseigne??x.enseigne;
  return net(n);
 }
 
 /* ---- La convention suivie ---- */
-/* À combien de degrés sous l'horizon le Soleil est compté levé, ou couché, quand ce n'est pas au bord du disque. */
-const bords=c=>({...c.matin?{matin:c.matin}:{},...c.soir?{soir:c.soir}:{}});
+/* Ce qu'une mosquée garde des usages de son pays : à combien de degrés sous l'horizon le Soleil est compté levé, ou couché, quand ce n'est
+   pas au bord du disque ; des heures arrondies à la minute la plus proche, plutôt qu'à la suivante ; un Dhuhr compté depuis le méridien. */
+const usages=c=>({...c.matin?{matin:c.matin}:{},...c.soir?{soir:c.soir}:{},...c.proche?{proche:true}:{},...c.midi||c.marges?.dhuhr!=null?{midi:true}:{}});
 function convention(e){
  if(e.methode==='perso'||e.methode==='mosquee'){
   const p=e.perso;
-  return {id:e.methode,nom:e.methode==='mosquee'?e.mosquee.nom||'Ta mosquée':'Mes propres angles',fajr:p.fajr,isha:p.isha,apres:p.apres||0,...p.ramadan?{ramadan:p.ramadan}:{},...bords(p),sous:direAngles(p)};
+  return {id:e.methode,nom:e.methode==='mosquee'?e.mosquee.nom||'Ta mosquée':'Mes propres angles',fajr:p.fajr,isha:p.isha,apres:p.apres||0,...p.ramadan?{ramadan:p.ramadan}:{},...usages(p),sous:direAngles(p)};
  }
  return e.methode==='auto'?V.duPays(e.lieu?.cc):V.PAR_ID.get(e.methode);
 }
@@ -207,7 +238,7 @@ function calcul(e,j,ramadan){
  let court=false;
  for(const k of INSTANTS){
   let x=brut[k];
-  if(k==='dhuhr'&&mg.dhuhr!=null)x=m;   // l'organisme a sa propre règle, comptée depuis le méridien
+  if(k==='dhuhr'&&(c.midi||mg.dhuhr!=null))x=m;   // l'organisme a sa propre règle, comptée depuis le méridien ; ses mosquées aussi
   // Un écart fixe après le Maghrib ne peut pas dépasser la moitié d'une nuit d'été très courte.
   if(k==='isha'&&apres){const demi=arrondi(coucher+(suivant-coucher)/2);t.isha=Math.min(t.maghrib+apres*MIN,Math.max(demi,t.maghrib+MIN));court=t.isha<t.maghrib+apres*MIN;continue}
   x+=(mg[k]||0)*MIN;
@@ -287,9 +318,9 @@ const ANGLES=[18,15,12,17,16,19,20,13,14,18.5,19.5,17.5],PRES=4;
    heure plus tardive y est celle de la prière en commun. Aucune ne porte l'Isha au-delà de 18°. */
 const plausible=(e,cle,a)=>{const large=V.VARIE.has(e.lieu.cc);return cle==='fajr'?a>=(large?12:16)&&a<=20:a>=(large?12:15)&&a<=18};
 function caler(e,j,saisie,ramadan=false){
- const actuel=convention(e),p={...e,methode:'perso',ecarts:{},perso:{fajr:18,isha:17,apres:0,...bords(actuel)}},r={};
- // Le début du temps, d'après la convention suivie : au-delà, l'heure recopiée peut être celle de la prière en commun.
- const ref=jour({...p,asr:1,perso:{...p.perso,fajr:actuel.fajr,isha:actuel.isha||17}},j,ramadan).t,d2=jour({...p,asr:2},j,ramadan).t;
+ const actuel=convention(e),p={...e,methode:'perso',ecarts:{},perso:{fajr:18,isha:17,apres:0,...usages(actuel)}},r={};
+ // À partir de quand l'heure recopiée peut être celle de la prière en commun : un Fajr de 18° au moins, et l'Isha suivie ici.
+ const ref=jour({...p,asr:1,perso:{...p.perso,fajr:Math.max(18,actuel.fajr),isha:actuel.isha||17}},j,ramadan).t,d2=jour({...p,asr:2},j,ramadan).t;
  const lu=c=>{const m=minutes(saisie?.[c]);if(m==null)return null;const x=enInstant(e,j,m);return c==='maghrib'&&x<ref.maghrib-LOIN?x+JOUR:x};
  const angleDe=(cle,t,ok)=>{
   let mieux=null,estimee=null;
@@ -316,8 +347,9 @@ function caler(e,j,saisie,ramadan=false){
   const meme=commeIci(cle,t);
   if(meme)return meme;
   const sur=angleDe(cle,t,a=>a===actuel[cle]||plausible(e,cle,a));
-  // Au bout de la plage, une minute de trop suffit : ce n'est plus un angle, c'est l'heure où l'on prie ensemble.
-  if(sur&&commun&&sur.ecart>1&&!plausible(e,cle,sur.angle+(cle==='fajr'?-.5:.5)))return {sorte:'commun',autre:sur};
+  // Au bout de la plage, une minute de trop suffit (deux, si l'heure d'ici est arrondie au plus proche) : ce n'est plus un angle, c'est
+  // l'heure où l'on prie ensemble. Sauf pour l'angle suivi ici : quelques minutes de plus y sont plutôt une marge de prudence.
+  if(sur&&commun&&sur.ecart>(actuel.proche?2:1)&&sur.angle!==actuel[cle]&&!plausible(e,cle,sur.angle+(cle==='fajr'?-.5:.5)))return {sorte:'commun',autre:sur};
   if(sur)return commun&&sur.angle!==actuel[cle]?{...sur,autre:{sorte:'commun'}}:sur;
   const rare=angleDe(cle,t,()=>true);
   return commun?{sorte:'commun',...rare?{autre:rare}:{}}:rare||{sorte:'loin'};
@@ -330,14 +362,16 @@ function caler(e,j,saisie,ramadan=false){
  t=lu('asr');
  if(t!=null){
   const un=marge(t,ref.asr,8,8),deux=marge(t,d2.asr,4,4);
-  r.asr=un?{...un,ombre:1}:deux?{...deux,ombre:2,autre:{sorte:'commun'}}:{sorte:t>ref.asr&&t<ref.maghrib?'commun':'loin'};
+  // La même heure qu'ici garde l'ombre d'ici : l'hiver, au nord de 64°, les deux Asr se touchent presque.
+  r.asr=Math.abs(t-tenu.t.asr)<=MIN?{sorte:'marge',ecart:Math.round((t-(e.asr===2?d2:ref).asr)/MIN),ombre:e.asr}:un?{...un,ombre:1}:deux?{...deux,ombre:2,autre:{sorte:'commun'}}:{sorte:t>ref.asr&&t<ref.maghrib?'commun':'loin'};
  }
  t=lu('maghrib');
  if(t!=null)r.maghrib=marge(t,ref.maghrib,2,12)||{sorte:t>ref.maghrib&&t<ref.maghrib+45*MIN?'commun':'loin'};
  let u=lu('isha');
  if(u!=null){
   if(u<ref.dhuhr)u+=JOUR;
-  const n=Math.round((u-(lu('maghrib')??tenu.t.maghrib))/MIN),d=suivi(actuel,ramadan);
+  // Depuis le Maghrib que l'on suivra : celui de la feuille, sauf si c'est l'heure où l'on prie ensemble, ou une heure écartée.
+  const n=Math.round((u-(r.maghrib?.sorte==='marge'?lu('maghrib'):tenu.t.maghrib))/MIN),d=suivi(actuel,ramadan);
   r.isha=lire2('isha',u,u>ref.isha+PRES*MIN&&n<=240);
   // « regle » : l'Isha d'ici se compte déjà depuis le Maghrib, et la mosquée affiche la même. « rond » : un écart rond avec le Maghrib
   // affiché peut être une règle à lui seul ; on le signale, la personne tranche.
@@ -348,6 +382,13 @@ function caler(e,j,saisie,ramadan=false){
 }
 /* De combien de minutes l'Isha suit le Maghrib ce jour-là, quand c'est la règle ; sinon rien. */
 const suivi=(c,ramadan)=>(ramadan&&c.ramadan)||c.apres||0;
+/* Ce que veut dire « n minutes après le Maghrib » : la règle du pays, ou de la convention suivie, se garde entière (en Arabie saoudite,
+   90 minutes, et 120 pendant le Ramadan, quel que soit le jour où l'on se règle) ; sinon, cet écart-là toute l'année. Une mosquée du pays
+   qui affiche l'écart du pays suit sa règle, même si l'on avait choisi une autre convention. */
+function apresMaghrib(e,{rond,regle},ramadan){
+ const c=convention(e),p=V.duPays(e.lieu?.cc);
+ return !c.ramadan&&p.ramadan&&rond===suivi(p,ramadan)?p:regle?c:{apres:rond};
+}
 /* Les nuits claires de l'été, loin de l'équateur : le Soleil ne descend pas assez pour qu'on y lise un angle, et plusieurs conventions
    donnent la même heure. Un réglage fait ces jours-là reste à vérifier ; voici le premier jour où il sera sûr (null : il l'est déjà). */
 const claires=(e,j)=>{const x=jour({...e,methode:'perso',ecarts:{},perso:{fajr:18,isha:18,apres:0}},j);return !!(x.estime.fajr||x.estime.isha)};
@@ -361,20 +402,18 @@ function finClaires(e,j){
 function adopter(e,j,saisie,r,{fixe=false,nom=null,ramadan=false}={}){
  const n=net(e),actuel=convention(e),dit=nom==null?n.mosquee.nom:propre(nom,NOM),autre=dit&&n.mosquee.nom&&dit!==n.mosquee.nom,h=autre?{}:{...n.mosquee.h},rond=fixe&&r.isha?.rond||0;
  const mienne=n.perso.ombre||n.asr;
- // La règle du pays se garde entière : en Arabie saoudite, 90 minutes après le Maghrib, et 120 pendant le Ramadan, quel que soit le jour où l'on se règle.
- // Une mosquée de ce pays qui affiche cet écart-là la suit aussi, même si l'on avait choisi une autre convention.
- const pays=V.duPays(n.lieu?.cc),loi=!actuel.ramadan&&pays.ramadan&&rond&&rond===suivi(pays,ramadan)?pays:actuel;
- const regle=rond?loi!==actuel||r.isha.regle:r.isha?.sorte!=='angle'&&!!actuel.apres;
+ const compte=rond?apresMaghrib(n,r.isha,ramadan):r.isha?.sorte!=='angle'&&actuel.apres?actuel:null;
  n.methode='mosquee';n.su=true;n.ecarts={};
- n.perso={fajr:r.fajr?.sorte==='angle'?r.fajr.angle:actuel.fajr,isha:r.isha?.sorte==='angle'?r.isha.angle:actuel.isha||17,apres:regle?loi.apres:rond,...regle&&loi.ramadan?{ramadan:loi.ramadan}:{},...bords(actuel)};
+ n.perso={fajr:r.fajr?.sorte==='angle'?r.fajr.angle:actuel.fajr,isha:r.isha?.sorte==='angle'?r.isha.angle:actuel.isha||17,apres:compte?.apres||0,...compte?.ramadan?{ramadan:compte.ramadan}:{},...usages(actuel)};
  if(r.asr?.ombre)n.asr=r.asr.ombre;
  if(n.asr!==mienne)n.perso.ombre=mienne;
  for(const c of CLES)if(r[c]?.sorte==='commun'&&!(c==='isha'&&rond))h[c]={t:saisie[c]};
  n.mosquee={nom:dit,h};
  const avant=jour(e,j,ramadan).t,base=jour(n,j,ramadan).t,m={};
- for(const c of INSTANTS)m[c]=c==='isha'&&rond?(regle?rond-suivi(loi,ramadan):0):r[c]&&'ecart' in r[c]?r[c].ecart:Math.round((avant[c]-base[c])/MIN);
+ for(const c of INSTANTS)m[c]=c==='isha'&&rond?rond-suivi(compte,ramadan):r[c]&&'ecart' in r[c]?r[c].ecart:Math.round((avant[c]-base[c])/MIN);
  // Une Isha comptée depuis le Maghrib le suit déjà : pour qu'elle garde son heure, on en retire les minutes du Maghrib.
  if(n.perso.apres&&!rond)m.isha-=m.maghrib;
+ for(const c of INSTANTS)m[c]=Math.max(-ECART,Math.min(ECART,m[c]));
  n.ecarts=m;
  return net(n);
 }
@@ -410,7 +449,7 @@ function paquet(e,ms,ramadan=()=>false,jours=JOURS_PAQUET,lune=null,mois=null){
  const j0=jourDe(e,ms)-1,mosquee=Object.keys(e.mosquee.h).length>0;
  let h='',c='',l='',flou='';
  for(let j=j0;j<j0+jours;j++){
-  if(l!=null&&lune){const x=lune(j);l=x?l+b36(x.jour,1)+b36(x.mois,1):null}
+  if(l!=null&&lune){const x=lune(j);l=x?l+b36(x.jour,1)+b36(x.mois+(x.doute?12:0),1):null}
   const base=(j-1)*1440,jour=lignes(e,j,ramadan(j));
   flou+=b36(CLES.reduce((n,k,i)=>n+(jour.find(x=>x.cle===k).estime?2**i:0),0),1);
   for(const x of jour){
@@ -441,17 +480,18 @@ function agenda(e,ms,jours,{ramadan=()=>false,cles=CLES,avant=0}={}){
  l.push('END:VCALENDAR');
  return {n,texte:l.map(plier).join('\r\n')+'\r\n'};
 }
-/* D'où viennent les heures, en une ligne : « ta mosquée » ne voudrait rien dire pour qui reçoit le message ou l'image. */
-const origine=(e,c=convention(e))=>`Heures calculées, ${e.methode==='mosquee'?`réglées sur ${e.mosquee.nom||'une mosquée de la ville'}`:'convention : '+c.nom}`;
+/* D'où viennent les heures, en une ligne, au bas d'une image ou d'un texte partagé : « ta mosquée », ou « mes propres angles », ne diraient
+   rien à qui le reçoit. Le nom de la mosquée effacé dans la feuille d'envoi ne part nulle part. */
+const origine=(e,c=convention(e))=>`Heures calculées, ${e.methode==='mosquee'?`réglées sur ${e.enseigne!==''&&e.mosquee.nom||'une mosquée de la ville'}`:e.methode==='perso'?'angles choisis à la main':'convention : '+c.nom}`;
 /* Une heure, avec le signe des heures estimées. */
 const direTemps=(e,x)=>(x.estime?'≈ ':'')+dire(e,x.t);
 /* Les heures d'un jour, en texte, pour un message : celui qui le reçoit doit savoir qu'elles sont calculées, et sur quoi. */
 function texte(e,j,titre,ramadan){
  const c=convention(e);
- return `🕌 Heures de prière · ${e.lieu.nom}\n${titre}\n\n`+lignes(e,j,ramadan).map(x=>`${x.cle==='lever'?'Lever':nomDe(e,x.cle)} : ${direTemps(e,x)}${x.commun&&!x.tot?` (${duVendredi(e,x)?'vendredi':'en commun'} ${dire(e,x.commun)})`:''}`).join('\n')+`\n\n${origine(e,c)}`;
+ return `🕌 Heures de prière · ${e.lieu.nom}\n${titre}\n\n`+lignes(e,j,ramadan).map(x=>`${x.cle==='lever'?'Lever':nomDe(e,x.cle)} : ${direTemps(e,x)}${x.commun&&!x.tot?` (${duVendredi(e,x)?'vendredi':'en commun'} ${dire(e,x.commun)})`:''}`).join('\n')+`\n\n${origine(e,c)}${e.methode==='perso'?' : '+direAngles(c):''}`;
 }
 return {PRIERES,LEVER,CLES,INSTANTS,PAR_CLE,HAUTES,CLOCHES,AVANCES,ECART,NOM,JOUR,MIN,vide,net,lire,km,demenager,auPays,reunir,regle,PORTEE,propre,minutes,heure,unLieu,
  convention,direAngles,direApres,deg,clarte,aDemander,fragile,jour,horaire,dire,jourDe,enInstant,vendredi,enCommun,lignes,moment,nuit,duree,haut,
- caler,finClaires,adopter,rappels,sonne,zone,tenue,nomDe,nomCourt,duVendredi,direTemps,origine,paquet,JOURS_PAQUET,agenda,texte};
+ caler,finClaires,apresMaghrib,adopter,quitter,reprendre,rappels,sonne,zone,tenue,nomDe,nomCourt,duVendredi,direTemps,origine,paquet,JOURS_PAQUET,agenda,texte};
 })();
 if(typeof module==='object')module.exports=PriereCoeur;

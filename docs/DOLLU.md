@@ -48,7 +48,7 @@ Aucun compte. Le code de 6 signes suffit pour lire et pour prendre une part : ne
 ## Limites connues
 
 - La page des invités interroge la base toutes les 2 secondes pour un Dollu suivi, toutes les 4 secondes pour une distribution : une page tournée arrive avec ce délai.
-- Les rappels ne sont pas des alarmes exactes. Un rappel passé depuis plus de vingt minutes (téléphone éteint) n'est pas rattrapé.
+- Les rappels ne sont pas des alarmes exactes. Android peut livrer un rappel jusqu'à une heure après ; au-delà (téléphone éteint), il n'est pas rattrapé.
 - Les notifications, le partage et la lecture du QR par un autre téléphone n'ont pas été essayés sur de vrais appareils.
 
 ## Vérifications

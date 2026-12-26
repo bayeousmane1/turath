@@ -1,7 +1,7 @@
 """Heures de prière dans le navigateur, le samedi 26 décembre 2026 à Dakar : la ville choisie au premier passage, le jour et ses heures, les
-rappels confiés à Android, le mois, le Ramadan, les réglages, la mosquée, l'écran mural, les images à partager, la sauvegarde ; puis Paris,
-Oslo en juin, Tromsø en décembre, Rabat, et l'édition sans Android, où l'agenda prend le relais. Android est joué par la page, l'heure est
-fixée par l'essai.
+rappels confiés à Android, le mois, le Ramadan, les réglages, la mosquée, l'écran mural, les images à partager, la sauvegarde ; ce que la page
+comprend d'une heure recopiée, et l'affichage agrandi ; puis Paris, Oslo en juin, Tromsø en décembre, Rabat, et l'édition sans Android, où
+l'agenda prend le relais. Android est joué par la page, l'heure est fixée par l'essai.
 Les heures attendues sont celles de coeur.js, vérifiées à la seconde par priere.test.cjs ; la mosquée de l'essai est inventée."""
 import base64
 import json
@@ -13,6 +13,8 @@ SAMEDI = '2026-12-26T17:37:00Z'
 CLE = 'turath.prieres.1'
 JOUR = ['06:16', '07:32', '13:12', '16:24', '18:49', '20:01']
 DAKAR = {'nom': 'Dakar', 'cc': 'SN', 'lat': 14.6937, 'lon': -17.4441, 'zone': 'Africa/Dakar', 'src': 'ville'}
+MECQUE = {'nom': 'La Mecque', 'cc': 'SA', 'lat': 21.4225, 'lon': 39.8262, 'zone': 'Asia/Riyadh', 'src': 'ville'}
+PARIS = {'nom': 'Paris', 'cc': 'FR', 'lat': 48.8566, 'lon': 2.3522, 'zone': 'Europe/Paris', 'src': 'ville'}
 # Ce que l'application garde d'une mosquée réglée ; la partie « mosquee » vérifie que c'est bien cela, les suivantes en partent.
 MOSQUEE = 'Mosquée du Marché <b>& "Nord"</b>'
 REGLEE = {'methode': 'mosquee', 'su': True, 'perso': {'fajr': 17, 'isha': 16, 'apres': 60}, 'ecarts': {'maghrib': 7},
@@ -62,11 +64,17 @@ DEBORDE = """()=>{const l=innerWidth;
 COUPE = """()=>[...document.querySelectorAll('#pr-page :is(p,strong,small,span,time,h1,h2,b,td,th),#pr-boite :is(p,strong,small,span,time,h2,b)')]
  .filter(e=>!e.closest('.pr-vh,.pr-compte,svg')&&e.offsetParent&&(e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflowX!=='visible'&&e.clientWidth)).slice(0,5).map(e=>e.tagName+'.'+e.className+' « '+e.textContent.trim().slice(0,30)+' »')"""
 # Dans un tableau, les mots d'une case ne touchent pas ceux de la voisine, et ceux de l'en-tête, qui a un fond, restent dans leur case.
+# Le mot « environ » n'est écrit que pour les lecteurs d'écran : il ne prend pas de place.
 SERRE = """([vide])=>[...document.querySelectorAll('.pr-table tr:not(.pr-lunaison)')].flatMap(l=>{
- const c=[...l.children].map(e=>{const r=document.createRange();r.selectNodeContents(e);const q=[...r.getClientRects()].filter(x=>x.width>1),b=e.getBoundingClientRect();
+ const c=[...l.children].map(e=>{const r=document.createRange(),q=[],b=e.getBoundingClientRect();
+  for(const w=document.createTreeWalker(e,4);w.nextNode();)if(!w.currentNode.parentElement.closest('.pr-vh')){r.selectNodeContents(w.currentNode);q.push(...[...r.getClientRects()].filter(x=>x.width>1))}
   return {t:e.textContent.trim(),g:Math.min(...q.map(x=>x.left)),d:Math.max(...q.map(x=>x.right)),b:e.closest('thead')?[b.left,b.right]:[0,innerWidth]}});
  return c.filter((x,i)=>x.d>x.b[1]+.5||x.g<x.b[0]-.5||c[i+1]&&c[i+1].g-x.d<vide).map(x=>x.t)}).slice(0,6)"""
 
+# Dans une feuille où l'on écrit, aucun mot ne passe sous le champ voisin.
+SOUS_LE_CHAMP = """()=>[...document.querySelectorAll('#pr-boite :is(.pr-communs li,.pr-caler label)')].filter(l=>{
+ const mots=[...l.querySelectorAll('strong,small')].map(x=>{const r=document.createRange();r.selectNodeContents(x);return r.getBoundingClientRect()});
+ return [...l.querySelectorAll('select,input')].some(c=>{const b=c.getBoundingClientRect();return mots.some(m=>Math.min(m.right,b.right)-Math.max(m.left,b.left)>1&&Math.min(m.bottom,b.bottom)-Math.max(m.top,b.top)>1)})}).map(l=>l.textContent.trim().slice(0,30))"""
 # Le texte posé sur un ciel peint : sa couleur, contre les pixels qui sont vraiment derrière lui.
 SUR_LE_CIEL = """([ou])=>[...document.querySelectorAll(ou)].filter(e=>e.offsetParent&&e.textContent.trim()&&!e.closest('.pr-vh')).map(e=>{
   const r=document.createRange();r.selectNodeContents(e);const s=getComputedStyle(e),px=parseFloat(s.fontSize);
@@ -202,6 +210,29 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         attendre("!!document.querySelector('#pr-jour')")
         poser_theme(p, 'ivory')
 
+    def recopier(**affichees):
+        """Les heures affichées à la mosquée, recopiées ; ce que la page en dit : pour chacune, ce que c'est, puis pourquoi."""
+        geste('caler')
+        feuille('Régler sur ma mosquée')
+        for cle, h in affichees.items():
+            p.fill('#pr-c-' + cle, h)
+        p.locator('#pr-boite form button[type=submit]').click()
+        feuille('Ce que TURÂTH comprend')
+        return js("[...document.querySelectorAll('#pr-boite .pr-lecture li')].map(x=>[x.querySelector('b'),x.querySelector('small')].map(y=>y.textContent.replace(/\\s+/g,' ')))")
+
+    def d_ou():
+        """« D'où viennent ces heures ? » : ce qui est dit de chaque prière."""
+        geste('comment')
+        feuille('D’où viennent ces heures ?')
+        l = js("[...document.querySelectorAll('.pr-comment li small')].map(x=>x.textContent.replace(/\\s+/g,' '))")
+        geste('fermer', '#pr-boite')
+        feuille()
+        return l
+
+    def agrandir(taille):
+        js("z=>{document.documentElement.classList.toggle('lv-zoom',!!z);if(z)document.documentElement.style.setProperty('--lv-zoom',z);else document.documentElement.style.removeProperty('--lv-zoom')}", taille)
+        p.wait_for_timeout(120)
+
     HEROS = '.pr-ciel :is(h1,.pr-ville span,.pr-s-nom,.pr-s-heure,.pr-s-mois,.pr-s-reste span)'
     jour = lambda: aller('prieres', "!!document.querySelector('#pr-jour')")
 
@@ -221,6 +252,25 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         vue('debut')
         js("location.hash='#prieres/mois'")          # sans ville, rien à montrer : on revient à la question
         attendre("location.hash==='#prieres'&&!!document.querySelector('#pr-page .pr-ou')")
+        # L'écran s'éteint pendant la recherche : le compte des cinquante secondes s'arrête, reprend au retour, et la page le dit toujours.
+        js("""()=>{const s=window.setTimeout,c=window.clearTimeout;let n=1e9;window.__longs={};
+         window.setTimeout=(f,d,...a)=>{if(d!==50000)return s(f,d,...a);__longs[++n]=f;return n};window.clearTimeout=k=>{if(__longs[k])delete __longs[k];else c(k)}}""")
+        longs = lambda: js('Object.keys(__longs).length')
+        js("window.__tarde=true")
+        geste('gps')
+        affiche('Recherche de ta position…', '#pr-page')
+        assert longs() == 1
+        js("(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))})()")
+        assert longs() == 0, 'écran éteint, on ne renonce pas'
+        js("delete document.hidden")
+        n = len(dits('etat'))
+        a_l_heure(SAMEDI)
+        attendre(f"TurathPriere.dits.filter(o=>o.op==='etat').length>{n}")
+        assert longs() == 1
+        affiche('Recherche de ta position…', '#pr-page')
+        js("Object.values(__longs)[0]()")
+        affiche('Aucun signal ici', '#pr-page')
+        js("window.__tarde=false")
         geste('gps')
         affiche('La position est refusée. Choisis ta ville', '#pr-page')
         geste('ville')
@@ -280,7 +330,8 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
             ['Fajr', 'Lever du soleil', 'Dhuhr', 'Asr', '17:37 · Asr en cours', 'Maghrib', 'Isha']
         assert texte('.pr-s-nom') == 'Maghrib Timis' and texte('.pr-s-heure') == '18:49' and texte('.pr-s-reste') == 'dans 1 h 12'
         assert texte('.pr-d-txt strong') == 'Samedi 26 décembre 2026' and texte('.pr-d-txt small') == '16 Rajab 1448'
-        assert texte('.pr-source') == 'Ligue islamique mondiale · Fajr à 18°, Isha à 17°', texte('.pr-source')
+        # La ligne nomme la convention, et un lecteur d'écran entend en plus ce qu'elle ouvre.
+        assert texte('.pr-source') == 'Ligue islamique mondiale · Fajr à 18°, Isha à 17°. D’où viennent ces heures ?' and not js("document.querySelector('.pr-source button').hasAttribute('aria-label')"), texte('.pr-source')
         assert texte('#pr-nuit .pr-reperes') == 'Milieu de la nuit00:33Dernier tiersdès 02:28', texte('#pr-nuit .pr-reperes')
         assert texte('.pr-invite strong') == 'Être prévenu à chaque prière ?' and texte('.pr-acces') == 'Le moisRamadandans 44 ou 45 joursPartager en image', texte('.pr-acces')
         tient('le jour', themes=THEMES if entier else ('ivory',))
@@ -290,6 +341,7 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         js('window.__refuse=true')
         geste('toutes')
         affiche('Les notifications de TURÂTH sont coupées : aucun appel ne sonnera.', '#pr-page')
+        attendre("TurathPriere.dits.some(o=>o.op==='permis')")     # l'écran le dit déjà ; la question vient une fois l'année rangée
         ops = [x['op'] for x in dits()]
         assert ops.index('regler') < ops.index('permis'), ops
         paquet = dits('regler')[-1]['p']
@@ -360,6 +412,7 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         geste('demain')
         attendre("document.querySelector('.pr-s-heure').textContent==='27'")
         assert texte('.pr-s-nom') == 'Dimanche' and texte('.pr-s-mois') == 'décembre · 11 h 16 de jour' and heures()[0] == '06:17'
+        assert ' '.join(p.locator('#pr-page [data-pr=auj]').get_attribute('aria-label').split()) == 'Dimanche 27 décembre 2026, 17 Rajab 1448. Revenir à aujourd’hui'
         js('scrollTo(0,0)')
         sur_le_ciel('un autre jour', HEROS)
         p.locator('#pr-page [data-pr=auj]').focus()
@@ -413,6 +466,26 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         js("(()=>{__tel.appel.perdu=true;TurathPriere.onmessage({data:JSON.stringify({ok:true,...__tel})})})()")
         affiche('L’appel Le son choisi n’est plus sur le téléphone. À sa place : Argon', '#pr-page')
         tient('un son disparu')
+        # Ce qui rendrait un appel muet se lit ici : le silence du téléphone, le volume à zéro, un rappel passé en silencieux.
+        etat = lambda x: js("x=>{Object.assign(__tel,x);TurathPriere.onmessage({data:JSON.stringify({ok:true,...__tel})})}", x)
+        assert 'ne fera pas de bruit' not in texte('#pr-page') and 'trois mois' not in texte('#pr-page')
+        etat({'silence': True, 'dort': True})
+        affiche('ou le volume des notifications est à zéro : l’appel ne fera pas de bruit. Le « réveil du Fajr », lui, sonne quand même.', '#pr-page')
+        affiche('Ouvre TURÂTH au moins une fois tous les trois mois', '#pr-page')
+        tient('un téléphone silencieux')
+        geste('cloche:fajr')
+        geste('sonne:fajr:reveil', '#pr-boite')
+        geste('fermer', '#pr-boite')
+        feuille()
+        etat({'sourd': True, 'reveil': {'nom': 'Alarme', 'coupe': True}})
+        affiche('le réveil du Fajr ne fera pas de bruit', '#pr-page')
+        affiche('Le « Réveil du Fajr » est coupé, ou rendu silencieux, dans les réglages d’Android.', '.pr-alerte')
+        assert 'sonne quand même' not in texte('#pr-page')
+        etat({'silence': False, 'sourd': False, 'dort': False, 'reveil': {'nom': 'Alarme', 'coupe': False}})
+        geste('cloche:fajr')
+        geste('sonne:fajr:', '#pr-boite')
+        geste('fermer', '#pr-boite')
+        feuille()
         geste('son:appel')
         affiche('L’appel mon-appel.mp3', '#pr-page')
         geste('sondefaut:appel')
@@ -448,6 +521,17 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         geste('methode:auto', '#pr-boite')
         geste('fermer', '#pr-boite')
         feuille()
+        # « Faire pareil pour les cinq » dit ce qui sonnera vraiment : le réveil ne vaut que pour le Fajr, et sans rappel les cinq se taisent.
+        for cle, choix, bouton, mots, sons in (('fajr', 'reveil', 'Faire pareil pour les cinq prières', 'Le Fajr sonne comme un réveil, les quatre autres avec le son de l’appel.', ['reveil'] + ['appel'] * 4),
+                                               ('asr', '', 'Rien non plus pour les quatre autres', 'Les cinq rappels sont coupés.', [''] * 5),
+                                               ('isha', 'doux', 'Faire pareil pour les cinq prières', 'Les cinq prières ont le même rappel.', ['doux'] * 5)):
+            geste('cloche:' + cle)
+            geste(f'sonne:{cle}:{choix}', '#pr-boite')
+            attendre(f"document.querySelector('#pr-boite [data-pr=\"partout:{cle}\"]').textContent==={json.dumps(bouton)}")
+            geste('partout:' + cle, '#pr-boite')
+            feuille()
+            affiche(mots)
+            attendre(f"JSON.stringify(TurathPriere.dits.filter(o=>o.op==='regler').pop().p.sons)==={json.dumps(json.dumps(sons, separators=(',', ':')))}")
         jour()
         assert heures() == JOUR, heures()
 
@@ -500,6 +584,50 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         tient('réglé sur la mosquée', themes=THEMES if entier else ('ivory',))
         vue('mosquee')
 
+        # ---- Essayer une autre convention : le réglage de la mosquée attend, et se reprend d'un geste, d'où que l'on vienne ----
+        regle, suivies = garde(), heures()
+        for retour in ('convention', 'mosquee'):
+            aller('prieres/reglages', "!!document.querySelector('.pr-cloches')")
+            geste('convention')
+            feuille('La convention')
+            coche = lambda k: js(f"document.querySelector('#pr-boite [data-pr=\"methode:{k}\"]').getAttribute('aria-checked')")
+            assert texte('#pr-boite [data-pr="methode:mosquee"] strong') == MOSQUEE and coche('mosquee') == 'true'
+            geste('methode:isna', '#pr-boite')
+            attendre("document.querySelector('#pr-boite [data-pr=\"methode:isna\"]').getAttribute('aria-checked')==='true'")
+            assert coche('mosquee') == 'false' and js("document.querySelectorAll('#pr-boite [role=radio]').length") == 20
+            if retour == 'convention':
+                tient('une autre convention que sa mosquée', '#pr-boite')
+                geste('methode:mosquee', '#pr-boite')
+                attendre("document.querySelector('#pr-boite [data-pr=\"methode:mosquee\"]').getAttribute('aria-checked')==='true'")
+                foyer('methode:mosquee')
+                geste('fermer', '#pr-boite')
+                feuille()
+                jour()
+            else:
+                geste('fermer', '#pr-boite')
+                feuille()
+                affiche(f'{MOSQUEE} Tu suis une autre convention en ce moment', '#pr-page')
+                jour()
+                assert heures() != suivies and texte('.pr-source').startswith('Amérique du Nord'), (heures(), texte('.pr-source'))
+                affiche('Tu suis une autre convention en ce moment', '.pr-ma')
+                geste('mosquee')
+                feuille(MOSQUEE)
+                tient('la mosquée que l’on ne suit plus', '#pr-boite')
+                geste('reprendre-mosquee', '#pr-boite')
+                feuille()
+                affiche(f'TURÂTH suit de nouveau {MOSQUEE}.')
+            assert garde() == regle and heures() == suivies, (garde(), heures())
+        # Un voyage : la mosquée reste chez elle, et l'on dit que ses réglages reviendront ; au retour, ils sont là.
+        for ville, dit in (('Touba', 'Touba : Ligue islamique mondiale. Au retour, les réglages de ta mosquée reviendront.'), ('Dakar', 'Dakar : les réglages de ta mosquée sont revenus.')):
+            geste('ville')
+            feuille('Ta ville')
+            p.fill('#pr-cherche', ville.lower())
+            attendre(f"document.querySelector('#pr-villes strong')?.textContent==={json.dumps(ville)}")
+            geste('choisir:0', '#pr-boite')
+            feuille()
+            affiche(dit)
+        assert {k: garde()[k] for k in regle if k != 'lieu'} == {k: regle[k] for k in regle if k != 'lieu'} and heures() == suivies, (garde(), heures())
+
         # ---- Une autre ville suivie de loin ----
         geste('ville:pays')
         feuille('Une autre ville')
@@ -542,7 +670,11 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         if js("!!document.querySelector('#pr-mur [data-pr=commun]')"):
             p.locator('#pr-mur [data-pr=commun]').click()
             feuille('La prière en commun')
-            geste('fermer', '#pr-boite')
+            # Un nom retouché au clavier, puis Retour : la barre s'efface quand même.
+            p.locator('#pr-nom-mosquee').click()
+            p.keyboard.type('x')
+            p.keyboard.press('Backspace')
+            p.go_back()
             feuille()
         ou = js("(()=>{const r=document.querySelector('#pr-mur a.pr-verre').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
         attendre("document.body.classList.contains('pr-nu')&&getComputedStyle(document.querySelector('.pr-mur-b')).opacity==='0'", 9000)
@@ -550,6 +682,10 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         attendre("!document.body.classList.contains('pr-nu')")
         p.wait_for_timeout(150)
         assert js('location.hash') == '#prieres/ecran', 'un bouton invisible a été pressé'
+        attendre("document.body.classList.contains('pr-nu')", 9000)
+        for x in (width / 2, width / 2 + 40):         # la souris qui bouge les rappelle aussi
+            p.mouse.move(x, height / 2)
+        attendre("!document.body.classList.contains('pr-nu')")
         # Une heure en commun fixée trop tôt pour la saison ne s'affiche pas devant la salle.
         avant = js(f"localStorage.getItem('{CLE}')")
         js(f"(()=>{{const x=JSON.parse(localStorage.getItem('{CLE}'));x.mosquee.h.maghrib={{t:'18:30'}};localStorage.setItem('{CLE}',JSON.stringify(x));dispatchEvent(new StorageEvent('storage',{{key:'{CLE}'}}))}})()")
@@ -617,16 +753,35 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         p.fill('#ca-champ', '')
         attendre(f"JSON.parse(localStorage.getItem('{CLE}')).enseigne===''")
         fermer_images()
+        js('()=>{__planches=[]}')
         geste('partager:jour')
         image_prete()
         assert js("document.querySelector('#ca-champ').value") == '', 'un nom effacé reste effacé'
+        mots = [t[0] for t in planches('sans nom')[-1]['textes']]
+        assert not any('Marché' in t for t in mots) and any('réglées sur une mosquée de la ville' in t for t in mots), mots[-6:]
+        js("()=>{window.TurathKamil={postMessage:s=>{window.__seul=JSON.parse(s).texte}}}")
+        p.locator('.ca-feuille [data-ca=texte]').click()
+        attendre('!!window.__seul')
+        assert 'Marché' not in js('__seul') and js('__seul').endswith('réglées sur une mosquée de la ville'), js('__seul')
+        # Le nom effacé, et « Envoyer le texte seul » touché aussitôt : la dernière frappe est comprise.
+        geste('partager:jour')
+        image_prete()
+        p.fill('#ca-champ', 'Dahira du matin')
+        attendre(f"JSON.parse(localStorage.getItem('{CLE}')).enseigne==='Dahira du matin'")
+        p.fill('#ca-champ', '')
+        js("()=>{window.__seul='';document.querySelector('.ca-feuille [data-ca=texte]').click()}")
+        attendre('!!window.__seul')
+        assert 'Marché' not in js('__seul') and garde()['enseigne'] == '', js('__seul')
+        js("()=>{delete window.TurathKamil}")
+        geste('partager:jour')
+        image_prete()
         if entier:       # l'affichage agrandi : la feuille et tous ses boutons tiennent à l'écran
-            js("()=>{document.documentElement.classList.add('lv-zoom');document.documentElement.style.setProperty('--lv-zoom','1.6')}")
+            agrandir('1.6')
             attendre("(()=>{const r=document.querySelector('.ca-feuille').getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()")
             hors = js("[...document.querySelectorAll('.ca-feuille :is(button,label,input)')].filter(e=>e.offsetParent).filter(e=>{e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return r.right>innerWidth+1||r.left<-1||r.bottom>innerHeight+1||r.top<-1}).map(e=>e.textContent.trim().slice(0,20)||e.name)")
             assert not hors, hors
             vue('image-loupe')
-            js("()=>{document.documentElement.classList.remove('lv-zoom');document.documentElement.style.removeProperty('--lv-zoom')}")
+            agrandir(None)
         fermer_images()
         for ou, formats in (('mois', ('feuille', 'statut')), ('ramadan', ('feuille', 'statut'))) if entier else (('mois', ('feuille',)),):
             aller('prieres/' + ou, "!!document.querySelector('.pr-table')")
@@ -641,6 +796,31 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
                     assert any('croissant' in t[0] for t in q['textes']) == (ou == 'ramadan'), (ou, format_, [t[0] for t in q['textes']][-6:])
                 assert len([t for q in l for t in q['textes'] if re.fullmatch(r'\d\d:\d\d', t[0])]) >= 29 * 6
             fermer_images()
+        # Une lettre tapée, puis la feuille aussitôt fermée : la carte suivante part au premier appui.
+        jour()
+        geste('partager:jour')
+        image_prete()
+        p.locator('#ca-champ').click()
+        p.keyboard.type('x')
+        p.wait_for_timeout(60)
+        fermer_images()
+        aller('quran/112:2', "!!document.querySelector('.q-verse.q-current [data-q=partager]')")
+        p.locator('.q-verse.q-current [data-q=partager]').click()
+        image_prete()
+        js('()=>{delete __cartes.envoyer}')
+        p.locator('.ca-feuille [data-ca=envoyer]').click()
+        attendre('__cartes.envoyer?.nombre===1', 12000)
+        if entier:
+            # Notée 20:15 en décembre, l'Isha en commun tomberait avant l'heure pendant le Ramadan : le pied de l'image ne la donne pas.
+            p.close()
+            depart(mosquee={'nom': '', 'h': {'dhuhr': {'t': '14:15'}, 'isha': {'t': '20:15'}}})
+            for ou, pied in (('mois', 'Prière en commun : Dhuhr 14:15 · Isha 20:15'), ('ramadan', 'Prière en commun : Dhuhr 14:15')):
+                aller('prieres/' + ou, "!!document.querySelector('.pr-table')")
+                js('()=>{__planches=[]}')
+                geste('partager:' + ou)
+                image_prete()
+                assert pied in [' '.join(t[0].split()) for t in planches(ou)[-1]['textes']], (ou, [t[0] for t in planches(ou)[-1]['textes']][-6:])
+                fermer_images()
 
     # ---- Ailleurs dans l'application : l'accueil, la recherche, le carnet de douas, le calendrier ----
     def ailleurs():
@@ -698,6 +878,28 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         affiche('Convention : Ligue islamique mondiale. Les heures de la prière en commun sont gardées.')
         assert heures() == JOUR and js("document.querySelectorAll('.pr-l-mosquee').length") == 2
 
+        if entier:
+            # Une ancienne sauvegarde, où l'on suivait deux ombres : elle ne déplace pas l'Asr de la mosquée relevée ici.
+            contenu = copie if isinstance(copie, str) else json.dumps(copie)
+            deux = json.dumps({'v': 1, 'lieu': DAKAR, 'asr': 2, 'su': True})
+            assert contenu.count(json.dumps(json.dumps(avant, ensure_ascii=False, separators=(',', ':')), ensure_ascii=False)) or 'prieres' in contenu
+            p.close()
+            p = ouvrir_page(etat={'lieu': DAKAR, 'asr': 2, 'su': True})
+            p.goto(entry + '#parametres')
+            attendre("!!document.querySelector('[data-rg-faire=sauver]')")
+            p.locator('[data-rg-faire=sauver]').click()
+            attendre('!!window.__copie')
+            vieille = js('__copie')
+            vieille = json.loads(vieille)['contenu'] if vieille.lstrip().startswith('{"contenu"') else vieille
+            p.close()
+            depart(**REGLEE)
+            aller('parametres', "!!document.querySelector('#rg-fichier')")
+            p.locator('#rg-fichier').set_input_files({'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': (vieille if isinstance(vieille, str) else json.dumps(vieille)).encode()})
+            p.locator('[data-rg-faire=restaurer]').click()
+            affiche('Tout est restauré.')
+            jour()
+            assert heures() == h and garde()['asr'] == 1 and garde()['methode'] == 'mosquee', (heures(), garde())
+
     # ---- Pendant le Ramadan : la fin du repas, puis la rupture ----
     def jeune():
         nonlocal p
@@ -721,6 +923,87 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
             a_l_heure(instant)
             js('scrollTo(0,0)')
             sur_le_ciel(instant, HEROS)
+
+    # ---- Se régler sur sa mosquée : ce que la page comprend, et ce qu'elle garde ----
+    def comprendre():
+        nonlocal p
+        seule = 'L’heure où l’on prie ensemble'
+        # À La Mecque, l'Isha se compte depuis le Maghrib : la même heure qu'ici n'est pas prise pour celle de la prière en commun.
+        depart(lieu=MECQUE)
+        h, dit = heures(), d_ou()
+        assert dit[1] == 'Ici : Le midi solaire', dit
+        lu = recopier(fajr=h[0], dhuhr=h[2], asr=h[3], maghrib=h[4], isha=h[5])
+        assert [x[0] for x in lu] == ['Le temps commence'] * 5 and lu[4][1] == 'Comptée depuis le Maghrib.' and ' '.join(texte('#pr-boite .pr-lecture .pr-reglage').split()) == 'Toujours 90 min après le Maghrib (120 pendant le Ramadan)', lu
+        assert [x[1] for x in lu[1:4]] == ['Comme ici, à la minute près.'] * 3 and not js("document.querySelectorAll('#pr-boite [data-pr^=caler-autre]').length"), lu
+        tient('la règle de La Mecque', '#pr-boite')
+        geste('adopter', '#pr-boite')
+        feuille()
+        assert heures() == h and d_ou() == dit, (heures(), h, d_ou(), dit)
+        p.close()
+        # Le Maghrib recopié est celui de la prière en commun : il est noté à part, et l'Isha reste à son heure.
+        depart(lieu=MECQUE)
+        lu = recopier(maghrib='18:01', isha=h[5])
+        assert lu[0][0] == seule and lu[1] == ['Le temps commence', 'Comptée depuis le Maghrib.'], lu
+        geste('adopter', '#pr-boite')
+        feuille()
+        assert heures() == h and garde()['mosquee']['h'] == {'maghrib': {'t': '18:01'}}, (heures(), garde()['mosquee'])
+        p.close()
+        # À Paris, 07:13 peut être le Fajr de 14°, ou l'heure où prie ensemble une mosquée à 18° : la page le demande.
+        depart(lieu=PARIS, su=True)
+        h = heures()
+        assert recopier(fajr='07:13') == [['Le temps commence', 'Soleil à 14° sous l’horizon, à la minute près.']]
+        assert texte('#pr-boite [data-pr="caler-autre:fajr"]') == 'Non, c’est l’heure où l’on prie ensemble'
+        geste('caler-autre:fajr', '#pr-boite')
+        attendre(f"document.querySelector('#pr-boite .pr-lecture b').textContent==={json.dumps(seule)}")
+        geste('adopter', '#pr-boite')
+        feuille()
+        assert heures() == h and garde()['mosquee']['h'] == {'fajr': {'t': '07:13'}}, (heures(), garde()['mosquee'])
+        p.close()
+        # Deux ombres pour soi, une à la mosquée : la phrase le dit, et son choix à soi attend qu'on la quitte.
+        depart(asr=2)
+        assert heures()[3] == '17:13' and recopier(asr=JOUR[3]) == [['Le temps commence', 'Une ombre, à la minute près.']], heures()
+        geste('adopter', '#pr-boite')
+        feuille()
+        assert heures() == JOUR and garde()['asr'] == 1 and garde()['perso']['ombre'] == 2, (heures(), garde())
+        # Le téléphone sonne pendant qu'on tape le nom de la mosquée : au retour, les lettres sont là, et l'on continue.
+        aller('prieres/reglages', "!!document.querySelector('.pr-bloc')")
+        geste('commun')
+        feuille('La prière en commun')
+        p.locator('#pr-nom-mosquee').click()
+        p.keyboard.type('Mosquée du mar')
+        a_l_heure(SAMEDI)
+        p.keyboard.type('ché')
+        assert js("document.querySelector('#pr-nom-mosquee').value") == 'Mosquée du marché', js("document.querySelector('#pr-nom-mosquee')?.value")
+        geste('fermer', '#pr-boite')
+        feuille()
+        assert garde()['mosquee']['nom'] == 'Mosquée du marché', garde()['mosquee']
+
+    # ---- L'affichage agrandi : le ciel garde ses mots, et les feuilles où l'on écrit tiennent dans l'écran ----
+    def agrandi():
+        nonlocal p
+        depart()
+        if width == 360:
+            p.set_viewport_size({'width': 320, 'height': 640})      # le plus petit téléphone encore courant
+        for taille in ('1.3', '1.5'):
+            jour()
+            agrandir(taille)
+            js('scrollTo(0,0)')
+            sur_le_ciel('le ciel agrandi ' + taille, HEROS)
+            assert not js(DEBORDE), ('le jour agrandi', taille, js(DEBORDE))
+            aller('prieres/reglages', "!!document.querySelector('.pr-bloc')")
+            for k, titre in (('caler', 'Régler sur ma mosquée'), ('commun', 'La prière en commun')):
+                geste(k)
+                feuille(titre)
+                if k == 'commun':                                   # une ligne avec sa liste et son heure
+                    p.locator('.pr-communs select').first.select_option('t')
+                    attendre("!!document.querySelector('.pr-communs input[type=time]')")
+                trop, dessous = js(DEBORDE), js(SOUS_LE_CHAMP)
+                etroits = js("[...document.querySelectorAll('#pr-boite :is(select,input[type=time])')].map(x=>x.offsetWidth).filter(w=>w<130)")
+                assert not trop and not dessous and not etroits and js("(b=>b.scrollWidth-b.clientWidth)(document.querySelector('#pr-boite'))") <= 1, (titre, taille, width, trop, dessous, etroits)
+                if taille == '1.5' and entier:
+                    vue('agrandi-' + k)
+                geste('fermer', '#pr-boite')
+                feuille()
 
     # ---- À Paris, par la position : on montre des heures, on ne parle pas d'angles ----
     def paris():
@@ -772,6 +1055,15 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         assert heures()[0] == trois[1][0] and not js("document.querySelector('#pr-jour').textContent.includes('Laquelle est la tienne')")
         tient('Paris')
         vue('paris-jour')
+        # En pleine campagne, la position prend le nom de la ville la plus proche, dit comme on le dit.
+        js("window.__lieu={event:'place',lat:48.69,lon:.68,accuracy:900}")
+        geste('ville')
+        feuille('Ta ville')
+        geste('gps', '#pr-boite')
+        feuille('Laquelle est l’heure de ta mosquée ?')
+        geste('plus-tard', '#pr-boite')
+        feuille()
+        assert garde()['lieu']['nom'] == 'Près d’Évreux' and texte('.pr-ville') == 'Près d’Évreux, France', (garde()['lieu'], texte('.pr-ville'))
 
     # ---- Oslo en juin : le ciel ne s'assombrit pas, l'heure est estimée et le dit ----
     def oslo():
@@ -797,6 +1089,7 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         a_l_heure('2026-06-21T10:00:00Z')
         aller('prieres/mois', "!!document.querySelector('.pr-est')")
         affiche('En italique', '#pr-page')
+        assert js("[...document.querySelectorAll('.pr-table td')].every(x=>x.classList.contains('pr-est')===/^environ \\d\\d:\\d\\d$/.test(x.textContent))"), 'une heure estimée se dit aussi à voix haute'
         # Se régler ces jours-là : l'heure est comprise comme une estimation, et l'on dit quand recommencer.
         aller('prieres', "!!document.querySelector('#pr-jour')")
         h = heures()
@@ -835,6 +1128,16 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         affiche('Toutes les heures sont alors celles du 45ᵉ parallèle', '#pr-boite')
         geste('fermer', '#pr-boite')
         feuille()
+        # Se régler ces jours-là : on dit d'où vient l'heure, et quand le Soleil sera revenu.
+        geste('auj')
+        attendre("document.querySelector('#pr-page [data-pr=auj]').disabled")
+        h = heures()
+        lu = recopier(fajr=h[0], dhuhr=h[2], isha=h[5])
+        assert lu == [['Le temps commence', x] for x in ('Heure du 45ᵉ parallèle, comme ici, à la minute près.', 'Comme ici, à la minute près.', 'Heure du 45ᵉ parallèle, comme ici, à la minute près.')], lu
+        affiche('Ces jours-ci, le Soleil ne se lève pas ici : toutes les heures sont celles du 45ᵉ parallèle. Refais ce réglage à partir du 22 janvier, il sera plus sûr.', '#pr-boite')
+        tient('se régler sans soleil', '#pr-boite')
+        geste('fermer', '#pr-boite')
+        feuille()
         aller('prieres/mois', "!!document.querySelector('.pr-est')")
         affiche('le Soleil ne se lève pas, ou ne se couche presque pas, l’heure est celle du 45ᵉ parallèle.', '#pr-page')
         tient('un mois sans soleil')
@@ -861,6 +1164,12 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
                 tient('d’où viennent ces heures', '#pr-boite')
                 geste('fermer', '#pr-boite')
                 feuille()
+                h, dit = heures(), d_ou()
+                lu = recopier(dhuhr=h[2], maghrib=h[4])
+                assert [x[1] for x in lu] == ['Comme ici, à la minute près.'] * 2, lu
+                geste('adopter', '#pr-boite')
+                feuille()
+                assert heures() == h and d_ou() == dit, (heures(), h, d_ou(), dit)
                 aller('prieres/reglages', "!!document.querySelector('.pr-fin-reglage')")
                 assert not js("document.querySelectorAll('[data-pr^=horloge]').length")
                 geste('convention')
@@ -893,7 +1202,7 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         if entier:
             aller('prieres', "!!document.querySelector('#pr-jour')")
             # Le mode basse vision : une page et demie plus grande, rien de coupé, rien hors de l'écran.
-            js("()=>{document.documentElement.classList.add('lv-zoom');document.documentElement.style.setProperty('--lv-zoom','1.6')}")
+            agrandir('1.6')
             aller('prieres/mois', "!!document.querySelector('.pr-table')")
             jour()
             assert not js(DEBORDE), ('basse vision', js(DEBORDE))
@@ -906,7 +1215,7 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
             vue('mur-loupe')
 
     for nom, partie in (('premier', premier), ('tableaux', tableaux), ('mosquee', mosquee), ('images', images), ('ailleurs', ailleurs),
-                        ('jeune', jeune), ('paris', paris), ('oslo', oslo), ('pole', pole), ('rabat', rabat), ('web', web)):
+                        ('jeune', jeune), ('comprendre', comprendre), ('agrandi', agrandi), ('paris', paris), ('oslo', oslo), ('pole', pole), ('rabat', rabat), ('web', web)):
         if parties is None or nom in parties:
             partie()
             assert not erreurs, (nom, erreurs)

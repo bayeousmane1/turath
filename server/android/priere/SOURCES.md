@@ -39,7 +39,7 @@ Une convention d'angles n'est qu'une façon de prévoir ces signes. Les avis div
 | France, 12° | 12° | 12° | — | suivante | Lu (réglage « France » de praytime.js) ; rattachée à l'ex-UOIF par des sites tiers |
 | Amérique du Nord, 15° | 15° | 15° | — | suivante | Lu ; proposée pour les États-Unis par le Fiqh Council of North America |
 | Canada, 13° | 13° | 13° | — | suivante | Lu ; assemblée générale du Fiqh Council of North America, 27–29 octobre 2017 |
-| Maroc (officielle) | 19° | 17° | lever −3, Dhuhr +5, Maghrib +4 | la plus proche | Ajusté sur Rabat et Casablanca, ministère des Habous |
+| Maroc (officielle) | 19° | 17° | lever −3, Dhuhr +5, Maghrib +4 | la plus proche | Ajusté sur Rabat et Casablanca, ministère des Habous. Proposée aussi à Laâyoune et à Dakhla |
 | Algérie (officielle) | 18° | 17° | lever +1, Maghrib +3 | suivante | Ajusté sur le calendrier du ministère pour Alger, 2026 : arrondi à la minute suivante pour 90 à 98 % des jours, Maghrib environ 3 min 30 après le coucher |
 | Tunisie (officielle) | 18° | 18° | Dhuhr +7, Maghrib +3 | la plus proche | Ajusté sur Tunis, Institut national de la météorologie |
 | Égypte (officielle) | 19,5° | 17,5° | — | la plus proche | Lu ; fatwa 4021 de Dar al-Ifta |
@@ -54,7 +54,7 @@ Une convention d'angles n'est qu'une façon de prévoir ces signes. Les avis div
 | Singapour, Brunei (officielle) | 20° | 18° | lever +1, Dhuhr +1 | suivante | Ajusté sur le MUIS, 2026 ; le ministère de Brunei tombe à une minute près sur les mêmes angles |
 | Indonésie (officielle) | 20° | 18° ; Maghrib quand le Soleil est à 1° sous l'horizon | +2, Dhuhr +3, lever −2 | suivante | Ajusté sur Jakarta, ministère des Affaires religieuses, 2025 et 2026 |
 
-« Dhuhr — » : une convention qui arrondit à la minute la plus proche n'ajoute pas la minute prise d'office après le passage au méridien.
+« Dhuhr — » : une convention qui arrondit à la minute la plus proche n'ajoute pas la minute prise d'office après le passage au méridien. Une mosquée sur laquelle on se règle garde ces deux usages de la convention suivie jusque-là.
 
 ### Le Sénégal
 
@@ -68,7 +68,7 @@ Les mosquées d'une même ville peuvent suivre 12°, 15° ou 18°. L'application
 
 ## Les nuits d'été, au nord et au sud
 
-Au-delà d'environ 48° de latitude, le Soleil ne descend plus assez sous l'horizon en été pour 18°. Trois règles au choix, toujours marquées « ≈ », jusque dans les rappels et sur le widget :
+Au-delà d'environ 48° de latitude, le Soleil ne descend plus assez sous l'horizon en été pour 18°. Trois règles au choix. Une heure estimée se reconnaît partout : « ≈ » à l'écran du jour, dans les rappels, l'agenda et le widget, italique dans les tableaux :
 
 - **Une part de la nuit** (d'office) : le Fajr au plus tôt à *angle*/60 de la nuit avant le lever, l'Isha au plus tard à *angle*/60 après le coucher. Règle de praytimes.org. Les heures varient sans saut d'un jour à l'autre.
 - **Le 45e parallèle** : la proportion de la nuit relevée à 45° de latitude, seulement les nuits où le signe n'existe pas. Résolution du Conseil de fiqh de la Ligue islamique mondiale, 1986, pour les pays entre 48° et 66°.
@@ -76,7 +76,7 @@ Au-delà d'environ 48° de latitude, le Soleil ne descend plus assez sous l'hori
 
 Là où le Soleil ne se lève pas, ne se couche pas, ou laisse un jour ou une nuit de moins de 40 minutes, toutes les heures sont celles du 45e parallèle, à la même longitude. L'écran dit alors laquelle de ces situations se présente.
 
-**Se régler en été.** Ces nuits-là, plusieurs angles donnent la même heure estimée. Une mosquée qui affiche l'heure d'ici est donc lue comme suivant la même règle, et l'application indique le premier jour où un réglage sera sûr. Contrôle : 22 680 réglages refaits avec les heures mêmes de l'application, dans quinze villes, toute l'année et sous les trois règles, ne changent aucune heure de l'année.
+**Se régler en été.** Ces nuits-là, plusieurs angles donnent la même heure estimée. Une mosquée qui affiche l'heure d'ici est donc lue comme suivant la même règle, et l'application indique le premier jour où un réglage sera sûr. Contrôle : 22 680 réglages refaits avec les heures mêmes de l'application, dans quinze villes, toute l'année et sous les trois règles, puis comparés à sept dates de l'année : aucune heure ne bouge, pas même d'une minute.
 
 ## Le jeûne
 

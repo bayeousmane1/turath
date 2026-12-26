@@ -283,40 +283,76 @@ const QiblaCore=(()=>{
   }
 
   /* ---- Lieux ---- */
-  const plain=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’'`ʼ-]/g,' ').replace(/\s+/g,' ').trim();
+  /* Ce que l'on compare : sans accents, sans majuscules, sans apostrophes ni tirets. « st denis » vaut « Saint-Denis », et « paris 18e » « Paris 18 ». */
+  const SEULES={'ø':'o','ł':'l','ı':'i','ß':'ss','œ':'oe','æ':'ae','đ':'d','ð':'d','þ':'th','ŋ':'n','ə':'a'};
+  const plain=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[øłıßœæđðþŋə]/g,c=>SEULES[c]).replace(/[’'`ʼ‘ʻ.–-]/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/(^| )st(e?) (?=.)/g,'$1saint$2 ').replace(/(\d)(?:er|e|eme)(?= |$)/g,'$1').replace(/(^| )0+(?=\d)/g,'$1');
+  /* Des fuseaux renommés ou créés depuis 2020 : un moteur plus ancien ne les connaît que sous cet autre nom, aux mêmes heures. */
+  const ANCIENS={'Europe/Kyiv':'Europe/Kiev','America/Nuuk':'America/Godthab','America/Ciudad_Juarez':'America/Denver','America/Coyhaique':'America/Punta_Arenas'};
+  function zoneSure(z){
+    if(typeof z!=='string'||!z||z.length>60)return '';
+    for(const n of [z,ANCIENS[z]])if(typeof n==='string')try{new Intl.DateTimeFormat('fr',{timeZone:n});return n}catch{}
+    return '';
+  }
   function readPlaces(data){
-    const out=[];
+    const out=[],zones=data.fuseaux.map(z=>ANCIENS[z]?zoneSure(z):z);
     for(const [cc,rows] of Object.entries(data.pays))for(const row of rows.split('\n')){
       const [name,lat,lon,rank,zone,alias='']=row.split('\t');
-      out.push({name,cc,lat:lat/1000,lon:lon/1000,rank:+rank,zone:data.fuseaux[zone],alias,key:plain(name)+(alias?'|'+plain(alias):'')});
+      out.push({name,cc,lat:lat/1000,lon:lon/1000,rank:+rank,zone:zones[zone],alias,key:[name,...alias?alias.split('|'):[]].map(plain).join('|')});
     }
     return out;
   }
+  // La meilleure place de « q » dans les noms d'un lieu : un nom entier, un début de nom, un début de mot, ailleurs ; -1 si elle n'y est pas.
+  function fit(key,q){
+    let best=-1;
+    for(let i=key.indexOf(q);i>=0&&best<200;i=key.indexOf(q,i+1)){
+      const start=i===0||key[i-1]==='|',end=key.length===i+q.length||key[i+q.length]==='|';
+      // Un nombre qui continue n'est pas le même : « paris 1 » veut dire Paris 01, avant Paris 15.
+      const more=/\d$/.test(q)&&/\d/.test(key[i+q.length]||'');
+      best=Math.max(best,start&&!more?end?200:100:start||key[i-1]===' '?50:0);
+    }
+    return best;
+  }
   function searchPlaces(list,text,limit=12){
-    const q=plain(text);if(q.length<2)return [];
+    const q=plain(text),glued=q.replace(/ /g,'');if(q.length<2)return [];
     const hit=[];
+    for(const p of list){const n=fit(p.key,q);if(n>=0)hit.push([n+p.rank,p])}
+    // Sans les espaces : « xian », « ndjamena », « villeneuve dascq ». Un nom entier ; ou un début de nom, quand il y a peu de réponses.
+    const seen=new Set(hit.map(x=>x[1])),least=hit.length<limit?100:200;
     for(const p of list){
-      const i=p.key.indexOf(q);if(i<0)continue;
-      const start=i===0||p.key[i-1]==='|',full=start&&(p.key.length===i+q.length||p.key[i+q.length]==='|');
-      hit.push([(full?200:start?100:p.key[i-1]===' '?50:0)+p.rank,p]);
+      const n=seen.has(p)?-1:fit(p.glued??=p.key.replace(/ /g,''),glued);
+      if(n>=least)hit.push([n-20+p.rank,p]);
     }
     return hit.sort((a,b)=>b[0]-a[0]).slice(0,limit).map(x=>x[1]);
   }
   // Ce qu'on a tapé peut être un autre nom du lieu, ou un de ses quartiers : la ligne le montre, pour s'expliquer.
   const known=(p,text)=>{
-    const q=plain(text),l=p.alias.split('|');
-    return q.length<2||plain(p.name).includes(q)?'':l.find(a=>plain(a)===q)||l.find(a=>plain(a).startsWith(q))||l.find(a=>plain(a).includes(q))||'';
+    const q=plain(text),l=p.alias.split('|'),glued=t=>t.replace(/ /g,'');
+    return q.length<2||plain(p.name).includes(q)||glued(plain(p.name)).startsWith(glued(q))?''
+      :l.find(a=>plain(a)===q)||l.find(a=>plain(a).startsWith(q))||l.find(a=>plain(a).includes(q))||l.find(a=>glued(plain(a)).startsWith(glued(q)))||'';
   };
   // Un village, ou une ville qui a une plus grande homonyme dans le même pays : la grande ville la plus proche la situe.
   function landmark(list,p,among=[]){
-    if(p.rank>=36&&!among.some(o=>o!==p&&o.cc===p.cc&&o.rank>=p.rank&&plain(o.name)===plain(p.name)))return null;
-    let best=null,far=400;
-    for(const c of list){
-      if(c.rank<50||c===p||c.cc!==p.cc||Math.abs(c.lat-p.lat)>3.6)continue;
-      const km=Math.hypot((c.lat-p.lat)*111.2,turn(p.lon,c.lon)*111.2*cos(p.lat));
-      if(km<far){far=km;best={name:c.name,km}}
-    }
-    return best;
+    const same=o=>o!==p&&o.cc===p.cc&&plain(o.name)===plain(p.name);
+    if(p.rank>=36&&!among.some(o=>same(o)&&o.rank>=p.rank))return null;
+    const about=(from,least)=>{
+      let best=null,far=400;
+      for(const c of list){
+        if(c.rank<least||c===from||c.cc!==from.cc||Math.abs(c.lat-from.lat)>3.6)continue;
+        const km=Math.hypot((c.lat-from.lat)*111.2,turn(from.lon,c.lon)*111.2*cos(from.lat));
+        if(km<far&&plain(c.name)!==plain(from.name)){far=km;best={name:c.name,cc:c.cc,km}}
+      }
+      return best;
+    };
+    const best=about(p,50);
+    // Deux Mlomp, tous deux près de Ziguinchor : une plus petite ville les distingue, Oussouye pour l'un, Bignona pour l'autre.
+    return best&&among.some(o=>same(o)&&about(o,50)?.name===best.name)&&about(p,36)||best;
+  }
+  // « près d'Évreux », « près du Mans », « près de Yoff », « près de Ouakam » : le petit mot s'accorde avec le nom qui suit.
+  function near(c){
+    const n=c.name,le=c.cc!=='US'&&/^(Le|Les) (?=\S)/.exec(n);
+    if(le)return 'près '+(le[1]==='Le'?'du ':'des ')+n.slice(le[0].length);
+    return 'près '+(/^([aeuàâäéèêëîïôöùûüœ]|i(?!a)|o(?!u[aeiouàâéèêëîïô])|y(?![aeiouàâéèêëîïô])|h[yé])/i.test(n)?'d’':'de ')+n;
   }
   function nearest(list,p,max=120){
     let best=null,score=Infinity;
@@ -340,6 +376,6 @@ const QiblaCore=(()=>{
     return bins.filter(b=>b&&q.km-b.km>60);
   }
   return {KAABA,mod,turn,valid,geodesic,sphere,qibla,destination,wind,windName,magnetic,sidereal,sunEq,moonEq,sun,moon,star,planet,nightSky,sunMoments,sunHours,rasd,
-    rotate,inverse,unit,blend,yaw,fromEuler,screenUp,screenRight,pose,project,compassError,lockError,placeError,grade,walk,plain,readPlaces,searchPlaces,known,landmark,nearest,along,tan,sin,cos};
+    rotate,inverse,unit,blend,yaw,fromEuler,screenUp,screenRight,pose,project,compassError,lockError,placeError,grade,walk,plain,zoneSure,readPlaces,searchPlaces,known,landmark,near,nearest,along,tan,sin,cos};
 })();
 if(typeof module!=='undefined')module.exports=QiblaCore;

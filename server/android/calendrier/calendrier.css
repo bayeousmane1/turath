@@ -236,6 +236,7 @@ dialog.cl-feuille[open]{display:grid;gap:14px;align-content:start}
 @media(max-width:560px){html.lv-zoom .cl-ligne{flex-wrap:wrap}html.lv-zoom .cl-quoi{flex-basis:130px}html.lv-zoom :is(.cl-traditions li,.cl-ailleurs){flex-wrap:wrap;justify-content:space-between}html.lv-zoom :is(.cl-traditions,.cl-ailleurs) .cl-t-nom{order:3;flex-basis:100%}
  html.lv-zoom .cl-delais{grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr))}html.lv-zoom .cl-delai .cl-reglage{flex-wrap:wrap}html.lv-zoom .cl-delai .cl-reglage>span:first-child{flex-basis:130px}
  html.lv-zoom :is(.cl-jours .cl-case small,.cl-entetes){font-size:.6rem;letter-spacing:0}
+ html.lv-zoom :is(.cl-lune,.cl-mois-vu p){grid-template-columns:minmax(0,1fr)}
  html.lv-zoom .cl-mois-vu{display:grid;grid-template-columns:auto auto;justify-content:space-between}html.lv-zoom .cl-mois-vu p{grid-column:1/-1;grid-row:1}html.lv-zoom .cl-mois-vu>button:last-of-type{justify-self:end}}
 @media(prefers-reduced-motion:reduce){.cl-inter,.cl-inter::after{transition:none}}
 /* En tête de l'accueil : la date de l'hégire sous la date du jour */
@@ -244,3 +245,4 @@ dialog.cl-feuille[open]{display:grid;gap:14px;align-content:start}
 .cl-jour span{display:inline-flex;align-items:center;gap:5px;font-weight:650;font-size:13.5px;line-height:1.25}
 /* Des lignes équilibrées plutôt qu'un mot seul à la ligne */
 :is(.cl-nom,.cl-ou,.cl-quand,.cl-sure,.cl-invite p,.cl-bilan,.cl-f-quand){text-wrap:balance}
+@media(max-width:350px){html.lv-zoom .cl-mois-vu{grid-template-columns:minmax(0,1fr) auto}}

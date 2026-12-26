@@ -194,7 +194,7 @@ test('le Ramadan : l’écart de l’Isha change en Arabie saoudite, pas ailleur
  const t=C.jour(e,j,true).t,q={maghrib:C.dire(e,t.maghrib),isha:C.dire(e,t.isha)},u=C.caler(e,j,q,true);
  assert.deepEqual([u.isha.rond,u.isha.regle],[120,true]);
  const m=C.adopter(e,j,q,u,{fixe:true,ramadan:true});
- assert.deepEqual([m.perso,d(m,false),d(m,true)],[{fajr:18.5,isha:17,apres:90,ramadan:120},90,120]);
+ assert.deepEqual([m.perso,d(m,false),d(m,true)],[{fajr:18.5,isha:17,apres:90,ramadan:120,proche:true,midi:true},90,120]);
  assert.deepEqual(C.lire(JSON.stringify(m)),m);
  assert.equal(C.direAngles(C.convention(m)),'Fajr à 18,5°, Isha 90 min après le Maghrib (120 pendant le Ramadan)');
  // La personne suivait une autre convention : une mosquée du pays qui affiche ses 90 minutes, ou ses 120, suit quand même la règle du pays.
@@ -207,6 +207,21 @@ test('le Ramadan : l’écart de l’Isha change en Arabie saoudite, pas ailleur
  // Des angles choisis à la main n'ont pas de Ramadan à part, même en Arabie saoudite.
  assert.deepEqual([d(etat(MECQUE,{methode:'perso',perso:{fajr:18,isha:17,apres:90}}),true)],[90]);
 });
+test('en Arabie saoudite et au Qatar, un Maghrib recopié à l’heure de la prière en commun ne déplace pas l’Isha',()=>{
+ const an=J('2026-12-26'),DOHA=lieu('Doha','QA',25.2854,51.531,'Asia/Qatar'),RIYAD=lieu('Riyad','SA',24.7136,46.6753,'Asia/Riyadh');
+ for(const [l,maghrib,sorte] of [[MECQUE,'18:01','commun'],[MECQUE,'18:16','commun'],[MECQUE,'17:41','loin'],[DOHA,'17:09','commun'],[RIYAD,'17:27','commun']]){
+  const e=etat(l),h=heures(e,an),s={maghrib,isha:h[5]},r=C.caler(e,an,s);
+  assert.deepEqual([r.maghrib.sorte,r.isha.rond,r.isha.regle],[sorte,90,true],l.nom+maghrib);
+  const n=C.adopter(e,an,s,r,{fixe:true});
+  assert.deepEqual(heures(n,an),h);
+  for(let j=an;j<an+365;j+=23)for(const [k,x] of heures(n,j).entries())assert.ok(Math.abs(ecart(x,heures(e,j)[k]))<=1,`${l.nom} ${maghrib} ${k} ${j}`);   // l'arrondi de l'organisme
+  assert.deepEqual(n.mosquee.h,sorte==='commun'?{maghrib:{t:maghrib}}:{});
+  // La règle dite à la personne est celle qui sera gardée, Ramadan compris.
+  assert.equal(C.direApres(C.apresMaghrib(e,r.isha,false)),'90 min après le Maghrib'+(l.cc==='SA'?' (120 pendant le Ramadan)':''));
+ }
+ const dk=etat(DAKAR),t=C.jour(dk,an).t,v={maghrib:C.dire(dk,t.maghrib),isha:C.dire(dk,t.maghrib+60*MIN)};
+ assert.equal(C.direApres(C.apresMaghrib(dk,C.caler(dk,an,v).isha,false)),'60 min après le Maghrib');
+});
 
 test('l’état est contrôlé : rien d’étrange n’entre, rien d’utile ne se perd',()=>{
  const propre=C.net({lieu:{nom:' Touba\u202e\n ',cc:'SN',lat:14.85,lon:-15.88333333,zone:'Africa/Dakar',src:'gps'},pays:DAKAR,methode:'perso',perso:{fajr:18.25,isha:17,apres:75},asr:2,hautes:'repere',ecarts:{fajr:3,isha:-30},horloge:60,su:true,
@@ -216,6 +231,8 @@ test('l’état est contrôlé : rien d’étrange n’entre, rien d’utile ne 
  for(const brut of [null,undefined,7,'x',[],{lieu:{lat:91,lon:0}},{lieu:{lat:NaN,lon:0}},{lieu:{lat:'14',lon:0}},{methode:'nulle'},{perso:{fajr:3,isha:99,apres:1.5}},{ecarts:{fajr:31,lever:.5,__proto__:{isha:2}}},{asr:3},{hautes:'x'},{horloge:30},
   {cloches:{dhuhr:'reveil',lever:'appel',fajr:'bruit'}},{avance:{fajr:7,lever:5}},{commun:{isha:-5}},{suhur:60},{noms:'<b>'},{mosquee:{h:{dhuhr:{t:'25:00'},asr:{p:-1},fajr:'06:00',lever:{t:'07:00'}}}}])
   assert.deepEqual(C.net(brut),C.vide(),JSON.stringify(brut));
+ // Des valeurs fabriquées, que l'on ne peut même pas comparer à un nombre : toute la sauvegarde ne doit pas être refusée pour elles.
+ for(const k of ['avance','commun','cloches','ecarts','perso','lieu','mosquee','suhur','asr'])assert.deepEqual(C.net(JSON.parse(`{"${k}":{"fajr":{"toString":1,"valueOf":1},"lat":{"valueOf":1}}}`)),C.vide(),k);
  assert.deepEqual(C.lire('{'),C.vide());
  assert.equal(C.net({lieu:{lat:1,lon:1,zone:'Nulle/Part'}}).lieu.zone,'');
  assert.equal(C.unLieu({lat:0,lon:0}).nom,'Ici');
@@ -243,6 +260,11 @@ test('le nom écrit sur les images : contrôlé, gardé, et rendu par une sauveg
  const e=etat(DAKAR,{enseigne:' Dahira\u202e de l’essai\n '});assert.equal(e.enseigne,'Dahira de l’essai');
  assert.equal(etat(DAKAR,{enseigne:'x'.repeat(300)}).enseigne.length,C.NOM);assert.equal(etat(DAKAR,{enseigne:{a:1}}).enseigne,null);assert.equal(etat(DAKAR,{enseigne:''}).enseigne,'');
  assert.equal(C.reunir(etat(DAKAR),e).enseigne,'Dahira de l’essai');assert.equal(C.reunir(etat(DAKAR,{enseigne:'Le mien'}),e).enseigne,'Le mien');assert.equal(C.reunir(etat(DAKAR,{enseigne:''}),e).enseigne,'');
+ // Le nom retiré des images ne revient pas par la ligne qui dit d'où viennent les heures.
+ const m={methode:'mosquee',mosquee:{nom:'Mosquée du quartier',h:{}}};
+ assert.equal(C.origine(etat(DAKAR,m)),'Heures calculées, réglées sur Mosquée du quartier');
+ assert.equal(C.origine(etat(DAKAR,{...m,enseigne:''})),'Heures calculées, réglées sur une mosquée de la ville');
+ assert.equal(C.texte(etat(DAKAR,{...m,enseigne:''}),J('2026-12-26'),'Samedi').includes('Mosquée du quartier'),false);
  assert.equal(C.demenager(e,PARIS).enseigne,'Dahira de l’essai');
 });
 test('se régler : une Isha « 60 min après le Maghrib » suit le Maghrib de la mosquée, ses minutes comprises',()=>{
@@ -270,10 +292,10 @@ test('se régler : chaque convention se reconnaît à ses propres heures',()=>{
 test('se régler sur une mosquée qui affiche les mêmes heures ne change rien, quel que soit le jour',()=>{
  const TEMOINS=['2027-01-20','2027-03-20','2027-05-15','2027-06-21','2027-08-01','2027-10-05','2027-12-21'].map(J),ram=j=>j>=J('2027-02-08')&&j<J('2027-03-09');
  for(const l of [DAKAR,PARIS,MECQUE,lieu('Londres','GB',51.5074,-0.1278,'Europe/London'),lieu('Oslo','NO',59.91,10.75,'Europe/Oslo')])for(const c of V.LISTE)for(const hautes of C.HAUTES){
-  const e=etat(l,{methode:c.id,hautes});
+  const e=etat(l,{methode:c.id,hautes}),ailleurs=l===MECQUE&&c.id==='qatar';   // en Arabie saoudite, une Isha à 90 min suit la règle du pays, Ramadan compris
   for(let j=J('2027-01-07');j<J('2027-12-31');j+=37){
    const d=C.jour(e,j,ram(j)),s=Object.fromEntries(C.CLES.map(k=>[k,C.dire(e,d.t[k])])),r=C.caler(e,j,s,ram(j)),n=C.adopter(e,j,s,r,{fixe:!!r.isha.regle,ramadan:ram(j)});
-   for(const t of [j,...TEMOINS]){const x=C.jour(e,t,ram(t)).t,y=C.jour(n,t,ram(t)).t;for(const k of C.INSTANTS)assert.ok(Math.abs(x[k]-y[k])<=MIN,`${l.nom} ${c.id} ${hautes} réglé en ${j-J('2027-01-01')}, ${k} en ${t-J('2027-01-01')} : ${(y[k]-x[k])/MIN} min`)}
+   for(const t of [j,...TEMOINS]){const x=C.jour(e,t,ram(t)).t,y=C.jour(n,t,ram(t)).t;for(const k of C.INSTANTS)assert.ok(x[k]===y[k]||ailleurs&&k==='isha'&&ram(t),`${l.nom} ${c.id} ${hautes} réglé en ${j-J('2027-01-01')}, ${k} en ${t-J('2027-01-01')} : ${(y[k]-x[k])/MIN} min`)}
   }
  }
 });
@@ -283,7 +305,7 @@ test('refaire le réglage de sa mosquée, sur les mêmes heures : rien ne bouge,
   const e=etat(l,{methode:'mosquee',su:true,perso,ecarts});
   for(let j=J('2027-01-07');j<J('2027-12-31');j+=43){
    const d=C.jour(e,j),s=Object.fromEntries(C.CLES.map(k=>[k,C.dire(e,d.t[k])])),r=C.caler(e,j,s),n=C.adopter(e,j,s,r,{fixe:!!r.isha.regle});
-   for(const t of [j,...TEMOINS]){const x=C.jour(e,t).t,y=C.jour(n,t).t;for(const k of C.INSTANTS)assert.ok(Math.abs(x[k]-y[k])<=MIN,`${l.nom} ${JSON.stringify(perso)} ${JSON.stringify(ecarts)} refait en ${j-J('2027-01-01')}, ${k} : ${(y[k]-x[k])/MIN} min`)}
+   for(const t of [j,...TEMOINS]){const x=C.jour(e,t).t,y=C.jour(n,t).t;for(const k of C.INSTANTS)assert.equal(y[k],x[k],`${l.nom} ${JSON.stringify(perso)} ${JSON.stringify(ecarts)} refait en ${j-J('2027-01-01')}, ${k} : ${(y[k]-x[k])/MIN} min`)}
   }
  }
  // Une seule heure recopiée, l'Isha, là où elle se compte depuis le Maghrib : la règle reste entière.
@@ -292,6 +314,15 @@ test('refaire le réglage de sa mosquée, sur les mêmes heures : rien ne bouge,
  // Le lever et le coucher comptés plus bas que le bord du disque, en Jordanie, restent aussi dans la règle de la mosquée.
  const a=etat(lieu('Amman','JO',31.9539,35.9106,'Asia/Amman')),q={maghrib:heures(a,j)[4]},m=C.adopter(a,j,q,C.caler(a,j,q));
  assert.deepEqual([m.perso.matin,m.perso.soir],[2.15,2.15]);assert.deepEqual(C.lire(JSON.stringify(m)),m);
+});
+test('se régler l’hiver, au nord de 64° : les deux Asr se touchent, et l’ombre suivie ici reste',()=>{
+ for(const l of [lieu('Reykjavik','IS',64.1355,-21.8954,'Atlantic/Reykjavik'),lieu('Luleå','SE',65.5842,22.1547,'Europe/Stockholm'),lieu('Tromsø','NO',69.6492,18.956,'Europe/Oslo')])for(const asr of [1,2]){
+  const e=etat(l,{asr});
+  for(const d of ['2026-11-18','2026-12-01','2026-12-26','2027-01-20','2027-02-03']){
+   const j=J(d),h=heures(e,j)[3],n=C.adopter(e,j,{asr:h},C.caler(e,j,{asr:h}));
+   assert.equal(n.asr,asr,l.nom+d);assert.equal(heures(n,J('2027-06-21'))[3],heures(e,J('2027-06-21'))[3],l.nom+d);
+  }
+ }
 });
 test('se régler l’été, loin de l’équateur : la nuit claire se reconnaît, et la bonne date pour recommencer est dite',()=>{
  const jour=d=>d==null?null:new Date(d*C.JOUR).toISOString().slice(0,10),e=etat(PARIS),fin=d=>jour(C.finClaires(e,J(d)));
@@ -364,6 +395,68 @@ test('l’ombre de l’Asr choisie pour soi revient quand on quitte une mosquée
  // Refaire le réglage n'oublie pas le choix d'origine.
  assert.equal(regler(une,{fajr:heures(une,j)[0]}).perso.ombre,2);
 });
+test('restaurer une sauvegarde ne déplace pas l’Asr d’une mosquée déjà relevée, et n’oublie pas l’ombre choisie',()=>{
+ const j=J('2026-12-26'),LYON=lieu('Lyon','FR',45.7485,4.8467,'Europe/Paris'),asr=e=>heures(e,j)[3];
+ const regler=(o,ombre,nom='Mosquée du quartier')=>{const e=etat(PARIS,o),s={fajr:'07:07',asr:heures(etat(PARIS,{asr:ombre}),j)[3]};return C.adopter(e,j,s,C.caler(e,j,s),{nom})};
+ const une=regler({},1),deux=etat(PARIS,{methode:'lim',asr:2,hautes:'repere'});
+ // Relevée ici à une ombre : une vieille sauvegarde, où l'on en suivait deux, n'y touche pas.
+ for(const ici of [une,regler({},1,'')])for(const autre of [deux,regler({asr:2},2)]){const r=C.reunir(ici,autre);assert.deepEqual([r.asr,r.hautes,heures(r,j)],[ici.asr,ici.hautes,heures(ici,j)])}
+ // Relevée dans la sauvegarde : elle revient avec son ombre à elle, et le choix fait ici attend qu'on la quitte.
+ const r=C.reunir(etat(PARIS,{asr:2}),une);
+ assert.deepEqual([r.methode,r.asr,r.perso.ombre,asr(r)],['mosquee',1,2,asr(une)]);assert.equal(C.quitter(r,'auto').asr,2);
+ // Le choix de la personne la suit dans une autre ville, comme quand elle déménage ; celui de sa mosquée, non.
+ assert.equal(C.reunir(etat(LYON),deux).asr,2);assert.equal(C.demenager(deux,LYON).asr,2);
+ assert.equal(C.reunir(etat(LYON),regler({},2)).asr,1);assert.equal(C.reunir(etat(LYON),regler({asr:2},1)).asr,2);
+ for(const [a,b] of [[une,deux],[etat(PARIS,{asr:2}),une],[etat(LYON),deux],[etat(LYON),regler({asr:2},1)]]){const u=C.reunir(a,b);assert.deepEqual(C.reunir(u,b),u)}
+ // Trois cents fusions tirées au hasard : une mosquée relevée ici ne bouge pas d'une minute, celle qui revient est celle de la sauvegarde,
+ // l'ombre choisie pour soi ne se perd jamais, et la même sauvegarde rendue deux fois ne change plus rien.
+ let g=20261226;const un=l=>l[Math.floor((g=(g*1103515245+12345)%2147483648)/2147483648*l.length)],peu=()=>un([1,1,2]),n={ici:0,rendue:0};
+ const jours=[j,J('2027-06-21')],tout=e=>jours.map(x=>heures(e,x)),mienne=e=>e.perso.ombre||e.asr;
+ const hasard=l=>{
+  const o={asr:peu(),hautes:un(['part','part','septieme','repere'])},q=un([0,1,1,2]);
+  if(q===2)return etat(l,{...o,methode:un(V.LISTE).id});
+  if(!q)return etat(l,o);
+  const e=etat(l,o),h=heures(etat(l,{asr:peu(),methode:un(['lim','isna','douze'])}),j),s={fajr:h[0],asr:h[3],...un([{},{maghrib:h[4],isha:h[5]}])};
+  return C.adopter(e,j,s,C.caler(e,j,s),{nom:un(['','Mosquée A','Mosquée B'])});
+ };
+ for(let k=0;k<300;k++){
+  const ou=un([PARIS,PARIS,LYON]),a=hasard(PARIS),b=hasard(ou),r=C.reunir(a,b);
+  if(a.methode==='mosquee'){n.ici++;assert.deepEqual(tout(r),tout(a))}
+  else if(r.methode==='mosquee'){n.rendue++;assert.deepEqual(tout(r),tout(b))}
+  if(mienne(a)===2)assert.equal(mienne(r),2);
+  assert.deepEqual(C.reunir(r,b),r);
+ }
+ assert.ok(n.ici>50&&n.rendue>10,JSON.stringify(n));
+ // Une ombre à part n'a de sens qu'à côté d'une mosquée.
+ assert.equal('ombre' in C.net({lieu:PARIS,perso:{ombre:2}}).perso,false);
+});
+test('essayer une autre convention ne perd pas le réglage de sa mosquée : il attend à côté, et se reprend d’un geste',()=>{
+ const j=J('2026-12-26'),moi=etat(DAKAR,{asr:2}),saisie={fajr:'06:21',dhuhr:'14:15',asr:heures(etat(DAKAR),j)[3],maghrib:'18:56',isha:'19:56'};
+ const m=C.adopter(moi,j,saisie,C.caler(moi,j,saisie),{nom:'Mosquée du quartier'});
+ assert.deepEqual([m.methode,m.asr,m.perso.ombre,m.mosquee.releve],['mosquee',1,2,undefined]);
+ // L'autre convention est suivie pour de bon : ni les minutes de la mosquée, ni son ombre de l'Asr.
+ const q=C.quitter(m,'isna');
+ assert.deepEqual([q.methode,q.asr,q.ecarts,q.mosquee.nom,q.mosquee.h],['isna',2,{},m.mosquee.nom,m.mosquee.h]);
+ assert.deepEqual(heures(q,j),heures(etat(DAKAR,{methode:'isna',asr:2}),j));
+ assert.deepEqual(C.lire(JSON.stringify(q)),q);
+ // Une deuxième, une troisième : le réglage attend toujours, et revient entier. L'ombre choisie entre-temps reste celle de la personne.
+ const r=C.quitter(C.quitter(q,'douze'),'auto');
+ assert.deepEqual(r.mosquee.releve,q.mosquee.releve);
+ assert.deepEqual(C.reprendre(r),m);assert.deepEqual(heures(C.reprendre(r),j),heures(m,j));
+ assert.equal(C.reprendre({...r,asr:1}).perso.ombre,undefined);
+ assert.deepEqual(C.reprendre(moi),moi);
+ // Il voyage avec sa ville, revient par une sauvegarde, et une mosquée quittée exprès n'est pas remise en route par une vieille copie.
+ assert.deepEqual(C.demenager(C.demenager(q,PARIS),DAKAR).mosquee,q.mosquee);
+ assert.deepEqual(C.reunir(C.vide(),q),q);
+ const reunie=C.reunir(q,m);assert.deepEqual([reunie.methode,reunie.mosquee.releve],['isna',q.mosquee.releve]);
+ // Ici, des minutes réglées à la main : elles restent, et le relevé de la sauvegarde attend à côté au lieu de se perdre.
+ const main=C.reunir(etat(DAKAR,{ecarts:{fajr:2}}),m);
+ assert.deepEqual([main.methode,main.ecarts],['auto',{fajr:2}]);assert.deepEqual(heures(C.reprendre(main),j),heures(m,j));
+ // Un nouveau réglage remplace l'ancien ; un relevé abîmé est nettoyé, valeur par valeur.
+ assert.equal(C.adopter(q,j,{fajr:'06:30'},C.caler(q,j,{fajr:'06:30'})).mosquee.releve,undefined);
+ assert.deepEqual(C.net({lieu:DAKAR,mosquee:{releve:{perso:{fajr:99,isha:'x',apres:60},ecarts:{fajr:99,isha:4,lune:3},asr:7}}}).mosquee.releve,{perso:{fajr:18,isha:17,apres:60},ecarts:{isha:4},asr:1});
+ for(const x of [null,3,'x'])assert.equal('releve' in C.net({mosquee:{releve:x}}).mosquee,false);
+});
 test('en voyage : la règle des nuits claires et la correction de l’horloge attendent dans leur ville',()=>{
  const OSLO=lieu('Oslo','NO',59.91,10.75,'Europe/Oslo');
  for(const o of [{hautes:'repere'},{horloge:60}]){const e=etat(OSLO,o),r=C.demenager(C.demenager(e,DAKAR),OSLO);assert.deepEqual([r.hautes,r.horloge],[e.hautes,e.horloge])}
@@ -396,6 +489,8 @@ test('restaurer une sauvegarde : un appareil neuf reprend tout, un appareil rég
  // À Dakar : les heures ne changent pas, les réglages de Paris attendent qu'on y retourne, et les rappels reviennent s'il n'y en avait aucun.
  const r=C.reunir(etat(DAKAR,{asr:2}),paris);
  assert.deepEqual([r.lieu.nom,r.methode,r.asr,r.cloches,r.pays.nom],['Dakar','auto',2,{fajr:'reveil'},'Touba']);
+ // Rentré à Touba avec la sauvegarde faite à Paris : l'autre ville devient Paris, pas Touba une seconde fois ; une autre ville choisie ici reste.
+ assert.deepEqual([C.reunir(etat(TOUBA),paris).pays.nom,C.reunir(etat(TOUBA,{pays:DAKAR}),paris).pays.nom],['Paris','Dakar']);
  assert.deepEqual(C.reunir(etat(DAKAR,{cloches:{isha:'doux'}}),paris).cloches,{isha:'doux'});
  assert.deepEqual(C.reunir(etat(DAKAR,{avance:{asr:10}}),paris).cloches,{});
  assert.deepEqual(r.gardes.map(g=>[g.lieu.nom,g.mosquee.nom,g.ecarts]),[['Paris','Ma mosquée',{maghrib:3}]]);
@@ -470,8 +565,17 @@ test('une autre mosquée ne reprend pas les heures en commun de la première, et
 });
 test('en France aussi, l’heure de la prière en commun est proposée quand elle s’explique autant qu’un angle',()=>{
  const e=etat(PARIS),j=J('2026-12-26'),debut=C.minutes(heures(e,j)[5]);
+ // Le Fajr de 07:13 est peut-être celui d'une mosquée à 18°, qui appelle à 06:48 et prie ensemble vingt-cinq minutes plus tard : on demande.
+ for(const h of ['06:53','06:58','07:03','07:08','07:13','07:18'])assert.equal(C.caler(e,j,{fajr:h}).fajr.autre?.sorte,'commun',h);
+ assert.equal(C.caler(e,j,{fajr:heures(e,j)[0]}).fajr.autre,undefined);
  for(const n of [10,15,20])assert.deepEqual(C.caler(e,j,{isha:C.heure(debut+n)}).isha.autre,{sorte:'commun'},String(n));
  assert.equal(C.caler(e,j,{isha:C.heure(debut+2)}).isha.autre,undefined);
+ // Deux à quatre minutes après l'heure d'ici : une marge de prudence, qui se garde toute l'année ; pas une heure fixe, notée à part.
+ const l=[PARIS,DAKAR,lieu('Tunis','TN',36.819,10.1658,'Africa/Tunis'),lieu('Karachi','PK',24.8608,67.0104,'Asia/Karachi'),lieu('Le Caire','EG',30.0626,31.2497,'Africa/Cairo')];
+ for(const x of l)for(const jour of ['2026-12-26','2027-03-20'])for(const [cle,k] of [['fajr',0],['isha',5]])for(const n of [2,3,4]){
+  const e=etat(x),j=J(jour),h=C.minutes(heures(e,j)[k])+n;
+  assert.equal(C.caler(e,j,{[cle]:C.heure(h)})[cle].sorte,'angle',`${x.nom} ${jour} ${cle} +${n}`);
+ }
 });
 test('les rappels : à l’appel, avant l’appel, avant la prière en commun, dans l’ordre',()=>{
  const e=etat(DAKAR,{cloches:{fajr:'reveil',maghrib:'appel'},avance:{fajr:20},commun:{dhuhr:10,isha:10},mosquee:{h:{dhuhr:{t:'14:15'}}}}),ms=Date.parse('2026-12-26T06:00:00Z'),r=C.rappels(e,ms,1);
@@ -526,6 +630,9 @@ test('le paquet porte aussi la date lunaire de chaque jour, pour le widget, ou a
  }
  // Le 26 décembre 2026 est le 16 Rajab 1448.
  assert.equal(p.lune.slice(2,4),'g7');
+ // Un mois qui peut commencer un jour plus tôt ou plus tard est marqué, douze plus haut : le widget écrira « ≈ 1er Ramadan ».
+ const doute=C.paquet(e,ms,()=>false,30,j=>({...lune(j),doute:j-p.depart>10}),K.MOIS).lune;
+ for(const k of [0,10,11,29]){const h=K.hegire(p.depart+k,cal);assert.equal(parseInt(doute[2*k+1],36),h.mois+(k>10?12:0),k)}
  // Un seul jour hors du calendrier, et le widget se passe de date lunaire plutôt que d'en montrer une fausse.
  const sans=C.paquet(e,ms,()=>false,30,j=>j===p.depart+29?null:lune(j),K.MOIS);
  assert.equal('lune' in sans,false);assert.equal('mois' in sans,false);
@@ -553,6 +660,8 @@ test('le message texte dit la ville, le jour, les heures et la convention',()=>{
  assert.match(C.texte(m,J('2026-12-26'),'x'),/\nFajr : [\s\S]*\nHeures calculées, réglées sur une mosquée de la ville$/);
  assert.match(C.texte(C.net({...m,mosquee:{...m.mosquee,nom:'Masjid'}}),J('2026-12-26'),'x'),/réglées sur Masjid$/);
  assert.match(C.texte(etat(PARIS,{methode:'lim'}),J('2027-06-21'),'x'),/Isha · Gee : ≈ \d\d:\d\d/);
+ // « Mes propres angles » : lesquels ? Celui qui lit doit pouvoir les retrouver.
+ assert.match(C.texte(etat(PARIS,{methode:'perso',perso:{fajr:16,isha:15}}),J('2026-12-26'),'x'),/\nHeures calculées, angles choisis à la main : Fajr à 16°, Isha à 15°$/);
 });
 test('un an d’heures se calcule d’un trait',()=>{
  const e=etat(lieu('Touba','SN',14.85,-15.88,'Africa/Dakar')),t=process.hrtime.bigint();C.paquet(e,Date.parse('2026-12-26T12:00:00Z'));

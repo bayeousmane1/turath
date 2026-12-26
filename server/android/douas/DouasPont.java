@@ -52,8 +52,9 @@ final class DouasPont {
         else host.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     void install(){
-        // Un arrêt forcé retire les alarmes sans prévenir : la prochaine est reposée à chaque ouverture.
-        try{DouasRappel.programmer(host);}catch(RuntimeException ignored){}
+        // Un arrêt forcé retire les alarmes sans prévenir : la prochaine est reposée à chaque ouverture. Un rappel dû, qu'Android n'a pas encore
+        // livré, est montré d'abord : sans cela, l'alarme de demain prendrait sa place, et il serait perdu.
+        try{DouasRappel.sonner(host);DouasRappel.programmer(host);}catch(RuntimeException ignored){}
         if(!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))return;
         WebViewCompat.addWebMessageListener(web,"TurathDouas",Collections.singleton(ORIGIN),(view,message,origin,mainFrame,reply)->{
             if(!mainFrame||!ORIGIN.equals(origin.toString()))return;

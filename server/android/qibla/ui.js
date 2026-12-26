@@ -143,7 +143,7 @@ const Qibla=(()=>{
     mem.place={lat:fix.lat,lon:fix.lon,acc:Math.round(fix.acc),src:'gps',at:fix.at,label:old?.src==='gps'?old.label:'Ta position',cc:old?.src==='gps'?old.cc:''};
     keep();closeSheet('lieu');
     if(old){mapPath=null;cityKey='';paintPlace();slowPaint()}else repaint();
-    try{const c=C.nearest(await readPlaces(),mem.place);if(mem.place?.src==='gps'){mem.place.label=c?(c.km>12?'Près de ':'')+c.name:'Ta position';mem.place.cc=c?c.cc:'';keep();paintPlace()}}catch{}
+    try{const c=C.nearest(await readPlaces(),mem.place);if(mem.place?.src==='gps'){mem.place.label=c?c.km>12?C.near(c).replace('p','P'):c.name:'Ta position';mem.place.cc=c?c.cc:'';keep();paintPlace()}}catch{}
   }
   async function getJSON(name){const r=await fetch('qibla/'+name);if(!r.ok)throw Error('absent');return r.json()}
   const readPlaces=()=>loading.p||=getJSON('lieux.json').then(d=>places=C.readPlaces(d)).catch(er=>{loading.p=null;throw er});
@@ -318,7 +318,7 @@ const Qibla=(()=>{
     const p=mem.place,m=model();
     return `<p>La direction suit le plus court chemin sur la Terre (ellipsoïde WGS84). Ici, la boussole s’écarte du vrai nord de ${Math.abs(m.declination).toFixed(1).replace('.',',')}° vers l’${m.declination<0?'ouest':'est'} : TURÂTH corrige cet écart avec le modèle magnétique mondial 2025.</p>
       <p>Soleil, lune et étoiles sont calculés sur l’appareil, à moins d’un dixième de degré. Position : ${p.lat.toFixed(4).replace('.',',')} ; ${p.lon.toFixed(4).replace('.',',')}. Rien n’est envoyé.</p>
-      <p>Villes : GeoNames (CC BY 4.0). Côtes et frontières : Natural Earth. Champ magnétique : NOAA et British Geological Survey. Le tracé des frontières ne prend pas parti.</p>`;
+      <p>Villes : GeoNames (CC BY 4.0). Communes du Sénégal : © les contributeurs d’OpenStreetMap (ODbL). Côtes et frontières : Natural Earth. Champ magnétique : NOAA et British Geological Survey. Le tracé des frontières ne prend pas parti.</p>`;
   }
   function lockShadow(){
     const src=sens.g||sens.q;if(!src){tell('Cet appareil n’a pas de capteur d’orientation. L’aiguille dorée suffit.');return}
@@ -406,8 +406,8 @@ const Qibla=(()=>{
   function paintWay(){
     const chip=$('.qb-map .qb-chip');if(chip){chip.textContent=spin?'Suit l’appareil':'Nord en haut';chip.setAttribute('aria-pressed',String(spin));chip.hidden=!have()}
     const el=$('.qb-way');if(!el)return;const q=C.qibla(mem.place),w=places?C.along(places,mem.place):[];
-    const names=w.map(x=>x.name),said=names.length>1?names.slice(0,-1).join(', ')+' et '+names[names.length-1]:names.join('');
-    el.textContent=`${distance(q.km)} en ligne droite sur le globe.`+(said?` La ligne passe près de ${said}.`:'')+' Depuis le centre, directions et distances sont exactes.';
+    const names=w.map((x,i)=>i?x.name:C.near(x)),said=names.length>1?names.slice(0,-1).join(', ')+' et '+names[names.length-1]:names.join('');
+    el.textContent=`${distance(q.km)} en ligne droite sur le globe.`+(said?` La ligne passe ${said}.`:'')+' Depuis le centre, directions et distances sont exactes.';
   }
 
   /* ---- Vue RA ---- */
@@ -481,7 +481,7 @@ const Qibla=(()=>{
   }
   function closeSheet(kind){const d=$('.qb-sheet');if(d?.open&&(!kind||kind===sheetKind)){d.close();sheetKind='';if(walkRun)endWalk()}}
   const cityRow=(p,i,text='')=>{
-    const near=C.landmark(places,p,found),by=near?', '+(near.km<60?(/^[aeiouyàâäéèêëîïôöùûü]/i.test(near.name)?'près d’':'près de '):'vers ')+near.name:'';
+    const near=C.landmark(places,p,found),by=near?', '+(near.km<60?C.near(near):'vers '+near.name):'';
     return `<li><button type="button" data-qb="ville" data-i="${i}"><b>${esc(p.name)}</b><small>${esc([C.known(p,text),country(p.cc)+by].filter(Boolean).join(' · '))}</small></button></li>`;
   };
   let found=[];

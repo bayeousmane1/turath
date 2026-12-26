@@ -56,7 +56,7 @@ function ouvrirBoite(){
    saisie=setTimeout(()=>ecrit(moi),350)
   });
   boite.addEventListener('close',()=>{
-   tour++;x=null;clearTimeout(saisie);boite.replaceChildren();if(atelier){atelier.width=atelier.height=0;atelier=null}
+   tour++;x=null;clearTimeout(saisie);saisie=0;boite.replaceChildren();if(atelier){atelier.width=atelier.height=0;atelier=null}
    // Refermée sans passer par le retour arrière (touche Échap, texte seul) : on rend le pas d'historique pris à l'ouverture.
    pasC.rendre()
   });
@@ -156,7 +156,7 @@ const actes={
   if(pont()){await confier(l);const r=await demander({op:'garder',nombre:l.length});if(!r.ok)throw Error(r.e||'bad');return l.length>1?`${maj(o.nom)}s enregistrées dans ta galerie, dossier TURATH.`:`${maj(o.nom)} enregistrée dans ta galerie, dossier TURATH.`}
   telecharger(l,o);return rangees(o,l.length)
  }),
- texte(){const {texte,titre}=x;boite.close();partager(texte,titre)}
+ texte(){if(saisie)ecrit(x);const {texte,titre}=x;boite.close();partager(typeof texte==='function'?texte():texte,titre)}
 };
 const charger=adresse=>new Promise(ok=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=adresse});
 /* L'outil des cartes de texte : ce que la feuille attend de toute sorte d'image.
@@ -171,7 +171,8 @@ async function ouvrir(source,suite={}){
  if(!m)return false;
  return deplier(deTexte(m),suite,async moi=>{if(!m.image)return;const i=await charger(m.image);if(!i)m.image='';if(moi===x)moi.o=deTexte(m,i)})
 }
-/* Ouvre la même feuille pour des images composées par une autre rubrique : « outil » a la forme de deTexte. */
+/* Ouvre la même feuille pour des images composées par une autre rubrique : « outil » a la forme de deTexte. Le texte seul peut être une
+   fonction, quand il dépend de ce que l'on écrit dans la feuille. */
 const planches=(outil,suite={})=>deplier(outil,suite);
 async function deplier(o,suite,avant){
  choix=lireChoix(o);ouvrirBoite();

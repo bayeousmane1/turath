@@ -52,13 +52,18 @@ final class PriereRegles {
             int a=k*CINQ+p*3;
             return c.charAt(a)=='-'?0:(base(k)+nombre(c,a,3))*MIN;
         }
-        /** Le jour lunaire, tel que le calendrier de l'application le compte : deux signes par jour, le quantième et le mois. */
+        /** Le jour lunaire, tel que le calendrier de l'application le compte : deux signes par jour, le quantième et le mois ; douze de plus
+            quand ce mois peut commencer un jour plus tôt ou plus tard. */
         void lune(String l,String[] m){
             if(l==null||m==null||m.length!=12||l.length()!=jours()*2||!l.matches("[0-9a-z]+"))return;
-            for(int k=0;k<l.length();k+=2){int j=nombre(l,k,1),n=nombre(l,k+1,1);if(j<1||j>30||n<1||n>12)return;}
+            for(int k=0;k<l.length();k+=2){int j=nombre(l,k,1),n=nombre(l,k+1,1);if(j<1||j>30||n<1||n>24)return;}
             lune=l;mois=new String[12];for(int k=0;k<12;k++)mois[k]=ligne(m[k],"",24);
         }
-        String hegire(int k){if(lune.isEmpty())return "";int j=nombre(lune,k*2,1);return (j==1?"1er":""+j)+" "+mois[nombre(lune,k*2+1,1)-1];}
+        String hegire(int k){
+            if(lune.isEmpty())return "";
+            int j=nombre(lune,k*2,1),n=nombre(lune,k*2+1,1)-1;
+            return (n>11?"≈ ":"")+(j==1?"1er":""+j)+" "+mois[n%12];
+        }
         /** Les heures estimées, quand la nuit ne devient pas assez sombre : un signe par jour, un bit par prière. */
         void flou(String f){if(f!=null&&f.length()==jours()&&f.matches("[0-9a-v]+"))flou=f;}
         boolean estimee(int k,int p){return !flou.isEmpty()&&(nombre(flou,k,1)>>p&1)==1;}

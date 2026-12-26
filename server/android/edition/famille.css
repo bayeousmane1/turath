@@ -47,3 +47,5 @@ html.lv-bold [lang=ar]{font-weight:inherit}
 .lv-sample{font-size:20px;line-height:1.7;margin:8px 0}
 .lv-sample[lang=ar]{font-family:'Noto Naskh Arabic','Amiri',serif;font-size:30px;text-align:center}
 html.lv-zoom #wird-space .wr-top>*{white-space:nowrap}
+/* La date et « Rechercher » passent l'un sous l'autre, plutôt que de couper la date en trois lignes. */
+html.lv-zoom .t-day{flex-wrap:wrap}

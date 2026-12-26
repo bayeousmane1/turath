@@ -77,7 +77,7 @@ const deja=()=>{try{return !!localStorage.getItem(VU)}catch{return true}};
 const vu=()=>{try{localStorage.setItem(VU,'1')}catch{}};
 /* La date de l'hégire et le Ramadan viennent du calendrier de la personne, avec les mois qu'elle a réglés sur l'annonce. */
 const hegire=j=>K.hegire(j,Calendrier.lire()),ramadan=j=>hegire(j)?.mois===9;
-const lune=j=>{const x=hegire(j);return x&&{jour:x.jour,mois:x.mois}};
+const lune=j=>{const x=hegire(j);return x&&{jour:x.jour,mois:x.mois,doute:!!moisLunaire(x)?.limite}};
 
 /* ---- Android ---- */
 const pont=()=>window.TurathPriere||null;
@@ -117,7 +117,7 @@ async function allumer(){
 }
 
 /* ---- L'état de l'écran ---- */
-let vue={j:null,mois:null,an:0},ici=false,feuilleNom='',feuilleArg='',calage=null,villes=null,trouvees=[],voisines=[],cible='lieu',quete=0,taireGps=null,battement=0,signature='',jourPeint=null,mot='',dOu='';
+let vue={j:null,mois:null,an:0},ici=false,feuilleNom='',feuilleArg='',calage=null,villes=null,trouvees=[],voisines=[],cible='lieu',quete=0,taireGps=null,motGps='',renoncer=null,patience=0,battement=0,signature='',jourPeint=null,mot='',dOu='';
 const ouSuisJe=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'';
 const pays=cc=>{try{return cc?new Intl.DisplayNames(['fr'],{type:'region'}).of(cc):''}catch{return ''}};
 /* Une heure. Estimée, elle porte son signe partout où on la lit. */
@@ -177,6 +177,8 @@ function ligne(et,y,x){
  return `<li class="${['pr-l','pr-h-'+cle,s?'pr-l-suite':cours?'pr-l-cours':x.auj&&y.t<=x.ms?'pr-l-passe':''].filter(Boolean).join(' ')}">${D.astre(cle)}<div class="pr-l-txt"><p><span class="pr-l-noms"><span class="pr-l-nom">${e(nomDe(et,cle))}</span><span class="pr-l-ar" lang="ar" dir="rtl">${y.ar}</span></span><span class="pr-l-heure">${hr(et,y.t,y.estime)}</span></p>${sous||mosquee?`<p><span class="pr-l-wo">${e(sous)}</span>${mosquee}</p>`:''}</div>
   ${pont()?touche('cloche:'+cle,signe(quelque?{doux:'vibre',reveil:'reveil'}[et.cloches[cle]]||'sonne':'muette',22),'pr-cloche',` aria-pressed="${!!quelque}"`+dit(`Rappel ${nomDe(et,cle)} : ${quelque&&!et.cloches[cle]?'avant la prière':SONNERIES[et.cloches[cle]||'']}`)):''}</li>`;
 }
+/* La ligne qui nomme la convention s'ouvre d'un toucher : un lecteur d'écran entend la convention, puis ce que la ligne ouvre. */
+const VIENNENT='<span class="pr-vh">. D’où viennent ces heures ?</span>';
 /* Entre deux prières, une ligne dit l'heure qu'il est : c'est là que l'on en est de la journée. */
 const maintenant=(et,x,vers)=>`<li class="pr-l-la pr-h-${vers}"><span class="pr-l-point"></span><span>${hr(et,x.ms)}${x.m.courante?` · ${e(nomDe(et,x.m.courante.cle))} en cours`:x.jour.polaire?'':' · le soleil est levé'}</span></li>`;
 function leJour(et,x){
@@ -185,13 +187,13 @@ function leJour(et,x){
  if(x.auj&&x.m.suivante.j>x.j)li.push(`<li class="pr-l-lever pr-l-demain pr-h-fajr"><span class="pr-l-pt"></span><span class="pr-l-nom">Demain, ${e(nomDe(et,x.m.suivante.cle))}</span><span class="pr-l-heure">${hr(et,x.m.suivante.t,x.m.suivante.estime)}</span></li>`);
  return `<section class="pr-jour${pont()?'':' pr-muet'}" id="pr-jour" aria-label="Les heures du jour">
   <div class="pr-date">${touche('hier',signe('recul'),'pr-rond',dit('Jour précédent')+(x.j<=x.m.j-366?' disabled':''))}
-   ${touche('auj',`<strong>${e(mots.join(' '))} <span>${an}</span></strong>${hijri?`<small>${e(hijri)}</small>`:''}${x.auj?'':'<em>Revenir à aujourd’hui</em>'}`,'pr-d-txt',x.auj?' disabled':dit(`${jour}. Revenir à aujourd’hui`))}
+   ${touche('auj',`<strong>${e(mots.join(' '))} <span>${an}</span></strong>${hijri?`<small>${e(hijri)}</small>`:''}${x.auj?'':'<em>Revenir à aujourd’hui</em>'}`,'pr-d-txt',x.auj?' disabled':dit(`${[jour,hijri].filter(Boolean).join(', ')}. Revenir à aujourd’hui`))}
    ${touche('demain',signe('avance'),'pr-rond',dit('Jour suivant')+(x.j>=x.m.j+366?' disabled':''))}</div>
   <ol class="pr-liste">${li.join('')}</ol>
   ${l.some(y=>y.commun!=null)?touche('commun',`${signe('mosquee',20)}<span>Prière en commun${et.mosquee.nom?` à <b>${e(et.mosquee.nom)}</b>`:' : tes heures'}</span>`,'pr-legende'):''}
   ${l.some(y=>y.estime)?`<p class="pr-note">${signe('info',16)}<span>≈ ${x.jour.polaire?`Ces jours-ci, le Soleil ${POLE[C.clarte(et,x.j).genre]} ici : ces heures sont celles du 45ᵉ parallèle.`:'Ces nuits-ci, le ciel ne devient pas assez sombre : l’heure est estimée.'} ${touche('comment','Comment ?','pr-lien')}</span></p>`:''}
   ${C.aDemander(et)?`<p class="pr-note">${signe('info',16)}<span>Dans ta région, les mosquées ne suivent pas toutes le même calcul. ${touche('reconnaitre','Laquelle est la tienne ?','pr-lien')}</span></p>`:''}
-  <p class="pr-source">${touche('comment',`${e(et.methode==='mosquee'?'D’après ta mosquée':c.nom)} · ${e(C.direAngles(c))}`,'pr-lien',dit('D’où viennent ces heures ?'))}</p></section>`;
+  <p class="pr-source">${touche('comment',`${e(et.methode==='mosquee'?'D’après ta mosquée':c.nom)} · ${e(C.direAngles(c))}${VIENNENT}`,'pr-lien')}</p></section>`;
 }
 /* Pendant le Ramadan : la fin du repas, la rupture, et ce qui reste avant la prochaine des deux. */
 const finRepas=(et,d)=>d.t.fajr-MIN-et.suhur*MIN;
@@ -221,10 +223,11 @@ function lePays(et,x){
  return touche('pays',`${D.vitre(p.lieu,x.ms,PriereSoleil.meridien(p.lieu,m.j),true)}<span class="pr-p-corps"><span class="pr-p-txt"><span class="pr-p-sur">${ailleurs(et)[1]}</span><strong>${e(p.lieu.nom)}</strong>${autre?`<small>Il y est ${hr(p,x.ms)}</small>`:''}</span>
   <span class="pr-p-h"><b>${e(nomDe(et,m.suivante.cle))} ${hr(p,m.suivante.t,m.suivante.estime)}</b><small>${dit2}</small></span></span>`,'pr-carte pr-pays',' id="pr-pays"');
 }
+const AUTREMENT='Tu suis une autre convention en ce moment';
 function laMosquee(et){
- const regle=et.methode==='mosquee',nom=et.mosquee.nom;
+ const regle=et.methode==='mosquee',nom=et.mosquee.nom,quittee=!!et.mosquee.releve;
  return `<section class="pr-carte pr-ma" aria-label="Ma mosquée"><div class="pr-ma-tete"><div><p class="pr-p-sur">Ma mosquée</p><h2 class="pr-carte-t" dir="auto">${e(nom||(regle?'Réglé sur ses heures':'Elle affiche d’autres heures ?'))}</h2></div>${D.silhouette()}</div>
-  ${rang(regle?'mosquee':'caler','reglage',regle?'Ses heures et son réglage':'Régler sur ma mosquée',regle?C.direAngles(C.convention(et)):'Recopie ses heures une fois')}
+  ${rang(regle||quittee?'mosquee':'caler','reglage',regle||quittee?'Ses heures et son réglage':'Régler sur ma mosquée',regle?C.direAngles(C.convention(et)):quittee?AUTREMENT:'Recopie ses heures une fois')}
   ${rang('#prieres/ecran','ecran','Écran de la mosquée','Les heures en grand, sur une télé ou une tablette')}</section>`;
 }
 function entrees(et,x){
@@ -241,8 +244,8 @@ function alerte(et){
  const l=!tel.permis?['Les notifications de TURÂTH sont coupées : aucun appel ne sonnera.','permis','Les autoriser']
   :tel.bride?['Android limite la batterie de TURÂTH : les appels ne sonneront pas, application fermée.','batterie','Ouvrir les réglages']
   :!tel.exact?['Android peut retarder l’appel, parfois d’une heure. Autorise les alarmes pour qu’il sonne à la minute.','exact','Autoriser']
-  :Object.values(et.cloches).includes('appel')&&tel.appel?.coupe?['Le rappel « Appel à la prière » est coupé dans les réglages d’Android.','canal:appel','Le rétablir']
-  :et.cloches.fajr==='reveil'&&tel.reveil?.coupe?['Le « Réveil du Fajr » est coupé dans les réglages d’Android.','canal:reveil','Le rétablir']:null;
+  :Object.values(et.cloches).includes('appel')&&tel.appel?.coupe?['Le rappel « Appel à la prière » est coupé, ou rendu silencieux, dans les réglages d’Android.','canal:appel','Le rétablir']
+  :et.cloches.fajr==='reveil'&&tel.reveil?.coupe?['Le « Réveil du Fajr » est coupé, ou rendu silencieux, dans les réglages d’Android.','canal:reveil','Le rétablir']:null;
  return l?`<div class="pr-alerte" role="status">${signe('alerte',20)}<p>${l[0]}</p><div>${touche(l[1],l[2],'pr-plein')}</div></div>`:'';
 }
 function ecart(et,x){
@@ -302,7 +305,7 @@ const estimees=r=>{const nuit=r.some(q=>!q.polaire&&q.estime.some(Boolean)),pole
 function tableau(et,l,ram,titre){
  const r=rangs(et,l,ram);
  return `<div class="pr-carte pr-table"><table><caption class="pr-vh">${e(titre)}</caption><thead><tr><th scope="col">Jour</th>${colonnes(et,ram).map(c=>`<th scope="col">${e(c.nom)}</th>`).join('')}</tr></thead><tbody>${r.map(q=>
-  `${q.lunaison?`<tr class="pr-lunaison"><th colspan="7" scope="rowgroup">${signe('lune',14)} ${e(q.lunaison)}</th></tr>`:''}<tr class="${[q.cours?'pr-auj':'',q.ven?'pr-ven':''].filter(Boolean).join(' ')}"${q.cours?' aria-current="date"':''}><th scope="row"><b>${q.haut}</b> ${q.lune?`<i>${q.lune}</i> `:''}<small>${q.sigle}${q.bref?' '+q.bref:''}</small></th>${q.heures.map((t,i)=>`<td${q.estime[i]?' class="pr-est"':''}>${t}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  `${q.lunaison?`<tr class="pr-lunaison"><th colspan="7" scope="rowgroup">${signe('lune',14)} ${e(q.lunaison)}</th></tr>`:''}<tr class="${[q.cours?'pr-auj':'',q.ven?'pr-ven':''].filter(Boolean).join(' ')}"${q.cours?' aria-current="date"':''}><th scope="row"><b>${q.haut}</b> ${q.lune?`<i>${q.lune}</i> `:''}<small>${q.sigle}${q.bref?' '+q.bref:''}</small></th>${q.heures.map((t,i)=>`<td${q.estime[i]?' class="pr-est"><span class="pr-vh">environ </span>':'>'}${t}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
   ${estimees(r)?`<p class="pr-note">${signe('info',16)}<span>${estimees(r)} ${touche('comment','Comment ?','pr-lien')}</span></p>`:''}`;
 }
 const jours=(a,n)=>Array.from({length:n},(_,i)=>a+i);
@@ -311,7 +314,7 @@ const debutMois=n=>Date.UTC(Math.floor(n/12),n%12,1)/C.JOUR;
 const nomMois=n=>maj(new Date(debutMois(n)*C.JOUR).toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}));
 const nav=(op,titre,sous,gauche,droite)=>`<div class="pr-nav">${touche(op+':-1',signe('recul'),'pr-rond',dit('Avant')+(gauche?'':' disabled'))}<p aria-live="polite"><strong>${e(titre)}</strong>${sous?`<small>${e(sous)}</small>`:''}</p>${touche(op+':1',signe('avance'),'pr-rond',dit('Après')+(droite?'':' disabled'))}</div>`;
 const gestes=(quoi,et)=>`<div class="pr-gestes">${touche('partager:'+quoi,`${signe('image',19)} Partager en image`,'pr-plein')}${pont()?'':touche('agenda',`${signe('agenda',19)} Dans mon agenda`,'pr-contour')}</div>
- <p class="pr-source">${touche('comment',`${e(C.convention(et).nom)} · ${e(C.direAngles(C.convention(et)))}`,'pr-lien',dit('D’où viennent ces heures ?'))}</p>`;
+ <p class="pr-source">${touche('comment',`${e(C.convention(et).nom)} · ${e(C.direAngles(C.convention(et)))}${VIENNENT}`,'pr-lien')}</p>`;
 function lunaisons(n){
  const a=debutMois(n),b=debutMois(n+1)-1,x=hegire(a),y=hegire(b);
  return !x||!y?'':x.rang===y.rang?`${K.MOIS[x.mois-1]} ${x.an}`:`${K.MOIS[x.mois-1]} – ${K.MOIS[y.mois-1]} ${y.an}`;
@@ -342,9 +345,10 @@ function pageRamadan(et){
 }
 
 /* Ce que dit une image à partager : le jour, le mois ou le Ramadan de l'écran d'où l'on part. */
+const source=et=>{const c=C.convention(et);return `${C.origine(et,c)} · ${C.direAngles(c)}`};
 function fiche(quoi){
- const et=lire(),h=et.mosquee.h,c=C.convention(et),commun=k=>h[k].t||`${h[k].p} min après l’appel`;
- const f={quoi,p:et.lieu,ville:et.lieu.nom,enseigne:et.enseigne??et.mosquee.nom,source:`${C.origine(et,c)} · ${C.direAngles(c)}`};
+ const et=lire(),h=et.mosquee.h,commun=k=>h[k].t||`${h[k].p} min après l’appel`;
+ const f={quoi,p:et.lieu,ville:et.lieu.nom,enseigne:et.enseigne??et.mosquee.nom,source:source(et)};
  if(quoi==='jour'){
   const x=contexte(et),{j}=x,jeune=ramadan(j);
   return {...f,midi:PriereSoleil.meridien(et.lieu,j),t:x.jour.t,dates:dates(et,j),j,
@@ -353,7 +357,9 @@ function fiche(quoi){
     commun:y.commun!=null&&!y.tot?`${y.jumua&&h.jumua?'vendredi':'en commun'} ${C.dire(et,y.commun)}`:''}))};
  }
  const ram=quoi==='ramadan',m=ram?prochainRamadan(vue.an):null,n=vue.mois??moisDe(C.jourDe(et,Date.now())),a=ram?m.debut:debutMois(n),l=jours(a,ram?m.longueur:debutMois(n+1)-a),milieu=a+(l.length>>1),lignes=rangs(et,l,ram);
- const ensemble=[...C.CLES.filter(k=>h[k]).map(k=>`${nomDe(et,k)} ${commun(k)}`),...h.jumua?['Vendredi '+commun('jumua')]:[]];
+ // Une heure en commun qui tomberait, ne serait-ce qu'un jour, avant le début du temps ne s'écrit pas au bas de l'affiche.
+ const tot=new Set(l.flatMap(j=>C.lignes(et,j,ramadan(j)).filter(y=>y.tot).map(y=>y.jumua&&h.jumua?'jumua':y.cle)));
+ const ensemble=[...C.CLES.filter(k=>h[k]&&!tot.has(k)).map(k=>`${nomDe(et,k)} ${commun(k)}`),...h.jumua&&!tot.has('jumua')?['Vendredi '+commun('jumua')]:[]];
  return {...f,midi:PriereSoleil.meridien(et.lieu,milieu),t:C.jour(et,milieu,ram).t,titre:ram?'Ramadan '+m.an:nomMois(n),sous:ram?entreDates(m):lunaisons(n),colonnes:colonnes(et,ram),lignes,forts:ram?[0,4]:[],
   pied:[...ensemble.length?['Prière en commun : '+ensemble.join(' · ')]:[],...ram?['Le premier jour dépend du croissant : l’annonce fait foi.']:[],...estimees(lignes)?[estimees(lignes)]:[]]};
 }
@@ -369,7 +375,7 @@ function resumeCloche(et,cle){
 const ligneEtat=(ok,image,titre,sous,op,mot)=>`<li class="${ok?'pr-bon':'pr-manque'}">${signe(image,20)}<span><strong>${titre}</strong><small>${sous}</small></span>${ok?signe('coche',19):touche(op,mot,'pr-mini')}</li>`;
 function leSon(sorte,titre,sous){
  const s=tel[sorte]||{};
- return `<div class="pr-son"><span><strong>${titre}</strong><small>${e(s.coupe?'Coupé dans les réglages d’Android':s.muet?'Sans son':s.perdu?`Le son choisi n’est plus sur le téléphone. À sa place : ${s.nom||sous}`:s.nom||sous)}</small></span>
+ return `<div class="pr-son"><span><strong>${titre}</strong><small>${e(s.coupe?'Coupé, ou silencieux, dans les réglages d’Android':s.muet?'Sans son':s.perdu?`Le son choisi n’est plus sur le téléphone. À sa place : ${s.nom||sous}`:s.nom||sous)}</small></span>
   <div>${touche('essayer:'+sorte,`${signe('jouer',17)} Écouter`,'pr-mini')}${tel.importer?touche('son:'+sorte,`${signe('son',17)} Choisir un son`,'pr-mini'):touche('canal:'+sorte,'Changer','pr-mini')}${s.mien?touche('sondefaut:'+sorte,'Son du téléphone','pr-mini'):''}</div></div>`;
 }
 function blocAndroid(et){
@@ -383,8 +389,10 @@ function blocAndroid(et){
    ${ligneEtat(tel.exact,'reveil','À la minute près',tel.exact?'Alarmes autorisées':'Android peut retarder l’appel, parfois d’une heure','exact','Autoriser')}
    ${ligneEtat(!tel.bride,'pile','Batterie',tel.bride?'Limitée : les appels seront bloqués':'Sans limite d’Android','batterie','Changer')}
 </ul>
-   ${tel.silence&&Object.values(et.cloches).includes('appel')?`<p class="pr-note">${signe('taire',16)}<span>Ton téléphone est en silencieux : l’appel ne fera pas de bruit. Le « réveil du Fajr », lui, sonne quand même.</span></p>`:''}
-   <p class="pr-aide">Sur Samsung, ajoute aussi TURÂTH aux « Applications jamais en veille » : Réglages, Batterie, Limites d’utilisation en arrière-plan.</p>
+   ${tel.silence&&Object.values(et.cloches).includes('appel')?`<p class="pr-note">${signe('taire',16)}<span>Ton téléphone est en silencieux, en « Ne pas déranger », ou le volume des notifications est à zéro : l’appel ne fera pas de bruit.${tel.sourd?'':' Le « réveil du Fajr », lui, sonne quand même.'}</span></p>`:''}
+   ${tel.sourd&&et.cloches.fajr==='reveil'?`<p class="pr-note">${signe('taire',16)}<span>Le volume des alarmes est à zéro, ou le téléphone est en silence total : le réveil du Fajr ne fera pas de bruit.</span></p>`:''}
+   <p class="pr-aide">Sur Samsung, ajoute aussi TURÂTH aux « Applications jamais en veille » : Réglages, Batterie, Limites d’utilisation en arrière-plan.</p>${tel.dort?`
+   <p class="pr-aide">Ouvre TURÂTH au moins une fois tous les trois mois : sinon Android l’endort, et ses rappels s’arrêtent.</p>`:''}
    <h2>Les sons</h2><div class="pr-carte pr-bloc">${leSon('appel','L’appel','Son des notifications')}${leSon('reveil','Le réveil du Fajr','Son des alarmes')}
    <p class="pr-aide">Tu as l’enregistrement d’un appel que tu aimes ? Choisis le fichier : il reste sur ton téléphone.</p></div>`:''}`;
 }
@@ -407,7 +415,7 @@ function pageReglages(et){
  return `${tete('Mes réglages',et.lieu.nom,'prieres',touche('comment',signe('info'),'pr-rond',dit('D’où viennent ces heures ?')))}
   ${alerte(et)}
   <h2>Mes rappels</h2>${blocAndroid(et)}
-  <h2>Ma mosquée</h2><div class="pr-carte pr-bloc">${rang('caler','mosquee',et.methode==='mosquee'?m.nom||'Réglé sur ma mosquée':'Régler sur ma mosquée',et.methode==='mosquee'?'Refaire le réglage':'Recopie ses heures une fois')}
+  <h2>Ma mosquée</h2><div class="pr-carte pr-bloc">${rang(m.releve?'mosquee':'caler','mosquee',et.methode==='mosquee'?m.nom||'Réglé sur ma mosquée':m.releve?m.nom||'Ma mosquée':'Régler sur ma mosquée',et.methode==='mosquee'?'Refaire le réglage':m.releve?AUTREMENT:'Recopie ses heures une fois')}
    ${rang('commun','agenda','Les heures de la prière en commun',n?pl(n,'heure notée','heures notées'):'Celles où l’on prie ensemble, vendredi compris')}
    ${rang('ville','lieu',et.lieu.nom,'Changer de ville')}
    ${rang(p?'pays':'ville:pays','monde',p?p.nom:ailleurs(et)[0],p?'Suivie de loin':'Ses heures à côté des tiennes')}</div>
@@ -432,10 +440,12 @@ function pageEcran(et){
 const rebours=ms=>ms>MIN?C.duree(ms):Math.ceil(ms/1000)+' s';
 const montrer=(et,ms)=>`${C.dire(et,ms)}<small>:${String(new Date(ms).getUTCSeconds()).padStart(2,'0')}</small>`;
 function devetir(mur=true){clearTimeout(nus);document.body.classList.remove('pr-nu');if(mur)nus=setTimeout(denuder,6000)}
-/* Le bouton qu'on vient de toucher ne garde pas la barre à l'écran ; au clavier, elle reste tant qu'on y est. */
+/* Le bouton qu'on vient de toucher ne garde pas la barre à l'écran ; au clavier, elle reste tant qu'on y est. Un nom tapé dans une feuille
+   ouverte par-dessus n'est pas « être au clavier » sur le mur. */
+let clavier=false;
 function denuder(){
  const f=document.activeElement;
- if(f?.closest('.pr-mur-b')&&!f.matches(':focus-visible'))f.blur();
+ if(f?.closest('.pr-mur-b')&&!(clavier&&f.matches(':focus-visible')))f.blur();
  document.body.classList.add('pr-nu');
 }
 let verrou=null,eveille=false;
@@ -460,9 +470,15 @@ function peindre(){
  // Le clavier reste là où il était : la page vient d'être redessinée sous lui.
  if(garde)(z.querySelector(`[data-pr="${CSS.escape(garde)}"]`)||z.querySelector(`[href="${CSS.escape(garde)}"]`))?.focus({preventScroll:true});
  if(!et.lieu)proches();
+ if(motGps)dirGps(motGps);                            // une recherche en cours, ou son échec, reste écrit
 }
 let taille=14;
-function rafraichir(){if(ici)peindre();if(boite?.open)rouvrir()}
+function rafraichir(){
+ if(ici)peindre();
+ // Quelqu'un est en train d'écrire dans la feuille : la redessiner lui ferait perdre le champ et le clavier.
+ const a=document.activeElement;
+ if(boite?.open&&!(a?.tagName==='INPUT'&&boite.contains(a)))rouvrir();
+}
 /* L'écran avance avec l'heure : chaque minute, ou chaque seconde sur le mur de la mosquée. */
 function battre(){
  clearTimeout(battement);
@@ -512,8 +528,7 @@ function feuille(){
  d.addEventListener('click',ev=>{const r=d.getBoundingClientRect();if(ev.target===d&&(ev.clientY<r.top||ev.clientX<r.left||ev.clientX>r.right||ev.clientY>r.bottom))fermer()});
  d.addEventListener('close',()=>{
   feuilleNom='';feuilleArg='';calage=null;mot='';
-  // En quittant l'écran, on n'éteint rien : la Qibla vient peut-être d'allumer ses capteurs.
-  if(ici)lacher();else{quete++;taireGps=null}
+  if(ici)lacher();else oublier();
   d.replaceChildren();pasF.rendre();
   // Le bouton d'où l'on vient a pu être redessiné sous la feuille : le clavier y revient.
   if(ici&&dOu&&(document.activeElement||document.body)===document.body)$(`#pr-page [data-pr="${CSS.escape(dOu)}"]`)?.focus({preventScroll:true});
@@ -558,7 +573,7 @@ const laVille=v=>({nom:v.name,cc:v.cc,lat:v.lat,lon:v.lon,zone:v.zone,src:'ville
 /* La ligne dit pourquoi elle est là (l'autre nom, le quartier qu'on a tapé) et distingue deux lieux du même nom. */
 const rangVille=(v,i,l,q)=>{
  const autre=QiblaCore.known(v,q),pres=QiblaCore.landmark(villes,v,l);
- return `<li>${touche('choisir:'+i,`<strong dir="auto">${e(v.name)}</strong><small>${e([autre,pays(v.cc)+(pres?`, ${pres.km<60?/^[aeiouyàâäéèêëîïôöùûü]/i.test(pres.name)?'près d’':'près de ':'vers '}${pres.name}`:'')].filter(Boolean).join(' · '))}</small>`,'')}</li>`;
+ return `<li>${touche('choisir:'+i,`<strong dir="auto">${e(v.name)}</strong><small>${e([autre,pays(v.cc)+(pres?`, ${pres.km<60?QiblaCore.near(pres):'vers '+pres.name}`:'')].filter(Boolean).join(' · '))}</small>`,'')}</li>`;
 };
 /* Certains téléphones appellent encore leur fuseau par son ancien nom (Asia/Calcutta) : on cherche alors, une fois, celui de la liste
    que l'appareil tient pour le même. */
@@ -595,15 +610,19 @@ async function montrerVilles(q){
  // Un lecteur d'écran entend le compte, pas toute la liste à chaque lettre.
  $('#pr-compte').textContent=QiblaCore.plain(q).length<2?'':trouvees.length?pl(trouvees.length,'ville','villes'):'Aucune ville';
 }
-function dirGps(t){for(const z of document.querySelectorAll('.pr-gps')){z.textContent=t;z.hidden=!t}}
+function dirGps(t){motGps=t;for(const z of document.querySelectorAll('.pr-gps')){z.textContent=t;z.hidden=!t}}
 const GPS={cherche:'Recherche de ta position…',refus:'La position est refusée. Choisis ta ville : les heures seront justes aussi.',jamais:'La position est refusée. Autorise-la dans les réglages d’Android, ou choisis ta ville.',eteint:'La localisation est coupée sur cet appareil. Allume-la, ou choisis ta ville.',rien:'Aucun signal ici. Approche-toi d’une fenêtre, ou choisis ta ville.'};
 /* Une recherche abandonnée (on a choisi sa ville, fermé la feuille, relancé) ne change plus rien, et le récepteur s'éteint. */
-function lacher(){quete++;taireGps?.();taireGps=null;dirGps('')}
+function lacher(){taireGps?.();oublier();dirGps('')}
+/* En changeant d'écran, on ne dit rien au récepteur : la Qibla vient peut-être de l'allumer. */
+function oublier(){quete++;taireGps=null;motGps='';renoncer=null;clearTimeout(patience)}
+/* Cinquante secondes, l'écran allumé. Éteint, le récepteur s'arrête ; il repart avec lui, et le compte aussi. */
+function patienter(){clearTimeout(patience);if(renoncer&&!document.hidden)patience=setTimeout(renoncer,50000)}
 function situer(){
  lacher();
  const moi=quete,q=window.TurathQibla,rate=k=>{if(moi===quete){lacher();dirGps(GPS[k])}};
  const pris=p=>{if(moi!==quete||!QiblaCore.valid(p))return;lacher();arriver(p,quete)};
- dirGps(GPS.cherche);setTimeout(()=>rate('rien'),50000);
+ dirGps(GPS.cherche);renoncer=()=>rate('rien');patienter();
  if(q){
   taireGps=()=>{try{q.postMessage('{"action":"stop"}')}catch{}};
   q.onmessage=ev=>{let r;try{r=JSON.parse(ev.data)}catch{return}
@@ -616,7 +635,7 @@ function situer(){
 async function arriver(p,moi){
  let v=null;try{v=QiblaCore.nearest(await chargerVilles(),p)}catch{}
  if(moi!==quete)return;                               // le temps de lire la liste, on a choisi une ville ou changé d'écran
- prendre({nom:v?(v.km>12?'Près de ':'')+v.name:'Ma position',cc:v?v.cc:'',lat:p.lat,lon:p.lon,zone:ouSuisJe(),src:'gps'});
+ prendre({nom:v?v.km>12?maj(QiblaCore.near(v)):v.name:'Ma position',cc:v?v.cc:'',lat:p.lat,lon:p.lon,zone:ouSuisJe(),src:'gps'});
 }
 function prendre(l){
  lacher();
@@ -624,7 +643,7 @@ function prendre(l){
  garder(n);vue.j=null;vue.mois=null;dirGps('');peindre();battre();
  if(C.aDemander(n)){feuilleReconnaitre();return}
  fermer();
- notice(revient?`${n.lieu.nom} : les réglages de ta mosquée sont revenus.`:laisse?`${n.lieu.nom} : ${C.convention(n).nom}. Tes réglages de ${avant.lieu.nom} t’attendent là-bas.`:`C’est prêt : ${n.lieu.nom}.`);
+ notice(revient?`${n.lieu.nom} : les réglages de ta mosquée sont revenus.`:laisse?`${n.lieu.nom} : ${C.convention(n).nom}. Au retour, les réglages de ta mosquée reviendront.`:`C’est prêt : ${n.lieu.nom}.`);
 }
 /* Là où les mosquées ne suivent pas toutes le même calcul : on montre les heures, on ne parle pas d'angles. */
 function feuilleReconnaitre(){
@@ -641,7 +660,7 @@ function feuilleCloche(cle){
  ouvrir('cloche','Rappel : '+nom,`<h3>Quand le temps commence</h3><div class="pr-options" role="radiogroup" aria-label="À l’heure">${sons.map(([v,t,d,i])=>touche(`sonne:${cle}:${v}`,`${signe(i,21)}<span><strong>${t}</strong><small>${e(d)}</small></span>${v===s?signe('coche',20):''}`,'pr-option',` role="radio" aria-checked="${v===s}"`)).join('')}</div>
   <h3>Un peu avant</h3>${choix('avant:'+cle,minutesDe(),et.avance[cle]||0,'Avant l’heure')}
   ${aCommun(et,cle)?`<h3>Avant la prière en commun</h3>${choix('communav:'+cle,minutesDe(),et.commun[cle]||0,'Avant la prière en commun')}`:''}
-  ${touche('partout:'+cle,'Faire pareil pour les cinq prières','pr-contour pr-large')}
+  ${touche('partout:'+cle,s||et.avance[cle]?'Faire pareil pour les cinq prières':'Rien non plus pour les quatre autres','pr-contour pr-large')}
   ${tel&&s&&s!=='doux'?touche('essayer:'+s,`${signe('jouer',18)} Écouter`,'pr-lien'):''}`,'',cle);
 }
 
@@ -649,9 +668,9 @@ function feuilleCloche(cle){
    n'est « celle du pays » que là où l'État publie les heures. */
 function feuilleMosquee(){
  const et=lire(),m=et.mosquee;
- if(et.methode!=='mosquee'&&!Object.keys(m.h).length&&!m.nom){calage=null;feuilleCaler();return}
+ if(et.methode!=='mosquee'&&!Object.keys(m.h).length&&!m.nom&&!m.releve){calage=null;feuilleCaler();return}
  ouvrir('mosquee',m.nom||'Ma mosquée',`<p class="pr-aide">${et.methode==='mosquee'?`Les heures suivent celles que tu as recopiées : ${e(C.direAngles(C.convention(et)))}.`:`Les heures suivent la convention : ${e(C.convention(et).nom)}.`}</p>
-  ${rang('commun','agenda','Les heures de la prière en commun','Vendredi compris')}${rang('caler','mosquee',et.methode==='mosquee'?'Refaire le réglage':'Régler sur ma mosquée','Recopier les heures affichées aujourd’hui')}
+  ${m.releve?rang('reprendre-mosquee','coche',`Suivre de nouveau ${m.nom||'ma mosquée'}`,C.direAngles(C.convention(C.reprendre(et)))):''}${rang('commun','agenda','Les heures de la prière en commun','Vendredi compris')}${rang('caler','mosquee',et.methode==='mosquee'||m.releve?'Refaire le réglage':'Régler sur ma mosquée','Recopier les heures affichées aujourd’hui')}
   ${et.methode==='mosquee'?touche('oublier-mosquee',`Revenir à la convention : ${e(V.duPays(et.lieu.cc).nom)}`,'pr-lien'):''}`);
 }
 function feuilleCaler(){
@@ -664,20 +683,24 @@ function feuilleCaler(){
   <p class="pr-aide">Une seule heure suffit pour commencer. Laisse vide ce que tu ne connais pas.</p>`);
 }
 const minutesDites=n=>n===0?'à la minute près':n>0?`et ${n} min de plus`:`et ${-n} min de moins`;
-function lecture(et,cle,r){
- const nom=nomDe(et,cle);
+function lecture(et,cle,r,polaire){
+ // Comptée depuis le Maghrib, l'Isha est suivie telle quelle, même si aucun angle ne l'explique.
+ if(cle==='isha'&&r.rond&&calage.fixe)return ['coche','Le temps commence','Comptée depuis le Maghrib.'];
  if(r.sorte==='commun')return ['mosquee','L’heure où l’on prie ensemble','TURÂTH la note à part : le temps, lui, commence plus tôt.'];
  if(r.sorte==='loin')return ['alerte','Heure inattendue','Trop loin de l’heure d’ici aujourd’hui. Vérifie-la ; elle ne sera pas suivie.'];
- if(cle==='isha'&&r.rond&&calage.fixe)return ['coche','Le temps commence',`Toujours ${r.rond} min après le Maghrib.`];
- if(r.sorte==='angle')return ['coche','Le temps commence',r.estime?`Heure estimée comme ici, ${minutesDites(r.ecart)} : la nuit reste trop claire pour ${C.deg(r.angle)}.`:`Soleil à ${C.deg(r.angle)} sous l’horizon, ${minutesDites(r.ecart)}.`];
- return ['coche','Le temps commence',cle==='asr'&&r.ombre===2?`Ombre double (école hanafite), ${minutesDites(r.ecart)}.`:r.ecart?`Comme ici, ${minutesDites(r.ecart)}.`:'Comme ici, à la minute près.'];
+ if(r.sorte==='angle')return ['coche','Le temps commence',r.estime?polaire?`Heure du 45ᵉ parallèle, comme ici, ${minutesDites(r.ecart)}.`:`Heure estimée comme ici, ${minutesDites(r.ecart)} : la nuit reste trop claire pour ${C.deg(r.angle)}.`:`Soleil à ${C.deg(r.angle)} sous l’horizon, ${minutesDites(r.ecart)}.`];
+ if(cle==='asr'&&r.ombre!==et.asr)return ['coche','Le temps commence',`${r.ombre===2?'Deux ombres (école hanafite)':'Une ombre'}, ${minutesDites(r.ecart)}.`];
+ // Par rapport à l'heure affichée ici, que la personne vient de lire : les minutes de prudence du pays y sont déjà.
+ const ici=C.dire(et,C.jour(et,calage.j,ramadan(calage.j)).t[cle]);
+ return ['coche','Le temps commence',`Comme ici, ${minutesDites((C.minutes(calage.saisie[cle])-C.minutes(ici)+2160)%1440-720)}.`];
 }
+const dureeApres=(et,r)=>C.direApres(C.apresMaghrib(et,r,ramadan(calage.j)));
 function feuilleLecture(){
- const et=lire(),{r,saisie}=calage,l=C.CLES.filter(c=>r[c]),sur=(r.fajr||r.isha)&&C.finClaires(et,calage.j);
- ouvrir('calage','Ce que TURÂTH comprend',`<ul class="pr-lecture">${l.map(c=>{const [image,t,s]=lecture(et,c,r[c]),a=r[c].autre;
+ const et=lire(),{r,saisie}=calage,l=C.CLES.filter(c=>r[c]),sur=(r.fajr||r.isha)&&C.finClaires(et,calage.j),polaire=C.jour(et,calage.j,ramadan(calage.j)).polaire;
+ ouvrir('calage','Ce que TURÂTH comprend',`<ul class="pr-lecture">${l.map(c=>{const [image,t,s]=lecture(et,c,r[c],polaire),rond=c==='isha'&&r[c].rond&&(r[c].sorte!=='loin'||r[c].regle),a=!(rond&&calage.fixe)&&r[c].autre;
    return `<li class="pr-l-${r[c].sorte}">${signe(image,20)}<span><strong>${e(nomDe(et,c))} <time>${saisie[c]}</time></strong><b>${t}</b><small>${e(s)}</small>${a?touche('caler-autre:'+c,a.sorte==='commun'?'Non, c’est l’heure où l’on prie ensemble':'Non, c’est le début du temps','pr-lien'):''}
-    ${c==='isha'&&r[c].rond&&r[c].sorte!=='loin'?`<span class="pr-reglage"><span>Toujours ${r[c].rond} min après le Maghrib</span>${bascule('caler-fixe',calage.fixe,`Isha toujours ${r[c].rond} min après le Maghrib`)}</span>`:''}</span></li>`}).join('')}</ul>
-  ${sur?`<p class="pr-aide">En ce moment, la nuit d’ici reste trop claire : plusieurs règles donnent la même heure du Fajr et de l’Isha. Refais ce réglage à partir du ${jourEtMois(sur)}, il sera plus sûr.</p>`:''}${l.every(c=>r[c].sorte==='loin')?`<p class="pr-aide">Aucune de ces heures ne ressemble à celles d’ici aujourd’hui. Vérifie la ville, ou la feuille.</p>${touche('caler-corriger','Corriger','pr-plein pr-large')}`:touche('adopter',`${signe('coche',19)} Suivre cette mosquée`,'pr-plein pr-large')}`,'caler-corriger');
+    ${rond?`<span class="pr-reglage"><span>Toujours ${dureeApres(et,r[c])}</span>${bascule('caler-fixe',calage.fixe,`Isha toujours ${dureeApres(et,r[c])}`)}</span>`:''}</span></li>`}).join('')}</ul>
+  ${sur?`<p class="pr-aide">${polaire?`Ces jours-ci, le Soleil ${POLE[C.clarte(et,calage.j).genre]} ici : toutes les heures sont celles du 45ᵉ parallèle.`:'En ce moment, la nuit d’ici reste trop claire : plusieurs règles donnent la même heure du Fajr et de l’Isha.'} Refais ce réglage à partir du ${jourEtMois(sur)}, il sera plus sûr.</p>`:''}${l.every(c=>r[c].sorte==='loin'&&!r[c].regle)?`<p class="pr-aide">Aucune de ces heures ne ressemble à celles d’ici aujourd’hui. Vérifie la ville, ou la feuille.</p>${touche('caler-corriger','Corriger','pr-plein pr-large')}`:touche('adopter',`${signe('coche',19)} Suivre cette mosquée`,'pr-plein pr-large')}`,'caler-corriger');
 }
 /* Les heures où la mosquée prie ensemble. */
 const APRES=[5,10,15,20,25,30,45];
@@ -692,12 +715,12 @@ function feuilleCommun(){
   ${touche('fermer','C’est bon','pr-plein pr-large')}`);
 }
 function feuilleConvention(){
- const et=lire(),d=V.duPays(et.lieu.cc);
+ const et=lire(),d=V.duPays(et.lieu.cc),suivie=et.methode==='mosquee',relevee=suivie||!!et.mosquee.releve;
  ouvrir('convention','La convention',`<p class="pr-aide">Elle dit de combien de degrés le Soleil est sous l’horizon au Fajr et à l’Isha. Certaines ajoutent aussi quelques minutes de prudence aux autres heures.</p>
-  <div class="pr-options" role="radiogroup" aria-label="La convention">${touche('methode:auto',`<span><strong>${d.officielle?'Celle du pays':'Proposée ici'}</strong><small>${e(d.nom)} · ${e(C.direAngles(d))}</small></span>${et.methode==='auto'?signe('coche',20):''}`,'pr-option',` role="radio" aria-checked="${et.methode==='auto'}"`)}
-   ${et.methode==='mosquee'?touche('mosquee',`<span><strong>${e(et.mosquee.nom||'Ta mosquée')}</strong><small>${e(C.direAngles(C.convention(et)))}</small></span>${signe('coche',20)}`,'pr-option',' role="radio" aria-checked="true"'):''}
+  <div class="pr-options" role="radiogroup" aria-label="La convention">${touche('methode:auto',`<span><strong>${d.officielle&&et.lieu.cc!=='EH'?'Celle du pays':'Proposée ici'}</strong><small>${e(d.nom)} · ${e(C.direAngles(d))}</small></span>${et.methode==='auto'?signe('coche',20):''}`,'pr-option',` role="radio" aria-checked="${et.methode==='auto'}"`)}
+   ${relevee?touche('methode:mosquee',`<span><strong>${e(et.mosquee.nom||'Ta mosquée')}</strong><small>${e(C.direAngles(C.convention(C.reprendre(et))))}</small></span>${suivie?signe('coche',20):''}`,'pr-option',` role="radio" aria-checked="${suivie}"`):''}
    ${V.LISTE.map(c=>touche('methode:'+c.id,`<span><strong>${e(c.nom)}</strong><small>${e(C.direAngles(c))}</small></span>${et.methode===c.id?signe('coche',20):''}`,'pr-option',` role="radio" aria-checked="${et.methode===c.id}"`)).join('')}</div>
-  ${touche('caler',`${signe('mosquee',19)} Plutôt suivre ma mosquée`,'pr-contour pr-large')}`);
+  ${touche('caler',`${signe('mosquee',19)} ${relevee?'Refaire le réglage de ma mosquée':'Plutôt suivre ma mosquée'}`,'pr-contour pr-large')}`);
 }
 /* L'autre ville, en entier. */
 function feuillePays(){
@@ -725,13 +748,13 @@ function feuilleComment(){
  const et=lire(),c=et.lieu?C.convention(et):V.duPays(''),haute=et.lieu&&C.fragile(et.lieu.lat,Math.max(c.fajr||0,c.apres?0:c.isha||0));
  // Les minutes ajoutées, celles de la convention et celles que la personne a réglées : l'heure affichée les compte, la ligne les dit.
  const mg=c.marges||{},bas=a=>`Soleil à ${C.deg(a)} sous l’horizon`,avec=(cle,t)=>{const n=(mg[cle]||0)+(et.ecarts[cle]||0);return t+(n?', '+minutesDites(n):'')};
- const ici={fajr:avec('fajr',bas(c.fajr)),dhuhr:avec('dhuhr','Le midi solaire'+(mg.dhuhr==null?', une minute après':'')),asr:avec('asr',`L’ombre, en plus de celle de midi, vaut ${et.asr===2?'deux':'une'} fois la hauteur`),maghrib:avec('maghrib',c.soir?bas(c.soir):'Le disque a disparu'),isha:avec('isha',c.apres?C.direApres(c):bas(c.isha))};
+ const ici={fajr:avec('fajr',bas(c.fajr)),dhuhr:avec('dhuhr','Le midi solaire'+(c.midi||mg.dhuhr!=null?'':', une minute après')),asr:avec('asr',`L’ombre, en plus de celle de midi, vaut ${et.asr===2?'deux':'une'} fois la hauteur`),maghrib:avec('maghrib',c.soir?bas(c.soir):'Le disque a disparu'),isha:avec('isha',c.apres?C.direApres(c):bas(c.isha))};
  ouvrir('comment','D’où viennent ces heures ?',`<div class="pr-comment"><p>Du Soleil. TURÂTH calcule sa position pour ta ville, sur ton appareil. Ces calculs ont été comparés aux éphémérides de la NASA : ils tombent à quelques secondes près.</p>
   <ul>${C.PRIERES.map(p=>`<li><strong>${e(nomDe(et,p.cle))}</strong><q lang="ar" dir="rtl">${LIVRE[p.cle][0]}</q><span>« ${LIVRE[p.cle][1].replace(/\.$/,'')} »</span><small>Ici : ${ici[p.cle]}</small></li>`).join('')}</ul>
   <p class="pr-aide">Citations : la <i>Risâla</i> d’Ibn Abî Zayd al-Qayrawânî, manuel malikite. Traduction de TURÂTH.</p>
   <h3>Pourquoi l’heure change d’une mosquée à l’autre</h3><p>L’aube et la fin de la rougeur se voient plus ou moins tôt selon le ciel. Pour les prévoir, chacun choisit un angle : c’est la convention. Ici : <strong>${e(c.nom)}</strong>. ${et.lieu?.cc==='SN'&&c.id==='lim'?'Nous n’avons trouvé aucun angle publié par une autorité au Sénégal ; celui-ci est courant dans la région.':'Aucune n’est la seule juste.'}</p>
-  ${haute?'<p>Loin de l’équateur, certaines nuits d’été ne deviennent jamais assez sombres. L’heure est alors estimée, et porte le signe ≈.</p>':''}
-  ${et.lieu&&C.clarte(et,C.jourDe(et,Date.now())).genre?'<p>Près des pôles, il y a des jours où le Soleil ne se lève pas, ou ne se couche pas. Toutes les heures sont alors celles du 45ᵉ parallèle, à la même longitude, et portent ce signe.</p>':''}
+  ${haute?'<p>Loin de l’équateur, certaines nuits d’été ne deviennent jamais assez sombres. L’heure est alors estimée : elle porte le signe ≈, et dans les tableaux elle est en italique.</p>':''}
+  ${et.lieu&&C.clarte(et,C.jourDe(et,Date.now())).genre?'<p>Près des pôles, il y a des jours où le Soleil ne se lève pas, ou ne se couche pas. Toutes les heures sont alors celles du 45ᵉ parallèle, à la même longitude, et se reconnaissent de la même façon.</p>':''}
   <p><strong>Ta mosquée fait foi.</strong> Si elle affiche autre chose, règle TURÂTH sur elle : c’est fait en une minute.</p>
   <p>Beaucoup de listes donnent, pour certaines prières, l’heure où l’on prie ensemble. TURÂTH donne celle où le temps commence, et affiche l’autre à côté.</p>
   <p class="pr-note">${signe('info',16)}<span>TURÂTH n’envoie rien : ni ta ville, ni tes heures.</span></p></div>
@@ -742,8 +765,6 @@ function feuilleComment(){
 const change=f=>{const n=C.net(JSON.parse(JSON.stringify(lire())));f(n);garder(n)};
 const son=(cle,v)=>change(n=>{if(v)n.cloches[cle]=v;else delete n.cloches[cle]});
 const suite=()=>{peindre();rouvrir()};
-/* Quitter le réglage de sa mosquée : ses minutes s'en vont, et l'ombre de l'Asr redevient celle que la personne avait choisie. */
-const quitter=n=>{n.asr=n.perso.ombre||n.asr;delete n.perso.ombre;n.ecarts={}};
 const deux=a=>{const k=a.indexOf(':');return [a.slice(0,k),a.slice(k+1)]};
 const RATE={vieux:'Il faut Android 10 pour choisir son propre son. Tu peux en choisir un dans les réglages du téléphone.',fichiers:'Aucune application ne permet de choisir un fichier sur ce téléphone.',lourd:'Ce fichier est trop lourd : 15 Mo au plus.',type:'Ce fichier n’est pas un son que le téléphone sait lire.',long:'Ce son dure plus de dix minutes.',place:'La copie du son a échoué : vérifie la place libre.',occupe:'Un choix de son est déjà ouvert.',permis:'Autorise d’abord les notifications de TURÂTH.',widget:'Pose-le depuis l’écran d’accueil : appuie longtemps sur le fond, puis Widgets, puis TURÂTH.'};
 const suivi=async(op,plus,delai)=>{const r=await android(op,plus,delai);rafraichir();if(r&&!r.ok&&RATE[r.e])avis(RATE[r.e]);return r};
@@ -782,7 +803,10 @@ const actes={
  partout(cle){
   const et=lire(),s=et.cloches[cle]||'';
   change(n=>{for(const c of C.CLES){const v=s==='reveil'&&c!=='fajr'?'appel':s;if(v)n.cloches[c]=v;else delete n.cloches[c];if(et.avance[cle])n.avance[c]=et.avance[cle];else delete n.avance[c]}});
-  fermer();peindre();notice('Les cinq prières ont le même rappel.');if(C.sonne(lire()))allumer();
+  fermer();peindre();
+  const reste=C.sonne(lire());
+  notice(s==='reveil'?'Le Fajr sonne comme un réveil, les quatre autres avec le son de l’appel.':s||et.avance[cle]?'Les cinq prières ont le même rappel.':'Les cinq rappels sont coupés.'+(reste?' Ceux d’avant la prière en commun restent.':''));
+  if(reste)allumer();else livrer().then(rafraichir);
  },
  toutes(){change(n=>{for(const c of C.CLES)n.cloches[c]=n.cloches[c]&&n.cloches[c]!=='doux'?n.cloches[c]:'appel'});vu();peindre();notice('Le téléphone sonnera aux cinq prières.');allumer()},
  aucune(){change(n=>{n.cloches={};n.avance={};n.commun={}});peindre();notice('Tous les rappels sont coupés.');livrer().then(rafraichir)},
@@ -804,11 +828,18 @@ const actes={
   const c=calage,n=C.adopter(lire(),c.j,c.saisie,c.r,{fixe:c.fixe,nom:c.nom,ramadan:ramadan(c.j)});
   garder(n);fermer();peindre();notice(`C’est réglé : TURÂTH suit ${n.mosquee.nom||'ta mosquée'}.`);
  },
- 'oublier-mosquee'(){change(n=>{n.methode='auto';quitter(n)});fermer();peindre();notice(`Convention : ${C.convention(lire()).nom}. Les heures de la prière en commun sont gardées.`)},
+ 'oublier-mosquee'(){garder(C.quitter(lire(),'auto'));fermer();peindre();notice(`Convention : ${C.convention(lire()).nom}. Les heures de la prière en commun sont gardées.`)},
  'commun-sorte'(cle,b){change(n=>{if(!b.value)delete n.mosquee.h[cle];else if(b.value==='t'){const et=lire(),j=C.jourDe(et,Date.now()),t=C.jour(et,j,ramadan(j)).t[cle==='jumua'?'dhuhr':cle];n.mosquee.h[cle]={t:C.dire(et,Math.ceil((t+10*MIN)/(5*MIN))*5*MIN)}}else n.mosquee.h[cle]={p:+b.value.slice(1)}});suite();$(`#pr-boite [data-change="commun-${b.value==='t'?'heure':'sorte'}:${cle}"]`)?.focus()},
  'commun-heure'(cle,b){if(C.minutes(b.value)==null)return;change(n=>{n.mosquee.h[cle]={t:b.value}});peindre()},
  nommer(_,b){change(n=>{n.mosquee.nom=b.value});peindre()},
- methode(id){change(n=>{n.methode=id;n.su=true;quitter(n)});suite()},
+ methode(id){
+  const et=lire();
+  if(id!=='mosquee')garder({...C.quitter(et,id),su:true});
+  else if(et.methode===id){feuilleMosquee();return}
+  else garder(C.reprendre(et));                         // son réglage attendait : il revient entier
+  suite();
+ },
+ 'reprendre-mosquee'(){garder(C.reprendre(lire()));fermer();peindre();notice(`TURÂTH suit de nouveau ${lire().mosquee.nom||'ta mosquée'}.`)},
  asr(v){change(n=>{n.asr=+v;delete n.perso.ombre});suite()},
  hautes(v){change(n=>{n.hautes=v});suite()},
  ecart(a){const [k,d]=deux(a);change(n=>{const x=(n.ecarts[k]||0)+ +d;if(x)n.ecarts[k]=x;else delete n.ecarts[k]});peindre()},
@@ -820,8 +851,9 @@ const actes={
  'ag-avant'(v){choixAgenda.avant=+v;feuilleAgenda()},'ag-jours'(v){choixAgenda.jours=+v;feuilleAgenda()},
  'ag-faire'(){const a=choixAgenda,r=C.agenda(lire(),Date.now(),a.jours,{ramadan,cles:a.cles,avant:a.avant});download('turath-prieres.ics',r.texte,'text/calendar');fermer();notice('Ouvre ce fichier pour l’ajouter à ton agenda.')},
  partager(quoi){
-  const f=fiche(quoi),et=lire();
-  PriereImage.ouvrir(f,{texte:quoi==='jour'?C.texte(et,f.j,f.dates[0],ramadan(f.j)):'',retenir(v){garder({...lire(),enseigne:v});return lire().enseigne}});
+  const f=fiche(quoi);
+  // Le nom écrit dans la feuille vaut pour toute l'image, et pour le texte : effacé, il ne part nulle part.
+  PriereImage.ouvrir(f,{texte:quoi==='jour'?()=>C.texte(lire(),f.j,f.dates[0],ramadan(f.j)):'',retenir(v){garder({...lire(),enseigne:v});const n=lire();f.source=source(n);return n.enseigne}});
  },
  async plein(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notice('Le plein écran n’est pas possible ici.')}}
 };
@@ -839,8 +871,11 @@ document.addEventListener('click',ev=>{
 let reveil=false;
 for(const x of ['pointerdown','keydown'])document.addEventListener(x,()=>{
  reveil=x==='pointerdown'&&document.body.classList.contains('pr-nu');
+ clavier=x==='keydown'&&!boite?.open;
  if($('#pr-mur'))devetir();
 });
+// Sur un ordinateur, bouger la souris suffit à faire revenir le curseur et les boutons.
+document.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse'&&(ev.movementX||ev.movementY)&&$('#pr-mur'))devetir()});
 document.addEventListener('click',ev=>{
  if(reveil&&ev.target.closest('.pr-mur-b')){ev.preventDefault();ev.stopPropagation()}
  reveil=false;
@@ -851,6 +886,7 @@ addEventListener('storage',ev=>{if(ev.key===CLE||ev.key===null){etat=null;rafrai
 addEventListener('resize',()=>{if(ici&&$('#pr-heros')&&taille!==corps())peindre()});
 // Au retour dans l'application : l'heure a tourné, et une autorisation a pu changer dans les réglages du téléphone.
 document.addEventListener('visibilitychange',()=>{
+ patienter();
  if(document.hidden)return;
  if($('#pr-mur'))veiller(true);
  // On revient un autre jour : l'écran repart d'aujourd'hui.
@@ -865,7 +901,7 @@ function mount(p,id){
  document.body.classList.toggle('pr-seul',mur);
  devetir(mur);
  if(!mur){veiller(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
- if(!la){if(ici){ici=false;quete++;taireGps=null;fermer()}battre();return}
+ if(!la){if(ici){ici=false;oublier();fermer()}battre();return}
  if(id&&(!PAGES[id]||!lire().lieu)){location.replace('#prieres');return}
  if(!ici){vue={j:null,mois:null,an:0};ici=true}
  signature='';

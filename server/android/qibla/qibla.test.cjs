@@ -106,9 +106,53 @@ test('Lieux du Sénégal : orthographes courantes, quartiers, homonymes',()=>{
   const same=Q.searchPlaces(list,'toubacouta',14).filter(p=>p.name==='Toubacouta'),near=same.map(p=>Q.landmark(list,p,same));
   assert.ok(same.length>1&&near.every(x=>x&&x.km>0)&&new Set(near.map(x=>x.name)).size===near.length,JSON.stringify(near));
   assert.equal(Q.landmark(list,first('dakar'),[]),null);
+  // Le petit mot devant un nom de ville : il s'élide, ou se contracte, comme on le dit.
+  const mots={'Évreux':'près d’Évreux','Touba':'près de Touba','Le Mans':'près du Mans','Les Ulis':'près des Ulis','La Rochelle':'près de La Rochelle',Yoff:'près de Yoff',Yvetot:'près d’Yvetot',Ouakam:'près de Ouakam',Oujda:'près d’Oujda','Hyères':'près d’Hyères',Hammamet:'près de Hammamet','Lens':'près de Lens'};
+  for(const [name,dit] of Object.entries(mots))assert.equal(Q.near({name,cc:'FR'}),dit);
+  assert.equal(Q.near({name:'Le Mars',cc:'US'}),'près de Le Mars');
   // Aucun village n'est répété à côté de lui-même.
   const sn=list.filter(p=>p.cc==='SN'),seen=new Map();assert.ok(sn.length>1000);
   for(const p of sn){const k=Q.plain(p.name);for(const q of seen.get(k)||[])assert.ok(Q.sphere(p,q).km>4,p.name);seen.set(k,[...seen.get(k)||[],p])}
+});
+test('Lieux : le nom écrit sur place, abrégé, sans accents ni espaces',()=>{
+  const list=Q.readPlaces(JSON.parse(fs.readFileSync(path.join(__dirname,'lieux.json'),'utf8'))),first=q=>Q.searchPlaces(list,q)[0];
+  for(const [typed,name,cc,by=''] of [['st louis','Saint-Louis','SN'],['st denis','Saint-Denis','RE'],['st etienne','Saint-Étienne','FR'],['ndjamena',"N'Djaména",'TD'],['xian',"Xi'an",'CN'],
+    ['sacre coeur','Dakar','SN','Sacré-Cœur'],['tromso','Tromsø','NO'],['diyarbakir','Diyarbakır','TR'],['wroclaw','Wrocław','PL'],['lodz','Łódź','PL'],['lyon 3e','Lyon 03','FR'],['paris 18e','Paris 18 Buttes-Montmartre','FR'],
+    ['milano','Milan','IT','Milano'],['roma','Rome','IT','Roma'],['torino','Turin','IT','Torino'],['lisboa','Lisbonne','PT','Lisboa'],['wien','Vienne','AT','Wien'],['dunkerque','Dunkerque','FR'],['bassorah','Bassorah','IQ'],
+    ['al quds','Jérusalem','IL','Al-Quds'],['hanoi','Hanoï','VN'],['kafr el cheikh','Kafr el-Cheikh','EG'],['bethleem','Bethléem','PS'],['djerba','Houmt Souk','TN','Djerba'],['doubai','Dubaï','AE','Doubaï'],['ypres','Ieper','BE','Ypres'],['keurmassar','Keur Massar','SN']]){
+    const p=first(typed);assert.ok(p,typed);assert.equal(p.name,name,typed);assert.equal(p.cc,cc,typed);assert.equal(Q.known(p,typed),by,typed);
+  }
+  // Un nombre se lit en entier : le 1er arrondissement passe avant le 15e, et chacun n'est écrit qu'une fois.
+  for(const [typed,name] of [['paris 1','Paris 01 Louvre'],['paris 1er','Paris 01 Louvre'],['Paris 2e','Paris 02 Bourse'],['marseille 1','Marseille 01']])assert.equal(first(typed).name,name,typed);
+  assert.deepEqual(Q.searchPlaces(list,'paris 10e').map(p=>p.name),['Paris 10 Entrepôt']);
+});
+test('Lieux du Sénégal : les communes, sous leur nom officiel',()=>{
+  const list=Q.readPlaces(JSON.parse(fs.readFileSync(path.join(__dirname,'lieux.json'),'utf8'))),first=q=>Q.searchPlaces(list,q)[0];
+  for(const [typed,name,lat,lon] of [['gandon','Gandon',15.96,-16.45],['ngoundiane','Ngoundiane',14.75,-16.73],['taiba ndiaye','Taïba Ndiaye',15.03,-16.88],['mont rolland','Mont-Rolland',14.92,-16.99],['cherif lo','Chérif Lo',14.94,-16.8],
+    ['dionewar','Dionewar',13.89,-16.73],['ndangalma','Ndangalma',14.72,-16.57],['touba toul','Touba Toul',14.83,-16.65],['khelcom birane','Khelcom Birane',14.22,-16.07],['mbacke cadior','Mbacké Cadior',15.11,-16.19],
+    ['bambilor','Bambylor',14.8,-17.18],['saly portudal','Saly',14.44,-17.01],['maka coulibantang','Makacolibantang',13.67,-14.3],['dakar plateau','Dakar',14.69,-17.44],['pikine est','Pikine',14.76,-17.39],['thies ouest','Thiès',14.79,-16.93]]){
+    const p=first(typed);assert.ok(p,typed);assert.equal(p.name,name,typed);assert.equal(p.cc,'SN',typed);assert.equal(p.zone,'Africa/Dakar');assert.ok(Q.sphere(p,{lat,lon}).km<12,`${typed} : ${p.lat}, ${p.lon}`);
+  }
+  // Le foyer de Médina Gounass passe avant le quartier du même nom, à Guédiawaye.
+  assert.deepEqual(Q.searchPlaces(list,'medina gounass').map(p=>p.name),['Médina Gounass','Guédiawaye']);
+  // Toutes les communes ajoutées sont là, sans exception.
+  const rows=fs.readFileSync(path.join(__dirname,'communes.tsv'),'utf8').split('\n').filter(x=>x&&x[0]!=='#').map(x=>x.split('\t'));assert.ok(rows.length>250);
+  for(const [name,lat,lon] of rows)assert.ok(list.some(p=>p.cc==='SN'&&p.name===name&&Math.abs(p.lat-lat)<.002&&Math.abs(p.lon-lon)<.002),name);
+  // Deux Mlomp : la grande ville voisine est la même, une plus petite les distingue.
+  const mlomp=Q.searchPlaces(list,'mlomp').filter(p=>p.name==='Mlomp'),by=mlomp.map(p=>Q.landmark(list,p,mlomp).name);
+  assert.equal(mlomp.length,2);assert.equal(new Set(by).size,2,by.join());assert.ok(by.includes('Oussouye'));
+});
+test('Lieux : un fuseau juste, même là où la liste d’origine se trompe',()=>{
+  const list=Q.readPlaces(JSON.parse(fs.readFileSync(path.join(__dirname,'lieux.json'),'utf8')));
+  for(const [cc,zone,lat,lon] of [['US','America/Indiana/Vincennes',38.677,-87.529],['BR','America/Manaus',-2.186,-56.713],['MX','America/Bahia_Banderas',20.764,-105.228],['MN','Asia/Ulaanbaatar',47.742,96.844],['MN','Asia/Ulaanbaatar',46.372,96.258],
+    ['MX','America/Matamoros',25.985,-98.09],['MX','America/Matamoros',25.673,-97.813],['MX','America/Matamoros',26.398,-99.029],['MX','America/Matamoros',28.421,-100.766],['MX','America/Matamoros',28.341,-100.851]]){
+    const p=list.find(x=>x.cc===cc&&Math.abs(x.lat-lat)<.002&&Math.abs(x.lon-lon)<.002);assert.ok(p,`${cc} ${lat}`);assert.equal(p.zone,zone,p.name);
+  }
+  for(const z of new Set(list.map(p=>p.zone)))assert.doesNotThrow(()=>new Intl.DateTimeFormat('fr',{timeZone:z}),z);
+  // Un téléphone plus ancien ne connaît pas encore les noms récents : le lieu garde des heures justes, sous l'ancien nom.
+  const vrai=Intl.DateTimeFormat,data=JSON.parse(fs.readFileSync(path.join(__dirname,'lieux.json'),'utf8')),neufs=/Kyiv|Nuuk|Ciudad_Juarez|Coyhaique/;
+  Intl.DateTimeFormat=function(l,o){if(neufs.test(o?.timeZone||''))throw new RangeError('fuseau inconnu');return new vrai(l,o)};
+  try{const vieux=Q.readPlaces(data);assert.ok(vieux.every(p=>p.zone&&!neufs.test(p.zone)));assert.equal(vieux.find(p=>p.cc==='UA'&&p.rank>60).zone,'Europe/Kiev')}finally{Intl.DateTimeFormat=vrai}
 });
 test('Carte : tracés valides, pas de point hors du globe',()=>{
   const w=JSON.parse(fs.readFileSync(path.join(__dirname,'monde.json'),'utf8'));

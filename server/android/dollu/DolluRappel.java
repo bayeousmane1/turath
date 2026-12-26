@@ -24,7 +24,8 @@ import org.json.JSONObject;
 public final class DolluRappel extends BroadcastReceiver {
     static final String SONNE="org.turath.app.DOLLU_RAPPEL",CANAL="dollu_rappels";
     private static final String PREFS="dollu_rappels",LISTE="liste",VU="vu";
-    private static final long FENETRE=20*60*1000L;
+    /** L'alarme n'est pas exacte : Android la livre jusqu'à une heure après. Au-delà, le moment est passé. */
+    private static final long FENETRE=65*60*1000L;
     /** Toujours 0 dans l'application : les essais s'en servent pour avancer l'horloge. */
     static long avance=0;
     private static long heure(){return System.currentTimeMillis()+avance;}
@@ -41,6 +42,8 @@ public final class DolluRappel extends BroadcastReceiver {
 
     /** La page donne la liste des Dollu à rappeler : elle est contrôlée, gardée, et l'alarme est reposée. */
     static void regler(Context c,JSONArray l){
+        // Ce qui était dû dans l'ancienne liste est montré avant qu'elle soit remplacée.
+        sonner(c);
         JSONArray net=new JSONArray();
         for(int k=0;l!=null&&k<l.length()&&net.length()<40;k++){
             JSONObject o=l.optJSONObject(k);
@@ -68,8 +71,8 @@ public final class DolluRappel extends BroadcastReceiver {
         if(tot==0){m.cancel(p);return;}
         try{m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,tot,p);}catch(RuntimeException ignored){}
     }
-    /** Montre un rappel pour chaque Dollu dont l'heure vient de passer (depuis la dernière fois, vingt minutes au plus). */
-    private static void sonner(Context c){
+    /** Montre un rappel pour chaque Dollu dont l'heure vient de passer, depuis la dernière fois. */
+    static void sonner(Context c){
         SharedPreferences s=prefs(c);long ici=heure(),depuis=Math.max(s.getLong(VU,0),ici-FENETRE);
         s.edit().putLong(VU,ici).apply();
         NotificationManager m=c.getSystemService(NotificationManager.class);
@@ -89,7 +92,8 @@ public final class DolluRappel extends BroadcastReceiver {
             PendingIntent p=PendingIntent.getActivity(c,id.hashCode(),i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
             Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CANAL):new Notification.Builder(c);
             b.setSmallIcon(android.R.drawable.ic_menu_agenda).setColor(0xFF0E4D36).setContentTitle(DolluRegles.titre(o.optString("titre")))
-             .setContentText("C’est l’heure de ton Dollu. Touche pour l’ouvrir.").setContentIntent(p).setAutoCancel(true);
+             .setContentText("C’est l’heure de ton Dollu. Touche pour l’ouvrir.").setContentIntent(p).setAutoCancel(true).setWhen(t).setShowWhen(true);
+            PriereRappel.accompagner(c,m,b,"dollu");
             try{m.notify("dollu",id.hashCode(),b.build());}catch(RuntimeException ignored){}
         }
     }

@@ -157,9 +157,11 @@ final class PrierePont {
         AudioManager a=host.getSystemService(AudioManager.class);
         ActivityManager x=host.getSystemService(ActivityManager.class);
         AppWidgetManager w=host.getSystemService(AppWidgetManager.class);
-        JSONObject o=rep(i).put("permis",permises()).put("exact",PriereRappel.exact(host)).put("silence",a!=null&&a.getRingerMode()!=AudioManager.RINGER_MODE_NORMAL)
+        JSONObject o=rep(i).put("permis",permises()).put("exact",PriereRappel.exact(host)).put("silence",muet(a)).put("sourd",sourd(a))
             // Batterie « limitée » pour TURÂTH : Android ne laisse alors passer aucune alarme, application fermée.
             .put("bride",Build.VERSION.SDK_INT>=28&&x!=null&&x.isBackgroundRestricted())
+            // Depuis Android 12, une application que l'on n'ouvre pas pendant trois mois est endormie, et ses alarmes avec elle.
+            .put("dort",Build.VERSION.SDK_INT>=31&&!host.getPackageManager().isAutoRevokeWhitelisted())
             .put("appel",leSon(PriereRappel.APPEL)).put("reveil",leSon(PriereRappel.REVEIL)).put("importer",Build.VERSION.SDK_INT>=29)
             .put("avance",java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis())/60000)
             .put("widget",PriereWidget.poses(host).length>0).put("widgetPossible",w!=null&&w.isRequestPinAppWidgetSupported());
@@ -167,6 +169,18 @@ final class PrierePont {
         PriereRegles.Rappel r=n==null?null:PriereRegles.suivant(n,PriereRappel.heure());
         if(r!=null)o.put("suite",new JSONObject().put("t",r.t).put("titre",PriereRegles.titre(n,r)));
         return o;
+    }
+    /** Un appel « avec son » ne s'entendra pas : téléphone en silencieux, « Ne pas déranger », ou volume des notifications à zéro. */
+    private boolean muet(AudioManager a){
+        int f=filtre();
+        return a!=null&&(a.getRingerMode()!=AudioManager.RINGER_MODE_NORMAL||a.getStreamVolume(AudioManager.STREAM_NOTIFICATION)==0)
+            ||f==NotificationManager.INTERRUPTION_FILTER_PRIORITY||f==NotificationManager.INTERRUPTION_FILTER_ALARMS||f==NotificationManager.INTERRUPTION_FILTER_NONE;
+    }
+    /** Même le réveil du Fajr ne s'entendra pas : volume des alarmes à zéro, ou silence total. */
+    private boolean sourd(AudioManager a){return a!=null&&a.getStreamVolume(AudioManager.STREAM_ALARM)==0||filtre()==NotificationManager.INTERRUPTION_FILTER_NONE;}
+    private int filtre(){
+        NotificationManager m=host.getSystemService(NotificationManager.class);
+        return m==null?NotificationManager.INTERRUPTION_FILTER_UNKNOWN:m.getCurrentInterruptionFilter();
     }
     private JSONObject leSon(String sorte) throws JSONException{
         PriereRappel.garantir(host,sorte);
@@ -176,7 +190,9 @@ final class PrierePont {
         // La personne a pu changer le son, ou couper le canal, dans les réglages d'Android : c'est le canal qui fait foi.
         Uri u=n==null?PriereRappel.son(host,sorte):n.getSound(),mien=choisi==null?null:PriereRappel.son(host,sorte);
         String nom=u==null?"":mien!=null&&mien.equals(u)?choisi:titre(u);
-        return new JSONObject().put("nom",nom).put("mien",mien!=null&&mien.equals(u)).put("muet",u==null).put("perdu",PriereRappel.prefs(host).getBoolean("perdu_"+sorte,false)).put("coupe",n!=null&&n.getImportance()==NotificationManager.IMPORTANCE_NONE);
+        return new JSONObject().put("nom",nom).put("mien",mien!=null&&mien.equals(u)).put("muet",u==null).put("perdu",PriereRappel.prefs(host).getBoolean("perdu_"+sorte,false))
+            // « Silencieux », choisi d'un appui long sur un avis : Android ne joue plus ni son ni vibration, comme si le canal était coupé.
+            .put("coupe",n!=null&&n.getImportance()<NotificationManager.IMPORTANCE_DEFAULT);
     }
     private String titre(Uri u){
         String t=titres.get(u.toString());

@@ -19,7 +19,7 @@ Dans l'application : la prochaine prière est écrite sur l'**accueil**, et y m�
 La première fois, une seule question : où es-tu ?
 
 - **Utiliser ma position** : elle sert à ce calcul, puis reste sur l'appareil.
-- **Chercher une ville** ou un village parmi 35 000, avec ou sans accents. Au Sénégal, les noms de tous les jours sont compris : Mbacké, Darou Mousty, et aussi un quartier (« Yoff » mène à Dakar, « Médina Baye » à Kaolack). Quand deux lieux portent le même nom, la ville la plus proche les distingue.
+- **Chercher une ville** ou un village parmi plus de 35 000, avec ou sans accents, en français ou sous son nom local. Au Sénégal, les noms de tous les jours sont compris : Mbacké, Darou Mousty, et aussi un quartier (« Yoff » mène à Dakar, « Médina Baye » à Kaolack). Quand deux lieux portent le même nom, une ville proche les distingue.
 - La ville déjà choisie pour la Qibla est proposée aussi.
 
 Un village manque ? Prends la ville la plus proche : à 25 km, les heures changent d'une à trois minutes.
@@ -36,19 +36,19 @@ Un village manque ? Prends la ville la plus proche : à 25 km, les heures change
 
 Les prières portent leur nom courant et leur nom wolof, « Maghrib · Timis » ; les réglages permettent de n'en garder qu'un. Le nom arabe est toujours là.
 
-Une heure précédée du signe **≈** est estimée : voir [Les nuits d'été, loin de l'équateur](#les-nuits-dété-loin-de-léquateur).
+Une heure précédée du signe **≈**, ou en italique dans un tableau, est estimée : voir [Les nuits d'été, loin de l'équateur](#les-nuits-dété-loin-de-léquateur).
 
 ## Quelle convention ?
 
 Le midi, l'Asr et le coucher se calculent partout de la même façon. L'aube et la fin de la rougeur, elles, se voient plus ou moins tôt selon le ciel : pour les prévoir, chacun choisit de combien de degrés le Soleil doit être sous l'horizon. C'est cela, une convention. Certaines ajoutent aussi quelques minutes de prudence à d'autres heures, le Maghrib surtout.
 
 - **Celle du pays est prise d'office** quand l'État publie ses horaires : Maroc, Algérie, Tunisie, Égypte, Arabie saoudite, Qatar, Koweït, Émirats, Jordanie, Turquie, Malaisie, Singapour, Brunei, Indonésie.
-- **Ailleurs, une convention est proposée**, et l'écran l'appelle ainsi : 12° en France, 15° aux États-Unis, 13° au Canada, 18° dans le sous-continent indien, celle de la Ligue islamique mondiale (Fajr à 18°, Isha à 17°) dans les autres pays. Dix-huit conventions sont au choix en tout.
+- **Ailleurs, une convention est proposée**, et l'écran l'appelle ainsi : 12° en France, 15° aux États-Unis, 13° au Canada, 18° au Pakistan, en Inde, au Bangladesh et en Afghanistan, celle du Maroc à Laâyoune et à Dakhla, celle de la Ligue islamique mondiale (Fajr à 18°, Isha à 17°) dans les autres pays. Dix-huit conventions sont au choix en tout.
 - **Au Sénégal**, nous n'avons trouvé aucun angle publié par une autorité. TURÂTH propose celui de la Ligue islamique mondiale, courant dans la région, et le dit.
-- **En Europe, en Amérique du Nord, en Australie et en Nouvelle-Zélande**, les mosquées d'une même ville ne suivent pas toutes la même. TURÂTH montre les heures d'aujourd'hui selon trois calculs courants, et demande laquelle est celle de ta mosquée. Tu peux répondre plus tard.
+- **Dans la plupart des pays d'Europe, aux États-Unis, au Canada, en Australie et en Nouvelle-Zélande**, les mosquées d'une même ville ne suivent pas toutes la même. TURÂTH montre les heures d'aujourd'hui selon trois calculs courants, et demande laquelle est celle de ta mosquée. Tu peux répondre plus tard.
 - **L'Asr** : quand l'ombre d'un objet, en plus de celle qu'il a à midi, vaut une fois sa hauteur, ou deux (école hanafite), au choix.
 
-« D'où viennent ces heures ? », sous les heures du jour, dit pour chaque prière l'angle et les minutes suivis ici.
+Sous les heures du jour, touche la ligne qui nomme la convention : elle dit pour chaque prière l'angle et les minutes suivis ici.
 
 ## Régler sur ma mosquée
 
@@ -58,7 +58,7 @@ TURÂTH dit alors ce qu'il comprend, prière par prière : l'angle suivi, les mi
 
 **La prière en commun.** Beaucoup de listes donnent, pour certaines prières, l'heure où l'on prie ensemble, et non celle où le temps commence. TURÂTH ne mélange pas les deux : il affiche l'heure de la mosquée à côté, « mosquée 14:15 ». Tu la notes à heure fixe, ou tant de minutes après l'appel ; le vendredi a la sienne. Quand la saison tourne et qu'une heure notée tombe avant le début du temps, un signe le dit.
 
-**Une autre mosquée.** Refais le réglage sous son nom : les heures en commun de la première ne sont pas reprises. Pour ne plus suivre de mosquée, « Revenir à la convention » se trouve dans « Ses heures et son réglage ».
+**Une autre mosquée.** Refais le réglage sous son nom : les heures en commun de la première ne sont pas reprises. Pour ne plus suivre de mosquée, « Revenir à la convention » se trouve dans « Ses heures et son réglage ». Essayer une autre convention n'efface rien : le réglage de ta mosquée reste dans la liste, à reprendre d'un appui.
 
 **En été, loin de l'équateur**, la nuit reste trop claire et plusieurs règles donnent la même heure. TURÂTH le signale, et dit à partir de quel jour refaire le réglage pour qu'il soit sûr toute l'année.
 
@@ -79,7 +79,7 @@ Chaque image dit d'où viennent les heures, et celle du Ramadan rappelle que l'a
 
 ## L'écran de la mosquée
 
-Une horloge à lire du fond de la salle, sur une télé ou une tablette : l'heure, la prochaine prière, les cinq heures du jour et celles de la prière en commun, sous le ciel du moment. L'écran reste allumé. Les boutons s'effacent au bout de quelques secondes ; un appui les ramène.
+Une horloge à lire du fond de la salle, sur une télé ou une tablette : l'heure, la prochaine prière, les cinq heures du jour et celles de la prière en commun, sous le ciel du moment. L'écran reste allumé. Les boutons s'effacent au bout de quelques secondes ; un appui, ou la souris que l'on bouge, les ramène.
 
 ![L'écran de la mosquée : l'heure, la prochaine prière et les cinq heures du jour, sous le ciel du soir](images/prieres-mosquee.jpg)
 
@@ -98,13 +98,13 @@ Une horloge à lire du fond de la salle, sur une télé ou une tablette : l'heur
 - **Le son** : celui du téléphone, ou l'enregistrement d'un appel que tu as déjà (15 Mo et dix minutes au plus, à partir d'Android 10). Une copie est rangée parmi les sons de notification du téléphone.
 - Un nouvel avis de prière remplace l'ancien. Seule exception : un simple rappel ne fait jamais taire un appel ou un réveil qui vient de sonner, il s'affiche à côté.
 - Sur l'écran verrouillé, si ton téléphone masque le contenu des notifications : « TURÂTH — Un rappel t'attend. »
-- « Pour que ça sonne à l'heure » montre ce qu'Android permet : notifications, alarmes à la minute près, batterie. Rien n'est caché : si un appel ne peut pas sonner, l'écran le dit.
+- « Pour que ça sonne à l'heure » montre ce qu'Android permet : notifications, alarmes à la minute près, batterie. L'écran dit aussi ce qui empêcherait d'entendre un appel : un téléphone en silencieux, un volume à zéro, un rappel coupé dans les réglages d'Android.
 - **Sans l'autorisation des alarmes**, Android peut livrer un rappel avec du retard, parfois jusqu'à une heure. L'avis dit alors l'heure juste (« Le temps a commencé »), sans l'appel sonore quand il arrive trop tard.
-- **Un téléphone qui redémarre dans la nuit** et attend encore son code sonne quand même pour le Fajr, avec sa propre sonnerie d'alarme : le fichier que tu as choisi n'est lisible qu'après le code.
+- **Un téléphone qui redémarre dans la nuit** et attend encore son code sonne quand même pour le Fajr, si tu l'as réglé « Comme un réveil ». Il prend sa propre sonnerie d'alarme : le fichier que tu as choisi n'est lisible qu'après le code. Les autres rappels attendent le code.
 - **« Forcer l'arrêt »** dans les réglages d'Android retire tous les rappels d'une application. Ouvre TURÂTH une fois pour les remettre.
 - **Une autre application qui sonne pendant le réveil** peut le faire taire : Android n'a qu'un lecteur pour le son de toutes les notifications. L'avis, lui, reste à l'écran.
 - Si le fichier choisi est effacé du téléphone, la sonnerie du téléphone le remplace, et les réglages le disent.
-- Le téléphone garde un an d'heures. Ouvrir l'application de temps en temps suffit à le renouveler.
+- **Ouvre TURÂTH au moins une fois tous les trois mois.** À partir d'Android 12, une application restée fermée plus longtemps est endormie, et ses rappels s'arrêtent. Quand ce moment approche, les avis de prière le disent. Le téléphone, lui, garde un an d'heures, renouvelé à chaque ouverture.
 
 **Le widget** pose la prochaine prière, le temps qui reste et les cinq heures sur l'écran d'accueil du téléphone, en quatre tailles.
 
@@ -112,7 +112,7 @@ Une horloge à lire du fond de la salle, sur une télé ou une tablette : l'heur
 
 ## Les nuits d'été, loin de l'équateur
 
-À Paris, à Bruxelles ou plus au nord, certaines nuits d'été ne deviennent jamais assez sombres pour l'angle demandé. L'heure est alors estimée, et porte partout le signe **≈** : à l'écran, dans les tableaux et les images, dans les rappels et sur le widget. Trois façons d'estimer sont proposées dans les réglages, dont celle du 45e parallèle retenue par le Conseil de fiqh de la Ligue islamique mondiale. Là encore, l'usage de ta mosquée passe avant.
+À Paris, à Bruxelles ou plus au nord, certaines nuits d'été ne deviennent jamais assez sombres pour l'angle demandé. L'heure est alors estimée. Elle porte le signe **≈** à l'écran du jour, sur son image, dans les rappels, l'agenda et le widget ; dans les tableaux et leurs images, elle est en italique, et une ligne le dit. Trois façons d'estimer sont proposées dans les réglages, dont celle du 45e parallèle retenue par le Conseil de fiqh de la Ligue islamique mondiale. Là encore, l'usage de ta mosquée passe avant.
 
 Près des pôles, il y a des jours où le Soleil ne se lève pas, ne se couche pas, ou presque pas. L'écran le dit, et toutes les heures sont alors celles du 45e parallèle.
 

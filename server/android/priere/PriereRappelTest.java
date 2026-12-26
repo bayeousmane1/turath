@@ -18,7 +18,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.location.Location;
+import android.location.LocationManager;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Looper;
@@ -128,7 +131,7 @@ public class PriereRappelTest {
         assertEquals("#calendrier",PrierePont.vise(new Intent(),"#calendrier"));assertEquals("",PrierePont.vise(new Intent().putExtra("priere","../home"),""));
         // Sur un écran verrouillé qui masque le contenu sensible : ni la prière, ni la ville.
         assertEquals(Notification.VISIBILITY_PRIVATE,n.visibility);
-        assertEquals("TURÂTH",titre(n.publicVersion));assertEquals("Un rappel t'attend.",texte(n.publicVersion));
+        assertEquals("TURÂTH",titre(n.publicVersion));assertEquals("Un rappel t’attend.",texte(n.publicVersion));
         // La suite, la nuit : « Fajr dans 20 min », puis le Fajr.
         assertEquals(le("2026-12-27T05:57:00Z"),prochaine());
         m.cancelAll();sonner();
@@ -237,6 +240,57 @@ public class PriereRappelTest {
             if(apres==6)assertEquals("il joue encore : l'avertissement se pose à côté",2,vues().length);
             else{assertEquals("il a fini","Fajr en commun dans 5 min",titre(vue()));assertEquals(Notification.GROUP_ALERT_ALL,vue().getGroupAlertBehavior());}
         }
+    }
+    @Test public void unRappelDUneAutreRubriqueNeCoupePasLeReveil() throws Exception{
+        aller("2026-12-26T21:00:00Z");DouasRappel.avance=DolluRappel.avance=PriereRappel.avance;PriereRappel.regler(c,paquet("reveil",""));
+        JSONArray jours=new JSONArray("[0,1,2,3,4,5,6]"),heures=new JSONArray("[\"06:18\",\"06:40\"]");
+        DouasRappel.regler(c,new JSONArray().put(new JSONObject().put("id","fajr").put("vers","moment/fajr").put("titre","Fajr").put("texte","").put("jours",jours).put("heures",heures)));
+        DolluRappel.regler(c,new JSONArray().put(new JSONObject().put("id","abcdef123456").put("titre","Recueil").put("jours",jours).put("heures",heures)));
+        aller("2026-12-27T06:17:01Z");sonner();
+        for(String h:new String[]{"06:18","06:40"}){
+            aller("2026-12-27T"+h+":02Z");DouasRappel.avance=DolluRappel.avance=PriereRappel.avance;
+            new DouasRappel().onReceive(c,new Intent(DouasRappel.SONNE));new DolluRappel().onReceive(c,new Intent(DolluRappel.SONNE));
+            int autres=0;boolean reveil=false;
+            for(StatusBarNotification v:vues()){
+                if("priere".equals(v.getTag())){reveil=true;continue;}
+                autres++;
+                assertEquals(v.getTag()+" à "+h,h.equals("06:18")?Notification.GROUP_ALERT_SUMMARY:Notification.GROUP_ALERT_ALL,v.getNotification().getGroupAlertBehavior());
+                assertEquals("l'heure affichée est celle du rappel",le("2026-12-27T"+h+":00Z"),v.getNotification().when);
+            }
+            assertEquals("le carnet et le Dollu sont montrés",2,autres);assertEquals(h.equals("06:18"),reveil);
+            recevoir(PriereRappel.ARRET);
+        }
+        // Sans l'autorisation des alarmes exactes, Android livre tout ensemble, le carnet d'abord : le réveil passe devant, et n'est montré qu'une fois.
+        m.cancelAll();ShadowAlarmManager.setCanScheduleExactAlarms(false);
+        DouasRappel.regler(c,new JSONArray().put(new JSONObject().put("id","fajr").put("vers","moment/fajr").put("titre","Fajr").put("texte","").put("jours",jours).put("heures",new JSONArray("[\"06:15\"]"))));
+        aller("2026-12-28T06:30:00Z");DouasRappel.avance=PriereRappel.avance;new DouasRappel().onReceive(c,new Intent(DouasRappel.SONNE));
+        assertEquals(2,vues().length);
+        for(StatusBarNotification v:vues())assertEquals(v.getTag(),"priere".equals(v.getTag())?Notification.GROUP_ALERT_ALL:Notification.GROUP_ALERT_SUMMARY,v.getNotification().getGroupAlertBehavior());
+        for(StatusBarNotification v:vues())if("priere".equals(v.getTag()))m.cancel("priere",v.getId());
+        sonner();for(StatusBarNotification v:vues())assertNotEquals("le réveil ne revient pas","priere",v.getTag());
+        ShadowAlarmManager.setCanScheduleExactAlarms(true);
+        // Une part de Khatm Kamil prise pendant le réveil : montrée, muette ; et sonore quand rien ne joue.
+        for(boolean pendant:new boolean[]{true,false}){
+            m.cancelAll();aller(pendant?"2026-12-29T06:17:01Z":"2026-12-29T09:00:00Z");if(pendant)sonner();
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(20));
+            for(boolean demande:new boolean[]{false,true})KamilAvis.signaler(c,new JSONObject().put("c","ABC234").put("t","Un Kamil"),1,1,3,"Un lecteur","Juz 5",demande);
+            int kamil=0;
+            for(StatusBarNotification v:vues())if(!"priere".equals(v.getTag())){kamil++;if(pendant)assertEquals(v.getTag(),Notification.GROUP_ALERT_SUMMARY,v.getNotification().getGroupAlertBehavior());else if(v.getTag().endsWith(":prises"))assertEquals(Notification.GROUP_ALERT_ALL,v.getNotification().getGroupAlertBehavior());}
+            assertEquals(2,kamil);
+        }
+    }
+    @Test public void uneApplicationOublieeLeDitAvantQuAndroidNeLEndorme() throws Exception{
+        // Le même jour, répété trois cents fois : la personne lit l'avis sans jamais ouvrir l'application.
+        aller("2026-12-26T21:00:00Z");
+        assertTrue(PriereRappel.regler(c,court("","appel").put("h",DAKAR+DAKAR.substring(90).repeat(300)).put("c","").put("commun",new JSONArray(new int[]{0,0,0,0,0})).put("lune","").put("mois",new JSONArray())));
+        for(String j:new String[]{"2027-01-25","2027-03-04","2027-03-08","2027-03-20"}){
+            aller(j+"T18:52:00Z");PriereRappel.prefs(c).edit().putLong("vu",le(j+"T18:00:00Z")).apply();m.cancelAll();sonner();
+            assertEquals(j+" "+texte(vue()),j.compareTo("2027-03-06")>0,texte(vue()).endsWith(" · ouvre TURÂTH pour garder tes rappels"));
+        }
+        // Exemptée de cette mise en veille dans les réglages du téléphone, elle n'a rien à dire.
+        shadowOf(c.getPackageManager()).setAutoRevokeWhitelisted(true);
+        aller("2027-03-21T18:52:00Z");PriereRappel.prefs(c).edit().putLong("vu",le("2027-03-21T18:00:00Z")).apply();m.cancelAll();sonner();
+        assertFalse(texte(vue()),texte(vue()).contains("ouvre TURÂTH"));
     }
     @Test public void lesMinutesAnnonceesSontCellesQuiRestent() throws Exception{
         aller("2026-12-27T04:00:00Z");PriereRappel.regler(c,paquet("",""));
@@ -365,6 +419,17 @@ public class PriereRappelTest {
         // Déverrouillé entre-temps : le bouton d'un avis d'avant le code agit encore, et rien ne sonne en double.
         verrou(false);veille(PriereVeille.SONNE);assertEquals(0,vues().length);
         PriereRappel.essayer(c,"reveil","Fajr","Un essai");veille(PriereRappel.ARRET);assertEquals(0,vues().length);
+        // Sans l'autorisation des alarmes exactes, Android livre en retard : quarante minutes après, le réveil d'avant le code sonne encore.
+        ShadowAlarmManager.setCanScheduleExactAlarms(false);verrou(true);aller("2026-12-28T23:00:00Z");veille(Intent.ACTION_LOCKED_BOOT_COMPLETED);
+        aller("2026-12-29T06:57:00Z");veille(PriereVeille.SONNE);assertEquals("Fajr · 06:17",titre(vue()));veille(PriereRappel.ARRET);
+        // Là où le Soleil se lève trois quarts d'heure après le Fajr, on n'annonce plus le début du temps une fois ce temps fini.
+        for(String h:new String[]{"06:57","07:07"}){
+            verrou(false);aller("2026-12-28T23:00:00Z");
+            String court="";for(int k=0;k<DAKAR.length();k+=30)court+=DAKAR.substring(k,k+5)+Integer.toString(Integer.parseInt(DAKAR.substring(k,k+3),36)+45,36)+DAKAR.substring(k+3,k+5)+DAKAR.substring(k+10,k+30);
+            assertTrue(PriereRappel.regler(c,paquet("reveil","").put("h",court+court.substring(90).repeat(10))));
+            verrou(true);aller("2026-12-29T"+h+":00Z");veille(PriereVeille.SONNE);assertEquals(h,h.equals("06:57")?1:0,vues().length);m.cancelAll();
+        }
+        ShadowAlarmManager.setCanScheduleExactAlarms(true);verrou(false);
         // Le réveil n'est plus choisi : la copie est retirée, le téléphone redémarré reste silencieux.
         PriereRappel.regler(c,paquet("appel",""));verrou(true);aller("2026-12-29T06:18:00Z");veille(Intent.ACTION_LOCKED_BOOT_COMPLETED);
         assertEquals(0,vues().length);assertNull(alarme(81));verrou(false);
@@ -502,6 +567,9 @@ public class PriereRappelTest {
         // Après l'Isha : le Fajr de demain, avec les heures et la date de demain.
         f=poser(PriereWidget.vue(c,an,le("2026-12-26T21:00:00Z"),grand),320,130);
         assertEquals("Dakar · 17 Rajab",dit(f,R.id.priere_lieu));assertEquals("Fajr",dit(f,R.id.priere_nom));assertEquals("06:17",dit(f,R.id.priere_heure));
+        // Un mois dont le premier jour n'est pas sûr : la date porte le signe des heures estimées.
+        PriereRegles.Annee doute=PriereRappel.lire(court("","").put("lune","fjgjhjij"));
+        f=poser(PriereWidget.vue(c,doute,midi,grand),320,130);assertEquals("Dakar · ≈ 16 Rajab",dit(f,R.id.priere_lieu));tient("date à un jour près",f,R.id.priere_lieu);
         // Aucune ville, ou une année finie.
         for(int d:PriereWidget.DESSINS){
             f=poser(PriereWidget.vue(c,null,0,d),340,130);assertEquals("Choisis ta ville",dit(f,R.id.priere_nom));tient("vide "+d,f,R.id.priere_nom);
@@ -541,6 +609,17 @@ public class PriereRappelTest {
         assertEquals("Tàkkusaan",dit(shadowOf(w).getViewFor(id),R.id.priere_nom));
         Intent ouvre=shadowOf(PriereRappel.ouvrir(c)).getSavedIntent();
         assertEquals("#prieres",PrierePont.vise(ouvre,""));
+    }
+
+    @Test public void unReveilRenduSilencieuxLeResteAvantLeCode() throws Exception{
+        // Un son choisi, puis le canal passé sur « Silencieux » d'un appui long : le canal de secours ne doit pas sonner à sa place.
+        aller("2026-12-26T21:00:00Z");PriereRappel.regler(c,paquet("reveil",""));
+        PriereRappel.nouveauSon(c,"reveil",Uri.parse("content://media/external_primary/audio/media/7"),"Mon adhan");PriereRappel.programmer(c);
+        String canal=PriereRappel.canal(c,"reveil");m.getNotificationChannel(canal).setImportance(NotificationManager.IMPORTANCE_LOW);
+        verrou(true);aller("2026-12-27T03:00:00Z");veille(Intent.ACTION_LOCKED_BOOT_COMPLETED);
+        aller("2026-12-27T06:17:01Z");veille(PriereVeille.SONNE);
+        assertEquals("Fajr · 06:17",titre(vue()));assertEquals(canal,vue().getChannelId());assertNull(m.getNotificationChannel(PriereVeille.SECOURS));
+        verrou(false);
     }
 
     /* ---- Le pont : ce que la page peut demander, et d'où ---- */
@@ -609,6 +688,53 @@ public class PriereRappelTest {
         // « p » à null : tout arrêter.
         assertTrue(dire("{\"i\":4,\"op\":\"regler\",\"p\":null}").getBoolean("ok"));assertEquals(0,prochaine());
         assertFalse(op("etat").has("suite"));
+    }
+
+    @Test public void laPageSaitCeQuiNeSEntendraPas() throws Exception{
+        AudioManager son=c.getSystemService(AudioManager.class);
+        son.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+        for(int x:new int[]{AudioManager.STREAM_NOTIFICATION,AudioManager.STREAM_ALARM})son.setStreamVolume(x,5,0);
+        PriereRappel.regler(c,paquet("reveil","appel"));
+        ecran("prieres/reglages");JSONObject r=op("etat");
+        assertFalse(r.getBoolean("silence"));assertFalse(r.getBoolean("sourd"));assertFalse(r.getJSONObject("appel").getBoolean("coupe"));
+        assertTrue("endormie au bout de trois mois sans ouvrir, sauf si la personne l'en dispense",r.getBoolean("dort"));
+        shadowOf(c.getPackageManager()).setAutoRevokeWhitelisted(true);assertFalse(op("etat").getBoolean("dort"));
+        // Le volume des notifications à zéro : l'appel ne s'entend pas, le réveil si.
+        son.setStreamVolume(AudioManager.STREAM_NOTIFICATION,0,0);r=op("etat");assertTrue(r.getBoolean("silence"));assertFalse(r.getBoolean("sourd"));
+        son.setStreamVolume(AudioManager.STREAM_NOTIFICATION,5,0);assertFalse(op("etat").getBoolean("silence"));
+        son.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);assertTrue(op("etat").getBoolean("silence"));son.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+        son.setStreamVolume(AudioManager.STREAM_ALARM,0,0);r=op("etat");assertTrue("même le réveil du Fajr se tairait",r.getBoolean("sourd"));assertFalse(r.getBoolean("silence"));
+        son.setStreamVolume(AudioManager.STREAM_ALARM,5,0);
+        // « Ne pas déranger » : l'appel se tait ; le silence total tait aussi les alarmes.
+        shadowOf(m).setNotificationPolicyAccessGranted(true);
+        m.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);r=op("etat");assertTrue(r.getBoolean("silence"));assertFalse(r.getBoolean("sourd"));
+        m.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);assertTrue(op("etat").getBoolean("sourd"));
+        m.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);r=op("etat");assertFalse(r.getBoolean("silence")||r.getBoolean("sourd"));
+        // « Silencieux », choisi d'un appui long sur un avis : Android garde le son du canal, et ne le joue plus.
+        for(int v:new int[]{NotificationManager.IMPORTANCE_LOW,NotificationManager.IMPORTANCE_NONE}){
+            m.getNotificationChannel("priere_appel").setImportance(v);r=op("etat");
+            assertTrue(r.getJSONObject("appel").getBoolean("coupe"));assertFalse(r.getJSONObject("reveil").getBoolean("coupe"));
+        }
+    }
+
+    /** Écran éteint pendant que le GPS cherche : la recherche s'arrête, puis reprend, et la page reçoit la position. */
+    @Test public void lEcranEteintNeFaitPasPerdreLaPositionDemandee() throws Exception{
+        shadowOf(c).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION);
+        LocationManager l=(LocationManager)c.getSystemService(Context.LOCATION_SERVICE);shadowOf(l).setProviderEnabled(LocationManager.GPS_PROVIDER,true);
+        ecran=Robolectric.buildActivity(MainActivity.class).setup().get();web=new WebView(ecran);web.loadUrl(ICI+"/assets/www/index.html#prieres");
+        QiblaSensors q=new QiblaSensors(ecran,web);q.install();
+        dire("{\"action\":\"locate\"}");assertEquals(1,shadowOf(l).getRequestLocationUpdateListeners().size());
+        q.pause();assertEquals("écran éteint, le GPS se repose",0,shadowOf(l).getRequestLocationUpdateListeners().size());
+        q.resume();assertEquals(1,shadowOf(l).getRequestLocationUpdateListeners().size());
+        recus.clear();
+        Location x=new Location(LocationManager.GPS_PROVIDER);x.setLatitude(14.69);x.setLongitude(-17.45);x.setAccuracy(12);x.setTime(System.currentTimeMillis());
+        shadowOf(l).simulateLocation(x);shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(String.valueOf(recus),recus.size()>0&&recus.get(recus.size()-1).contains("14.69"));
+        // Une position précise reçue, la recherche est finie : rien ne reprend au prochain retour.
+        q.pause();q.resume();assertEquals(0,shadowOf(l).getRequestLocationUpdateListeners().size());
+        // Partie ailleurs entre-temps, la personne ne cherche plus : rien ne repart, même quand elle revient aux prières.
+        dire("{\"action\":\"locate\"}");q.pause();
+        for(String ou:new String[]{"quran","prieres"}){web.loadUrl(ICI+"/assets/www/index.html#"+ou);q.resume();assertEquals(ou,0,shadowOf(l).getRequestLocationUpdateListeners().size());}
     }
 
     @Test public void uneNotificationRefuseeDeuxFoisMeneAuxReglages() throws Exception{
