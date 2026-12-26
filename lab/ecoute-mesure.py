@@ -50,6 +50,18 @@ S.update({  # des mots oubliés, changés ou déplacés, chez d'autres voix ; un
     'mot-change': ('afasy', ['59:22', .4, ('59:23', 0, -4), ('59:24', -4, 99), .4, '59:24']), 'rahman-b': ('minshawi', ['55:1-20']),
     'maryam': ('shatri', ['19:16-22']), 'hajj': ('rifai', ['22:1-5']), 'nisa': ('sudais', ['4:1-6']), 'kahf-b': ('shuraym', ['18:9-16']), 'juma': ('husary', ['62:1-11']),
 })
+MOTS = lambda *versets: [x for ref, n in versets for i in range(n) for x in ((ref, i, i + 1), 1.1)]  # un mot, une pause, le mot suivant
+S.update({  # On apprend aussi un mot à la fois. Le suivi s'y accroche parfois à une lettre près : dix voix disent si un écart tient du hasard.
+    'mots-fatiha': ('husary', MOTS(('1:1', 4), ('1:2', 4), ('1:3', 2), ('1:4', 3), ('1:5', 4), ('1:6', 3), ('1:7', 9))),
+    'mots-ikhlas': ('minshawi', MOTS(('112:1', 4), ('112:2', 2), ('112:3', 4), ('112:4', 5), ('113:1', 4), ('113:2', 4), ('113:3', 5), ('113:4', 5), ('113:5', 5))),
+    'mots-sharh': ('shatri', MOTS(('94:1', 4), ('94:2', 3), ('94:3', 3), ('94:4', 3), ('94:5', 4), ('94:6', 4), ('94:7', 3), ('94:8', 3))),
+    'mots-asr': ('afasy', MOTS(('103:1', 1), ('103:2', 4), ('103:3', 9), ('108:1', 3), ('108:2', 3), ('108:3', 4))),
+    'mots-ala': ('sudais', MOTS(('87:1', 4), ('87:2', 3), ('87:3', 3), ('87:4', 3), ('87:5', 3))),
+    'mots-tin': ('rifai', MOTS(('95:1', 2), ('95:2', 2), ('95:3', 3), ('95:4', 6), ('95:5', 4), ('95:6', 9))),
+    'mots-mulk': ('baset', MOTS(('67:1', 9), ('67:2', 11))), 'mots-kursi': ('shuraym', MOTS(('2:255', 50))),
+    'mots-qadr': ('husary-mu', MOTS(('97:1', 5), ('97:2', 5), ('97:3', 6), ('97:4', 9), ('97:5', 5))),
+    'mots-duha': ('warsh-dosary', MOTS(('93:1', 1), ('93:2', 3), ('93:3', 5), ('93:4', 5), ('93:5', 4))),
+})
 BRUIT = ('mulk', 'courtes', 'reprise', 'oubli-verset', 'yasin', 'w-mulk')
 # Découpages comparés : (durée maximale, silence exigé plus court quand la fenêtre s'allonge, contexte repris après une coupe forcée, après un souffle)
 DECOUPAGES = {'actuel': (12, False, 0, 0), 'calme': (12, True, 0, 0), 'calme-1.5': (12, True, 1.5, 0), 'calme-2.5': (12, True, 2.5, 0),
