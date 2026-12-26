@@ -182,7 +182,7 @@ body[data-space=qasaid] .workspace>footer,body[data-space=qasaid]:has(.qs-lectur
    Sa lueur est une tache à part, dont seule l'opacité change : une ombre de texte qui grandit referait la mise en page à chaque image. */
 .qs-parole{position:relative;transition:color .5s ease-out}
 .qs-parole:after{content:"";position:absolute;z-index:-1;inset:-.08em -.42em;border-radius:50%;background:radial-gradient(closest-side,#f3d2822e,#f3d28217 50%,#0000);opacity:0;pointer-events:none;transition:opacity .7s ease-out}
-html[data-theme=lapis] .qs-scene .qs-parole:after{background:radial-gradient(closest-side,#dbe6ff3d,#dbe6ff1c 52%,#0000)}
+html[data-theme=lapis] .qs-scene .qs-parole:after{background:radial-gradient(closest-side,#dbe6ff2e,#dbe6ff17 52%,#0000)}
 .qs-parole.qs-lueur{color:#f3d282}
 .qs-parole.qs-vif{color:#ffedb8;transition:color var(--monte,.4s) ease-in-out}
 .qs-parole.qs-vif:after{opacity:1;transition:opacity var(--monte,.4s) ease-in-out}
