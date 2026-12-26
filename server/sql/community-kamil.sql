@@ -1,11 +1,14 @@
 -- TURÂTH 0.9 · Khatm Kamil : le Coran partagé entre les lecteurs d'une assemblée.
--- À exécuter dans Supabase › SQL Editor, après community-moderation-search.sql. Se relance sans rien perdre : c'est aussi la mise à jour.
+-- À exécuter dans Supabase › SQL Editor, après community-garde.sql. Se relance sans rien perdre : c'est aussi la mise à jour.
 -- Sans compte : le code de 6 signes porté par le QR suffit pour participer.
 -- Secret de l'organisateur et jetons d'appareil : seule leur empreinte SHA-256 est conservée.
 -- Chaque changement verrouille la ligne du Kamil : deux personnes ne reçoivent jamais la même part.
 -- Noms et téléphones : demandés si l'organisateur le choisit, rendus à lui seul, effacés à la clôture ; tout s'efface après 30 jours sans activité.
--- Mêmes règles que server/android/kamil/moteur.js (mode sans Internet). Annulation : community-kamil-revert.sql.
+-- Mêmes règles que server/android/kamil/moteur.js (mode sans Internet), qui envoie, lui, tous les tours inachevés. Annulation : community-kamil-revert.sql.
 begin;
+do $$begin
+ if to_regprocedure('turath_private.garde_rend(jsonb,text)') is null then raise exception 'Exécuter d''abord community-garde.sql. Rien n''a été modifié.'; end if;
+end$$;
 create table if not exists turath_private.kamils(
  id uuid primary key default gen_random_uuid(),
  code text not null unique check(code~'^[A-HJKMNP-Z2-9]{6}$'),
@@ -85,23 +88,13 @@ alter table turath_private.kamil_devices
  add column if not exists answered timestamptz,
  add column if not exists rev integer not null default 0;
 create unique index if not exists kamil_devices_no on turath_private.kamil_devices(kamil,no) where no is not null;
--- Nombre de créations du jour par connexion : empreinte salée, effacée le lendemain.
-create table if not exists turath_private.kamil_limits(
- day date not null default current_date,
- origin bytea not null,
- n integer not null default 1,
- primary key(day,origin)
-);
-create table if not exists turath_private.kamil_salt(id boolean primary key default true check(id),salt uuid not null default gen_random_uuid());
-insert into turath_private.kamil_salt default values on conflict do nothing;
+-- Les limites d'usage sont dans community-garde.sql. Les compteurs des versions précédentes s'en vont, avec leurs empreintes.
+drop table if exists turath_private.kamil_limits,turath_private.kamil_salt;
 alter table turath_private.kamils enable row level security;
 alter table turath_private.kamil_rounds enable row level security;
 alter table turath_private.kamil_parts enable row level security;
 alter table turath_private.kamil_devices enable row level security;
-alter table turath_private.kamil_limits enable row level security;
-alter table turath_private.kamil_salt enable row level security;
-revoke all on turath_private.kamils,turath_private.kamil_rounds,turath_private.kamil_parts,turath_private.kamil_devices,
- turath_private.kamil_limits,turath_private.kamil_salt from public,anon,authenticated;
+revoke all on turath_private.kamils,turath_private.kamil_rounds,turath_private.kamil_parts,turath_private.kamil_devices from public,anon,authenticated;
 
 create or replace function turath_private.kamil_int(p jsonb,p_key text) returns integer language sql immutable set search_path='' as $$
  select case when jsonb_typeof(p->p_key)='number' and (p->>p_key)~'^-?[0-9]{1,9}$' then (p->>p_key)::integer end
@@ -151,10 +144,15 @@ begin
    'k',(select count(*) from turath_private.kamil_rounds r where r.kamil=k.id and r.ended is not null),
    'el',coalesce(round(extract(epoch from case when finie then (select max(r.ended) from turath_private.kamil_rounds r where r.kamil=k.id) else now() end-k.begun))::int,0),
    'lec',case when k.closed then k.readers when finie then turath_private.kamil_readers(k.id) else 0 end,
+   -- Une part abandonnée garde son tour ouvert, et chaque tour ouvert pèse sur chaque réponse. Au-delà de 3 000 parts, un lecteur ne reçoit que ce que
+   -- montre son écran : le premier tour inachevé, le premier où il reste une part libre, ceux où il en tient une, et les tours redécoupés. Un tour passé
+   -- sous silence a donc toujours le découpage d'origine, que l'appareil retrouve seul quand ce tour revient. L'organisateur reçoit tout.
    'rd',(select jsonb_agg(jsonb_build_array(t.n,case when forme then null when t.s=k.starts then to_jsonb(0) else to_jsonb(t.s) end,t.e) order by t.n)
-     from (select p2.round n,array_agg(p2.a order by p2.a) s,string_agg(p2.state::text,'' order by p2.a) e from turath_private.kamil_parts p2
-      where p2.kamil=k.id and p2.round in (select r.n from turath_private.kamil_rounds r where r.kamil=k.id
-       and (r.ended is null or finie and r.n=(select max(z.n) from turath_private.kamil_rounds z where z.kamil=k.id))) group by p2.round) t));
+     from (select y.*,sum(length(y.e)) over() total,min(y.n) over() premier,min(y.n) filter(where strpos(y.e,'0')>0) over() libre
+      from (select p2.round n,array_agg(p2.a order by p2.a) s,string_agg(p2.state::text,'' order by p2.a) e,bool_or(p2.holder=p_dev and p2.state in(1,3)) sien
+       from turath_private.kamil_parts p2 where p2.kamil=k.id and p2.round in (select r.n from turath_private.kamil_rounds r where r.kamil=k.id
+        and (r.ended is null or finie and r.n=(select max(z.n) from turath_private.kamil_rounds z where z.kamil=k.id))) group by p2.round) y) t
+     where p_chef or t.total<=3000 or t.n in(t.premier,t.libre) or t.sien or t.s<>k.starts));
   if not forme then o:=o||jsonb_build_object('s',k.starts); end if;
   if p_dev is not null then
    o:=o||jsonb_build_object('me',coalesce((select jsonb_agg(jsonb_build_array(q.round,q.a,q.b,q.state) order by q.round,q.a)
@@ -181,7 +179,7 @@ begin
     from turath_private.kamil_devices z where z.kamil=k.id and z.no is not null and (v_w=2 or z.rev>v_p)),'[]'::jsonb));
   end if;
  end if;
- return o;
+ return turath_private.garde_rend(o);
 end $$;
 
 create or replace function turath_private.kamil_round(p_id uuid,p_n integer) returns void language plpgsql set search_path='' as $$
@@ -192,7 +190,7 @@ begin
   from turath_private.kamils k,unnest(k.starts) s(a) where k.id=p_id;
  update turath_private.kamils set layout=layout+1 where id=p_id;
 end $$;
--- Un nouveau tour s'ouvre dès que la dernière part libre est prise, si l'objectif le permet.
+-- Un nouveau tour s'ouvre dès que la dernière part libre est prise, si l'objectif le permet. Refusé par la garde, il s'ouvrira à la prochaine prise.
 create or replace function turath_private.kamil_next(p_id uuid) returns void language plpgsql set search_path='' as $$
 declare k turath_private.kamils; v_last integer;
 begin
@@ -201,6 +199,7 @@ begin
  select max(n) into v_last from turath_private.kamil_rounds where kamil=p_id;
  if k.goal<>0 and v_last>=k.goal then return; end if;
  if (select count(*) from turath_private.kamil_parts where kamil=p_id)+cardinality(k.starts)>20000 then return; end if;
+ if not turath_private.garde_passe('kamil-parts',cardinality(k.starts)) then return; end if;
  perform turath_private.kamil_round(p_id,v_last+1);
 end $$;
 -- p_rounds : les tours où une part vient d'être terminée ou rouverte.
@@ -230,6 +229,7 @@ begin
  if turath_private.kamil_link(v_name) then v_name:=''; end if;
  if k.ask>0 and char_length(v_name)<2 then return 'nom'; end if;
  if d.no is not null and v_name=d.name and v_phone=d.phone then return null; end if;
+ if d.device is null and not turath_private.garde_passe('lignes') then return 'busy'; end if;
  update turath_private.kamils set people=people+1,last_no=last_no+(d.no is null)::int,touched=now() where id=p_id returning * into k;
  insert into turath_private.kamil_devices(kamil,device,no,name,phone,rev) values(p_id,p_dev,k.last_no,v_name,v_phone,k.people)
   on conflict(kamil,device) do update set no=coalesce(kamil_devices.no,excluded.no),name=excluded.name,phone=excluded.phone,rev=excluded.rev;
@@ -267,37 +267,41 @@ begin
   -- Une création renvoyée après une coupure de réseau retrouve le même Kamil.
   select * into k from turath_private.kamils where admin=adm;
   if found then return turath_private.kamil_state(k.id,'{}',null,true); end if;
-  delete from turath_private.kamils where touched<now()-interval '30 days';
-  delete from turath_private.kamil_limits where day<current_date;
-  insert into turath_private.kamil_limits(origin) select sha256(convert_to(s.salt::text||current_date::text||coalesce(
-    nullif(current_setting('request.headers',true),'')::jsonb->>'cf-connecting-ip',
-    split_part(nullif(current_setting('request.headers',true),'')::jsonb->>'x-forwarded-for',',',1),''),'UTF8')) from turath_private.kamil_salt s
-   on conflict(day,origin) do update set n=kamil_limits.n+1 returning n into v_j;
-  -- Un opérateur mobile partage souvent une adresse entre des milliers d'abonnés : la limite par connexion reste large.
-  -- La dernière limite protège l'espace de la base, commune à toute l'application.
-  if v_j>200 or (select sum(l.n) from turath_private.kamil_limits l)>5000
-   or pg_stat_get_live_tuples('turath_private.kamil_parts'::regclass)>1000000 then return '{"e":"busy"}'; end if;
+  -- Trois Kamils oubliés au plus à la fois : même après une longue absence, la demande reste brève.
+  delete from turath_private.kamils where id=any(array(select z.id from turath_private.kamils z where z.touched<now()-interval '30 days' order by z.touched limit 3 for update skip locked));
+  -- Un Kamil compte quatre parts de plus que les siennes : sa propre ligne et ses index.
+  if not turath_private.garde_passe('kamil-new') or not turath_private.garde_passe('kamil-parts',cardinality(v_s)+4) then return '{"e":"busy"}'; end if;
   loop
    v_u:=replace(gen_random_uuid()::text,'-','');
    select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789',1+('x'||substr(v_u,2*i-1,2))::bit(8)::int%31,1),'' order by i) into v_u from generate_series(1,6) i;
    insert into turath_private.kamils(code,admin,title,riwaya,mode,starts,goal,ask,say) values(v_u,adm,v_t,p_data->>'r',p_data->>'m',v_s,v_i,v_m,v_o)
     on conflict do nothing returning * into k;
    exit when found;
+   -- Deux demandes du même organisateur au même instant : la seconde retrouve le Kamil de la première.
+   select * into k from turath_private.kamils where admin=adm;
+   if found then return turath_private.kamil_state(k.id,'{}',null,true); end if;
   end loop;
   perform turath_private.kamil_round(k.id,1);
   return turath_private.kamil_state(k.id,'{}',null,true);
  end if;
 
  if p_action='state' then
+  -- Une lecture n'attend pas que le disque ait fini d'écrire : elle ne note que des présences.
+  perform set_config('synchronous_commit','off',true);
   -- Les Kamils oubliés s'effacent même si personne n'en crée de nouveau.
-  if random()<.001 then delete from turath_private.kamils where touched<now()-interval '30 days'; end if;
+  if random()<.001 then
+   delete from turath_private.kamils where id=any(array(select z.id from turath_private.kamils z where z.touched<now()-interval '30 days' order by z.touched limit 3 for update skip locked));
+  end if;
   select * into k from turath_private.kamils where code=p_data->>'c';
   if not found then return '{"e":"code"}'; end if;
   if dev is not null and not k.closed then
-   insert into turath_private.kamil_devices(kamil,device) select k.id,dev
-    where exists(select 1 from turath_private.kamil_devices z where z.kamil=k.id and z.device=dev)
-     or (select count(*) from turath_private.kamil_devices z where z.kamil=k.id)<20000
-    on conflict(kamil,device) do update set seen=now() where kamil_devices.seen<now()-interval '20 seconds';
+   update turath_private.kamil_devices z set seen=now() where z.kamil=k.id and z.device=dev and z.seen<now()-interval '20 seconds';
+   if not found and not exists(select 1 from turath_private.kamil_devices z where z.kamil=k.id and z.device=dev)
+    and (select count(*) from turath_private.kamil_devices z where z.kamil=k.id)<20000 then
+    -- La salle d'abord, la garde ensuite : deux demandes ne s'attendent jamais l'une l'autre. Refusé, l'appareil lit quand même : il n'est pas compté présent.
+    perform 1 from turath_private.kamils where id=k.id for key share;
+    if found and turath_private.garde_passe('appareils') then insert into turath_private.kamil_devices(kamil,device) values(k.id,dev) on conflict do nothing; end if;
+   end if;
    v_i:=turath_private.kamil_int(p_data,'pos');
    update turath_private.kamil_parts p set seen=now(),pos=case when v_i between p.a and p.b then v_i else p.pos end
     from (select q.round,q.a from turath_private.kamil_parts q where q.kamil=k.id and q.holder=dev and q.state=1
@@ -330,6 +334,7 @@ begin
    select * into x from turath_private.kamil_parts where kamil=k.id and a=v_a and state=0 and (v_n is null or round=v_n) order by round limit 1;
    if not found then return '{"e":"taken"}'; end if;
   else
+   perform turath_private.kamil_next(k.id);
    select * into x from turath_private.kamil_parts where kamil=k.id and state=0
     and round=(select min(round) from turath_private.kamil_parts where kamil=k.id and state=0) order by random() limit 1;
    if not found then return '{"e":"none"}'; end if;
@@ -372,6 +377,7 @@ begin
   else
    v_i:=turath_private.kamil_int(p_data,'at');
    if v_i is null or v_i not between x.a and x.b then return '{"e":"bad"}'; end if;
+   if v_i<x.b and not turath_private.garde_passe('kamil-parts') then return '{"e":"busy"}'; end if;
    update turath_private.kamil_parts set state=2,done=now(),b=v_i where kamil=k.id and round=v_n and a=v_a;
    if v_i<x.b then insert into turath_private.kamil_parts(kamil,round,a,b) values(k.id,v_n,v_i+1,x.b); end if;
    perform turath_private.kamil_reply(k.id,dev,2); perform turath_private.kamil_bump(k.id,array[v_n],true);
@@ -437,6 +443,7 @@ begin
   select array_agg(distinct e::text::int) into v_s from jsonb_array_elements(p_data->'s') e;
   select count(*) into v_i from turath_private.kamil_parts p,unnest(v_s) y where p.kamil=k.id and p.state=0 and y>p.a and y<=p.b;
   if v_i=0 or v_i+(select count(*) from turath_private.kamil_parts where kamil=k.id)>20000 then return '{"e":"bad"}'; end if;
+  if not turath_private.garde_passe('kamil-parts',v_i) then return '{"e":"busy"}'; end if;
   insert into turath_private.kamil_parts(kamil,round,a,b,past)
    select k.id,p.round,y,coalesce(lead(y) over(partition by p.round,p.a order by y)-1,p.b),p.past
    from turath_private.kamil_parts p,unnest(v_s) y where p.kamil=k.id and p.state=0 and y>p.a and y<=p.b;

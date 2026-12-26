@@ -1,11 +1,14 @@
 -- TURÂTH 0.9 · Dollu : un recueil partagé dont les lecteurs suivent les pages, et la répartition des qaṣâ'id d'un cercle.
--- À exécuter dans Supabase › SQL Editor, après community-moderation-search.sql. Se relance sans rien perdre : c'est aussi la mise à jour.
+-- À exécuter dans Supabase › SQL Editor, après community-garde.sql. Se relance sans rien perdre : c'est aussi la mise à jour.
 -- Sans compte : le code de 6 signes porté par le lien ou le QR suffit pour lire et pour prendre une part.
 -- Secret de l'organisateur et jetons d'appareil : seule leur empreinte SHA-256 est conservée.
 -- Chaque changement verrouille la ligne de la salle : la même récitation n'est jamais donnée deux fois.
 -- Les pages partagées sont provisoires : tout s'efface après 14 jours sans activité, ou dès que l'organisateur ferme la salle.
 -- Les noms ne sont rendus qu'à l'organisateur. Mêmes règles que server/android/dollu/coeur.js. Annulation : community-dollu-revert.sql.
 begin;
+do $$begin
+ if to_regprocedure('turath_private.garde_rend(jsonb,text)') is null then raise exception 'Exécuter d''abord community-garde.sql. Rien n''a été modifié.'; end if;
+end$$;
 create table if not exists turath_private.dollu_rooms(
  id uuid primary key default gen_random_uuid(),
  code text not null unique check(code~'^[A-HJKMNP-Z2-9]{6}$'),
@@ -61,25 +64,16 @@ create table if not exists turath_private.dollu_devices(
  seen timestamptz not null default now(),
  primary key(room,dev)
 );
--- Créations et octets du jour par connexion : empreinte salée, effacée le lendemain.
-create table if not exists turath_private.dollu_limits(
- day date not null default current_date,
- origin bytea not null,
- n integer not null default 0,
- bytes bigint not null default 0,
- primary key(day,origin)
-);
-create table if not exists turath_private.dollu_salt(id boolean primary key default true check(id),salt uuid not null default gen_random_uuid());
-insert into turath_private.dollu_salt default values on conflict do nothing;
+-- Les limites d'usage sont dans community-garde.sql. Les compteurs des versions précédentes s'en vont, avec leurs empreintes.
+drop function if exists turath_private.dollu_origin();
+drop table if exists turath_private.dollu_limits,turath_private.dollu_salt;
 alter table turath_private.dollu_rooms enable row level security;
 alter table turath_private.dollu_items enable row level security;
 alter table turath_private.dollu_pages enable row level security;
 alter table turath_private.dollu_parts enable row level security;
 alter table turath_private.dollu_devices enable row level security;
-alter table turath_private.dollu_limits enable row level security;
-alter table turath_private.dollu_salt enable row level security;
 revoke all on turath_private.dollu_rooms,turath_private.dollu_items,turath_private.dollu_pages,turath_private.dollu_parts,
- turath_private.dollu_devices,turath_private.dollu_limits,turath_private.dollu_salt from public,anon,authenticated;
+ turath_private.dollu_devices from public,anon,authenticated;
 
 create or replace function turath_private.dollu_int(p jsonb,p_key text) returns integer language sql immutable set search_path='' as $$
  select case when jsonb_typeof(p->p_key)='number' and (p->>p_key)~'^-?[0-9]{1,9}$' then (p->>p_key)::integer end
@@ -124,11 +118,6 @@ create or replace function turath_private.dollu_state(p_id uuid,p_dev bytea,p_ch
     order by i.ord) from turath_private.dollu_items i where i.room=r.id),'[]'::jsonb))
  from turath_private.dollu_rooms r where r.id=p_id
 $$;
-create or replace function turath_private.dollu_origin() returns bytea language sql stable set search_path='' as $$
- select sha256(convert_to(s.salt::text||current_date::text||coalesce(
-   nullif(current_setting('request.headers',true),'')::jsonb->>'cf-connecting-ip',
-   split_part(nullif(current_setting('request.headers',true),'')::jsonb->>'x-forwarded-for',',',1),''),'UTF8')) from turath_private.dollu_salt s
-$$;
 
 create or replace function public.community_dollu(p_action text,p_data jsonb default '{}'::jsonb)
  returns jsonb language plpgsql security definer set search_path='' as $$
@@ -144,13 +133,10 @@ begin
    or not turath_private.dollu_items_ok(p_data->'textes',p_data->>'k') then return '{"e":"bad"}'; end if;
   -- Une création renvoyée après une coupure de réseau retrouve la même salle.
   select * into r from turath_private.dollu_rooms where admin=adm;
-  if found then return turath_private.dollu_state(r.id,null,true); end if;
-  delete from turath_private.dollu_rooms where touched<now()-interval '14 days';
-  delete from turath_private.dollu_limits where day<current_date;
-  insert into turath_private.dollu_limits(origin,n) values(turath_private.dollu_origin(),1)
-   on conflict(day,origin) do update set n=dollu_limits.n+1 returning n into v_j;
-  -- Un opérateur mobile partage souvent une adresse entre des milliers d'abonnés : la limite par connexion reste large.
-  if v_j>60 or (select sum(l.n) from turath_private.dollu_limits l)>3000 then return '{"e":"busy"}'; end if;
+  if found then return turath_private.garde_rend(turath_private.dollu_state(r.id,null,true)); end if;
+  -- Dix salles oubliées au plus à la fois : même après une longue absence, la demande reste brève.
+  delete from turath_private.dollu_rooms where id=any(array(select z.id from turath_private.dollu_rooms z where z.touched<now()-interval '14 days' order by z.touched limit 10 for update skip locked));
+  if not turath_private.garde_passe('dollu-new') or not turath_private.garde_passe('lignes',2+jsonb_array_length(p_data->'textes')) then return '{"e":"busy"}'; end if;
   loop
    v_u:=replace(gen_random_uuid()::text,'-','');
    select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789',1+('x'||substr(v_u,2*i-1,2))::bit(8)::int%31,1),'' order by i) into v_u from generate_series(1,6) i;
@@ -169,20 +155,29 @@ begin
  chef:=adm is not null and adm=r.admin;
 
  if p_action='get' then
-  if v_dev is not null and (select count(*) from turath_private.dollu_devices d where d.room=r.id)<5000 then
-   insert into turath_private.dollu_devices(room,dev) values(r.id,v_dev)
-    on conflict(room,dev) do update set seen=now() where dollu_devices.seen<now()-interval '20 seconds';
+  -- Une lecture n'attend pas que le disque ait fini d'écrire : elle ne note que des présences.
+  perform set_config('synchronous_commit','off',true);
+  if v_dev is not null then
+   update turath_private.dollu_devices d set seen=now() where d.room=r.id and d.dev=v_dev and d.seen<now()-interval '20 seconds';
+   if not found and not exists(select 1 from turath_private.dollu_devices d where d.room=r.id and d.dev=v_dev)
+    and (select count(*) from turath_private.dollu_devices d where d.room=r.id)<5000 then
+    -- La salle d'abord, la garde ensuite : deux demandes ne s'attendent jamais l'une l'autre. Refusé, l'appareil lit quand même : il n'est pas compté présent.
+    perform 1 from turath_private.dollu_rooms where id=r.id for key share;
+    if found and turath_private.garde_passe('appareils') then insert into turath_private.dollu_devices(room,dev) values(r.id,v_dev) on conflict do nothing; end if;
+   end if;
   end if;
   -- Rien n'a changé : la réponse tient en quelques octets.
   if turath_private.dollu_int(p_data,'v')=r.version then
    return jsonb_build_object('v',r.version,'la',(select count(*) from turath_private.dollu_devices d where d.room=r.id and d.seen>now()-interval '50 seconds'));
   end if;
-  return turath_private.dollu_state(r.id,v_dev,chef);
+  return turath_private.garde_rend(turath_private.dollu_state(r.id,v_dev,chef));
 
  elsif p_action='page' then
   select g.kind,g.body into v_t,v_b from turath_private.dollu_pages g where g.room=r.id and g.item=v_i and g.n=v_n;
   if not found then return '{"e":"attente"}'; end if;
-  return jsonb_build_object('k',v_t,'b',case v_t when 'i' then translate(encode(v_b,'base64'),E'\n','') else convert_from(v_b,'UTF8') end);
+  -- Ce sont les images des pages qui consomment le quota mensuel : chacune compte ses octets, sans attendre le disque.
+  perform set_config('synchronous_commit','off',true);
+  return turath_private.garde_rend(jsonb_build_object('k',v_t,'b',case v_t when 'i' then translate(encode(v_b,'base64'),E'\n','') else convert_from(v_b,'UTF8') end),'dollu-lu');
 
  elsif p_action='put' then
   select * into it from turath_private.dollu_items where room=r.id and id=v_i;
@@ -202,13 +197,15 @@ begin
    end if;
   exception when others then return '{"e":"bad"}';
   end;
-  select coalesce(octet_length(g.body),0) into v_j from turath_private.dollu_pages g where g.room=r.id and g.item=v_i and g.n=v_n;
-  v_m:=octet_length(v_b)-coalesce(v_j,0);
-  -- Trois plafonds : la salle (24 Mo), la connexion du jour (80 Mo) et l'espace commun de toute l'application (300 Mo).
-  if r.bytes+v_m>24000000 or (select coalesce(sum(o.bytes),0) from turath_private.dollu_rooms o)+v_m>300000000 then return '{"e":"plein"}'; end if;
-  insert into turath_private.dollu_limits(origin,bytes) values(turath_private.dollu_origin(),greatest(v_m,0))
-   on conflict(day,origin) do update set bytes=dollu_limits.bytes+greatest(v_m,0) returning bytes into v_m;
-  if v_m>80000000 then return '{"e":"busy"}'; end if;
+  -- La même page renvoyée après une coupure de réseau : rien à écrire, rien à compter.
+  if exists(select 1 from turath_private.dollu_pages g where g.room=r.id and g.item=v_i and g.n=v_n and g.kind=p_data->>'k' and g.body=v_b) then
+   update turath_private.dollu_rooms set touched=now() where id=r.id;
+   return jsonb_build_object('ok',1,'o',r.bytes);
+  end if;
+  select octet_length(g.body) into v_j from turath_private.dollu_pages g where g.room=r.id and g.item=v_i and g.n=v_n;
+  if r.bytes+octet_length(v_b)-coalesce(v_j,0)>24000000 then return '{"e":"plein"}'; end if;
+  -- Une page remplacée compte en entier : l'ancienne occupe encore la base jusqu'au ménage de PostgreSQL.
+  if not turath_private.garde_passe('dollu-ecrit',octet_length(v_b)) then return '{"e":"busy"}'; end if;
   insert into turath_private.dollu_pages(room,item,n,kind,body) values(r.id,v_i,v_n,p_data->>'k',v_b)
    on conflict(room,item,n) do update set kind=excluded.kind,body=excluded.body;
   update turath_private.dollu_rooms set bytes=(select coalesce(sum(octet_length(g.body)),0) from turath_private.dollu_pages g where g.room=r.id),
@@ -235,6 +232,7 @@ begin
    update turath_private.dollu_parts set x=x+v_x,name=case when v_t<>'' then v_t else name end where room=r.id and cl=q.cl;
    v_n:=q.cl;
   else
+   if not turath_private.garde_passe('lignes') then return '{"e":"busy"}'; end if;
    v_n:=r.last_no+1;
    insert into turath_private.dollu_parts(room,cl,item,dev,name,x) values(r.id,v_n,v_i,v_dev,v_t,v_x);
   end if;
@@ -291,7 +289,7 @@ begin
 end $$;
 
 revoke all on function turath_private.dollu_int(jsonb,text),turath_private.dollu_text(text,integer),turath_private.dollu_token(jsonb,text),
- turath_private.dollu_link(text),turath_private.dollu_items_ok(jsonb,text),turath_private.dollu_state(uuid,bytea,boolean),turath_private.dollu_origin() from public,anon,authenticated;
+ turath_private.dollu_link(text),turath_private.dollu_items_ok(jsonb,text),turath_private.dollu_state(uuid,bytea,boolean) from public,anon,authenticated;
 revoke all on function public.community_dollu(text,jsonb) from public,anon,authenticated;
 grant execute on function public.community_dollu(text,jsonb) to anon,authenticated;
 commit;

@@ -84,6 +84,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 - [Explication des versets : méthode et limites](docs/TAFSIR.md)
 - [Qibla : méthode et précision](docs/QIBLA.md)
 - [Cercle ouvert : installation et réglages](docs/CERCLE-OUVERT.md)
+- [Le serveur : mise à jour, limites d'usage, retour arrière](docs/SERVEUR.md)
 - [Patrimoine Soufi : contenu, règles et limites](docs/PATRIMOINE.md)
 - [Livres, favoris et sauvegarde](docs/LIVRES.md)
 - [Format des wirds publiés](docs/WIRDS-FORMAT.md)

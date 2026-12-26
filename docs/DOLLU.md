@@ -38,7 +38,7 @@ L'organisateur choisit les textes et, pour chacun, combien de fois il doit être
 
 ## Installation
 
-1. **Base.** Exécuter `server/sql/community-dollu.sql`, puis `server/sql/check-dollu.sql` : le résultat attendu est `PASS check-dollu`, et l'essai s'annule tout seul. Relancer le même fichier le met à jour sans rien perdre. `community-dollu-revert.sql` retire tout.
+1. **Base.** Exécuter `server/sql/community-garde.sql` (les limites d'usage), puis `server/sql/community-dollu.sql`. Relancer les mêmes fichiers les met à jour sans rien perdre. `check-dollu.sql` est un essai pour une base jetable : ne jamais le lancer en ligne. Ordre, limites et retour arrière : [Le serveur](SERVEUR.md). `community-dollu-revert.sql` retire tout, Dollu compris.
 2. **Page des invités.** Elle est servie par GitHub Pages depuis `docs/d/`, à l'adresse `https://bayeousmane1.github.io/turath/d/`. Elle est fabriquée par `server/android/dollu/build_page.py` ; si l'adresse change, modifier `LIEN` dans `server/android/dollu/install.py`.
 
 ## Vie privée
@@ -48,13 +48,14 @@ Aucun compte. Le code de 6 signes suffit pour lire et pour prendre une part : ne
 ## Limites connues
 
 - La page des invités interroge la base toutes les 2 secondes pour un Dollu suivi, toutes les 4 secondes pour une distribution : une page tournée arrive avec ce délai.
+- Une connexion peut créer 150 partages par jour et envoyer 100 Mo de pages. Une soirée de 300 lecteurs sur 20 pages en images prend à elle seule 2 à 3,4 Go de données.
 - Les rappels ne sont pas des alarmes exactes. Android peut livrer un rappel jusqu'à une heure après ; au-delà (téléphone éteint), il n'est pas rattrapé.
 - Les notifications, le partage et la lecture du QR par un autre téléphone n'ont pas été essayés sur de vrais appareils.
 
 ## Vérifications
 
 - `dollu.test.cjs` : pagination, planning, suivi des pages, répartition, bilan.
-- `check_sql.sh` : installation, 40 règles, mêmes réponses que les règles de l'appareil sur 1 920 opérations au hasard, 80 prises au même instant sans doublon, puis retrait complet, sur une base PostgreSQL d'essai.
+- `check_sql.sh` : installation, 50 contrôles, mêmes réponses que les règles de l'appareil sur 1 920 opérations au hasard, 80 prises au même instant sans doublon, puis retrait complet, sur une base PostgreSQL d'essai.
 - `check_dollu.py` : tous les écrans dans un navigateur, à 360, 393, 800 et 1280 px, dans les trois thèmes.
 - `check_page.py` : la page des invités avec deux lecteurs et un guide, une prise disputée, une coupure de réseau.
 - `DolluReglesTest.java` et `essai/DolluRappelTest.java` : les rappels, exécutés sur Android 15 avec les vrais fichiers de l'application (alarme, notification, redémarrage, notifications refusées).

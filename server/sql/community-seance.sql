@@ -1,10 +1,13 @@
 -- TURÂTH 0.9 · Séance : une fiche à code court (programme de la soirée, Khatm Kamil, Dollu, Distribution) que tout le monde ouvre avec un seul lien ou un seul QR.
--- À exécuter dans Supabase › SQL Editor, après community-moderation-search.sql. Se relance sans rien perdre : c'est aussi la mise à jour.
+-- À exécuter dans Supabase › SQL Editor, après community-garde.sql. Se relance sans rien perdre : c'est aussi la mise à jour.
 -- Sans compte : le code de 6 signes porté par le lien ou le QR suffit pour lire. Seul l'organisateur, qui garde un secret sur son appareil, peut modifier.
 -- Secret de l'organisateur et jetons d'appareil : seule leur empreinte SHA-256 est conservée. Les jetons ne servent qu'à compter les appareils qui ont ouvert la fiche.
 -- Aucun lien n'est accepté dans un texte. Une fiche que son organisateur n'a pas ouverte depuis 400 jours est effacée.
 -- Mêmes règles que server/android/seance/coeur.js. Annulation : community-seance-revert.sql.
 begin;
+do $$begin
+ if to_regprocedure('turath_private.garde_rend(jsonb,text)') is null then raise exception 'Exécuter d''abord community-garde.sql. Rien n''a été modifié.'; end if;
+end$$;
 create table if not exists turath_private.seance_rooms(
  id uuid primary key default gen_random_uuid(),
  code text not null unique check(code~'^[A-HJKMNP-Z2-9]{6}$'),
@@ -21,20 +24,12 @@ create table if not exists turath_private.seance_devices(
  dev bytea not null,
  primary key(room,dev)
 );
--- Créations du jour par connexion : empreinte salée, effacée le lendemain.
-create table if not exists turath_private.seance_limits(
- day date not null default current_date,
- origin bytea not null,
- n integer not null default 0,
- primary key(day,origin)
-);
-create table if not exists turath_private.seance_salt(id boolean primary key default true check(id),salt uuid not null default gen_random_uuid());
-insert into turath_private.seance_salt default values on conflict do nothing;
+-- Les limites d'usage sont dans community-garde.sql. Les compteurs des versions précédentes s'en vont, avec leurs empreintes.
+drop function if exists turath_private.seance_origin();
+drop table if exists turath_private.seance_limits,turath_private.seance_salt;
 alter table turath_private.seance_rooms enable row level security;
 alter table turath_private.seance_devices enable row level security;
-alter table turath_private.seance_limits enable row level security;
-alter table turath_private.seance_salt enable row level security;
-revoke all on turath_private.seance_rooms,turath_private.seance_devices,turath_private.seance_limits,turath_private.seance_salt from public,anon,authenticated;
+revoke all on turath_private.seance_rooms,turath_private.seance_devices from public,anon,authenticated;
 
 -- Un texte propre : ni signe de commande, ni sens d'écriture forcé, espaces réunis, longueur bornée.
 create or replace function turath_private.seance_text(p text,p_max integer) returns text language sql immutable set search_path='' as $$
@@ -97,18 +92,13 @@ create or replace function turath_private.seance_state(p_id uuid,p_chef boolean)
   ||case when p_chef then jsonb_build_object('vus',(select count(*) from turath_private.seance_devices d where d.room=r.id)) else '{}'::jsonb end
  from turath_private.seance_rooms r where r.id=p_id
 $$;
-create or replace function turath_private.seance_origin() returns bytea language sql stable set search_path='' as $$
- select sha256(convert_to(s.salt::text||current_date::text||coalesce(
-   nullif(current_setting('request.headers',true),'')::jsonb->>'cf-connecting-ip',
-   split_part(nullif(current_setting('request.headers',true),'')::jsonb->>'x-forwarded-for',',',1),''),'UTF8')) from turath_private.seance_salt s
-$$;
 
 create or replace function public.community_seance(p_action text,p_data jsonb default '{}'::jsonb)
  returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  r turath_private.seance_rooms;
  adm bytea:=turath_private.seance_token(p_data,'admin'); v_dev bytea:=turath_private.seance_token(p_data,'dev');
- v_f jsonb; v_u text; v_j integer; v_id text; chef boolean;
+ v_f jsonb; v_u text; v_id text; chef boolean;
 begin
  if p_action='new' then
   v_f:=turath_private.seance_fiche(p_data->'f');
@@ -116,12 +106,9 @@ begin
   -- Une création renvoyée après une coupure de réseau retrouve la même fiche.
   select * into r from turath_private.seance_rooms where admin=adm;
   if found then return turath_private.seance_state(r.id,true); end if;
-  delete from turath_private.seance_rooms where touched<now()-interval '400 days';
-  delete from turath_private.seance_limits where day<current_date;
-  insert into turath_private.seance_limits(origin,n) values(turath_private.seance_origin(),1)
-   on conflict(day,origin) do update set n=seance_limits.n+1 returning n into v_j;
-  -- Un opérateur mobile partage souvent une adresse entre des milliers d'abonnés : la limite par connexion reste large.
-  if v_j>40 or (select sum(l.n) from turath_private.seance_limits l)>2000 then return '{"e":"busy"}'; end if;
+  -- Dix fiches oubliées au plus à la fois : la demande reste brève. Une fiche occupe la place de dix lignes.
+  delete from turath_private.seance_rooms where id=any(array(select z.id from turath_private.seance_rooms z where z.touched<now()-interval '400 days' order by z.touched limit 10 for update skip locked));
+  if not turath_private.garde_passe('seance-new') or not turath_private.garde_passe('lignes',10) then return '{"e":"busy"}'; end if;
   loop
    v_u:=replace(gen_random_uuid()::text,'-','');
    select string_agg(substr('ABCDEFGHJKMNPQRSTUVWXYZ23456789',1+('x'||substr(v_u,2*i-1,2))::bit(8)::int%31,1),'' order by i) into v_u from generate_series(1,6) i;
@@ -141,8 +128,12 @@ begin
   if chef then
    -- L'organisateur qui rouvre sa fiche la garde en vie.
    update turath_private.seance_rooms set touched=now() where id=r.id and touched<now()-interval '1 day';
-  elsif v_dev is not null and (select count(*) from turath_private.seance_devices d where d.room=r.id)<5000 then
-   insert into turath_private.seance_devices(room,dev) values(r.id,v_dev) on conflict do nothing;
+  elsif v_dev is not null and not exists(select 1 from turath_private.seance_devices d where d.room=r.id and d.dev=v_dev)
+   and (select count(*) from turath_private.seance_devices d where d.room=r.id)<5000 then
+   -- La fiche d'abord, la garde ensuite : deux demandes ne s'attendent jamais l'une l'autre. Refusé, l'appareil lit quand même : il n'est pas compté.
+   perform set_config('synchronous_commit','off',true);
+   perform 1 from turath_private.seance_rooms where id=r.id for key share;
+   if found and turath_private.garde_passe('appareils') then insert into turath_private.seance_devices(room,dev) values(r.id,v_dev) on conflict do nothing; end if;
   end if;
   -- Rien n'a changé : la réponse tient en quelques octets.
   if jsonb_typeof(p_data->'v')='number' and (p_data->>'v')::numeric=r.version then
@@ -173,7 +164,7 @@ begin
 end $$;
 
 revoke all on function turath_private.seance_text(text,integer),turath_private.seance_link(text),turath_private.seance_token(jsonb,text),turath_private.seance_str(jsonb,text),
- turath_private.seance_hour(text),turath_private.seance_date(text),turath_private.seance_fiche(jsonb),turath_private.seance_state(uuid,boolean),turath_private.seance_origin() from public,anon,authenticated;
+ turath_private.seance_hour(text),turath_private.seance_date(text),turath_private.seance_fiche(jsonb),turath_private.seance_state(uuid,boolean) from public,anon,authenticated;
 revoke all on function public.community_seance(text,jsonb) from public,anon,authenticated;
 grant execute on function public.community_seance(text,jsonb) to anon,authenticated;
 commit;

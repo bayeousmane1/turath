@@ -1,26 +1,32 @@
--- Lecture seule. Indique quels scripts du Cercle sont déjà installés dans cette base.
+-- Lecture seule : c'est le seul fichier check-… à lancer en ligne. Indique quels scripts du Cercle sont déjà installés dans cette base.
 -- Les exécuter dans l'ordre de la colonne « ordre », en sautant ceux marqués « oui ».
+-- « NON » : jamais installé. « à relancer » : une version plus ancienne est en place ; relancer le même fichier la met à jour sans rien perdre.
 select s.ordre, s.fichier,
- case when case s.kind
+ case when not case s.kind
    when 't' then to_regclass(s.obj) is not null
    when 's' then exists(select 1 from pg_namespace where nspname=s.obj)
    else exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname||'.'||p.proname=s.obj)
- end then 'oui' else 'NON' end as installe
+ end then 'NON'
+ when s.marque is not null and not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+   where n.nspname='public' and p.proname=s.fonction and strpos(p.prosrc,s.marque)>0) then 'à relancer'
+ else 'oui' end as installe
 from (values
- (1,'community-foundation.sql','t','turath_private.staff_roles'),
- (2,'community-market.sql','t','turath_private.market_posts'),
- (3,'community-forum.sql','t','turath_private.forum_rules'),
- (4,'community-moderation-search.sql','f','turath_private.can_moderate'),
- (5,'community-invitations-rich-chat.sql','t','turath_private.community_members'),
- (6,'community-account-requests.sql','t','public.account_removal_requests'),
- (7,'community-admin-console.sql','f','turath_private.admin_members'),
- (8,'community-admin-books.sql','t','turath_private.editorial_inbox'),
- (9,'community-practice.sql','s','turath_reader'),
- (10,'community-open.sql','t','turath_private.open_settings'),
- (11,'community-reviews.sql','t','turath_private.market_reviews'),
- (12,'community-ask.sql','t','turath_private.answer_requests'),
- (13,'community-wird-catalog.sql','t','turath_private.wird_catalog'),
- (14,'community-kamil.sql','t','turath_private.kamils'),
- (15,'community-dollu.sql','t','turath_private.dollu_rooms')
-) s(ordre,fichier,kind,obj)
+ (1,'community-foundation.sql','t','turath_private.staff_roles',null,null),
+ (2,'community-market.sql','t','turath_private.market_posts',null,null),
+ (3,'community-forum.sql','t','turath_private.forum_rules',null,null),
+ (4,'community-moderation-search.sql','f','turath_private.can_moderate',null,null),
+ (5,'community-invitations-rich-chat.sql','t','turath_private.community_members',null,null),
+ (6,'community-account-requests.sql','t','public.account_removal_requests',null,null),
+ (7,'community-admin-console.sql','f','turath_private.admin_members',null,null),
+ (8,'community-admin-books.sql','t','turath_private.editorial_inbox',null,null),
+ (9,'community-practice.sql','s','turath_reader',null,null),
+ (10,'community-open.sql','t','turath_private.open_settings',null,null),
+ (11,'community-reviews.sql','t','turath_private.market_reviews',null,null),
+ (12,'community-ask.sql','t','turath_private.answer_requests','community_ask','revoked_at'),
+ (13,'community-garde.sql','t','turath_private.garde_plafonds',null,null),
+ (14,'community-wird-catalog.sql','t','turath_private.wird_catalog','community_wirds','garde_passe'),
+ (15,'community-kamil.sql','t','turath_private.kamils','community_kamil','garde_passe'),
+ (16,'community-dollu.sql','t','turath_private.dollu_rooms','community_dollu','garde_passe'),
+ (17,'community-seance.sql','t','turath_private.seance_rooms','community_seance','garde_passe')
+) s(ordre,fichier,kind,obj,fonction,marque)
 order by s.ordre;

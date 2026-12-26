@@ -61,7 +61,7 @@ Sans TURÂTH, la page web fait la même chose. Après une première visite, elle
 
 ## Installation
 
-1. **Base.** Exécuter `server/sql/community-seance.sql`, puis `server/sql/check-seance.sql` : le résultat attendu est `PASS check-seance`, et l'essai s'annule tout seul. Relancer le même fichier le met à jour sans rien perdre. `community-seance-revert.sql` retire tout.
+1. **Base.** Exécuter `server/sql/community-garde.sql` (les limites d'usage), puis `server/sql/community-seance.sql`. Relancer les mêmes fichiers les met à jour sans rien perdre. `check-seance.sql` est un essai pour une base jetable : ne jamais le lancer en ligne. Ordre, limites et retour arrière : [Le serveur](SERVEUR.md). `community-seance-revert.sql` retire tout, fiches comprises.
 2. **Page des invités.** Elle est servie par GitHub Pages depuis `docs/s/`, à l'adresse `https://bayeousmane1.github.io/turath/s/`. Elle est fabriquée par `server/android/seance/build_page.py` ; si l'adresse change, modifier `SITE` dans `server/android/seance/install.py`.
 
 ## Vie privée
@@ -71,14 +71,14 @@ Aucun compte, aucun nom demandé aux invités. Le code de 6 signes suffit pour l
 ## Limites connues
 
 - Le jour de la séance, l'étape en cours arrive chez les invités en 15 secondes au plus ; un autre jour, en 30 secondes au plus. Elle arrive tout de suite s'ils reviennent sur la page.
-- Une connexion peut créer 40 fiches par jour, et l'ensemble 2 000 : au-delà, la création attend le lendemain.
+- Une connexion peut créer 100 fiches par jour : au-delà, la création attend le lendemain.
 - Le compte des appareils s'arrête à 5 000.
 - La lecture du QR Code par un autre téléphone, l'agenda d'Android et la page sur iPhone n'ont pas été essayés sur de vrais appareils.
 
 ## Vérifications
 
 - `seance.test.cjs` : la fiche et ses refus, la date en clair, le rendez-vous pour l'agenda, l'invitation.
-- `check_sql.sh` : installation, 21 contrôles, mêmes réponses que les règles de l'appareil sur 1 214 opérations au hasard, puis retrait complet, sur une base PostgreSQL d'essai.
+- `check_sql.sh` : installation, 24 contrôles, mêmes réponses que les règles de l'appareil sur 1 214 opérations au hasard, puis retrait complet, sur une base PostgreSQL d'essai.
 - `check_seance.py` : tous les écrans dans un navigateur, à 360, 393, 800 et 1280 px, dans les trois thèmes et en affichage agrandi.
 - `check_page.py` : la page des invités, l'étape en direct, l'agenda, le partage, les trois langues, la coupure de réseau et la réouverture sans réseau.
 - `SeanceReglesTest.java` : les écrans et les actions permis, le rendez-vous confié à l'agenda.

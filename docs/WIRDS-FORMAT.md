@@ -4,7 +4,7 @@ Les wirds affichés dans l’onglet **Wirds** de l’application viennent du cat
 
 ## Avant la première publication
 
-Dans Supabase → SQL Editor, exécute une fois `server/sql/community-wird-catalog.sql`. Le script `server/sql/check-installed.sql` doit alors afficher « oui » à la ligne 13.
+Dans Supabase → SQL Editor, exécute `server/sql/community-garde.sql`, puis `server/sql/community-wird-catalog.sql`. Le script `server/sql/check-installed.sql` doit alors afficher « oui » aux lignes 13 et 14. Ordre complet et mise à jour : [Le serveur](SERVEUR.md).
 
 ## Publier
 

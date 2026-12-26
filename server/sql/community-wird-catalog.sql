@@ -1,11 +1,14 @@
 -- TURÂTH 0.9 · Catalogue des wirds publié par l'administration.
--- À exécuter une fois dans Supabase › SQL Editor, après community-moderation-search.sql.
+-- À exécuter dans Supabase › SQL Editor, après community-garde.sql. Se relance sans rien perdre : c'est aussi la mise à jour.
 -- Lecture : tout le monde, avec ou sans compte, voit les wirds publiés.
 -- Écriture : administrateurs uniquement, avec la double authentification (turath_private.is_staff()).
 -- Chaque wird est un carnet « turath-wird-1 » (1 à 12 versions), vérifié par l'application avant l'envoi.
 -- Annulation : community-wird-catalog-revert.sql.
 begin;
-create table turath_private.wird_catalog(
+do $$begin
+ if to_regprocedure('turath_private.garde_rend(jsonb,text)') is null then raise exception 'Exécuter d''abord community-garde.sql. Rien n''a été modifié.'; end if;
+end$$;
+create table if not exists turath_private.wird_catalog(
  id uuid primary key default gen_random_uuid(),
  voie text not null check(char_length(btrim(voie)) between 1 and 80),
  title text not null check(char_length(btrim(title)) between 1 and 120),
@@ -18,23 +21,33 @@ create table turath_private.wird_catalog(
  changed timestamptz not null default now(),
  author uuid references auth.users(id) on delete set null
 );
+-- Le poids et le nombre de versions d'un carnet, notés une fois pour toutes : la liste ne relit plus les carnets entiers à chaque demande.
+alter table turath_private.wird_catalog
+ add column if not exists octets integer generated always as (octet_length(pack::text)) stored,
+ add column if not exists versions integer generated always as (case when jsonb_typeof(pack->'entries')='array' then jsonb_array_length(pack->'entries') end) stored;
 alter table turath_private.wird_catalog enable row level security;
 revoke all on turath_private.wird_catalog from public,anon,authenticated;
 
-create function public.community_wirds(p_action text,p_data jsonb default '{}'::jsonb)
+create or replace function public.community_wirds(p_action text,p_data jsonb default '{}'::jsonb)
  returns jsonb language plpgsql security definer set search_path='' as $$
-declare staff boolean:=turath_private.is_staff(); v_id uuid; v_row turath_private.wird_catalog; ids uuid[];
+declare staff boolean:=turath_private.is_staff(); v_id uuid; v_row turath_private.wird_catalog; ids uuid[]; v_poids bigint;
 begin
  if p_action='list' then
-  return coalesce((select jsonb_agg(jsonb_build_object('id',w.id,'voie',w.voie,'title',w.title,'summary',w.summary,
-     'position',w.position,'changed',w.changed,'published',w.published,'versions',jsonb_array_length(w.pack->'entries'),
-     'size',octet_length(w.pack::text)) order by lower(w.voie),w.position,lower(w.title))
-   from turath_private.wird_catalog w where w.published or staff),'[]'::jsonb);
+  return turath_private.garde_rend(coalesce((select jsonb_agg(jsonb_build_object('id',w.id,'voie',w.voie,'title',w.title,'summary',w.summary,
+     'position',w.position,'changed',w.changed,'published',w.published,'versions',w.versions,
+     'size',w.octets) order by lower(w.voie),w.position,lower(w.title))
+   from turath_private.wird_catalog w where w.published or staff),'[]'::jsonb));
  elsif p_action='get' then
   if jsonb_typeof(p_data->'ids')<>'array' or jsonb_array_length(p_data->'ids') not between 1 and 40 then
    raise exception 'De 1 à 40 wirds par demande' using errcode='22023';
   end if;
   select array_agg(x::uuid) into ids from jsonb_array_elements_text(p_data->'ids') x;
+  -- Quarante carnets de 8 Mo font une très grosse réponse : elle est pesée avant d'être préparée.
+  if not staff then
+   select coalesce(sum(w.octets),0) into v_poids from turath_private.wird_catalog w where w.id=any(ids) and w.published;
+   perform set_config('synchronous_commit','off',true);
+   if not turath_private.garde_passe('wirds-lu',v_poids) then return '{"e":"busy"}'; end if;
+  end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id',w.id,'changed',w.changed,'pack',w.pack))
    from turath_private.wird_catalog w where w.id=any(ids) and (w.published or staff)),'[]'::jsonb);
  end if;
@@ -54,7 +67,7 @@ begin
    if not found then raise exception 'Wird introuvable' using errcode='P0002'; end if;
   end if;
   insert into turath_private.audit(actor,action,entity_id,after_value)
-  values(auth.uid(),'wird_catalog:SAVE',v_row.id,jsonb_build_object('voie',v_row.voie,'title',v_row.title,'published',v_row.published,'size',octet_length(v_row.pack::text)));
+  values(auth.uid(),'wird_catalog:SAVE',v_row.id,jsonb_build_object('voie',v_row.voie,'title',v_row.title,'published',v_row.published,'size',v_row.octets));
   return jsonb_build_object('id',v_row.id,'changed',v_row.changed);
  elsif p_action='publish' then
   update turath_private.wird_catalog set published=(p_data->>'published')::boolean,changed=now() where id=(p_data->>'id')::uuid returning * into v_row;

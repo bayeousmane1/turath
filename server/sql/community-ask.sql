@@ -1,7 +1,8 @@
 -- « Demander une réponse » : un membre invite jusqu'à 5 personnes à répondre à une question publiée.
 -- La personne invitée le voit dans son Activité ; rien n'est envoyé hors de l'application.
 -- Les blocages entre membres sont respectés. Limite : 30 demandes par jour et par membre.
--- À exécuter après community-forum.sql. Annulation : community-ask-revert.sql.
+-- Un membre exclu (revoked_at) ne peut plus s'en servir, et personne ne peut plus le solliciter.
+-- À exécuter après community-invitations-rich-chat.sql et community-forum.sql. Se relance sans rien perdre : c'est aussi la mise à jour. Annulation : community-ask-revert.sql.
 
 create table if not exists turath_private.answer_requests(
  post uuid not null references turath_private.market_posts(id) on delete cascade,
@@ -25,7 +26,7 @@ declare
  n integer;
  txt text;
 begin
- if u is null or not exists(select from turath_private.community_members where user_id=u) then
+ if u is null or not exists(select from turath_private.community_members where user_id=u and revoked_at is null) then
   raise exception 'members only' using errcode='42501';
  end if;
  if p_data is null or jsonb_typeof(p_data)<>'object' then raise exception 'invalid data' using errcode='22023'; end if;
@@ -58,7 +59,7 @@ begin
      'followed',exists(select from turath_private.forum_follows f where f.actor=u and f.author=p.user_id),
      'asked',exists(select from turath_private.answer_requests r where r.post=q and r.target=p.user_id)) x
    from public.community_profiles p
-   join turath_private.community_members cm on cm.user_id=p.user_id
+   join turath_private.community_members cm on cm.user_id=p.user_id and cm.revoked_at is null
    where p.user_id<>u
     and p.user_id<>(select author from turath_private.market_posts where id=q)
     and turath_private.can_contact(p.user_id)
@@ -72,7 +73,7 @@ begin
  if p_action='ask' then
   begin t:=(p_data->>'target')::uuid; exception when others then raise exception 'invalid member' using errcode='22023'; end;
   if t is null or t=u or t=(select author from turath_private.market_posts where id=q)
-     or not exists(select from turath_private.community_members where user_id=t)
+     or not exists(select from turath_private.community_members where user_id=t and revoked_at is null)
      or not turath_private.can_contact(t) then
    raise exception 'cannot ask this member' using errcode='42501';
   end if;

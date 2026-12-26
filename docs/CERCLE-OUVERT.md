@@ -2,7 +2,7 @@
 
 Quatre réglages, tous gratuits, à faire une seule fois. Aucun ne demande de PC : le navigateur de la tablette suffit.
 
-> **Avant d'exécuter un script :** lance `server/sql/check-installed.sql` (lecture seule). Il liste les scripts du Cercle dans l'ordre et indique ceux déjà installés. `community-open.sql` exige `community-practice.sql` ; s'il manque, l'erreur est `schema "turath_reader" does not exist` et rien n'est modifié.
+> **Avant d'exécuter un script :** lance `server/sql/check-installed.sql` (lecture seule). Il liste les scripts du Cercle dans l'ordre et indique ceux déjà installés. `community-open.sql` exige `community-practice.sql` ; s'il manque, l'erreur est `schema "turath_reader" does not exist` et rien n'est modifié. Les autres fichiers `check-….sql` sont des essais pour une base jetable : ne les lance jamais ici. Mise à jour, limites d'usage et retour arrière : [Le serveur](SERVEUR.md).
 
 ## 1. Publication immédiate et lecture sans compte
 
@@ -25,11 +25,11 @@ Toujours dans **SQL Editor**, colle `server/sql/community-reviews.sql` puis **Ru
 
 ### Demander une réponse
 
-Colle `server/sql/community-ask.sql` dans **SQL Editor** puis **Run**. Sous chaque question, le bouton « Demander une réponse » permet d'inviter jusqu'à 5 membres (abonnements, savants vérifiés, annuaire). La personne invitée le voit dans son **Activité**. Les blocages sont respectés ; limite de 30 demandes par jour. Annulation : `server/sql/community-ask-revert.sql`.
+Colle `server/sql/community-ask.sql` dans **SQL Editor** puis **Run**. Sous chaque question, le bouton « Demander une réponse » permet d'inviter jusqu'à 5 membres (abonnements, savants vérifiés, annuaire). La personne invitée le voit dans son **Activité**. Les blocages sont respectés ; limite de 30 demandes par jour. Un membre exclu ne peut plus s'en servir. Annulation : `server/sql/community-ask-revert.sql`.
 
 ### Wirds publiés
 
-Colle `server/sql/community-wird-catalog.sql` dans **SQL Editor** puis **Run**. Le catalogue des wirds devient lisible par tous (sans compte) et seule l'administration, avec son code à six chiffres, peut publier, remplacer ou retirer un wird. Format des fichiers : `docs/WIRDS-FORMAT.md`. Pour revenir en arrière : `server/sql/community-wird-catalog-revert.sql`.
+Dans **SQL Editor**, colle `server/sql/community-garde.sql` puis **Run**, et de même `server/sql/community-wird-catalog.sql`. Le catalogue des wirds devient lisible par tous (sans compte) et seule l'administration, avec son code à six chiffres, peut publier, remplacer ou retirer un wird. Format des fichiers : `docs/WIRDS-FORMAT.md`. Pour revenir en arrière : `server/sql/community-wird-catalog-revert.sql`.
 
 ## 2. Retour de connexion vers l'application
 

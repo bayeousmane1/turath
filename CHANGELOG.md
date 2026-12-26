@@ -307,6 +307,14 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - La page ne demande plus d'images qui n'existent pas : en lisant d'avance le texte du programme, le navigateur prenait parfois un modèle d'image pour une vraie adresse.
 - Restent propres à l'application Android : le Direct intelligent et la récitation au micro (moteur embarqué), les rappels et notifications (le carnet de douas passe par l'agenda sur iPhone), le Kamil sans Internet, la diffusion sur une télé, le Cercle, la synchronisation des wirds.
 
+### Serveur
+- Limites d'usage pour ce qui s'ouvre sans compte (Khatm Kamil, Dollu, Séance, Wirds) : une connexion qui insiste ne peut plus empêcher les autres de créer un Kamil, vider en un jour le quota de données du mois, ni remplir la base. Un refus ne prend plus la part de personne, et quand le total est atteint, chaque connexion garde encore de quoi créer et lire un peu.
+- Des seuils larges, parce qu'un opérateur mobile donne la même adresse à des milliers d'abonnés : 300 lecteurs derrière une seule adresse suivent une séance, son Kamil et un Dollu de 20 pages sans aucun refus.
+- Khatm Kamil : dans une longue soirée, les tours que des parts abandonnées gardent ouverts ne sont plus envoyés à chaque lecteur. Pour 300 lecteurs d'un Kamil par pages pendant deux heures, 0,25 Go au lieu de 0,76.
+- « Demander une réponse » : un membre exclu ne peut plus s'en servir.
+- Le fichier des wirds publiés se relance comme les autres, sans rien perdre, et leur liste ne relit plus tous les carnets à chaque demande.
+- Les contrôles de ces modules refusent de se lancer sur la base en ligne ; `check-installed.sql`, en lecture seule, dit ce qui reste à installer ou à relancer. Page pour le propriétaire : `docs/SERVEUR.md`.
+
 ### Site, droits et protection du travail
 - Un site d'accueil à l'adresse du projet : ce qu'est TURÂTH, et comment l'installer sur iPhone sans App Store, geste par geste. L'accueil suit une journée, du Fajr à l'Isha : ses heures sont celles du jour à Dakar, calculées dans la page. Pages « Confidentialité », « Mentions et droits » et « introuvable ». Aucun appel extérieur, aucun traceur. Guide : `docs/SITE.md`.
 - `DROITS.md` dit ce qui appartient à TURÂTH, ce qui est permis sans demander, ce qui demande un accord écrit, et ce qui appartient à d'autres. Les licences des éléments de tiers sont réunies dans l'application, sous « Sources et licences ».

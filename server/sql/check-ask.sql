@@ -1,4 +1,8 @@
--- Synthetic check of community-ask.sql. Rolled back: nothing persists.
+-- Synthetic check of community-ask.sql, on a test database only (never online). Rolled back: nothing persists.
+do $$begin
+ if exists(select 1 from pg_roles where rolname='supabase_admin') and current_setting('turath.essai',true) is distinct from 'oui' then
+  raise exception 'Ce contrôle est réservé à une base d''essai. Rien n''a été fait.'; end if;
+end$$;
 begin;
 insert into auth.users(id,email_confirmed_at) select ('81111111-1234-4111-8111-00000000000'||i)::uuid,now() from generate_series(1,8) i;
 insert into turath_private.community_members(user_id) select id from auth.users where id::text like '81111111%' and id::text not like '%8';
@@ -40,6 +44,27 @@ end$$;
 select set_config('request.jwt.claim.sub','81111111-1234-4111-8111-000000000008',true);
 do $$begin
  begin perform public.community_ask('inbox');raise exception 'non member inbox';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+-- Un membre exclu ne peut plus rien demander, ni lire, ni écarter ; il n'est plus proposé et ne peut plus être sollicité.
+update turath_private.community_members set revoked_at=now() where user_id in('81111111-1234-4111-8111-000000000003','81111111-1234-4111-8111-000000000005');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','81111111-1234-4111-8111-000000000003',true);
+do $$declare a text;
+begin
+ foreach a in array array['inbox','candidates','dismiss','ask'] loop
+  begin
+   perform public.community_ask(a,'{"post":"91111111-1234-4111-8111-000000000001","target":"81111111-1234-4111-8111-000000000004"}');
+   raise exception 'membre exclu : %',a;
+  exception when insufficient_privilege then null;end;
+ end loop;
+end$$;
+select set_config('request.jwt.claim.sub','81111111-1234-4111-8111-000000000004',true);
+do $$begin
+ if public.community_ask('candidates','{"post":"91111111-1234-4111-8111-000000000001"}')::text~'00000000000[35]"' then raise exception 'membre exclu proposé';end if;
+ begin perform public.community_ask('ask','{"post":"91111111-1234-4111-8111-000000000001","target":"81111111-1234-4111-8111-000000000005"}');raise exception 'membre exclu sollicité';exception when insufficient_privilege then null;end;
+ -- Celui qui est resté membre s'en sert toujours.
+ if jsonb_array_length(public.community_ask('inbox'))<>1 then raise exception 'inbox d''un membre';end if;
 end$$;
 reset role;
 do $$begin

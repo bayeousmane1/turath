@@ -1,4 +1,8 @@
--- Essai de community-kamil.sql avec des lecteurs fictifs. Tout est annulé à la fin : rien ne reste.
+-- Essai de community-kamil.sql avec des lecteurs fictifs, sur une base d'essai (jamais en ligne). Tout est annulé à la fin : rien ne reste.
+do $$begin
+ if exists(select 1 from pg_roles where rolname='supabase_admin') and current_setting('turath.essai',true) is distinct from 'oui' then
+  raise exception 'Ce contrôle est réservé à une base d''essai. Rien n''a été fait.'; end if;
+end$$;
 begin;
 set local role anon;
 select set_config('request.jwt.claims','{"role":"anon"}',true),set_config('request.headers','{"cf-connecting-ip":"192.0.2.7"}',true);
@@ -109,6 +113,54 @@ reset role;
 do $$begin
  if exists(select 1 from turath_private.kamil_parts p join turath_private.kamils k on k.id=p.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2'),current_setting('kamil.code3')) and (p.holder is not null or p.name<>'' or p.past<>'{}'))
   or exists(select 1 from turath_private.kamil_devices d join turath_private.kamils k on k.id=d.kamil where k.code in(current_setting('kamil.code'),current_setting('kamil.code2'),current_setting('kamil.code3'))) then raise exception 'traces après la clôture';end if;
+end$$;
+-- Les limites d'usage (community-garde.sql) : un refus dit « busy », ne gêne pas la connexion voisine, et n'interrompt pas ceux qui lisent déjà.
+do $$
+declare
+ adm text:='essai-limites-00000000000'; d text:='essai-lecteur-limite-00000'; s jsonb:='[1,670,1365,2030,2933,3789,4631]'; c text; r jsonb; v_id uuid; v bigint;
+begin
+ delete from turath_private.garde_connexions; delete from turath_private.garde_totaux;
+ update turath_private.garde_plafonds set un=2 where quoi='kamil-new';
+ for i in 1..3 loop
+  r:=public.community_kamil('new',jsonb_build_object('admin',adm||i,'t','Kamil limité','r','h','m','manzil','s',s,'g',0));
+  if (case when i<3 then not r?'c' else r<>'{"e":"busy"}' end) then raise exception 'création % : %',i,r;end if;
+  c:=coalesce(r->>'c',c);
+ end loop;
+ if public.community_kamil('new',jsonb_build_object('admin',adm||2,'t','Kamil limité','r','h','m','manzil','s',s,'g',0))->>'c'<>c then raise exception 'création renvoyée après la limite';end if;
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.8"}',true);
+ if not public.community_kamil('new',jsonb_build_object('admin',adm||3,'t','Kamil voisin','r','h','m','manzil','s',s,'g',0))?'c' then raise exception 'la connexion voisine est bloquée';end if;
+ -- Plus de place pour de nouvelles parts : les sept premières se prennent, le tour suivant attend, il s'ouvre dès que la place revient.
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.9"}',true);
+ update turath_private.garde_plafonds set un=6 where quoi='kamil-parts';
+ for i in 1..7 loop
+  r:=public.community_kamil('take',jsonb_build_object('c',c,'dev',d||i));
+  if not r?'part' then raise exception 'part % : %',i,r;end if;
+ end loop;
+ if r->'rd'<>'[[1,0,"1111111"]]' or public.community_kamil('take',jsonb_build_object('c',c,'dev',d||8))->>'e'<>'none' then raise exception 'tour ouvert malgré la limite';end if;
+ update turath_private.garde_plafonds set un=7 where quoi='kamil-parts';
+ r:=public.community_kamil('take',jsonb_build_object('c',c,'dev',d||8));
+ if r#>>'{part,0}'<>'2' then raise exception 'tour resté fermé %',r;end if;
+ -- Relais et découpage : refusés faute de place. Rendre une part entière reste toujours possible.
+ if public.community_kamil('back',jsonb_build_object('c',c,'dev',d||8,'n',2,'a',(r#>>'{part,1}')::int,'at',(r#>>'{part,1}')::int))->>'e'<>'busy'
+  or public.community_kamil('cut',jsonb_build_object('c',c,'admin',adm||2,'s','[100,700,1400,2100,3000,3800,4700]'::jsonb))->>'e'<>'busy'
+  or public.community_kamil('back',jsonb_build_object('c',c,'dev',d||8,'n',2,'a',(r#>>'{part,1}')::int))?'e' then raise exception 'relais ou découpage';end if;
+ -- Un appareil de trop lit quand même, sans être compté présent ; un lecteur de plus est refusé, un lecteur déjà inscrit continue.
+ update turath_private.garde_plafonds set un=1 where quoi in('appareils','lignes');
+ delete from turath_private.garde_connexions where quoi='lignes';
+ v:=(public.community_kamil('state',jsonb_build_object('c',c,'dev',d||8))->>'n')::int;
+ if public.community_kamil('state',jsonb_build_object('c',c,'dev','essai-passant-0000000000001'))->>'n'<>(v+1)::text or public.community_kamil('state',jsonb_build_object('c',c,'dev','essai-passant-0000000000002'))->>'n'<>(v+1)::text
+  or public.community_kamil('state',jsonb_build_object('c',c,'dev','essai-passant-0000000000002'))->>'c'<>c then raise exception 'appareils présents';end if;
+ if not public.community_kamil('take',jsonb_build_object('c',c,'dev','essai-nouveau-0000000000001'))?'part' or public.community_kamil('take',jsonb_build_object('c',c,'dev','essai-nouveau-0000000000002'))->>'e'<>'busy'
+  or not public.community_kamil('take',jsonb_build_object('c',c,'dev',d||1))?'part' then raise exception 'lecteurs inscrits';end if;
+ -- La longue liste de l'organisateur compte son poids ; ce que voit un lecteur part toujours.
+ select k.id into v_id from turath_private.kamils k where k.code=c;
+ insert into turath_private.kamil_parts(kamil,round,a,b,state,name,taken) select v_id,2,10000+i,10000+i,1,'Lecteur '||i,now() from generate_series(1,600) i;
+ update turath_private.garde_plafonds set un=200000 where quoi='etats-lu';
+ r:=public.community_kamil('state',jsonb_build_object('c',c,'admin',adm||2));
+ select g.n into v from turath_private.garde_connexions g where g.quoi='etats-lu';
+ if r?'e' or v is distinct from octet_length(r::text)::bigint or v<20000 then raise exception 'poids d''une longue réponse % %',v,left(r::text,80);end if;
+ update turath_private.garde_plafonds set un=v+10 where quoi='etats-lu';
+ if public.community_kamil('state',jsonb_build_object('c',c,'admin',adm||2))->>'e'<>'busy' or public.community_kamil('state',jsonb_build_object('c',c,'dev',d||1))->>'c'<>c then raise exception 'longue réponse après la limite';end if;
 end$$;
 rollback;
 select 'PASS community-kamil' as result;

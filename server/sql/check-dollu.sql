@@ -1,9 +1,14 @@
--- Contrôles du Dollu partagé, sur une base d'essai (jamais en ligne) : psql -v ON_ERROR_STOP=1 -f check-dollu.sql. Textes d'essai inventés.
+-- Contrôles du Dollu partagé, sur une base d'essai (jamais en ligne) : psql -v ON_ERROR_STOP=1 -f check-dollu.sql. Textes d'essai inventés. Tout est annulé à la fin.
+do $$begin
+ if exists(select 1 from pg_roles where rolname='supabase_admin') and current_setting('turath.essai',true) is distinct from 'oui' then
+  raise exception 'Ce contrôle est réservé à une base d''essai. Rien n''a été fait.'; end if;
+end$$;
+begin;
 do $$
 declare
  a text:=repeat('A',24); b text:=repeat('B',24); d1 text:=repeat('1',24); d2 text:=repeat('2',24); d3 text:=repeat('3',24);
  r jsonb; c text; q text; n integer:=0; img text:='/9j/4AAQSkZJRgABAQAAAQABAAD/'||repeat('A',400);
- procedure_ok boolean;
+ v_n bigint;
 begin
  -- Création, refus des listes mal formées, création renvoyée deux fois.
  r:=public.community_dollu('new',jsonb_build_object('admin',a,'k','q','t','Partage du cercle','textes','[{"id":"texteaaa","t":"Premier cahier","n":2,"g":4},{"id":"textebbb","t":"Poème des saisons","n":0,"g":3}]'::jsonb));
@@ -87,9 +92,53 @@ begin
  assert not exists(select 1 from turath_private.dollu_rooms where code=c) and not exists(select 1 from turath_private.dollu_pages) and not exists(select 1 from turath_private.dollu_parts); n:=n+1;
  assert public.community_dollu('close',jsonb_build_object('c',q,'admin',a))->>'e'='bad' and (public.community_dollu('close',jsonb_build_object('c',q,'admin',b))->>'ok')::int=1
   and public.community_dollu('get',jsonb_build_object('c',q))->>'e'='gone'; n:=n+1;
- -- La limite de créations par connexion.
- update turath_private.dollu_limits set n=60;
- assert public.community_dollu('new',jsonb_build_object('admin',repeat('E',24),'k','q','t','De trop','textes','[{"id":"texteaaa","t":"A","n":0,"g":1}]'::jsonb))->>'e'='busy'; n:=n+1;
- delete from turath_private.dollu_rooms; delete from turath_private.dollu_limits;
+ -- Les limites d'usage (community-garde.sql). Création : la troisième est refusée, la voisine passe, une création renvoyée retrouve toujours sa salle.
+ update turath_private.garde_plafonds set un=2 where quoi='dollu-new';
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.7"}',true);
+ for i in 1..3 loop
+  r:=public.community_dollu('new',jsonb_build_object('admin',repeat('E',23)||i,'k','q','t','Cercle '||i,'textes','[{"id":"texteaaa","t":"A","n":2,"g":5}]'::jsonb));
+  assert case when i<3 then r?'c' else r='{"e":"busy"}' end; c:=coalesce(r->>'c',c);
+ end loop; n:=n+1;
+ assert public.community_dollu('new',jsonb_build_object('admin',repeat('E',23)||2,'k','q','t','Cercle','textes','[{"id":"texteaaa","t":"A","n":2,"g":5}]'::jsonb))->>'c'=c; n:=n+1;
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.8"}',true);
+ assert public.community_dollu('new',jsonb_build_object('admin',repeat('E',23)||3,'k','q','t','Cercle 3','textes','[{"id":"texteaaa","t":"A","n":2,"g":5}]'::jsonb))?'c'; n:=n+1;
+ -- Pages envoyées : la même page renvoyée ne coûte rien, une page remplacée compte en entier, un refus laisse l'ancienne en place.
+ a:=repeat('E',23)||2; v_n:=octet_length(decode(img,'base64'));
+ update turath_private.garde_plafonds set un=3*v_n where quoi='dollu-ecrit';
+ perform public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',1,'k','i','b',img));
+ assert public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',1,'k','i','b',img))=jsonb_build_object('ok',1,'o',v_n);
+ assert (select g.n from turath_private.garde_connexions g where g.quoi='dollu-ecrit')=v_n; n:=n+1;
+ b:=overlay(img placing 'B' from 200);
+ assert (public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',1,'k','i','b',b))->>'o')::bigint=v_n
+  and public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',1,'k','i','b',img))->>'ok'='1'
+  and public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',1,'k','i','b',b))='{"e":"busy"}'; n:=n+1;
+ -- Pages lues : une image compte ses octets, tels qu'ils partent ; une page de texte part toujours.
+ img:=img||repeat('A',20000); update turath_private.garde_plafonds set un=100000 where quoi='dollu-ecrit';
+ assert public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',1,'k','i','b',img))->>'ok'='1' and public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',2,'k','x','b','["Un vers"]'))->>'ok'='1';
+ r:=public.community_dollu('page',jsonb_build_object('c',c,'i','texteaaa','n',1)); assert r->>'b'=img;
+ update turath_private.garde_plafonds set un=2*octet_length(r::text) where quoi='dollu-lu';
+ assert public.community_dollu('page',jsonb_build_object('c',c,'i','texteaaa','n',1))=r and public.community_dollu('page',jsonb_build_object('c',c,'i','texteaaa','n',1))='{"e":"busy"}'
+  and public.community_dollu('page',jsonb_build_object('c',c,'i','texteaaa','n',2))->>'k'='x'; n:=n+1;
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.9"}',true);
+ assert public.community_dollu('page',jsonb_build_object('c',c,'i','texteaaa','n',1))->>'b'=img; n:=n+1;
+ -- Le plus grand partage possible, 40 textes aux titres les plus longs et une part dans chacun : un participant n'est ni compté, ni refusé.
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.10"}',true); update turath_private.garde_plafonds set un=1,tous=1 where quoi='etats-lu';
+ b:=public.community_dollu('new',jsonb_build_object('admin',repeat('F',24),'k','q','t',repeat('ش',60),'textes',
+  (select jsonb_agg(jsonb_build_object('id','t'||lpad(i::text,23,'0'),'t',repeat('ش',80),'n',10,'g',99)) from generate_series(1,40) i)))->>'c';
+ for i in 1..40 loop r:=public.community_dollu('take',jsonb_build_object('c',b,'dev',d3,'i','t'||lpad(i::text,23,'0'),'x',90,'nom','Awa')); end loop;
+ r:=public.community_dollu('get',jsonb_build_object('c',b,'dev',d3));
+ assert r->>'c'=b and octet_length(r::text)>12000 and not exists(select 1 from turath_private.garde_connexions g where g.quoi='etats-lu'); n:=n+1;
+ -- Au-delà de la limite des appareils, on lit quand même ; seul le nombre de présents ne monte plus.
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.9"}',true);
+ update turath_private.garde_plafonds set un=1 where quoi in('appareils','lignes');
+ assert (public.community_dollu('get',jsonb_build_object('c',c,'dev',d1))->>'la')::int=1 and (public.community_dollu('get',jsonb_build_object('c',c,'dev',d2))->>'la')::int=1
+  and public.community_dollu('get',jsonb_build_object('c',c,'dev',d2))->>'c'=c; n:=n+1;
+ -- Une part nouvelle prend une ligne ; celui qui en a déjà une la complète sans rien prendre de plus.
+ assert public.community_dollu('take',jsonb_build_object('c',c,'dev',d1,'i','texteaaa','x',1))->>'ok'='1' and public.community_dollu('take',jsonb_build_object('c',c,'dev',d2,'i','texteaaa','x',1))='{"e":"busy"}'
+  and public.community_dollu('take',jsonb_build_object('c',c,'dev',d1,'i','texteaaa','x',1))->>'ok'='1'; n:=n+1;
+ -- Une salle pleine le dit toujours de la même façon.
+ update turath_private.dollu_rooms set bytes=24000000 where code=c;
+ assert public.community_dollu('put',jsonb_build_object('c',c,'admin',a,'i','texteaaa','n',2,'k','i','b',img))='{"e":"plein"}'; n:=n+1;
  raise notice 'PASS check-dollu : % contrôles',n;
 end $$;
+rollback;

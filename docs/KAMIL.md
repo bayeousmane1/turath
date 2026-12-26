@@ -69,7 +69,7 @@ Les durées sont calculées d'après le nombre de lettres de chaque part, pour u
 2. **Aucun trou, aucun chevauchement.** Les bornes couvrent les 6 236 versets de Hafs et les 6 214 de Warsh. C'est contrôlé à chaque compilation, et après chaque prise, relais ou nouveau découpage dans les essais.
 3. **Hors connexion une fois la part ouverte.** Le texte reste sur le téléphone. Une fin de lecture validée sans réseau part toute seule au retour de la connexion.
 4. **Relais.** Celui qui doit s'arrêter indique son dernier verset : la suite redevient libre. L'organisateur peut aussi libérer une part sans nouvelles, valider une lecture faite sur un livret, ou redécouper plus finement ce qui reste.
-5. **Légèreté.** La page pèse 29 Ko transmis (76 Ko une fois ouverte), sans aucune adresse extérieure à part la base du Cercle. Le texte d'une part et la police s'ajoutent à l'ouverture de la part.
+5. **Légèreté.** La page pèse 29 Ko transmis (76 Ko une fois ouverte), sans aucune adresse extérieure à part la base du Cercle. Le texte d'une part et la police s'ajoutent à l'ouverture de la part. Dans une longue soirée, un lecteur ne reçoit que les tours utiles à son écran, pas tous ceux que des parts abandonnées gardent ouverts.
 
 ## Avec ou sans Internet
 
@@ -78,7 +78,7 @@ Les durées sont calculées d'après le nombre de lettres de chaque part, pour u
 
 ## Installation
 
-1. **Base.** Exécuter `server/sql/community-kamil.sql`, puis `server/sql/check-kamil.sql` : le résultat attendu est `PASS community-kamil`, et l'essai s'annule tout seul. Pour mettre à jour, relancer le même fichier : les Kamils en cours continuent, et une application plus ancienne reste compatible. Retour arrière : `server/sql/community-kamil-revert.sql`.
+1. **Base.** Exécuter `server/sql/community-garde.sql` (les limites d'usage), puis `server/sql/community-kamil.sql`. Pour mettre à jour, relancer les mêmes fichiers : les Kamils en cours continuent, et une application plus ancienne reste compatible. `check-kamil.sql` est un essai pour une base jetable : ne jamais le lancer en ligne. Ordre, limites et retour arrière : [Le serveur](SERVEUR.md). `community-kamil-revert.sql` retire tout, Kamils compris.
 2. **Page.** GitHub › Settings › Pages › *Deploy from a branch* › `atelier-0.9` › `/docs`. L'adresse devient `https://bayeousmane1.github.io/turath/k/`. Si elle change un jour, modifier `BASE` dans `server/android/kamil/build_page.py`, puis relancer ce script.
 
 ## Vie privée
@@ -90,8 +90,9 @@ Dans l'application, les noms et les numéros restent en mémoire : rien n'est é
 ## Vérifications
 
 - `kamil.test.cjs` : bornes, empreinte des deux textes, QR comparés à une bibliothèque indépendante, règles des prises, 6 000 gestes au hasard.
-- `check_sql.sh` : installation, mise à jour, règles, mêmes réponses que le moteur hors connexion, 60 appuis au même instant sans doublon, puis retrait complet, sur une base PostgreSQL d'essai.
+- `check_sql.sh` : installation, mise à jour, règles, limites d'usage, mêmes réponses que le moteur hors connexion, 60 appuis au même instant sans doublon, 300 lecteurs derrière une seule adresse sans aucun refus, puis retrait complet, sur une base PostgreSQL d'essai.
 - `concorde.cjs` : des milliers d'actions au hasard, jouées à la fois par la base et par le moteur hors connexion. Les deux répondent la même chose, et un appareil qui ne reçoit que les changements reconstitue le même état.
+- `essai/garde.cjs` : les limites d'usage, et une longue soirée de 31 tours ouverts, où un lecteur voit les mêmes parts que l'organisateur en recevant dix fois moins.
 - `essai/avis.py` : les notifications, exécutées sur Android 15 avec les vrais fichiers de l'application. Accepter, refuser, demande retirée, réseau coupé, foule, arrêt du suivi, redémarrage du téléphone, écran verrouillé.
 - `check_page.py` et `check_serveur.py` : page des participants, noms, demandes et messages, écran TV, lecture hors réseau, serveur Wi-Fi réel interrogé par 40 téléphones à la fois.
 - `check_kamil.py` : tous les gestes de l'organisateur dans la page livrée, suivi des lecteurs, validation, marquage et bilan compris, à 360, 393, 800 et 1280 px, avec les trois thèmes et le texte agrandi.
@@ -105,5 +106,6 @@ Dans l'application, les noms et les numéros restent en mémoire : rien n'est é
 
 ## Limites
 
+- Une connexion peut créer 200 Kamils par jour. Celle qui insiste au-delà ne gêne pas les autres.
 - Quand une part est validée, l'application croit le lecteur sur parole. Elle ne juge pas la récitation et ne prescrit aucune formule de clôture.
 - Le texte de Warsh vient du Complexe du Roi Fahd. Ses conditions de réutilisation sont à vérifier avant toute vente. Sources : `server/android/kamil/SOURCES.md`.

@@ -1,4 +1,9 @@
--- Contrôles des fiches de séance, sur une base d'essai (jamais en ligne) : psql -v ON_ERROR_STOP=1 -f check-seance.sql. Textes d'essai inventés.
+-- Contrôles des fiches de séance, sur une base d'essai (jamais en ligne) : psql -v ON_ERROR_STOP=1 -f check-seance.sql. Textes d'essai inventés. Tout est annulé à la fin.
+do $$begin
+ if exists(select 1 from pg_roles where rolname='supabase_admin') and current_setting('turath.essai',true) is distinct from 'oui' then
+  raise exception 'Ce contrôle est réservé à une base d''essai. Rien n''a été fait.'; end if;
+end$$;
+begin;
 do $$
 declare
  a text:=repeat('A',24); b text:=repeat('B',24); d1 text:=repeat('1',24); d2 text:=repeat('2',24);
@@ -80,9 +85,21 @@ begin
  assert public.community_seance('close',jsonb_build_object('c',c,'admin',b))->>'e'='bad' and (public.community_seance('close',jsonb_build_object('c',c,'admin',a))->>'ok')::int=1
   and public.community_seance('get',jsonb_build_object('c',c))->>'e'='gone'; n:=n+1;
  assert not exists(select 1 from turath_private.seance_devices); n:=n+1;
- -- La limite de créations par connexion.
- update turath_private.seance_limits set n=40;
- assert public.community_seance('new',jsonb_build_object('admin',repeat('E',24),'f',f))->>'e'='busy'; n:=n+1;
- delete from turath_private.seance_rooms; delete from turath_private.seance_limits;
+ -- Les limites d'usage (community-garde.sql) : la troisième création est refusée, la voisine passe, une création renvoyée retrouve toujours sa fiche.
+ update turath_private.garde_plafonds set un=2 where quoi='seance-new';
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.7"}',true);
+ for i in 1..3 loop
+  r:=public.community_seance('new',jsonb_build_object('admin',repeat('E',23)||i,'f',f));
+  assert case when i<3 then r?'c' else r='{"e":"busy"}' end; c:=coalesce(r->>'c',c);
+ end loop; n:=n+1;
+ assert public.community_seance('new',jsonb_build_object('admin',repeat('E',23)||2,'f',f))->>'c'=c; n:=n+1;
+ perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.8"}',true);
+ assert public.community_seance('new',jsonb_build_object('admin',repeat('E',23)||3,'f',f))?'c'; n:=n+1;
+ -- Au-delà de la limite des appareils, on lit quand même : seul le compteur de l'organisateur s'arrête.
+ update turath_private.garde_plafonds set un=1 where quoi='appareils';
+ assert public.community_seance('get',jsonb_build_object('c',c,'dev',d1))->>'c'=c and public.community_seance('get',jsonb_build_object('c',c,'dev',d2))->>'c'=c
+  and public.community_seance('get',jsonb_build_object('c',c,'dev',d1))->>'c'=c;
+ assert (public.community_seance('get',jsonb_build_object('c',c,'admin',repeat('E',23)||2))->>'vus')::int=1; n:=n+1;
  raise notice 'PASS check-seance : % contrôles',n;
 end $$;
+rollback;

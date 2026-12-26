@@ -16,7 +16,6 @@ const tri=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?O
  const sql=async(a,d)=>(await db.query('select public.community_kamil($1,$2) r',[a,JSON.stringify(d)])).rows[0].r;
  let actions=0;const vus={};
  for(let s=0;s<N;s++){
-  await db.query('truncate turath_private.kamil_limits');
   const r=un(['h','w']),m=un(['manzil','juz','hizb','carte','manzil']),n=2+pris(12),d={admin:jeton('chef'+s+'_'+graine),t:`Kamil d'essai ${s}`,r,m,s:D.debuts(r,m,n),g:pris(4),...(s%4?{i:s%4-1}:{}),...(s%5?{av:s%5%3}:{})};
   const K=M.creer(d,Date.now()),R=await sql('new',d);if(R.e)throw Error('création '+tri(R));
   K.c=R.c;
