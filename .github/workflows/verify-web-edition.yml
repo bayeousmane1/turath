@@ -2,7 +2,7 @@ name: TURATH - Site et édition web en ligne
 on:
   workflow_dispatch:
   push:
-    branches: [atelier-0.9]
+    branches: [atelier-0.9, preparation-diffusion]
     paths:
       - .github/workflows/verify-web-edition.yml
       # Tout ce que le site sert, et ce dont il est fait.

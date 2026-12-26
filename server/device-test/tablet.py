@@ -1,6 +1,7 @@
-"""L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels. Puis chaque
-passage entre la page et Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Cercle. Ni compte, ni réseau, ni son.
-Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk]   (jamais sur un appareil réel)"""
+"""L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels ; et l'on peut
+revenir au précédent, sans rien perdre non plus. « TURÂTH Essai », lui, s'installe à côté et ne touche à rien. Puis chaque passage entre la page et
+Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Cercle. Ni compte, ni réseau, ni son.
+Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [app-acote.apk]   (jamais sur un appareil réel)"""
 import re
 import struct
 import subprocess
@@ -131,6 +132,13 @@ def lancer():
     assert accueil(20), 'L’accueil ne vient pas'
 
 
+def revenir():
+    """Ramène l'application devant, à l'accueil, sans l'arrêter : un arrêt forcé lui retirerait ses rappels."""
+    shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
+    au_premier_plan('MainActivity')
+    toucher('Accueil')
+
+
 def fermer():
     shell('am', 'force-stop', PAQUET)
 
@@ -174,6 +182,15 @@ def rappels():
     return sum(bool(re.search(r'(RTC|ELAPSED)\w* #\d+: Alarm\{', l)) and PAQUET in l for l in shell('dumpsys', 'alarm').splitlines())
 
 
+def rappels_la(sinon):
+    """L'application les repose elle-même après une mise à jour ou un redémarrage : quelques secondes peuvent passer."""
+    for _ in range(12):
+        if rappels():
+            return
+        time.sleep(1)
+    raise AssertionError(sinon)
+
+
 def remplir():
     """Ce que garde une personne qui se sert de l'application depuis longtemps : un verset, un livre, sa ville et ses cinq rappels."""
     toucher('Lire le Coran')
@@ -196,11 +213,7 @@ def remplir():
     toucher('Allow', 'Autoriser', systeme=True)
     affiche('Rappel Fajr', coche=False)
     capture('01-Rappels')
-    for _ in range(10):
-        if rappels():
-            break
-        time.sleep(1)
-    assert rappels(), 'Aucun rappel confié à Android'
+    rappels_la('Aucun rappel confié à Android')
     print('PASS un verset, un livre, une ville et', rappels(), 'réveil(s) gardés', flush=True)
 
 
@@ -215,7 +228,7 @@ def retrouver():
     aller('Heures de prière')
     affiche('Dakar', 'La ville a disparu')
     capture('04-Prieres')
-    assert rappels(), 'Les rappels ont disparu'
+    rappels_la('Les rappels ont disparu')
     print('PASS tout est encore là', flush=True)
 
 
@@ -320,7 +333,35 @@ def sans_panne():
     assert not lignes, lignes[:8]
 
 
-nouveau, precedent = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
+def installer(apk, *options):
+    # Un APK de mise au point demande « -t » ; celui que l'on donne s'installe comme n'importe quelle application.
+    assert 'Success' in adb('install', *options, apk).decode(), apk
+
+
+def a_cote(apk):
+    """« TURÂTH Essai », à côté de l'application en place : il démarre vide, ne voit rien d'elle, et elle garde tout, même après son retrait."""
+    global PAQUET
+    en_place, PAQUET = PAQUET, 'org.turath.app.essai'
+    installer(apk)
+    lancer()
+    aller('Favoris et notes')
+    capture('02-A-cote')
+    assert not chercher('Versets gardés', essais=2) and not rappels(), 'TURÂTH Essai voit ce que garde l’application en place'
+    sans_panne()
+    fermer()
+    PAQUET = en_place
+    assert rappels(), 'Les rappels de l’application en place ont disparu'
+    revenir()
+    retrouver()
+    assert 'Success' in adb('uninstall', 'org.turath.app.essai').decode()
+    revenir()
+    retrouver()
+    print('PASS TURÂTH Essai s’installe à côté, puis s’en va : l’application en place garde tout', flush=True)
+
+
+nouveau, *autres = sys.argv[1:]
+essai = next((a for a in autres if a.endswith('app-acote.apk')), None)
+precedent = next((a for a in autres if a != essai), None)
 assert shell('getprop', 'ro.kernel.qemu') == '1', 'Seulement sur un émulateur'
 shell('input', 'keyevent', 'KEYCODE_WAKEUP')
 shell('wm', 'dismiss-keyguard')
@@ -333,15 +374,24 @@ shell('wm', 'density', '160')
 shell('svc', 'wifi', 'disable')
 shell('svc', 'data', 'disable')
 try:
-    # Un APK de mise au point demande « -t » ; celui que l'on donne s'installe comme n'importe quelle application.
-    assert 'Success' in adb('install', '-t', precedent).decode() if precedent else 'Success' in adb('install', nouveau).decode()
+    installer(precedent, '-t') if precedent else installer(nouveau)
     lancer()
     capture('00-Accueil')
     remplir()
+    if essai:
+        a_cote(essai)
     if precedent:
-        assert 'Success' in adb('install', '-r', nouveau).decode()
+        installer(nouveau, '-r')
         print('PASS installé par-dessus le précédent', flush=True)
-        assert rappels(), 'La mise à jour a perdu les rappels'
+        rappels_la('La mise à jour a perdu les rappels')
+        # Et si la nouvelle version ne convient pas ? La précédente se remet par-dessus.
+        lancer()
+        retrouver()
+        installer(precedent, '-r', '-t')
+        lancer()
+        retrouver()
+        installer(nouveau, '-r')
+        print('PASS retour à la version précédente, puis à la nouvelle : rien ne manque', flush=True)
     else:
         fermer()
     drapeaux = re.search(r'pkgFlags=\[(.*?)\]', shell('dumpsys', 'package', PAQUET)).group(1).split()

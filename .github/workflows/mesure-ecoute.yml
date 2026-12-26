@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [atelier-0.9]
+    branches: [atelier-0.9, preparation-diffusion]
     paths:
       - lab/ecoute-mesure.py
 permissions:

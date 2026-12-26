@@ -3,7 +3,7 @@ name: TURATH - Préparation des voix
 on:
   workflow_dispatch:
   push:
-    branches: [atelier-0.9]
+    branches: [atelier-0.9, preparation-diffusion]
     paths:
       - .github/workflows/voix.yml
       - server/android/qasaid/**

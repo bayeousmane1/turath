@@ -2,14 +2,14 @@ name: TURATH 0.9.0 - Application Android
 on:
   workflow_dispatch:
   push:
-    branches: [feat/community-cloud-client, atelier-0.9]
+    branches: [feat/community-cloud-client, atelier-0.9, preparation-diffusion]
     paths:
       - .github/workflows/build-community-android.yml
       - server/android/**
       - server/client/**
       - docs/k/**
       - patches/**
-      - server/sql/community-kamil.sql
+      - server/sql/**
 permissions:
   contents: read
 concurrency:
@@ -221,14 +221,18 @@ jobs:
           echo "ANDROID_USER_HOME=$dossier" >> "$GITHUB_ENV"
       - name: Compiler l'APK à essayer, version de diffusion (non débogable, code et ressources réduits)
         working-directory: turath-v041/android-build
-        run: bash "$GITHUB_WORKSPACE/server/android/gradle-reessai.sh" :app:assembleEssai
+        # Dans une branche à part, « TURÂTH Essai » en plus : la même, qui s'installe à côté de l'application en place.
+        run: bash "$GITHUB_WORKSPACE/server/android/gradle-reessai.sh" :app:assembleEssai ${{ github.ref_name != 'atelier-0.9' && ':app:assembleAcote' || '' }}
       - name: Vérifier signature et modèle dans APK
         working-directory: turath-v041
         run: |
           set -euo pipefail
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           shopt -s nullglob
-          apks=(android-build/app/build/outputs/apk/essai/*.apk)
+          variantes=(essai)
+          if [ "$GITHUB_REF_NAME" != atelier-0.9 ]; then variantes+=(acote); fi
+          for variante in "${variantes[@]}"; do
+          apks=(android-build/app/build/outputs/apk/"$variante"/*.apk)
           test "${#apks[@]}" -eq 1
           "$sdk/build-tools/35.0.0/apksigner" verify --verbose --print-certs "${apks[0]}" | tee signature.txt
           if [ -n "${SIGNATURE:-}" ]; then grep -q "certificate SHA-256 digest: $SIGNATURE" signature.txt; fi
@@ -266,10 +270,18 @@ jobs:
           "$sdk/build-tools/35.0.0/zipalign" -c -P 16 4 "${apks[0]}"
           python3 ../server/android/check_package.py "${apks[0]}"
           sha256sum "${apks[0]}"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: TURATH-Android-0.9.0-preview
+          # Hors de la branche principale, cet APK remplacerait l'application en place : il ne sert qu'à l'essai de mise à jour sur un appareil simulé.
+          name: ${{ github.ref_name == 'atelier-0.9' && 'TURATH-Android-0.9.0-preview' || 'interne-mise-a-jour-0.9.0' }}
           path: turath-v041/android-build/app/build/outputs/apk/essai/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.ref_name != 'atelier-0.9'
+        with:
+          name: TURATH-Essai-0.9.0
+          path: turath-v041/android-build/app/build/outputs/apk/acote/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

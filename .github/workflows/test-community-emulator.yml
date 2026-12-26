@@ -16,12 +16,13 @@ permissions:
 jobs:
   tablet:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Ne reprendre que des APK compilés et vérifiés par ce dépôt
+        id: apk
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ inputs.build }}
@@ -31,15 +32,28 @@ jobs:
           for run in "$BUILD" ${AVANT:+"$AVANT"}; do
             [[ "$run" =~ ^[0-9]+$ ]]
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg repo "$GITHUB_REPOSITORY" \
-              '.conclusion=="success" and .head_branch=="atelier-0.9" and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
+              '.conclusion=="success" and (.head_branch=="atelier-0.9" or .head_branch=="preparation-diffusion") and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
           done
+          # Compilé dans une branche à part, l'APK de mise à jour porte un autre nom, et « TURÂTH Essai » l'accompagne.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD" --jq .head_branch)" = atelier-0.9 ]; then
+            echo "nom=TURATH-Android-0.9.0-preview" >> "$GITHUB_OUTPUT"
+          else
+            echo "nom=interne-mise-a-jour-0.9.0" >> "$GITHUB_OUTPUT"; echo "acote=1" >> "$GITHUB_OUTPUT"
+          fi
           echo "APK du run $BUILD${AVANT:+, installé par-dessus celui du run $AVANT}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: TURATH-Android-0.9.0-preview
+          name: ${{ steps.apk.outputs.nom }}
           run-id: ${{ inputs.build }}
           github-token: ${{ github.token }}
           path: candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: steps.apk.outputs.acote && inputs.avant != ''
+        with:
+          name: TURATH-Essai-0.9.0
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          path: acote
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: inputs.avant != ''
         with:
@@ -79,7 +93,7 @@ jobs:
           # Use host Mesa instead of the emulator's SwANGLE renderer, which
           # repeated WebView tiles after a cold launch and display size changes.
           emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu host -feature -Vulkan -memory 3072 -cores 2 -camera-back none
-          script: python3 server/device-test/tablet.py candidate/app-essai.apk $(ls avant/*.apk 2>/dev/null)
+          script: python3 server/device-test/tablet.py candidate/app-essai.apk $(ls avant/*.apk acote/*.apk 2>/dev/null)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

@@ -3,11 +3,21 @@ from pathlib import Path
 
 # « debug » sert à mettre au point. « essai » est la version donnée à ceux qui essaient l'application : une vraie version de diffusion (non débogable, code et
 # ressources réduits), au même nom et à la même signature que les APK d'essai d'avant, pour s'installer par-dessus sans rien perdre. « release » fait le bundle.
+# « acote » est la même que « essai » sous un autre nom, TURÂTH Essai : elle s'installe à côté de l'application en place, sans la remplacer ni toucher à ses données.
 VARIANTES=""" buildTypes {
   debug { applicationIdSuffix '.atelier090'; versionNameSuffix '-preview' }
   release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro' }
   essai { initWith release; applicationIdSuffix '.atelier090'; versionNameSuffix '-preview'; signingConfig signingConfigs.debug; matchingFallbacks = ['release'] }
+  acote { initWith essai; applicationIdSuffix '.essai'; versionNameSuffix '-essai'; matchingFallbacks = ['release'] }
  }
+"""
+# Son nom sous l'icône, et ceux que montre la feuille de partage d'Android quand les deux sont installées.
+A_COTE="""<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+<application android:label="TURÂTH Essai" tools:replace="android:label">
+<activity android:name=".StudioRecevoir" android:label="TURÂTH Essai · Studio" tools:replace="android:label"/>
+<activity-alias android:name=".OeuvreRecevoir" android:targetActivity=".StudioRecevoir" android:label="TURÂTH Essai · Ajouter une œuvre" tools:replace="android:label"/>
+</application>
+</manifest>
 """
 # De la bibliothèque d'écoute, l'application n'appelle que la partie Java : ses deux entrées pour le C et le C++ ne servent à rien ici.
 # Trois familles de processeurs : les téléphones et tablettes (64 et 32 bits), puis les ordinateurs (émulateur, ChromeOS). La quatrième, x86 en 32 bits, ne sert plus qu'à de vieux émulateurs.
@@ -29,6 +39,8 @@ def install(app):
     s=s.replace("versionName '0.9.0' }","versionName '0.9.0'; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' } }")
     assert 'compileSdk 36' in s and 'targetSdk 36' in s
     gradle.write_text(s)
+    (app/'src/acote').mkdir(parents=True,exist_ok=True)
+    (app/'src/acote/AndroidManifest.xml').write_text(A_COTE,encoding='utf-8')
     (app/'proguard-rules.pro').write_text((Path(__file__).parent/'proguard-rules.pro').read_text(encoding='utf-8'),encoding='utf-8')
 
     activity=java/'MainActivity.java'

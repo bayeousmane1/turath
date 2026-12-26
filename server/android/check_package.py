@@ -39,8 +39,13 @@ with zipfile.ZipFile(file) as package:
     balises=manifeste_aab(package.read('base/manifest/AndroidManifest.xml')) if bundle else manifeste_apk(package.read('AndroidManifest.xml'))
     racine=balises[0][1]
     application=next(a for nom,a in balises if nom=='application')
-    assert racine['package']==('org.turath.app' if bundle else 'org.turath.app.atelier090'),racine
-    assert int(racine['versionCode'])>=90 and racine['versionName'].endswith('-preview')!=bundle,racine
+    # À côté de l'application en place, « TURÂTH Essai » : un autre identifiant et un autre nom, pour ne jamais la remplacer.
+    identite,suite,nom={'app-acote.apk':('org.turath.app.essai','0.9.0-essai','TURÂTH Essai')}.get(file.name) or (
+        ('org.turath.app','0.9.0','TURÂTH Cercle') if bundle else ('org.turath.app.atelier090','0.9.0-preview','TURÂTH Cercle'))
+    assert (racine['package'],racine['versionName'],application['label'])==(identite,suite,nom),(racine,application['label'])
+    assert int(racine['versionCode'])>=90,racine
+    fournisseurs=[a['authorities'] for balise,a in balises if balise=='provider']
+    assert fournisseurs and all(f.startswith(identite+'.') for x in fournisseurs for f in x.split(';')),fournisseurs
     assert application.get('debuggable','false')=='false' and application.get('testOnly','false')=='false','version de mise au point'
 
     # Le code vient de la réduction (R8) et d'elle seule : la variante debug laisse la marque d'un autre outil, « compilation-mode: debug ».
