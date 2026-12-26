@@ -392,16 +392,27 @@ def check_gestes(browser, route, entry, width, height, capture):
     efface = "document.querySelector('#qs-page').matches('.qs-efface')"
     tout = "[location.hash,document.querySelector('.qs-deux .qs-ici,#qs-qui')?.outerHTML,document.querySelectorAll('dialog[open]').length,[...document.querySelectorAll('.qs-bord [aria-pressed]')].map(b=>b.getAttribute('aria-pressed')).join(),localStorage['turath.qasaid.1'].replace(/\"i\":\\d+|\"loin\":\\d+|\"vers\":\\d+|\"t\":\\d+/g,'')].join('|')"
     js('__vite(.0625)')  # le temps de les toucher toutes, la voix n'avance presque pas
+    # Presque : elle passe quand même d'un vers à l'autre, ou d'une moitié à l'autre, et la page le note aussitôt. On attend que ce soit fait, ou à plus de trois secondes.
+    # Effacée, la ligne du temps ne suit plus la voix, et le temps du son ne part pas du début : on relève l'écart entre les deux pendant qu'elle est là.
+    jusque(efface, 9000)
+    page.touchscreen.tap(*commandes[0][1:])
+    jusque('!' + efface)
+    m.passer(400)
+    voix, ecart = js(f"[JSON.parse(localStorage['turath.qasaid.1']).q['{JARDIN}'].voix,document.querySelector('#qs-curseur').value-__sons.at(-1).currentTime*1000]")
+    passages = sorted({x[0] for v in m.site.fiches[JARDIN]['voix'] if v['id'] == voix for x in v['reperes'] + v['morceaux']})
+    calme = lambda: jusque(f"!{passages}.some(t=>(d=>d>-30&&d<200)(t-({ecart})-__sons.at(-1).currentTime*1000))", 9000)
     quart = (360, 393, 800, 1280).index(width)  # chacune prend quatre secondes à s'effacer : les quatre tailles se les partagent, sauf les deux qui comptent le plus
     for nom, x, y in [c for i, c in enumerate(commandes) if i % 4 == quart or c[0] in ('lire', 'qs-fine')]:
         jusque(efface, 9000)
         m.passer(520)  # le temps que leur fondu s'achève
+        calme()
         avant, vers, heure = js(tout), k(), js('__sons.at(-1).currentTime')
         page.touchscreen.tap(x, y)
         jusque('!' + efface)
         m.passer(160)
         assert js(JOUE) and js(tout) == avant and k() == vers and 0 <= js('__sons.at(-1).currentTime') - heure < 1, ('une commande est partie avec le toucher qui la ramenait', nom, width, vers, k(), avant, js(tout))
     # ---- Un balayage parti de la ligne du temps reste un balayage ; un toucher bref y mène ; son bouton rond se tire ----
+    calme()
     vers = int(k())
     eveillees = lambda: page.keyboard.press('Shift')  # les commandes sont là, et pour quatre secondes encore : une machine chargée n'y change rien
     eveillees()
