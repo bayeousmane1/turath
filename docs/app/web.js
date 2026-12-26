@@ -73,7 +73,12 @@ function reprise(titre,geste,faire){
   const fermer=()=>d.remove();
   oui.addEventListener('click',()=>{fermer();Promise.resolve().then(faire).then(ok,non)});
   d.querySelector('.tw-non').addEventListener('click',()=>{fermer();non(new DOMException('Annulé','AbortError'))});
-  document.body.append(d);oui.focus()
+  // Une feuille ouverte passe devant toute la page : la demande se pose dans elle, sinon personne ne pourrait la toucher.
+  const feuille=[...document.querySelectorAll('dialog[open]')].pop();
+  (feuille||document.body).append(d);
+  // Si cette feuille se referme par le geste de retour, c'est « Annuler » : celui qui attend l'apprend, même quand elle s'est déjà vidée.
+  feuille?.addEventListener('close',()=>{fermer();non(new DOMException('Annulé','AbortError'))},{once:true});
+  oui.focus()
  })
 }
 if(navigator.share){
@@ -92,12 +97,15 @@ URL.createObjectURL=o=>{const u=creer(o);if(o instanceof Blob)blobs.set(u,o);ret
 URL.revokeObjectURL=u=>{blobs.delete(u);lacher(u)};
 if(ios){
  const clic=HTMLAnchorElement.prototype.click;
+ let lot=[];
  HTMLAnchorElement.prototype.click=function(){
   const b=this.download&&installee()&&navigator.canShare?blobs.get(this.href):null;
   if(!b)return clic.call(this);
   const f=new File([b],this.download,{type:b.type||'application/octet-stream'});
   if(!navigator.canShare({files:[f]}))return clic.call(this);
-  navigator.share({files:[f]}).catch(e=>{if(!e||e.name!=='AbortError')dit('Ce fichier n’a pas pu être partagé.')})
+  // Les fichiers enregistrés du même geste (les deux images d'un mois) partent ensemble : Safari n'ouvre qu'une feuille de partage à la fois.
+  if(lot.push(f)>1)return;
+  Promise.resolve().then(()=>{const files=lot;lot=[];return navigator.share({files})}).catch(e=>{if(!e||e.name!=='AbortError')dit('Ce fichier n’a pas pu être partagé.')})
  }
 }
 
