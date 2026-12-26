@@ -11,9 +11,9 @@ HERE = Path(__file__).resolve().parent
 BASE = 'https://bayeousmane1.github.io/turath/k/'
 IP = 'http://192.168.43.1:8080/'
 PONT = '(()=>{' + '\n'.join((HERE / n).read_text(encoding='utf-8') for n in ('commun.js', 'qr.js', 'moteur.js')) + """
-const tous={};window.__km={dit:[],coupe:false,tous,serveur:KamilMoteur.service(tous,()=>Date.now()),qr:t=>KamilQR.svg(t).match(/ d="([^"]{200,})"/)[1]};
+const tous={};window.__km={dit:[],coupe:false,charge:false,tous,serveur:KamilMoteur.service(tous,()=>Date.now()),qr:t=>KamilQR.svg(t).match(/ d="([^"]{200,})"/)[1]};
 window.TurathKamil={postMessage(s){const o=JSON.parse(s);__km.dit.push(o);const r=x=>setTimeout(()=>this.dire({i:o.i,ok:true,...x}),4);
-  if(o.op==='rpc'){if(__km.coupe)return setTimeout(()=>this.dire({i:o.i,ok:false,e:'reseau'}),4);const q=JSON.parse(o.b);return r({r:JSON.stringify(__km.serveur(q.p_action,q.p_data))})}
+  if(o.op==='rpc'){if(__km.coupe)return setTimeout(()=>this.dire({i:o.i,ok:false,e:'reseau'}),4);const q=JSON.parse(o.b);return r({r:__km.charge&&q.p_action!=='state'?'{"e":"busy"}':JSON.stringify(__km.serveur(q.p_action,q.p_data))})}
   if(o.op==='page')return __km.coupe?setTimeout(()=>this.dire({i:o.i,ok:false,e:'reseau'}),4):r({});
   if(o.op==='serveur')return r(o.marche?{port:8080,ips:[{url:'""" + IP + """',wifi:__km.wifi}]}:{});
   if(o.op==='wifi'){__km.wifi=o.marche;return r(o.marche?{ssid:'AndroidShare;4821',cle:'q7m2kz84tw'}:{})}
@@ -237,8 +237,13 @@ def check_kamil(browser, route, entry, width, height, capture):
     versets.nth(3).evaluate("e=>e.scrollIntoView({block:'center'})")
     versets.nth(3).click()
     vue('relais')
+    # Un serveur très demandé refuse d'abord : le relais attend sur l'appareil, puis part.
+    page.evaluate('__km.charge=true')
     geste('valider')
     battre()
+    assert not [x for x in serveur('state', c=invite)['rd'] if x[1]]
+    page.evaluate('__km.charge=false')
+    battre(25000)
     assert [dernier + 1 in x[1] for x in serveur('state', c=invite)['rd'] if x[1]] == [True], 'relais au verset près'
 
     # Un Kamil terminé : le bilan, et l'invocation imprimée à la fin du mushaf.

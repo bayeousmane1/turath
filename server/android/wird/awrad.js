@@ -797,9 +797,9 @@ function contents(){
  };
  async function catalogue(raw){
    fetching=0;
-   if(typeof raw!=='string'){notice='Catalogue indisponible. Vérifie la connexion puis réessaie.';if(root?.isConnected)paint();return false}
+   if(typeof raw!=='string'){notice='Catalogue indisponible pour l’instant. Vérifie la connexion, ou réessaie plus tard.';if(root?.isConnected)paint();return false}
    let x;try{x=JSON.parse(raw)}catch{x=null}
-   if(!x||!Array.isArray(x.list)||!Array.isArray(x.packs)){notice='Réponse du catalogue illisible.';if(root?.isConnected)paint();return false}
+   if(!x||!Array.isArray(x.list)||!Array.isArray(x.packs)){notice='Catalogue indisponible pour l’instant. Réessaie plus tard.';if(root?.isConnected)paint();return false}
    const next=[];let skipped=0;
    for(const item of x.packs){
      const meta=x.list.find(l=>l&&l.id===item?.id);

@@ -3,7 +3,7 @@
    La même vue sert aux invités (page web ou application) et à l'organisateur, qui reçoit en plus les noms et les réglages.
    o : code, dev, admin, local, appel(action, données), nom(), poserNom(n), avis(message), quitter(), actions(E) → HTML, sous, surEtat(E) */
 const DolluInvite=((D,V)=>{'use strict';
-const MOTS={gone:'Ce partage est terminé, ou le code est faux.',reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',busy:'Trop de monde à la fois. Réessaie dans un instant.',
+const MOTS={gone:'Ce partage est terminé, ou le code est faux.',reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',busy:'Le partage est très demandé en ce moment. Réessaie plus tard.',
  bad:'Cette demande n’a pas été acceptée.',fini:'Cette part est déjà terminée.',borne:'Rien à corriger ici.'};
 function image(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:a[0]===0xff?'image/jpeg':'image/webp'})}
 function ouvrir(racine,o){

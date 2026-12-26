@@ -16,7 +16,7 @@ function demander(o,delai=25000){
  brancher();
  return new Promise((ok,non)=>{const i=++serie;attentes.set(i,ok);setTimeout(()=>{if(attentes.delete(i))non(Error('L’application ne répond pas.'))},delai);pont().postMessage(JSON.stringify({...o,i}))})
 }
-const MOTS={busy:'Trop de partages ont été créés aujourd’hui. Réessaie plus tard.',plein:'Ce partage est plein : enlève un texte ou allège les pages.',gone:'Ce partage est terminé, ou le code est faux.',
+const MOTS={busy:'Le partage est très demandé en ce moment. Réessaie plus tard.',plein:'Ce partage est plein : enlève un texte ou allège les pages.',gone:'Ce partage est terminé, ou le code est faux.',
  bad:'Cette demande n’a pas été acceptée.',reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',fini:'Cette part est déjà terminée.',borne:'Rien à corriger ici.'};
 const dire=e=>MOTS[e]||MOTS.bad;
 /* Un échange avec la fonction du Dollu. Rend la réponse du serveur ; une panne de réseau devient {e:'reseau'}. */

@@ -4,7 +4,7 @@ const Kamil=(()=>{
   const D=KamilDecoupages.make(KAMIL_BORNES),{esc}=KC,RIWAYA={h:'Hafs',w:'Warsh'};
   const TITRES=['Grand Kamil du Daara','Kamil du Magal','Kamil du Gamou','Kamil de Ramadan','Kamil de la famille'];
   const ERREURS={code:'Ce Kamil n’existe plus.',admin:'Cet appareil n’est pas l’organisateur de ce Kamil.',closed:'Ce Kamil est clos.',paused:'La distribution est en pause.',many:'Vous avez déjà dix parts en cours. Terminez-en une d’abord.',
-    taken:'Cette part vient d’être prise. Choisissez-en une autre.',none:'Toutes les parts sont prises.',lost:'Cette part ne vous est plus attribuée.',busy:'Trop de Kamils créés aujourd’hui depuis ce réseau. Choisissez « Sans Internet », ou réessayez demain.',
+    taken:'Cette part vient d’être prise. Choisissez-en une autre.',none:'Toutes les parts sont prises.',lost:'Cette part ne vous est plus attribuée.',busy:'Le service est très demandé en ce moment. Réessayez un peu plus tard.',trop:'Trop de Kamils créés en ce moment. Choisissez « Sans Internet », ou réessayez plus tard.',
     bad:'Demande refusée : vérifiez le titre (pas de lien) et le découpage.',nom:'L’organisateur demande votre nom.',appli:'Aucune application de cet appareil ne peut le faire.',pont:'Cette fonction demande l’application Android.',reseau:'Pas de réseau. Nouvel essai…',wifi:'Le Wi-Fi du Kamil n’a pas pu démarrer.'};
   const MOTS={kamil:'Kamil n°',hafs:'Hafs',warsh:'Warsh',hors:'Hors ligne',direct:'En direct',complet:'Le Kamil est complet',lecteurs:n=>n+(n>1?' lecteurs':' lecteur'),tele:'Scannez pour prendre une part',
     scanner:'Scannez avec l’appareil photo. Sans application, sans compte.',ou:'ou ouvrez',etats:['Libres','En lecture','Terminées'],fin:'Fin estimée vers',libre:'libre',encours:'en lecture',termine:'terminé'};
@@ -100,7 +100,8 @@ const Kamil=(()=>{
   async function vider(e){
     while(e.file&&e.file.length){
       const f=e.file[0];
-      try{await agir(e,f.a,f.d)}catch(x){if(!x.refus)throw x}
+      // Serveur très demandé : la demande attendra son tour, sans retenir les suivantes.
+      try{await agir(e,f.a,f.d)}catch(x){if(x.message==='busy'){e.file.push(e.file.shift());garder();return}if(!x.refus)throw x}
       e.file.shift();garder();
     }
   }
@@ -245,7 +246,7 @@ const Kamil=(()=>{
     if(n.forme!==forme){n.forme=forme;n.cle=jeton()}
     try{
       if(n.net==='web'&&!await enLigne())throw Error('page');
-      const r=await appeler(n.net,'new',{admin:n.cle,...d});if(r.e)throw Error(r.e);
+      const r=await appeler(n.net,'new',{admin:n.cle,...d});if(r.e)throw Error(r.e==='busy'?'trop':r.e);
       const e={c:r.c,adm:n.cle,net:n.net,le:Date.now()};recevoir(e,r);mem.liste=mem.liste.filter(x=>x.c!==e.c);mem.liste.push(e);mem.r=n.r;mem.i=n.i;mem.av=n.av;mem.m=n.m==='carte'?'juz':n.m;garder();neuf=null;veiller();
       history.replaceState(null,'','#kamil/'+e.c);location.hash=`#kamil/${e.c}/qr`;
     }catch(x){

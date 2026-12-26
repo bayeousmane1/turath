@@ -47,6 +47,8 @@ const vu=()=>S.k?{v:S.k.v,l:S.k.l}:{};
 async function vider(){
  while(S.file&&S.file.length){
   const f=S.file[0],r=await api(f.a,Object.assign({dev},f.d,vu()));
+  // Serveur très demandé : la demande attendra son tour, sans retenir les suivantes.
+  if(r.e==='busy'){S.file.push(S.file.shift());return garder()}
   S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost'){if(!f.s)avis(t('deja'))}else if(r.e==='nom')S.qui=0;
   garder();
  }

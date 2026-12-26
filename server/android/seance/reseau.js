@@ -16,7 +16,7 @@ function demander(o,delai=25000){
  brancher();
  return new Promise((ok,non)=>{const i=++serie;attentes.set(i,ok);setTimeout(()=>{if(attentes.delete(i))non(Error('L’application ne répond pas.'))},delai);pont().postMessage(JSON.stringify({...o,i}))})
 }
-const MOTS={busy:'Trop de séances ont été créées aujourd’hui. Réessaie demain.',gone:'Cette séance n’existe plus, ou le code est faux.',bad:'Cette demande n’a pas été acceptée.',
+const MOTS={busy:'Trop de séances sont créées en ce moment. Réessaie plus tard.',gone:'Cette séance n’existe plus, ou le code est faux.',bad:'Cette demande n’a pas été acceptée.',
  reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',appli:'Aucun agenda n’est installé sur cet appareil.'};
 const dire=e=>MOTS[e]||MOTS.bad;
 /* Un échange avec la fonction de la Séance. Rend la réponse du serveur ; une panne de réseau devient {e:'reseau'}. */

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FNNGP3F+Z/gMD55D/CLa4efrsiJE+4fY1UZWi9OHU24='; style-src 'sha256-tU7BE5HE3NLtVm3zh0eTEgO5GXbgtws9b6Mz19iScWA='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pVwsawYxpENFk9UcXrNodIiQtXqysStbWPrTMpkgGTI='; style-src 'sha256-tU7BE5HE3NLtVm3zh0eTEgO5GXbgtws9b6Mz19iScWA='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -386,7 +386,7 @@ annoncer(t){const b=$('#dl-l-bande');if(!b)return;b.hidden=!t;b.className='dl-l-
 return{esc,ic,rosette,coins,pluriel,mesurer,repartition,heros,lecteur};
 })(DolluCoeur);
 const DolluInvite=((D,V)=>{'use strict';
-const MOTS={gone:'Ce partage est terminé, ou le code est faux.',reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',busy:'Trop de monde à la fois. Réessaie dans un instant.',
+const MOTS={gone:'Ce partage est terminé, ou le code est faux.',reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',busy:'Le partage est très demandé en ce moment. Réessaie plus tard.',
 bad:'Cette demande n’a pas été acceptée.',fini:'Cette part est déjà terminée.',borne:'Rien à corriger ici.'};
 function image(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:a[0]===0xff?'image/jpeg':'image/webp'})}
 function ouvrir(racine,o){
