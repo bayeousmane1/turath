@@ -44,7 +44,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 - **Android** : application native en Java autour de la même interface, reconnaissance vocale embarquée avec sherpa-onnx.
 - **iPhone et iPad** : la même interface, installée depuis Safari sur l'écran d'accueil. Ce que l'application confie au téléphone (serveur, partage, hors connexion) y est fait par le navigateur ; l'édition est contrôlée dans WebKit, le moteur de Safari.
 - **Serveur** : PostgreSQL sur Supabase, règles d'accès par ligne, fonctions SQL testées, connexion par e-mail, Google ou Facebook, double authentification pour l'administration.
-- **Qualité** : plus de 300 tests automatisés, puis un parcours complet dans un vrai navigateur à quatre tailles d'écran (360, 393, 800 et 1 280 px).
+- **Qualité** : près de 600 tests automatisés, puis un parcours complet dans un vrai navigateur à quatre tailles d'écran (360, 393, 800 et 1 280 px).
 - **Rigueur documentaire** : chaque avis attribué à un commentateur s'appuie sur un extrait arabe. La compilation échoue si l'extrait ne se trouve pas, mot pour mot, dans son livre.
 
 ## Organisation du dépôt
@@ -54,20 +54,24 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | `server/android/` | Application Android et ses espaces : Coran, Explication, wirds, patrimoine, livres, Kamil, mushaf, Qibla. |
 | `server/client/` | Interface du Cercle et ses tests navigateur. |
 | `server/sql/` | Schéma, fonctions, contrôles et retours arrière de la base. |
+| `server/site/` | Le site : accueil, confidentialité, mentions, et la préparation du site public. |
 | `docs/` | Guides, méthodes et limites de chaque espace. |
 | `.github/workflows/` | Compilation, tests et publication des artefacts. |
 
-## Installer la version d'essai
+## Installer
+
+**Sur iPhone, iPad, ou dans un navigateur** : ouvrir <https://bayeousmane1.github.io/turath/>. Le site reconnaît l'appareil et montre les gestes. Rien à télécharger sur l'App Store. Le [guide iPhone](docs/IPHONE.md) dit ce qui marche et ce qui demande encore l'application Android.
+
+**Sur Android**, la version d'essai :
 
 1. Ouvrir l'onglet **Actions**, puis la dernière compilation réussie « TURATH 0.9.0 ».
 2. Télécharger l'artefact **TURATH-Android-0.9.0-preview** (il faut être connecté à GitHub).
 3. Ouvrir l'APK sur le téléphone ou la tablette. Il s'installe à côté des versions précédentes.
 
-**Sur iPhone et iPad**, rien à télécharger : ouvrir <https://bayeousmane1.github.io/turath/app/> dans Safari, toucher **Partager**, puis **Sur l'écran d'accueil**. Le [guide iPhone](docs/IPHONE.md) dit ce qui marche et ce qui demande encore l'application Android.
-
 ## Pour aller plus loin
 
 - [TURÂTH sur iPhone et iPad : installation, ce qui marche, limites](docs/IPHONE.md)
+- [Le site de TURÂTH : contenu, construction, mise en ligne](docs/SITE.md)
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
 - [Lecture du Coran : la page des versets](docs/LECTURE.md)
 - [Écoute & Trajet : guide](docs/ECOUTE.md)
@@ -85,6 +89,10 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 - [Format des wirds publiés](docs/WIRDS-FORMAT.md)
 - [Journal des modifications](CHANGELOG.md)
 - [Notes de la préversion 0.3.1](docs/PREVERSION-0.3.1.md)
+
+## Droits
+
+© 2026 Baye Ousmane BEYE. Tous droits réservés, sauf sur les éléments de tiers. TURÂTH est gratuit à utiliser, mais ce n'est pas un logiciel libre : le code, les textes, les dessins, le nom et l'icône ne peuvent pas être repris sans accord écrit. Le détail est dans [DROITS.md](DROITS.md).
 
 Les textes, traductions, modèles et enregistrements de tiers restent soumis à leurs propres licences, indiquées dans l'application et dans les fichiers de sources.
 

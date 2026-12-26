@@ -2,18 +2,25 @@
 
 TURÂTH s'ouvre sur iPhone dans Safari, puis s'installe sur l'écran d'accueil comme une application : son icône, le plein écran, et la lecture sans Internet. C'est la même interface que sur Android.
 
-**L'adresse : <https://bayeousmane1.github.io/turath/app/>**
+**L'adresse à donner : <https://bayeousmane1.github.io/turath/>**
 
-Il faut iOS 16.4 ou plus récent. Rien à télécharger sur l'App Store, aucun compte.
+L'accueil du site reconnaît l'iPhone et propose « Installer sur mon iPhone ». Il faut iOS 16.4 ou plus récent. Rien à télécharger sur l'App Store, aucun compte.
 
 ![Sur iPhone : l'invitation à installer, la Qibla, une Séance et le QR Code d'un Kamil](images/iphone.jpg)
 
-## Installer en quatre gestes
+## Installer en trois gestes
 
-1. Ouvre l'adresse dans **Safari**.
-2. Touche **Partager** : le carré avec une flèche vers le haut. Sur les iOS récents, il est parfois rangé sous « ••• ».
-3. Choisis **Sur l'écran d'accueil**, puis **Ajouter**.
-4. Ouvre TURÂTH depuis sa nouvelle icône.
+Ouvre l'adresse dans **Safari** et touche « Installer sur mon iPhone » : l'application montre les gestes un par un, dessinés en grand.
+
+1. Touche **Partager** : le carré avec une flèche vers le haut. Sur les iOS récents, il est parfois rangé sous « ••• ».
+2. Choisis **Sur l'écran d'accueil**. Si la ligne n'y est pas, fais défiler, puis touche « Modifier les actions ».
+3. Touche **Ajouter**. Si « app web » s'affiche, laisse-le activé.
+
+Ouvre ensuite TURÂTH depuis sa nouvelle icône.
+
+Le lien reçu dans **WhatsApp, Instagram ou Facebook** s'ouvre dans un petit navigateur qui ne sait pas installer. L'accueil le dit et copie l'adresse : il reste à la coller dans Safari.
+
+On retrouve ces gestes à tout moment dans l'application, tant qu'elle n'est pas installée : `…/turath/app/#installer`.
 
 La première fois, laisse l'application ouverte une minute avec Internet : elle range ce qu'il lui faut pour marcher hors connexion (environ 20 Mo), puis elle le dit.
 
@@ -95,4 +102,6 @@ python3 server/android/web/edition.py <dossier>/turath-v041 --publie docs/app  #
 python3 server/android/web/edition.py --verifie docs/app                       # contrôle ce qui est en ligne
 ```
 
-La page de l'édition n'appelle que quatre adresses du serveur (Kamil, Dollu, Séance, catalogue des wirds), avec la clé publique. Hors du serveur, elle ne joint que les livrets du mushaf, le site des voix des qaṣâ'id et les deux sites de récitation du Coran que l'application écoute déjà (`verses.quran.foundation` et `everyayah.com/data/warsh/`). Sa politique de sécurité n'autorise aucune autre adresse. Tant que l'édition est une version d'essai, elle demande aux moteurs de recherche de ne pas la référencer.
+La page de l'édition n'appelle que quatre adresses du serveur (Kamil, Dollu, Séance, catalogue des wirds), avec la clé publique. Hors du serveur, elle ne joint que les livrets du mushaf, le site des voix des qaṣâ'id et les deux sites de récitation du Coran que l'application écoute déjà (`verses.quran.foundation` et `everyayah.com/data/warsh/`). Sa politique de sécurité n'autorise aucune autre adresse. Tant que l'édition est une version d'essai, elle demande aux moteurs de recherche de ne pas la référencer. Ses styles et son code sont réduits à la construction ; les licences des bibliothèques et des données de tiers voyagent avec elle, dans `NOTICES.txt`.
+
+L'accueil et les pages Confidentialité et Mentions sont décrits dans [Le site de TURÂTH](SITE.md).
