@@ -30,7 +30,7 @@ const bouton=(op,dit,classe='')=>`<button type="button" data-at="${e(op)}"${clas
 const combien=(n,s,p=s+'s')=>n+' '+(n>1?p:s),total=(l,k)=>l.reduce((n,v)=>n+(v[k]||0),0);
 const poids=n=>n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' Go':Math.max(1,Math.round(n/1e6))+' Mo',minutes=n=>'≈\u00a0'+Math.max(1,Math.round(n*3.2/60))+'\u00a0min';
 const phrase=s=>s?s[0].toUpperCase()+s.slice(1)+(/[.?!…»]$/.test(s)?'':'.'):'',cite=s=>`«\u00a0${s}\u00a0»`,nom=x=>P.par(x.maitre)?.nom||x.maitre,titres=l=>cite(l[0])+(l.length>1?' et '+combien(l.length-1,'autre'):'');
-const jour=t=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long'}).format(t),moment=t=>(jour(t)===jour(Date.now())?'à ':'le '+jour(t)+' à ')+new Intl.DateTimeFormat('fr-FR',{hour:'numeric',minute:'2-digit'}).format(t).replace(':',' h ');
+const jour=t=>new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long'}).format(t),moment=t=>(jour(t)===jour(Date.now())?'à ':'le '+jour(t)+' à ')+new Intl.DateTimeFormat('fr-FR',{hour:'numeric',minute:'2-digit'}).format(t).replace(':','\u00a0h\u00a0');
 const tarde=m=>m?.etape==='attente'&&Date.now()-m.le>HEURE,recente=x=>!!x.publie&&Date.now()-x.publie.le<HEURE,fraiche=x=>Date.now()-x.publie.le<6e5;
 const entete=(titre,cible,dit)=>`<header class="oe-entete"><a href="#${cible}" aria-label="${dit}">${signe('retour')}</a><h1 dir="auto">${titre}</h1></header>`;
 const orne=`${S.coins}<div class="oe-filigrane">${S.rosace(218)}${S.rosace(156)}${S.rosace(98)}</div>`;

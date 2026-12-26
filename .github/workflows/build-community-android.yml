@@ -145,9 +145,11 @@ jobs:
       - name: Édition web pour iPhone (serveur joué, hors connexion, puis le moteur de Safari)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq webkit2gtk-driver xvfb
+          sudo apt-get install -y -qq webkit2gtk-driver xvfb ffmpeg
+          pip install -q numpy==2.5.3
           python server/android/web/check_web.py turath-v041 previews
           python server/android/web/check_webkit.py turath-v041 previews
+          python server/android/atelier/check_safari.py turath-v041 previews
           python server/android/web/edition.py turath-v041
           # Ce qui est en ligne pour les iPhone : entier et intact (la mise en ligne reste un geste voulu, voir docs/IPHONE.md).
           python server/android/web/edition.py --verifie docs/app
@@ -198,10 +200,8 @@ jobs:
       - name: Préparer la page autonome de gestion du compte
         run: python3 server/android/prepare_account_page.py turath-v041/android-build/app/src/main/assets/community account-site
       - name: Recette sur mobile et tablette
-        # L'atelier des voix y est joué de bout en bout, avec son véritable outil : il lui faut ffmpeg et numpy.
+        # L'atelier des voix y est joué de bout en bout, avec son véritable outil : ffmpeg et numpy sont là depuis l'édition web.
         run: |
-          sudo apt-get install -y -qq ffmpeg
-          pip install -q numpy==2.5.3
           python3 server/android/test_edition.py turath-v041/android-build/app/src/main/assets previews account-site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

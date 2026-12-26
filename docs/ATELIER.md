@@ -37,6 +37,7 @@ L'envoi avance tant que l'application est ouverte, quel que soit l'écran, et re
 | `ui.js`, `atelier.css` | l'écran |
 | `install.py` | pose la rubrique, et ouvre dans la page et dans l'application la seule adresse du dépôt des voix, demande par demande |
 | `check_atelier.py` | tout le parcours dans un navigateur, avec le véritable outil derrière un GitHub joué sur place |
+| `check_safari.py` | le même, de l'ajout à la publication, dans le moteur de Safari |
 
 L'œuvre retient où elle est en ligne et ce qu'on y a mis (`publie`), ce qu'il reste à en entendre (`ecoute`), ce que l'atelier a dit de chaque voix (`suivi`) et si on la garde pour soi (`prive`) : la sauvegarde les emporte.
 

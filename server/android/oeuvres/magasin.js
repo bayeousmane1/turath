@@ -17,7 +17,10 @@ async function agir(n,op,...args){
  })
 }
 /* partout : aucune autre œuvre n'y entrerait non plus. */
-const dire=err=>err?.name==='QuotaExceededError'?Object.assign(Error('Il n’y a plus assez de place sur cet appareil.'),{partout:true}):err;
+const dire=err=>{
+ const dit=err?.name==='QuotaExceededError'?'Il n’y a plus assez de place sur cet appareil.':/\bblob/i.test(err?.message)?'En navigation privée, aucun enregistrement n’est gardé. Ouvre TURÂTH dans un onglet ordinaire.':'';
+ return dit?Object.assign(Error(dit),{partout:true}):err
+};
 const liste=()=>agir('textes','getAll'),fiche=id=>agir('textes','get',id),sauver=x=>agir('textes','put',x,x.f.id);
 const son=p=>agir('sons','get',p.sha256),ajouter=async(p,b)=>agir('sons','put',await C.controler(p,b),p.sha256);
 /* Une œuvre et les sons qui viennent avec elle, d'un seul bloc : quitter la page au milieu laisse tout, ou rien. sons : [[piste, fichier]], dont l'empreinte vient d'être prise. */

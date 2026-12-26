@@ -70,7 +70,7 @@ Elles se font seules. Une nouvelle version se télécharge en silence pendant qu
 
 - à la taille d'un iPhone 14, avec un serveur joué sur place par les règles mêmes de l'application : créer une Séance, un Kamil, partager un Dollu, recevoir le catalogue des wirds, partager, copier, ajouter à l'agenda, imprimer, écouter un vers d'une qaṣîda et le commander depuis l'écran verrouillé, enchaîner les sourates d'Écoute & Trajet et passer d'une piste à l'autre depuis l'écran verrouillé, tenir un carnet de douas (fichier d'agenda sans aucune intention, écran allumé, masquage), trouver ses heures de prière par la position, les mettre dans l'agenda, les partager en image et garder allumé l'écran de la mosquée, invitation à installer, accord pour la boussole (donné, refusé, retenu) ;
 - hors connexion : tout se range, l'application redémarre sans réseau, une nouvelle version remplace l'ancienne sans mélange, un fichier inattendu est refusé ;
-- dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, carnet de douas chiffré par un code puis rouvert, calendrier spirituel (date de l'hégire, fiche d'un temps fort, fichier d'agenda), heures de prière (ville cherchée, jour, mois, écran de la mosquée, image à partager), mise en place du mode hors connexion.
+- dans **WebKit**, le moteur de Safari, sur Linux : démarrage, chaque rubrique du menu, lecture du Coran et d'un PDF, carnet de douas chiffré par un code puis rouvert, calendrier spirituel (date de l'hégire, fiche d'un temps fort, fichier d'agenda), heures de prière (ville cherchée, jour, mois, écran de la mosquée, image à partager), ajout d'une œuvre depuis ses fichiers jusqu'à sa publication (clé, envoi, écoute, mise en ligne, devant un GitHub joué sur place), mise en place du mode hors connexion.
 
 Ce moteur n'est pas un iPhone. Sur un iPhone 14 (Safari 26.1), « Vérifier cet appareil » a réussi : les vers des Qaṣâ'id s'enchaînent sans coupure, se relisent sans Internet, et la voix tient vingt-cinq secondes écran éteint. Restent à confirmer sur l'appareil : la boussole et la caméra de la Qibla, le micro du Studio, l'enchaînement des versets d'Écoute & Trajet, écran allumé puis éteint, une longue écoute des Qaṣâ'id écran éteint, la feuille de partage, l'ajout à l'agenda (des heures de prière surtout : trente jours d'un coup), l'écran qui reste allumé, le masquage du carnet de douas quand on quitte l'application, le téléchargement des gros livrets du mushaf.
 
@@ -90,6 +90,7 @@ L'édition web est **dérivée** de la page de l'application Android, sans la mo
 python3 server/android/web/edition.py <dossier>/turath-v041                    # construit <dossier>/turath-v041/web
 python3 server/android/web/check_web.py <dossier>/turath-v041                  # iPhone 14, serveur joué, hors connexion
 python3 server/android/web/check_webkit.py <dossier>/turath-v041               # moteur de Safari (paquets webkit2gtk-driver et xvfb)
+python3 server/android/atelier/check_safari.py <dossier>/turath-v041           # ajouter et publier une œuvre dans ce moteur (avec ffmpeg et numpy)
 python3 server/android/web/edition.py <dossier>/turath-v041 --publie docs/app  # met en ligne
 python3 server/android/web/edition.py --verifie docs/app                       # contrôle ce qui est en ligne
 ```

@@ -27,7 +27,7 @@ const bouton=(op,txt,label=txt)=>{
  return `<button type="button" data-oe="${e(op)}" aria-label="${e(titre)}">${dessin?signe(dessin):''}${e(texte)}</button>`
 };
 const lien=(id,txt)=>`<a href="#oeuvres${id?'/'+e(id):''}">${e(txt)}</a>`;
-const temps=n=>{const s=Math.floor(n/1000),h=Math.floor(s/3600),d=x=>String(x).padStart(2,'0');return (h?h+':'+d(Math.floor(s/60)%60):Math.floor(s/60))+':'+d(s%60)};
+const fois=n=>String(n).replace('.',',')+'×',temps=n=>{const s=Math.floor(n/1000),h=Math.floor(s/3600),d=x=>String(x).padStart(2,'0');return (h?h+':'+d(Math.floor(s/60)%60):Math.floor(s/60))+':'+d(s%60)};
 const ACCOMPAGNE=['oeuvres','livres','patrimoine','home','carnet','trouver','parametres'];
 const pied=()=>$('#oe-mini')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'oe-mini',className:'oe-zone'}));
 /* On ajoute des œuvres, ou l'on en corrige le texte : on y écoute d'autres voix, et le bas de l'écran est pris. */
@@ -152,7 +152,7 @@ function barre(){
  return `<section class="oe-barre" aria-label="Lecture">
  ${bouton('retour','Revenir au vers écouté').replace('<button','<button hidden id="oe-retour"')}
  <div class="oe-chronologie"><small id="oe-minute">${temps(L.ms())}</small><div class="oe-piste"><div id="oe-onde"></div><input type="range" min="0" max="${t.duree}" value="${L.ms()}" id="oe-temps" aria-label="Position"></div><small>${temps(t.duree)}</small></div>
- <div class="oe-commandes">${atelier?bouton('cal-recul','−5 s','Reculer de cinq secondes'):bouton('boucle','↻','Répéter') }${bouton('avant','◀','Vers précédent') }${bouton('jouer','▶') }${bouton('apres','▶','Vers suivant')}<select id="oe-vitesse" aria-label="Vitesse">${options(Object.fromEntries(vitesses.map(n=>[n,String(n).replace('.',',')+'×'])),String(audio.playbackRate))}</select></div></section>`
+ <div class="oe-commandes">${atelier?bouton('cal-recul','−5 s','Reculer de cinq secondes'):bouton('boucle','↻','Répéter') }${bouton('avant','◀','Vers précédent') }${bouton('jouer','▶') }${bouton('apres','▶','Vers suivant')}<label class="oe-vite"><b>${fois(audio.playbackRate)}</b><select id="oe-vitesse" aria-label="Vitesse">${options(Object.fromEntries(vitesses.map(n=>[n,fois(n)])),String(audio.playbackRate))}</select></label></div></section>`
 }
 function onde(){
  const zone=$('#oe-onde');
@@ -174,7 +174,7 @@ function position(){
 }
 function brancher(){
  $('#oe-temps').oninput=ev=>{L.stop();L.aller(+ev.target.value);position()};
- $('#oe-vitesse').onchange=ev=>{audio.preservesPitch=true;audio.playbackRate=+ev.target.value};
+ $('#oe-vitesse').onchange=ev=>{audio.preservesPitch=true;audio.playbackRate=+ev.target.value;ev.target.previousElementSibling.textContent=fois(+ev.target.value)};
  onde();position();signal()
 }
 function carte(v,i){
@@ -191,7 +191,7 @@ function lecture(){
  $('#oe-page').innerHTML=`<div class="oe-fixe"><header class="oe-entete"><a href="#oeuvres" aria-label="Retour aux œuvres">${signe('retour')}</a><div><h1>${e(f.titre)}</h1><small>${e([nom(f),P.par(f.maitre)?.voie].filter(Boolean).join(' · '))}</small></div>${bouton('garde','☆','Garder') }${bouton('taille','Aa','Taille du texte')}</header>
  <div class="oe-outils">${t?`<select id="oe-voix" aria-label="Voix">${options(Object.fromEntries(f.pistes.map(p=>[p.id,p.nom])),t.id)}</select>`:bouton('joindre','＋ Son','Joindre un son')}
  ${f.vers.some(v=>v[3]||v[4])?bouton('tr','Traduction'):''}${f.vers.some(v=>v[2])?bouton('ph','Phonétique'):''}
- ${local?(!t.reperes.length?lien(f.id+'/caler','Caler le son'):bouton('stock','Hors connexion ✓')):t?bouton('joindre','Rattacher le son'):''}${aRelire(x)?lien(f.id+'/texte','À relire'):''}${bouton('plus','…','Détails et outils de l’œuvre')}</div></div>
+ ${local?(!t.reperes.length?lien(f.id+'/caler','Caler').replace('<a','<a aria-label="Caler le son"'):bouton('stock','Hors connexion ✓')):t?bouton('joindre','Rattacher le son'):''}${aRelire(x)?lien(f.id+'/texte','À relire'):''}${bouton('plus','…','Détails et outils de l’œuvre')}</div></div>
  <div id="oe-vers">${f.vers.map((v,i)=>(parties.has(i)?`<h2>${e(parties.get(i))}</h2>`:'')+carte(v,i)).join('')}</div>${local?barre():''}`;
  $('#oe-page [data-oe="garde"]').setAttribute('aria-pressed',!!x.garde);
  if(t)$('#oe-voix').onchange=async ev=>{x.voix=ev.target.value;await M.sauver(x);route()};
@@ -223,8 +223,9 @@ async function sorte(b){
  return m.slice(4,8)==='ftyp'?/^(?:hei|hev|mif|msf|avi)/.test(m.slice(8))?'':'audio/mp4':m.startsWith('OggS')?'audio/ogg':/^RIFF.{4}WAVE/s.test(m)?'audio/wav':m.startsWith('fLaC')?'audio/flac':m.startsWith('\x1a\x45\xdf\xa3')?'audio/webm'
  :o[0]===255&&(o[1]&246)===240?'audio/aac':m.startsWith('ID3')||o[0]===255&&(o[1]&224)===224&&o[1]!==254?'audio/mpeg':''
 }
-/* Sa durée. Un enregistrement fait dans un navigateur ne la dit qu'une fois parcouru jusqu'au bout. */
+/* Sa durée, lue dans le fichier, ou demandée au lecteur : un enregistrement fait dans un navigateur ne la dit qu'une fois parcouru jusqu'au bout. */
 async function duree(b){
+ const lue=await OeuvresDuree.lire(b,await sorte(b));if(lue)return lue;
  const a=new Audio(),url=URL.createObjectURL(b),non=Error('Ce son est illisible. Donne-le en MP3, M4A, OGG ou WAV.');let delai;
  try{
  await new Promise((ok,ko)=>{

@@ -43,6 +43,14 @@ class WebKit:
             if v: return v
             time.sleep(pas)
         raise TimeoutError(code[:120])
+    def zone(self, css): return next(iter(self.s('POST', '/element', {'using': 'css selector', 'value': css}).values()))
+    def toucher(self, css):
+        """Un vrai toucher, au milieu de l'écran : au bord, un avis ou une barre le prendrait."""
+        self.attendre(f'!!document.querySelector({json.dumps(css)})')
+        self.js("document.querySelector(arguments[0]).scrollIntoView({block:'center',behavior:'instant'})", css)
+        time.sleep(.15)
+        self.s('POST', f'/element/{self.zone(css)}/click', {})
+    def choisir(self, css, fichiers): self.s('POST', f'/element/{self.zone(css)}/value', {'text': '\n'.join(map(str, fichiers))})
     def photo(self, chemin):
         open(chemin, 'wb').write(base64.b64decode(self.s('GET', '/screenshot')))
     def fermer(self):
