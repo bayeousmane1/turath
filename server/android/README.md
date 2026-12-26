@@ -10,6 +10,8 @@
 
 `edition/native_edition.py` écrit ces variantes. `edition/proguard-rules.pro` nomme ce que la réduction doit laisser intact : la bibliothèque d'écoute, dont le code natif cherche les classes par leur nom. `check_package.py` relit chaque paquet fini : réglages du manifeste, composants, lien entre la page et l'application, bibliothèques natives, contenu. Les noms du code sont raccourcis : pour lire un rapport d'erreur, garder avec chaque APK son fichier `mapping.txt` (artefact « noms-du-code ») et le donner à l'outil `retrace` d'Android.
 
+Avant de donner un APK, `test-community-emulator.yml` l'installe sur un Android 15 simulé, par-dessus celui que les personnes ont déjà (numéro des deux runs à indiquer) : ce qu'elles gardaient doit y être encore, puis chaque passage entre la page et Android sert une fois. Le scénario est dans `server/device-test/tablet.py`.
+
 Le moteur d'écoute est sherpa-onnx 2.0.4, fixé avec son empreinte par `patches/ecoute-v090.py`. Avant d'en changer, `mesure-ecoute.yml` compare deux versions sur les mêmes récitations et écrit le tableau dans le résumé du flux.
 
 ## Comment la page est faite

@@ -3,47 +3,50 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: Numéro du run Android de la branche pilote
+        description: Numéro du run qui a compilé l'APK à essayer
         type: string
         required: true
-  push:
-    branches: [feat/community-cloud-client]
-    paths:
-      - '.github/workflows/test-community-emulator.yml'
-      - 'server/device-test/**'
+      avant:
+        description: Numéro du run de l'APK déjà installé chez les personnes (facultatif), pour essayer la mise à jour
+        type: string
+        required: false
 permissions:
   actions: read
   contents: read
 jobs:
   tablet:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Reprendre un APK déjà vérifié de la branche
-        id: source
+      - name: Ne reprendre que des APK compilés et vérifiés par ce dépôt
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED: ${{ inputs.build }}
+          BUILD: ${{ inputs.build }}
+          AVANT: ${{ inputs.avant }}
         run: |
           set -euo pipefail
-          run="$REQUESTED"
-          if [ -z "$run" ]; then
-            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-community-android.yml/runs?branch=feat%2Fcommunity-cloud-client&status=success&per_page=1" --jq '.workflow_runs[0].id')"
-          fi
-          [[ "$run" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg repo "$GITHUB_REPOSITORY" \
-            '.conclusion=="success" and .head_branch=="feat/community-cloud-client" and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
-          echo "run=$run" >> "$GITHUB_OUTPUT"
-          echo "Android build $run" >> "$GITHUB_STEP_SUMMARY"
+          for run in "$BUILD" ${AVANT:+"$AVANT"}; do
+            [[ "$run" =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg repo "$GITHUB_REPOSITORY" \
+              '.conclusion=="success" and .head_branch=="atelier-0.9" and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
+          done
+          echo "APK du run $BUILD${AVANT:+, installé par-dessus celui du run $AVANT}" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: TURATH-Android-0.9.0-preview
-          run-id: ${{ steps.source.outputs.run }}
+          run-id: ${{ inputs.build }}
           github-token: ${{ github.token }}
           path: candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: inputs.avant != ''
+        with:
+          name: TURATH-Android-0.9.0-preview
+          run-id: ${{ inputs.avant }}
+          github-token: ${{ github.token }}
+          path: avant
       - name: Vérifier le fichier et préparer le périphérique éphémère
         run: |
           sha256sum candidate/app-essai.apk
@@ -76,11 +79,11 @@ jobs:
           # Use host Mesa instead of the emulator's SwANGLE renderer, which
           # repeated WebView tiles after a cold launch and display size changes.
           emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu host -feature -Vulkan -memory 3072 -cores 2 -camera-back none
-          script: python3 server/device-test/tablet.py candidate/app-essai.apk
+          script: python3 server/device-test/tablet.py candidate/app-essai.apk $(ls avant/*.apk 2>/dev/null)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: TURATH-Android-tablette
-          path: device-screens/*.png
+          path: device-screens/
           retention-days: 7
           if-no-files-found: warn

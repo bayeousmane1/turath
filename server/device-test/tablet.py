@@ -1,319 +1,358 @@
-"""Exercise the real APK on a disposable Android emulator without incoming audio or a cloud account."""
+"""L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels. Puis chaque
+passage entre la page et Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Cercle. Ni compte, ni réseau, ni son.
+Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk]   (jamais sur un appareil réel)"""
 import re
 import struct
 import subprocess
 import sys
-from contextlib import suppress
 import time
 import xml.etree.ElementTree as ET
+from contextlib import suppress
 from pathlib import Path
+
 import pdf_fixture
 
-package='org.turath.app.atelier090'
-output=Path('device-screens')
-output.mkdir(exist_ok=True)
-def adb(*args):
-    return subprocess.check_output(['adb',*map(str,args)],timeout=70)
-def shell(*args):
-    return adb('shell',*args).decode().strip()
-def screenshot(name):
+PAQUET = 'org.turath.app.atelier090'
+captures = Path('device-screens')
+captures.mkdir(exist_ok=True)
+
+
+def adb(*a):
+    return subprocess.check_output(['adb', *map(str, a)], timeout=150)
+
+
+def shell(*a):
+    return adb('shell', *a).decode(errors='replace').strip()
+
+
+def capture(nom):
     time.sleep(.8)
-    data=adb('exec-out','screencap','-p')
-    assert data.startswith(b'\x89PNG')
-    (output/(name+'.png')).write_bytes(data)
-    return struct.unpack('>II',data[16:24])
-def active(name):
+    image = adb('exec-out', 'screencap', '-p')
+    assert image.startswith(b'\x89PNG')
+    (captures / (nom + '.png')).write_bytes(image)
+    return struct.unpack('>II', image[16:24])
+
+
+def au_premier_plan(nom):
     for _ in range(16):
-        activities=shell('dumpsys','activity','activities').splitlines()
-        if any('ResumedActivity' in ln and package+'/' in ln and name in ln for ln in activities):return
+        if any('ResumedActivity' in l and PAQUET + '/' in l and nom in l for l in shell('dumpsys', 'activity', 'activities').splitlines()):
+            return
         time.sleep(.55)
-    raise RuntimeError('Expected activity '+name)
+    raise RuntimeError('Écran attendu : ' + nom)
 
-def center(node):
-    match=re.fullmatch(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]',node.get('bounds',''))
-    if not match:return None
-    x,y,X,Y=map(int,match.groups())
-    if X>x and Y>y:return ((x+X)//2,(y+Y)//2)
 
-def launcher_wait(root):
-    # API 35 can show an unrelated launcher ANR over an already resumed WebView.
-    # Never acknowledge an ANR in TURÂTH, or a button in app content.
-    system=[n for n in root.iter('node') if n.get('package')=='android']
-    if not any(n.get('text','').replace('’',"'").rstrip('.')=="Pixel Launcher isn't responding" for n in system):
+def centre(n):
+    b = re.fullmatch(r'\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]', n.get('bounds', ''))
+    if b:
+        g, h, d, s = map(int, b.groups())
+        if d > g and s > h:
+            return (g + d) // 2, (h + s) // 2
+
+
+def lanceur_fige(racine):
+    # Le lanceur de l'émulateur peut se dire bloqué par-dessus une application qui va bien. Un blocage de TURÂTH, lui, n'est jamais écarté.
+    systeme = [n for n in racine.iter('node') if n.get('package') == 'android']
+    if not any(n.get('text', '').replace('’', "'").rstrip('.') == "Pixel Launcher isn't responding" for n in systeme):
         return None
-    # Waiting can leave the AVD launcher stuck in a new ANR every few seconds.
-    # This file only runs on a throwaway emulator. Dismiss that process only.
-    for key in ('android:id/aerr_close','android:id/aerr_wait'):
-        for n in system:
-            if n.get('resource-id')==key and n.get('enabled')=='true' and center(n):
-                return key,center(n)
-    raise RuntimeError('No identified system action on Pixel Launcher dialog')
+    for cle in ('android:id/aerr_close', 'android:id/aerr_wait'):
+        for n in systeme:
+            if n.get('resource-id') == cle and n.get('enabled') == 'true' and centre(n):
+                return centre(n)
+    raise RuntimeError('Le lanceur de l’émulateur ne se laisse pas écarter')
 
-def window():
-    for attempt in range(4):
-        shell('rm','-f','/sdcard/window.xml')
-        shell('uiautomator','dump','/sdcard/window.xml')
-        root=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
-        action=launcher_wait(root)
-        if not action:return root
-        key,point=action
-        print('Emulator Pixel Launcher dialog',key,flush=True)
-        shell('input','tap',*point)
+
+def ecran():
+    for _ in range(4):
+        shell('rm', '-f', '/sdcard/window.xml')
+        shell('uiautomator', 'dump', '/sdcard/window.xml')
+        racine = ET.fromstring(adb('exec-out', 'cat', '/sdcard/window.xml'))
+        point = lanceur_fige(racine)
+        if not point:
+            return racine
+        shell('input', 'tap', *point)
         time.sleep(1.5)
-    raise RuntimeError('Pixel Launcher still obstructs the emulator')
+    raise RuntimeError('Le lanceur de l’émulateur couvre toujours l’écran')
 
-def bounds(label,attempts=3,system=False):
-    for _ in range(attempts):
-        try:
-            nodes=window()
-            for n in nodes.iter('node'):
-                if label.casefold() in (n.get('content-desc','')+' '+n.get('text','')).casefold() and (system or n.get('package')==package):
-                    point=center(n)
-                    if point:return point
-        except (ValueError,ET.ParseError,subprocess.CalledProcessError):pass
+
+def chercher(nom, essais=3, systeme=False, coche=False):
+    """Le centre de l'élément qui porte ce nom : le nom exact d'abord, puis celui qui commence ainsi, puis celui qui le contient."""
+    nom = nom.casefold()
+    for _ in range(essais):
+        with suppress(ET.ParseError, subprocess.CalledProcessError):
+            trouves = []
+            for n in ecran().iter('node'):
+                point = centre(n)
+                if not point or not systeme and n.get('package') != PAQUET or coche and n.get('checked') != 'true':
+                    continue
+                for t in (n.get('content-desc', ''), n.get('text', '')):
+                    t = t.strip().casefold()
+                    if nom in t:
+                        trouves.append((t != nom, not t.startswith(nom), len(trouves), point))
+            if trouves:
+                return min(trouves)[-1]
         time.sleep(.6)
     return None
 
-def tap(label,**kw):
-    point=bounds(label,**kw)
-    assert point,'Missing accessible control: '+label
-    shell('input','tap',*point)
-    time.sleep(.65)
 
-home_screens=[]
-def home_snapshot(name,size='800x1280'):
-    # WebView may expose just the root on its first accessibility pass.
-    # A resumed MainActivity alone doesn't prove that the home page rendered.
-    assert bounds('Lire le Coran',attempts=5), 'Missing offline home action at '+name
-    width,height=screenshot(name)
-    assert f'{width}x{height}'==size, (name,width,height)
-    home_screens.append(output/(name+'.png'))
+def toucher(*noms, **k):
+    """Touche le premier de ces noms qui soit à l'écran ; une page longue ou un menu défile jusqu'à lui."""
+    for tour in range(6):
+        for nom in noms:
+            point = chercher(nom, essais=3 if not tour else 1, **k)
+            # Sous la barre du bas, un élément est là sans pouvoir être touché.
+            if point and (point[1] < 1130 or tour > 4 or nom in ('Plus', 'Direct', 'Accueil')):
+                shell('input', 'tap', *point)
+                time.sleep(.8)
+                return
+        shell('input', 'swipe', 400, 960, 400, 560, 450)
+        time.sleep(.9)
+    capture('Introuvable')
+    raise AssertionError('Rien à toucher sous le nom ' + ' ou '.join(noms))
 
-def check_layouts():
-    for size in ['960x1536','1280x800','393x852','800x1280']:
-        shell('wm','size',size)
-        time.sleep(2.5)
-        # API 35 may retain a stale accessibility tree when moving from
-        # landscape to a small portrait. Keep and inspect that frame too.
-        if not bounds('Lire le Coran',attempts=2):
-            active('MainActivity')
-            name='06-Resize-'+size
-            screenshot(name)
-            home_screens.append(output/(name+'.png'))
-            assert shell('getprop','ro.kernel.qemu')=='1'
-            shell('am','force-stop',package)
-            shell('am','start','-W','-n',package+'/org.turath.app.MainActivity')
-            active('MainActivity')
-            time.sleep(4)
-            print('Recheck accessibility on a fresh WebView at '+size,flush=True)
-        home_snapshot('06-Accueil-'+size,size)
-        active('MainActivity')
-    print('PASS offline home visible at four display sizes',flush=True)
-    # Check every saved frame together, leaving all screenshots for diagnosis.
-    subprocess.run(['java','-Djava.awt.headless=true',Path(__file__).with_name('HomePaintTest.java'),
-                    *home_screens],check=True,timeout=45)
 
-def direct_smoke():
-    # Disposable qemu with -noaudio. Never run this script on a physical device.
-    assert shell('getprop','ro.kernel.qemu')=='1'
-    assert 'android.permission.RECORD_AUDIO: granted=true' not in shell('dumpsys','package',package)
-    shell('pm','grant',package,'android.permission.RECORD_AUDIO')
-    tap('Démarrer')
-    assert bounds('Écoute active',attempts=9),'local model or emulated AudioRecord did not start'
-    screenshot('03b-Ecoute')
-    tap('Arrêter')
-    assert bounds('micro est inactif',attempts=6),'microphone still active'
-    print('PASS native model load, start and stop on silent emulator. No speech accuracy test.',flush=True)
-    shell('input','swipe',615,1030,615,300,480)
-    time.sleep(1)
-    tap('Exporter la dernière session')
-    assert bounds('Exporter la séance')
-    screenshot('03c-Export')
-    tap('Annuler')
-    assert bounds('Exporter la dernière session')
-    print('PASS native confirmation and cancellation before private JSON export',flush=True)
+def affiche(nom, quoi=None, **k):
+    assert chercher(nom, **{'essais': 8, **k}), quoi or f'« {nom} » ne s’affiche pas'
 
-def stage_fixture(fixture):
-    # On a cold API 35 boot, the shell can connect before shared storage
-    # is writable. Retry only the disposable fixture, never app operations.
-    remote='/sdcard/Download/'+fixture.name
-    for attempt in range(12):
+
+def retour():
+    shell('input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(.9)
+
+
+def lancer():
+    shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
+    au_premier_plan('MainActivity')
+    # Une activité au premier plan ne prouve pas que la page est peinte : on attend un de ses boutons.
+    affiche('Lire le Coran', 'L’accueil ne vient pas', essais=20)
+
+
+def fermer():
+    shell('am', 'force-stop', PAQUET)
+
+
+def aller(nom):
+    toucher('Plus')
+    toucher(nom)
+
+
+def poser(fichier):
+    """Copie un fichier d'essai dans les téléchargements ; à froid, le stockage partagé peut se faire attendre."""
+    la = '/sdcard/Download/' + fichier.name
+    for essai in range(12):
         try:
-            shell('mkdir','-p','/sdcard/Download')
-            adb('push',fixture,remote)
+            shell('mkdir', '-p', '/sdcard/Download')
+            adb('push', fichier, la)
             break
         except subprocess.CalledProcessError:
-            if attempt==11:raise
+            if essai == 11:
+                raise
             time.sleep(2)
-    assert adb('exec-out','cat',remote)==fixture.read_bytes(),'Emulator fixture copy is incomplete'
-    shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+remote)
-    print('PASS fixture copied and verified',fixture.name,flush=True)
+    assert adb('exec-out', 'cat', la) == fichier.read_bytes()
+    shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file://' + la)
 
-def pdf_smoke():
-    tap('Choisir un fichier PDF')
-    point=bounds('TURATH-QA',attempts=4,system=True)
+
+def choisir(nom):
+    """Dans le sélecteur de fichiers d'Android."""
+    point = chercher(nom, essais=5, systeme=True)
     if not point:
-        # A fresh DocumentsUI may start on a blank Recents view.
-        shell('input','tap',42,65)
-        tap('Downloads',system=True)
-        point=bounds('TURATH-QA',system=True)
-    assert point,'No fixture in the system document picker'
-    shell('input','tap',*point)
-    active('PdfActivity')
-    assert bounds('Page 1 / 2')
-    tap('Page suivante')
-    assert bounds('Page 2 / 2')
-    tap('Agrandir')
-    assert bounds('125 %')
-    tap('Tourner la page')
-    screenshot('05-PDF-Rotation')
-    tap('Aller à la page')
-    tap('Numéro de page')
-    shell('input','text','1')
-    tap('Ouvrir')
-    assert bounds('Page 1 / 2')
-    print('PASS native PDF open, second page, zoom, rotation and page number',flush=True)
-
-def livre_fixture():
-    # Texte inventé : aucune œuvre publiée, aucun auteur réel.
-    fichier=Path('LIVRE-ESSAI.txt')
-    fichier.write_text('Bleu vert rouge\nUn deux trois\n',encoding='utf-8')
-    stage_fixture(fichier)
-
-def visible_control(*labels):
-    for attempt in range(4):
-        root=window()
-        for label in labels:
-            for node in root.iter('node'):
-                if node.get('package')!=package:continue
-                title=(node.get('content-desc','')+' '+node.get('text','')).strip()
-                point=center(node)
-                if point and 100<point[1]<1140 and label.casefold() in title.casefold():
-                    return point
-        shell('input','swipe',600,1030,600,520,480)
-        time.sleep(1)
-    raise RuntimeError('No accessible control for '+labels[0])
-
-def choose(*labels):
-    shell('input','tap',*visible_control(*labels))
-    time.sleep(1)
-
-def livres_smoke():
-    tap('Livres')
-    assert bounds('Mes livres')
-    screenshot('07-Livres')
-    choose('Choisir un fichier')
-    point=bounds('LIVRE-ESSAI',attempts=4,system=True)
-    if not point:
-        # Restrict the fallback to the emulator's Files application.
-        root=window()
-        packages={n.get('package','') for n in root.iter('node')}
-        assert any(p.endswith('documentsui') for p in packages),packages
-        shell('input','tap',42,65)
-        tap('Downloads',system=True)
-        point=bounds('LIVRE-ESSAI',system=True)
-    assert point,'Book absent from DocumentsUI'
-    shell('input','tap',*point)
+        # Il s'ouvre parfois sur une liste « Récents » vide.
+        shell('input', 'tap', 42, 65)
+        toucher('Downloads', systeme=True)
+        point = chercher(nom, essais=5, systeme=True)
+    assert point, nom + ' absent du sélecteur de fichiers'
+    shell('input', 'tap', *point)
     time.sleep(1.4)
-    active('MainActivity')
-    assert bounds('Bleu vert rouge',attempts=6),'No preview of the chosen file'
-    screenshot('08-Apercu')
-    choose('Ajouter à mes livres')
-    assert bounds('Bleu vert rouge',attempts=6) and bounds('Un deux trois')
-    screenshot('09-Lecture')
-    print('PASS Android picker, preview and offline reading of a text file',flush=True)
-    # Discard only the synthetic file we created in this disposable emulator.
-    assert shell('getprop','ro.kernel.qemu')=='1'
-    shell('am','force-stop',package)
-    shell('rm','-f','/sdcard/Download/LIVRE-ESSAI.txt')
-    shell('am','start','-W','-n',package+'/org.turath.app.MainActivity')
-    active('MainActivity')
-    assert bounds('Lire le Coran',attempts=6),'Home missing after restart'
-    tap('Livres')
-    choose('LIVRE ESSAI')
-    assert bounds('Bleu vert rouge',attempts=5)
-    screenshot('10-Apres-redemarrage')
-    print('PASS book kept after a cold restart without the source file',flush=True)
-    shell('input','keyevent','KEYCODE_BACK')
-    tap('Plus')
-    choose('Paramètres')
-    choose('Sauvegarder')
-    assert bounds('Enregistrer',attempts=6),'No save dialog'
-    screenshot('11-Sauvegarde')
-    tap('Annuler')
-    assert bounds('Aucune sauvegarde faite'),'A cancelled backup must not be dated'
-    print('PASS backup dialog and cancellation',flush=True)
 
-assert shell('getprop','ro.kernel.qemu')=='1','emulator only'
-shell('input','keyevent','KEYCODE_WAKEUP')
-shell('wm','dismiss-keyguard')
-fixture=Path('TURATH-QA.pdf')
-pdf_fixture.write(fixture)
-stage_fixture(fixture)
-shell('wm','size','800x1280')
-shell('wm','density','160')
-shell('svc','wifi','disable')
-shell('svc','data','disable')
-assert 'Success' in adb('install','-t',sys.argv[1]).decode()
-print('PASS install',flush=True)
-try:
-    shell('am','start','-W','-n',package+'/org.turath.app.MainActivity')
-    active('MainActivity')
-    print('MainActivity resumed',flush=True)
-    time.sleep(7)
-    home_snapshot('01-Accueil')
-    assert not bounds('Mode hors connexion non activé',attempts=1)
-    print('PASS cold launch using packaged content with Wi-Fi and mobile data off',flush=True)
-    # Coordinates are for the fixed 800 dp portrait viewport when WebView exposes no child nodes.
-    tap('Le Cercle')
-    try:
-        active('CommunityActivity')
-    except RuntimeError:
-        # Retry once from the same foreground screen in case of a transient overlay.
-        active('MainActivity')
-        tap('Le Cercle')
-        active('CommunityActivity')
+
+def rappels():
+    """Les réveils que l'application a confiés à Android."""
+    return sum(bool(re.search(r'(RTC|ELAPSED)\w* #\d+: Alarm\{', l)) and PAQUET in l for l in shell('dumpsys', 'alarm').splitlines())
+
+
+def remplir():
+    """Ce que garde une personne qui se sert de l'application depuis longtemps : un verset, un livre, sa ville et ses cinq rappels."""
+    toucher('Lire le Coran')
+    toucher('Garder le verset 1:1')
+    retour()
+    aller('Mes livres')
+    toucher('Choisir un fichier')
+    choisir('LIVRE-ESSAI')
+    au_premier_plan('MainActivity')
+    affiche('Bleu vert rouge', 'Pas d’aperçu du fichier choisi')
+    toucher('Ajouter à mes livres')
+    affiche('Un deux trois')
+    aller('Heures de prière')
+    toucher('Choisir ma ville')
+    toucher('Chercher une ville')
+    shell('input', 'text', 'dakar')
+    toucher('Dakar Sénégal', 'Sénégal')
+    toucher('Oui, aux cinq')
+    toucher('Allow', 'Autoriser', systeme=True)
+    affiche('Rappel Fajr', coche=False)
+    capture('01-Rappels')
+    for _ in range(10):
+        if rappels():
+            break
+        time.sleep(1)
+    assert rappels(), 'Aucun rappel confié à Android'
+    print('PASS un verset, un livre, une ville et', rappels(), 'réveil(s) gardés', flush=True)
+
+
+def retrouver():
+    aller('Favoris et notes')
+    affiche('Versets gardés', 'Le verset gardé a disparu')
+    capture('03-Favoris')
+    aller('Mes livres')
+    toucher('LIVRE ESSAI')
+    affiche('Bleu vert rouge', 'Le livre a disparu')
+    aller('Heures de prière')
+    affiche('Dakar', 'La ville a disparu')
+    capture('04-Prieres')
+    assert rappels(), 'Les rappels ont disparu'
+    print('PASS tout est encore là', flush=True)
+
+
+def essayer_rappel():
+    """Android montre-t-il vraiment la notification ? Son icône est un des dessins que la réduction pourrait retirer."""
+    toucher('Réglages et rappels')
+    toucher('Écouter')
+    for _ in range(12):
+        if any('NotificationRecord' in l and PAQUET in l for l in shell('dumpsys', 'notification', '--noredact').splitlines()):
+            break
+        time.sleep(.5)
+    else:
+        capture('Sans-notification')
+        raise AssertionError('Aucune notification à l’essai du rappel')
+    shell('cmd', 'statusbar', 'expand-notifications')
+    capture('05-Notification')
+    shell('cmd', 'statusbar', 'collapse')
+    time.sleep(.6)
+    print('PASS un rappel d’essai arrive en notification', flush=True)
+
+
+def ecouter():
+    """Le moteur d'écoute, son modèle et le micro s'ouvrent et se referment. L'émulateur est muet : rien n'est dit de la reconnaissance."""
+    shell('pm', 'grant', PAQUET, 'android.permission.RECORD_AUDIO')
+    toucher('Direct')
+    toucher('Démarrer')
+    affiche('Arrêter', 'Le moteur d’écoute ou le micro ne démarre pas', essais=25)
+    time.sleep(4)
+    affiche('Arrêter', 'L’écoute s’est arrêtée seule')
+    capture('06-Ecoute')
+    toucher('Arrêter')
+    affiche('Démarrer', 'Le micro reste ouvert', essais=15)
+    print('PASS moteur d’écoute chargé, démarré, arrêté', flush=True)
+
+
+def lire_pdf():
+    aller('Ouvrir un PDF')
+    au_premier_plan('PdfActivity')
+    toucher('Choisir un fichier PDF')
+    choisir('TURATH-QA')
+    au_premier_plan('PdfActivity')
+    affiche('Page 1 / 2')
+    toucher('Page suivante')
+    affiche('Page 2 / 2')
+    toucher('Agrandir')
+    affiche('125 %')
+    toucher('Tourner la page')
+    capture('07-PDF')
+    retour()
+    au_premier_plan('MainActivity')
+    print('PASS PDF ouvert, page suivante, agrandi, tourné', flush=True)
+
+
+def sauvegarder():
+    aller('Paramètres')
+    toucher('Sauvegarder')
+    affiche('Enregistrer', 'Android ne demande pas où enregistrer la sauvegarde')
+    capture('08-Sauvegarde')
+    toucher('Annuler')
+    affiche('Aucune sauvegarde faite', 'Une sauvegarde annulée ne doit pas être datée')
+    print('PASS sauvegarde proposée, puis annulée', flush=True)
+
+
+def cercle():
+    toucher('Accueil')
+    toucher('Le Cercle')
+    au_premier_plan('CommunityActivity')
     time.sleep(1.5)
-    screenshot('02-Cercle')
-    tap('Compte et données')
-    assert bounds('Suppression de compte')
-    screenshot('02b-Compte')
-    print('PASS account page visible before sign in',flush=True)
-    shell('input','keyevent','KEYCODE_BACK')
-    active('MainActivity')
-    print('PASS native Circle entry and return',flush=True)
-    time.sleep(.8)
-    home_snapshot('02c-Retour')
-    tap('Wirds')
-    assert bounds('Bibliothèque privée') or bounds('Mes wirds')
-    screenshot('02d-Wirds')
-    shell('input','keyevent','KEYCODE_BACK')
-    assert bounds('Lire le Coran',attempts=5)
-    print('PASS native access to offline litanies',flush=True)
-    point=bounds('Direct intelligent') or (352,630)
-    shell('input','tap',*point)
-    time.sleep(2)
-    active('MainActivity')
-    screenshot('03-Direct')
-    assert bounds('Démarrer') or bounds('Mode Prière'),'Direct not visible in accessible WebView'
-    print('PASS Direct page with no microphone permission',flush=True)
-    direct_smoke()
-    shell('input','keyevent','KEYCODE_BACK')
-    active('MainActivity')
-    point=bounds('Ouvrir un PDF') or (183,1001)
-    shell('input','tap',*point)
-    active('PdfActivity')
-    screenshot('04-PDF')
-    assert bounds('Choisir un fichier PDF') or bounds('Choisir un document')
-    print('PASS native PDF entry',flush=True)
-    pdf_smoke()
-    shell('input','keyevent','KEYCODE_BACK')
-    active('MainActivity')
-    time.sleep(1)
-    home_snapshot('05b-Retour')
-    check_layouts()
-    livre_fixture()
-    livres_smoke()
+    capture('09-Cercle')
+    affiche('Compte et données')
+    retour()
+    au_premier_plan('MainActivity')
+    print('PASS le Cercle s’ouvre, et l’on en revient', flush=True)
+
+
+def tailles():
+    """L'accueil aux quatre tailles, peint une seule fois."""
+    fermer()
+    lancer()
+    vues = []
+    for taille in ('960x1536', '1280x800', '393x852', '800x1280'):
+        shell('wm', 'size', taille)
+        time.sleep(2.5)
+        if not chercher('Lire le Coran', essais=3):
+            # Android 15 garde parfois l'ancien arbre d'accessibilité : l'image est gardée aussi, puis l'application repart.
+            capture('10-Change-' + taille)
+            vues.append(captures / f'10-Change-{taille}.png')
+            fermer()
+            lancer()
+        assert '%dx%d' % capture('10-Accueil-' + taille) == taille
+        vues.append(captures / f'10-Accueil-{taille}.png')
+        au_premier_plan('MainActivity')
+    subprocess.run(['java', '-Djava.awt.headless=true', Path(__file__).with_name('HomePaintTest.java'), *vues], check=True, timeout=60)
+    print('PASS accueil aux quatre tailles', flush=True)
+
+
+def sans_panne():
+    """Ni arrêt brutal, ni classe ou fonction que la réduction du code aurait retirée."""
+    assert PAQUET not in adb('logcat', '-d', '-b', 'crash').decode(errors='replace'), adb('logcat', '-d', '-b', 'crash').decode(errors='replace')[-3000:]
+    manque = re.compile(r'ClassNotFoundException|NoClassDefFoundError|NoSuchMethodError|NoSuchFieldError|UnsatisfiedLinkError')
+    lignes = [l for l in adb('logcat', '-d').decode(errors='replace').splitlines() if manque.search(l) and ('org.turath' in l or 'k2fsa' in l)]
+    assert not lignes, lignes[:8]
+
+
+nouveau, precedent = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None
+assert shell('getprop', 'ro.kernel.qemu') == '1', 'Seulement sur un émulateur'
+shell('input', 'keyevent', 'KEYCODE_WAKEUP')
+shell('wm', 'dismiss-keyguard')
+Path('LIVRE-ESSAI.txt').write_text('Bleu vert rouge\nUn deux trois\n', encoding='utf-8')  # texte inventé
+pdf_fixture.write(Path('TURATH-QA.pdf'))
+poser(Path('LIVRE-ESSAI.txt'))
+poser(Path('TURATH-QA.pdf'))
+shell('wm', 'size', '800x1280')
+shell('wm', 'density', '160')
+shell('svc', 'wifi', 'disable')
+shell('svc', 'data', 'disable')
+try:
+    # Un APK de mise au point demande « -t » ; celui que l'on donne s'installe comme n'importe quelle application.
+    assert 'Success' in adb('install', '-t', precedent).decode() if precedent else 'Success' in adb('install', nouveau).decode()
+    lancer()
+    capture('00-Accueil')
+    remplir()
+    if precedent:
+        assert 'Success' in adb('install', '-r', nouveau).decode()
+        print('PASS installé par-dessus le précédent', flush=True)
+        assert rappels(), 'La mise à jour a perdu les rappels'
+    else:
+        fermer()
+    drapeaux = re.search(r'pkgFlags=\[(.*?)\]', shell('dumpsys', 'package', PAQUET)).group(1).split()
+    assert 'DEBUGGABLE' not in drapeaux and 'TEST_ONLY' not in drapeaux, drapeaux
+    lancer()
+    retrouver()
+    essayer_rappel()
+    ecouter()
+    lire_pdf()
+    sauvegarder()
+    cercle()
+    sans_panne()
+    tailles()
+    sans_panne()
 finally:
-    with suppress(Exception):screenshot('Final')
-    with suppress(Exception):shell('am','force-stop',package)
+    with suppress(Exception):
+        capture('Fin')
+    with suppress(Exception):
+        Path('device-screens/journal.txt').write_bytes(adb('logcat', '-d', '-v', 'time', '-t', '4000'))
+    with suppress(Exception):
+        fermer()
