@@ -2,7 +2,7 @@
 <html lang="fr" data-th="clair" data-t="2">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2V1Jt4t7u5NxV+viG66jk/c9zp5VVCqihRaTRLTYKpM='; style-src 'sha256-eb6TAlSgtZgg8Flm5SbPX6co4yxewccgbcij8vg5tUA='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jGS+qsUmz20+OTJ5aAvtEgbZ540DyN0wGdgaYqdWlPE='; style-src 'sha256-eb6TAlSgtZgg8Flm5SbPX6co4yxewccgbcij8vg5tUA='; font-src 'self'; img-src 'self' data:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -327,6 +327,7 @@ const vu=()=>S.k?{v:S.k.v,l:S.k.l}:{};
 async function vider(){
 while(S.file&&S.file.length){
 const f=S.file[0],r=await api(f.a,Object.assign({dev},f.d,vu()));
+if(r.e==='busy'){S.file.push(S.file.shift());return garder()}
 S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost'){if(!f.s)avis(t('deja'))}else if(r.e==='nom')S.qui=0;
 garder();
 }
