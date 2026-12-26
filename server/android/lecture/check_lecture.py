@@ -49,6 +49,14 @@ def check_lecture(browser, route, entry, width, height, capture):
     courant = lambda: js("document.querySelector('.q-verse.q-current .q-verse-ref b')?.textContent||''")
     lu = lambda: js("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent||''")
 
+    def demandee(n, derniere=False):
+        """Le lecteur se dit en lecture dès l'appui ; la demande du son part un instant après : on l'attend."""
+        for _ in range(100):
+            if VOIX + n in (demandes[-1:] if derniere else demandes):
+                return
+            p.wait_for_timeout(50)
+        raise AssertionError((n, demandes[-3:]))
+
     def attendre(condition, delai=8000):
         patienter(p, condition, delai)
 
@@ -251,7 +259,7 @@ def check_lecture(browser, route, entry, width, height, capture):
     tient('feuille récitant', '#q-modal')
     p.locator('#q-modal [data-q=choose-reciter][data-reciter=afasy]').click()
     attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='1:2'&&document.querySelector('.q-player').classList.contains('ql-joue')")
-    assert demandes and demandes[-1] == VOIX + '001002.mp3', demandes[-3:]
+    demandee('001002.mp3', derniere=True)
     assert texte('#q-reciter-label') == 'Alafasy' and texte('#q-playing-label') == 'Verset 1:2' and courant() == '1:2'
     assert not js("document.querySelector('#q-modal').open") and not js("document.querySelector('#q-seek').disabled")
     assert js("document.querySelector('#q-v-2 [data-q=play]').getAttribute('aria-label')") == 'Mettre en pause le verset 1:2'
@@ -268,7 +276,8 @@ def check_lecture(browser, route, entry, width, height, capture):
         vue('lecture')
     # À la fin du verset, le suivant s'enchaîne : il devient le verset courant, sans que la page soit refaite.
     attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='1:3'", 9000)
-    assert courant() == '1:3' and js("document.querySelector('#q-passages').temoin") == 2 and VOIX + '001003.mp3' in demandes
+    assert courant() == '1:3' and js("document.querySelector('#q-passages').temoin") == 2
+    demandee('001003.mp3')
     assert js("document.querySelectorAll('.q-verse.q-playing').length") == 1 and texte('#q-playing-label') == 'Verset 1:3'
     # Le bouton du lecteur réduit met en pause et reprend.
     p.locator('.q-player [data-q=toggle-play]').click()
