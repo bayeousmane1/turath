@@ -2,6 +2,7 @@
 revenir au précédent, sans rien perdre non plus. « TURÂTH Essai », lui, s'installe à côté et ne touche à rien. Puis chaque passage entre la page et
 Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Cercle. Ni compte, ni réseau, ni son.
 Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [app-acote.apk]   (jamais sur un appareil réel)"""
+import os
 import re
 import struct
 import subprocess
@@ -75,8 +76,22 @@ def ecran():
     raise RuntimeError('Le lanceur de l’émulateur couvre toujours l’écran')
 
 
-def chercher(nom, essais=3, systeme=False, coche=False):
-    """Le centre de l'élément qui porte ce nom : le nom exact d'abord, puis celui qui commence ainsi, puis celui qui le contient."""
+def dits(n):
+    """Ce qu'un élément dit de lui. Un champ encore vide ne dit que son indication, et certaines versions d'Android la taisent."""
+    return [n.get(k, '').strip() for k in ('content-desc', 'text', 'hint')]
+
+
+def dire_ecran():
+    """Ce que l'écran montre, écrit dans le journal : on y comprend un arrêt sans aller chercher les captures."""
+    with suppress(Exception):
+        for n in ecran().iter('node'):
+            if any(dits(n)):
+                print('  ', n.get('package'), n.get('class', '').split('.')[-1], n.get('bounds'), ' | '.join(filter(None, dits(n)))[:110], flush=True)
+
+
+def chercher(nom, essais=3, systeme=False, coche=False, champ=False):
+    """Le centre de l'élément qui porte ce nom : le nom exact d'abord, puis celui qui commence ainsi, puis celui qui le contient.
+    champ : à défaut, le champ de saisie qui est à l'écran."""
     nom = nom.casefold()
     for _ in range(essais):
         with suppress(ET.ParseError, subprocess.CalledProcessError):
@@ -85,10 +100,12 @@ def chercher(nom, essais=3, systeme=False, coche=False):
                 point = centre(n)
                 if not point or not systeme and n.get('package') != PAQUET or coche and n.get('checked') != 'true':
                     continue
-                for t in (n.get('content-desc', ''), n.get('text', '')):
-                    t = t.strip().casefold()
+                for t in dits(n):
+                    t = t.casefold()
                     if nom in t:
                         trouves.append((t != nom, not t.startswith(nom), len(trouves), point))
+                if champ and n.get('class') == 'android.widget.EditText':
+                    trouves.append((True, True, len(trouves), point))
             if trouves:
                 return min(trouves)[-1]
         time.sleep(.6)
@@ -101,18 +118,21 @@ def toucher(*noms, **k):
         for nom in noms:
             point = chercher(nom, essais=3 if not tour else 1, **k)
             # Sous la barre du bas, un élément est là sans pouvoir être touché.
-            if point and (point[1] < 1130 or tour > 4 or nom in ('Plus', 'Direct', 'Accueil')):
+            if point and (point[1] < 1130 or tour > 4 or nom in ('Plus', 'Direct', 'Accueil', 'Arrêter')):
                 shell('input', 'tap', *point)
                 time.sleep(.8)
                 return
         shell('input', 'swipe', 400, 960, 400, 560, 450)
         time.sleep(.9)
     capture('Introuvable')
+    dire_ecran()
     raise AssertionError('Rien à toucher sous le nom ' + ' ou '.join(noms))
 
 
 def affiche(nom, quoi=None, **k):
-    assert chercher(nom, **{'essais': 8, **k}), quoi or f'« {nom} » ne s’affiche pas'
+    if not chercher(nom, **{'essais': 8, **k}):
+        dire_ecran()
+        raise AssertionError(quoi or f'« {nom} » ne s’affiche pas')
 
 
 def retour():
@@ -206,8 +226,10 @@ def remplir():
     retour()  # un livre ouvert prend tout l'écran : la barre du bas revient avec la liste
     aller('Heures de prière')
     toucher('Choisir ma ville')
-    toucher('Chercher une ville')
+    toucher('Chercher une ville', champ=True)
     shell('input', 'text', 'dakar')
+    if 'mInputShown=true' in shell('dumpsys', 'input_method'):
+        retour()  # le clavier se range, la feuille reste
     toucher('Dakar Sénégal', 'Sénégal')
     toucher('Oui, aux cinq')
     toucher('Allow', 'Autoriser', systeme=True)
@@ -413,3 +435,6 @@ finally:
         Path('device-screens/journal.txt').write_bytes(adb('logcat', '-d', '-v', 'time', '-t', '4000'))
     with suppress(Exception):
         fermer()
+    if os.environ.get('VUES') == 'true':
+        with suppress(Exception):
+            subprocess.run(['java', '-Djava.awt.headless=true', Path(__file__).with_name('Vues.java'), *sorted(captures.glob('*.png'))], check=True, timeout=120)

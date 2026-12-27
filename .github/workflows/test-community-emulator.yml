@@ -10,6 +10,10 @@ on:
         description: Numéro du run de l'APK déjà installé chez les personnes (facultatif), pour essayer la mise à jour
         type: string
         required: false
+      vues:
+        description: Écrire aussi les captures, réduites, dans le journal
+        type: boolean
+        default: false
 permissions:
   actions: read
   contents: read
@@ -85,6 +89,7 @@ jobs:
         env:
           DISPLAY: ":99"
           LIBGL_ALWAYS_SOFTWARE: "1"
+          VUES: ${{ inputs.vues }}
         with:
           api-level: 35
           target: google_apis
