@@ -303,14 +303,6 @@ jobs:
           name: TURATH-Android-0.9.0-noms-du-code
           path: turath-v041/android-build/app/build/outputs/mapping/essai/mapping.txt
           if-no-files-found: error
-      - name: Préparer le bundle sans couches réservées à la préversion
-        working-directory: turath-v041
-        run: |
-          TURATH_COMMERCIAL=1 node build.cjs
-          mkdir -p android-build/app/src/release/assets/www
-          # La page, les textes libres et les mentions : tout ce qui change dans la variante sans traduction.
-          cp dist/index.html dist/donnees.js dist/NOTICES.txt android-build/app/src/release/assets/www/
-          grep -Fq 'const QuranPreview={};' android-build/app/src/release/assets/www/donnees.js
       - name: Construire le bundle Android sans signature de publication
         working-directory: turath-v041/android-build
         run: bash "$GITHUB_WORKSPACE/server/android/gradle-reessai.sh" :app:bundleRelease

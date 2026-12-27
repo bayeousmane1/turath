@@ -25,8 +25,9 @@ with zipfile.ZipFile(file) as package:
         assert not any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in names)
     html=package.read(prefix+'assets/www/index.html')
     donnees=package.read(prefix+'assets/www/donnees.js')
-    assert (b'const QuranPreview={};' in donnees)==bundle
-    assert (b'Hamidullah' in package.read(prefix+'assets/www/NOTICES.txt'))!=bundle
+    # TURÂTH est gratuit et sans publicité : la traduction du sens, réservée à un usage non commercial, est dans toutes les éditions, magasin compris.
+    assert b'const QuranPreview={};' not in donnees and b'const QuranPreview={' in donnees
+    assert b'Hamidullah' in package.read(prefix+'assets/www/NOTICES.txt')
     # Les textes libres sont à part ; notre code part réduit, avec ses droits.
     assert b'const QuranData=' in donnees and b'const QuranData=' not in html
     assert html.count('/*! TURÂTH © 2026, tous droits réservés'.encode())==2
