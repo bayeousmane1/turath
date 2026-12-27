@@ -271,17 +271,31 @@ jobs:
           python3 ../server/android/check_package.py "${apks[0]}"
           sha256sum "${apks[0]}"
           done
+      - name: Nommer chaque APK d'après ce qu'il fait
+        # Une fois téléchargé, le téléphone ne montre que ce nom : il ne doit pas laisser confondre l'APK qui remplace l'application avec celui qui se pose à côté.
+        env:
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          sorties=turath-v041/android-build/app/build/outputs/apk
+          mkdir -p remis/en-place remis/a-cote
+          if [ "$BRANCHE" = atelier-0.9 ]; then
+            cp "$sorties/essai/app-essai.apk" remis/en-place/TURATH.apk
+          else
+            cp "$sorties/essai/app-essai.apk" remis/en-place/NE-PAS-INSTALLER-mise-a-jour-interne.apk
+            cp "$sorties/acote/app-acote.apk" remis/a-cote/TURATH-Essai.apk
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           # Hors de la branche principale, cet APK remplacerait l'application en place : il ne sert qu'à l'essai de mise à jour sur un appareil simulé.
           name: ${{ github.ref_name == 'atelier-0.9' && 'TURATH-Android-0.9.0-preview' || 'interne-mise-a-jour-0.9.0' }}
-          path: turath-v041/android-build/app/build/outputs/apk/essai/*.apk
+          path: remis/en-place/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.ref_name != 'atelier-0.9'
         with:
           name: TURATH-Essai-0.9.0
-          path: turath-v041/android-build/app/build/outputs/apk/acote/*.apk
+          path: remis/a-cote/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -314,7 +328,8 @@ jobs:
           retention-days: 7
   menage:
     # Dépôt privé : 500 Mo de fichiers gardés au plus. Une fois la nouvelle version compilée et contrôlée, les fichiers des compilations d'avant s'en vont.
-    # L'APK d'avant et les noms de son code restent : les personnes l'ont encore. Ils servent à essayer la mise à jour et à lire une panne.
+    # Le dernier APK de la branche principale et les noms de son code restent, quelle que soit la branche compilée ici : c'est celui que les personnes ont.
+    # Il sert à le réinstaller, à essayer la mise à jour et à lire une panne.
     needs: android_asr
     if: ${{ github.event.repository.private }}
     runs-on: ubuntu-24.04
@@ -327,10 +342,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          avant="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-community-android.yml/runs?status=success&per_page=30" \
+          avant="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-community-android.yml/runs?status=success&branch=atelier-0.9&per_page=30" \
             --jq "[.workflow_runs[].id | select(. < $GITHUB_RUN_ID)] | max // 0")"
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq ".artifacts[]
-            | select(.workflow_run.id < $GITHUB_RUN_ID and (.name | startswith(\"TURATH-\")))
+            | select(.workflow_run.id < $GITHUB_RUN_ID and (.name | test(\"^(TURATH|interne)-\")))
             | select((.workflow_run.id == $avant and (.name | startswith(\"TURATH-Android-\"))) | not) | .id" > anciens.txt
           partis=0
           while read -r id; do

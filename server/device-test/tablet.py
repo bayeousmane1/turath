@@ -1,7 +1,7 @@
 """L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels ; et l'on peut
 revenir au précédent, sans rien perdre non plus. « TURÂTH Essai », lui, s'installe à côté et ne touche à rien. Puis chaque passage entre la page et
 Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Cercle. Ni compte, ni réseau, ni son.
-Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [app-acote.apk]   (jamais sur un appareil réel)"""
+Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [TURATH-Essai.apk]   (jamais sur un appareil réel)"""
 import os
 import re
 import struct
@@ -377,12 +377,19 @@ def installer(apk, *options):
     assert 'Success' in adb('install', *options, apk).decode(), apk
 
 
+def retour_de_connexion():
+    """Qui répond à l'adresse où Google et Facebook ramènent après une connexion. Deux réponses, et Android demanderait laquelle ouvrir."""
+    vus = shell('cmd', 'package', 'query-activities', '--brief', '-a', 'android.intent.action.VIEW', '-c', 'android.intent.category.BROWSABLE', '-d', 'org.turath.cercle://auth')
+    return set(re.findall(r'(org\.turath\.[\w.]+)/', vus))
+
+
 def a_cote(apk):
     """« TURÂTH Essai », à côté de l'application en place : il démarre vide, ne voit rien d'elle, et elle garde tout, même après son retrait."""
     global PAQUET
     en_place, PAQUET = PAQUET, 'org.turath.app.essai'
     try:
         installer(apk)
+        assert retour_de_connexion() == {en_place}, f'Le retour de connexion doit n’aller qu’à l’application en place : {retour_de_connexion()}'
         lancer()
         capture('02-A-cote')
         aller('Favoris et notes')
@@ -403,7 +410,7 @@ def a_cote(apk):
 
 
 nouveau, *autres = sys.argv[1:]
-essai = next((a for a in autres if a.endswith('app-acote.apk')), None)
+essai = next((a for a in autres if a.endswith(('TURATH-Essai.apk', 'app-acote.apk'))), None)
 precedent = next((a for a in autres if a != essai), None)
 assert shell('getprop', 'ro.kernel.qemu') == '1', 'Seulement sur un émulateur'
 shell('input', 'keyevent', 'KEYCODE_WAKEUP')

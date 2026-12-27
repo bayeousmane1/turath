@@ -11,11 +11,13 @@ VARIANTES=""" buildTypes {
   acote { initWith essai; applicationIdSuffix '.essai'; versionNameSuffix '-essai'; matchingFallbacks = ['release'] }
  }
 """
-# Son nom sous l'icône, et ceux que montre la feuille de partage d'Android quand les deux sont installées.
+# Son nom sous l'icône, et ceux que montre la feuille de partage d'Android quand les deux sont installées. Le retour de Google et de Facebook
+# reste à l'application en place : une seule doit y répondre, sans quoi Android demanderait laquelle ouvrir et la connexion se perdrait.
 A_COTE="""<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 <application android:label="TURÂTH Essai" tools:replace="android:label">
 <activity android:name=".StudioRecevoir" android:label="TURÂTH Essai · Studio" tools:replace="android:label"/>
 <activity-alias android:name=".OeuvreRecevoir" android:targetActivity=".StudioRecevoir" android:label="TURÂTH Essai · Ajouter une œuvre" tools:replace="android:label"/>
+<activity android:name=".CommunityActivity" android:exported="false" tools:replace="android:exported"><intent-filter tools:node="removeAll"/></activity>
 </application>
 </manifest>
 """

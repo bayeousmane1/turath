@@ -144,6 +144,8 @@ public final class CommunityActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();
                 if(r.isForMainFrame() && oauthStart(u)) {
+                    // Google et Facebook ramènent toujours à l'application en place : la version d'essai, posée à côté, se connecte par e-mail.
+                    if(getPackageName().endsWith(".essai")){Toast.makeText(CommunityActivity.this,"Dans TURÂTH Essai, connecte-toi avec ton e-mail.",Toast.LENGTH_LONG).show();return true;}
                     try{startActivity(new Intent(Intent.ACTION_VIEW,u).addCategory(Intent.CATEGORY_BROWSABLE));}
                     catch(RuntimeException ignored){Toast.makeText(CommunityActivity.this,"Aucun navigateur disponible",Toast.LENGTH_SHORT).show();}
                     return true;
