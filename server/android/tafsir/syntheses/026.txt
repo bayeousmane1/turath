@@ -8,10 +8,10 @@ Trois lettres, dites une par une. La sourate des poètes commence là où aucun 
 > 28:1 27:1 2:1
 
 ## 26:2
-= Ces versets sont ceux du Livre clair.
+= Voici les versets du Livre clair.
 * الْكِتَابِ | al-kitâb | le Livre
 * الْمُبِينِ | al-mubîn | clair, qui rend clair
-« Ces versets » : c'est tout près, à portée de main. Et c'est clair.
+« Voici » : c'est tout près, à portée de main. Et c'est clair.
 ? Pourquoi « clair » ?
 @jalalayn | Il montre où est la vérité et où est l'erreur. | المظهر الحق من الباطل
 @ibnkathir 26:1 | Il sépare le bon chemin du mauvais. | الذي يفصل بين الحق والباطل، والغي والرشاد
@@ -81,7 +81,7 @@ Cette phrase reviendra huit fois, à la fin de chaque histoire. Comme un refrain
 > 26:67 12:103 11:17
 
 ## 26:9
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Deux noms qui vont fermer chaque récit. La force seule ferait peur ; ici, elle est toujours suivie de la miséricorde.
@@ -176,7 +176,7 @@ Ils viennent parler de Dieu, et la première chose qu'ils demandent est la liber
 > 20:47 7:105 44:18
 
 ## 26:18
-= Pharaon répliqua : « Qui t'a élevé, tout petit, sinon nous ? Et combien d'années de ta vie as-tu passées sous notre toit !
+= Pharaon dit : « Ne t'avons-nous pas élevé chez nous, tout enfant ? N'as-tu pas passé chez nous des années de ta vie ?
 * نُرَبِّكَ | nurabbik | nous t'avons élevé
 * وَلِيدًا | walîd | tout petit enfant
 Il ne répond pas à la demande. Il sort l'album de famille.
@@ -228,10 +228,10 @@ Si Moïse a grandi dans un palais, c'est parce qu'on tuait les enfants dans les 
 > 28:4 2:49 14:6
 
 ## 26:23
-= « Le “Seigneur de l'univers” ? demanda Pharaon. Qu'est-ce donc ? »
+= Pharaon dit : « Et qu'est-ce que le “Seigneur de l'univers” ? »
 * وَمَا | wa-mâ | et qu'est-ce que
 * رَبُّ الْعَالَمِينَ | rabbu l-ʿâlamîn | le Seigneur de l'univers
-Il dit « qu'est-ce donc », comme on parle d'une chose. Il va s'entendre répondre « Qui ».
+Il dit « qu'est-ce que », comme on parle d'une chose. Il va s'entendre répondre « Qui ».
 ? Est-ce une vraie question ?
 @ibnkathir | Non : il se croit le seul seigneur. | ومن هذا الذي تزعم أنه رب العالمين غيري
 ? Peut-on dire ce qu'est Dieu ?
@@ -432,7 +432,7 @@ Les prophètes de cette sourate répètent : « je ne vous demande aucun salaire
 > 7:113 26:109 36:21
 
 ## 26:42
-= « Oui, promit-il, et vous aurez aussi votre place auprès de moi. »
+= Il dit : « Oui, et vous serez parmi mes proches. »
 * نَعَمْ | naʿam | oui
 * الْمُقَرَّبِينَ | al-muqarrabîn | ceux que l'on rapproche
 De l'argent, et une place à côté du roi. Avant ce soir, ils auront voulu une autre proximité.
@@ -442,7 +442,7 @@ De l'argent, et une place à côté du roi. Avant ce soir, ils auront voulu une 
 > 7:114 56:11 20:72
 
 ## 26:43
-= « À vous, leur dit Moïse. Lancez tout ce que vous voulez lancer. »
+= Moïse leur dit : « Jetez ce que vous avez à jeter. »
 * أَلْقُوا | alqû | jetez
 * مُّلْقُونَ | mulqûn | qui jettent
 Il les laisse commencer. Celui qui a la vérité n'a pas besoin de parler le premier.
@@ -452,10 +452,10 @@ Il les laisse commencer. Celui qui a la vérité n'a pas besoin de parler le pre
 > 7:116 20:66 10:80
 
 ## 26:44
-= Les magiciens lancèrent cordes et bâtons. « Par la puissance de Pharaon, dirent-ils, la victoire est à nous ! »
+= Ils jetèrent leurs cordes et leurs bâtons, et dirent : « Par la puissance de Pharaon, c'est nous qui gagnerons ! »
 * حِبَالَهُمْ | ḥibâlahum | leurs cordes
 * بِعِزَّةِ فِرْعَوْنَ | bi-ʿizzati firʿawn | par la puissance de Pharaon
-Chaque récit se ferme sur « Puissant et Très Miséricordieux : tel est ton Seigneur ». Ici, on jure par la puissance d'un homme qui, ce matin, avait peur d'un serpent.
+Chaque récit se ferme sur « ton Seigneur, c'est Lui le Puissant ». Ici, on jure par la puissance d'un homme qui, ce matin, avait peur d'un serpent.
 ? Que vaut ce serment ?
 @zamakhshari 26:43 | On ne jure que par Dieu. | ولا يصح في الإسلام إلا الحلف بالله
 @ibnkathir 26:38 | C'est parler comme ceux qui ne savent pas. | كما يقوله الجهلة من العوام
@@ -485,7 +485,7 @@ Ils avaient jeté des cordes ; maintenant, ce sont eux que quelque chose jette a
 > 7:120 20:70 32:15
 
 ## 26:47
-= « Notre foi va au Seigneur de l'univers, déclarèrent-ils,
+= Ils dirent : « Nous croyons au Seigneur de l'univers,
 * آمَنَّا | âmannâ | nous croyons
 * الْعَالَمِينَ | al-ʿâlamîn | l'univers, les mondes
 Pharaon demandait ce que c'était, « le Seigneur de l'univers ». Voilà la réponse, dite par ses propres hommes.
@@ -496,7 +496,7 @@ Pharaon demandait ce que c'était, « le Seigneur de l'univers ». Voilà la ré
 > 7:121 26:23 20:73
 
 ## 26:48
-= Celui que Moïse et Aaron ont pour Seigneur. »
+= le Seigneur de Moïse et d'Aaron. »
 * رَبِّ مُوسَىٰ | rabbi mûsâ | le Seigneur de Moïse
 * هَارُونَ | hârûn | Aaron
 Ils précisent, pour qu'aucun doute ne reste : pas toi.
@@ -530,7 +530,7 @@ Deux mots, « lâ ḍayr », et la plus grande menace du monde tombe à plat.
 > 7:125 20:72 2:156
 
 ## 26:51
-= Nous avons cru avant tous les autres : puisse notre Seigneur, pour cela, effacer nos fautes. »
+= Nous espérons que notre Seigneur nous pardonnera nos fautes, pour avoir été les premiers à croire. »
 * نَطْمَعُ | naṭmaʿ | nous espérons vivement
 * خَطَايَانَا | khaṭâyânâ | nos fautes
 Ce matin, ils voulaient un salaire. Ce soir, ils veulent un pardon.
@@ -541,7 +541,7 @@ Ce matin, ils voulaient un salaire. Ce soir, ils veulent un pardon.
 > 7:126 20:73 26:82
 
 ## 26:52
-= Moïse reçut de Nous cette révélation : « Profite de la nuit pour partir avec Mes serviteurs : on va vous poursuivre. »
+= Et Nous avons révélé à Moïse : « Pars de nuit avec Mes serviteurs. Vous serez poursuivis. »
 * أَسْرِ | asri | pars de nuit
 * مُّتَّبَعُونَ | muttabaʿûn | que l'on poursuit
 « Mes serviteurs » : ceux que Pharaon appelait ses esclaves. Et Dieu les prévient de tout, même du danger.
@@ -552,7 +552,7 @@ Ce matin, ils voulaient un salaire. Ce soir, ils veulent un pardon.
 > 20:77 44:23 10:90
 
 ## 26:53
-= De ville en ville, Pharaon fit lever des troupes :
+= Pharaon envoya des rassembleurs dans les villes :
 * الْمَدَائِنِ | al-madâʾin | les villes
 * حَاشِرِينَ | ḥâshirîn | des rassembleurs
 Il avait rassemblé des magiciens, il rassemble des soldats. Il ne connaît que cette méthode.
@@ -681,7 +681,7 @@ Un bout de bois contre une mer. Le bois n'y est pour rien : c'est d'avoir obéi.
 > 10:90 20:78 44:24
 
 ## 26:65
-= Moïse et ses compagnons, tous sans exception, ont été sauvés par Nous,
+= Nous avons sauvé Moïse et tous ceux qui étaient avec lui,
 * أَنجَيْنَا | anjaynâ | nous avons sauvé
 * أَجْمَعِينَ | ajmaʿîn | tous
 « Tous. » Le bébé, la vieille femme, celui qui avait crié « nous sommes rattrapés ».
@@ -712,7 +712,7 @@ Le refrain, pour la deuxième fois. Même une mer ouverte ne remplace pas la dé
 > 26:8 66:11 40:28
 
 ## 26:68
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Les deux noms viennent d'agir au même endroit, dans la même mer.
@@ -733,7 +733,7 @@ Deuxième histoire. Plus de serpent ni de mer : un homme, sa famille, et des que
 > 19:41 6:74 60:4
 
 ## 26:70
-= le jour où il interrogea son père et son peuple : « Quel est l'objet de votre culte ? »
+= quand il dit à son père et à son peuple : « Qu'adorez-vous ? »
 * أَبِيهِ | abîh | son père
 * تَعْبُدُونَ | taʿbudûn | vous adorez
 Il connaît la réponse. Il veut qu'ils s'entendent la dire.
@@ -743,18 +743,18 @@ Il connaît la réponse. Il veut qu'ils s'entendent la dire.
 > 37:85 21:52 19:42
 
 ## 26:71
-= « Des statues, répondirent-ils. Nous leur rendons un culte, sans jamais nous en lasser. »
+= Ils dirent : « Nous adorons des idoles, et nous leur restons attachés. »
 * أَصْنَامًا | aṣnâm | des idoles
 * عَاكِفِينَ | ʿâkifîn | attachés, assidus
 Un mot aurait suffi. Ils en font toute une phrase, parce qu'ils en sont fiers.
 ? Pourquoi en disent-ils tant ?
 @jalalayn | Par fierté. | زادوه في الجواب افتخارا به
-? Que veut dire « sans jamais nous en lasser » ?
+? Que veut dire « attachés » ?
 @ibnkathir 26:69 | Ils restaient là à les adorer et à les prier. | مقيمين على عبادتها ودعائها
 > 21:53 7:138 20:91
 
 ## 26:72
-= « Quand vous les priez, demanda-t-il, est-ce qu'elles entendent ?
+= Il dit : « Vous entendent-elles quand vous les appelez ?
 * يَسْمَعُونَكُمْ | yasmaʿûnakum | elles vous entendent
 * تَدْعُونَ | tadʿûn | vous appelez
 Prier, c'est parler à quelqu'un. Alors il commence par là : quelqu'un écoute-t-il ?
@@ -804,17 +804,17 @@ On peut aimer ses parents sans adorer leurs erreurs.
 > 2:170 31:21 21:54
 
 ## 26:77
-= Tout ce que vous adorez m'est ennemi, sauf le Seigneur de l'univers,
+= Ils sont tous mes ennemis, sauf le Seigneur de l'univers,
 * عَدُوٌّ | ʿaduww | un ennemi
 * إِلَّا | illâ | sauf
 Un homme seul, face à tout un peuple. Et c'est lui qui dit « sauf ».
-? Pourquoi « ennemi » ?
+? Pourquoi « ennemis » ?
 @zamakhshari 26:74 | Les adorer, c'est servir ce qui vous perdra. | وما عبادة من عبد هذه الأصنام إلا عبادة أعداء له
 @ibnkathir 26:69 | Si elles peuvent quelque chose, qu'elles s'en prennent à moi ! | فإني عدو لها لا أباليها
 > 6:78 11:54 43:26
 
 ## 26:78
-= mon Créateur, Celui qui me montre la route ;
+= qui m'a créé, et c'est Lui qui me guide ;
 * خَلَقَنِي | khalaqanî | il m'a créé
 * يَهْدِينِ | yahdîn | il me guide
 On lui parlait d'idoles ; il se met à parler de Dieu, et il ne s'arrête plus.
@@ -824,7 +824,7 @@ On lui parlait d'idoles ; il se met à parler de Dieu, et il ne s'arrête plus.
 > 20:50 87:3 43:27
 
 ## 26:79
-= ma nourriture et ma boisson viennent de Lui ;
+= c'est Lui qui me nourrit et me donne à boire ;
 * يُطْعِمُنِي | yuṭʿimunî | il me nourrit
 * يَسْقِينِ | yasqîn | il me donne à boire
 Un morceau de pain, un verre d'eau. Il n'a pas besoin d'aller chercher plus loin.
@@ -835,11 +835,11 @@ Un morceau de pain, un verre d'eau. Il n'a pas besoin d'aller chercher plus loin
 > 106:4 16:114 51:58
 
 ## 26:80
-= quand je tombe malade, ma guérison vient de Lui ;
+= quand je suis malade, c'est Lui qui me guérit ;
 * مَرِضْتُ | mariḍtu | je suis malade
 * يَشْفِينِ | yashfîn | il me guérit
 Il ne dit pas « quand Il me rend malade ». La maladie, il la prend pour lui ; la guérison, il la rend à Dieu.
-? Pourquoi dit-il « je tombe malade » ?
+? Pourquoi dit-il « je suis malade » ?
 @ibnkathir 26:78 | Par politesse envers Dieu. | ولكن أضافه إلى نفسه أدبا
 @zamakhshari 26:74 | Beaucoup de maladies viennent de nos propres excès. | لأن كثيرا من أسباب المرض يحدث بتفريط من الإنسان
 > 21:83 17:82 10:57
@@ -865,14 +865,14 @@ Il finit sa liste par lui-même, avec un mot d'enfant : « j'espère ». C'est l
 > 26:51 3:135 14:41
 
 ## 26:83
-= Accorde-moi, Seigneur, un jugement sage, et une place parmi les gens de bien.
+= Seigneur, donne-moi la sagesse, et fais-moi rejoindre les gens de bien.
 * هَبْ لِي | hab lî | offre-moi
 * حُكْمًا | ḥukm | la sagesse, le jugement
 * الصَّالِحِينَ | aṣ-ṣâliḥîn | les gens de bien
 Il parlait de Dieu, et le voilà qui Lui parle. On passe de l'un à l'autre sans s'en rendre compte.
 ? Que demande-t-il ?
 @mawardi | Le savoir, dit Ibn ʿAbbâs ; la prophétie, dit as-Suddî. | العلم، قاله ابن عباس
-? Que veut dire « une place parmi les gens de bien » ?
+? Que veut dire « rejoindre les gens de bien » ?
 @ibnkathir | Être avec eux ici et là-bas. | اجعلني مع الصالحين في الدنيا والآخرة
 > 12:101 27:19 3:193
 
@@ -1012,7 +1012,7 @@ Ici, ils étaient toujours d'accord entre eux contre les prophètes.
 > 38:64 40:47 34:31
 
 ## 26:97
-= « Par Dieu, notre égarement était flagrant,
+= « Par Dieu, nous étions dans un égarement évident,
 * تَاللَّهِ | ta-llâh | par Dieu
 * ضَلَالٍ | ḍalâl | un égarement
 Ils jurent enfin par le bon Nom. Trop tard pour qu'il leur serve.
@@ -1083,13 +1083,13 @@ Dans l'histoire d'Abraham, aucun miracle. Le signe, ce sont ses questions.
 > 26:8 6:83 2:258
 
 ## 26:104
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * رَبَّكَ | rabbak | ton Seigneur
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Abraham avait dit « j'espère ». Voilà sur quoi il comptait.
-? Que veut dire « Puissant » ?
+? Que veut dire « le Puissant » ?
 @ibnkathir 26:1 | Rien ne Lui résiste. | الذي عز كل شيء وقهره وغلبه
-? Et « Très Miséricordieux » ?
+? Et « le Très Miséricordieux » ?
 @jalalayn 26:9 | Il est miséricordieux avec ceux qui croient. | يرحم المؤمنين
 > 26:9 14:36 60:7
 
@@ -1115,7 +1115,7 @@ Ils le traitent de menteur ; Dieu l'appelle « leur frère ».
 > 7:59 11:25 71:2
 
 ## 26:107
-= Dieu m'envoie vers vous en messager digne de confiance.
+= Je suis pour vous un messager digne de confiance.
 * رَسُولٌ | rasûl | un messager
 * أَمِينٌ | amîn | digne de confiance
 Cinq prophètes vont dire cette phrase, mot pour mot, à des siècles de distance.
@@ -1135,7 +1135,7 @@ D'abord Dieu, ensuite lui. L'ordre des mots est toute sa mission.
 > 71:3 3:50 43:63
 
 ## 26:109
-= Pour cela, je ne vous demande aucun salaire : c'est au Seigneur de l'univers seul de me récompenser.
+= Je ne vous demande aucun salaire pour cela : mon salaire n'incombe qu'au Seigneur de l'univers.
 * أَجْرٍ | ajr | un salaire
 * عَلَىٰ رَبِّ الْعَالَمِينَ | ʿalâ rabbi l-ʿâlamîn | au Seigneur de l'univers
 On peut acheter un discours. On ne peut pas acheter un homme qui ne veut rien.
@@ -1269,7 +1269,7 @@ Le signe n'est pas la profondeur de l'eau. C'est la liste des passagers.
 > 26:8 54:15 29:15
 
 ## 26:122
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 La même eau a porté les uns et couvert les autres.
@@ -1300,7 +1300,7 @@ Il commence comme Noé avait commencé. Pourquoi changer une bonne question ?
 > 7:65 11:50 26:106
 
 ## 26:125
-= Dieu m'envoie vers vous en messager digne de confiance.
+= Je suis pour vous un messager digne de confiance.
 * رَسُولٌ | rasûl | un messager
 * أَمِينٌ | amîn | digne de confiance
 La même phrase que Noé. Les prophètes ne se copient pas : ils viennent du même endroit.
@@ -1320,7 +1320,7 @@ On n'obéit pas à Hûd pour Hûd. On l'écoute parce qu'il montre plus haut que
 > 26:108 26:131 3:50
 
 ## 26:127
-= Pour cela, je ne vous demande aucun salaire : c'est au Seigneur de l'univers seul de me récompenser.
+= Je ne vous demande aucun salaire pour cela : mon salaire n'incombe qu'au Seigneur de l'univers.
 * أَسْأَلُكُمْ | asʾalukum | je vous demande
 * أَجْرٍ | ajr | un salaire
 Ces gens-là comptaient tout. Voilà un homme qui ne leur envoie pas de facture.
@@ -1455,11 +1455,11 @@ Leurs châteaux défiaient le temps. Il a suffi du vent.
 > 69:6 54:19 46:24
 
 ## 26:140
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Eux aussi se disaient puissants. « Qui est plus fort que nous ? » demandaient-ils.
-? Que veut dire « Puissant » ?
+? Que veut dire « le Puissant » ?
 @ibnkathir 26:1 | Celui qui domine tout. | الذي عز كل شيء وقهره وغلبه
 @tabari | Fort contre Ses ennemis, bon envers ceux qui croient en Lui. | في انتقامه من أعدائه
 > 41:15 26:9 11:66
@@ -1485,7 +1485,7 @@ Encore un frère. Dieu envoie rarement un inconnu.
 > 7:73 11:61 27:45
 
 ## 26:143
-= Dieu m'envoie vers vous en messager digne de confiance.
+= Je suis pour vous un messager digne de confiance.
 * رَسُولٌ | rasûl | un messager
 * أَمِينٌ | amîn | digne de confiance
 Ses concitoyens le savaient : avant cela, dit une autre sourate, ils mettaient en lui leurs espoirs.
@@ -1505,7 +1505,7 @@ Troisième prophète, mêmes mots. Le refrain fait partie de la leçon.
 > 26:108 26:150 3:50
 
 ## 26:145
-= Pour cela, je ne vous demande aucun salaire : c'est au Seigneur de l'univers seul de me récompenser.
+= Je ne vous demande aucun salaire pour cela : mon salaire n'incombe qu'au Seigneur de l'univers.
 * أَجْرِيَ | ajriya | mon salaire
 * رَبِّ الْعَالَمِينَ | rabbi l-ʿâlamîn | le Seigneur de l'univers
 Il ne veut rien d'eux, il veut quelque chose pour eux.
@@ -1588,10 +1588,10 @@ Il y a des gens qui abîment un peu et réparent un peu. Ceux-là ne faisaient q
 > 27:48 2:11 2:205
 
 ## 26:153
-= « Tu n'es qu'un homme à qui l'on a jeté un sort, répondirent-ils.
+= Ils dirent : « Tu n'es qu'un homme ensorcelé.
 * الْمُسَحَّرِينَ | al-musaḥḥarîn | les ensorcelés
 Quand on ne peut pas répondre à une idée, on dit que l'autre n'a plus sa tête.
-? Que veut dire « à qui l'on a jeté un sort » ?
+? Que veut dire « ensorcelé » ?
 @ibnkathir | Tu n'as plus ta raison. | مسحور لا عقل لك
 @mawardi | Ou : tu n'es qu'un être créé, dit Ibn ʿAbbâs. | من المخلوقين، قاله ابن عباس
 > 17:47 25:8 26:185
@@ -1618,7 +1618,7 @@ Le signe est une bête qui a soif. Partager l'eau : voilà tout l'examen.
 > 54:28 7:73 91:13
 
 ## 26:156
-= Que personne ne la maltraite : vous seriez emportés par la punition d'un jour terrible. »
+= Ne lui faites aucun mal, ou le châtiment d'un jour terrible vous saisira. »
 * تَمَسُّوهَا | tamassûhâ | la toucher
 * بِسُوءٍ | bi-sûʾ | avec un mal
 On ne leur demande pas de l'aimer. Seulement de la laisser tranquille.
@@ -1649,7 +1649,7 @@ Un seul a frappé, et le verset dit « ils ». Les autres avaient dit oui.
 > 11:67 7:78 54:31
 
 ## 26:159
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Il leur avait laissé un signe, un avertissement et du temps. La miséricorde était passée la première.
@@ -1669,7 +1669,7 @@ Sixième histoire. Elle se passe du vivant d'Abraham, à quelques jours de march
 > 7:80 29:28 54:33
 
 ## 26:161
-= le jour où Lot, leur frère, les interpella : « Ne craindrez-vous pas Dieu ?
+= quand leur frère Lot leur dit : « Ne craindrez-vous pas Dieu ?
 * أَخُوهُمْ | akhûhum | leur frère
 * لُوطٌ | lûṭ | Lot
 Il n'était pas né chez eux. Il y vivait, et cela a suffi pour qu'on l'appelle leur frère.
@@ -1679,7 +1679,7 @@ Il n'était pas né chez eux. Il y vivait, et cela a suffi pour qu'on l'appelle 
 > 29:26 21:71 7:80
 
 ## 26:162
-= Dieu m'envoie vers vous en messager digne de confiance.
+= Je suis pour vous un messager digne de confiance.
 * رَسُولٌ | rasûl | un messager
 * أَمِينٌ | amîn | digne de confiance
 Dans une ville où l'on ne pouvait se fier à personne, il commence par ce mot.
@@ -1699,7 +1699,7 @@ Avant de parler de leurs actes, il parle de Dieu. L'ordre compte.
 > 26:108 11:78 15:69
 
 ## 26:164
-= Pour cela, je ne vous demande aucun salaire : c'est au Seigneur de l'univers seul de me récompenser.
+= Je ne vous demande aucun salaire pour cela : mon salaire n'incombe qu'au Seigneur de l'univers.
 * أَسْأَلُكُمْ | asʾalukum | je vous demande
 * أَجْرٍ | ajr | un salaire
 Quatre fois déjà cette phrase. Une vérité que l'on vend n'a plus tout à fait le même son.
@@ -1750,7 +1750,7 @@ Il dit « ce que vous faites », pas « vous ». Même là, il sépare l'acte et
 > 11:78 26:216 60:4
 
 ## 26:169
-= Délivre-moi de leurs actes, Seigneur, et les miens avec moi. »
+= Seigneur, sauve-moi, moi et ma famille, de ce qu'ils font. »
 * نَجِّنِي | najjinî | sauve-moi
 * أَهْلِي | ahlî | ma famille
 Il ne demande pas qu'on les détruise. Il demande à sortir.
@@ -1810,7 +1810,7 @@ Les caravanes de Quraysh passaient devant ces ruines, matin et soir.
 > 37:137 15:75 29:35
 
 ## 26:175
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Puissant contre une ville entière. Attentif à un seul homme qui priait dedans.
@@ -1840,7 +1840,7 @@ Pour tous les autres, le Coran disait « leur frère ». Ici, le mot manque.
 > 7:85 11:84 29:36
 
 ## 26:178
-= Dieu m'envoie vers vous en messager digne de confiance.
+= Je suis pour vous un messager digne de confiance.
 * رَسُولٌ | rasûl | un messager
 * أَمِينٌ | amîn | digne de confiance
 À des marchands qui trichent, il se présente par le mot qui leur manque.
@@ -1860,7 +1860,7 @@ Le même appel, pour la cinquième fois. Les péchés changent d'un peuple à l'
 > 26:108 26:144 7:85
 
 ## 26:180
-= Pour cela, je ne vous demande aucun salaire : c'est au Seigneur de l'univers seul de me récompenser.
+= Je ne vous demande aucun salaire pour cela : mon salaire n'incombe qu'au Seigneur de l'univers.
 * أَجْرٍ | ajr | un salaire
 * الْعَالَمِينَ | al-ʿâlamîn | l'univers
 Dans un marché où tout a un prix, voilà la seule chose gratuite.
@@ -1904,7 +1904,7 @@ On croit voler trois grains. Le verset appelle cela « corrompre la terre ».
 > 7:85 11:85 2:60
 
 ## 26:184
-= Vivez dans la crainte de votre Créateur, qui a créé aussi les générations d'avant. »
+= Et craignez Celui qui vous a créés, vous et les générations d'avant. »
 * خَلَقَكُمْ | khalaqakum | il vous a créés
 * الْجِبِلَّةَ | al-jibilla | la foule des créatures
 Celui qui vous a faits voit aussi votre pouce sur la balance.
@@ -1914,7 +1914,7 @@ Celui qui vous a faits voit aussi votre pouce sur la balance.
 > 2:21 36:62 37:126
 
 ## 26:185
-= « Tu n'es qu'un homme à qui l'on a jeté un sort, répondirent-ils.
+= Ils dirent : « Tu n'es qu'un homme ensorcelé.
 * الْمُسَحَّرِينَ | al-musaḥḥarîn | les ensorcelés
 Mot pour mot la réponse des Thamûd. Les prophètes répètent, leurs adversaires aussi.
 ? Que veulent-ils dire ?
@@ -1944,7 +1944,7 @@ Ils auraient pu demander : « montre-nous que c'est vrai ». Ils demandent à ê
 > 17:92 34:9 8:32
 
 ## 26:188
-= « De tout ce que vous faites, répondit-il, rien n'échappe à mon Seigneur. »
+= Il dit : « Mon Seigneur sait très bien ce que vous faites. »
 * أَعْلَمُ | aʿlam | qui sait le mieux
 * تَعْمَلُونَ | taʿmalûn | vous faites
 On lui réclame le ciel. Il ne prétend pas l'avoir dans sa poche.
@@ -1954,7 +1954,7 @@ On lui réclame le ciel. Il ne prétend pas l'avoir dans sa poche.
 > 11:93 6:58 46:23
 
 ## 26:189
-= Ils crièrent au mensonge. Alors vint le Jour de l'Ombre, et sa punition les emporta : ce fut un jour terrible.
+= Ils le traitèrent de menteur, et le châtiment du Jour de l'Ombre les saisit. C'était le châtiment d'un jour terrible.
 * الظُّلَّةِ | aẓ-ẓulla | l'ombre, le nuage qui couvre
 * عَظِيمٍ | ʿaẓîm | terrible, immense
 Il faisait si chaud qu'ils ont couru vers l'ombre. C'est dans l'ombre que cela les attendait.
@@ -1975,7 +1975,7 @@ Le refrain, pour la huitième et dernière fois. Celui qui l'a entendu huit fois
 > 26:8 12:111 11:120
 
 ## 26:191
-= Puissant et Très Miséricordieux : tel est ton Seigneur.
+= Et ton Seigneur, c'est Lui le Puissant, le Très Miséricordieux.
 * الْعَزِيزُ | al-ʿazîz | le Puissant
 * الرَّحِيمُ | ar-raḥîm | le Très Miséricordieux
 Fin des sept récits. Le Prophète ﷺ, qui s'épuisait de chagrin au début, sait maintenant sur qui compter.
@@ -2035,7 +2035,7 @@ Une nouvelle attendue depuis longtemps n'est pas une nouveauté.
 > 61:6 7:157 87:18
 
 ## 26:197
-= Les savants des Enfants d'Israël connaissent ce Coran : ceux qui le refusent ne voient-ils pas là un signe ?
+= N'est-ce pas un signe pour eux, que les savants des Enfants d'Israël le connaissent ?
 * آيَةً | âya | un signe
 * عُلَمَاءُ | ʿulamâʾ | les savants
 Pour vérifier une nouvelle, on va voir ceux qui savent. Le Coran les y invite.
@@ -2074,7 +2074,7 @@ Ils l'ont entendu, ils l'ont compris, il est passé par leur cœur. Et il ne s'y
 > 15:12 2:10 83:14
 
 ## 26:201
-= jamais ils n'y croiront tant qu'ils n'auront pas sous les yeux le châtiment douloureux.
+= ils n'y croiront pas avant de voir le châtiment douloureux.
 * حَتَّىٰ | ḥattâ | jusqu'à ce que
 * الْأَلِيمَ | al-alîm | douloureux
 Voir, puis croire : on a l'air prudent. Ici, quand on voit, c'est trop tard.
@@ -2084,7 +2084,7 @@ Voir, puis croire : on a l'air prudent. Ici, quand on voit, c'est trop tard.
 > 10:88 10:97 40:85
 
 ## 26:202
-= Il tombera sur eux d'un coup, au moment où ils n'y penseront pas.
+= Il viendra soudain, sans qu'ils s'en rendent compte.
 * بَغْتَةً | baghta | soudain
 * لَا يَشْعُرُونَ | lâ yashʿurûn | ils ne s'en rendent pas compte
 Il n'y aura pas de lettre pour l'annoncer. La lettre, c'est ce Livre.
@@ -2239,17 +2239,17 @@ Un oiseau qui se pose replie ses ailes. Un chef qui aime les siens descend à le
 > 10:41 26:168 109:6
 
 ## 26:217
-= Remets-t'en au Puissant, au Très Miséricordieux,
+= Et mets ta confiance dans le Puissant, le Très Miséricordieux,
 * تَوَكَّلْ | tawakkal | mets ta confiance
 * الْعَزِيزِ الرَّحِيمِ | al-ʿazîzi r-raḥîm | le Puissant, le Très Miséricordieux
 Huit fois, ces deux noms ont fermé une histoire. Maintenant, on sait à quoi ils servent : à s'appuyer dessus.
-? Que veut dire « s'en remettre » à Dieu ?
+? Que veut dire « mettre sa confiance » ?
 @zamakhshari | Remettre son affaire à Celui qui en a le pouvoir. | تفويض الرجل أمره إلى من يملك أمره
 @jalalayn | Tout Lui confier. | أي فوض إليه جميع أمورك
 > 26:9 33:3 65:3
 
 ## 26:218
-= dont le regard t'accompagne quand tu te lèves,
+= qui te voit quand tu te lèves,
 * يَرَاكَ | yarâk | il te voit
 * تَقُومُ | taqûm | tu te lèves
 La nuit, quand personne ne sait que tu es debout. Lui le sait.
@@ -2259,7 +2259,7 @@ La nuit, quand personne ne sait que tu es debout. Lui le sait.
 > 73:20 52:48 10:61
 
 ## 26:219
-= et qui suit chacun de tes mouvements, au milieu des fidèles prosternés.
+= et qui voit tes gestes parmi ceux qui se prosternent.
 * تَقَلُّبَكَ | taqallubak | tes mouvements
 * السَّاجِدِينَ | as-sâjidîn | ceux qui se prosternent
 Seul, puis au milieu des autres : le même regard ne le quitte pas.
@@ -2309,7 +2309,7 @@ Un mot de vrai, cent mots de faux : c'est la recette de toutes les rumeurs.
 > 72:9 37:10 15:18
 
 ## 26:224
-= Les poètes, eux, sont suivis par les égarés.
+= Quant aux poètes, ce sont les égarés qui les suivent.
 * الشُّعَرَاءُ | ash-shuʿarâʾ | les poètes
 * الْغَاوُونَ | al-ghâwûn | les égarés
 On disait aussi : « c'est un poète ». Regardez ceux qui suivent les poètes, et ceux qui le suivent : ce ne sont pas les mêmes.
@@ -2329,7 +2329,7 @@ Un jour l'éloge, un jour l'insulte, au gré du vent ou de qui paie.
 > 31:6 37:36 52:30
 
 ## 26:226
-= et que leurs actes ne suivent pas leurs paroles ?
+= et qu'ils disent ce qu'ils ne font pas ?
 * يَقُولُونَ | yaqûlûn | ils disent
 * لَا يَفْعَلُونَ | lâ yafʿalûn | ils ne font pas
 Le reproche ne vise pas la beauté des mots. Il vise l'écart entre la bouche et la vie.

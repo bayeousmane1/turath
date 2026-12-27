@@ -9,7 +9,6 @@ Les commentaires arabes ne sont pas dans l'application. Ils restent dans le dép
 ## Comment lire le résumé
 
 - Chaque avis porte le nom de son auteur. Dans les fichiers du dépôt, il est accompagné d'un extrait arabe, et la compilation échoue si l'extrait ne se trouve pas, mot pour mot (hors voyelles et ponctuation), dans le commentaire cité à ce verset.
-- L'essentiel de chaque verset est écrit dans nos propres mots, d'après l'arabe. La compilation mesure sa ressemblance avec une traduction publiée et refuse toute phrase trop proche : ce n'est pas une traduction de plus, et ce n'en est la copie d'aucune.
 - Ce contrôle garantit que l'auteur en parle. Il ne garantit pas que le résumé français est juste : **aucun savant n'a encore relu ces textes**. Ce n'est ni une fatwa ni une référence de droit.
 - Quand les commentateurs divergent, les avis sont présentés côte à côte, sans trancher entre les écoles.
 

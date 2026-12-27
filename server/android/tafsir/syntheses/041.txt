@@ -447,7 +447,7 @@ On avait décidé de répondre calmement, et la colère monte quand même. Le ve
 > 7:200 23:97 114:4
 
 ## 41:37
-= Nuit et jour, soleil et lune comptent parmi Ses signes. Devant le soleil, devant la lune, ne vous prosternez pas : prosternez-vous devant Dieu, leur Créateur à tous, si c'est bien Lui que vous adorez.
+= La nuit et le jour, le soleil et la lune sont parmi Ses signes. Ne vous prosternez ni devant le soleil ni devant la lune : prosternez-vous devant Dieu, qui les a créés, si c'est bien Lui que vous adorez.
 * آيَاتِه | âyâtih | Ses signes
 * لَا تَسْجُدُوا | lâ tasjudû | ne vous prosternez pas
 * خَلَقَهُنّ | khalaqahunna | Il les a créés
@@ -514,12 +514,12 @@ La phrase reste en suspens : on ne nous dit pas ce qu'ils deviennent. Le Coran p
 > 15:9 17:88 85:21
 
 ## 41:42
-= le faux n'y entre ni par-devant ni par-derrière ; ce Livre a été révélé par un Sage, à qui revient toute louange.
+= le faux ne l'atteint ni par-devant ni par-derrière. C'est une révélation venue d'un Sage, digne de louange.
 * الْبَاطِل | al-bâṭil | le faux, ce qui est vain
 * حَكِيم | ḥakîm | sage
 * حَمِيد | ḥamîd | digne de louange
 Au verset 14, les messagers venaient par-devant et par-derrière. Le faux essaie les deux mêmes côtés, et ne passe pas.
-? « Ni par-devant ni par-derrière » ?
+? « Par-devant et par-derrière » ?
 @mawardi | Aucun Livre avant lui ne le dément, aucun après lui ne le démentira, dit Qatâda. | لا يأتيه الباطل من كتاب قبله، ولا يأتيه من كتاب بعده، قاله قتادة
 @mawardi | Il dit vrai sur le passé comme sur l'avenir, dit Ibn Jurayj. | لا يأتيه الباطل في إخباره عما تقدم ولا في إخباره عما تأخر، قاله ابن جريج
 ? D'où lui vient cette solidité ?
@@ -665,7 +665,7 @@ Il ne leur demande pas encore de croire. Il leur demande : « Et si c'était vra
 > 46:10 40:28 2:176
 
 ## 41:53
-= Au loin, dans tout l'horizon, et en eux-mêmes, Nous leur montrerons Nos signes, et ils finiront par voir que c'est la vérité. Avoir ton Seigneur pour témoin de tout, n'est-ce pas assez ?
+= Nous leur montrerons Nos signes à l'horizon et en eux-mêmes, jusqu'à ce qu'il leur soit clair que c'est la vérité. Ne suffit-il pas que ton Seigneur soit témoin de toute chose ?
 * الْآفَاق | al-âfâq | les horizons
 * أَنفُسِهِم | anfusihim | eux-mêmes
 * شَهِيد | shahîd | témoin

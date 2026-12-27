@@ -8,7 +8,7 @@ Trois lettres, puis une histoire : celle d'un bébé que tout le monde devait tu
 > 26:1 27:1 2:1
 
 ## 28:2
-= Ces versets sont ceux du Livre clair.
+= Voici les versets du Livre clair.
 * الْمُبِينِ | al-mubîn | clair, qui rend clair
 Un livre clair ne veut pas dire un livre simple. Il éclaire : on y voit mieux ce qui est vrai.
 ? Que rend-il clair ?
@@ -17,13 +17,13 @@ Un livre clair ne veut pas dire un livre simple. Il éclaire : on y voit mieux c
 > 12:1 26:2 43:2
 
 ## 28:3
-= Voici, pour ceux qui ont la foi, une part de l'histoire de Moïse et de Pharaon : Nous te la récitons en toute vérité.
+= Nous te récitons, en toute vérité, une part de l'histoire de Moïse et de Pharaon, pour des gens qui croient.
 * نَتْلُو | natlû | nous récitons
 * نَبَإِ | nabaʾ | une nouvelle, un récit important
 Des croyants opprimés à La Mecque écoutent. On va leur raconter comment finit un homme qui se croyait tout-puissant.
 ? Pourquoi « en toute vérité » ?
 @ibnkathir 28:1 | Le récit est exact, comme si tu y étais. | كأنك تشاهد وكأنك حاضر
-? Pourquoi « pour ceux qui ont la foi » ?
+? Pourquoi « pour des gens qui croient » ?
 @jalalayn | Ce sont eux qui en tirent profit. | لأنهم المنتفعون به
 > 12:3 20:9 79:15
 
@@ -66,15 +66,15 @@ Il a tué des milliers d'enfants pour en éviter un. C'est celui-là qui grandir
 > 7:129 8:30 28:8
 
 ## 28:7
-= La mère de Moïse reçut de Nous cette inspiration : « Nourris-le de ton lait. Et le jour où tu trembleras pour lui, confie-le au fleuve, sans peur ni tristesse : Nous te le rendrons, et Nous le mettrons au nombre des messagers. »
+= Nous avons inspiré à la mère de Moïse : « Allaite-le. Et quand tu craindras pour lui, jette-le dans le fleuve. N'aie pas peur, ne t'attriste pas : Nous te le rendrons, et Nous ferons de lui un messager. »
 * أَوْحَيْنَا | awḥaynâ | nous avons inspiré
 * الْيَمِّ | al-yamm | le fleuve, la mer
 * رَادُّوهُ | râddûh | nous le rendrons
-Deux ordres, deux consolations, deux promesses, dans un seul verset. On lui demande ce qu'aucune mère ne ferait, et on lui dit pourquoi elle peut.
+Deux ordres, deux « ne… pas », deux promesses, dans un seul verset. On lui demande ce qu'aucune mère ne ferait, et on lui dit pourquoi elle peut.
 ? Comment Dieu lui a-t-Il parlé ?
 @mawardi | Par une idée mise dans son cœur, disent Ibn ʿAbbâs et Qatâda, et non comme à un prophète. | قذفه في قلبها وليس بوحي نبوة
 @jalalayn | Ou par un rêve. | وحي إلهام أو منام
-? Pourquoi « tu trembleras », puis « sans peur » ?
+? Pourquoi « quand tu craindras », puis « n'aie pas peur » ?
 @zamakhshari | La première peur est celle d'un voisin qui entendrait l'enfant ; la seconde, celle du fleuve. | خافت أن يسمع الجيران صوته فينموا عليه
 > 20:38 20:39 28:13
 
@@ -115,13 +115,13 @@ Elle avait la promesse de Dieu, et elle a eu mal quand même. Croire n'empêche 
 > 18:14 8:11 13:28
 
 ## 28:11
-= « Suis sa trace », demanda-t-elle à la sœur de l'enfant. La jeune fille l'observa à distance, et eux ne s'aperçurent de rien.
+= Elle dit à sa sœur : « Suis-le. » Elle l'observa donc de loin, sans qu'ils s'en aperçoivent.
 * قُصِّيهِ | quṣṣîh | suis sa trace
 * عَن جُنُبٍ | ʿan junub | de côté, à distance
 Une fille marche le long de l'eau, l'air de rien. Toute la famille repose sur son sang-froid.
 ? Quel était son rôle ?
 @ibnkathir 28:10 | Elle était assez grande pour comprendre, et devait rapporter des nouvelles. | وكانت كبيرة تعي ما يقال لها
-? Que veut dire « à distance » ?
+? Que veut dire « de loin » ?
 @mawardi 28:10 | De côté, dit Ibn ʿAbbâs ; à distance, dit Mujâhid. | عن بعد، قاله مجاهد
 ? De quoi ne s'aperçoivent-ils pas ?
 @jalalayn | Qu'elle est sa sœur, et qu'elle le surveille. | أنها أخته وأنها ترقبه
@@ -276,7 +276,7 @@ Il est épuisé, recherché, affamé. Et ce qu'il remarque, c'est que deux perso
 > 4:75 12:59 93:9
 
 ## 28:24
-= Moïse fit boire leur troupeau, puis se mit à l'ombre : « Seigneur, le moindre bien venu de Toi, j'en ai grand besoin. »
+= Il abreuva leurs bêtes pour elles, puis se retira à l'ombre et dit : « Seigneur, j'ai besoin de tout bien que Tu feras descendre vers moi. »
 * تَوَلَّىٰ | tawallâ | il s'est retiré
 * الظِّلِّ | aẓ-ẓill | l'ombre
 * فَقِيرٌ | faqîr | pauvre, dans le besoin
@@ -371,14 +371,14 @@ Un prophète qui part en courant : le Coran ne le cache pas. Et Dieu ne lui repr
 > 27:10 20:17 7:107
 
 ## 28:32
-= Passe la main dans l'encolure de ton vêtement : tu la verras ressortir toute blanche, et saine. Serre le bras contre toi si la peur te prend. Voilà deux preuves venues de ton Seigneur, pour Pharaon et sa cour : ce sont des gens sortis de l'obéissance. »
+= Glisse ta main dans l'ouverture de ton vêtement : elle en sortira blanche, sans aucun mal. Et ramène ton bras contre toi pour apaiser ta peur. Voilà deux preuves de ton Seigneur, pour Pharaon et ses notables. Ce sont des gens pervers. »
 * جَيْبِكَ | jaybik | l'encolure de ton vêtement
 * الرَّهْبِ | ar-rahb | la peur
 * بُرْهَانَانِ | burhânân | deux preuves
 Entre deux miracles, un conseil tout simple contre la peur : ramène ton bras contre toi.
-? Que veut dire « toute blanche, et saine » ?
+? Que veut dire « blanche, sans aucun mal » ?
 @jalalayn | Lumineuse comme le soleil, et sans maladie. | تضيء كشعاع الشمس تغشي البصر
-? Pourquoi l'arabe dit-il « ton aile » pour le bras ?
+? Pourquoi « ton bras » se dit-il « ton aile » ?
 @jalalayn | Le bras est à l'homme ce que l'aile est à l'oiseau. | لأنها للإنسان كالجناح للطائر
 ? Quelles sont les deux preuves ?
 @mawardi 28:29 | La main et le bâton. | والبرهانان اليد والعصا
@@ -515,7 +515,7 @@ Après la mer, un livre. La délivrance ne suffit pas : il faut encore savoir co
 > 5:44 6:154 17:2
 
 ## 28:44
-= Quand Moïse reçut de Nous sa mission, sur le flanc ouest de la montagne, tu n'y étais pas ; tu n'en as pas été témoin.
+= Tu n'étais pas sur le versant ouest quand Nous avons confié la mission à Moïse. Tu n'étais pas parmi les témoins.
 * الْغَرْبِيِّ | al-gharbiyy | l'ouest
 * الشَّاهِدِينَ | ash-shâhidîn | les témoins
 Tu racontes la scène comme si tu y étais, et tu n'y étais pas. Alors, qui te l'a dite ?
@@ -800,7 +800,7 @@ Ils auraient voulu choisir eux-mêmes le prophète. Mais on ne choisit pas à la
 > 33:36 43:31 6:124
 
 ## 28:69
-= Pensées gardées au fond du cœur ou paroles dites tout haut, ton Seigneur connaît tout d'eux.
+= Ton Seigneur sait ce que cachent leurs cœurs et ce qu'ils montrent.
 * تُكِنُّ | tukinn | ils cachent
 * يُعْلِنُونَ | yuʿlinûn | ils montrent
 Il choisit, et Il sait. Son choix se fonde sur ce que nous ne voyons pas chez les autres, ni toujours chez nous.

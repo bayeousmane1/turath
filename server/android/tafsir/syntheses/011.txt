@@ -295,7 +295,7 @@ L'un des deux, c'est peut-être nous, certains jours.
 > 13:16 35:19 6:50
 
 ## 11:25
-= Noé fut envoyé par Nous vers les siens : « Je viens vous avertir, clairement :
+= Nous avons envoyé Noé à son peuple : « Je suis pour vous un avertisseur clair :
 * نُوحًا | nûḥan | Noé
 * مُّبِينٌ | mubîn | clair
 Ici commence une longue suite de prophètes. Tous diront la même phrase, à des peuples différents.
@@ -451,7 +451,7 @@ Un homme construit seul, sous les rires. Mais sous le regard de Dieu.
 > 23:27 54:13 52:48
 
 ## 11:38
-= Noé bâtissait l'arche, et les chefs de son peuple riaient de lui à chaque passage. « Vous riez de nous ? répondait-il. Notre tour viendra de rire de vous, comme vous le faites aujourd'hui.
+= Il construisait l'arche. Chaque fois que des notables de son peuple passaient près de lui, ils se moquaient de lui. Il disait : « Vous vous moquez de nous ? Nous nous moquerons de vous, comme vous le faites.
 * يَصْنَعُ | yaṣnaʿu | il construit
 * سَخِرُوا | sakhirû | ils se moquèrent
 Un bateau, loin de la mer. Il avait l'air ridicule jusqu'au premier nuage.
@@ -464,7 +464,7 @@ Un bateau, loin de la mer. Il avait l'air ridicule jusqu'au premier nuage.
 > 83:29 23:110 49:11
 
 ## 11:39
-= Le temps vous montrera qui subira la punition qui couvre de honte, et sur qui viendra celle qui ne finit pas. »
+= Vous saurez bientôt qui recevra un châtiment qui l'humiliera, et sur qui tombera un châtiment durable. »
 * يُخْزِيهِ | yukhzîhi | l'humiliera
 * مُّقِيمٌ | muqîm | durable
 Il ne discute plus. Il reprend son marteau.
@@ -951,11 +951,11 @@ Il cherche une seule personne sensée dans la foule. Il n'en trouve pas.
 > 15:71 26:165 7:81
 
 ## 11:79
-= « Tu le sais bien, répondirent-ils : tes filles ne sont pas pour nous. Et ce que nous cherchons, tu le sais aussi. »
+= Ils dirent : « Tu sais bien que nous n'avons aucun droit sur tes filles, et tu sais très bien ce que nous voulons. »
 * حَقٍّ | ḥaqq | un droit
 * نُرِيدُ | nurîd | nous voulons
 Ils n'ont même plus besoin de le dire. Ils sont sûrs d'eux, parce qu'ils sont nombreux.
-? « Tes filles ne sont pas pour nous » ?
+? « Aucun droit » ?
 @mawardi 11:77 | Elles ne nous intéressent pas. | ما لنا فيهن حاجة
 ? Que voulaient-ils ?
 @samarqandi | Ses invités. | إنما نريد الأضياف
@@ -1164,11 +1164,11 @@ La sourate a raconté des peuples. Voici maintenant un seul homme, et ceux qu'il
 > 40:23 23:45 51:38
 
 ## 11:97
-= vers Pharaon et les grands de sa cour ; mais c'est Pharaon qu'ils suivirent, alors que ses ordres n'avaient aucune droiture.
+= à Pharaon et à ses notables. Mais ils suivirent l'ordre de Pharaon, et l'ordre de Pharaon n'avait rien de droit.
 * مَلَئِهِ | malaʾihi | ses notables
 * بِرَشِيدٍ | bi-rashîd | droit, raisonnable
 Ils avaient le choix entre deux voix. Ils ont pris la plus forte, pas la plus juste.
-? Pourquoi « aucune droiture » ?
+? Pourquoi « rien de droit » ?
 @zamakhshari 11:96 | Il se disait dieu, et ce n'était qu'un homme. | أنه ادعى الإلهية وهو بشر مثلهم
 @ibnkathir 11:96 | Ce n'était qu'ignorance et égarement. | ليس فيه رشد ولا هدى، وإنما هو جهل وضلال
 > 40:29 43:54 79:24
@@ -1423,10 +1423,10 @@ Il aurait été facile de nous faire tous pareils. Il a préféré nous laisser 
 > 5:48 10:99 42:8
 
 ## 11:119
-= à l'exception de ceux à qui ton Seigneur fait miséricorde ; et c'est à cette fin qu'Il les a créés. Ainsi s'accomplit Sa parole : « L'Enfer, Je le remplirai de djinns et d'hommes réunis. »
+= sauf ceux à qui ton Seigneur a fait miséricorde. C'est pour cela qu'Il les a créés. Et la parole de ton Seigneur s'accomplit : « Je remplirai l'Enfer de djinns et d'humains, tous ensemble. »
 * رَّحِمَ | raḥima | a fait miséricorde
 * تَمَّتْ | tammat | s'accomplit
-« C'est à cette fin qu'Il les a créés » : pour quoi, au juste ? Deux mots en arabe, plusieurs réponses.
+« C'est pour cela qu'Il les a créés » : pour quoi, au juste ? Quatre mots, plusieurs réponses.
 ? Créés pour quoi ?
 @mawardi 11:118 | Pour la miséricorde, dit Mujâhid. | للرحمة خلقهم، قاله مجاهد
 @mawardi 11:118 | Pour être différents, dit al-Ḥasan. | للاختلاف خلقهم، قاله الحسن وعطاء
