@@ -44,7 +44,8 @@ public class KamilAvisTest {
 
     private static JSONObject api(String action,JSONObject d) throws Exception{return new JSONObject(KamilBridge.appeler(new JSONObject().put("p_action",action).put("p_data",d).toString(),4000));}
     private static JSONObject o(Object... x) throws Exception{JSONObject r=new JSONObject();for(int i=0;i<x.length;i+=2)r.put((String)x[i],x[i+1]);return r;}
-    private static void reseau(boolean ok) throws Exception{new URL(System.getProperty("essai")+"/coupe?"+(ok?0:1)).openStream().close();}
+    private static void serveur(int etat) throws Exception{new URL(System.getProperty("essai")+"/coupe?"+etat).openStream().close();}
+    private static void reseau(boolean ok) throws Exception{serveur(ok?0:1);}
     private static String dev(String nom){StringBuilder b=new StringBuilder(nom.replaceAll("[^A-Za-z]","_"));while(b.length()<24)b.append('_');return b.toString();}
     /** « noms » : 1 si le nom des lecteurs est demandé, 0 s'il est libre. */
     private String creer(int av,int noms) throws Exception{return api("new",o("admin",chef,"t","Grand Kamil du Daara","r","h","m","juz","s",new JSONArray(JUZ),"g",1,"i",noms,"av",av)).getString("c");}
@@ -152,6 +153,21 @@ public class KamilAvisTest {
         assertEquals("{"+code+":prises=Omar a pris Juz 9}",vues().toString());
         // Clos ailleurs : le suivi s'arrête de lui-même.
         api("close",o("c",code,"admin",chef));KamilAvis.verifier(c,4000);
+        assertTrue(KamilAvis.liste(c).isEmpty()&&vues().isEmpty()&&!KamilAvis.active(c));
+    }
+
+    /** Une coupure ou un serveur très demandé ne fait pas oublier un Kamil : on repasse, et rien n'est perdu. Disparu, il n'est plus suivi. */
+    @Test public void refusPassager() throws Exception{
+        code=creer(1,0);suivre(1);KamilAvis.verifier(c,4000);
+        prend("Moussa Diop",5);
+        for(int etat:new int[]{2,1,2}){
+            serveur(etat);KamilAvis.verifier(c,4000);
+            assertEquals("toujours suivi",1,KamilAvis.liste(c).size());
+            assertTrue(KamilAvis.active(c)&&vues().isEmpty());
+        }
+        serveur(0);KamilAvis.verifier(c,4000);
+        assertEquals("{"+code+":prises=Moussa Diop a pris Juz 5}",vues().toString());
+        api("delete",o("c",code,"admin",chef));KamilAvis.verifier(c,4000);
         assertTrue(KamilAvis.liste(c).isEmpty()&&vues().isEmpty()&&!KamilAvis.active(c));
     }
 

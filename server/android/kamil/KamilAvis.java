@@ -108,7 +108,9 @@ final class KamilAvis {
                 JSONObject d=new JSONObject().put("c",code).put("admin",k.getString("adm")).put("d",1);
                 if(e.has("v"))d.put("v",e.getInt("v")).put("l",e.getInt("l"));
                 JSONObject r=new JSONObject(KamilBridge.appeler(new JSONObject().put("p_action","state").put("p_data",d).toString(),patience));
-                if(r.has("e")||r.optInt("z")==1){if(!"reseau".equals(r.optString("e")))oublier(c,code);continue;}
+                // Clos, ou disparu : il n'est plus à suivre. Tout autre refus (serveur très demandé) est passager : on repassera.
+                if(r.optInt("z")==1||"code".equals(r.optString("e"))){oublier(c,code);continue;}
+                if(r.has("e"))continue;
                 JSONArray qui=r.optJSONArray("who");
                 // Pendant l'échange, l'organisateur a pu ouvrir ce Kamil ou toucher « Vu ».
                 JSONObject f=etats(c).optJSONObject(code);
