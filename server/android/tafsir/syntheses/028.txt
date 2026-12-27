@@ -8,7 +8,7 @@ Trois lettres, puis une histoire : celle d'un bébé que tout le monde devait tu
 > 26:1 27:1 2:1
 
 ## 28:2
-= Ces versets sont ceux du Livre limpide.
+= Ces versets sont ceux du Livre clair.
 * الْمُبِينِ | al-mubîn | clair, qui rend clair
 Un livre clair ne veut pas dire un livre simple. Il éclaire : on y voit mieux ce qui est vrai.
 ? Que rend-il clair ?
@@ -17,11 +17,11 @@ Un livre clair ne veut pas dire un livre simple. Il éclaire : on y voit mieux c
 > 12:1 26:2 43:2
 
 ## 28:3
-= Voici, pour ceux qui ont la foi, un épisode vrai de l'histoire de Moïse et de Pharaon ; c'est Nous qui te le racontons.
+= Voici, pour ceux qui ont la foi, une part de l'histoire de Moïse et de Pharaon : Nous te la récitons en toute vérité.
 * نَتْلُو | natlû | nous récitons
 * نَبَإِ | nabaʾ | une nouvelle, un récit important
 Des croyants opprimés à La Mecque écoutent. On va leur raconter comment finit un homme qui se croyait tout-puissant.
-? Pourquoi « un épisode vrai » ?
+? Pourquoi « en toute vérité » ?
 @ibnkathir 28:1 | Le récit est exact, comme si tu y étais. | كأنك تشاهد وكأنك حاضر
 ? Pourquoi « pour ceux qui ont la foi » ?
 @jalalayn | Ce sont eux qui en tirent profit. | لأنهم المنتفعون به
@@ -66,7 +66,7 @@ Il a tué des milliers d'enfants pour en éviter un. C'est celui-là qui grandir
 > 7:129 8:30 28:8
 
 ## 28:7
-= La mère de Moïse reçut de Nous cette inspiration : « Nourris-le de ton lait. Et le jour où tu trembleras pour lui, confie-le au fleuve, sans peur ni tristesse : tu le retrouveras grâce à Nous, et il sera l'un des messagers. »
+= La mère de Moïse reçut de Nous cette inspiration : « Nourris-le de ton lait. Et le jour où tu trembleras pour lui, confie-le au fleuve, sans peur ni tristesse : Nous te le rendrons, et Nous le mettrons au nombre des messagers. »
 * أَوْحَيْنَا | awḥaynâ | nous avons inspiré
 * الْيَمِّ | al-yamm | le fleuve, la mer
 * رَادُّوهُ | râddûh | nous le rendrons
@@ -115,7 +115,7 @@ Elle avait la promesse de Dieu, et elle a eu mal quand même. Croire n'empêche 
 > 18:14 8:11 13:28
 
 ## 28:11
-= « Va voir où il passe », demanda-t-elle à la sœur de l'enfant. La jeune fille le suivit des yeux, à distance, sans éveiller l'attention.
+= « Suis sa trace », demanda-t-elle à la sœur de l'enfant. La jeune fille l'observa à distance, et eux ne s'aperçurent de rien.
 * قُصِّيهِ | quṣṣîh | suis sa trace
 * عَن جُنُبٍ | ʿan junub | de côté, à distance
 Une fille marche le long de l'eau, l'air de rien. Toute la famille repose sur son sang-froid.
@@ -371,7 +371,7 @@ Un prophète qui part en courant : le Coran ne le cache pas. Et Dieu ne lui repr
 > 27:10 20:17 7:107
 
 ## 28:32
-= Passe la main dans l'encolure de ton vêtement : tu la verras ressortir toute blanche, et saine. Serre le bras contre toi si la peur te prend. Avec ces deux preuves venues de ton Seigneur, va trouver Pharaon et sa cour : ils ont dépassé toutes les bornes. »
+= Passe la main dans l'encolure de ton vêtement : tu la verras ressortir toute blanche, et saine. Serre le bras contre toi si la peur te prend. Voilà deux preuves venues de ton Seigneur, pour Pharaon et sa cour : ce sont des gens sortis de l'obéissance. »
 * جَيْبِكَ | jaybik | l'encolure de ton vêtement
 * الرَّهْبِ | ar-rahb | la peur
 * بُرْهَانَانِ | burhânân | deux preuves

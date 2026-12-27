@@ -30,7 +30,7 @@ La révélation n'apporte pas la détresse, mais la lumière à celui dont le c�
 > 80:11 87:10 50:45
 
 ## 20:4
-= Ce Coran est une parole révélée : elle vient du Créateur de la terre et des hauteurs du ciel.
+= Ce Coran est une parole révélée : elle vient du Créateur de la terre et des cieux élevés.
 * تَنزِيلًا | tanzîl | révélation descendue
 * الْعُلَى | al-ʿulâ | élevés, très hauts
 Pour montrer le poids de ce rappel, le verset rappelle d'où il vient. Sa grandeur se mesure à celle du Créateur de la terre et des cieux les plus hauts.
@@ -50,7 +50,7 @@ Après la création de l'univers, le verset nomme Dieu par Sa miséricorde avant
 > 7:54 10:3 25:59
 
 ## 20:6
-= Tout est à Lui : les cieux, la terre, l'espace qui les sépare, et jusqu'à ce que cache le sol humide.
+= Tout est à Lui : ce que contiennent les cieux, ce que porte la terre, ce qu'il y a entre eux, et même ce que cache le sol humide.
 * السَّمَـٰوَٰتِ | as-samâwât | les cieux
 * الثَّرَىٰ | ath-tharâ | le sol humide, la terre mouillée
 Rien n'échappe à la propriété divine, du plus haut du ciel jusqu'aux profondeurs enfouies sous la terre. Le verset embrasse l'univers entier en quatre étapes simples.
@@ -328,7 +328,7 @@ Moïse ne demande pas un simple compagnon de route, mais un véritable partenair
 * نُسَبِّحَكَ | nusabbiḥaka | nous Te glorifions
 * كَثِيرًا | kathîrâ | abondamment, beaucoup
 La demande de soutien n'est pas motivée par la recherche du prestige : à deux, ils pourront mieux servir Dieu et multiplier Sa louange.
-? Que recouvre ici le fait de « glorifier Dieu abondamment » ?
+? Que recouvre ici le fait de dire souvent la gloire de Dieu ?
 @baghawi | Al-Kalbî explique que cela signifie « afin que nous priions beaucoup pour Toi ». | نصلي لك كثيرا
 @tabari | Moïse demande l'appui de son frère Aaron afin qu'ils puissent ensemble glorifier Dieu abondamment. | أن يشدد أزره بأخيه هارون
 > 33:41 20:34 21:20
@@ -545,7 +545,7 @@ Les plantes nourrissent à la fois les humains et leurs bêtes. Mais le verset r
 > 20:128 32:27 39:21
 
 ## 20:55
-= C'est avec cette terre que Nous vous avons formés ; vous y retournerez, puis Nous vous en tirerons de nouveau.
+= C'est avec cette terre que Nous vous avons formés ; Nous vous y ramènerons, puis Nous vous en tirerons de nouveau.
 * نُعِيدُكُمْ | nuʿîdukum | Nous vous ferons retourner
 * تَارَةً | târat | une fois
 En trois temps brefs, le verset résume tout le cycle humain lié à la terre : naissance, mort et résurrection. Celui qui fait germer les plantes du sol ramènera aussi les corps à la vie.
@@ -555,7 +555,7 @@ En trois temps brefs, le verset résume tout le cycle humain lié à la terre : 
 > 71:17 7:25 30:25
 
 ## 20:56
-= Aucun de Nos signes n'a été caché à Pharaon ; il a pourtant crié au mensonge et tout refusé.
+= Nous avons mis tous Nos signes sous les yeux de Pharaon ; il a pourtant crié au mensonge et tout refusé.
 * أَرَيْنَـٰهُ | araynâhu | Nous lui avons montré
 * أَبَىٰ | abâ | il a refusé
 Pharaon n'a pas manqué de preuves : il a vu tous les signes de ses propres yeux. Son refus ne vient pas de l'ignorance, mais de l'entêtement.
@@ -685,7 +685,7 @@ Aussitôt que la crainte effleure le cœur de Moïse, la parole divine vient la 
 > 20:46 20:67 20:69
 
 ## 20:69
-= « Lance ce que tient ta main droite, et tout leur ouvrage sera avalé : ce n'est qu'un tour de magicien. Or le magicien ne gagne jamais, quel que soit l'endroit. »
+= « Lance ce que tient ta main droite, et tout leur ouvrage sera avalé : ils n'ont fait là qu'un tour de magicien. Or le magicien ne gagne jamais, quel que soit l'endroit. »
 * تَلْقَفْ | talqaf | cela avalera vivement
 * كَيْدُ سَـٰحِرٍ | kaydu sâḥir | ruse de magicien
 Le verset trace une frontière définitive entre le miracle et l'illusion : le bâton de Moïse ne se contente pas de rivaliser avec leurs cordes, il les engloutit toutes.
@@ -725,7 +725,7 @@ En quelques instants, des courtisans avides de récompense sont devenus des croy
 > 7:125 26:50 20:73
 
 ## 20:73
-= « Nous avons mis notre foi en notre Seigneur, pour qu'Il efface nos fautes, et cette magie que tu nous as imposée. Dieu vaut mieux que tout, et Lui demeure. »
+= « Nous avons mis notre foi en notre Seigneur, pour qu'Il efface nos fautes, et cette magie que tu nous as imposée. Dieu vaut mieux que tout, et rien n'est plus durable que Lui. »
 * خَطَـٰيَـٰنَا | khaṭâyânâ | nos fautes
 * أَكْرَهْتَنَا | akrahtanâ | tu nous as contraints
 Ils retournent mot pour mot la menace de Pharaon : il se vantait d'avoir un châtiment « plus durable », ils lui répondent que c'est Dieu qui est meilleur en récompense et plus durable en châtiment.
@@ -797,7 +797,7 @@ En une ligne sèche, le Coran dresse le bilan du règne de Pharaon. Lui qui pré
 > 11:97 40:29 28:41
 
 ## 20:80
-= Rappelez-vous, Enfants d'Israël : votre ennemi, Nous vous en avons libérés ; le flanc droit du mont Ṭûr fut le lieu de Notre rendez-vous ; la manne et les cailles vous furent envoyées d'en haut.
+= Enfants d'Israël, Nous vous avons libérés de votre ennemi ; le flanc droit du mont Ṭûr fut le lieu de Notre rendez-vous ; la manne et les cailles, Nous vous les avons envoyées d'en haut.
 * الطُّورِ | aṭ-ṭûr | le mont Sinaï
 * الْمَنَّ وَالسَّلْوَىٰ | al-manna wa-s-salwâ | la manne et les cailles
 Délivrance de l'esclavage, don de la révélation et nourriture tombée du ciel : trois bienfaits majeurs sont rappelés ensemble aux Enfants d'Israël afin de fonder leur gratitude.
@@ -916,7 +916,7 @@ L'entêtement de la foule se referme sur elle-même : ils refusent d'écouter Aa
 > 20:90 7:138 21:52
 
 ## 20:92
-= Moïse se tourna vers son frère : « Aaron, tu les voyais se perdre. Qu'est-ce qui t'a retenu, »
+= « Aaron, demanda Moïse, qu'est-ce qui t'a retenu, alors que tu les voyais se perdre, »
 * مَنَعَكَ | manaʿaka | t'a empêché
 * ضَلُّوٓا۟ | ḍallû | ils se sont égarés
 Moïse se tourne aussitôt vers son frère, qu'il avait laissé responsable du camp. Sa colère pour Dieu le pousse à demander des comptes sur-le-champ.

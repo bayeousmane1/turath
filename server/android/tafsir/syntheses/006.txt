@@ -30,12 +30,12 @@ Deux échéances : l'une que chacun rencontrera, l'autre que Dieu seul connaît.
 > 23:12 32:7 39:42
 
 ## 6:3
-= Au ciel comme sur la terre, c'est Lui, Dieu. Vos secrets, vos paroles dites tout haut, ce que vous gagnez par vos actes : rien ne Lui échappe.
+= Dans les cieux comme sur la terre, c'est Lui, Dieu. Vos secrets, vos paroles dites tout haut, ce que vous gagnez par vos actes : rien ne Lui échappe.
 * سِرَّكُمْ | sirrakum | ce que vous cachez
 * جَهْرَكُمْ | jahrakum | ce que vous montrez
 * تَكْسِبُونَ | taksibûn | vous acquérez, par vos actes
 Il n'y a pas de lieu où l'on serait seul.
-? Que veut dire « au ciel comme sur la terre » ?
+? Que veut dire « dans les cieux comme sur la terre » ?
 @zamakhshari | Il y est connu et reconnu comme seul Dieu. | أو هو المعروف بالإلهية أو المتوحد بالالهية فيها
 ? Que sait-Il de nous ?
 @jalalayn | Ce que nous murmurons comme ce que nous disons tout haut. | ما تسرون وما تجهرون به بينكم
@@ -613,7 +613,7 @@ Le verset dit « toucher », comme s'il s'agissait d'une main.
 > 2:39 7:36 32:20
 
 ## 6:50
-= Dis-leur : « Je ne prétends pas tenir les trésors de Dieu, ni connaître l'invisible, ni être un ange. Ma seule règle, c'est ce qui m'est révélé. » Et ajoute : « Entre l'aveugle et celui dont les yeux voient, n'y a-t-il aucune différence ? À vous d'y réfléchir. »
+= Dis-leur : « Je ne prétends pas tenir les trésors de Dieu, ni connaître l'invisible, ni être un ange. Ma seule règle, c'est ce qui m'est révélé. » Et ajoute : « Entre l'aveugle et celui dont les yeux voient, n'y a-t-il aucune différence ? N'allez-vous donc pas y réfléchir ? »
 * خَزَائِنُ | khazâʾin | les trésors
 * الْغَيْبَ | al-ghayb | l'invisible
 * مَلَكٌ | malak | un ange
@@ -969,7 +969,7 @@ On ne confie pas sa vie à ce qui s'éteint au matin.
 > 21:51 26:75 53:49
 
 ## 6:77
-= Puis il vit monter la lune : « Ceci est mon Seigneur. » Elle se coucha à son tour, et il dit : « Sans mon Seigneur pour me guider, je serais parmi ceux qui se perdent. »
+= Puis il vit monter la lune : « Ceci est mon Seigneur. » Elle se coucha à son tour, et il dit : « Si mon Seigneur ne me guide pas, je serai de ceux qui se perdent. »
 * الْقَمَرَ | al-qamar | la lune
 * بَازِغًا | bâzighan | se levant
 * الضَّالِّينَ | aḍ-ḍâllîn | les égarés

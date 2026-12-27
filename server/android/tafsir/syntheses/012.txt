@@ -10,7 +10,7 @@ Trois lettres, puis une histoire complète, du début à la fin. C'est la seule 
 > 10:1 26:2 28:2
 
 ## 12:2
-= C'est en arabe que ce Coran vous arrive, envoyé par Nous, afin que vous puissiez le saisir.
+= C'est en arabe que Nous avons fait descendre ce Coran, pour que vous en saisissiez le sens.
 * عَرَبِيًّا | ʿarabiyyan | en arabe
 * تَعْقِلُونَ | taʿqilûn | vous comprenez
 On raconte à quelqu'un dans la langue où il rêve.
@@ -32,7 +32,7 @@ Jalousie, puits, prison, puis pardon : tout ce que vit une famille tient ici.
 > 11:49 28:44 20:99
 
 ## 12:4
-= Joseph se confia à son père : « J'ai vu onze étoiles, et le soleil, et la lune, tous prosternés devant moi. »
+= « Père, dit Joseph, j'ai vu onze étoiles, et avec elles le soleil et la lune : tous se prosternaient devant moi. »
 * أَبَتِ | abati | mon père
 * كَوْكَبًا | kawkaban | étoiles, astres
 * سَاجِدِينَ | sâjidîn | prosternés
@@ -711,7 +711,7 @@ Toute l'Égypte dans la main, et ce verset dit : il y a mieux.
 > 16:41 93:4 87:17
 
 ## 12:58
-= Un jour, ses frères se présentèrent devant lui. Joseph sut aussitôt qui ils étaient ; eux ne se doutaient de rien.
+= Quand ses frères se présentèrent devant lui, Joseph sut aussitôt qui ils étaient ; eux ne le reconnurent pas.
 * فَعَرَفَهُمْ | fa-ʿarafahum | il les reconnut
 * مُنكِرُونَ | munkirûn | ne reconnaissant pas
 « Ils ne se douteront de rien » : la promesse du puits s'accomplit.
@@ -860,7 +860,7 @@ Le lecteur sait ce que les frères ignorent. À leur tour d'être accusés de ce
 > 12:76 12:82 86:16
 
 ## 12:71
-= Les frères revinrent sur leurs pas : « Quel objet vous manque-t-il ? »
+= Les frères se tournèrent vers ceux qui les appelaient : « Que vous manque-t-il ? »
 * تَفْقِدُونَ | tafqidûn | vous avez perdu
 Ils ne crient pas, ils demandent. Leur conscience est tranquille, pour une fois.
 ? Que montre leur question ?
@@ -1121,7 +1121,7 @@ Il les tenait enfin. Il ne leur fait même pas la morale.
 > 24:22 42:40 15:85
 
 ## 12:93
-= Partez avec ma tunique que voici, étendez-la sur le visage de mon père, et ses yeux verront de nouveau. Puis revenez tous ici, avec les vôtres. »
+= Partez avec ma tunique que voici, étendez-la sur le visage de mon père, et ses yeux verront de nouveau. Puis amenez-moi tous les vôtres, sans exception. »
 * بِقَمِيصِي | bi-qamîṣî | ma tunique
 * بَصِيرًا | baṣîran | voyant
 Une tunique avait éteint ses yeux. Une tunique va les rallumer.
@@ -1276,7 +1276,7 @@ On peut vivre toute sa vie au milieu des signes, et n'en lire aucun.
 > 21:32 51:20 3:190
 
 ## 12:106
-= Chez la plupart d'entre eux, la foi en Dieu reste mêlée : ils Lui associent encore d'autres divinités.
+= Chez la plupart d'entre eux, croire en Dieu ne va jamais sans Lui donner des associés.
 * مُّشْرِكُونَ | mushrikûn | qui donnent des associés
 On peut croire en Dieu et compter sur autre chose.
 ? Comment croire et associer à la fois ?
