@@ -78,6 +78,14 @@ KAMIL = """async png=>{const K=window.TurathKamil,avant=K.onmessage,attente={},r
 class Site(http.server.SimpleHTTPRequestHandler):
     """Le site d'essai : l'édition web sous /app/, la page des participants du Kamil sous /k/."""
     racines = {}
+    coupe = False
+
+    def do_GET(self):
+        # Rien ne passe : le serveur ferme sans répondre, comme un Wi-Fi sans Internet. L'appareil, lui, se croit en ligne.
+        if Site.coupe:
+            self.close_connection = True
+            return
+        super().do_GET()
 
     def translate_path(self, path):
         chemin = path.split('?')[0].split('#')[0]
@@ -751,15 +759,24 @@ def second_temps(navigateur, iphone, site, web, fichiers, captures):
     (web / 'web.js').write_text(js_web + '\nwindow.__neuve=2;\n', encoding='utf-8')
     change = sorted(n for n in fichiers if n.startswith('tafsir/'))[0]
     (web / change).write_bytes((web / change).read_bytes() + b' ')
+    ancienne, neuve = fichiers[change], (web / change).read_bytes()
+    lire = "n=>fetch(n).then(r=>r.arrayBuffer()).then(b=>b.byteLength,()=>'absent')"
     neufs = edition.sceller(web, '9.9.9')
     js("navigator.serviceWorker.ready.then(g=>g.update())")
     jusqua(p, "navigator.serviceWorker.ready.then(g=>!!g.waiting)", True, 25)
     assert js("window.__neuve") is None and js(etat)['v'] == avant['v'], 'l’ancienne version reste en place tant qu’on est dedans'
+    # Elle prend la place alors que rien ne passe (un Wi-Fi sans Internet) : l'explication qui a changé s'ouvre encore, dans son ancien exemplaire.
+    Site.coupe = True
     p.reload()
     assert attendre(p, "window.__neuve===2", 15000), 'la nouvelle version a pris la place'
     apres = js(etat)
-    assert apres['v'].startswith('9.9.9+') and apres['total'] == len(neufs), apres
-    # Seul ce qui a changé est à reprendre ; l'ancien exemplaire a quitté la mémoire de l'appareil.
+    assert apres['v'].startswith('9.9.9+') and apres['total'] == len(neufs) and apres['l'] == [change], apres
+    assert js(lire, change) == len(neuve) - 1, 'l’ancien exemplaire est parti avant l’arrivée du nouveau'
+    gardes = js("caches.open('turath-app-1').then(c=>c.keys()).then(k=>k.map(q=>q.url))")
+    assert sorted(gardes) == sorted([f'{site}app/{change}?e={ancienne}', *(f'{site}app/{n}?e={e}' for n, e in neufs.items() if n != change)]), 'seul un contenu attend son remplaçant'
+    # Le réseau revient : le nouvel exemplaire se range, et l'ancien quitte la mémoire de l'appareil.
+    Site.coupe = False
+    assert js(lire, change) == len(neuve)
     jusqua(p, ranges, len(neufs), 30)
     cles = js("caches.open('turath-app-1').then(c=>c.keys()).then(k=>k.map(q=>q.url))")
     assert sorted(cles) == sorted(f'{site}app/{n}?e={e}' for n, e in neufs.items()), 'les clés rangées ne sont pas celles de la nouvelle version'
