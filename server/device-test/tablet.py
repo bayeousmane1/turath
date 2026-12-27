@@ -256,6 +256,7 @@ def retrouver():
 
 def essayer_rappel():
     """Android montre-t-il vraiment la notification ? Son icône est un des dessins que la réduction pourrait retirer."""
+    aller('Heures de prière')
     toucher('Réglages et rappels')
     toucher('Écouter')
     for _ in range(12):
@@ -355,6 +356,22 @@ def sans_panne():
     assert not lignes, lignes[:8]
 
 
+rates = []
+
+
+def passage(faire, *a):
+    """Chaque passage est indépendant : s'il échoue, on le note, on repart de l'accueil, et l'on voit tous les arrêts en une fois."""
+    try:
+        faire(*a)
+    except (AssertionError, RuntimeError, subprocess.SubprocessError) as e:
+        rates.append(f'{faire.__name__} : {e}')
+        print('RATÉ', rates[-1], flush=True)
+        with suppress(Exception):
+            capture('Rate-' + faire.__name__)
+        fermer()
+        lancer()
+
+
 def installer(apk, *options):
     # Un APK de mise au point demande « -t » ; celui que l'on donne s'installe comme n'importe quelle application.
     assert 'Success' in adb('install', *options, apk).decode(), apk
@@ -364,14 +381,18 @@ def a_cote(apk):
     """« TURÂTH Essai », à côté de l'application en place : il démarre vide, ne voit rien d'elle, et elle garde tout, même après son retrait."""
     global PAQUET
     en_place, PAQUET = PAQUET, 'org.turath.app.essai'
-    installer(apk)
-    lancer()
-    aller('Favoris et notes')
-    capture('02-A-cote')
-    assert not chercher('Versets gardés', essais=2) and not rappels(), 'TURÂTH Essai voit ce que garde l’application en place'
-    sans_panne()
-    fermer()
-    PAQUET = en_place
+    try:
+        installer(apk)
+        lancer()
+        capture('02-A-cote')
+        aller('Favoris et notes')
+        affiche('Rien pour l’instant', 'TURÂTH Essai voit les versets de l’application en place')
+        aller('Heures de prière')
+        affiche('Choisir ma ville', 'TURÂTH Essai voit la ville de l’application en place')
+        sans_panne()
+        fermer()
+    finally:
+        PAQUET = en_place
     assert rappels(), 'Les rappels de l’application en place ont disparu'
     revenir()
     retrouver()
@@ -401,7 +422,7 @@ try:
     capture('00-Accueil')
     remplir()
     if essai:
-        a_cote(essai)
+        passage(a_cote, essai)
     if precedent:
         installer(nouveau, '-r')
         print('PASS installé par-dessus le précédent', flush=True)
@@ -420,14 +441,9 @@ try:
     assert 'DEBUGGABLE' not in drapeaux and 'TEST_ONLY' not in drapeaux, drapeaux
     lancer()
     retrouver()
-    essayer_rappel()
-    ecouter()
-    lire_pdf()
-    sauvegarder()
-    cercle()
-    sans_panne()
-    tailles()
-    sans_panne()
+    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, cercle, sans_panne, tailles, sans_panne):
+        passage(faire)
+    assert not rates, ' ; '.join(rates)
 finally:
     with suppress(Exception):
         capture('Fin')
