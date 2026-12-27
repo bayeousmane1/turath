@@ -433,6 +433,11 @@ def check_studio(browser, route, entry, width, height, capture):
     p.evaluate("location.hash='studio'")
     p.wait_for_selector('.st-projet')
     assert '5 pages' in texte('.st-projet') and '1 retour à travailler' in texte('.st-projet')
+    # La touche Retour d'Android (Échap ici) referme la feuille pour de bon.
+    p.locator('.st-projet [data-st^="menu:"]').click()
+    p.wait_for_selector('#st-dialogue[open]')
+    p.keyboard.press('Escape')
+    attendre(p, "!document.querySelector('#st-dialogue')")
     p.locator('.st-projet [data-st^="menu:"]').click()
     p.locator('#st-dialogue [data-st^="dupliquer:"]').click()
     attendre(p, "document.querySelectorAll('.st-projet').length===2")

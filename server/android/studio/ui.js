@@ -41,6 +41,8 @@ function ondeSvg(onde,n=56){
 function dialogue(html,large){
  $('#st-dialogue')?.remove();
  const d=document.createElement('dialog');d.id='st-dialogue';d.className='st-dialogue'+(large?' st-large':'');
+ // Fermée par la touche Retour ou Échap, la feuille s'en va comme par son bouton.
+ d.addEventListener('close',()=>d.remove());
  d.innerHTML=html+bouton('fermer','Fermer','st-discret');document.body.append(d);d.showModal();return d
 }
 const fermerDialogue=()=>$('#st-dialogue')?.remove();

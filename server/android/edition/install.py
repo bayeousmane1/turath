@@ -37,6 +37,12 @@ def quran(s):
     s = once(s, 'return {init,render,mounted,beforeRender};', api)
     s = once(s, "if(id==='saved')return saved();if(id==='study'){QuranStudy.init(getCorpus());return study()}if(id==='about'){QuranStudy.init(getCorpus());return about()}", "if(id==='about')return about();")
     s = once(s, "if(id==='study')QuranStudy.mounted();", '')
+    # Dans l'application, la case du service vocal du navigateur n'est pas dessinée : la chercher arrêtait l'écran avant sa phrase d'accueil.
+    s = once(s, "$('#q-remote-consent').disabled=true;$('#q-remote-consent').closest('label').hidden=true;", '')
+    # Appareil plein : une note qui n'a pas pu être gardée n'est plus annoncée « enregistrée », et la raison est dite simplement.
+    s = once(s, "save();$('#q-modal')?.close();n('Note privée enregistrée.')", "const garde=save();$('#q-modal')?.close();if(garde)n('Note privée enregistrée.')")
+    s = once(s, "n('Stockage Coran indisponible : les changements ne seront pas conservés.')",
+             "n(saveError?'Tes réglages du Coran sont illisibles : ce changement ne sera pas gardé. Fais une sauvegarde dans les Paramètres.':'L’appareil manque de place : ce changement n’a pas pu être gardé.')")
     # L'export et l'import du carnet passent par la sauvegarde unique des Paramètres.
     a, b = s.index("else if(a==='export-private')"), s.index("else if(a==='remove-voice')")
     s = s[:a] + s[b:]

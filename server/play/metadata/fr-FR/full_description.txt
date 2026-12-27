@@ -1,35 +1,46 @@
-Ouvre le Coran là où tu t’es arrêté. Retrouve une sourate, un mot arabe ou une référence comme 2:255, puis garde un signet pour y revenir.
+TURÂTH veut dire héritage. L’application réunit ce qui accompagne une journée, du Fajr à l’Isha : le Coran et son explication, les heures de prière, les wirds, et les lectures du dahira. Elle est gratuite, sans publicité ni traceur, pensée pour les dahiras du Sénégal et de la diaspora. Aucun compte n’est nécessaire pour lire, prier, apprendre ou organiser un Khatm.
 
-Révise à ton rythme
+COMPRENDRE
 
-Choisis un passage, récite de mémoire et révèle chaque verset pour le comparer au texte. Ajoute les versets de ton choix au calendrier de révision. Tu peux reprendre un passage demain ou espacer tes retours. Cette activité fonctionne sans microphone.
+• Le texte arabe, sa phonétique et la traduction du sens en français.
+• Les 6 236 versets ont chacun leur explication, en français simple, rédigée d’après seize commentaires arabes classiques, de Ṭabarî aux Jalâlayn. Chaque avis porte le nom de son auteur.
+• Retrouve une sourate, un mot arabe ou une référence comme 2:255.
+• Lis en Hafs, ou page par page dans un Mushaf Warsh imprimé, à télécharger juz par juz.
 
-Suis une récitation avec le Direct intelligent
+PRIER
 
-Quand tu lances l’écoute, le modèle embarqué propose des références à partir du son capté par le microphone. Le mode Prière agrandit le texte. Après l’arrêt, tu peux revoir les versets proposés et choisir ceux à travailler. La reconnaissance est expérimentale. Le bruit, les pauses ou des passages ressemblants peuvent fausser les résultats. Elle ne donne aucune note et ne valide pas la récitation.
+• Heures de prière pour plus de 35 000 villes et villages, calculées sur ton appareil et réglables sur ta mosquée. Rappels, widget, et tableau du mois à partager.
+• Qibla à la boussole, d’après le ciel, sur la carte ou à travers la caméra.
+• Wirds avec compteur ou chapelet, et ta place gardée.
+• Carnet de douas privé, que tu peux fermer par un code.
+• Écoute & Trajet : sourates et khassaïdes à la suite, écran éteint, avec une minuterie de sommeil.
 
-Explore le patrimoine ouest-africain
+RASSEMBLER
 
-Découvre les écrits en arabe et en wolofal, les textes de la tradition mouride à Touba et les manuscrits de Tombouctou. Chaque notice indique la provenance du document. Ajoute ton exemplaire pour le lire dans TURÂTH.
+• Khatm Kamil : tu partages un lien ou un QR code, chacun prend sa part et la lit sur son téléphone, sans rien installer. Tu suis l’avancement, sur ton écran ou sur une télévision.
+• Séance de dahira : le programme, l’heure, le lieu et le Kamil sur une seule fiche.
+• Mes Dollu : prépare une lecture à plusieurs, page après page.
 
-Prépare tes lectures
+APPRENDRE
 
-Ouvre un PDF, agrandis un feuillet ou écoute un fichier de ton appareil. La régie verticale associe l’audio à un minutage que tu peux importer ou créer pendant l’écoute. Elle prépare un écran pour la projection.
+• Apprentissage : choisis un passage, écoute-le, récite-le de mémoire. Le micro révèle les mots au fil de ta voix.
+• Direct : l’application suit une récitation et propose les versets reconnus. Le mode Prière les affiche en grand.
+La reconnaissance se fait sur l’appareil, sans envoyer ta voix. Elle peut se tromper, surtout dans le bruit. Elle ne juge pas le tajwîd et ne remplace pas un maître.
 
-Les carnets de wirds offrent un compteur par passage, la reprise, un suivi privé et un mode de lecture libre. Importe les livrets que tu es autorisé à conserver. Les aides à la lecture ne remplacent pas la transmission par ton guide.
+TRANSMETTRE
 
-Partage un Coran entier dans une assemblée
+• Patrimoine Soufi : les maîtres du Sénégal et d’Afrique de l’Ouest, leurs vies, leurs lieux, leurs écrits.
+• Qaṣâ’id des Cheikhs, vers par vers. Elles arrivent une par une.
+• Tes propres livres en PDF, Word ou EPUB, avec tes notes et tes signets.
+• Studio de répétition pour ton kourel : le texte et le son ensemble, un passage en boucle.
+• Calendrier spirituel : la date de l’hégire et les temps forts de l’année. Une date calculée peut différer d’un jour de l’annonce officielle.
 
-Crée un Khatm Kamil et affiche son QR code. Chacun le vise avec son téléphone, prend une part et la lit, sans installer l’application ni créer de compte. Tu suis l’avancement en direct, sur ton écran ou sur une télévision. Sans Internet, ton appareil peut servir la page sur son Wi-Fi.
+LE CERCLE, SI TU LE VEUX
 
-Trouve la direction de la Qibla
+Pose une question, réponds, propose un livre à un autre membre. Un compte est demandé pour publier ou écrire. Tu peux signaler un message, bloquer une personne et demander l’effacement de ton compte depuis l’application. Aucun paiement ne passe par TURÂTH.
 
-La boussole corrige le nord magnétique et affiche sa précision. Tu peux la vérifier avec le soleil, la lune ou l’ombre d’un stylo, regarder la ligne sur une carte, ou la voir à travers la caméra. Ta position et l’image de la caméra restent sur ton appareil. Tu peux aussi choisir ta ville sans donner ta position.
+SANS INTERNET
 
-Partage dans le Cercle
+Le Coran, les explications, les heures de prière, la Qibla, les wirds et tes livres marchent sans connexion. Écouter un récitant, télécharger un livret ou partager un Khatm en demande une.
 
-Dans le Cercle des savants, pose une question, cite un ouvrage dans ta réponse, suis un auteur ou retrouve tes échanges privés. Tu peux aussi proposer un livre, écrire au vendeur et réserver un exemplaire.
-
-Il faut une connexion et une adresse confirmée pour accéder au Cercle. Pour publier, rends ton profil visible aux membres. Vérifie le prix proposé, marge comprise, avant de mettre un livre en ligne. L’équipe peut modérer les publications. Aucun paiement ne passe par l’application.
-
-La lecture du texte coranique et les exercices de mémoire fonctionnent hors ligne sans compte. Les services audio en ligne nécessitent une connexion.
+Confidentialité : ce que tu écris, ta position et ta voix restent sur ton appareil. Le détail est sur la page « Confidentialité ».

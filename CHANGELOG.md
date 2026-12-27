@@ -327,6 +327,12 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Le site se contrôle à chaque envoi : ses pages sont comparées à leurs sources, puis ouvertes comme par un visiteur. Un fichier manquant, une page vide ou un accueil illisible sans JavaScript fait échouer le contrôle.
 - Compilation : les outils de GitHub sont fixés à une version exacte, et les essais de l'atelier des voix ont leur propre tâche, lancée seulement quand ils sont concernés. Dans un dépôt privé, la recette et les fichiers gardés s'allègent d'eux-mêmes, sans jamais retirer le dernier APK de la branche principale.
 
+### Finitions avant le lancement
+- Livres : quitter un livre pendant qu'il s'ouvre n'affiche plus un message technique en anglais. Un message qui ne vient pas de TURÂTH n'est plus montré tel quel : « Cela n'a pas marché. Réessaie. »
+- Studio : une feuille fermée par la touche Retour s'en va vraiment, au lieu de rester à l'écran.
+- Coran : une note privée n'est plus annoncée « enregistrée » quand l'appareil n'a plus de place. Le message dit ce qui s'est passé : « L'appareil manque de place : ce changement n'a pas pu être gardé. »
+- Coran, écran de la voix : une erreur interne à l'ouverture laissait l'état sur « Le micro est éteint ». L'écran dit de nouveau « Tout se passe sur ton appareil, sans Internet. »
+
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
 - Écoute & Trajet : 27 essais des règles et du lecteur, service Android essayé sur un Android 15 simulé, écran contrôlé à quatre tailles avec des récitants joués par l'essai. Non vérifié sur un téléphone réel : le son des récitants et le silence entre deux versets, la lecture écran éteint sur un long trajet, les boutons du casque et de la voiture.

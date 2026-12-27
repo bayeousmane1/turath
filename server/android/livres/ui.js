@@ -136,7 +136,8 @@ const Livres=(()=>{
   }
   const seul=oui=>document.body.classList.toggle('lr-seul',oui);
   function quitter(){
-    const x=lecture;lecture=null;clearTimeout(minuterie);seul(false);
+    // Un livre encore en train de s'ouvrir est abandonné : sa suite ne doit plus rien toucher.
+    const x=lecture;lecture=null;tour++;clearTimeout(minuterie);seul(false);
     for(const u of urls.splice(0))URL.revokeObjectURL(u);
     if(!x)return;
     x.fin?.();x.audio?.pause();x.oeil?.disconnect();x.planches?.fermer();
@@ -402,7 +403,8 @@ const Livres=(()=>{
     supprimer(){$('#lr-sur').innerHTML=`<div class="lr-sur"><p>Supprimer « ${e(lecture.f.titre)} » ? Ses signets et ses notes partent aussi.</p><div class="t-control">${bouton('oublier:'+lecture.f.id,'corbeille','Supprimer','lr-oui')}<button type="button" data-lr="modifier">Garder</button></div></div>`;$('#lr-sur').scrollIntoView({block:'nearest'})},
     async oublier(id){await M.supprimer(id);fiches.delete(id);if(lecture)lecture.change=false;location.replace('#livres');notice('Livre supprimé.')}
   };
-  const signaler=err=>{if(err)notice(err.message||'Cela n’a pas marché.')};
+  // Seules nos propres phrases sont montrées : une erreur du moteur est en anglais et ne dit rien au lecteur.
+  const signaler=err=>{if(err)notice(err.name==='Error'&&err.message||'Cela n’a pas marché. Réessaie.')};
   main.addEventListener('click',ev=>{
     const b=ev.target.closest('[data-lr]');
     if(b){

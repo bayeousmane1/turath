@@ -182,6 +182,15 @@ def check_livres(browser, route, entry, width, height, capture):
     expect(page.locator('.lr-reprise, .lr-etagere').first).to_be_visible()
     page.goto(entry + livre)
     expect(page.locator('h2.lr-titre', has_text='La fin')).to_be_in_viewport()
+    # Quitter un livre pendant qu'il s'ouvre : il se referme sans un mot, et surtout sans phrase technique.
+    page.goto(entry + '#livres')
+    expect(page.locator('.lr-reprise, .lr-etagere').first).to_be_visible()
+    page.evaluate("""h => new Promise(fini => {
+        document.querySelector('#status').textContent = '';
+        addEventListener('hashchange', () => { location.hash = '#livres'; setTimeout(fini, 700) }, {once: true});
+        location.hash = h })""", livre)
+    expect(page.locator('.lr-reprise, .lr-etagere').first).to_be_visible()
+    assert page.locator('#status').text_content() == '', page.locator('#status').text_content()
     # EPUB : titre et auteur du livre, aucun script exécuté.
     ajouter('livre.epub', 'application/epub+zip', epub(), ['Le puits'])
     expect(page.locator('#lr-corps')).to_contain_text('Son eau est claire.')

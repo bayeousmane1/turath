@@ -197,6 +197,9 @@ with sync_playwright() as pw:
         page.locator('#ap-texte').click()
         assert cache.count()==mots-1 and page.locator('#ap-texte .ap-aide').count()==1
         capture(page,f'Revision-{width}')
+        # Retrouver un verset à la voix : avec le micro de l'appareil, l'écran va jusqu'à sa phrase d'accueil.
+        page.goto(entry+'#quran/voice')
+        expect(page.locator('#q-voice-status')).to_have_text('Tout se passe sur ton appareil, sans Internet.')
         page.goto(entry+'#revision/marques')
         expect(page).to_have_url(entry+'#apprendre/marques')
         assert page.evaluate("sent.at(-1).action")=='stop'
