@@ -213,7 +213,16 @@ with sync_playwright() as p:
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()
     expect(page.get_by_role('heading',name='Rejoindre le cercle.')).to_be_visible()
+    # Les règles se lisent avant de rejoindre : rejoindre, c'est les accepter. Elles se relisent depuis « Compte et données ».
+    expect(page.get_by_role('heading',name='Les règles du Cercle')).to_be_visible()
+    expect(page.locator('.rules li')).to_have_count(6)
+    expect(page.locator('.rules')).to_contain_text('Ni insulte, ni haine, ni harcèlement, ni menace.')
+    expect(page.get_by_text('En rejoignant le Cercle, tu acceptes ces règles.')).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+    page.screenshot(animations='disabled',path='previews/Cercle-rejoindre.png',full_page=True)
     page.get_by_role('button',name='Compte et données',exact=True).click()
+    expect(page.get_by_role('heading',name='Les règles du Cercle')).to_be_visible()
+    expect(page.locator('.rules li')).to_have_count(6)
     page.get_by_role('button',name='Envoyer ma demande de suppression').click()
     assert not removals
     page.get_by_role('checkbox',name='Je souhaite demander',exact=False).check()
