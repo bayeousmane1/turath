@@ -2,6 +2,8 @@
 const RACCOURCIS=[['apprendre','apprendre','Apprendre'],['mushaf','page','Mushaf Warsh'],['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['qasaid','qasaid','Qaṣâ’id'],['quran/collection','audio','Récitants']];
 /* Les outils du dahira sans carte à eux se rangent sous celle du Khatm Kamil. */
 const DAHIRA=[['seance','seance','Séance de dahira','Le programme du soir, un seul QR Code pour tous'],['dollu','read','Mes Dollu et distribution','Tes recueils à réciter, à partager avec ton cercle']];
+/* Tawfeex, l'espace d'échanges, a sa carte à son nom : sur téléphone, la barre du haut n'en montre que l'icône. */
+const TAWFEEX=['circle','Tawfeex','Questions, livres et partages de la communauté'];
 /* La première fois, une phrase dit ce qu'est TURÂTH ; elle reste le temps de cette première visite. */
 const ACCUEIL_VU='turath.accueil.vu';let premiereVisite=null;
 function bienvenue(commence){
@@ -15,7 +17,7 @@ function accueil(){
   const q=Quran.reading(),v=q.current,s=q.corpus.data.surahs[v.s-1],commence=v.key!=='1:1'||q.started;
   const date=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
   const court=RACCOURCIS.filter(([c])=>present(c)).slice(0,6);
-  const outils=DAHIRA.filter(([c])=>present(c)).map(l=>utility(...l)).join(''),dahira=outils&&`<div class="t-dahira">${outils}</div>`;
+  const outils=DAHIRA.filter(([c])=>present(c)).map(l=>utility(...l)).join(''),dahira=(outils&&`<div class="t-dahira">${outils}</div>`)+(CERCLE?`<div class="t-tawfeex">${utility(CERCLE,...TAWFEEX)}</div>`:'');
   // L'invitation des heures de prière n'est pas dans cette suite : tant que la ville n'est pas choisie, elle tient la place qu'elles auront, tout en haut.
   const cartes=[...espaces].filter(([n])=>n!=='prieres').map(([n,x])=>(x.accueil?.()||'')+(n==='kamil'?dahira:'')).join('')+(espaces.has('kamil')?'':dahira);
   return `<section class="t-home">

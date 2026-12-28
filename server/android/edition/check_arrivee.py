@@ -29,6 +29,10 @@ def check_arrivee(browser, route, entry, width, height, capture):
     lus = p.evaluate("[...document.querySelectorAll('.t-dahira a')].map(a=>a.innerText.replace(/\\s+/g,' ').trim())")
     assert lus == ['Séance de dahira Le programme du soir, un seul QR Code pour tous', 'Mes Dollu et distribution Tes recueils à réciter, à partager avec ton cercle'], lus
     assert p.evaluate("[...document.querySelectorAll('.t-dahira a')].every(a=>a.getBoundingClientRect().height>=44)")
+    # Tawfeex a sa carte à son nom, juste après : sur téléphone, la barre du haut n'en montre que l'icône.
+    assert ordre[i + 4] == 't-tawfeex', ordre[i:i + 6]
+    assert p.evaluate("[...document.querySelectorAll('.t-tawfeex a')].map(a=>[a.getAttribute('href'),a.innerText.replace(/\\s+/g,' ').trim(),a.getBoundingClientRect().height>=44])") == [
+        ['/actions/circle', 'Tawfeex Questions, livres et partages de la communauté', True]]
     assert p.evaluate(DEBORDE) == [], p.evaluate(DEBORDE)
     # Sous le nom de la sourate, aucun point de séparation ne reste seul au bout d'une ligne.
     assert p.evaluate(SEUL) == [], p.evaluate(SEUL)
@@ -36,6 +40,7 @@ def check_arrivee(browser, route, entry, width, height, capture):
         poser_theme(p, theme)
         lisible(p, '.t-bienvenue', f'accueil, bienvenue, thème {theme}')
         lisible(p, '.t-dahira', f'accueil, outils du dahira, thème {theme}')
+        lisible(p, '.t-tawfeex', f'accueil, Tawfeex, thème {theme}', degrades=True)
     poser_theme(p, THEMES[0])
     capture(p, f'Accueil-arrivee-{width}')
 

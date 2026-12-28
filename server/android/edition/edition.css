@@ -30,6 +30,13 @@ body[data-space=home] .workspace>main{padding-top:0}
 .t-bienvenue b{color:var(--text);font-weight:650}
 .t-home>.pr-vierge{margin:0 0 12px}
 .t-dahira{margin-top:12px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Tawfeex : sa carte sur l'accueil, à son nom. */
+.t-tawfeex{margin-top:12px}
+.t-tawfeex .t-entry{padding:16px;border-color:#0b4a3d;background:#0d5546 linear-gradient(120deg,#0b4a3d,#0f6652 58%,#17755f);color:#fffaf0}
+.t-tawfeex .t-disc{background:#ffffff24;color:#f4d99a}
+.t-tawfeex strong{font-family:var(--book);font-size:20px;font-weight:600;letter-spacing:.01em}
+.t-tawfeex .t-entry small{color:#e3eee8}
+.t-tawfeex .t-entry>svg{color:#f4d99a}
 @media(max-width:650px){.t-dahira{grid-template-columns:1fr}}
 .t-home .t-hero{position:relative;display:flex;align-items:center;min-height:clamp(260px,33vw,366px);padding:clamp(25px,4.7vw,60px);background:#092f2e;border-radius:var(--curve);isolation:isolate;overflow:hidden;border:0;box-shadow:0 12px 30px -15px #082f3044}
 .t-hero .t-landscape{position:absolute;height:100%;width:100%;inset:0;z-index:-2}
@@ -137,7 +144,7 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
 @media(min-width:901px){
   body:not(.learn-active) .shell{grid-template-columns:222px minmax(0,1fr)}
   .shell .sidebar{background:var(--panel);border-color:var(--line)}
-  /* Le menu tient à l'écran d'une tablette couchée : la recherche et le Cercle sont déjà en haut. Un fondu dit qu'il continue. */
+  /* Le menu tient à l'écran d'une tablette couchée : la recherche et Tawfeex sont déjà en haut. Un fondu dit qu'il continue. */
   .shell .sidebar{gap:12px}
   #main-nav{scrollbar-width:thin;padding-bottom:18px;mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
   #main-nav a{min-height:34px;padding-block:5px}
