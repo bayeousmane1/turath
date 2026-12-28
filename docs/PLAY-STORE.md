@@ -51,6 +51,8 @@ Google déconseille les mots de prix ou de classement (« gratuit », « meilleu
 | Accès à l'application | Tout est ouvert sans compte, sauf le Cercle. Donne à Google un compte d'essai du Cercle : une adresse e-mail et son mot de passe, créés pour cela. |
 | Public cible | 13 ans et plus. En dessous, Google applique des règles prévues pour les applications d'enfants. |
 | Application d'actualités, de santé, de finance, d'État | Non |
+| Identifiant publicitaire | Non : l'application n'en utilise pas |
+| Autorisations | Aucune de celles que Google soumet à un formulaire (SMS, journal d'appels, tous les fichiers, position en arrière-plan). La position, le micro et la caméra ne servent que pendant que l'écran qui en a besoin est ouvert. |
 | Suppression de compte | L'adresse du site, suivie de `compte/`. La page donne les étapes, ce qui est supprimé et le délai. |
 
 **Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (le Cercle), avec signalement et blocage.
