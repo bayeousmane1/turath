@@ -1,4 +1,5 @@
 """Android-only, no JavaScript interface. Local links require a foreground user gesture."""
+import os
 from pathlib import Path
 
 # « debug » sert à mettre au point. « essai » est la version donnée à ceux qui essaient l'application : une vraie version de diffusion (non débogable, code et
@@ -64,6 +65,11 @@ def install(app):
     s=gradle.read_text()
     assert s.count("applicationId 'org.turath.app'")==1
     assert "versionCode 90; versionName '0.9.0'" in s
+    # Le Play Store refuse deux envois qui portent le même numéro : un lancement à la main de la compilation peut en donner un plus grand.
+    numero=os.environ.get('TURATH_NUMERO','').strip()
+    if numero:
+        assert numero.isdigit() and 90<int(numero)<2100000000,numero
+        s=s.replace("versionCode 90; versionName '0.9.0'",f"versionCode {int(numero)}; versionName '0.9.0'")
     s=s.replace('compileSdk 35','compileSdk 36').replace('targetSdk 35','targetSdk 36')
     assert s.count(" compileOptions {")==1 and 'buildTypes' not in s
     s=s.replace(" compileOptions {",VARIANTES+BIBLIOTHEQUES+" compileOptions {")

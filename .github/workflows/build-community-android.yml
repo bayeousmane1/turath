@@ -1,6 +1,11 @@
 name: TURATH 0.9.0 - Application Android
 on:
   workflow_dispatch:
+    inputs:
+      numero:
+        description: "Numéro de version pour le Play Store, plus grand à chaque envoi (91, 92…). Vide : 90."
+        required: false
+        default: ''
   push:
     branches: [feat/community-cloud-client, atelier-0.9, preparation-diffusion]
     paths:
@@ -18,6 +23,8 @@ concurrency:
 jobs:
   android_asr:
     runs-on: ubuntu-24.04
+    env:
+      TURATH_NUMERO: ${{ inputs.numero }}
     # 15 à 20 minutes d’ordinaire ; bien plus quand les paquets du système arrivent au compte-gouttes.
     timeout-minutes: 60
     steps:
@@ -318,6 +325,37 @@ jobs:
           path: turath-v041/android-build/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 7
+      - name: Signer le bundle pour le Play Store, si la clé d'envoi est enregistrée
+        env:
+          CLE: ${{ secrets.TURATH_CLE_ENVOI }}
+          EMPREINTE: 970d8166d42dcffe425df867e4c657c0d110d35725848693eb0f85ddd26bc467  # du certificat, publique
+        run: |
+          set -euo pipefail
+          # Le Play Store n'accepte qu'un bundle signé. La clé d'envoi sert seulement à prouver d'où vient le fichier :
+          # la clé qui signe l'application installée reste chez Google (« Signature d'application Play »).
+          if [ -z "$CLE" ]; then
+            echo "::notice::Secret TURATH_CLE_ENVOI absent : le bundle reste sans signature, le Play Store ne le prendra pas tel quel."
+            exit 0
+          fi
+          dossier="$RUNNER_TEMP/envoi"
+          mkdir -p "$dossier" play
+          printf '%s' "$CLE" | tr -d '[:space:]' | base64 -d > "$dossier/envoi.p12" || true
+          keytool -exportcert -keystore "$dossier/envoi.p12" -storetype PKCS12 -storepass turath-envoi -alias turath-envoi 2>/dev/null | sha256sum | grep -q "^$EMPREINTE " || { echo "::error::Le secret TURATH_CLE_ENVOI n'est pas la clé attendue : recopiez le fichier entier."; exit 1; }
+          cp turath-v041/android-build/app/build/outputs/bundle/release/app-release.aab play/TURATH-0.9.0-Play-Store.aab
+          jarsigner -keystore "$dossier/envoi.p12" -storetype PKCS12 -storepass turath-envoi -sigalg SHA256withRSA -digestalg SHA-256 play/TURATH-0.9.0-Play-Store.aab turath-envoi > /dev/null
+          rm -f "$dossier/envoi.p12"
+          jarsigner -verify play/TURATH-0.9.0-Play-Store.aab | grep -q "jar verified"
+          unzip -l play/TURATH-0.9.0-Play-Store.aab | grep -q "META-INF/TURATH-E.RSA"
+          sha256sum play/TURATH-0.9.0-Play-Store.aab
+          echo "BUNDLE_SIGNE=1" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ env.BUNDLE_SIGNE == '1' }}
+        with:
+          # Le fichier à envoyer dans la Play Console : dézipper, puis choisir le .aab.
+          name: TURATH-0.9.0-Play-Store
+          path: play/*.aab
+          if-no-files-found: error
+          retention-days: 14
   menage:
     # Dépôt privé : 500 Mo de fichiers gardés au plus. Une fois la nouvelle version compilée et contrôlée, les fichiers des compilations d'avant s'en vont.
     # Le dernier APK de la branche principale et les noms de son code restent, quelle que soit la branche compilée ici : c'est celui que les personnes ont.
