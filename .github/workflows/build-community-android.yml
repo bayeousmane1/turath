@@ -339,6 +339,7 @@ jobs:
           fi
           dossier="$RUNNER_TEMP/envoi"
           mkdir -p "$dossier" play
+          trap 'rm -f "$dossier/envoi.p12"' EXIT   # la clé ne reste pas sur la machine, même si une étape échoue
           printf '%s' "$CLE" | tr -d '[:space:]' | base64 -d > "$dossier/envoi.p12" || true
           keytool -exportcert -keystore "$dossier/envoi.p12" -storetype PKCS12 -storepass turath-envoi -alias turath-envoi 2>/dev/null | sha256sum | grep -q "^$EMPREINTE " || { echo "::error::Le secret TURATH_CLE_ENVOI n'est pas la clé attendue : recopiez le fichier entier."; exit 1; }
           cp turath-v041/android-build/app/build/outputs/bundle/release/app-release.aab play/TURATH-0.9.0-Play-Store.aab
