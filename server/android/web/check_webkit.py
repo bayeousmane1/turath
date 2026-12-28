@@ -151,6 +151,17 @@ def main(args):
         assert dedans(f) and f[2] - f[0] >= min(540, f[4]) - 2, ('villes de la Qibla en affichage agrandi', f)
         w.js("document.querySelector('.qb-sheet button[aria-label=Fermer]').click()")
         w.attendre("!document.querySelector('.qb-sheet').open")
+        # Nouveau Kamil : la question garde sa ligne, le compteur passe dessous au lieu de la recouvrir.
+        # La fenêtre d'essai est plus large qu'un téléphone : le formulaire reçoit la place qu'il a sur un écran de 360 px agrandi une fois et demie.
+        w.js("location.hash='#kamil/nouveau'")
+        w.attendre("!!document.querySelector('.km-gens .km-pas')")
+        w.js("document.querySelector('.km-nouveau').style.setProperty('width','208px')")
+        time.sleep(.4)
+        g = w.js("""const o=[],B=e=>e.getBoundingClientRect();for(const g of document.querySelectorAll('.km-gens')){const a=g.firstElementChild,c=g.querySelector('.km-pas');if(!c||!B(a).width)continue;const p=B(a),q=B(c);
+          if(a.scrollWidth>a.clientWidth+1||(p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1))o.push(a.textContent.slice(0,24))}
+          return{compteurs:document.querySelectorAll('.km-gens .km-pas').length,sous:o}""")
+        assert g['compteurs'] and not g['sous'], ('question du Kamil en affichage agrandi', g)
+        photo('kamil-nouveau-agrandi')
         v = w.js(VU)
         assert not v['err'] and not v['csp'], ('affichage agrandi', v)
         agrandir('1')
