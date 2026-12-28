@@ -50,12 +50,13 @@ python3 server/site/check_site.py docs                  # les ouvre comme un vis
 
 GitHub Pages a une limite souple de 100 Go par mois et par site. Au-delà, GitHub peut écrire pour demander d'alléger le site, ou cesser de le servir. Ce qui compte :
 
-| Usage | Données transmises |
-|---|---|
-| Installer l'édition iPhone | 10 Mo |
-| Recevoir le catalogue des wirds | 0,11 Mo |
+| Usage | Données transmises | Avec 100 Go, pour cet usage seul |
+|---|---|---|
+| Installer l'édition iPhone | 7 Mo | environ 14 000 installations |
+| Recevoir le catalogue des wirds | 0,11 Mo | environ 900 000 réceptions |
+| Télécharger les trente livrets du mushaf | 64 Mo | environ 1 500 fois |
 
-L'application Android vient du Play Store et n'y compte pas. Les livrets du mushaf et les voix des qaṣâ'id ont chacun leur site, avec la même limite.
+L'application Android vient du Play Store et n'y compte pas. Les livrets du mushaf et les voix des qaṣâ'id ont chacun leur site, avec la même limite pour chacun. Les mises à jour de l'édition iPhone comptent aussi : seuls les fichiers changés repartent.
 
 ## Le site public, séparé du projet
 
