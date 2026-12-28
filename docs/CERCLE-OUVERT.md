@@ -74,3 +74,13 @@ Les actions d'administration (validation, retrait, règles) exigent une double a
 Si un essai précédent est resté inachevé, touche **Annuler les essais inachevés**, puis recommence. Garde l'application d'authentification : elle donne un nouveau code à chaque connexion à l'administration.
 
 Avec la publication immédiate, la double authentification n'intervient plus pour publier. Elle ne sert plus qu'aux actions de modération.
+
+## Traiter une demande de suppression de compte
+
+Seule la personne connectée à son compte peut déposer la demande, depuis l'application ou depuis la page `compte/` du site : il n'y a pas d'identité à vérifier à part. Rien n'oblige à attendre ; le site annonce 30 jours au plus.
+
+1. Dans Tawfeex, ouvre **Espace › Admin**, puis **Demandes de suppression › Afficher les demandes**. Chaque demande montre l'identifiant du compte et la date.
+2. Touche **Commencer l'examen**. La personne ne peut plus retirer sa demande. Rien n'est encore supprimé.
+3. Dans Supabase, ouvre **Authentication › Users**, retrouve le compte par cet identifiant, puis choisis **Delete user** dans le menu de sa ligne.
+
+Le profil, les publications, les réservations, les favoris, les messages, la progression des wirds et la demande elle-même partent avec le compte. Restent les lignes du journal de l'administration, où le compte ne figure plus que par son identifiant, et la copie d'un message qu'une autre personne aurait signalé. Ce que la personne garde sur son appareil n'est pas touché.
