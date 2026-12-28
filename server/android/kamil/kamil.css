@@ -48,6 +48,8 @@ html[data-theme=ivory] body[data-space=kamil]{background:#fbf6ea}
 /* Combien serez-vous ? : des réponses toutes prêtes, puis le découpage qu'elles entraînent. */
 /* « serez-vous ? » ne se coupe pas à son trait d'union : la question passe à la ligne entre deux mots. */
 .km-ins{white-space:nowrap}
+/* Affichage agrandi : la question garde sa ligne et le compteur passe dessous, au lieu de la recouvrir. */
+html.lv-zoom .km-gens{flex-wrap:wrap}
 .km .km-combien button{min-width:56px}.km-conseil{margin:0 0 12px;text-align:start}
 /* Venu d'une séance : une phrase dit que le Kamil y sera rattaché. */
 .km-seance{margin:0 0 16px;padding:12px 16px;border:1.5px solid #d9b56a;border-radius:16px;background:var(--k-carte);color:var(--k-texte);text-align:start}

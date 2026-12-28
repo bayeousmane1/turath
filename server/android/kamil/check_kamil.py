@@ -621,7 +621,11 @@ def check_kamil_themes(browser, route, entry, width, height, capture):
         capture(page, f'Kamil-zoom-{hash_.split("/")[-1].replace(code, "tableau")}-{width}')
         coupes = page.evaluate("""()=>{const o=[],B=e=>e.getBoundingClientRect();
           for(const c of document.querySelectorAll('.km .k-hero,.km .k-carte,.km-menu,.km-note,.km-t'))for(const e of c.querySelectorAll('*'))if(!e.closest('svg')&&B(e).width&&B(e).right>B(c).right+1)o.push(c.className+' > '+e.className+' '+e.textContent.slice(0,20));
-          const t=[...document.querySelectorAll('.km-t>*')].filter(e=>B(e).width);t.forEach((a,i)=>t.slice(i+1).forEach(b=>{const p=B(a),q=B(b);if(p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1)o.push('en-tête : '+a.textContent+' sur '+b.textContent)}));return o.slice(0,6)}""")
+          const t=[...document.querySelectorAll('.km-t>*')].filter(e=>B(e).width);t.forEach((a,i)=>t.slice(i+1).forEach(b=>{const p=B(a),q=B(b);if(p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1)o.push('en-tête : '+a.textContent+' sur '+b.textContent)}));
+          // Une question et son compteur : le texte ne déborde pas de sa place pour passer sous le compteur.
+          for(const g of document.querySelectorAll('.km-gens')){const a=g.firstElementChild,c=g.querySelector('.km-pas');if(!c||!B(a).width)continue;const p=B(a),q=B(c);
+            if(a.scrollWidth>a.clientWidth+1||(p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1))o.push('question sous son compteur : '+a.textContent.slice(0,24))}
+          return o.slice(0,6)}""")
         assert not coupes, (hash_, width, coupes)
     print('PASS Khatm Kamil, trois thèmes et grands caractères', width, flush=True)
     page.close()

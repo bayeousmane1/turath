@@ -357,6 +357,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Affichage agrandi (« Grand », « Très grand », « Maximum ») : l'explication d'un verset et les feuilles du lecteur du Coran tiennent dans l'écran, « Fermer » toujours visible, sur Android comme sur iPhone. Les feuilles des autres rubriques (ville de la Qibla, Khatm Kamil, Livres, Mushaf, Dollu, Studio) sont bornées à l'écran.
 - Affichage agrandi, lecture d'un wird : l'en-tête reste sur une ligne, le texte arabe garde au moins sa taille normale, le compteur lui laisse la place, les sept boutons du bas tiennent sur un rang.
 - Affichage agrandi, Coran : l'en-tête et le lecteur réduit ne grossissent plus au-delà de « Grand » sur un téléphone ; dans la liste des sourates, les petites lignes ne sont plus coupées.
+- Affichage agrandi, Khatm Kamil : dans « Nouveau Kamil », la question « Combien serez-vous ? » garde sa ligne et le compteur passe dessous, au lieu de la recouvrir sur un téléphone.
 - « Affichage » : les explications sous chaque réglage sont plus grandes et plus contrastées.
 - Lecteur du Coran : Retour ferme la feuille ouverte (explication, « Aa », Écoute, fiche de la sourate, récitant, note) et garde la sourate et le verset. La carte à partager se referme au premier appui, même pendant l'écoute.
 - Écouter : la lecture continue d'elle-même d'un verset au suivant. « S'arrêter » reste un choix de la feuille « Écoute ». Les appareils déjà installés, où l'ancienne page avait enregistré « S'arrêter » d'office, passent une fois à « Enchaîner ».
