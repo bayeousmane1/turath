@@ -46,6 +46,14 @@ def check_arrivee(browser, route, entry, width, height, capture):
     for cible in ('seance', 'dollu'):
         p.locator(f'.t-dahira a[href="#{cible}"]').click()
         attendre(p, f"location.hash.startsWith('#{cible}')&&!document.querySelector('.daily-hero')")
+        if cible == 'seance':
+            # Le petit message du bas s'écarte d'un appui, sans attendre qu'il parte de lui-même ; le suivant s'affiche normalement.
+            for _ in range(2):
+                p.fill('form[data-form=ouvrir] input', 'x')
+                p.locator('form[data-form=ouvrir] button').click()
+                attendre(p, "document.querySelector('#status').textContent.startsWith('Ce code n’a pas la bonne forme')")
+                p.locator('#status').click()
+                assert p.evaluate("document.querySelector('#status').textContent") == '' and not p.locator('#status').is_visible()
         p.evaluate("location.hash='#home'")
         attendre(p, LA)
 

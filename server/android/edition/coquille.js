@@ -12,6 +12,8 @@ const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const nativeEdition=location.origin==='https://appassets.androidplatform.net',CERCLE=nativeEdition?'/actions/circle':'';
 let minuteur=0,pret=false;
 const notice=m=>{status.textContent=m;clearTimeout(minuteur);minuteur=setTimeout(()=>status.textContent='',6500)};
+// Le message s'en va de lui-même ; un appui dessus l'écarte tout de suite, pour lire ce qu'il recouvre.
+status.addEventListener('click',e=>{if(!e.target.closest('a')){clearTimeout(minuteur);status.textContent=''}});
 const espaces=new Map(),ajouter=(nom,x)=>{espaces.set(nom,x)};
 const tous=f=>[...espaces.values()].map(x=>x[f]).filter(Boolean);
 
