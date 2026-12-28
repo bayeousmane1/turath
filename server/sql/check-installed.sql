@@ -27,6 +27,7 @@ from (values
  (14,'community-wird-catalog.sql','t','turath_private.wird_catalog','community_wirds','garde_passe'),
  (15,'community-kamil.sql','t','turath_private.kamils','community_kamil','garde_passe'),
  (16,'community-dollu.sql','t','turath_private.dollu_rooms','community_dollu','garde_passe'),
- (17,'community-seance.sql','t','turath_private.seance_rooms','community_seance','garde_passe')
+ (17,'community-seance.sql','t','turath_private.seance_rooms','community_seance','garde_passe'),
+ (18,'community-tawfeex.sql','t','turath_private.tawfeex_membres',null,null)
 ) s(ordre,fichier,kind,obj,fonction,marque)
 order by s.ordre;
