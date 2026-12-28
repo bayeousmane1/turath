@@ -123,6 +123,11 @@ try:
 finally:
     with suppress(Exception):
         capture('Moteur-fin')
+    # La fiche de l'application dans les réglages d'Android : son icône telle que ce téléphone la dessine, et son nom.
+    with suppress(Exception):
+        shell('am', 'start', '-W', '-a', 'android.settings.APPLICATION_DETAILS_SETTINGS', '-d', 'package:' + paquet)
+        time.sleep(2.5)
+        capture('Moteur-fiche')
     with suppress(Exception):
         (captures / 'journal.txt').write_bytes(adb('logcat', '-d', '-v', 'time', '-t', '3000'))
     with suppress(Exception):

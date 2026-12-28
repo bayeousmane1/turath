@@ -26,8 +26,38 @@ A_COTE="""<manifest xmlns:android="http://schemas.android.com/apk/res/android" x
 BIBLIOTHEQUES=""" packaging { jniLibs { excludes += ['**/libsherpa-onnx-c-api.so', '**/libsherpa-onnx-cxx-api.so'] } }
 """
 
+# L'icône de l'application, en deux couches : Android lui donne alors la forme du téléphone (ronde, carrée aux coins ronds) au lieu de la poser
+# telle quelle dans un cadre. Le dessin est celui d'icon-512.png, mesuré sur l'image : une étoile à huit branches (rayons 160 et 68), percée d'un rond
+# de 24, dans un anneau de 175 à 180. Il est ramené dans la toile de 108 des icônes adaptatives, où l'anneau garde sa place d'origine : 70 % du
+# rayon visible. La même couche sert d'icône à thème, sur les Android qui en proposent.
+ICONE={
+ 'drawable/turath_icone_avant.xml':"""<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:fillColor="#D5B875" android:fillType="evenOdd" android:pathData="M54.00,31.60 L57.64,45.20 L69.84,38.16 L62.80,50.36 L76.40,54.00 L62.80,57.64 L69.84,69.84 L57.64,62.80 L54.00,76.40 L50.36,62.80 L38.16,69.84 L45.20,57.64 L31.60,54.00 L45.20,50.36 L38.16,38.16 L50.36,45.20 Z M50.64,54 a3.36,3.36 0 1,0 6.72,0 a3.36,3.36 0 1,0 -6.72,0 Z"/>
+<path android:strokeColor="#D5B875" android:strokeWidth="0.7" android:pathData="M29.15,54 a24.85,24.85 0 1,0 49.70,0 a24.85,24.85 0 1,0 -49.70,0 Z"/>
+</vector>
+""",
+ 'values/turath_icone.xml':"""<resources><color name="turath_icone_fond">#143E33</color></resources>
+""",
+ 'mipmap-anydpi-v26/ic_launcher.xml':"""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+<background android:drawable="@color/turath_icone_fond"/>
+<foreground android:drawable="@drawable/turath_icone_avant"/>
+<monochrome android:drawable="@drawable/turath_icone_avant"/>
+</adaptive-icon>
+"""}
+
+def icone(principal):
+    for chemin,texte in ICONE.items():
+        f=principal/'res'/chemin
+        f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_text(texte,encoding='utf-8')
+    manifeste=principal/'AndroidManifest.xml'
+    s=manifeste.read_text(encoding='utf-8')
+    assert s.count('android:icon="@drawable/turath_icon"')==1
+    manifeste.write_text(s.replace('android:icon="@drawable/turath_icon"','android:icon="@mipmap/ic_launcher"'),encoding='utf-8')
+
 def install(app):
     java=app/'src/main/java/org/turath/app'
+    icone(app/'src/main')
     from .direct import meter
     meter(java)
     gradle=app/'build.gradle'
