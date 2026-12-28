@@ -6,7 +6,7 @@ Partager la lecture du Coran entier entre les personnes d'une assemblée. L'orga
 
 | Qui | Ce qu'il fait |
 |---|---|
-| **Organisateur** | Choisit un titre, la riwaya (Hafs ou Warsh), le découpage et l'objectif, puis « Créer et afficher le QR ». Le QR s'affiche en plein écran, s'imprime en affiche A4 ou en petits billets, se projette, s'envoie par WhatsApp. |
+| **Organisateur** | Répond d'abord à « Combien serez-vous ? » (10, 30, 50, 100, ou le nombre exact) : le découpage conseillé se règle tout seul. Il écrit un titre, garde ou change la riwaya (Hafs ou Warsh), le découpage et l'objectif, puis « Créer et afficher le QR Code ». Le QR s'affiche en plein écran, s'imprime en affiche A4 ou en petits billets, se projette, s'envoie par WhatsApp. |
 | **Participant** | Vise le QR, écrit son nom une seule fois, choisit une part libre ou touche « Me donner une part libre ». Le texte s'ouvre aussitôt. « J'ai terminé ma lecture » valide la part. |
 | **Assemblée** | Suit l'avancement sur l'écran de l'organisateur ou en mode Écran TV, mis à jour en direct. |
 
@@ -69,7 +69,9 @@ Les durées sont calculées d'après le nombre de lettres de chaque part, pour u
 2. **Aucun trou, aucun chevauchement.** Les bornes couvrent les 6 236 versets de Hafs et les 6 214 de Warsh. C'est contrôlé à chaque compilation, et après chaque prise, relais ou nouveau découpage dans les essais.
 3. **Hors connexion une fois la part ouverte.** Le texte reste sur le téléphone. Une fin de lecture validée sans réseau part toute seule au retour de la connexion.
 4. **Relais.** Celui qui doit s'arrêter indique son dernier verset : la suite redevient libre. L'organisateur peut aussi libérer une part sans nouvelles, valider une lecture faite sur un livret, ou redécouper plus finement ce qui reste.
-5. **Légèreté.** La page pèse 29 Ko transmis (76 Ko une fois ouverte), sans aucune adresse extérieure à part la base du Cercle. Le texte d'une part et la police s'ajoutent à l'ouverture de la part. Dans une longue soirée, un lecteur ne reçoit que les tours utiles à son écran, pas tous ceux que des parts abandonnées gardent ouverts.
+5. **Légèreté.** La page pèse 30 Ko transmis (77 Ko une fois ouverte), sans aucune adresse extérieure à part la base du Cercle. Le texte d'une part et la police s'ajoutent à l'ouverture de la part. Dans une longue soirée, un lecteur ne reçoit que les tours utiles à son écran, pas tous ceux que des parts abandonnées gardent ouverts.
+6. **Quand il y a foule.** Un serveur très demandé n'est pas annoncé comme une panne. La page écrit « Beaucoup de monde, ou réseau lent. Votre demande repart toute seule, gardez la page ouverte. », et la même demande repart seule, sans jamais donner deux parts ; les essais s'espacent tant que le refus dure. Une ouverture qui dure dit pourquoi et propose « Réessayer ». Le nom n'est demandé que lorsqu'une part est libre.
+7. **Coupure chez l'organisateur.** Si son appareil perd le réseau, le tableau, le QR Code et l'écran TV le disent : « Chiffres arrêtés à 21 h 40. Les lecteurs peuvent continuer : tout se remettra à jour au retour du réseau. »
 
 ## Avec ou sans Internet
 
