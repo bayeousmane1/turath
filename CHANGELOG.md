@@ -363,6 +363,8 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Écouter : la lecture continue d'elle-même d'un verset au suivant. « S'arrêter » reste un choix de la feuille « Écoute ». Les appareils déjà installés, où l'ancienne page avait enregistré « S'arrêter » d'office, passent une fois à « Enchaîner ».
 - Menu « Plus » : plus haut, son bord coupe une rubrique pour montrer que la liste continue ; il se ferme d'un toucher à côté ou par Retour, et seul « Plus » est allumé tant qu'il est ouvert. Khatm Kamil et Séance n'allument plus l'onglet « Direct ».
 - Lecteur réduit : « Récitant à choisir » s'affiche en entier sur un petit téléphone. Feuille « Note privée » : « Ta note ».
+- Le Cercle s'appelle désormais **Tawfeex** : le même espace, les mêmes comptes, les mêmes publications. Il a sa carte sur l'accueil, à son nom, sous les outils du dahira. Sous l'icône, l'application s'appelle TURÂTH.
+- Wirds : ceux des voies Mouridiyya, Qâdiriyya et Tijaniyya sont livrés avec l'application et se lisent sans connexion dès la première ouverture. Les autres voies arrivent avec « Recevoir le catalogue », qui fait toujours foi. Les voies gardent le même ordre d'une ouverture à l'autre, celles de l'application en tête.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
