@@ -10,6 +10,7 @@ on:
       - docs/img/**
       - docs/confidentialite/**
       - docs/mentions/**
+      - docs/compte/**
       - docs/k/**
       - docs/d/**
       - docs/s/**
@@ -17,6 +18,10 @@ on:
       - server/site/**
       - server/android/web/edition.py
       - server/android/community-config.mjs
+      # La demande de suppression de compte, sur le site, est faite des fichiers du Cercle.
+      - server/client/index.html
+      - server/client/community.css
+      - server/client/*.mjs
 permissions:
   contents: read
 concurrency:

@@ -28,7 +28,9 @@ OUTILS = ANDROID / 'outils'
 PAGES = {
     'confidentialite': ('Confidentialité', 'Ce qui reste sur ton téléphone, ce qui en sort, quand, et pour combien de temps.'),
     'mentions': ('Mentions et droits', 'Ce que tu peux faire avec TURÂTH, ce qui demande un accord, et ce qui appartient à d’autres.'),
+    'compte': ('Supprimer mon compte', 'Demander la suppression de ton compte TURÂTH et de ses données, depuis l’application ou sans elle.'),
 }
+CERCLE = PROJET / 'server/client'
 # Ce que le site public contient, en plus des pages construites ici. Les guides, le code et les textes de travail n'y vont pas.
 PUBLICS = ('app', 'k', 'd', 's')
 
@@ -94,6 +96,33 @@ def page_texte(nom, titre, description, racine, r, indexer):
     return sceller(page, indexer)
 
 
+def demande():
+    """La demande de suppression en ligne : le Cercle tel qu'il est dans l'application, ouvert sur « Compte et données ».
+
+    Le Play Store exige qu'un compte puisse être supprimé sans installer l'application. Rien n'est écrit à part pour cela :
+    ce sont les fichiers du Cercle, réglés sur le serveur de TURÂTH comme dans l'application. Aucune donnée n'y est posée d'avance."""
+    def une(texte, ancien, nouveau):
+        assert texte.count(ancien) == 1, ancien
+        return texte.replace(ancien, nouveau)
+    f = {n: (CERCLE / n).read_text(encoding='utf-8') for n in ('index.html', 'community.css', 'community-api.mjs', 'community-ui.mjs', 'wird-file.mjs')}
+    f['community-config.mjs'] = (ANDROID / 'community-config.mjs').read_text(encoding='utf-8')
+    serveur = re.search(r'"url":"(https://[a-z0-9]+\.supabase\.co)"', f['community-config.mjs'])[1]
+    ui = une(f['community-ui.mjs'], "import {createCommunityApi,mergeWird} from './community-api.mjs';",
+             "import {createCommunityApi,mergeWird} from './community-api.mjs';\nimport {config} from './community-config.mjs';")
+    ui = une(ui, "button('Changer de serveur',configure)", 'null')
+    ui, n = re.subn(r'^function configure\(\).*\n', '', ui, flags=re.M)
+    assert n == 1 and ui.endswith('configure();\n') and ui.count('configure()') == 1
+    f['community-ui.mjs'] = ui[:-len('configure();\n')] + "api=createCommunityApi(config.url,config.key,{onSession:keepSession});login('manage');\n"
+    page = une(f['index.html'], 'connect-src https://*.supabase.co;', f'connect-src {serveur};')
+    page = une(page, '<title>TURÂTH · Cercle des savants</title>', '<title>Supprimer mon compte · TURÂTH</title><meta name="robots" content="noindex">')
+    f['index.html'] = une(page, '<div class="brand">', '<div class="brand"><a class="to-library" href="../" aria-label="Retour à la page Supprimer mon compte">‹</a>')
+    f['community.css'] += '\n.to-library{display:inline-flex;align-items:center;min-height:48px;font-size:30px;color:inherit;text-decoration:none;padding:0 12px 0 2px}.brand{min-width:0}@media(max-width:440px){header .seal{display:none}}\n'
+    for nom, texte in f.items():
+        assert 'sb_secret_' not in texte and 'service_role' not in texte, nom
+    assert 'sb_publishable_' in f['community-config.mjs']
+    return {'compte/demande/' + nom: texte for nom, texte in f.items()}
+
+
 def qr(adresse):
     code = f"process.stdout.write(require({json.dumps(str(ANDROID / 'kamil/qr.js'))}).svg({json.dumps(adresse)},'QR Code vers TURÂTH'))"
     return subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True, encoding='utf-8').stdout
@@ -124,6 +153,7 @@ def poser(dossier, r, indexer):
     # GitHub sert cette page pour toute adresse inconnue, à n'importe quelle profondeur : ses liens partent de la racine du site.
     racine = '/' + r['adresse'].split('/', 3)[3]
     pages['404.html'] = page_texte('introuvable', 'Page introuvable', 'Cette adresse ne mène à rien.', racine, r, False)
+    pages.update(demande())
     for nom, page in pages.items():
         f = dossier / nom
         f.parent.mkdir(parents=True, exist_ok=True)

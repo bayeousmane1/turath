@@ -46,7 +46,7 @@ def handle(route):
     data=[]
     if path=='/auth/v1/signup': data={'id':A,'identities':[]}
     elif path=='/auth/v1/recover' or path=='/auth/v1/resend': data={}
-    elif path=='/auth/v1/verify': data={'access_token':'temporary','refresh_token':'temporary-refresh','expires_in':3600,'user':{'id':A}}
+    elif path=='/auth/v1/verify': data={'access_token':'temporary','refresh_token':'temporary-refresh','expires_in':3600,'user':{'id':A,'email':(req.post_data_json or {}).get('email')}}
     elif path=='/auth/v1/user' and req.method=='PUT': data={'id':A}
     elif path=='/auth/v1/token' and req.post_data_json.get('password')=='wrong-password':
         route.fulfill(status=400,headers=headers,body=json.dumps({'code':400,'error_code':'invalid_credentials'}))
@@ -209,6 +209,20 @@ with sync_playwright() as p:
     page.get_by_label('Nouveau mot de passe').fill('not-real-12345')
     page.get_by_role('button',name='Changer mon mot de passe').click()
     expect(page.get_by_text('Mot de passe modifié. Connecte-toi.')).to_be_visible()
+    # Supprimer un compte ouvert avec Google ou Facebook, donc sans mot de passe : un code suffit, et mène droit à la demande.
+    page.get_by_role('button',name='Compte et données',exact=True).click()
+    expect(page.get_by_role('heading',name='Suppression de compte')).to_be_visible()
+    page.get_by_role('button',name='Sans mot de passe : recevoir un code').click()
+    page.get_by_label('Adresse e-mail').first.fill('autre@example.invalid')
+    page.get_by_role('button',name='Envoyer mon code de connexion').click()
+    expect(page.get_by_role('heading',name='Saisir le code de connexion')).to_be_visible()
+    page.get_by_label('Code reçu par e-mail').fill('123456')
+    page.get_by_role('button',name='Continuer',exact=True).click()
+    expect(page.get_by_role('heading',name='Faire une demande')).to_be_visible()
+    page.get_by_role('button',name='Déconnexion').click()
+    page.locator('.guest-signin').click()
+    page.get_by_role('button',name='Se connecter avec mon e-mail').click()
+    expect(page.get_by_role('button',name='Connexion',exact=True)).to_be_visible()
     page.get_by_label('Adresse e-mail').first.fill('test@example.invalid')
     page.get_by_label('Mot de passe').first.fill('not-real')
     page.get_by_role('button',name='Connexion',exact=True).click()

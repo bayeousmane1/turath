@@ -29,7 +29,7 @@ ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, l
 FENETRE = ANDROID.replace('; Pixel 9)', '; Pixel 9; wv)').replace('Chrome/', 'Version/4.0 Chrome/') + ' Instagram 407.0.0.0.0 Android'
 ORDINATEUR = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
 DEHORS = ('https://github.com/', 'https://tanzil.net')
-PAGES = ('', 'confidentialite/', 'mentions/', 'adresse-inconnue/plus-loin')
+PAGES = ('', 'confidentialite/', 'mentions/', 'compte/', 'adresse-inconnue/plus-loin')
 TAILLES = ((320, 640), (390, 844), (800, 1220), (1280, 800))
 MESURES = """()=>{const v=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'},
  dans=e=>e.closest('p:not(.sortie),li,td,small');
@@ -169,6 +169,7 @@ def controler(dossier, captures=None):
                     cx.close()
         accueil(b, base, photo)
         ouvertes(b, base)
+        suppression(b, base, photo)
         heures(b, base)
         b.close()
     s.shutdown()
@@ -261,6 +262,33 @@ def ouvertes(b, base):
         p.locator(pret).first.wait_for(state='visible', timeout=15000)
         assert not vu['erreurs'] and not vu['dehors'], (page, vu['erreurs'], vu['dehors'])
         cx.close()
+
+
+def suppression(b, base, photo):
+    """Un compte se supprime sans installer l'application : la page l'explique, et la demande en ligne parle au serveur de TURÂTH, à lui seul."""
+    serveur = re.search(r'"url":"(https://[a-z0-9]+\.supabase\.co)"', (ICI.parent / 'android/community-config.mjs').read_text(encoding='utf-8'))[1]
+    cx, p, vu = ouvrir(b, base, 'compte/', (390, 844))
+    texte = p.locator('main').inner_text()
+    for attendu in ('Depuis l’application', 'Sans l’application', 'Ce qui est supprimé', '30 jours', 'TURÂTH'):
+        assert attendu in texte, attendu
+    p.get_by_role('link', name='Demander la suppression en ligne').click()
+    p.get_by_role('heading', name='Suppression de compte').wait_for(state='visible', timeout=15000)
+    assert p.url == base + CHEMIN + 'compte/demande/', p.url
+    assert not vu['erreurs'] and not vu['dehors'], (vu['erreurs'], vu['dehors'])   # rien n'est demandé au serveur avant la connexion
+    assert p.evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+    assert p.evaluate("[...document.querySelectorAll('button')].every(x=>!/Changer de serveur/.test(x.textContent))")
+    assert p.get_by_role('button', name='Sans mot de passe : recevoir un code').is_visible()   # un compte ouvert avec Google ou Facebook n'a pas de mot de passe
+    photo(p, 'compte-demande-390', full_page=True)
+    # La connexion part vers le serveur de TURÂTH et nulle part ailleurs. L'essai coupe le réseau : la page le dit, sans se figer.
+    p.get_by_label('Adresse e-mail').first.fill('essai@example.invalid')
+    p.get_by_label('Mot de passe').first.fill('pas-un-vrai')
+    p.get_by_role('button', name='Accéder à mes données').click()
+    p.wait_for_timeout(1200)
+    assert vu['dehors'] and all(u.startswith(serveur + '/auth/v1/') for u in vu['dehors']), vu['dehors']
+    assert p.get_by_role('heading', name='Suppression de compte').is_visible()
+    p.get_by_role('link', name='Retour à la page Supprimer mon compte').click()
+    p.wait_for_url(base + CHEMIN + 'compte/')
+    cx.close()
 
 
 APPLICATION = """

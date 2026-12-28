@@ -17,6 +17,8 @@ L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
 |---|---|---|
 | `/turath/` | L'accueil | `server/site/accueil/` |
 | `/turath/confidentialite/`, `/turath/mentions/` | Les pages de texte | `server/site/textes/` |
+| `/turath/compte/` | « Supprimer mon compte » : les étapes, ce qui est supprimé, le délai | `server/site/textes/compte.html` |
+| `/turath/compte/demande/` | La demande en ligne, sans installer l'application : le Cercle, ouvert sur « Compte et données » | `server/client/`, réglé par `server/site/construire.py` |
 | `/turath/app/` | L'édition pour iPhone, iPad et navigateur | `server/android/web/edition.py` |
 | `/turath/k/`, `/turath/d/`, `/turath/s/` | Les pages des invités : Kamil, Dollu, Séance | `server/android/{kamil,dollu,seance}/` |
 | toute autre adresse | « Cette page n'existe pas », avec les bons liens | `server/site/textes/introuvable.html` |

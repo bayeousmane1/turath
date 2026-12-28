@@ -68,7 +68,10 @@ function authError(e,mode){
  return 'Impossible de terminer cette action. Vérifie le réseau et réessaie.';
 }
 const mailWait=new Map();
+// Venue pour supprimer son compte, la personne arrive à « Compte et données » quel que soit le moyen de connexion.
+let viaManage=false;
 function login(mode='signin',email='',info=''){
+ if(mode==='manage')viaManage=true;else if(mode==='signin')viaManage=false;
  stopPoll();
  const visit=++seq;
  nav.hidden=true;account.replaceChildren();notice.replaceChildren();
@@ -149,7 +152,8 @@ function login(mode='signin',email='',info=''){
   if(input.reportValidity())return run(()=>request(type,input.value.trim()));
  },'auth-link');
  async function finish(address){
-  try{await enter()}catch(err){
+  const manage=viaManage;viaManage=false;
+  try{await (manage?manageData():enter())}catch(err){
    try{await api.signOut()}catch{}
    login('signin',address,'Connexion acceptée, mais le Cercle est indisponible. Réessaie dans un instant.');
   }
@@ -161,7 +165,7 @@ function login(mode='signin',email='',info=''){
   body=authForm([emailField(),passwordField()],'Accéder à mes données',async d=>{
    await api.signIn(d.email,d.password);await manageData();
   });
-  links=[switchTo('Mot de passe oublié ?','recover'),switchTo('Retour à la connexion','signin')];
+  links=[switchTo('Sans mot de passe : recevoir un code','send-login'),switchTo('Mot de passe oublié ?','recover'),switchTo('Retour à la connexion','signin')];
  }else if(mode==='send-login'){
   title='Recevoir un code de connexion';
   description='Pour un compte déjà créé. Nous demanderons un seul e-mail de connexion, sans changer ton mot de passe.';
@@ -173,7 +177,7 @@ function login(mode='signin',email='',info=''){
   description=byLink?'Si tu as reçu un bouton de connexion, copie son adresse sans l’ouvrir. Colle-la seulement ici. Le Cercle ne suit aucune redirection.':'Saisis les chiffres du dernier e-mail de connexion. Garde ce code pour toi.';
   const proof=byLink?field('code','Lien de connexion',{type:'password',maxlength:2048}):codeField();
   if(byLink)proof.querySelector('input').autocomplete='off';
-  body=authForm([emailField(),proof],'Entrer dans le Cercle',async d=>{
+  body=authForm([emailField(),proof],viaManage?'Continuer':'Entrer dans le Cercle',async d=>{
    proof.querySelector('input').value='';
    await api.signInCode(d.email,d.code);await finish(d.email);
   });
