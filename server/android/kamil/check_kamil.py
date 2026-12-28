@@ -286,9 +286,10 @@ def check_kamil(browser, route, entry, width, height, capture):
     geste('arret')
     versets = km.locator('#km-texte [data-i]')
     dernier = int(versets.nth(3).get_attribute('data-i'))
-    # La part est tirée au hasard : selon sa longueur, le quatrième verset peut se trouver sous la barre du bas.
-    versets.nth(3).evaluate("e=>e.scrollIntoView({block:'center'})")
-    versets.nth(3).click()
+    # La part est tirée au hasard : son quatrième verset peut être sous la barre du bas, ou si long que sa première ligne passe sous le titre.
+    # Le doigt se pose donc là où un lecteur le poserait : sur la ligne du verset la plus proche du milieu de l'écran.
+    page.mouse.click(*versets.nth(3).evaluate("""e=>{e.scrollIntoView({block:'center'});const m=innerHeight/2,
+      l=[...e.getClientRects()].filter(r=>r.width>12).sort((a,b)=>Math.abs((a.top+a.bottom)/2-m)-Math.abs((b.top+b.bottom)/2-m))[0];return [l.left+l.width/2,(l.top+l.bottom)/2]}"""))
     vue('relais')
     # Un serveur très demandé refuse d'abord : le relais attend sur l'appareil, puis part.
     page.evaluate('__km.charge=true')
