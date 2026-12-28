@@ -557,6 +557,25 @@ def check_lecture(browser, route, entry, width, height, capture):
     attendre("!document.querySelector('#q-modal')?.open")
     assert texte('#status') == 'Note privée enregistrée.', texte('#status')
 
+    # ---- Qui utilisait déjà l'application : « S'arrêter », enregistré d'office par l'ancienne page, passe une fois à « Enchaîner » ----
+    js("(()=>{const s=JSON.parse(localStorage.getItem('%s'));s.prefs.v=2;s.prefs.mode='verse';s.prefs.theme='night';localStorage.setItem('%s',JSON.stringify(s))})()" % (GARDE, GARDE))
+    p.goto('about:blank')
+    p.goto(entry + '#quran/1:2')
+    attendre("!!document.querySelector('.ql .q-verse.q-current')")
+    p.locator('.ql-outils [data-q=ecoute]').click()
+    feuille('Écoute')
+    assert js(FIN_DU_VERSET) == [['verse', 'false'], ['chain', 'true']], ('l’ancien réglage d’office n’est pas passé à « Enchaîner »', js(FIN_DU_VERSET))
+    # L'ambiance « Nuit » choisie sous l'ancienne page, elle, reste : seul le réglage d'office change.
+    p.locator('#q-modal .q-modal-head [data-q=close]').click()
+    feuille()
+    p.locator('.ql-outils [data-q=prefs]').click()
+    feuille('Affichage')
+    assert js("document.querySelector('#q-modal [data-q=pref][data-k=theme][data-v=night]').getAttribute('aria-pressed')") == 'true', 'l’ambiance choisie a été perdue'
+    regler('theme', 'auto')
+    p.locator('#q-modal [data-q=close].q-primary').click()
+    feuille()
+    assert prefs()['v'] == 3 and prefs()['mode'] == 'chain' and prefs()['theme'] == 'auto', prefs()
+
     # ---- Un choix déjà fait reste le sien : « S'arrêter », retrouvé à la réouverture de l'application, arrête la lecture à la fin du verset ----
     pose(p)
     p.locator('.ql-outils [data-q=ecoute]').click()

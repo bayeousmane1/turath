@@ -5,7 +5,6 @@ html[data-theme=ivory] :is(.km,.km-f){--k-fond:#fbf6ea;--k-or:#80560f;--k-ligne:
 body[data-space=kamil] .top,body[data-space=kamil] .workspace>footer{display:none}
 body[data-space=kamil] .workspace>main{padding-top:0;overflow-x:clip}
 html[data-theme=ivory] body[data-space=kamil]{background:#fbf6ea}
-body[data-space=kamil] .mobile-nav a[aria-current=page]{background:#0b4a3b;color:#f9ddaa}
 .km{position:relative;max-width:1180px;margin:0 auto;padding-bottom:28px;color:var(--k-texte);font:16px/1.5 system-ui,Roboto,sans-serif}
 .km:before,.km:after{content:"";position:fixed;z-index:-1;width:320px;height:320px;background:var(--k-tuile);pointer-events:none}
 .km:before{top:0;right:0;-webkit-mask-image:radial-gradient(circle at 100% 0,#000,transparent 68%);mask-image:radial-gradient(circle at 100% 0,#000,transparent 68%)}
