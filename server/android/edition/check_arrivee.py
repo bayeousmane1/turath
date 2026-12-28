@@ -5,6 +5,8 @@ from controles import THEMES, attendre, lisible, poser_theme
 LA = "!!document.querySelector('.daily-hero')"
 # L'ordre des blocs de l'accueil, de haut en bas.
 ORDRE = "[...document.querySelectorAll('.t-home>*, .t-home>.t-dahira>*')].map(x=>x.className.split(' ')[0]+(x.getAttribute('href')||''))"
+# Les points de séparation visibles de la ligne « Sourate · Verset · Juz » qui n'ont plus rien à leur droite sur leur ligne.
+SEUL = "(()=>{const v=document.querySelector('.t-hero .t-verse'),r=document.createRange();r.selectNodeContents(v);const mots=[...r.getClientRects()].filter(b=>b.width>1);return [...v.querySelectorAll('span')].filter(e=>e.textContent==='·'&&e.getClientRects().length).map(e=>e.getBoundingClientRect()).filter(b=>!mots.some(m=>Math.abs(m.top-b.top)<b.height&&m.left>b.right-1)).map(b=>Math.round(b.left)+','+Math.round(b.top))})()"
 DEBORDE = "(()=>{const l=innerWidth;return [...document.querySelectorAll('.t-home *')].filter(e=>{if(e.closest('svg'))return false;const r=e.getBoundingClientRect();return r.width&&(r.right>l+1||r.left<-1)}).map(e=>e.tagName+'.'+e.className).slice(0,4)})()"
 
 
@@ -28,6 +30,8 @@ def check_arrivee(browser, route, entry, width, height, capture):
     assert lus == ['Séance de dahira Le programme du soir, un seul QR Code pour tous', 'Mes Dollu et distribution Tes recueils à réciter, à partager avec ton cercle'], lus
     assert p.evaluate("[...document.querySelectorAll('.t-dahira a')].every(a=>a.getBoundingClientRect().height>=44)")
     assert p.evaluate(DEBORDE) == [], p.evaluate(DEBORDE)
+    # Sous le nom de la sourate, aucun point de séparation ne reste seul au bout d'une ligne.
+    assert p.evaluate(SEUL) == [], p.evaluate(SEUL)
     for theme in THEMES:
         poser_theme(p, theme)
         lisible(p, '.t-bienvenue', f'accueil, bienvenue, thème {theme}')

@@ -24,7 +24,7 @@ function accueil(){
     <section class="daily-hero t-hero">${skyline('touba')}
       <div class="t-copy"><p class="t-kicker">${commence?'Reprendre le Coran':'Le Saint Coran'}</p>
         <h1>${e(s.name)}</h1>
-        <p class="t-verse">Sourate ${v.s} <span>·</span> Verset ${v.a} <span>·</span> Juz ${q.corpus.division('juz',v.i)}</p>
+        <p class="t-verse">Sourate ${v.s} <span class="t-sep">·</span> <span class="t-suite">Verset ${v.a} <span>·</span> Juz ${q.corpus.division('juz',v.i)}</span></p>
         <a class="t-go" href="#quran/${v.key}">${icon('quran',19)} ${commence?'Reprendre':'Lire le Coran'} ${icon('arrow',17)}</a>
       </div>
     </section>

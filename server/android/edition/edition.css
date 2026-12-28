@@ -41,6 +41,7 @@ body[data-space=home] .workspace>main{padding-top:0}
 .t-hero .t-kicker{color:#f5d399}
 .t-hero .t-verse{font:400 clamp(14px,1.65vw,18px)/1.5 system-ui,sans-serif;color:#f6f7ed;margin:0 0 26px}
 .t-verse span{padding:0 4px;color:#ffda8d}
+.t-verse .t-suite{padding:0;color:inherit}
 .t-go{background:#f6d79d;color:#10352e;border-radius:26px;min-height:49px;gap:12px;padding:10px 19px;font-weight:700}
 .t-go:hover{background:#ffe5b6}
 /* Sur le web, le premier téléchargement s'est arrêté en route. */
@@ -212,7 +213,10 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
 }
 @media(max-width:650px){
  .t-hero:after{background:linear-gradient(90deg,#072e2cfa 0%,#082f2ee3 32%,#082f2eb5 48%,transparent 74%)}
- .t-hero .t-verse{max-width:19ch;text-wrap:balance}
+ /* Sur un téléphone, la ligne se coupe toujours au même endroit : « Sourate 1 », puis « Verset 1 · Juz 1 ». Aucun point ne reste seul en fin de ligne. */
+ .t-hero .t-verse{max-width:19ch}
+ .t-hero .t-verse .t-sep{display:none}
+ .t-hero .t-verse .t-suite{display:block;white-space:nowrap}
 }
 .t-meter:not([hidden]){display:flex;align-items:center;gap:12px;justify-content:center;grid-column:1/-1;color:#e3eee9;font-size:13px;font-variant-numeric:tabular-nums}
 .t-meter meter{width:125px;height:14px;accent-color:#eac67e}
