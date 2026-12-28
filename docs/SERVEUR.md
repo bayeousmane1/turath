@@ -6,6 +6,8 @@ Cette page est pour le propriétaire de l'application. Tout se fait dans Supabas
 
 ## Installer ou mettre à jour
 
+Les six fichiers du tableau sont en place sur le serveur de TURÂTH depuis le 28 décembre 2026. Cette partie sert pour une prochaine mise à jour.
+
 1. Colle `server/sql/check-installed.sql`. Il donne la liste des fichiers dans l'ordre, avec « oui », « NON » (jamais installé) ou « à relancer » (une version plus ancienne est en place).
 2. Colle, l'un après l'autre et dans cet ordre, ceux qui ne sont pas à « oui » :
 
@@ -54,6 +56,8 @@ Le total des pages lues suit le quota de données du forfait gratuit : 5 Go par 
 | Kamil par juz | 0,05 Go par heure |
 
 Pour plus d'un grand Dollu en images par mois, il faut un forfait plus grand.
+
+Le catalogue des wirds pèse 0,47 Mo, reçu en entier à chaque « Recevoir le catalogue » ou « Mettre à jour ». Le total de 800 Mo couvre donc environ 1 700 réceptions sur 30 jours. Ensuite, chaque connexion garde une vingtaine de réceptions par jour ; au-delà, l'application répond « Catalogue indisponible » et garde les wirds déjà reçus. Ceux des voies mouride, tidiane et qâdirî sont livrés avec la prochaine version : ils n'ont rien à recevoir.
 
 ## Voir et changer une limite
 
