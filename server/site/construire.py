@@ -97,10 +97,10 @@ def page_texte(nom, titre, description, racine, r, indexer):
 
 
 def demande():
-    """La demande de suppression en ligne : le Cercle tel qu'il est dans l'application, ouvert sur « Compte et données ».
+    """La demande de suppression en ligne : Tawfeex tel qu'il est dans l'application, ouvert sur « Compte et données ».
 
     Le Play Store exige qu'un compte puisse être supprimé sans installer l'application. Rien n'est écrit à part pour cela :
-    ce sont les fichiers du Cercle, réglés sur le serveur de TURÂTH comme dans l'application. Aucune donnée n'y est posée d'avance."""
+    ce sont les fichiers de Tawfeex, réglés sur le serveur de TURÂTH comme dans l'application. Aucune donnée n'y est posée d'avance."""
     def une(texte, ancien, nouveau):
         assert texte.count(ancien) == 1, ancien
         return texte.replace(ancien, nouveau)
@@ -114,7 +114,7 @@ def demande():
     assert n == 1 and ui.endswith('configure();\n') and ui.count('configure()') == 1
     f['community-ui.mjs'] = ui[:-len('configure();\n')] + "api=createCommunityApi(config.url,config.key,{onSession:keepSession});login('manage');\n"
     page = une(f['index.html'], 'connect-src https://*.supabase.co;', f'connect-src {serveur};')
-    page = une(page, '<title>TURÂTH · Cercle des savants</title>', '<title>Supprimer mon compte · TURÂTH</title><meta name="robots" content="noindex">')
+    page = une(page, '<title>TURÂTH · Tawfeex</title>', '<title>Supprimer mon compte · TURÂTH</title><meta name="robots" content="noindex">')
     f['index.html'] = une(page, '<div class="brand">', '<div class="brand"><a class="to-library" href="../" aria-label="Retour à la page Supprimer mon compte">‹</a>')
     f['community.css'] += '\n.to-library{display:inline-flex;align-items:center;min-height:48px;font-size:30px;color:inherit;text-decoration:none;padding:0 12px 0 2px}.brand{min-width:0}@media(max-width:440px){header .seal{display:none}}\n'
     for nom, texte in f.items():

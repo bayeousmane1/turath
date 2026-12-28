@@ -1,5 +1,5 @@
 /* Carnet de douas, dans l'application : les intentions de la personne, écrites avec ses mots, rangées par moment.
-   Tout reste sur l'appareil : pas de compte, pas d'envoi, rien dans le Cercle ni dans la recherche générale.
+   Tout reste sur l'appareil : pas de compte, pas d'envoi, rien dans Tawfeex ni dans la recherche générale.
    Un code peut fermer le carnet ; il est alors chiffré, et personne d'autre ne peut l'ouvrir ni retrouver ce code. */
 const Douas=(()=>{
 'use strict';
@@ -185,7 +185,7 @@ function bienvenue(){
  const point=(image,texte)=>`<li><b>${signe(image,22)}</b><span>${texte}</span></li>`;
  return `<div class="do-scene do-jour do-bienvenue"><span class="do-sceau">${signe('coeur',34)}</span><h1>Carnet de douas</h1><p class="do-sous">Tes intentions, avec tes mots. Pour toi seul.</p></div>
   <ul class="do-points">${point('crayon','Tu écris ce que tu demandes, pour qui, et à quel moment tu veux y revenir : Fajr, le vendredi, la nuit, ou un moment à toi.')}
-   ${point('oeil','Rien ne quitte cet appareil : ni compte, ni envoi, rien dans le Cercle. TURÂTH n’écrit aucune doua à ta place.')}
+   ${point('oeil','Rien ne quitte cet appareil : ni compte, ni envoi, rien dans Tawfeex. TURÂTH n’écrit aucune doua à ta place.')}
    ${point('cadenas','Un code peut fermer le carnet. Il est alors chiffré : personne d’autre ne peut l’ouvrir, ni retrouver ce code.')}</ul>
   <div class="do-deux do-debut">${touche('code:poser',`${signe('cadenas',19)} Choisir un code`,'do-or')}${touche('commencer','Commencer sans code','do-contour')}</div>`;
 }

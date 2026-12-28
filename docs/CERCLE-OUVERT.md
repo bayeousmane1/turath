@@ -1,8 +1,8 @@
-# Le Cercle ouvert : mise en service
+# Tawfeex ouvert : mise en service
 
 Quatre réglages, tous gratuits, à faire une seule fois. Aucun ne demande de PC : le navigateur de la tablette suffit.
 
-> **Avant d'exécuter un script :** lance `server/sql/check-installed.sql` (lecture seule). Il liste les scripts du Cercle dans l'ordre et indique ceux déjà installés. `community-open.sql` exige `community-practice.sql` ; s'il manque, l'erreur est `schema "turath_reader" does not exist` et rien n'est modifié. Les autres fichiers `check-….sql` sont des essais pour une base jetable : ne les lance jamais ici. Mise à jour, limites d'usage et retour arrière : [Le serveur](SERVEUR.md).
+> **Avant d'exécuter un script :** lance `server/sql/check-installed.sql` (lecture seule). Il liste les scripts de Tawfeex dans l'ordre et indique ceux déjà installés. `community-open.sql` exige `community-practice.sql` ; s'il manque, l'erreur est `schema "turath_reader" does not exist` et rien n'est modifié. Les autres fichiers `check-….sql` sont des essais pour une base jetable : ne les lance jamais ici. Mise à jour, limites d'usage et retour arrière : [Le serveur](SERVEUR.md).
 
 ## 1. Publication immédiate et lecture sans compte
 
@@ -59,16 +59,16 @@ Tant qu'un fournisseur n'est pas activé, son bouton renvoie une erreur du serve
 ## Ce que fait l'application
 
 - **Sans compte**, on lit le fil, les questions, les livres et les partages ouverts. Toucher *J'aime*, *Répondre*, *Contacter*, *Enregistrer* ou *Publier* propose Google, Facebook ou l'e-mail. Après la connexion, l'application revient à la même publication.
-- **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé du Cercle sur cet appareil. *Déconnexion* l'efface.
+- **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé de Tawfeex sur cet appareil. *Déconnexion* l'efface.
 - La connexion Google ou Facebook s'ouvre dans le navigateur du téléphone : Google refuse les connexions faites dans une vue intégrée. Le retour se fait par `org.turath.cercle://auth`, avec une vérification PKCE.
-- La **synchronisation des wirds** se lance uniquement depuis l'écran Wirds, avec le mode *Suivre sur tous mes appareils*. Elle se confirme d'un toucher dans le Cercle. Seuls les compteurs, les dates et les rythmes sont envoyés.
+- La **synchronisation des wirds** se lance uniquement depuis l'écran Wirds, avec le mode *Suivre sur tous mes appareils*. Elle se confirme d'un toucher dans Tawfeex. Seuls les compteurs, les dates et les rythmes sont envoyés.
 
 ## Administration et double authentification
 
 Les actions d'administration (validation, retrait, règles) exigent une double authentification. Il ne s'agit pas d'un code à connaître, mais d'une application gratuite à installer :
 
 1. Installe **Google Authenticator** ou **Microsoft Authenticator** sur la tablette ou sur un téléphone.
-2. Dans le Cercle, ouvre **Espace › Admin**. Un QR code s'affiche. Scanne-le avec l'application, ou saisis la clé affichée en dessous.
+2. Dans Tawfeex, ouvre **Espace › Admin**. Un QR code s'affiche. Scanne-le avec l'application, ou saisis la clé affichée en dessous.
 3. Saisis le code à 6 chiffres affiché par l'application.
 
 Si un essai précédent est resté inachevé, touche **Annuler les essais inachevés**, puis recommence. Garde l'application d'authentification : elle donne un nouveau code à chaque connexion à l'administration.

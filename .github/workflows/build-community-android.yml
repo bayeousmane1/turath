@@ -181,7 +181,7 @@ jobs:
           python3 ../patches/ecoute-v090.py
           bash asr-download.sh android
           TURATH_ANDROID_ASR=1 python3 android-project.py
-      - name: Intégrer le Cercle avec origine WebView isolée
+      - name: Intégrer Tawfeex avec origine WebView isolée
         run: |
           python3 server/android/integrate_community.py turath-v041
           node --test server/client/community-api.test.mjs server/client/wird-file.test.mjs

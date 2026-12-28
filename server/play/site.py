@@ -33,15 +33,15 @@ with ZipFile(app) as z:
                     body=once(body,'</head>','''<link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Le Cercle">
+<meta name="apple-mobile-web-app-title" content="Tawfeex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14201f"></head>''')
-                    manifest=dict(id='./',start_url='./',name='TURÂTH · Le Cercle',short_name='Le Cercle',
+                    manifest=dict(id='./',start_url='./',name='TURÂTH · Tawfeex',short_name='Tawfeex',
                         lang='fr',scope='./',display='standalone',theme_color='#086655',background_color='#ffffff',
                         icons=[dict(src=f'../icon-{n}.png',sizes=f'{n}x{n}',type='image/png',purpose='any') for n in (192,512)])
                     (dest/'manifest.webmanifest').write_text(json.dumps(manifest,ensure_ascii=False)+'\n')
-                if folder=='compte':body=body.replace('Cercle des savants</title>','Compte et données</title>')
+                if folder=='compte':body=body.replace('Tawfeex</title>','Compte et données</title>')
             if name=='community.css':
                 body+='\n.to-library{font-size:30px;color:inherit;text-decoration:none;padding:0 10px}.brand{min-width:0}@media(max-width:440px){header .seal{display:none}}'
             if name=='community-ui.mjs':
@@ -52,14 +52,14 @@ with ZipFile(app) as z:
             if name=='community-ui.mjs' and folder=='cercle':
                 assert body.endswith(';login();\n')
                 body=body[:-len("login();\n")]+"login(location.hash==='#lien'?'verify-link':'signin');\n"
-                body=body.replace("Si tu as reçu un bouton de connexion, copie son adresse sans l’ouvrir. Colle-la seulement ici. Le Cercle ne suit aucune redirection.","Dans ton e-mail, maintiens le doigt sur « Sign in » et choisis « Copier le lien ». Saisis ton adresse puis colle le lien ci-dessous. Ne le partage jamais.")
+                body=body.replace("Si tu as reçu un bouton de connexion, copie son adresse sans l’ouvrir. Colle-la seulement ici. Tawfeex ne suit aucune redirection.","Dans ton e-mail, maintiens le doigt sur « Sign in » et choisis « Copier le lien ». Saisis ton adresse puis colle le lien ci-dessous. Ne le partage jamais.")
             assert 'sb_secret_' not in body and 'service_role' not in body
             (dest/name).write_text(body)
 script=page.split('<script>')[1].split('</script>')[0]
 old=hashof(script)
 # Le code arrive réduit : le nom de la variable a changé, pas la forme de la ligne.
 script,vus=re.subn(r'([\w$]+)=[\w$]+\?"/actions/circle":""',r'\1="./cercle/"',script)
-assert vus==1,'lien du Cercle'
+assert vus==1,'lien de Tawfeex'
 script=script.replace('Suivre une récitation, avec le sens','Suivre une récitation ; le micro local est sur Android')
 page=page[:page.index('<script>')]+'<script>'+script+'</script></body></html>'
 page=once(page,"'sha256-"+old+"'","'sha256-"+hashof(script)+"'")

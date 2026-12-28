@@ -1,4 +1,4 @@
-# TURÂTH · Le Cercle des savants
+# TURÂTH · Tawfeex
 
 Client de développement sur invitation. Servir ce répertoire depuis une origine dédiée, par exemple avec `python3 -m http.server 8080 --bind 127.0.0.1`. Saisir uniquement une URL Supabase de test et sa clé publiable. Les sessions restent en mémoire. L’édition [Android](../android/README.md) fixe le serveur et retire l’interface de configuration.
 

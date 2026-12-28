@@ -1,6 +1,6 @@
 """L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels ; et l'on peut
 revenir au précédent, sans rien perdre non plus. « TURÂTH Essai », lui, s'installe à côté et ne touche à rien. Puis chaque passage entre la page et
-Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Cercle. Ni compte, ni réseau, ni son.
+Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Tawfeex. Ni compte, ni réseau, ni son.
 Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [TURATH-Essai.apk]   (jamais sur un appareil réel)"""
 import os
 import re
@@ -317,14 +317,14 @@ def sauvegarder():
 
 def cercle():
     toucher('Accueil')
-    toucher('Le Cercle')
+    toucher('Tawfeex')
     au_premier_plan('CommunityActivity')
     time.sleep(1.5)
-    capture('09-Cercle')
-    affiche('Le fil du Cercle', 'Le Cercle ne s’ouvre pas à la lecture')
+    capture('09-Tawfeex')
+    affiche('Le fil de Tawfeex', 'Tawfeex ne s’ouvre pas à la lecture')
     retour()
     au_premier_plan('MainActivity')
-    print('PASS le Cercle s’ouvre, et l’on en revient', flush=True)
+    print('PASS Tawfeex s’ouvre, et l’on en revient', flush=True)
 
 
 def tailles():

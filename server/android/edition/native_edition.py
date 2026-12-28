@@ -133,7 +133,7 @@ def install(app):
     // Android may have closed the app in the background: the page is then still loading again when a tap arrives. What it asks for waits for the page.
     private boolean pageReady=false;private String pageWaiting="";
     private void inPage(String js){if(web==null)return;if(pageReady)web.evaluateJavascript(js,null);else pageWaiting+=js+";";}
-    // The Cercle hands back the merged wird progress after a sync the reader started.
+    // Tawfeex hands back the merged wird progress after a sync the reader started.
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
         if(s!=null&&s.length()<900000)inPage("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")");
         // A tapped notification (or the widget) opens its screen: a Kamil, a Dollu, the notebook at the moment it was set for, a date of the calendar, or the prayer times.
@@ -206,7 +206,7 @@ def install(app):
         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},32);
         ''')
-    # The catalogue endpoint and its public key come from the Cercle configuration; never a secret key.
+    # The catalogue endpoint and its public key come from the Tawfeex configuration; never a secret key.
     import re,json as _json
     conf=(Path(__file__).resolve().parents[1]/'community-config.mjs').read_text()
     assert 'sb_secret_' not in conf and 'service_role' not in conf

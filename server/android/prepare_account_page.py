@@ -11,7 +11,7 @@ for name in ['community-config.mjs','community-api.mjs','community-ui.mjs','inde
         assert 'sb_publishable_' in body and 'https://fsktclgccjayztlmorwy.supabase.co' in body
     if name=='index.html':
         assert 'connect-src https://fsktclgccjayztlmorwy.supabase.co;' in body
-        body=body.replace('<title>TURÂTH · Cercle des savants</title>','<title>TURÂTH · Suppression du compte</title>')
+        body=body.replace('<title>TURÂTH · Tawfeex</title>','<title>TURÂTH · Suppression du compte</title>')
         assert 'Suppression du compte' in body
     if name=='community-ui.mjs':
         assert body.endswith(';start();\n')

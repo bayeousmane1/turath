@@ -27,7 +27,7 @@ def check_coque(browser, route, entry, width, height, capture):
     p.on('pageerror', lambda e: erreurs.append(str(e)))
     p.on('console', lambda m: erreurs.append(m.text[:200]) if m.type == 'error' else None)
     p.route('**/*', route)
-    # Android prend pour lui les liens d'action (Cercle, PDF, audio) : la page ne les suit pas.
+    # Android prend pour lui les liens d'action (Tawfeex, PDF, audio) : la page ne les suit pas.
     p.route('**/actions/*', lambda r: r.abort('aborted'))
     p.set_default_timeout(8000)
     js = p.evaluate
@@ -152,7 +152,7 @@ def check_coque(browser, route, entry, width, height, capture):
     attendre("location.hash==='#patrimoine'")
     aller('#quran')
 
-    # ---- Une action d'Android (ici le Cercle) : le menu se referme, son pas est rendu, et l'écran reste là pour le retour ----
+    # ---- Une action d'Android (ici Tawfeex) : le menu se referme, son pas est rendu, et l'écran reste là pour le retour ----
     if p.locator('#main-nav a[href="/actions/circle"]').count():
         ouvrir()
         p.locator('#main-nav a[href="/actions/circle"]').click()
@@ -160,18 +160,18 @@ def check_coque(browser, route, entry, width, height, capture):
         p.go_back()
         attendre("location.hash==='#patrimoine'")
 
-    # ---- Sur le site (server/play/site.py), « Le Cercle » est une vraie page, parfois longue à venir : le lien du menu y mène quand même, et le retour ramène à l'écran d'où l'on venait ----
+    # ---- Sur le site (server/play/site.py), « Tawfeex » est une vraie page, parfois longue à venir : le lien du menu y mène quand même, et le retour ramène à l'écran d'où l'on venait ----
     if p.locator('#main-nav a[href="/actions/circle"]').count():
         def lente(r):
             time.sleep(.7)
-            r.fulfill(content_type='text/html', body='<!doctype html><html lang="fr"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Le Cercle</title><h1>Le Cercle</h1></html>')
+            r.fulfill(content_type='text/html', body='<!doctype html><html lang="fr"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Tawfeex</title><h1>Tawfeex</h1></html>')
         p.route('**/www/cercle/', lente)
         aller('#quran')
         ouvrir()
         # Le lien tel que le site le reçoit : une adresse de page, et non une action d'Android.
         js("document.querySelector('#main-nav a[href=\"/actions/circle\"]').setAttribute('href','./cercle/')")
         p.locator('#main-nav a[href="./cercle/"]').click()
-        attendre("location.pathname.endsWith('/www/cercle/')&&document.title==='Le Cercle'")
+        attendre("location.pathname.endsWith('/www/cercle/')&&document.title==='Tawfeex'")
         p.go_back()
         attendre("location.hash==='#quran'&&!!document.querySelector('main').children.length&&!document.body.classList.contains('nav-open')")
         p.go_back()

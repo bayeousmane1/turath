@@ -375,7 +375,7 @@ body:has(.cb-chat) #notice{bottom:auto;top:76px}
  nav:has(button:nth-child(6)) button{font-size:.655rem;letter-spacing:-.045em}
 }
 
-/* Le Cercle — mobile reading surfaces */
+/* Tawfeex — mobile reading surfaces */
 :root{--accent:#086655;--ink:#172523;--low:#596968;--line:#e1e6e5;--silk:#fff;--foam:#e6f4ee;--ground:#eff2f1;--ruby:#bb3150;--stroke:#086655}
 @media(prefers-color-scheme:dark){
  :root{--accent:#8fe0c6;--ink:#edf5f2;--low:#a7bdb7;--line:#2e3938;--silk:#14201f;--foam:#243f39;--ground:#091312;--ruby:#ff89a1;--stroke:#096d58}

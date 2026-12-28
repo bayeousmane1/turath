@@ -22,7 +22,7 @@ Les maîtres gardés et les étapes lues font partie du fichier « Sauvegarder /
 
 ## Limites
 
-- Les notices n'ont pas été relues par un spécialiste ni par les familles religieuses. Une erreur se signale par une issue ou par le Cercle.
+- Les notices n'ont pas été relues par un spécialiste ni par les familles religieuses. Une erreur se signale par une issue ou par Tawfeex.
 - Certaines positions sur la carte sont approchées, et l'écran le dit. Le tracé des frontières n'est pas une prise de position.
 
 ## Pour ajouter un maître

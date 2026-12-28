@@ -76,7 +76,7 @@ Avec ou sans code, le contenu du carnet se masque dès que l'application passe �
 
 ## Ce qui reste privé
 
-- Rien n'est envoyé : ni compte, ni serveur, ni Cercle. Le carnet n'appelle aucune adresse.
+- Rien n'est envoyé : ni compte, ni serveur, ni Tawfeex. Le carnet n'appelle aucune adresse.
 - La recherche de l'application ne voit pas le carnet.
 - En mode familial, le carnet n'est pas accessible.
 

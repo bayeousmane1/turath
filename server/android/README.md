@@ -51,9 +51,9 @@ python3 server/android/verifier.py /tmp/turath livres    # essaie une seule rubr
 
 La liste des rubriques et de leurs essais est dans `poser.py`. Les captures arrivent dans `/tmp/turath/captures`.
 
-Le fichier du flux est la référence : archive vérifiée par empreinte, installation des espaces, tests Node, construction, puis `test_edition.py`, la recette complète dans un navigateur à 360, 393, 800 et 1 280 px. Aucune étape ne contacte la production : le micro, le site des livrets, celui des voix et le serveur du Cercle y sont joués.
+Le fichier du flux est la référence : archive vérifiée par empreinte, installation des espaces, tests Node, construction, puis `test_edition.py`, la recette complète dans un navigateur à 360, 393, 800 et 1 280 px. Aucune étape ne contacte la production : le micro, le site des livrets, celui des voix et le serveur de Tawfeex y sont joués.
 
-`test-community-emulator.yml` installe l'APK compilé sur un émulateur neuf, sans réseau : accueil, Cercle, Direct, PDF, un livre ajouté puis retrouvé après redémarrage, et la fenêtre de sauvegarde.
+`test-community-emulator.yml` installe l'APK compilé sur un émulateur neuf, sans réseau : accueil, Tawfeex, Direct, PDF, un livre ajouté puis retrouvé après redémarrage, et la fenêtre de sauvegarde.
 
 ## À essayer sur un vrai appareil
 
@@ -64,7 +64,7 @@ Le fichier du flux est la référence : archive vérifiée par empreinte, instal
 5. **Qaṣâ'id** : tout en bas de l'onglet, « Vérifier cet appareil » essaie la lecture vers par vers, la vitesse et l'écoute écran éteint.
 6. **Écoute & Trajet** : lancer un juz, éteindre l'écran dix minutes, commander au casque, puis régler la minuterie de sommeil sur 15 minutes et écouter la baisse du son.
 7. Qibla, Khatm Kamil et Mushaf Warsh : voir leurs guides dans `docs/`.
-8. **Cercle** : il vit dans une page séparée, avec une seule destination réseau et sans accès au micro. Réglages : `docs/CERCLE-OUVERT.md`.
+8. **Tawfeex** : il vit dans une page séparée, avec une seule destination réseau et sans accès au micro. Réglages : `docs/CERCLE-OUVERT.md`.
 
 ## Avant une diffusion sur le Play Store
 

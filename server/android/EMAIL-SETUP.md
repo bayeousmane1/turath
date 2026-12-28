@@ -1,4 +1,4 @@
-# TURÂTH · Connexion au Cercle
+# TURÂTH · Connexion à Tawfeex
 
 Une inscription répétée peut renvoyer une réponse positive sans nouvel envoi. Un compte déjà confirmé se connecte avec son mot de passe TURÂTH. Si tu as oublié ce mot de passe, choisis « Mot de passe oublié ? ». Le code de confirmation, le code de récupération, le code d’invitation et le code d’authentificateur ont des usages différents.
 

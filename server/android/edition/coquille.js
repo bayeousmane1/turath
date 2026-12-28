@@ -48,7 +48,7 @@ const MENU=[
   ['Coran',[['quran','quran','Lire le Coran'],['apprendre','apprendre','Apprentissage'],['mushaf','page','Mushaf Warsh'],['quran/live-intelligent','live','Direct intelligent'],['quran/voice','oreille','Retrouver un verset']]],
   ['Pratique',[['prieres','mosquee','Heures de prière'],['wirds','star','Wirds'],['douas','douas','Carnet de douas'],['calendrier','calendrier','Calendrier spirituel'],['kamil','kamil','Khatm Kamil'],['seance','seance','Séance de dahira'],['ecoute','casque','Écoute & Trajet'],['qibla','qibla','Direction de la Qibla']]],
   ['Livres',[['livres','library','Mes livres'],['oeuvres','audio','Khassaïdes et œuvres'],['atelier','live','L’atelier : publier'],['qasaid','qasaid','Qaṣâ’id des Cheikhs'],['studio','live','Studio de répétition'],['dollu','read','Mes Dollu et distribution'],['patrimoine','arche','Patrimoine Soufi'],['carnet','saved','Favoris et notes'],['/actions/pdf','pdf','Ouvrir un PDF'],['/actions/audio','audio','Fichier audio']]],
-  ['TURÂTH',[['trouver','search','Rechercher'],[CERCLE,'circle','Le Cercle'],['affichage','loupe','Affichage'],['famille','famille','Mode familial'],['parametres','reglages','Paramètres']]]
+  ['TURÂTH',[['trouver','search','Rechercher'],[CERCLE,'circle','Tawfeex'],['affichage','loupe','Affichage'],['famille','famille','Mode familial'],['parametres','reglages','Paramètres']]]
 ];
 const ONGLETS=[['home','home','Accueil'],['quran','quran','Coran'],['quran/live-intelligent','live','Direct'],['patrimoine','library','Livres'],['qibla','qibla','Qibla']];
 const dehors=cible=>/^[./]/.test(cible),present=cible=>dehors(cible)?nativeEdition||cible===CERCLE:espaces.has(cible.split('/')[0]);
@@ -66,7 +66,7 @@ function habiller(){
   $('.sidebar .t-brand').innerHTML=marque;
   $('.top').innerHTML=`<a href="#home" class="t-brand" aria-label="TURÂTH, accueil">${marque}</a>
     <a class="t-square" href="#trouver" aria-label="Recherche générale">${icon('search')}</a>
-    ${CERCLE?`<a href="${CERCLE}" class="t-circle">${icon('circle',20)} <span>Le Cercle</span></a>`:''}
+    ${CERCLE?`<a href="${CERCLE}" class="t-circle">${icon('circle',20)} <span>Tawfeex</span></a>`:''}
     <button id="theme" type="button" class="t-square" aria-label="Changer de thème">${icon('moon',21)}</button>`;
   menu.innerHTML=`<a href="#home">${icon('home',18)}<span>Accueil</span></a>`+MENU.map(([titre,liens])=>{
     const l=liens.filter(([c])=>present(c));
@@ -78,8 +78,8 @@ function habiller(){
   const ouvert=()=>document.body.classList.contains('nav-open'),pasMenu=pasDeFeuille('menu',{get open(){return ouvert()},close:fermerMenu});
   // Un lien du menu ou de la barre : vers un autre écran, le pas reste derrière et le retour le sautera.
   // Le lien de l'écran où l'on est déjà ne mène nulle part : le pas est rendu, et rien d'autre ne bouge dans l'historique.
-  // Une action d'Android (PDF, audio, Cercle) part d'abord : son pas n'est rendu qu'ensuite.
-  // Sur le site (server/play/site.py), le Cercle est une vraie page, parfois longue à venir : rendre le pas l'empêcherait d'arriver. Elle prend donc sa place dans l'historique.
+  // Une action d'Android (PDF, audio, Tawfeex) part d'abord : son pas n'est rendu qu'ensuite.
+  // Sur le site (server/play/site.py), Tawfeex est une vraie page, parfois longue à venir : rendre le pas l'empêcherait d'arriver. Elle prend donc sa place dans l'historique.
   const suivre=ev=>{
     const a=ev.target.closest('a');if(!a||!ouvert())return;
     const vers=a.getAttribute('href');fermerMenu();

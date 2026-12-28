@@ -16,7 +16,7 @@ function explain(e){
  '23514':'Vérifie la longueur du texte, le prix ou la quantité. Ta saisie est conservée.',
  '42501':'Cette action est indisponible. Vérifie ton profil et les droits associés.',
  'PGRST202':'Cette fonction est en cours de mise à jour. Réessaie dans un instant.'};
- return errors[e.code]||(e.status===401?'Reconnecte-toi au Cercle.':e.status===429?'Trop de tentatives. Patiente un instant.':e.status>=500?'Service indisponible. Réessaie dans un instant.':'Vérifie les champs et les autorisations de ce compte.');
+ return errors[e.code]||(e.status===401?'Reconnecte-toi à Tawfeex.':e.status===429?'Trop de tentatives. Patiente un instant.':e.status>=500?'Service indisponible. Réessaie dans un instant.':'Vérifie les champs et les autorisations de ce compte.');
 }
 function button(label,fn,cls=''){return h('button',{type:'button',class:cls,on:{click:async e=>{const b=e.currentTarget;b.disabled=true;try{await fn();}catch(err){message(explain(err));}finally{b.disabled=false;}}}},label);}
 function field(name,label,{type='text',value='',options,maxlength,required=true}={}){
@@ -28,7 +28,7 @@ function field(name,label,{type='text',value='',options,maxlength,required=true}
 function check(name,label,checked=false){return h('label',{class:'check'},h('input',{type:'checkbox',name,checked}),label);}
 function form(fields,label,fn){const f=h('form',{},fields,h('button',{type:'submit',class:'primary'},label));f.addEventListener('submit',async e=>{e.preventDefault();const btn=f.querySelector('button[type=submit]');if(btn.disabled)return;btn.disabled=true;f.querySelector('.inline-error')?.remove();try{await fn(Object.fromEntries(new FormData(f)),f);}catch(err){const issue=h('p',{class:'inline-error',role:'alert'},explain(err));btn.before(issue);issue.scrollIntoView({block:'nearest'});}finally{btn.disabled=false;}});return f;}
 function hero(k,t,d){return h('section',{class:'hero'},p(k,'eyebrow'),h('h1',{},t),p(d));}
-// Les règles du Cercle : lues avant de rejoindre, relues depuis « Compte et données ». Les mêmes sont sur le site, page « Règles du Cercle ».
+// Les règles de Tawfeex : lues avant de rejoindre, relues depuis « Compte et données ». Les mêmes sont sur le site, page « Règles de Tawfeex ».
 const REGLES=['Publie seulement tes propres contenus, ou des extraits que tu as le droit de partager.',
  'Ni insulte, ni haine, ni harcèlement, ni menace.',
  'Aucun contenu sexuel ou violent, et rien que la loi interdit.',
@@ -40,7 +40,7 @@ function stopPoll(){if(eventTick!==null){clearInterval(eventTick);eventTick=null
 function configure(){stopPoll();seq++;nav.hidden=true;account.replaceChildren();main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key,{onSession:keepSession});await start();}),p('N’utilise jamais une clé secrète ou service_role. La configuration reste en mémoire. La session n’est gardée que si tu choisis « Rester connecté ».','muted'))));}
 function authError(e,mode){
  const messages={
-  bad_login_link:'Utilise le code reçu ou le lien de connexion original du Cercle. Les liens de récupération et les liens redirigés ne conviennent pas.',
+  bad_login_link:'Utilise le code reçu ou le lien de connexion original de Tawfeex. Les liens de récupération et les liens redirigés ne conviennent pas.',
   wrong_mailbox:'Vérifie que le message correspond à cette adresse. La session a été fermée.',
   otp_disabled:'La connexion par code est indisponible sur ce serveur. Utilise ton mot de passe.',
   invalid_credentials:'Adresse ou mot de passe incorrect. Vérifie le mot de passe de ton compte TURÂTH ou utilise « Mot de passe oublié ? ».',
@@ -155,7 +155,7 @@ function login(mode='signin',email='',info=''){
   const manage=viaManage;viaManage=false;
   try{await (manage?manageData():enter())}catch(err){
    try{await api.signOut()}catch{}
-   login('signin',address,'Connexion acceptée, mais le Cercle est indisponible. Réessaie dans un instant.');
+   login('signin',address,'Connexion acceptée, mais Tawfeex est indisponible. Réessaie dans un instant.');
   }
  }
  let title,description,body,links;
@@ -174,10 +174,10 @@ function login(mode='signin',email='',info=''){
  }else if(mode==='verify-login'||mode==='verify-link'){
   const byLink=mode==='verify-link';
   title=byLink?'Utiliser le lien reçu':'Saisir le code de connexion';
-  description=byLink?'Si tu as reçu un bouton de connexion, copie son adresse sans l’ouvrir. Colle-la seulement ici. Le Cercle ne suit aucune redirection.':'Saisis les chiffres du dernier e-mail de connexion. Garde ce code pour toi.';
+  description=byLink?'Si tu as reçu un bouton de connexion, copie son adresse sans l’ouvrir. Colle-la seulement ici. Tawfeex ne suit aucune redirection.':'Saisis les chiffres du dernier e-mail de connexion. Garde ce code pour toi.';
   const proof=byLink?field('code','Lien de connexion',{type:'password',maxlength:2048}):codeField();
   if(byLink)proof.querySelector('input').autocomplete='off';
-  body=authForm([emailField(),proof],viaManage?'Continuer':'Entrer dans le Cercle',async d=>{
+  body=authForm([emailField(),proof],viaManage?'Continuer':'Entrer dans Tawfeex',async d=>{
    proof.querySelector('input').value='';
    await api.signInCode(d.email,d.code);await finish(d.email);
   });
@@ -185,7 +185,7 @@ function login(mode='signin',email='',info=''){
     resend('verify-login','Renvoyer le code de connexion'),switchTo('Retour à la connexion','signin')];
  }else if(mode==='signup'){
   title='Créer un compte';
-  description='Une fois ton adresse confirmée, tu pourras rejoindre le Cercle. Si tu as déjà un compte, connecte-toi avec ton mot de passe habituel.';
+  description='Une fois ton adresse confirmée, tu pourras rejoindre Tawfeex. Si tu as déjà un compte, connecte-toi avec ton mot de passe habituel.';
   body=authForm([emailField(),passwordField(true)],'Créer mon compte',async d=>{
    const answer=await api.signUp(d.email,d.password);
    if(answer.signedIn)return finish(d.email);
@@ -223,15 +223,15 @@ function login(mode='signin',email='',info=''){
   links=[switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage')];
  }
  const managing=mode==='manage';
- const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · LE CERCLE':'TURÂTH · LIVRES ET ÉCHANGES','eyebrow'),
-  h('h1',{},managing?'Compte et données':'Le Cercle des savants'),
+ const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · TAWFEEX':'TURÂTH · LIVRES ET ÉCHANGES','eyebrow'),
+  h('h1',{},managing?'Compte et données':'Tawfeex'),
   p(managing?'Après connexion, confirme ta demande. L’équipe vérifie le compte, le profil, les publications, les favoris et les messages avant toute suppression.':'Partage une page, découvre un ouvrage et discute en privé avec son auteur.'),
   h('div',{class:'city-art','aria-hidden':'true'},h('i',{class:'sun'}),h('i',{class:'hill'}),Array.from({length:7},(_,i)=>h('i',{class:'tower t'+i})),h('i',{class:'dune'})));
  const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
     p('Si tu reçois un bouton, copie son adresse sans l’ouvrir et sélectionne « Mon message contient un lien ». Ne partage jamais ce lien ni ton code.')):null;
  main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),
-  button('Lire le Cercle sans compte',()=>guest(),'auth-link guest-back'),
+  button('Lire Tawfeex sans compte',()=>guest(),'auth-link guest-back'),
   p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
  window.scrollTo(0,0);
 }
@@ -295,7 +295,7 @@ async function oauthReturn(query){
  const q=new URLSearchParams(query),saved=(()=>{try{return JSON.parse(store.get(PKCE)||'null')}catch{return null}})();
  store.set(PKCE,null);
  if(q.get('error')||!q.get('code')){guest();message(q.get('error')==='access_denied'?'Connexion annulée.':'Connexion impossible. Réessaie ou utilise ton e-mail.');return}
- if(!saved?.verifier||Date.now()-saved.at>15*60000){guest();message('Connexion expirée. Recommence depuis le Cercle.');return}
+ if(!saved?.verifier||Date.now()-saved.at>15*60000){guest();message('Connexion expirée. Recommence depuis Tawfeex.');return}
  pendingIntent=saved.intent||null;if(saved.wird&&!pendingWird)pendingWird=saved.wird;
  main.replaceChildren(p('Connexion en cours…','muted'));
  try{await api.oauthFinish(q.get('code'),saved.verifier);await enter();}
@@ -326,12 +326,12 @@ function guest(kind='feed',query=''){
  }));
  account.replaceChildren(button('TURÂTH',()=>guest(),'wordmark'),button('Se connecter',()=>{pendingIntent=null;signInSheet()},'primary guest-signin'));
  const list=h('div',{class:'guest-list','aria-live':'polite'}),more=button('Voir plus',()=>load(true),'guest-more');more.hidden=true;
- const input=h('input',{type:'search',name:'q',value:query,placeholder:'Rechercher une question, un livre, un auteur',maxlength:100,'aria-label':'Rechercher dans le Cercle'});
+ const input=h('input',{type:'search',name:'q',value:query,placeholder:'Rechercher une question, un livre, un auteur',maxlength:100,'aria-label':'Rechercher dans Tawfeex'});
  const find=h('form',{class:'guest-search',role:'search'},input,button(iconLine('lens'),()=>{},'icon-tap'));
  find.addEventListener('submit',e=>{e.preventDefault();guest(kind,input.value.trim())});
  find.lastChild.type='submit';find.lastChild.setAttribute('aria-label','Rechercher');
- const intro={feed:'Questions, partages et livres de la communauté, en lecture libre.',questions:'Les questions posées au Cercle et leurs réponses.',books:'Livres proposés par les membres.',notes:'Pages, extraits et notes partagés.'}[kind];
- main.replaceChildren(h('div',{class:'guest cb'},h('section',{class:'guest-hero'},p('LE CERCLE · LECTURE LIBRE','eyebrow'),h('h1',{},{feed:'Le fil du Cercle',questions:'Questions',books:'Livres',notes:'Partages'}[kind]),p(intro),find),list,more,
+ const intro={feed:'Questions, partages et livres de la communauté, en lecture libre.',questions:'Les questions posées sur Tawfeex et leurs réponses.',books:'Livres proposés par les membres.',notes:'Pages, extraits et notes partagés.'}[kind];
+ main.replaceChildren(h('div',{class:'guest cb'},h('section',{class:'guest-hero'},p('TAWFEEX · LECTURE LIBRE','eyebrow'),h('h1',{},{feed:'Le fil de Tawfeex',questions:'Questions',books:'Livres',notes:'Partages'}[kind]),p(intro),find),list,more,
   p('Tout le monde peut lire. Connecte-toi pour aimer, répondre, publier ou écrire à un membre.','muted guest-foot')));
  let last=null;
  async function load(next=false){
@@ -342,7 +342,7 @@ function guest(kind='feed',query=''){
    if(visit!==seq)return;
    if(!next)list.replaceChildren();
    list.append(...rows.map(guestCard));
-   if(!list.children.length)list.append(card(p(query?'Aucune publication ouverte ne correspond à cette recherche.':'Aucune publication ouverte pour l’instant.'),button('Se connecter pour voir tout le Cercle',()=>signInSheet(),'primary')));
+   if(!list.children.length)list.append(card(p(query?'Aucune publication ouverte ne correspond à cette recherche.':'Aucune publication ouverte pour l’instant.'),button('Se connecter pour voir tout Tawfeex',()=>signInSheet(),'primary')));
    last=rows.at(-1)||last;more.hidden=rows.length<16;
   }catch(e){if(visit===seq)list.replaceChildren(card(p(explain(e)),button('Réessayer',()=>load())))}
   finally{more.disabled=false}
@@ -426,7 +426,7 @@ async function start(){
  }finally{starting=false}
 }
 async function enter(){chatDrafts.clear();localPosts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';if(pendingWird&&await wirdSync())return;await show(route);const intent=pendingIntent;pendingIntent=null;if(intent)await resumeIntent(intent);}
-function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre le cercle.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(h('h2',{},'Les règles du Cercle'),regles(),p('En rejoignant le Cercle, tu acceptes ces règles. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
+function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre Tawfeex.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(h('h2',{},'Les règles de Tawfeex'),regles(),p('En rejoignant Tawfeex, tu acceptes ces règles. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
 async function leave(){surface=agenda=null;chatDrafts.clear();localPosts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);store.set(ALERTS,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 let chatContext=null;
 async function startChat(user,post=null){
@@ -580,7 +580,7 @@ function mono(name){
 }
 async function publicReading(){
  let open;
- try{open=await api.personal('author-public',{})}catch(e){if(e?.status===400||e?.code==='PGRST202'||e?.status===404)throw new Error('Option disponible après la mise à jour « Cercle ouvert » du serveur.');throw e}
+ try{open=await api.personal('author-public',{})}catch(e){if(e?.status===400||e?.code==='PGRST202'||e?.status===404)throw new Error('Option disponible après la mise à jour « Tawfeex ouvert » du serveur.');throw e}
  const next=!open;
  if(!confirm(open?'Tes nouvelles publications sont lisibles sans compte. Les réserver aux membres connectés ?':'Tes nouvelles publications sont réservées aux membres connectés. Les rendre lisibles par tous ?'))return;
  await api.personal('author-public',{open:next});
@@ -589,7 +589,7 @@ async function publicReading(){
 function accountMenu(){
  const hasAdmin=staff(),tools=access?.can_review;
  sheet('Mon espace',[
-   h('div',{class:'my-id'},mono(profile?.display_name),h('div',{},h('strong',{},profile?.display_name||'Mon compte'),p(profile?.directory_visible?'Profil visible dans le Cercle':'Profil privé','muted'))),
+   h('div',{class:'my-id'},mono(profile?.display_name),h('div',{},h('strong',{},profile?.display_name||'Mon compte'),p(profile?.directory_visible?'Profil visible sur Tawfeex':'Profil privé','muted'))),
    opt('user','Profil',()=>show('profile')),opt('pen','Mes publications',()=>visitMarket('mine')),
    opt('mark','Enregistrés',()=>visitMarket('saved')),opt('book','Réservations',()=>visitMarket('orders')),opt('bell','Mes alertes',alertsMenu),
    opt('network','Annuaire',()=>show('directory')),opt('list','Annonces',()=>show('discover'),'Cours, traduction, recherche et services'),
@@ -739,11 +739,11 @@ async function manageData(){
  account.replaceChildren(button('Déconnexion',leave));
  const output=h('div',{'aria-live':'polite'});
  const page=h('div',{class:'narrow'},
-  hero('COMPTE TURÂTH','Compte et données','Demande la suppression de ton compte du Cercle et des données associées, même sans invitation.'),
+  hero('COMPTE TURÂTH','Compte et données','Demande la suppression de ton compte Tawfeex et des données associées, même sans invitation.'),
   card(h('h2',{},'Ce que couvre la demande'),
    p('La demande concerne ton compte, ton profil, tes contributions, tes favoris et les données de messagerie qui te concernent.'),
    p('L’équipe vérifie la demande avant toute suppression. Tes lectures, notes et fichiers locaux restent sur tes appareils.')),
-  output,card(h('h2',{},'Les règles du Cercle'),regles()),button('Retour au Cercle',enter));
+  output,card(h('h2',{},'Les règles de Tawfeex'),regles()),button('Retour à Tawfeex',enter));
  main.replaceChildren(page);
  window.scrollTo(0,0);
  async function refresh(){
@@ -837,7 +837,7 @@ async function messages(){
    }):[empty(q||unreadOnly?'Aucun échange correspondant.':archive?'Aucune conversation archivée.':'Contacte un membre depuis l’annuaire ou une annonce.')]));
  }
  search.addEventListener('input',renderThreads);renderThreads();
- let panel=card(h('h2',{},'Tes échanges privés'),p('Choisis une conversation ou écris à un auteur depuis le Cercle.'),button('Explorer le fil',()=>show('market'),'primary')),
+ let panel=card(h('h2',{},'Tes échanges privés'),p('Choisis une conversation ou écris à un auteur depuis Tawfeex.'),button('Explorer le fil',()=>show('market'),'primary')),
      refreshBusy=false,sendBusy=false,refreshMessages=async()=>{};
  async function refresh(force=false){
    if(refreshBusy||sendBusy||!valid()||(!force&&document.hidden))return;
@@ -1262,7 +1262,7 @@ async function market(){
    }catch{if(current(epoch))updated.textContent='Actualisation en attente.'}
    finally{busy=false}
  }
- const title=h('h1',{class:'sr-only'},'Le Cercle'),privateArea=h('div',{class:'cb-private'});
+ const title=h('h1',{class:'sr-only'},'Tawfeex'),privateArea=h('div',{class:'cb-private'});
  const labels={orders:'Réservations',mine:'Mes publications',saved:'Enregistrés',unanswered:'Sans réponse',activity:'Réponses reçues',review:'À valider',flags:'Signalements',author:'Du même auteur',ledger:'Marges et règles',one:'Discussion',notes:'Partages',new:'Publier'};
  const strip=h('div',{class:'applied'});
 const selectedBooks=new Set();
@@ -1336,7 +1336,7 @@ const selectedBooks=new Set();
  }
 
  function profileGate(){
-   return card(h('h2',{},'Donner un nom à ta publication'),p('Enregistre un nom et coche la visibilité du profil. Les lecteurs pourront te répondre dans le Cercle.'),button('Régler mon profil',()=>show('profile'),'primary'));
+   return card(h('h2',{},'Donner un nom à ta publication'),p('Enregistre un nom et coche la visibilité du profil. Les lecteurs pourront te répondre sur Tawfeex.'),button('Régler mon profil',()=>show('profile'),'primary'));
  }
  function compose(kind){
   mode='new';++ticket;observer?.disconnect();privateArea.replaceChildren();tabsView();panel.replaceChildren();window.scrollTo(0,0);
@@ -1415,7 +1415,7 @@ let media=[],reading=false,version=0,invalid=false;
   const editor=form([titleField,theme,body,book?[field('locality','Ville ou modalités de remise',{required:false,maxlength:100}),row(net,stock),quote]:null,
     h('label',{},'Couverture, photo, page ou courte vidéo',upload),p('4 pièces maximum · 2,7 Mo au total après compression. Vérifie les informations visibles dans tes médias.','muted'),preview,
     tools,
-    check('rights','J’ai le droit de diffuser ces contenus auprès des membres du Cercle.'),
+    check('rights','J’ai le droit de diffuser ces contenus auprès des membres de Tawfeex.'),
     p(immediate(book?1:0)?'Visible tout de suite par les membres. Tu pourras retirer cette publication.':'Cette publication sera soumise à une validation.','muted')],
     immediate(book?1:0)?'Publier maintenant':'Envoyer en relecture',async d=>{
       if(!d.rights)throw Error('Confirme les droits de diffusion.');
@@ -1573,7 +1573,7 @@ function discussion(x,id){
    if(book&&expanded&&live)box.append(sellerRating(x.author,x.display_name));
    const withdraw=()=>promptInside(action,'Retrait du fil','Les réservations en cours resteront dans ton historique.','Confirmer le retrait',()=>act('withdraw'));
    const chat=()=>startChat(x.author,x);
-   const security=()=>sheet('Signaler cette publication',form([field('reason','Motif du signalement',{maxlength:300})],'Signaler au Cercle',async d=>{
+   const security=()=>sheet('Signaler cette publication',form([field('reason','Motif du signalement',{maxlength:300})],'Signaler à Tawfeex',async d=>{
      if(d.reason.trim().length<2)throw Error('Précise le motif en deux caractères au moins.');
      await act('report',d,'feed');message('Signalement transmis.');
    }));
@@ -1583,7 +1583,7 @@ function discussion(x,id){
      !me?opt('talk',book?'Écrire au vendeur':'Écrire à l’auteur',chat):null,
      opt('book','Lecture agrandie',()=>openReading(x,id)),
      opt('copy','Copier le titre',async()=>{await navigator.clipboard.writeText(x.title);message('Titre copié.')}),
-     !me?opt('shield','Signaler au Cercle',security):null,
+     !me?opt('shield','Signaler à Tawfeex',security):null,
      !me?opt('shield','Bloquer ce membre',()=>sheet('Bloquer ce membre',[p('Vos échanges seront interrompus.'),button('Confirmer le blocage',async()=>{await api.block(x.author);await load('feed')},'danger')])):null,
      me?button('Retirer ma publication',()=>{menu.close();withdraw()},'danger'):null
     ]);
@@ -1648,7 +1648,7 @@ function discussion(x,id){
     else if(immediate(x.net)){
       const total=costOf(x.net);
       box.append(h('div',{class:'cb-release'},p(x.net?'Prix final de '+fcfa(total)+' dont '+fcfa(total-x.net)+' de marge.':'Vérifie ton texte et tes médias avant de publier.'),
-       button('Mettre en ligne',()=>promptInside(action,'Publier dans le Cercle',x.net?'Confirme le prix lecteur de '+fcfa(total)+'.':'Les membres verront ton texte et ses médias.','Confirmer la publication',async()=>{
+       button('Mettre en ligne',()=>promptInside(action,'Publier sur Tawfeex',x.net?'Confirme le prix lecteur de '+fcfa(total)+'.':'Les membres verront ton texte et ses médias.','Confirmer la publication',async()=>{
         await forum('release',{id:x.id,total});if(current(id)){message('Ta publication est en ligne.');await load('feed')}
        }),'primary')));
     }else box.append(p('En attente d’un autre responsable. Tu retrouveras la décision ici.'));
@@ -1722,7 +1722,7 @@ function filters(){
     }
     panel.append(h('h3',{},'Publications signalées'));
   }
-  if(mode==='orders')panel.append(p('Organise la remise en messagerie. Aucun prélèvement dans le Cercle.'));
+  if(mode==='orders')panel.append(p('Organise la remise en messagerie. Aucun prélèvement sur Tawfeex.'));
   else if(!['flags','review','one'].includes(mode))panel.append(feedTools);
   panel.append(list,tail,pending);
   async function more(offset){

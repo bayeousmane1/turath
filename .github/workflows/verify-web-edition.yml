@@ -18,7 +18,7 @@ on:
       - server/site/**
       - server/android/web/edition.py
       - server/android/community-config.mjs
-      # La demande de suppression de compte, sur le site, est faite des fichiers du Cercle.
+      # La demande de suppression de compte, sur le site, est faite des fichiers de Tawfeex.
       - server/client/index.html
       - server/client/community.css
       - server/client/*.mjs

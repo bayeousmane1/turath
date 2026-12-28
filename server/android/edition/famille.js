@@ -54,7 +54,7 @@ const Famille=(()=>{
   function setup(){
     const cur=read().keep;
     return '<section class="fam fam-setup"><p class="fam-eyebrow">Accessibilité</p><h1>Mode familial</h1>'+
-      '<p>L’accueil ne montre plus que trois actions, en grand. Les notes, les fichiers, le Cercle et les paramètres sont masqués. Pour quitter, une petite opération est demandée.</p>'+
+      '<p>L’accueil ne montre plus que trois actions, en grand. Les notes, les fichiers, Tawfeex et les paramètres sont masqués. Pour quitter, une petite opération est demandée.</p>'+
       '<form data-fam-form="on"><fieldset><legend>Choisis jusqu’à trois actions</legend>'+
       ACTIONS().map(a=>'<label class="fam-pick"><input type="checkbox" name="keep" value="'+a.id+'"'+(cur.includes(a.id)?' checked':'')+'><span class="fam-icon" aria-hidden="true">'+icon(a.icon,34)+'</span><span><b>'+esc(a.label)+'</b><small>'+esc(a.hint)+'</small></span></label>').join('')+
       '</fieldset><button type="submit">Activer le mode familial</button></form><p class="fam-error" role="alert"></p></section>';

@@ -48,14 +48,14 @@ Google déconseille les mots de prix ou de classement (« gratuit », « meilleu
 |---|---|
 | Règles de confidentialité | L'adresse du site, suivie de `confidentialite/` |
 | Annonces | Non, aucune publicité |
-| Accès à l'application | Tout est ouvert sans compte, sauf le Cercle. Donne à Google un compte d'essai du Cercle : une adresse e-mail et son mot de passe, créés pour cela. |
+| Accès à l'application | Tout est ouvert sans compte, sauf Tawfeex. Donne à Google un compte d'essai de Tawfeex : une adresse e-mail et son mot de passe, créés pour cela. |
 | Public cible | 13 ans et plus. En dessous, Google applique des règles prévues pour les applications d'enfants. |
 | Application d'actualités, de santé, de finance, d'État | Non |
 | Identifiant publicitaire | Non : l'application n'en utilise pas |
 | Autorisations | Aucune de celles que Google soumet à un formulaire (SMS, journal d'appels, tous les fichiers, position en arrière-plan). La position, le micro et la caméra ne servent que pendant que l'écran qui en a besoin est ouvert. |
 | Suppression de compte | L'adresse du site, suivie de `compte/`. La page donne les étapes, ce qui est supprimé et le délai. |
 
-**Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (le Cercle), avec signalement et blocage.
+**Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (Tawfeex), avec signalement et blocage.
 
 ## 5. Sécurité des données
 
@@ -63,12 +63,12 @@ Ne se déclare que ce qui quitte l'appareil vers le serveur de TURÂTH. La posit
 
 | Donnée | Collectée | Obligatoire | Pour quoi |
 |---|---|---|---|
-| Adresse e-mail | Oui, si un compte du Cercle est ouvert | Non | Gestion du compte |
-| Nom | Oui : nom affiché au Cercle, nom donné à un Kamil ou à un Dollu | Non | Fonctionnement de l'application |
+| Adresse e-mail | Oui, si un compte Tawfeex est ouvert | Non | Gestion du compte |
+| Nom | Oui : nom affiché sur Tawfeex, nom donné à un Kamil ou à un Dollu | Non | Fonctionnement de l'application |
 | Numéro de téléphone | Oui, si l'organisateur d'un Kamil le demande | Non | Fonctionnement de l'application |
-| Messages dans l'application | Oui, au Cercle | Non | Fonctionnement de l'application |
-| Photos | Oui : photos des livres proposés au Cercle | Non | Fonctionnement de l'application |
-| Autres contenus créés par l'utilisateur | Oui : publications du Cercle, titres et textes d'un Kamil, d'un Dollu, d'une Séance | Non | Fonctionnement de l'application |
+| Messages dans l'application | Oui, sur Tawfeex | Non | Fonctionnement de l'application |
+| Photos | Oui : photos des livres proposés sur Tawfeex | Non | Fonctionnement de l'application |
+| Autres contenus créés par l'utilisateur | Oui : publications de Tawfeex, titres et textes d'un Kamil, d'un Dollu, d'une Séance | Non | Fonctionnement de l'application |
 | Identifiants de l'appareil ou autres | Oui : un repère tiré au hasard par appareil, et un compteur de demandes | Oui | Fonctionnement, sécurité |
 
 - Données partagées avec des tiers : **non**. L'hébergeur et le service d'e-mails travaillent pour TURÂTH.
@@ -98,7 +98,7 @@ Chaque service démarre par un geste et s'arrête depuis sa notification.
 ## 8. Avant l'ouverture à tous
 
 - Le site sert `confidentialite/` et `compte/` : les deux adresses données à Google doivent répondre.
-- Le compte d'essai du Cercle fonctionne.
-- Les demandes de suppression se lisent dans le Cercle, côté administration, sous « Demandes de suppression » : chacune est traitée dans les 30 jours annoncés.
+- Le compte d'essai de Tawfeex fonctionne.
+- Les demandes de suppression se lisent dans Tawfeex, côté administration, sous « Demandes de suppression » : chacune est traitée dans les 30 jours annoncés.
 - Dans la console Google Cloud, l'écran de consentement de la connexion Google est « en production ». Dans la console Facebook, l'application est « en ligne ».
-- Les e-mails de connexion du Cercle passent par un service limité en nombre par jour : au-delà, les inscriptions attendent le lendemain.
+- Les e-mails de connexion de Tawfeex passent par un service limité en nombre par jour : au-delà, les inscriptions attendent le lendemain.
