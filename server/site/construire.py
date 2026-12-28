@@ -2,7 +2,7 @@
 """Le site de TURÂTH : l'accueil, les pages de texte et la page « introuvable », prêts à servir.
 
     python3 server/site/construire.py docs                       pose les pages dans docs/, à côté de app/, k/, d/ et s/
-    python3 server/site/construire.py --publication <dossier>    prépare le site public entier : ces pages, plus app/, k/, d/ et s/, et rien d'autre du projet
+    python3 server/site/construire.py --publication <dossier>    prépare le site public entier : ces pages, plus app/, k/, d/, s/ et wirds/, et rien d'autre du projet
                                                                  <dossier> est neuf, ou bien la copie locale du dépôt du site : son contenu est alors remplacé
     python3 server/site/construire.py --verifie docs             ces pages sont-elles celles que donnent les sources d'aujourd'hui ?
 
@@ -32,7 +32,7 @@ PAGES = {
 }
 CERCLE = PROJET / 'server/client'
 # Ce que le site public contient, en plus des pages construites ici. Les guides, le code et les textes de travail n'y vont pas.
-PUBLICS = ('app', 'k', 'd', 's')
+PUBLICS = ('app', 'k', 'd', 's', 'wirds')
 
 
 def reglages():

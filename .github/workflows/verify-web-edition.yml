@@ -14,10 +14,12 @@ on:
       - docs/k/**
       - docs/d/**
       - docs/s/**
+      - docs/wirds/**
       - docs/*.html
       - server/site/**
       - server/android/web/edition.py
       - server/android/community-config.mjs
+      - server/android/wird/catalogue.py
       # La demande de suppression de compte, sur le site, est faite des fichiers de Tawfeex.
       - server/client/index.html
       - server/client/community.css
@@ -35,6 +37,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Chaque fichier en ligne a l'empreinte attendue, rien ne manque, rien ne traîne
         run: python3 server/android/web/edition.py --verifie docs/app
+      - name: La copie du catalogue des wirds se tient
+        run: python3 server/android/wird/catalogue.py --verifie
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'

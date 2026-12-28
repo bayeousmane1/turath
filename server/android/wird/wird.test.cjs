@@ -73,17 +73,57 @@ test('Les wirds embarqués : posés une fois, remplacés quand l’instantané e
  // Un wird embarqué que le nouvel instantané ne publie plus s'en va ; le même, reçu en ligne, reste.
  assert.deepEqual(C.embarque(pris,list,[b('c0','c','2026-04-01T00:00:00+00:00',{embarque:1}),b('d0','d','2026-04-01T00:00:00+00:00')],0).retirer,['c0']);
 });
-test('Le fichier embarqué se lit comme un catalogue reçu : chaque wird passe le contrôle des passages',async()=>{
- const fs=require('node:fs'),path=require('node:path');
- const x=JSON.parse(fs.readFileSync(path.join(__dirname,'embarque.json'),'utf8'));
- assert.equal(/const EMBARQUE='([^']*)'/.exec(fs.readFileSync(path.join(__dirname,'awrad.js'),'utf8'))[1],x.pris);
- assert.ok(Number.isFinite(Date.parse(x.pris))&&x.voies.length&&x.list.length===x.packs.length);
- assert.deepEqual([...new Set(x.list.map(m=>m.voie))],x.voies);
- assert.equal(new Set(x.list.map(m=>m.id)).size,x.list.length);
- for(const [i,m] of x.list.entries()){
-  const {id,pack}=x.packs[i];assert.equal(id,m.id);
-  assert.ok(m.title.trim()&&Number.isFinite(Date.parse(m.changed))&&pack.schema==='turath-wird-1');
-  const lus=await C.unpack(JSON.stringify({schema:pack.schema,entries:pack.entries,checksum:await C.digest(JSON.stringify(pack.entries))}));
-  assert.ok(lus.length>=1&&lus.every(l=>l.steps.length>=1),m.title);
+test('Le catalogue reçu : la copie du site, ce que le serveur dit avoir changé, et jamais un retour en arrière',()=>{
+ const J=n=>`2026-06-${String(n).padStart(2,'0')}T10:00:00.5+00:00`,A=J(1),B=J(2),B2=J(12),D=J(14),pris='2026-06-10T00:00:00Z',P=Date.parse(pris);
+ const f=(id,changed)=>({id,changed}),c=(id,v)=>({id,pack:v}),b=(id,catalog,changed)=>({id,catalog,changed});
+ const copie={pris,list:[f('a',A),f('b',B),f('c',A)],packs:[c('a','a1'),c('b','b1'),c('c','c1')]};
+ const voir=(x,stored=[],recu=0)=>{const r=C.recevoir({list:null,packs:[],copie:null,...x},stored,recu);
+  return r&&{pose:r.poser.map(p=>p.meta.id+'='+p.pack+'@'+p.meta.changed.slice(8,10)+(p.remplace.length?' au lieu de '+p.remplace:'')).join(', '),retire:r.retirer.join(', '),manque:r.manque}};
+ const rien={pose:'',retire:'',manque:0};
+ // Le serveur et le site : le poids vient du site, le serveur n'a donné que « b », corrigé depuis, et « d », nouveau ; « c » n'est plus publié.
+ const list=[f('a',A),f('b',B2),f('d',D)],packs=[c('b','b2'),c('d','d1')],juste='a=a1@01, b=b2@12, d=d1@14';
+ assert.deepEqual(voir({list,packs,copie}),{pose:juste,retire:'',manque:0});
+ assert.deepEqual(voir({list,packs,copie},[b('a0','a',A),b('b0','b',B),b('b1','b',B),b('c0','c',A)],P),{pose:'a=a1@01 au lieu de a0, b=b2@12 au lieu de b0,b1, d=d1@14',retire:'c0',manque:0});
+ // Le site ne répond pas : le serveur donne tout, comme avant.
+ assert.deepEqual(voir({list,packs:[c('a','a1'),...packs]}),{pose:juste,retire:'',manque:0});
+ // Ce que le serveur publie fait foi, même si l'appareil porte une date plus récente (une sauvegarde remise en place sur le serveur).
+ assert.equal(voir({list:[f('a',A)],copie},[b('a0','a',D)]).pose,'a=a1@01 au lieu de a0');
+ // Le serveur refuse les carnets (limite atteinte). Appareil neuf : la copie du site sert, et ce qui manque est dit.
+ assert.deepEqual(voir({list,copie}),{pose:'a=a1@01, b=b1@02',retire:'',manque:2});
+ // Appareil déjà à jour : la correction reçue hier ne laisse jamais la place à l'ancien texte de la copie, et rien ne manque.
+ assert.deepEqual(voir({list,copie},[b('b0','b',B2),b('d0','d',D)],P),{pose:'a=a1@01',retire:'',manque:0});
+ // Entre les deux : l'appareil a plus récent que la copie, mais pas encore la version publiée. Il garde la sienne.
+ assert.deepEqual(voir({list,copie},[b('b0','b',J(11))],P),{pose:'a=a1@01',retire:'',manque:2});
+ // Sans copie et sans carnets : rien ne bouge, sauf ce que le serveur ne publie plus.
+ assert.deepEqual(voir({list},[b('a0','a',A),b('b0','b',B),b('c0','c',A)],P),{pose:'',retire:'c0',manque:2});
+ // Le site seul, plus récent que la dernière réception : il met à jour, et retire ce qui n'était plus publié quand la copie a été prise.
+ assert.deepEqual(voir({copie},[b('b0','b',J(1)),b('z0','z',A)],Date.parse(J(5))),{pose:'a=a1@01, b=b1@02 au lieu de b0, c=c1@01',retire:'z0',manque:0});
+ assert.deepEqual(voir({copie}),{pose:'a=a1@01, b=b1@02, c=c1@01',retire:'',manque:0});
+ // Le site seul, plus ancien que la dernière réception : rien ne bouge. Un wird retiré depuis ne revient pas.
+ assert.deepEqual(voir({copie},[b('a0','a',A)],P),rien);
+ // Un appareil dont l'horloge retarde : les dates du serveur protègent quand même ce qu'il a reçu depuis la copie.
+ assert.deepEqual(voir({copie},[b('b0','b',B2),b('d0','d',D)],0),{pose:'a=a1@01, c=c1@01',retire:'',manque:0});
+ // Rien ne répond, ou une réponse illisible.
+ for(const x of [{},{list:{e:'busy'}},{copie:{list:[],packs:[]}},{copie:{pris:'hier',list:[],packs:[]}}])assert.equal(voir(x,[b('a0','a',A)]),null);
+ // Un catalogue vidé par l'administration se vide ; un wird sans date se reçoit toujours.
+ assert.deepEqual(voir({list:[],copie},[b('a0','a',A)]),{pose:'',retire:'a0',manque:0});
+ assert.equal(C.recevoir({list:[{id:'a'}],packs:[c('a','a1')],copie:null},[b('a0','a')],0).poser.length,1);
+});
+test('Le fichier embarqué et la copie du site se lisent comme un catalogue reçu : chaque wird passe le contrôle des passages',async()=>{
+ const fs=require('node:fs'),path=require('node:path'),lire=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+ const livre=JSON.parse(lire('embarque.json')),site=JSON.parse(lire('../../../docs/wirds/catalogue.json'));
+ assert.equal(/const EMBARQUE='([^']*)'/.exec(lire('awrad.js'))[1],livre.pris);
+ assert.ok(livre.voies.length);assert.deepEqual([...new Set(livre.list.map(m=>m.voie))],livre.voies);
+ for(const x of [livre,site]){
+  assert.ok(Number.isFinite(Date.parse(x.pris))&&x.list.length&&x.list.length===x.packs.length);
+  assert.equal(new Set(x.list.map(m=>m.id)).size,x.list.length);
+  for(const [i,m] of x.list.entries()){
+   const {id,pack}=x.packs[i];assert.equal(id,m.id);
+   assert.ok(m.voie.trim()&&m.title.trim()&&Number.isFinite(Date.parse(m.changed))&&pack.schema==='turath-wird-1');
+   const lus=await C.unpack(JSON.stringify({schema:pack.schema,entries:pack.entries,checksum:await C.digest(JSON.stringify(pack.entries))}));
+   assert.ok(lus.length>=1&&lus.every(l=>l.steps.length>=1),m.title);
+  }
  }
+ // La copie du site suffit à un appareil neuf : tout ce qu'elle publie est posé.
+ assert.equal(C.recevoir({list:null,packs:[],copie:site},[],0).poser.length,site.list.length);
 });

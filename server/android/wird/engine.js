@@ -131,6 +131,36 @@ const WirdEngine=(()=>{
    retirer.push(...stored.filter(b=>b.embarque&&b.catalog&&!ids.has(b.catalog)).map(b=>b.id));
    return {poser,retirer};
  }
- return {need,iso,local,date,add,monday,slotNames,modes,slots,key,pack,unpack,parse,readEntry,create,summary,change,check,days,digest,embarque};
+ /* Ce que rend « Recevoir le catalogue », face à ce que l'appareil garde.
+    copie : le catalogue entier que sert le site, tel que publié à la date « pris » (null s'il n'a pas répondu) ;
+    list : ce que le serveur publie maintenant (null s'il n'a pas répondu) ; packs : les carnets qu'il a donnés, ceux que la copie n'a pas ou n'a plus à jour.
+    Rend les wirds à poser (fiche, carnet, versions qu'ils remplacent), les livres à retirer, et combien de wirds publiés n'ont pas pu être reçus.
+    null : ni l'un ni l'autre n'a répondu. */
+ function recevoir({list,packs,copie},stored,recu){
+   const quand=t=>Date.parse(t)||0,fiches=l=>Array.isArray(l)?l.filter(m=>m&&typeof m.id==='string'):null;
+   const carnet=(l,id)=>Array.isArray(l)?l.find(p=>p&&p.id===id)?.pack:undefined,ici=id=>stored.filter(b=>b.catalog===id);
+   const publies=fiches(list),pris=quand(copie?.pris),site=pris?fiches(copie.list):null;
+   if(!publies&&!site)return null;
+   const poser=[],retirer=[];let manque=0;
+   const pose=(meta,pack)=>poser.push({meta,pack,remplace:ici(meta.id).map(b=>b.id)});
+   if(publies)for(const m of publies){
+     const vu=site?.find(c=>c.id===m.id),la=ici(m.id),pack=carnet(packs,m.id)||(vu?.changed===m.changed?carnet(copie.packs,m.id):undefined);
+     if(pack){pose(m,pack);continue}
+     if(la.length&&m.changed&&la[0].changed===m.changed)continue;
+     // La version publiée n'a pas pu être reçue : le plus récent de ce que l'on a reste, l'appareil ou la copie du site.
+     manque++;
+     const hier=vu&&carnet(copie.packs,m.id);
+     if(hier&&!(la.length&&quand(la[0].changed)>=quand(vu.changed)))pose(vu,hier);
+   }else{
+     // Le site seul : sa copie ne vaut que si elle a été prise après la dernière réception.
+     if(recu>=pris)return {poser,retirer,manque};
+     for(const m of site){const la=ici(m.id),pack=carnet(copie.packs,m.id);if(pack&&!(la.length&&quand(la[0].changed)>quand(m.changed)))pose(m,pack)}
+   }
+   // Le serveur dit ce qui est publié. Sans lui, un wird absent de la copie a été retiré, sauf s'il a été publié après elle.
+   const la=new Set((publies||site).map(m=>m.id));
+   for(const b of stored)if(!la.has(b.catalog)&&(publies||!(quand(b.changed)>pris)))retirer.push(b.id);
+   return {poser,retirer,manque};
+ }
+ return {need,iso,local,date,add,monday,slotNames,modes,slots,key,pack,unpack,parse,readEntry,create,summary,change,check,days,digest,embarque,recevoir};
 })();
 if(typeof module!=='undefined')module.exports=WirdEngine;

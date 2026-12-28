@@ -105,3 +105,22 @@ python3 server/android/wird/embarque.py
 Le fichier `server/android/wird/embarque.json` est refait, et la date qu’il porte est reportée dans `awrad.js`. La version suivante de l’application remplace alors, chez chaque lecteur, les wirds qui ont changé ; son rythme et son historique sont gardés. Un lecteur qui touche **Mettre à jour** reçoit la correction tout de suite, sans attendre cette version : le catalogue en ligne fait toujours foi.
 
 Pour livrer une autre voie, ajoute son nom, écrit comme dans le catalogue, à la liste `VOIES` de `embarque.py`. `python3 server/android/wird/embarque.py --verifie` contrôle le fichier présent sans réseau.
+
+## La copie du catalogue sur le site
+
+Un lecteur qui touche **Recevoir le catalogue** ou **Mettre à jour** prend les wirds sur le site de TURÂTH, dans `docs/wirds/catalogue.json`. Il demande ensuite au serveur ce qui a changé depuis, et ne reçoit de lui que cela. Le poids passe donc par le site, et le serveur peut répondre à beaucoup plus de monde.
+
+- **Une correction arrive tout de suite.** Un wird publié, corrigé ou retiré l’est pour tous au prochain appui, même si la copie du site est en retard.
+- **L’un des deux suffit.** Si le serveur ne répond pas, le lecteur reçoit la copie du site, avec sa date. Si le site ne répond pas, le serveur donne tout.
+- **Rien ne revient en arrière.** Une copie plus ancienne que la dernière réception ne remplace rien.
+
+Pour refaire la copie, puis la contrôler sans réseau :
+
+```sh
+python3 server/android/wird/catalogue.py
+python3 server/android/wird/catalogue.py --verifie
+```
+
+Le programme GitHub **TURATH - Copie du catalogue des wirds** (`.github/workflows/catalogue-wirds.yml`) fait ce travail chaque nuit, et n’enregistre rien quand rien n’a changé. GitHub ne le lance que s’il se trouve dans la branche `main`. Le bouton **Run workflow** le lance alors aussi à la main. GitHub le suspend après 60 jours sans activité dans le dépôt : un bouton, au même endroit, le remet en marche.
+
+La copie est publique, comme le catalogue. Un wird retiré quitte la copie à la nuit suivante, mais reste lisible dans l’historique du dépôt tant que celui-ci est public.

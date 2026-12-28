@@ -22,6 +22,7 @@ L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
 | `/turath/compte/demande/` | La demande en ligne, sans installer l'application : Tawfeex, ouvert sur « Compte et données » | `server/client/`, réglé par `server/site/construire.py` |
 | `/turath/app/` | L'édition pour iPhone, iPad et navigateur | `server/android/web/edition.py` |
 | `/turath/k/`, `/turath/d/`, `/turath/s/` | Les pages des invités : Kamil, Dollu, Séance | `server/android/{kamil,dollu,seance}/` |
+| `/turath/wirds/catalogue.json` | La copie du catalogue des wirds, que l'application prend ici plutôt qu'au serveur : [comment elle se refait](WIRDS-FORMAT.md#la-copie-du-catalogue-sur-le-site) | `server/android/wird/catalogue.py` |
 | toute autre adresse | « Cette page n'existe pas », avec les bons liens | `server/site/textes/introuvable.html` |
 
 L'accueil suit une journée à Dakar. Ses heures sont recalculées dans la page à chaque visite ; sans JavaScript, celles du 26 décembre 2026 restent affichées, avec leur date. Les écrans d'application montrés sont des images de ce jour-là. Le contrôle compare les heures de la page à celles de l'application.
@@ -44,6 +45,17 @@ python3 server/site/check_site.py docs                  # les ouvre comme un vis
 ```
 
 `server/site/site.json` contient les réglages du site : l'adresse publique, et l'endroit où écrire (celui d'aujourd'hui, et celui du dépôt public séparé). Après une correction dans `server/site/`, `construire.py --verifie docs` dit si les pages posées dans `docs/` sont à refaire ; la compilation le demande aussi.
+
+## Ce que GitHub accepte de servir
+
+GitHub Pages a une limite souple de 100 Go par mois et par site. Au-delà, GitHub peut écrire pour demander d'alléger le site, ou cesser de le servir. Ce qui compte :
+
+| Usage | Données transmises |
+|---|---|
+| Installer l'édition iPhone | 10 Mo |
+| Recevoir le catalogue des wirds | 0,11 Mo |
+
+L'application Android vient du Play Store et n'y compte pas. Les livrets du mushaf et les voix des qaṣâ'id ont chacun leur site, avec la même limite.
 
 ## Le site public, séparé du projet
 

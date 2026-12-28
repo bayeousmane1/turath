@@ -1,0 +1,60 @@
+name: TURATH - Copie du catalogue des wirds
+# Le site sert une copie entière du catalogue des wirds. Ce programme la refait quand un wird a été publié, corrigé ou retiré.
+# Une copie en retard ne cache aucune correction : l'application demande toujours au serveur ce qui a changé depuis (server/android/wird/catalogue.py).
+# GitHub ne le lance chaque jour, et n'en montre le bouton, que s'il est aussi dans la branche par défaut du dépôt.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: turath-catalogue-wirds
+  cancel-in-progress: false
+env:
+  # Celle dont GitHub sert le dossier docs/.
+  BRANCHE: atelier-0.9
+jobs:
+  copie:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.BRANCHE }}
+      - name: Relire le catalogue, et n'enregistrer que ce qui a changé
+        id: envoi
+        env:
+          QUI: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+        run: |
+          git config user.name 'Baye Ousmane BEYE'
+          git config user.email "$QUI"
+          for essai in 1 2 3; do
+            # Chaque essai repart de la branche telle qu'elle est : un envoi fait entre-temps n'est jamais défait.
+            git fetch -q --depth 1 origin "$BRANCHE"
+            git reset -q --hard FETCH_HEAD
+            if python3 server/android/wird/catalogue.py; then
+              git add docs/wirds/catalogue.json
+              if git diff --cached --quiet; then exit 0; fi
+              git commit -q -m 'Wirds : copie du catalogue publié'
+              if git push -q origin "HEAD:$BRANCHE"; then echo 'neuve=oui' >> "$GITHUB_OUTPUT"; exit 0; fi
+            fi
+            sleep 60
+          done
+          echo '::error::Le catalogue n’a pas pu être relu ou enregistré. La copie d’hier reste en ligne, et les corrections viennent du serveur.'
+          exit 1
+      - name: Publier, puis vérifier que le site sert la nouvelle copie
+        if: steps.envoi.outputs.neuve == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Un enregistrement fait par un programme ne republie pas le site : il faut le demander. La vérification qui suit tranche.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo 'La demande de publication a été refusée.'
+          site="$(python3 -c "import json;print(json.load(open('server/site/site.json',encoding='utf-8'))['adresse'])")"
+          for i in $(seq 1 60); do
+            if curl -fsS --compressed "${site}wirds/catalogue.json" | cmp -s - docs/wirds/catalogue.json; then echo 'Le site sert la nouvelle copie.'; exit 0; fi
+            sleep 15
+          done
+          echo '::error::Le site sert encore l’ancienne copie. Les lecteurs reçoivent quand même les corrections, du serveur.'
+          exit 1

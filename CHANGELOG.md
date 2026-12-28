@@ -313,6 +313,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Khatm Kamil : dans une longue soirée, les tours que des parts abandonnées gardent ouverts ne sont plus envoyés à chaque lecteur. Pour 300 lecteurs d'un Kamil par pages pendant deux heures, 0,25 Go au lieu de 0,76.
 - « Demander une réponse » : un membre exclu ne peut plus s'en servir.
 - Le fichier des wirds publiés se relance comme les autres, sans rien perdre, et leur liste ne relit plus tous les carnets à chaque demande.
+- Le catalogue des wirds se prend sur le site de TURÂTH ; le serveur n'envoie plus que la liste et les wirds changés depuis. Une correction publiée arrive toujours au prochain appui. Si le site ou le serveur ne répond pas, l'autre suffit, et rien de ce que le lecteur a déjà ne revient en arrière. Un programme GitHub refait la copie du site quand le catalogue change.
 - Les contrôles de ces modules refusent de se lancer sur la base en ligne ; `check-installed.sql`, en lecture seule, dit ce qui reste à installer ou à relancer. Page pour le propriétaire : `docs/SERVEUR.md`.
 
 ### Site, droits et protection du travail

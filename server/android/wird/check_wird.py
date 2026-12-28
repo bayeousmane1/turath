@@ -229,6 +229,26 @@ def check_wird(page,entry,width,capture):
         expect(q('.wr-wcard')).to_have_count(2)
         expect(q('[data-w="catalog"]')).to_have_text('Mettre à jour')
         photo('Catalogue')
+        # Le site ou le serveur manque : ce qui est déjà là reste, et l'écran dit ce qu'il en est.
+        recu=json.loads(catalogue());envoi=lambda **x:json.dumps(dict(dict(list=None,packs=[],copie=None),**x))
+        plus_tard=[dict(m,changed='2999-01-01T00:00:00+00:00') for m in recu['list']]
+        for raw,mots in ((None,'Catalogue indisponible pour l’instant. Vérifie la connexion, ou réessaie plus tard.'),
+                         (envoi(),'Catalogue indisponible pour l’instant. Vérifie la connexion, ou réessaie plus tard.'),
+                         (envoi(list=plus_tard),'2 wirds n’ont pas pu être reçus. Réessaie plus tard.'),
+                         (envoi(copie=dict(recu,pris='2026-01-01T00:00:00Z')),'Rien de nouveau pour l’instant. Réessaie plus tard.')):
+            page.evaluate('raw=>turathWirdCatalog(raw)',raw)
+            expect(q('.wr-error')).to_have_text(mots)
+            expect(q('.wr-wcard')).to_have_count(2)
+        # Une copie du site plus récente que la dernière réception suffit : elle met à jour, et dit de quand elle est.
+        page.evaluate('raw=>turathWirdCatalog(raw)',envoi(copie=dict(pris='2999-06-10T12:00:00Z',list=recu['list'][1:],packs=recu['packs'][1:])))
+        expect(q('.wr-error')).to_have_text('Catalogue à jour au 10 juin · 1 wird.')
+        expect(q('.wr-wcard')).to_have_count(1)
+        # Un wird illisible ne chasse pas celui de l'appareil.
+        page.evaluate('raw=>turathWirdCatalog(raw)',json.dumps(dict(recu,packs=[recu['packs'][0],dict(id=recu['list'][1]['id'],pack=dict(schema='turath-wird-1',entries=[{}]))])))
+        expect(q('.wr-error')).to_have_text('Catalogue à jour · 2 wirds · 1 ignoré(s).')
+        expect(q('.wr-wcard')).to_have_count(2)
+        page.evaluate('raw=>turathWirdCatalog(raw)',catalogue())
+        expect(q('.wr-error')).to_have_text('Catalogue à jour · 2 wirds.')
         click('voie','Voie Beta')
         expect(q('.wr-wcard')).to_have_count(1)
         click('voie','')

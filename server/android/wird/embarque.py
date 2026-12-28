@@ -11,9 +11,9 @@ de l'une de ces voies ; l'application remplace alors, à sa prochaine version, l
 import json
 import re
 import sys
-import urllib.request
-from datetime import datetime, timezone
 from pathlib import Path
+
+import catalogue
 
 ICI = Path(__file__).resolve().parent
 FICHIER, ECRAN = ICI / 'embarque.json', ICI / 'awrad.js'
@@ -21,43 +21,18 @@ VOIES = ('Mouridiyya', 'Qâdiriyya', 'Tijaniyya')
 REPERE = re.compile(r"const EMBARQUE='([^']*)'")
 
 
-def appel(config, corps):
-    demande = urllib.request.Request(config['url'] + '/rest/v1/rpc/community_wirds', data=json.dumps(corps).encode(), method='POST',
-                                     headers={'apikey': config['key'], 'Content-Type': 'application/json', 'Accept': 'application/json'})
-    with urllib.request.urlopen(demande, timeout=60) as reponse:
-        return json.loads(reponse.read())
-
-
 def controler(x):
-    """Le fichier se tient : les voies annoncées, un paquet par wird, des passages dans chacun."""
+    """Le fichier se tient : les voies annoncées, et ce que demande toute copie du catalogue."""
     assert set(x) == {'pris', 'voies', 'list', 'packs'}, sorted(x)
-    datetime.strptime(x['pris'], '%Y-%m-%dT%H:%M:%SZ')
     assert x['voies'] == list(VOIES), x['voies']
     assert {m['voie'] for m in x['list']} == set(VOIES), 'une voie est vide'
-    assert [m['id'] for m in x['list']] == [p['id'] for p in x['packs']] and len({m['id'] for m in x['list']}) == len(x['list'])
-    for m, p in zip(x['list'], x['packs']):
-        assert set(m) == {'id', 'voie', 'title', 'summary', 'position', 'changed'}, sorted(m)
-        assert set(p) == {'id', 'pack'} and set(p['pack']) == {'schema', 'entries'} and p['pack']['schema'] == 'turath-wird-1', m['title']
-        assert p['pack']['entries'] and all(e.get('steps') for e in p['pack']['entries']), m['title']
-    return x
+    return catalogue.controler(x)
 
 
 def relire():
-    conf = (ICI.parent / 'community-config.mjs').read_text(encoding='utf-8')
-    assert 'sb_secret_' not in conf and 'service_role' not in conf
-    config = json.loads(re.search(r'Object\.freeze\((\{.*?\})\)', conf).group(1))
-    liste = [m for m in appel(config, {'p_action': 'list'}) if m['voie'] in VOIES and m.get('published', True)]
-    liste.sort(key=lambda m: (VOIES.index(m['voie']), m['position'], m['title'].lower()))
-    recus = {}
-    for i in range(0, len(liste), 40):
-        for p in appel(config, {'p_action': 'get', 'p_data': {'ids': [m['id'] for m in liste[i:i + 40]]}}):
-            recus[p['id']] = p['pack']
-    return controler({
-        'pris': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'voies': list(VOIES),
-        'list': [{k: m[k] for k in ('id', 'voie', 'title', 'summary', 'position', 'changed')} for m in liste],
-        # Les passages restent tels que le catalogue les rend. L'empreinte d'export n'est pas reprise : la base range les clés autrement, et l'application relit chaque passage.
-        'packs': [{'id': m['id'], 'pack': {'schema': recus[m['id']]['schema'], 'entries': recus[m['id']]['entries']}} for m in liste],
-    })
+    pris = catalogue.maintenant()
+    wirds = sorted(catalogue.publie(VOIES), key=lambda w: (VOIES.index(w['list']['voie']), w['list']['position'], w['list']['title'].lower()))
+    return controler({'pris': pris, 'voies': list(VOIES), 'list': [w['list'] for w in wirds], 'packs': [w['packs'] for w in wirds]})
 
 
 def main(args):

@@ -177,13 +177,19 @@ def premier_temps(navigateur, iphone, site, captures):
             # Le catalogue publié, tel que le serveur le rend : la liste, puis les carnets demandés (40 au plus par demande).
             demandes = corps.get('p_data', {}).get('ids', [])
             assert corps['p_action'] in ('list', 'get') and len(demandes) <= 40, corps
-            rep = publies['list'] if corps['p_action'] == 'list' else [x for x in publies['packs'] if x['id'] in demandes]
+            demandes_wirds.append(demandes or corps['p_action'])
+            rep = {'e': 'busy'} if occupe else publies['list'] if corps['p_action'] == 'list' else [x for x in publies['packs'] if x['id'] in demandes]
         else:
             return route.abort()
         route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps(rep))
 
     config = edition.reglages()
-    publies = json.loads(catalogue_wirds())
+    publies, demandes_wirds, occupe = json.loads(catalogue_wirds()), [], []
+    for m in publies['list']:
+        m['changed'] = '2026-06-01T10:00:00.5+00:00'
+    # Le site sert une copie du catalogue, à côté de l'application.
+    copie = json.dumps(dict(publies, pris='2026-06-10T00:00:00Z'))
+    cx.route(site + 'wirds/catalogue.json', lambda r: r.fulfill(status=200, content_type='application/json', body=copie))
     cx.route(config['url'] + '/**', serveur)
     cx.route(lambda u: not u.startswith(site) and not u.startswith(config['url']) and not u.startswith(('data:', 'blob:')), lambda r: (dehors.append(r.request.url), r.abort()))
 
@@ -330,13 +336,29 @@ def premier_temps(navigateur, iphone, site, captures):
     km.locator('[data-k="envoyer"]').first.click()
     assert attendre(p, f"__partages.length==={n + 1}") and lien in js(f"__partages[{n}].texte")
 
-    # ── Wirds : le catalogue publié se reçoit sans l'application Android, en lecture seule ──
+    # ── Wirds : le catalogue publié se reçoit sans l'application Android, en lecture seule. Le site en donne le poids, le serveur ce qui a changé depuis ──
     aller('#wirds', "!!document.querySelector('#wird-space [data-w=\"catalog\"]')")
     p.locator('#wird-space [data-w="catalog"]').click()
     assert attendre(p, "document.querySelectorAll('#wird-space .wr-wcard').length===2&&document.querySelector('#wird-space [data-w=\"catalog\"]').textContent.trim()==='Mettre à jour'")
-    assert [a['action'] for a in appels if a['nom'] == 'wirds'] == ['list', 'get'], appels
+    assert demandes_wirds == ['list'], demandes_wirds
     assert 'Essai du matin' in p.locator('#wird-space').inner_text()
     photo('wirds')
+
+    def redemander(mots):
+        demandes_wirds.clear()
+        p.locator('#wird-space [data-w="catalog"]').click()
+        assert attendre(p, f"(document.querySelector('#wird-space .wr-error')||{{}}).textContent==={json.dumps(mots)}"), js("document.querySelector('#wird-space').innerText.slice(0,300)")
+        return demandes_wirds
+
+    # Un wird corrigé depuis la copie : le serveur ne donne que lui.
+    publies['list'][0].update(title='Essai de l’aube', changed='2026-06-12T10:00:00+00:00')
+    assert redemander('Catalogue à jour · 2 wirds.') == ['list', [publies['list'][0]['id']]], demandes_wirds
+    assert 'Essai de l’aube' in p.locator('#wird-space').inner_text()
+    # Le serveur ne répond pas : la copie, plus ancienne que cette réception, ne défait pas la correction.
+    occupe.append(1)
+    assert redemander('Rien de nouveau pour l’instant. Réessaie plus tard.') == ['list'], demandes_wirds
+    assert 'Essai de l’aube' in p.locator('#wird-space').inner_text()
+    occupe.clear()
 
     # ── Qibla : la boussole de l'iPhone attend un accord, demandé par un bouton ; un refus est expliqué, un accord est retenu ──
     qb = p.locator('.qb')

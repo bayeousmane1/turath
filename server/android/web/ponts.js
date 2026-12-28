@@ -13,10 +13,10 @@ const installee=()=>navigator.standalone===true||matchMedia('(display-mode: stan
 if(ios){const v=document.querySelector('meta[name=viewport]');if(v&&!/maximum-scale/.test(v.content))v.content+=', maximum-scale=1'}
 
 /* ── Le serveur : une seule adresse par rubrique, la clé publique, rien d'autre. ── */
-async function appel(nom,corps){
+async function appel(nom,corps,delai){
  const r=NOMS[nom];
  if(!r||typeof corps!=='string'||corps.length>r[0])throw Error('bad');
- const fin=new AbortController(),h=setTimeout(()=>fin.abort(),r[2]);
+ const fin=new AbortController(),h=setTimeout(()=>fin.abort(),delai||r[2]);
  try{
   const rep=await fetch(API+nom,{method:'POST',headers:{apikey:CLE,'Content-Type':'application/json',Accept:'application/json'},body:corps,
    signal:fin.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
@@ -27,22 +27,27 @@ async function appel(nom,corps){
  }finally{clearTimeout(h)}
 }
 
-/* ── Wirds : le catalogue publié se reçoit comme dans l'application Android. Une lecture seule : rien n'est dit du lecteur. ── */
+/* ── Wirds : le catalogue publié se reçoit comme dans l'application Android (WirdCatalogue.java). Le site en sert une copie entière, à côté
+   de l'application ; le serveur dit ce qui est publié maintenant et ne donne que ce qui a changé depuis. L'un des deux suffit : la page
+   décide de ce qu'elle garde. Une lecture seule : rien n'est dit du lecteur. ── */
 let wirdsEnCours=false;
+async function copieDuSite(){
+ const fin=new AbortController(),h=setTimeout(()=>fin.abort(),30000);
+ try{
+  const rep=await fetch('../wirds/catalogue.json',{cache:'no-cache',credentials:'omit',redirect:'error',signal:fin.signal}),x=rep.status===200?await rep.json():null;
+  return x&&Array.isArray(x.list)&&Array.isArray(x.packs)?x:null
+ }catch{return null}finally{clearTimeout(h)}
+}
 async function wirds(){
  if(wirdsEnCours)return;
  wirdsEnCours=true;
- let brut=null;
+ const lire=async(corps,delai)=>{const x=JSON.parse(await appel('wirds',JSON.stringify(corps),delai));if(!Array.isArray(x))throw 0;return x};
+ const [copie,liste]=await Promise.all([copieDuSite(),lire({p_action:'list'},15000).catch(()=>null)]),packs=[];
  try{
-  const liste=JSON.parse(await appel('wirds','{"p_action":"list"}')),paquets=[];
-  if(!Array.isArray(liste))throw 0;
-  for(let i=0;i<liste.length;i+=40){
-   const recu=JSON.parse(await appel('wirds',JSON.stringify({p_action:'get',p_data:{ids:liste.slice(i,i+40).map(x=>x.id)}})));
-   if(!Array.isArray(recu))throw 0;
-   paquets.push(...recu)
-  }
-  brut=JSON.stringify({list:liste,packs:paquets})
- }catch{}
+  const la=new Map((copie?copie.list:[]).map(m=>[m.id,m.changed])),ids=(liste||[]).filter(m=>!m.changed||la.get(m.id)!==m.changed).map(m=>m.id);
+  for(let i=0;i<ids.length;i+=40)packs.push(...await lire({p_action:'get',p_data:{ids:ids.slice(i,i+40)}}))
+ }catch{/* Ce qui manque se redemandera : la page garde ce qu'elle a. */}
+ const brut=liste||copie?JSON.stringify({list:liste,packs,copie}):null;
  wirdsEnCours=false;
  if(typeof window.turathWirdCatalog==='function')window.turathWirdCatalog(brut)
 }

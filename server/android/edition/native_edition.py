@@ -96,39 +96,15 @@ def install(app):
             @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){pageReady=false;}
             @Override public void onPageFinished(WebView v,String u){pageReady=true;String js=pageWaiting;pageWaiting="";if(!js.isEmpty())v.evaluateJavascript(js,null);}'''),
         ('    @Override protected void onActivityResult(','''    // Wirds: after a tap in the reader, fetch the catalogue the administration publishes.
-    // Read-only call with the public key; nothing about the reader is sent.
+    // Read-only calls, to the site and to the server with its public key; nothing about the reader is sent.
     private volatile boolean wirdFetching=false;
     private void wirdCatalog(){
         if(wirdFetching)return;wirdFetching=true;
         new Thread(()->{
-            String js;
-            try{
-                org.json.JSONArray list=new org.json.JSONArray(wirdCall("{\\"p_action\\":\\"list\\"}"));
-                org.json.JSONArray packs=new org.json.JSONArray();
-                for(int i=0;i<list.length();i+=40){
-                    org.json.JSONArray ids=new org.json.JSONArray();
-                    for(int j=i;j<Math.min(list.length(),i+40);j++)ids.put(list.getJSONObject(j).getString("id"));
-                    org.json.JSONObject body=new org.json.JSONObject().put("p_action","get").put("p_data",new org.json.JSONObject().put("ids",ids));
-                    org.json.JSONArray got=new org.json.JSONArray(wirdCall(body.toString()));
-                    for(int j=0;j<got.length();j++)packs.put(got.get(j));
-                }
-                js="window.turathWirdCatalog&&turathWirdCatalog("+org.json.JSONObject.quote(new org.json.JSONObject().put("list",list).put("packs",packs).toString())+")";
-            }catch(Exception e){js="window.turathWirdCatalog&&turathWirdCatalog(null)";}
-            final String run=js;
+            final String recu=WirdCatalogue.recevoir(WIRD_COPIE,WIRD_URL,WIRD_KEY);
+            final String run="window.turathWirdCatalog&&turathWirdCatalog("+(recu==null?"null":org.json.JSONObject.quote(recu))+")";
             runOnUiThread(()->{wirdFetching=false;if(web!=null)web.evaluateJavascript(run,null);});
         }).start();
-    }
-    private String wirdCall(String body) throws Exception{
-        java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(WIRD_URL+"/rest/v1/rpc/community_wirds").openConnection();
-        try{
-            c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestMethod("POST");c.setDoOutput(true);c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("apikey",WIRD_KEY);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","application/json");
-            try(java.io.OutputStream o=c.getOutputStream()){o.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));}
-            if(c.getResponseCode()!=200)throw new java.io.IOException("HTTP "+c.getResponseCode());
-            java.io.ByteArrayOutputStream b=new java.io.ByteArrayOutputStream();byte[] buf=new byte[16384];int n;
-            try(java.io.InputStream in=c.getInputStream()){while((n=in.read(buf))>0){b.write(buf,0,n);if(b.size()>40*1024*1024)throw new java.io.IOException("too large");}}
-            return b.toString("UTF-8");
-        }finally{c.disconnect();}
     }
     // Android may have closed the app in the background: the page is then still loading again when a tap arrives. What it asks for waits for the page.
     private boolean pageReady=false;private String pageWaiting="";
@@ -206,7 +182,7 @@ def install(app):
         if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},32);
         ''')
-    # The catalogue endpoint and its public key come from the Tawfeex configuration; never a secret key.
+    # The catalogue endpoint and its public key come from the Tawfeex configuration; never a secret key. The copy is served by the site, at its public address.
     import re,json as _json
     conf=(Path(__file__).resolve().parents[1]/'community-config.mjs').read_text()
     assert 'sb_secret_' not in conf and 'service_role' not in conf
@@ -214,7 +190,10 @@ def install(app):
     assert re.fullmatch(r'https://[a-z0-9]+\.supabase\.co',cfg['url']) and cfg['key'].startswith('sb_publishable_')
     marker='private volatile boolean wirdFetching=false;'
     assert source.count(marker)==1
-    source=source.replace(marker,marker+'\n    private static final String WIRD_URL='+_json.dumps(cfg['url'])+',WIRD_KEY='+_json.dumps(cfg['key'])+';')
+    site=_json.loads((Path(__file__).resolve().parents[2]/'site/site.json').read_text(encoding='utf-8'))['adresse']
+    assert re.fullmatch(r'https://[a-z0-9.-]+/([a-z0-9-]+/)*',site)
+    source=source.replace(marker,marker+'\n    private static final String WIRD_COPIE='+_json.dumps(site+'wirds/catalogue.json')+',WIRD_URL='+_json.dumps(cfg['url']+'/rest/v1/rpc/community_wirds')+',WIRD_KEY='+_json.dumps(cfg['key'])+';')
+    (java/'WirdCatalogue.java').write_text((Path(__file__).resolve().parents[1]/'wird/WirdCatalogue.java').read_text(encoding='utf-8'),encoding='utf-8')
     activity.write_text(source)
     pdf=java/'PdfActivity.java'
     pdf_source=pdf.read_text()

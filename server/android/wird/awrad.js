@@ -831,24 +831,27 @@ function contents(){
    try{mem.embarque=EMBARQUE;mem.voies=x.voies.filter(v=>typeof v==='string').slice(0,12);save()}catch{}
    return [...stored.filter(b=>!out.has(b.id)),...next];
  }
+ /* Ce qu'ont rendu le site et le serveur après « Recevoir le catalogue » (WirdCatalogue.java, ponts.js). C.recevoir dit ce qui change ici. */
  async function catalogue(raw){
    fetching=0;
-   if(typeof raw!=='string'){notice='Catalogue indisponible pour l’instant. Vérifie la connexion, ou réessaie plus tard.';if(root?.isConnected)paint();return false}
-   let x;try{x=JSON.parse(raw)}catch{x=null}
-   if(!x||!Array.isArray(x.list)||!Array.isArray(x.packs)){notice='Catalogue indisponible pour l’instant. Réessaie plus tard.';if(root?.isConnected)paint();return false}
-   const next=[];let skipped=0;
-   for(const item of x.packs){
-     const meta=x.list.find(l=>l&&l.id===item?.id);
-     if(!meta||typeof meta.voie!=='string'||typeof meta.title!=='string'){skipped++;continue}
-     try{next.push(...await published(meta,item))}catch{skipped++}
-   }
+   let x=null;if(typeof raw==='string')try{x=JSON.parse(raw)}catch{}
+   const plan=x&&C.recevoir(x,books.filter(b=>b.catalog),mem.catalogAt||0);
+   if(!plan){notice='Catalogue indisponible pour l’instant. Vérifie la connexion, ou réessaie plus tard.';if(root?.isConnected)paint();return false}
+   const next=[],out=new Set(plan.retirer);let skipped=0;
+   // L'ancienne version d'un wird ne part que si la nouvelle est lisible.
+   for(const {meta,pack,remplace} of plan.poser)try{next.push(...await published(meta,{pack}));for(const id of remplace)out.add(id)}catch{skipped++}
    C.need(available,'Stockage local indisponible.');
-   const old=books.filter(b=>b.catalog).map(b=>b.id);
-   await transaction('readwrite',s=>{for(const id of old)s.delete(id);for(const b of next)s.put(b)});
-   books=[...books.filter(b=>!b.catalog),...next];
-   load();mem.catalogAt=Date.now();save();
-   const n=families(next).length;
-   notice=n?'Catalogue à jour · '+n+' wird'+(n>1?'s':'')+(skipped?' · '+skipped+' ignoré(s)':'')+'.':'Le catalogue ne contient encore aucun wird.';
+   await transaction('readwrite',s=>{for(const id of out)s.delete(id);for(const b of next)s.put(b)});
+   const rien=!next.length&&!out.size,seul=!Array.isArray(x.list),n=plan.manque;
+   for(const b of next)out.add(b.id);
+   books=[...books.filter(b=>!out.has(b.id)),...next];
+   // Sans le serveur, la date retenue est celle de la copie du site : c'est à elle que se compare la prochaine réception.
+   if(!rien||!seul&&!n){load();mem.catalogAt=seul?Date.parse(x.copie.pris):Date.now();save()}
+   const la=families(books.filter(b=>b.catalog)).length;
+   notice=n?n+(n>1?' wirds n’ont pas pu être reçus':' wird n’a pas pu être reçu')+'. Réessaie plus tard.'
+     :rien&&seul?'Rien de nouveau pour l’instant. Réessaie plus tard.'
+     :la?'Catalogue à jour'+(seul?' au '+new Date(x.copie.pris).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'')+' · '+la+' wird'+(la>1?'s':'')+(skipped?' · '+skipped+' ignoré(s)':'')+'.'
+     :'Le catalogue ne contient encore aucun wird.';
    if(root?.isConnected){if(!book(mem.selected))tab='shelf';paint()}
    return true;
  }
