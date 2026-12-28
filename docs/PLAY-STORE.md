@@ -36,7 +36,7 @@ Les versions d'essai installées depuis GitHub portent un autre nom interne que 
 | Description courte | `server/play/metadata/fr-FR/short_description.txt` |
 | Description complète | `server/play/metadata/fr-FR/full_description.txt` |
 | Icône 512 × 512 | `docs/app/icon-512.png` |
-| Visuel d'en-tête 1024 × 500 et captures 1080 × 1920 | Produits par `python3 server/play/captures.py <construction> <sortie>` : dix écrans pris dans l'application. Huit au plus par type d'appareil. |
+| Visuel d'en-tête 1024 × 500, captures de téléphone 1080 × 1920 et de tablette 1920 × 1080 | Produits par `python3 server/play/captures.py <construction> <sortie>` : dix écrans pris dans l'application, dans les dossiers `fiche/` et `tablette/`. Huit au plus par type d'appareil. |
 | Catégorie | Livres et références |
 | Site web | L'adresse du site de TURÂTH |
 

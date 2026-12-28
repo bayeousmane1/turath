@@ -2,7 +2,8 @@
 
 <construction> est le dossier qui contient dist/ (la page livrée). Deux séries sortent dans <sortie> :
   brut/   les écrans tels quels, 1080 × 1920 ;
-  fiche/  les mêmes sous une courte légende, 1080 × 1920, et le visuel d'en-tête de 1024 × 500.
+  fiche/  les mêmes sous une courte légende, 1080 × 1920, et le visuel d'en-tête de 1024 × 500 ;
+  tablette/  les mêmes écrans sur une tablette tenue en largeur, 1920 × 1080.
 Rien n'est dessiné à la main : chaque écran est celui de l'application, ouverte à la taille d'un téléphone, avec des données d'exemple
 (une ville, un Kamil en cours). Les polices sont celles de la machine : pour une image fidèle à un téléphone Android, lance ce programme
 avec FONTCONFIG_FILE réglé sur Roboto, Noto Serif et Noto Naskh Arabic.
@@ -28,6 +29,7 @@ ENTREE = 'https://appassets.androidplatform.net/assets/www/index.html'
 LARGE, HAUT, ECHELLE = 360, 640, 3            # 360 × 640 points, à trois pixels par point : 1080 × 1920
 ECRAN = 936                                    # largeur de l'écran dans l'image légendée
 LEGENDE = 1920 - ECRAN * HAUT // LARGE         # 256 px sur 1920 : 13 % de l'image
+TABLETTE = (1280, 720, 1.5)                    # une tablette en largeur : 1920 × 1080
 JOUR = '2027-01-08T16:05:00Z'                  # un vendredi après-midi à Dakar, entre Tisbaar et Takussan
 DAKAR = {'nom': 'Dakar', 'cc': 'SN', 'lat': 14.6937, 'lon': -17.4441, 'zone': 'Africa/Dakar', 'src': 'ville'}
 DEPART = ("localStorage.setItem('turath.prieres.1'," + json.dumps(json.dumps({'v': 1, 'lieu': DAKAR})) + ");"
@@ -171,7 +173,7 @@ def main(construction, sortie, seules=None):
     page_livree = (Path(construction) / 'dist').resolve()
     assert (page_livree / 'index.html').is_file(), page_livree
     sortie = Path(sortie)
-    for d in ('brut', 'fiche'):
+    for d in ('brut', 'fiche', 'tablette'):
         (sortie / d).mkdir(parents=True, exist_ok=True)
 
     def route(r):
@@ -188,8 +190,8 @@ def main(construction, sortie, seules=None):
             if seules and nom not in seules:
                 continue
             fichier = f'{rang:02d}-{nom}.png'
-            for dossier, echelle in (('brut', ECHELLE), ('fiche', ECRAN / LARGE)):
-                cadre = navigateur.new_context(viewport=dict(width=LARGE, height=HAUT), locale='fr-FR', timezone_id='Africa/Dakar',
+            for dossier, large, haut, echelle in (('brut', LARGE, HAUT, ECHELLE), ('fiche', LARGE, HAUT, ECRAN / LARGE), ('tablette', *TABLETTE)):
+                cadre = navigateur.new_context(viewport=dict(width=large, height=haut), locale='fr-FR', timezone_id='Africa/Dakar',
                                                service_workers='block', has_touch=True, device_scale_factor=echelle)
                 page = cadre.new_page()
                 erreurs = []
@@ -204,10 +206,10 @@ def main(construction, sortie, seules=None):
                 scene(page)
                 pose(page)
                 assert not erreurs, (nom, erreurs)
-                large = page.evaluate('document.documentElement.scrollWidth')
-                assert large == LARGE, (nom, 'la page déborde', large)
-                if dossier == 'brut':
-                    page.screenshot(path=sortie / 'brut' / fichier)
+                vue = page.evaluate('document.documentElement.scrollWidth')
+                assert vue == large, (nom, dossier, 'la page déborde', vue)
+                if dossier != 'fiche':
+                    page.screenshot(path=sortie / dossier / fichier)
                 else:
                     image = 'data:image/png;base64,' + base64.b64encode(page.screenshot()).decode()
                     feuille = navigateur.new_page(viewport=dict(width=1080, height=1920))
@@ -229,7 +231,7 @@ def main(construction, sortie, seules=None):
     from PIL import Image
     for f in sorted(sortie.glob('*/*.png')):
         with Image.open(f) as im:
-            attendu = (1024, 500) if 'en-tete' in f.name else (1080, 1920)
+            attendu = (1024, 500) if 'en-tete' in f.name else (1920, 1080) if f.parent.name == 'tablette' else (1080, 1920)
             assert im.size == attendu, (f.name, im.size)
             if im.mode != 'RGB':
                 im.convert('RGB').save(f, optimize=True)
