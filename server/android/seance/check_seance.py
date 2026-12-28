@@ -40,6 +40,9 @@ window.TurathSeance={onmessage:null,postMessage(s){const o=JSON.parse(s),r={i:o.
  else if(o.op==='agenda'){window.__agenda=o;if(window.__sansAgenda){r.ok=false;r.e='appli'}}
  setTimeout(()=>this.onmessage&&this.onmessage({data:JSON.stringify(r)}),5)}};"""
 
+# Un Kamil dans la mémoire de l'application, avec ce qu'elle y range vraiment : son réseau (« web » ou « local ») et son état.
+KAMIL = "(c,t,net)=>({c,net,le:1,K:{t,r:'h',m:'juz',s:[1,3000],rd:[[1,0,'00']],o:1,g:1,v:1,l:1}})"
+
 # Ce qui dépasse de l'écran, s'il y a lieu : les éléments les plus profonds dont le bord droit sort.
 DEBORDE = """()=>{const l=innerWidth;
  const o=[...document.querySelectorAll('#sn *,#sn-dialogue *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>l+1&&!e.closest('.sn-etoile')});
@@ -170,6 +173,7 @@ def check_seance(browser, route, entry, width, height, capture):
     assert '21:15 · Prendre une part du Coran et la lire' in texte('.sn-e:nth-child(2) small')
     assert p.locator('.sn-avis').count() == 1 and not p.locator('#sn-regie,#sn-inviter').count()
     assert p.locator('#sn-liens .sn-lie.sn-vide').count() == 3 and p.locator('.sn-attente').count() == 3
+    assert texte('.sn-avis .sn-avant').startswith('3 étapes n’ouvrent encore rien : les invités y liront « Bientôt ».'), texte('.sn-avis')
     assert js("__ops.length") == 0, 'rien ne part tant que la séance n’est pas partagée'
     tient('avant partage')
     themes('avant partage')
@@ -195,7 +199,8 @@ def check_seance(browser, route, entry, width, height, capture):
     assert not p.locator('.sn-avis').count() and p.locator('#sn-regie,#sn-inviter').count() == 2 and p.locator('button.sn-pt').count() == 5
 
     # ── Rattacher : un Kamil de cet appareil se choisit dans la liste, le reste par son code ou son lien ──
-    js("localStorage.setItem('turath.kamil.essai',localStorage.getItem('turath.kamil.1')||'');localStorage.setItem('turath.kamil.1',JSON.stringify({liste:[{c:'KAM234',net:true,le:1,K:{t:'Kamil d’essai'}},{c:'KAM999',net:false,le:1,K:{t:'Kamil sans Internet'}}]}))")
+    # Deux Kamils tels que l'application les garde : l'un en ligne, l'autre lancé sans Internet, sur le Wi-Fi de l'appareil.
+    js("localStorage.setItem('turath.kamil.essai',localStorage.getItem('turath.kamil.1')||'');localStorage.setItem('turath.kamil.1',JSON.stringify({liste:[(" + KAMIL + ")('KAM234','Kamil d’essai','web'),(" + KAMIL + ")('KAM999','Kamil sans Internet','local')]}))")
     aller('#seance', "!!document.querySelector('#sn-miennes .sn-carte')")
     assert 'Veillée d’essai' in texte('#sn-miennes .sn-carte') and 'Chaque jeudi · 21:00 · Cercle des Jardins' in texte('#sn-miennes .sn-carte')
     p.locator('#sn-miennes .sn-carte').click()
@@ -203,6 +208,7 @@ def check_seance(browser, route, entry, width, height, capture):
     geste('rattacher')
     assert attendre(p, "!!document.querySelector('#sn-dialogue .sn-choix')")
     assert texte('#sn-dialogue h2') == 'Rattacher un Khatm Kamil' and p.locator('#sn-dialogue .sn-choix button').count() == 1, 'seuls les Kamils en ligne sont proposés'
+    assert 'Kamil d’essai' in texte('#sn-dialogue .sn-choix') and 'sans Internet' not in texte('#sn-dialogue .sn-choix'), 'un Kamil lancé sans Internet ne s’ouvrirait pas par le lien'
     lisible(p, '#sn-dialogue', ('rattacher', width))
     tient('rattacher')
     vue('rattacher')
@@ -238,6 +244,59 @@ def check_seance(browser, route, entry, width, height, capture):
     assert attendre(p, "!!document.querySelector('#sn-dialogue form[data-form=code]')")
     coller('DST456')
     assert attendre(p, "__srv.salles.SNA234.f.e[3].c==='DST456'") and not p.locator('#sn-liens .sn-vide').count() and not p.locator('.sn-attente').count()
+    # Le détour : la feuille mène à la création du Kamil ; au retour, celui qui vient de naître se rattache tout seul.
+    repere = lambda: js("JSON.parse(sessionStorage.getItem('turath.seance.retour'))")
+    ajouter = lambda *codes: js("l=>{const k=JSON.parse(localStorage.getItem('turath.kamil.1'));k.liste.push(...l.map(c=>(" + KAMIL + ")(c,'Kamil '+c,'web')));localStorage.setItem('turath.kamil.1',JSON.stringify(k))}", list(codes))
+    kamil = lambda: js("__srv.salles.SNA234.f.e[1].c")
+
+    def partir():
+        aller('#seance/' + ident, "!!document.querySelector('#sn-liens')")
+        geste('rattacher')
+        assert attendre(p, "!!document.querySelector('#sn-dialogue [data-do=partir]')")
+        geste('partir', dans='#sn-dialogue')
+        assert attendre(p, "location.hash==='#kamil/nouveau'&&!document.querySelector('#sn-dialogue')")
+
+    geste('rattacher')
+    assert attendre(p, "!!document.querySelector('#sn-dialogue [data-do=partir]')")
+    assert 'Créer le Kamil de cette séance' in texte('#sn-dialogue [data-do=partir]') and texte('#sn-dialogue .sn-promesse') == 'Il se rattachera tout seul, et tu reviendras ici.'
+    assert js("(()=>{const r=document.querySelector('#sn-dialogue [data-do=partir]').getBoundingClientRect();return r.height>=44})()"), 'le bouton du détour se touche sans viser'
+    lisible(p, '#sn-dialogue', ('détour', width))
+    tient('détour')
+    geste('fermer', dans='#sn-dialogue')
+    assert repere() is None, 'ouvrir la feuille ne laisse aucun repère'
+    partir()
+    r = repere()
+    assert r['id'] == ident and r['k'] == 'k' and r['avant'] == ['KAM234'] and r['n'] == 'Veillée d’essai', r
+    # Revenir sans avoir rien créé : rien ne change, et le repère s'efface.
+    aller('#seance/' + ident, "!!document.querySelector('#sn-liens')")
+    assert 'Kamil d’essai · KAM234' in texte('#sn-liens .sn-lie') and kamil() == 'KAM234' and repere() is None
+    ajouter('KAM567')
+    aller('#seance', "!!document.querySelector('#sn-miennes')")
+    aller('#seance/' + ident, "!!document.querySelector('#sn-liens')")
+    assert kamil() == 'KAM234', 'sans détour, un nouveau Kamil ne se rattache pas de lui-même'
+    # Revenir après en avoir créé un : il est rattaché, la fiche en ligne aussi.
+    partir()
+    ajouter('KAM678')
+    aller('#seance/' + ident, "!!document.querySelector('#sn-liens')")
+    avis('« Kamil KAM678 » est rattaché à l’étape « Khatm Kamil ».')
+    assert attendre(p, "__srv.salles.SNA234.f.e[1].c==='KAM678'") and 'Kamil KAM678 · KAM678' in texte('#sn-liens .sn-lie') and repere() is None
+    assert not p.locator('#sn-dialogue').count() and not p.locator('.sn-alerte').count()
+    # Deux nouveaux d'un coup : rien n'est choisi à la place de la personne, la feuille les propose.
+    partir()
+    ajouter('KAM789', 'KAM89A')
+    aller('#seance/' + ident, "!!document.querySelector('#sn-dialogue .sn-choix')")
+    assert p.locator('#sn-dialogue .sn-choix button').count() == 5 and kamil() == 'KAM678' and repere() is None
+    p.locator('#sn-dialogue .sn-choix button[data-c=KAM234]').click()
+    avis('C’est rattaché')
+    assert attendre(p, "__srv.salles.SNA234.f.e[1].c==='KAM234'")
+    # Un repère trop ancien ne rattache plus rien.
+    partir()
+    js("(()=>{const r=JSON.parse(sessionStorage.getItem('turath.seance.retour'));r.t-=31*60000;sessionStorage.setItem('turath.seance.retour',JSON.stringify(r))})()")
+    ajouter('KAM9AB')
+    aller('#seance/' + ident, "!!document.querySelector('#sn-liens')")
+    assert kamil() == 'KAM234' and not p.locator('#sn-dialogue').count()
+    js("sessionStorage.removeItem('turath.seance.retour')")
+
     # Le Kamil n'est plus sur cet appareil : la fiche mène alors à la page des participants.
     js("const v=localStorage.getItem('turath.kamil.essai');v?localStorage.setItem('turath.kamil.1',v):localStorage.removeItem('turath.kamil.1');localStorage.removeItem('turath.kamil.essai')")
     aller('#seance', "!!document.querySelector('#sn-miennes')")

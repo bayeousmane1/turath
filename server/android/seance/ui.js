@@ -6,9 +6,19 @@ const C=SeanceCoeur,V=SeanceVues,M=SeanceMagasin,R=SeanceReseau,ic=V.ic,esc=V.es
 const JOURS=[[1,'L','lundi'],[2,'M','mardi'],[3,'M','mercredi'],[4,'J','jeudi'],[5,'V','vendredi'],[6,'S','samedi'],[0,'D','dimanche']];
 const OUVRE=[['','Rien de plus'],['k','Le Khatm Kamil'],['d','Le Dollu'],['q','La Distribution Qaṣâ’id']];
 const RATTACHE={
- k:['un Khatm Kamil','Mes Kamils en ligne','Tu n’as pas encore de Kamil en ligne sur cet appareil.','kamil','Ouvrir le Khatm Kamil'],
- d:['un Dollu','Mes Dollu partagés','Aucun de tes Dollu n’est partagé pour l’instant : ouvre-le, puis touche « Partager QR / Lien ».','dollu','Ouvrir Mes Dollu'],
- q:['une distribution','Mes distributions en ligne','Tu n’as pas encore de distribution en ligne sur cet appareil.','dollu/partages','Ouvrir la Distribution Qaṣâ’id']};
+ k:['un Khatm Kamil','Mes Kamils en ligne','Tu n’as pas encore de Kamil en ligne sur cet appareil.','kamil/nouveau','Créer le Kamil de cette séance','Il se rattachera tout seul, et tu reviendras ici.'],
+ d:['un Dollu','Mes Dollu partagés','Aucun de tes Dollu n’est partagé pour l’instant : ouvre-le, puis touche « Partager QR / Lien ».','dollu','Ouvrir Mes Dollu','Partage-le, puis reviens ici : il se rattachera tout seul.'],
+ q:['une distribution','Mes distributions en ligne','Tu n’as pas encore de distribution en ligne sur cet appareil.','dollu/partages','Ouvrir la Distribution Qaṣâ’id','Mets-la en ligne, puis reviens ici : elle se rattachera toute seule.']};
+/* Quitter la fiche pour créer ce qui manque laisse un repère de courte durée : au retour, ce qui vient d'être créé se rattache tout seul
+   à l'étape d'où l'on est parti. Le Khatm Kamil lit ce repère pour ramener ici dès que le Kamil est créé. */
+const RETOUR='turath.seance.retour',RETOUR_MS=30*60000;
+function repereRetour(){
+ try{
+  const r=JSON.parse(sessionStorage.getItem(RETOUR)),depuis=r?Date.now()-r.t:-1;
+  return r&&C.repere(r.id)&&C.repere(r.e)&&RATTACHE[r.k]&&Array.isArray(r.avant)&&depuis>=0&&depuis<RETOUR_MS?r:null
+ }catch{return null}
+}
+const oublierRetour=()=>{try{sessionStorage.removeItem(RETOUR)}catch{}};
 let tour=0,minuteur=0,ici=null,forme=null,miens={k:[],d:[],q:[]};
 const corps=()=>$('#sn-corps');
 function erreur(err){if(!(err instanceof Error)||err.name!=='Error')console.error(err);notice(err?.message||'Une erreur est survenue.')}
@@ -22,10 +32,11 @@ const tete=(titre,retour,droite='')=>`<div class="sn-tete"><a class="sn-rond" hr
 const copie=x=>JSON.parse(JSON.stringify(x));
 const vus=n=>n>1?`${n} appareils ont ouvert la fiche`:n===1?'1 appareil a ouvert la fiche':'Personne n’a encore ouvert la fiche';
 
-/* Ce que cet appareil a créé lui-même et mis en ligne : ses Kamils, ses Dollu partagés, ses distributions. */
+/* Ce que cet appareil a en ligne : ses Kamils, ses Dollu partagés, ses distributions.
+   Un Kamil lancé « sans Internet » vit sur le Wi-Fi de l'appareil : le lien de la séance ne pourrait pas l'ouvrir, il n'est donc pas proposé. */
 async function lesMiens(){
  const o={k:[],d:[],q:[]};
- try{o.k=(JSON.parse(localStorage.getItem('turath.kamil.1'))?.liste||[]).filter(x=>C.code(x.c)&&x.net&&x.K&&!x.K.z&&!x.fini).map(x=>({c:x.c,t:String(x.K.t||x.c)}))}catch{}
+ try{o.k=(JSON.parse(localStorage.getItem('turath.kamil.1'))?.liste||[]).filter(x=>C.code(x.c)&&x.net==='web'&&x.K&&!x.K.z&&!x.fini).map(x=>({c:x.c,t:String(x.K.t||x.c)}))}catch{}
  if(typeof DolluMagasin==='object')try{
   o.d=(await DolluMagasin.dollus()).filter(d=>C.code(d.partage?.code)).map(d=>({c:d.partage.code,t:d.titre,id:d.id}));
   o.q=(await DolluMagasin.salles()).filter(s=>C.code(s.code)).map(s=>({c:s.code,t:s.titre,id:s.id}));
@@ -128,9 +139,9 @@ function faute(m,champ){
 
 /* ── Ma séance : la fiche telle que tous la voient, puis ce que seul l'organisateur peut faire ── */
 function peindreMienne(){
- const x=ici.x,t=Date.now(),f=x.f,i=C.rang(f,x.cur),suite=C.suivante(f,x.cur),b=C.briques(f),ag=C.quand(f,t)&&(x.c||R.natif());
+ const x=ici.x,t=Date.now(),f=x.f,i=C.rang(f,x.cur),suite=C.suivante(f,x.cur),b=C.briques(f),vides=b.filter(y=>!y.c).length,ag=C.quand(f,t)&&(x.c||R.natif());
  corps().innerHTML=tete('Séance','#seance',x.c?`<a class="sn-rond" href="#seance/${x.id}/qr" aria-label="Afficher le QR Code en grand">${ic('qr',22)}</a>`:'')
-  +(x.c?'':`<section class="sn-avis"><strong>Cette séance n’est pas encore partagée</strong><p>Crée son lien : tout le monde l’ouvrira d’un QR Code ou d’un message, sans application ni compte.</p><button class="sn-or sn-large" data-do="publier">${ic('partager',20)}<span>Créer le lien et le QR Code</span></button></section>`)
+  +(x.c?'':`<section class="sn-avis"><strong>Cette séance n’est pas encore partagée</strong><p>Crée son lien : tout le monde l’ouvrira d’un QR Code ou d’un message, sans application ni compte.</p>${vides?`<p class="sn-avant">${vides>1?vides+' étapes n’ouvrent encore rien':'Une étape n’ouvre encore rien'} : les invités y liront « ${MOTS.bientot} ». Tu peux rattacher avant ou après le partage, le lien ne changera pas.</p>`:''}<button class="sn-or sn-large" data-do="publier">${ic('partager',20)}<span>Créer le lien et le QR Code</span></button></section>`)
   +(x.sale?`<p class="sn-alerte" role="status">Tes derniers changements ne sont pas encore envoyés. <button class="sn-lienb" data-do="renvoyer">Réessayer</button></p>`:'')
   +V.fiche({c:x.c,v:x.v,cur:x.cur,f},{mots:MOTS,maintenant:t,ouvrir,chef:!!x.c})
   +(x.c?`<section class="sn-bloc" id="sn-regie"><h2>En direct</h2><p class="sn-aide">${i<0?'Dis à tous quelle étape commence : elle s’affiche chez chacun en quelques secondes.':'Tout le monde voit l’étape en cours. Touche un numéro du programme pour y aller directement.'}</p>
@@ -170,10 +181,20 @@ async function synchroniser(){
  if(!r.e)recevoir(r,envoi);
  minuteur=setTimeout(synchroniser,document.hidden?90000:20000)
 }
+/* Au retour d'un détour : un seul nouveau venu se rattache à l'étape ; s'il y en a plusieurs, la feuille les propose. */
+function reprendre(){
+ const x=ici.x,r=repereRetour();if(!r||r.id!==x.id)return null;
+ oublierRetour();
+ const y=x.f.e.find(z=>z.id===r.e&&z.k===r.k),neufs=y?miens[r.k].filter(m=>!r.avant.includes(m.c)):[];
+ if(neufs.length>1)return()=>feuilleRattache(y);
+ if(neufs.length!==1||y.c===neufs[0].c)return null;
+ y.c=neufs[0].c;x.sale=!!x.c;ici.x=M.sauver(x);
+ return()=>notice(`« ${neufs[0].t} » est rattaché à l’étape « ${y.t} ».`)
+}
 async function mienne(x){
  const moi=tour;miens=await lesMiens();if(moi!==tour)return;
- ici={x};peindreMienne();
- if(x.c){document.addEventListener('visibilitychange',revenir);await synchroniser()}
+ ici={x};const suite=reprendre();peindreMienne();suite?.();
+ if(ici.x.c){document.addEventListener('visibilitychange',revenir);await synchroniser()}
 }
 function grandQR(x){
  if(!x.c){location.replace('#seance/'+x.id);return Promise.resolve()}
@@ -219,10 +240,10 @@ const revenir=()=>{if(document.hidden||!ici)return;(ici.x?synchroniser():suivre(
 
 /* ── Rattacher un Kamil, un Dollu ou une distribution à une étape ── */
 function feuilleRattache(y){
- const [quoi,titre,rien,ou,aller]=RATTACHE[y.k],l=miens[y.k];
+ const [quoi,titre,rien,,aller,promesse]=RATTACHE[y.k],l=miens[y.k];
  dialogue(`<h2>Rattacher ${quoi}</h2><p>Étape « <span dir="auto">${esc(y.t)}</span> ». Les invités l’ouvriront d’un appui, depuis la fiche.</p>
   <h3>${titre}</h3>${l.length?`<div class="sn-choix">${l.map(m=>`<button class="sn-contour" data-do="choisir" data-id="${y.id}" data-c="${m.c}" aria-pressed="${m.c===y.c}"><span dir="auto">${esc(m.t)}</span><small>${m.c}</small></button>`).join('')}</div>`:`<p class="sn-aide">${rien}</p>`}
-  <a class="sn-lienb" href="#${ou}">${aller} ${ic('fleche',16)}</a>
+  <button class="sn-lienb" data-do="partir" data-id="${y.id}">${aller} ${ic('fleche',16)}</button><p class="sn-aide sn-promesse">${promesse}</p>
   <h3 id="sn-code-t">Ou avec son code</h3><form class="sn-ouvre" data-form="code" data-id="${y.id}" aria-labelledby="sn-code-t"><input name="c" maxlength="160" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code ou lien à rattacher" placeholder="Code de 6 signes, ou lien"><button class="sn-contour">Rattacher</button></form>
   ${y.c?`<button class="sn-fin sn-rouge sn-large" data-do="choisir" data-id="${y.id}" data-c="">Ne plus rien rattacher à cette étape</button>`:''}`)
 }
@@ -267,6 +288,11 @@ const GESTES={
  renvoyer(){return synchroniser()},
  reessayer(){ici.panne=false;peindreRecue();return suivre()},
  rattacher(b){const y=ici?.x?.f.e.find(z=>z.id===b.dataset.id);if(y)feuilleRattache(y)},
+ partir(b){
+  const x=ici?.x,y=x&&x.f.e.find(z=>z.id===b.dataset.id);if(!y||!y.k)return;
+  try{sessionStorage.setItem(RETOUR,JSON.stringify({id:x.id,e:y.id,k:y.k,t:Date.now(),n:x.f.t,avant:miens[y.k].map(m=>m.c)}))}catch{}
+  fermerDialogue();location.hash='#'+RATTACHE[y.k][3]
+ },
  choisir(b){return rattacher(b.dataset.id,b.dataset.c)},
  async partager(){
   const E=etatVu();if(!E||!E.c)return;
