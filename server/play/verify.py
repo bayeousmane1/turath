@@ -10,6 +10,11 @@ for name,limit in [('title',30),('short_description',80),('full_description',400
     value=(metadata/(name+'.txt')).read_text().strip()
     assert 0<len(value)<=limit,name
     print(name,len(value),'characters')
+    # Google Play déconseille, dans le titre et la description courte, le prix, la promotion, le classement et les appels à installer :
+    # une fiche qui en porte peut être écartée des recommandations. Que l'application soit gratuite et sans publicité se dit dans la description longue.
+    if name!='full_description':
+        for mot in ('gratuit','sans pub','free','promo','solde','meilleur','n°1','numéro 1','nouveau','télécharge','installe'):
+            assert mot not in value.lower(),(name,mot)
 
 if len(sys.argv)>2:
     ns='{http://schemas.android.com/apk/res/android}'
