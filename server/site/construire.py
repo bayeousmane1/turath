@@ -155,6 +155,8 @@ def poser(dossier, r, indexer):
     # GitHub sert cette page pour toute adresse inconnue, à n'importe quelle profondeur : ses liens partent de la racine du site.
     racine = '/' + r['adresse'].split('/', 3)[3]
     pages['404.html'] = page_texte('introuvable', 'Page introuvable', 'Cette adresse ne mène à rien.', racine, r, False)
+    # Les licences des tiers accompagnent la page qui les annonce : elle n'attend rien de l'application servie à côté.
+    pages['mentions/NOTICES.txt'] = (ANDROID / 'droits/NOTICES.txt').read_text(encoding='utf-8')
     pages.update(demande())
     for nom, page in pages.items():
         f = dossier / nom
