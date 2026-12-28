@@ -19,7 +19,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Direct intelligent** | Reconnaît une récitation au micro, sur l'appareil, et affiche le verset. Mode Prière en plein écran. Fonction expérimentale. |
 | **Khatm Kamil** | Un Coran entier partagé dans une assemblée : un QR code, une part par personne, sans application ni compte pour les participants. Marche aussi sans Internet. |
 | **Qibla** | Boussole corrigée, cadran solaire et étoiles, carte et vue caméra. Fonctionne sans connexion et affiche sa précision réelle. |
-| **Wirds** | Catalogue par voie, lecture guidée, chapelet lumineux, reprise là où l'on s'était arrêté. |
+| **Wirds** | Catalogue par voie, lecture guidée, chapelet lumineux, reprise là où l'on s'était arrêté. Trois voies sont livrées avec l'application et se lisent sans connexion. |
 | **Patrimoine Soufi** | Douze maîtres, leurs vies étape par étape, leurs œuvres, leurs lignées et une carte de leurs voyages. Aucun portrait, et les dates incertaines sont signalées. |
 | **Khassaïdes et œuvres** | Un poème vers par vers, avec phonétique et traductions, et la voix qui le suit : le vers récité s’éclaire. Répétition d’un passage, plusieurs voix, calage du son à la main, envoi à un proche. Les textes et les sons sont les tiens. |
 | **Qaṣâ'id des Cheikhs** | Des qaṣâ'id publiées avec leur source, à suivre vers par vers : toucher un vers lance sa récitation. De une à cinq voix, Kurel (groupe) ou Rajass (solo), et l'on passe de l'une à l'autre au même vers. Ce qui a été écouté reste sans Internet, et une voix entière se télécharge d'un appui. |
@@ -33,7 +33,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Cartes à partager** | Un verset, un vers ou une étape de vie devient une image soignée, prête pour un statut WhatsApp ou une story. Le texte n'est jamais coupé ni retouché, et l'image est fabriquée sur l'appareil. |
 | **Livres et khassaïdes** | Tes textes à toi : PDF, Word, EPUB, texte ou photos de pages. Lecture simple, signets, notes, récitation jointe. |
 | **Favoris et notes** | Tout ce que tu as gardé au même endroit, et un seul fichier pour sauvegarder ou restaurer. |
-| **Cercle** | Communauté en ligne : questions, messagerie, échange de livres, avis, modération. |
+| **Tawfeex** | Communauté en ligne : questions, messagerie, échange de livres, avis, modération. |
 | **Accessibilité** | Affichage basse vision, mode familial, comptage avec les touches de volume. |
 
 ![Khatm Kamil : le QR code, le suivi de l'organisateur, les parts libres et la lecture d'un participant](docs/images/kamil.jpg)
@@ -52,7 +52,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | Dossier | Rôle |
 |---|---|
 | `server/android/` | Application Android et ses espaces : Coran, Explication, wirds, patrimoine, livres, Kamil, mushaf, Qibla. |
-| `server/client/` | Interface du Cercle et ses tests navigateur. |
+| `server/client/` | Interface de Tawfeex et ses tests navigateur. |
 | `server/sql/` | Schéma, fonctions, contrôles et retours arrière de la base. |
 | `server/site/` | Le site : accueil, confidentialité, mentions, et la préparation du site public. |
 | `docs/` | Guides, méthodes et limites de chaque espace. |
@@ -85,7 +85,7 @@ TURÂTH demande Android 8 ou plus récent. L'application s'affiche grâce à un 
 - [Qaṣâ'id des Cheikhs : guide, format et préparation des voix](docs/QASAID.md)
 - [Explication des versets : méthode et limites](docs/TAFSIR.md)
 - [Qibla : méthode et précision](docs/QIBLA.md)
-- [Cercle ouvert : installation et réglages](docs/CERCLE-OUVERT.md)
+- [Tawfeex ouvert : installation et réglages](docs/CERCLE-OUVERT.md)
 - [Le serveur : mise à jour, limites d'usage, retour arrière](docs/SERVEUR.md)
 - [Patrimoine Soufi : contenu, règles et limites](docs/PATRIMOINE.md)
 - [Livres, favoris et sauvegarde](docs/LIVRES.md)

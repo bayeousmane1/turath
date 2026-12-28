@@ -68,6 +68,7 @@ const WirdSpace=(()=>{
    const local=embedded?await C.unpack(embedded):[];
    let added=[];
    try{added=await transaction('readonly',s=>s.getAll());available=true}catch{available=false}
+   if(available&&!embedded)added=await embarquer(added);
    if(gen!==token||!container.isConnected)return;
    books=[...local.map(b=>({...b,bundled:true})),...added.filter(b=>!local.some(x=>x.id===b.id))];voie='';
    tab=mem.track&&(book(mem.selected)||local.length)?'home':'shelf';
@@ -128,7 +129,7 @@ const WirdSpace=(()=>{
    return `${mem.chosen?back(previous==='choose'?'home':previous,'Retour'):''}<div class="wr-hero">${art('intent')}<div><div class="wr-tag">${mem.chosen?'Mode de suivi':'Avant de commencer'}</div><h1>Comment veux-tu lire tes wirds ?</h1><p>Tu peux changer d’avis à tout moment dans les réglages.</p></div></div>
     <div class="wr-block wr-choose">${opt('read','book','Lire seulement','Aucun compteur conservé ni calendrier. Tu peux compter pendant la lecture : rien n’est enregistré.')}
     ${opt('device','log','Suivre sur cet appareil','Compteurs, reprises et séances terminées restent sur cet appareil uniquement.')}
-    ${opt('account','sync','Suivre sur tous mes appareils','Avec ton compte du Cercle. Ta progression part seulement quand tu touches « Synchroniser ».')}</div>
+    ${opt('account','sync','Suivre sur tous mes appareils','Avec ton compte Tawfeex. Ta progression part seulement quand tu touches « Synchroniser ».')}</div>
     <p class="wr-foot">Ni classement ni série à tenir. Les textes restent lisibles hors connexion, quel que soit ton choix.</p>`;
  }
  const short=t=>t.includes('·')?t.split('·').pop().trim():t;
@@ -158,10 +159,17 @@ const WirdSpace=(()=>{
  const seal8=()=>'<svg class="wr-seal8" viewBox="0 0 120 120" aria-hidden="true"><path class="a" d="M60 6l15 39 39 15-39 15-15 39-15-39L6 60l39-15z"/><path class="b" d="M22 22h76v76H22z" transform="rotate(45 60 60)"/><path class="b" d="M22 22h76v76H22z"/><circle class="c" cx="60" cy="60" r="11"/></svg>';
  const hue=k=>{let h=0;for(const c of String(k))h=(h*31+c.codePointAt(0))%360;return h};
  const android=()=>location.hostname==='appassets.androidplatform.net';
+ // Les voies livrées avec l'application (wird/embarque.json, refait par embarque.py) : la date de cet instantané.
+ const EMBARQUE='2026-12-28T18:20:09Z';
  // Outside the Android app (iPhone, browser), the web edition fetches the published catalogue itself.
  const webCatalog=()=>!android()&&typeof window!=='undefined'&&window.TurathWeb&&window.TurathWeb.wirds||null;
  const norm=s=>String(s||'').toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu,'');
  const ago=t=>{if(!t)return 'jamais';const d=Math.round((Date.now()-t)/864e5);return d<1?'aujourd’hui':d<2?'hier':'il y a '+d+' jours'};
+ // Les voies livrées avec l'application d'abord, dans leur ordre, puis les autres par ordre alphabétique : le même ordre à chaque ouverture.
+ function ordered(names){
+   const first=Array.isArray(mem.voies)?mem.voies:[],at=v=>{const i=first.indexOf(v);return i<0?first.length:i};
+   return [...names].sort((a,b)=>at(a)-at(b)||String(a).localeCompare(String(b),'fr'));
+ }
  // A catalogue wird and its versions show as one card; private carnets keep their own card.
  function families(list){
    const m=new Map();
@@ -182,7 +190,7 @@ const WirdSpace=(()=>{
    for(const b of pool.filter(b=>b.catalog)){const k=b.voie||b.group;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b)}
    const own=pool.filter(b=>!b.catalog);
    const seal=k=>e([...k.trim()][0]?.toLocaleUpperCase('fr')||'✧');
-   return [...groups].map(([k,arr])=>{const fam=families(arr);return `<section class="wr-voie" data-h="${hue(k)}"><header><span class="wr-seal" data-l="${seal(k)}" aria-hidden="true"></span><div><h2>${e(k)}</h2><small>${fam.length} wird${fam.length>1?'s':''}</small></div></header><div class="wr-grid">${fam.map(wirdCard).join('')}</div></section>`}).join('')
+   return ordered(groups.keys()).map(k=>{const arr=groups.get(k),fam=families(arr);return `<section class="wr-voie" data-h="${hue(k)}"><header><span class="wr-seal" data-l="${seal(k)}" aria-hidden="true"></span><div><h2>${e(k)}</h2><small>${fam.length} wird${fam.length>1?'s':''}</small></div></header><div class="wr-grid">${fam.map(wirdCard).join('')}</div></section>`}).join('')
      +(own.length?`<section class="wr-voie own"><header><span class="wr-seal">${ic('book',18)}</span><div><h2>Mes carnets</h2><small>Créés ou reçus sur cet appareil</small></div></header><div class="wr-grid">${families(own).map(wirdCard).join('')}</div></section>`:'')
      +(!groups.size&&!own.length&&books.length?'<p class="wr-copy">Aucun wird pour cette recherche.</p>':'');
  }
@@ -198,13 +206,13 @@ const WirdSpace=(()=>{
    return `<button type="button" class="wr-resume" data-w="resume" data-v="${e(x.id)}"><span class="wr-resume-ring" data-p="${pct}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><circle class="p" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${pct} 100"/></svg>${ic('next',16)}</span><span class="wr-flex"><small>Reprendre où tu t’es arrêté</small><b>${e(x.wird||x.title)}</b><small>Passage ${at} sur ${n}</small></span></button>`;
  }
  function shelf(){
-   const cat=books.filter(b=>b.catalog),voies=[...new Set(cat.map(b=>b.voie||b.group))],count=families(cat).length;
+   const cat=books.filter(b=>b.catalog),voies=ordered(new Set(cat.map(b=>b.voie||b.group))),count=families(cat).length;
    if(!books.length)return `<div class="wr-cat-empty">${art(mem.night?'night':'dawn')}<div class="wr-tag">Catalogue TURÂTH</div><h1>Les wirds de ta voie</h1>
      <p>L’équipe TURÂTH publie les wirds voie par voie. Reçois le catalogue une fois : ensuite, tout reste sur ton appareil, même hors connexion.</p>${refresh()}</div>
      <div class="wr-import">${importer()}<small>Tu peux aussi ouvrir un carnet TURÂTH reçu en privé.</small></div>
      <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
    return `<div class="wr-hero wr-cat">${pattern('wr-star-h')}${art(mem.night?'night':'dawn')}<div><div class="wr-tag">Catalogue TURÂTH</div><h1>Les wirds</h1>
-     <p>${count} wird${count>1?'s':''} · ${voies.length} voie${voies.length>1?'s':''}${mem.catalogAt?' · mis à jour '+ago(mem.catalogAt):''}</p>${refresh()}</div></div>
+     <p>${count} wird${count>1?'s':''} · ${voies.length} voie${voies.length>1?'s':''}${mem.catalogAt?' · mis à jour '+ago(mem.catalogAt):''}</p>${refresh()}${!mem.catalogAt&&cat.some(b=>b.embarque)&&(android()||webCatalog())?'<small class="wr-cat-note">Ces voies sont déjà dans l’application. Le catalogue en ajoute d’autres.</small>':''}</div></div>
      ${voies.length>1?`<div class="wr-chips" role="group" aria-label="Voies">${['',...voies].map(v=>`<button type="button" class="wr-chip${voie===v?' is':''}" data-w="voie" data-v="${e(v)}" aria-pressed="${voie===v}">${e(v||'Toutes les voies')}</button>`).join('')}</div>`:''}
      ${resumeCard()}
      <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Rechercher un wird, une voie, un passage" value="${e(search)}">
@@ -588,7 +596,7 @@ function contents(){
      if(!confirm('Remettre le compteur de ce passage à zéro ?'))return;
      record('adjust',0);paint(true);break;
    case 'sync':{
-     // Hand the snapshot to the Cercle screen of the Android app. The link needs this tap.
+     // Hand the snapshot to the Tawfeex screen of the Android app. The link needs this tap.
      const snap=JSON.stringify({selected:mem.selected,profile:mem.profile,entries:mem.entries});
      C.need(snap.length<900000,'Ton suivi dépasse la taille synchronisable. Efface les séances anciennes.');
      location.href='/actions/wird-sync?s='+encodeURIComponent(snap);
@@ -756,7 +764,7 @@ function contents(){
    document.addEventListener('visibilitychange',()=>{if(document.hidden)release();else if(root?.isConnected){keep();if(tab==='home'&&day!==today())paint()}});
    window.addEventListener('pagehide',release);
  }
- /* Un carnet venu d'ailleurs (compte du Cercle ou sauvegarde) : références, dates et compteurs, rien d'autre. */
+ /* Un carnet venu d'ailleurs (compte Tawfeex ou sauvegarde) : références, dates et compteurs, rien d'autre. */
  const ID=/^(p-[a-f0-9]{32}|lazim|wazifa|hadra|dailyq|tawhibat|ghazali|ibn)$/;
  function valide(x){
    if(!x||typeof x!=='object'||typeof x.selected!=='string'||!x.profile||!x.entries||typeof x.profile!=='object'||typeof x.entries!=='object')return false;
@@ -795,6 +803,34 @@ function contents(){
      save();
    }
  };
+ async function published(meta,item){
+   // The database stores the carnet as jsonb, which reorders keys: the export checksum no longer applies.
+   // The content is checked passage by passage instead, as for any carnet.
+   const entries=item?.pack?.entries,out=[];C.need(item?.pack?.schema==='turath-wird-1'&&Array.isArray(entries));
+   const list=await C.unpack(JSON.stringify({schema:'turath-wird-1',entries,checksum:await C.digest(JSON.stringify(entries))}));
+   for(const [i,b] of list.entries()){
+     // A stable identifier per published wird and version, so a corrected file keeps the reader's rhythm and history.
+     const id='p-'+(await C.digest('catalogue:'+meta.id+':'+i)).slice(0,32);
+     out.push({...b,id,private:false,catalog:meta.id,voie:meta.voie.slice(0,80),wird:meta.title.slice(0,120),summary:String(meta.summary||'').slice(0,400),position:+meta.position||0,changed:meta.changed});
+   }
+   return out;
+ }
+ /* Les voies livrées avec l'application : leurs wirds se lisent sans rien recevoir. Une fois par instantané ;
+    les mêmes identifiants qu'après une réception en ligne, pour que le rythme et l'historique du lecteur suivent. */
+ async function embarquer(stored){
+   if(!EMBARQUE||mem.embarque===EMBARQUE&&(mem.catalogAt||stored.some(b=>b.catalog)))return stored;
+   let x;
+   try{const r=await fetch('wird/embarque.json');if(!r.ok)return stored;x=await r.json()}catch{return stored}
+   if(x?.pris!==EMBARQUE||!Array.isArray(x.list)||!Array.isArray(x.packs)||!Array.isArray(x.voies))return stored;
+   const plan=C.embarque(Date.parse(x.pris),x.list,stored,mem.catalogAt||0),next=[],out=new Set(plan.retirer);
+   for(const {meta,remplace} of plan.poser){
+     // L'ancienne version ne part que si la nouvelle est prête : un wird illisible dans le fichier laisse celui de l'appareil en place.
+     try{next.push(...(await published(meta,x.packs.find(p=>p?.id===meta.id))).map(b=>({...b,embarque:1})));for(const id of remplace)out.add(id)}catch{}
+   }
+   try{await transaction('readwrite',s=>{for(const id of out)s.delete(id);for(const b of next)s.put(b)})}catch{return stored}
+   try{mem.embarque=EMBARQUE;mem.voies=x.voies.filter(v=>typeof v==='string').slice(0,12);save()}catch{}
+   return [...stored.filter(b=>!out.has(b.id)),...next];
+ }
  async function catalogue(raw){
    fetching=0;
    if(typeof raw!=='string'){notice='Catalogue indisponible pour l’instant. Vérifie la connexion, ou réessaie plus tard.';if(root?.isConnected)paint();return false}
@@ -804,17 +840,7 @@ function contents(){
    for(const item of x.packs){
      const meta=x.list.find(l=>l&&l.id===item?.id);
      if(!meta||typeof meta.voie!=='string'||typeof meta.title!=='string'){skipped++;continue}
-     try{
-       // The database stores the carnet as jsonb, which reorders keys: the export checksum no longer applies.
-       // The content is checked passage by passage instead, as for any carnet.
-       const entries=item.pack?.entries;C.need(item.pack?.schema==='turath-wird-1'&&Array.isArray(entries));
-       const list=await C.unpack(JSON.stringify({schema:'turath-wird-1',entries,checksum:await C.digest(JSON.stringify(entries))}));
-       for(const [i,b] of list.entries()){
-         // A stable identifier per published wird and version, so a corrected file keeps the reader's rhythm and history.
-         const id='p-'+(await C.digest('catalogue:'+meta.id+':'+i)).slice(0,32);
-         next.push({...b,id,private:false,catalog:meta.id,voie:meta.voie.slice(0,80),wird:meta.title.slice(0,120),summary:String(meta.summary||'').slice(0,400),position:+meta.position||0,changed:meta.changed});
-       }
-     }catch{skipped++}
+     try{next.push(...await published(meta,item))}catch{skipped++}
    }
    C.need(available,'Stockage local indisponible.');
    const old=books.filter(b=>b.catalog).map(b=>b.id);

@@ -36,7 +36,7 @@ Installe **avant** de t'en servir. Sur iPhone, Safari et l'application installé
 | **Khatm Kamil** | Créer un Kamil, afficher le QR Code, suivre les parts, rejoindre avec un code, envoyer le bilan. |
 | **Séance de dahira** | Préparer la fiche, créer le lien et le QR Code, passer les étapes en direct, ajouter à l'agenda. |
 | **Mes Dollu et Distribution Qaṣâ'id** | Créer, lire, partager, suivre les pages d'un guide. |
-| **Wirds** | Recevoir le catalogue publié, lire, compter, créer ses propres wirds. |
+| **Wirds** | Lire sans connexion les voies livrées avec l'application, recevoir le reste du catalogue publié, compter, créer ses propres wirds. |
 | **Qibla** | Boussole, ciel, carte et vue à travers la caméra. Sur iPhone, la boussole demande ton accord : touche **Activer la boussole**, posé sur le cadran, puis **Autoriser**. L'accord vaut tant que l'application reste ouverte. |
 | **Qaṣâ'id des Cheikhs** | Suivre et écouter vers par vers, changer de voix, garder une voix hors connexion, comme sur Android. L'écran verrouillé montre le vers et le commande. |
 | **Écoute & Trajet** | Sourates, juz et sons de l'appareil à la suite, grand écran, listes gardées. L'écran verrouillé montre la piste et la commande. La minuterie de sommeil arrête le son à l'heure choisie, sans le baisser petit à petit : l'iPhone ne le permet pas à une page. |
@@ -56,7 +56,7 @@ Le partage passe par la feuille de partage de l'iPhone (WhatsApp, Messages, AirD
 - **Le widget** des heures de prière sur l'écran d'accueil.
 - **Écran protégé des captures** dans le carnet de douas : une page ne peut pas l'empêcher. Le carnet se masque seulement quand on quitte l'application.
 - **Kamil sans Internet** par le Wi-Fi du téléphone, et la diffusion sur une télé.
-- **Le Cercle**, et la connexion Google ou Facebook.
+- **Tawfeex**, et la connexion Google ou Facebook.
 - **Synchronisation des wirds** entre appareils, et compter avec les touches de volume.
 
 Ces points demandent une application native pour iPhone, publiée sur l'App Store. L'édition décrite ici en est la base : même interface, mêmes données.

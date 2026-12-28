@@ -116,6 +116,21 @@ const WirdEngine=(()=>{
    }
    return out;
  }
- return {need,iso,local,date,add,monday,slotNames,modes,slots,key,pack,unpack,parse,readEntry,create,summary,change,check,days,digest};
+ /* L'instantané embarqué face à ce que l'appareil garde : les wirds à poser (leur fiche du catalogue et, sur l'appareil, les versions qu'ils remplacent) et les livres à retirer.
+    pris : date de l'instantané ; recu : dernière réception en ligne (0 : jamais). Après une réception plus récente, le catalogue en ligne fait foi : rien ne bouge.
+    Sinon un wird absent est posé, un wird corrigé depuis remplace l'ancien, et un wird embarqué que l'instantané ne publie plus s'en va. */
+ function embarque(pris,list,stored,recu){
+   const poser=[],retirer=[];
+   if(recu>=pris)return {poser,retirer};
+   const ids=new Set(list.map(m=>m.id));
+   for(const m of list){
+     const la=stored.filter(b=>b.catalog===m.id);
+     if(la.length&&!(Date.parse(la[0].changed)<Date.parse(m.changed)))continue;
+     poser.push({meta:m,remplace:la.map(b=>b.id)});
+   }
+   retirer.push(...stored.filter(b=>b.embarque&&b.catalog&&!ids.has(b.catalog)).map(b=>b.id));
+   return {poser,retirer};
+ }
+ return {need,iso,local,date,add,monday,slotNames,modes,slots,key,pack,unpack,parse,readEntry,create,summary,change,check,days,digest,embarque};
 })();
 if(typeof module!=='undefined')module.exports=WirdEngine;

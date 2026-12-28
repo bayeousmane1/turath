@@ -32,8 +32,11 @@ with zipfile.ZipFile(file) as package:
     assert b'const QuranData=' in donnees and b'const QuranData=' not in html
     assert html.count('/*! TURÂTH © 2026, tous droits réservés'.encode())==2
     assert b'id="voice-level"' in html
+    # Les wirds livrés avec l'application : le fichier est dans le paquet, à la date que la page attend.
+    livres=json.loads(package.read(prefix+'assets/www/wird/embarque.json'))
+    assert livres['voies'] and len(livres['list'])==len(livres['packs'])>=1 and livres['pris'].encode() in html,'wirds livrés'
     assert b'assets/community' not in html
-    assert b'Le Cercle des savants' in package.read(prefix+'assets/community/community-ui.mjs')
+    assert b'Le fil de Tawfeex' in package.read(prefix+'assets/community/community-ui.mjs')
     assert b'sb_publishable_' in package.read(prefix+'assets/community/community-config.mjs')
 
     # Une version de diffusion, au nom attendu. La première donnée à essayer portait le numéro 90 : Android n'installe jamais un numéro plus petit par-dessus.
@@ -43,7 +46,7 @@ with zipfile.ZipFile(file) as package:
     # À côté de l'application en place, « TURÂTH Essai » : un autre identifiant et un autre nom, pour ne jamais la remplacer.
     a_cote=file.name in ('app-acote.apk','TURATH-Essai.apk')
     identite,suite,nom=('org.turath.app.essai','0.9.0-essai','TURÂTH Essai') if a_cote else (
-        ('org.turath.app','0.9.0','TURÂTH Cercle') if bundle else ('org.turath.app.atelier090','0.9.0-preview','TURÂTH Cercle'))
+        ('org.turath.app','0.9.0','TURÂTH') if bundle else ('org.turath.app.atelier090','0.9.0-preview','TURÂTH'))
     assert (racine['package'],racine['versionName'],application['label'])==(identite,suite,nom),(racine,application['label'])
     assert int(racine['versionCode'])>=90,racine
     fournisseurs=[a['authorities'] for balise,a in balises if balise=='provider']

@@ -57,3 +57,33 @@ test('A translation is optional and never changes the identifier of an edition w
  assert.notEqual(tr,plain);
  assert.throws(()=>C.readEntry({...example,steps:[{...steps[0],tr:'x'.repeat(4401)}]}));
 });
+test('Les wirds embarqués : posés une fois, remplacés quand l’instantané est plus récent, jamais contre une réception en ligne plus récente',()=>{
+ const pris=Date.parse('2026-06-01T00:00:00Z'),b=(id,catalog,changed,extra={})=>({id,catalog,changed,...extra});
+ const list=[{id:'a',changed:'2026-05-01T00:00:00+00:00'},{id:'b',changed:'2026-05-20T10:00:00.5+00:00'}],neuf=m=>({meta:m,remplace:[]});
+ // Appareil neuf : tout est posé, rien n'est retiré. Les carnets privés et les autres voies ne sont pas touchés.
+ assert.deepEqual(C.embarque(pris,list,[],0),{poser:list.map(neuf),retirer:[]});
+ assert.deepEqual(C.embarque(pris,list,[b('p1'),b('x1','z','2026-01-01T00:00:00+00:00')],0),{poser:list.map(neuf),retirer:[]});
+ // Déjà là à la même date : rien. Plus ancien sur l'appareil : remplacé ; ses versions ne partent qu'avec lui, une fois le nouveau prêt.
+ const la=[b('a0','a','2026-05-01T00:00:00+00:00'),b('b0','b','2026-05-10T00:00:00+00:00'),b('b1','b','2026-05-10T00:00:00+00:00')];
+ assert.deepEqual(C.embarque(pris,list,la,Date.parse('2026-05-15T00:00:00Z')),{poser:[{meta:list[1],remplace:['b0','b1']}],retirer:[]});
+ // Plus récent sur l'appareil : gardé.
+ assert.deepEqual(C.embarque(pris,list,[b('b0','b','2026-05-25T00:00:00+00:00')],0),{poser:[neuf(list[0])],retirer:[]});
+ // Reçu en ligne après l'instantané : le catalogue en ligne fait foi, même pour un wird qu'il ne publie plus.
+ assert.deepEqual(C.embarque(pris,list,[],pris),{poser:[],retirer:[]});
+ // Un wird embarqué que le nouvel instantané ne publie plus s'en va ; le même, reçu en ligne, reste.
+ assert.deepEqual(C.embarque(pris,list,[b('c0','c','2026-04-01T00:00:00+00:00',{embarque:1}),b('d0','d','2026-04-01T00:00:00+00:00')],0).retirer,['c0']);
+});
+test('Le fichier embarqué se lit comme un catalogue reçu : chaque wird passe le contrôle des passages',async()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const x=JSON.parse(fs.readFileSync(path.join(__dirname,'embarque.json'),'utf8'));
+ assert.equal(/const EMBARQUE='([^']*)'/.exec(fs.readFileSync(path.join(__dirname,'awrad.js'),'utf8'))[1],x.pris);
+ assert.ok(Number.isFinite(Date.parse(x.pris))&&x.voies.length&&x.list.length===x.packs.length);
+ assert.deepEqual([...new Set(x.list.map(m=>m.voie))],x.voies);
+ assert.equal(new Set(x.list.map(m=>m.id)).size,x.list.length);
+ for(const [i,m] of x.list.entries()){
+  const {id,pack}=x.packs[i];assert.equal(id,m.id);
+  assert.ok(m.title.trim()&&Number.isFinite(Date.parse(m.changed))&&pack.schema==='turath-wird-1');
+  const lus=await C.unpack(JSON.stringify({schema:pack.schema,entries:pack.entries,checksum:await C.digest(JSON.stringify(pack.entries))}));
+  assert.ok(lus.length>=1&&lus.every(l=>l.steps.length>=1),m.title);
+ }
+});

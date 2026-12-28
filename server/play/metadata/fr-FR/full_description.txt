@@ -11,7 +11,7 @@ PRIER
 
 • Heures de prière pour plus de 35 000 villes et villages, calculées sur ton appareil et réglables sur ta mosquée. Rappels, widget, et tableau du mois à partager.
 • Qibla à la boussole, d’après le ciel, sur la carte ou à travers la caméra.
-• Wirds avec compteur ou chapelet, et ta place gardée. Tu les reçois une fois, voie par voie.
+• Wirds avec compteur ou chapelet, et ta place gardée. Ceux des voies Mouridiyya, Qâdiriyya et Tijaniyya sont déjà dans l’application ; les autres se reçoivent une fois, voie par voie.
 • Carnet de douas privé, que tu peux fermer par un code.
 • Écoute & Trajet : sourates et khassaïdes à la suite, écran éteint, avec une minuterie de sommeil.
 
@@ -35,12 +35,12 @@ TRANSMETTRE
 • Studio de répétition pour ton kourel : le texte et le son ensemble, un passage en boucle.
 • Calendrier spirituel : la date de l’hégire et les temps forts de l’année. Une date calculée peut différer d’un jour de l’annonce officielle.
 
-LE CERCLE, SI TU LE VEUX
+TAWFEEX, L’ESPACE D’ÉCHANGES, SI TU LE VEUX
 
 Pose une question, réponds, propose un livre à un autre membre. Un compte est demandé pour publier ou écrire. Tu peux signaler un message, bloquer une personne et demander l’effacement de ton compte depuis l’application. Aucun paiement ne passe par TURÂTH.
 
 SANS INTERNET
 
-Le Coran, les explications, les heures de prière, la Qibla et tes livres marchent sans connexion, comme les wirds une fois reçus. Écouter un récitant, recevoir les wirds, télécharger un livret ou partager un Khatm en ligne en demande une.
+Le Coran, les explications, les heures de prière, la Qibla, tes livres et les wirds déjà dans l’application marchent sans connexion. Écouter un récitant, recevoir les wirds des autres voies, télécharger un livret ou partager un Khatm en ligne en demande une.
 
 Confidentialité : ce que tu écris, ta position et ta voix restent sur ton appareil. Le détail est sur la page « Confidentialité ».

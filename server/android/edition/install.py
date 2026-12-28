@@ -2,6 +2,7 @@
 Usage : python3 server/android/edition/install.py <racine des sources extraites>
 À lancer après les correctifs de voix, et avant les autres installeurs."""
 from pathlib import Path
+import json
 import re
 import shutil
 import sys
@@ -179,6 +180,11 @@ def main():
     }.items():
         p = root / nom
         p.write_text(change(p.read_text(encoding='utf-8')), encoding='utf-8')
+    # Les wirds livrés avec l'application (wird/embarque.py) : la page les lit sans réseau.
+    livres = json.loads(lire('../wird/embarque.json'))
+    assert re.search(r"const EMBARQUE='([^']*)'", lire('../wird/awrad.js'))[1] == livres['pris'], 'wird/embarque.json et awrad.js ne portent pas la même date'
+    (root / 'dist/wird').mkdir(parents=True, exist_ok=True)
+    (root / 'dist/wird/embarque.json').write_text(lire('../wird/embarque.json'), encoding='utf-8')
     base = root / 'style.css'
     code = '\n'.join((root / n).read_text(encoding='utf-8') for n in ('app.js', 'quran.js', 'live.js', 'template.html'))
     avant = base.read_text(encoding='utf-8')

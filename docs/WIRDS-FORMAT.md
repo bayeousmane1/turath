@@ -1,6 +1,6 @@
 # Publier un wird dans TURÂTH
 
-Les wirds affichés dans l’onglet **Wirds** de l’application viennent du catalogue que l’administration publie depuis le Cercle. Chaque lecteur reçoit ce catalogue en touchant **Recevoir le catalogue** (ou **Mettre à jour**) dans ses Wirds. Ensuite, tout reste sur son appareil, même hors connexion.
+Les wirds affichés dans l’onglet **Wirds** de l’application viennent du catalogue que l’administration publie depuis Tawfeex. Chaque lecteur reçoit ce catalogue en touchant **Recevoir le catalogue** (ou **Mettre à jour**) dans ses Wirds. Ensuite, tout reste sur son appareil, même hors connexion. Trois voies sont déjà dans l’application : voir [plus bas](#les-voies-déjà-dans-lapplication).
 
 ## Avant la première publication
 
@@ -8,7 +8,7 @@ Dans Supabase → SQL Editor, exécute `server/sql/community-garde.sql`, puis `s
 
 ## Publier
 
-1. Ouvre le Cercle, puis **Espace → Admin** (code à six chiffres de ton authentificateur).
+1. Ouvre Tawfeex, puis **Espace → Admin** (code à six chiffres de ton authentificateur).
 2. Dans **Wirds publiés**, touche **Joindre un fichier de wird** et choisis le fichier.
 3. Vérifie l’aperçu : voie, titre, nombre de versions et de passages, premier passage.
 4. Laisse cochée la case « Publier tout de suite », ou décoche-la pour garder un brouillon, puis touche **Enregistrer**.
@@ -39,7 +39,7 @@ Source : Recueil, édition, page.
 1 | Deuxième passage | نص آخر | nass âkhar |
 ```
 
-Le même modèle s’affiche dans le Cercle avec **Voir le modèle de fichier**, et **Copier le modèle** le copie.
+Le même modèle s’affiche dans Tawfeex avec **Voir le modèle de fichier**, et **Copier le modèle** le copie.
 
 ### En-tête
 
@@ -74,7 +74,7 @@ Une ligne par passage, cellules séparées par `|` (ou par des tabulations pour 
 - Une ligne qui commence par `>` ajoute une note sous le passage précédent ; `!` ajoute un point à vérifier.
 - Une ligne d’en-tête de tableur commençant par `Nombre` est ignorée.
 
-En cas d’erreur, rien n’est publié et le Cercle indique le numéro de la ligne à corriger.
+En cas d’erreur, rien n’est publié et Tawfeex indique le numéro de la ligne à corriger.
 
 ## Ce que l’application ne fait pas
 
@@ -91,3 +91,17 @@ L’onglet **Créer** des Wirds sert à écrire un wird privé, sans fichier :
 Le brouillon reste sur l’appareil tant que le wird n’est pas enregistré. Un wird enregistré ne change plus : pour le corriger, ouvre sa fiche et touche **Dupliquer pour le modifier**. La même fiche propose **Exporter ce wird**, qui donne le carnet `.json` à publier.
 
 Avant d’exporter un wird destiné au catalogue, ouvre **Origine du texte** et indique la voie et la source. Sans cela, il est rangé dans « Mes carnets », avec la mention « Saisi sur cet appareil ».
+
+## Les voies déjà dans l’application
+
+Les wirds de trois voies sont livrés avec l’application et se lisent sans connexion, dès la première ouverture : **Mouridiyya**, **Qâdiriyya** et **Tijaniyya**. Les autres voies arrivent avec **Recevoir le catalogue**.
+
+Ces wirds sont une copie du catalogue publié, prise au moment de préparer une version : les passages y sont tels que tu les as publiés, rien n’y est réécrit. Après avoir publié ou corrigé un wird de l’une de ces trois voies, refais la copie :
+
+```
+python3 server/android/wird/embarque.py
+```
+
+Le fichier `server/android/wird/embarque.json` est refait, et la date qu’il porte est reportée dans `awrad.js`. La version suivante de l’application remplace alors, chez chaque lecteur, les wirds qui ont changé ; son rythme et son historique sont gardés. Un lecteur qui touche **Mettre à jour** reçoit la correction tout de suite, sans attendre cette version : le catalogue en ligne fait toujours foi.
+
+Pour livrer une autre voie, ajoute son nom, écrit comme dans le catalogue, à la liste `VOIES` de `embarque.py`. `python3 server/android/wird/embarque.py --verifie` contrôle le fichier présent sans réseau.

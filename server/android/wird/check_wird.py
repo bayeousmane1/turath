@@ -211,9 +211,21 @@ def check_wird(page,entry,width,capture):
     expect(q('[data-w="choose"]')).to_have_count(0)
     if width in (360,1280):
         expect(q('#wr-import')).to_have_count(1)
+        # Les voies livrées avec l'application sont là sans réseau ni réception, dans leur ordre ; le catalogue reste proposé pour les autres.
+        livre=page.evaluate("fetch('wird/embarque.json').then(r=>r.json()).then(x=>({voies:x.voies,wirds:x.list.length}))")
+        expect(q('.wr-voie h2')).to_have_text(livre['voies'])
+        expect(q('.wr-wcard')).to_have_count(livre['wirds'])
+        expect(q('[data-w="catalog"]')).to_have_text('Recevoir le catalogue')
+        expect(q('.wr-cat-note')).to_have_text('Ces voies sont déjà dans l’application. Le catalogue en ajoute d’autres.')
+        # Revenir sur l'onglet ne les pose pas une seconde fois.
+        page.evaluate("location.hash='#home'")
+        page.locator('.t-short a[href="#wirds"]').click()
+        expect(q('.wr-wcard')).to_have_count(livre['wirds'])
         photo('Carnets')
+        # Le catalogue reçu fait foi : il remplace ce qui était livré, et la note s'en va.
         page.evaluate('raw=>turathWirdCatalog(raw)',catalogue())
         expect(q('.wr-voie')).to_have_count(2)
+        expect(q('.wr-cat-note')).to_have_count(0)
         expect(q('.wr-wcard')).to_have_count(2)
         expect(q('[data-w="catalog"]')).to_have_text('Mettre à jour')
         photo('Catalogue')
