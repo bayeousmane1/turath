@@ -146,6 +146,8 @@ body.fam-sub .ql-pied:after{content:"";position:absolute;inset:100% 0 auto;heigh
 /* Lecteur étroit : le verset passe avant le nom du récitant, que la feuille « Écoute » redit. */
 .ql .q-player{container:ql-lecteur/inline-size}
 @container ql-lecteur (max-width:300px){.ql .ql-son-titre span,.ql .ql-son-titre strong:before{display:none}}
+/* Sans récitant choisi, l'invitation à le choisir se lit en entier : si la ligne est trop courte pour deux, le verset passe dessous, hors de vue, jusqu'au choix. */
+@container ql-lecteur (min-width:300.1px){.ql .q-player .ql-sans-voix{flex-wrap:wrap;max-height:1.3em;overflow:hidden}}
 .ql .q-timeline{display:flex;align-items:center;gap:8px;margin:0;color:#d9e6dc;font-size:.74rem;font-variant-numeric:tabular-nums}
 .ql .ql-temps{flex:none;white-space:nowrap}
 .ql .ql-vide .ql-temps{display:none}

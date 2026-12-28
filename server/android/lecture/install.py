@@ -69,6 +69,8 @@ def lecture(s):
     s = once(s, 'box.innerHTML=readerMarkup();updateAudio()}', 'lu=0;box.innerHTML=readerMarkup();updateAudio()}')
     s = once(s, "requestAnimationFrame(()=>$('#q-v-'+selected)?.scrollIntoView({block:'center',behavior:'instant'}));}", 'requestAnimationFrame(()=>montrer(selected));}')
     s = once(s, "const time=t=>Number.isFinite(t)?`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';\n", '')
+    # Sans réglage choisi, la sourate se poursuit seule d'un verset au suivant ; un choix déjà gardé (« S'arrêter » ou « Enchaîner ») reste le sien.
+    s = once(s, "repeat:1,mode:'verse',follow:true", "repeat:1,mode:'chain',follow:true")
     # Le défilement fait avancer le repère de lecture, seulement quand c'est la personne qui fait défiler.
     s = once(s, "document.addEventListener('click',click);",
              "document.addEventListener('click',click);for(const e of ['wheel','touchmove','keydown'])addEventListener(e,()=>{gesteRecent=performance.now()},{passive:true,capture:true});"

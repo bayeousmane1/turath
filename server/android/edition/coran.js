@@ -18,6 +18,21 @@ const envoi=v=>`${v.ar}\n\n${v.fr?v.fr+'\n\n':''}Coran, ${sur(v).name} (${v.key}
 /* L'ambiance de lecture : celle de l'application, ou celle choisie pour le Coran seul. */
 function ambiance(){return state.prefs.theme==='auto'?document.documentElement.dataset.theme||'ivory':state.prefs.theme}
 function teindre(){for(const x of document.querySelectorAll('#quran-space,#q-modal')){x.classList.remove('q-night','q-ivory','q-emerald','q-lapis');x.classList.add('q-'+ambiance())}}
+/* Une feuille ouverte prend un pas d'historique : le retour arrière d'Android la referme, au lieu de quitter la sourate.
+   Elle renaît à chaque écran : on la retrouve par son nom. Dans le Mushaf, elle s'ouvre sur la fiche du verset, qui a déjà son pas : elle n'en prend pas. */
+let pasF=null,sous=null;
+function feuilles(pasDeFeuille){
+ pasF=pasDeFeuille('coran',{get open(){return !!$('#q-modal')?.open},close(){$('#q-modal')?.close()}});
+ document.addEventListener('close',ev=>{if(ev.target.id==='q-modal')pasF.rendre()},true);
+ // Le pas rendu, l'adresse rattrape le verset où la lecture est arrivée entre-temps. Elle attend la fin de ce retour :
+ // toute feuille, même créée plus tard (la carte à partager), le reconnaît d'abord à l'adresse où elle avait pris son pas, et se referme.
+ addEventListener('popstate',()=>setTimeout(()=>{if(reader&&sous===location.hash&&!tenu()){sous=null;adresser()}}));
+ addEventListener('hashchange',()=>{sous=null});
+}
+/* L'adresse suit le verset. Tant qu'un pas est tenu au-dessus du lecteur (une feuille, une carte à partager, le menu), elle attend :
+   ce pas est à l'adresse où il a été pris, et c'est là qu'il est rendu. */
+const tenu=()=>['coran','carte','menu'].some(k=>history.state?.[k]);
+function adresser(etat=history.state){if(tenu())sous=location.hash;else history.replaceState(etat,'','#quran/'+vAt(selected).key)}
 /* Ce que la coque demande au Coran : où l'on en est, ce que l'on a gardé, ce que l'on cherche. */
 function reading(){let started=false;try{started=!!localStorage.getItem(key)}catch{}return {current:vKey(state.last),corpus:getCorpus(),started}}
 function recherche(mots){const c=getCorpus(),q=mots.trim(),l=Q.latin(q),a=/\p{Script=Arabic}/u.test(q)&&Q.norm(q);return {sourates:c.data.surahs.filter(s=>String(s.id)===q||l&&Q.latin(s.name+' '+s.fr).includes(l)||a&&Q.norm(s.ar).includes(a)).slice(0,12),versets:c.search(q,14)}}
@@ -26,4 +41,4 @@ const carnet=()=>({signets:state.saved.map(verset),notes:Object.keys(state.notes
 const donnees=()=>state.saved.length||state.packs.length||Object.keys(state.notes).length||state.last!=='1:1'?structuredClone({schema:'turath-quran-private-v1',...state}):null;
 /* Une sauvegarde s'ajoute au carnet, sans remplacer ce qui y est. */
 function fusionner(r,noter){const avant=structuredClone(state),bon=x=>typeof x==='string'&&!!vKey(x),neuf=!donnees();state.saved=[...new Set([...state.saved,...[r.saved,r.likes].flatMap(x=>Array.isArray(x)?x.filter(bon):[])])];for(const [k,t] of Object.entries(r.notes&&typeof r.notes==='object'?r.notes:{}))if(bon(k)){const x=noter(state.notes[k],t);if(x)state.notes[k]=x}for(const p of (Array.isArray(r.packs)?r.packs:[]).slice(0,8))if(state.packs.length<8)try{const x=Q.notesPack(p,getCorpus());if(!state.packs.some(y=>y.title===x.title&&y.author===x.author))state.packs.push(x)}catch{}if(neuf&&bon(r.last))state.last=r.last;if(!save()){state=avant;throw Error('Carnet du Coran impossible à enregistrer.')}}
-return {init,render,mounted,beforeRender,teindre,reading,recherche,carnet,donnees,fusionner};
+return {init,render,mounted,beforeRender,teindre,reading,recherche,carnet,donnees,fusionner,feuilles};

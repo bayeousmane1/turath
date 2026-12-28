@@ -5,6 +5,7 @@ from pathlib import Path
 import os, subprocess, sys
 from wird.check_wird import check_wird
 from edition.check_famille import check_famille,check_affichage
+from edition.check_coque import check_coque
 from tafsir.check_tafsir import check_tafsir
 from qibla.check_qibla import check_qibla
 from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_prises,check_kamil_themes
@@ -119,6 +120,7 @@ with sync_playwright() as pw:
         check_menu(page)
         check_garde(browser,route,entry,width,height,capture)
         check_arrivee(browser,route,entry,width,height,capture)
+        check_coque(browser,route,entry,width,height,capture)
         check_livres(browser,route,entry,width,height,capture)
         check_patrimoine(browser,route,entry,width,height,capture)
         check_oeuvres(browser,route,entry,width,height,capture)

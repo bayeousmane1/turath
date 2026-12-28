@@ -60,6 +60,11 @@ def quran(s):
     s = s.replace('q-${esc(state.prefs.theme)}', 'q-${ambiance()}')
     for avant in ("'q-space q-'+state.prefs.theme", "'q-modal q-'+state.prefs.theme", "'q-space q-'+p.theme", "'q-modal q-'+p.theme"):
         s = once(s, avant, avant.rsplit('+', 1)[0] + '+ambiance()')
+    # Retour referme la feuille ouverte au lieu de quitter l'écran : elle prend un pas d'historique, sous lequel l'adresse du verset attend.
+    s = once(s, 'if(!d.open)d.showModal()}', "if(!d.open){d.showModal();if(pasF&&$('#quran-space'))pasF.prendre()}}")
+    ecrit = "history.replaceState(null,'','#quran/'+v.key);"
+    assert s.count(ecrit) == 2, s.count(ecrit)
+    s = s.replace(ecrit, 'adresser(null);')
     return messages(gestes(s))
 
 

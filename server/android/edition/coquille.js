@@ -74,14 +74,45 @@ function habiller(){
   }).join('');
   $('.mobile-nav').innerHTML=ONGLETS.filter(([c])=>present(c)).map(([c,i,t])=>`<a href="#${c}">${icon(i)}<span>${t}</span></a>`).join('')+
     `<button type="button" id="mobile-more" aria-expanded="false" aria-controls="main-nav">${icon('more')}<span>Plus</span></button>`;
-  menu.addEventListener('click',ev=>{if(ev.target.closest('a'))fermerMenu()});
+  // Le menu ouvert tient un pas d'historique, comme une feuille : le retour arrière d'Android le referme, sans changer d'écran.
+  const ouvert=()=>document.body.classList.contains('nav-open'),pasMenu=pasDeFeuille('menu',{get open(){return ouvert()},close:fermerMenu});
+  // Un lien du menu ou de la barre : vers un autre écran, le pas reste derrière et le retour le sautera.
+  // Le lien de l'écran où l'on est déjà ne mène nulle part : le pas est rendu, et rien d'autre ne bouge dans l'historique.
+  // Une action d'Android (PDF, audio, Cercle) part d'abord : son pas n'est rendu qu'ensuite.
+  // Sur le site (server/play/site.py), le Cercle est une vraie page, parfois longue à venir : rendre le pas l'empêcherait d'arriver. Elle prend donc sa place dans l'historique.
+  const suivre=ev=>{
+    const a=ev.target.closest('a');if(!a||!ouvert())return;
+    const vers=a.getAttribute('href');fermerMenu();
+    if(vers===location.hash){ev.preventDefault();pasMenu.rendre()}
+    else if(/^\/actions\//.test(vers))setTimeout(()=>pasMenu.rendre(),300);
+    else if(dehors(vers)&&history.state?.menu){ev.preventDefault();location.replace(vers)}
+  };
+  menu.addEventListener('click',suivre);
+  $('.mobile-nav').addEventListener('click',suivre);
+  // Pour que l'on voie que le menu continue, son bord du bas coupe une ligne de texte en son milieu : sa hauteur diminue juste ce qu'il faut.
+  // La coupe se mesure sous la borne du moment (celle de l'affichage agrandi aussi), puis passe avant elle.
+  const etroit=matchMedia('(max-width:900px)');
+  const couper=()=>{
+    menu.classList.remove('menu-coupe');menu.style.removeProperty('--menu-coupe');
+    if(!ouvert()||!etroit.matches||menu.scrollHeight<=menu.clientHeight+1)return;
+    const bas=[...menu.querySelectorAll('a span')].map(e=>e.offsetTop+e.offsetHeight-8).filter(y=>y>0&&y<=menu.clientHeight);
+    if(bas.length){menu.style.setProperty('--menu-coupe',Math.round(Math.max(...bas))+2+'px');menu.classList.add('menu-coupe')}
+  };
+  // L'écran change de taille : la coupe se recalcule. Devenu large (appareil tourné), il montre le menu en colonne : celui-ci n'a plus de pas à tenir.
+  addEventListener('resize',()=>{if(ouvert()&&!etroit.matches){fermerMenu();pasMenu.rendre()}else couper()});
   $('#theme').addEventListener('click',()=>{Reglages.suivant();if(ecran().p==='parametres')route()});
   $('#mobile-more').addEventListener('click',()=>{
-    const ouvert=document.body.classList.toggle('nav-open');
-    $('#mobile-more').setAttribute('aria-expanded',String(ouvert));
-    if(ouvert){menu.scrollTop=0;menu.querySelector('a').focus({preventScroll:true})}
+    if(ouvert()){fermerMenu();pasMenu.rendre();return}
+    document.body.classList.add('nav-open');
+    $('#mobile-more').setAttribute('aria-expanded','true');
+    couper();menu.scrollTop=0;menu.querySelector('a').focus({preventScroll:true});pasMenu.prendre();
   });
-  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.body.classList.contains('nav-open')){fermerMenu();$('#mobile-more').focus()}});
+  document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&ouvert()){fermerMenu();pasMenu.rendre();$('#mobile-more').focus()}});
+  // Toucher à côté du menu le referme, sans rien déclencher dessous ; la barre du bas reste à portée de doigt.
+  document.addEventListener('click',ev=>{
+    if(!ouvert()||ev.target.closest('#main-nav,.mobile-nav,dialog'))return;
+    ev.preventDefault();ev.stopPropagation();fermerMenu();pasMenu.rendre();
+  },true);
   $('.skip').addEventListener('click',ev=>{ev.preventDefault();main.focus()});
 }
 
@@ -164,6 +195,8 @@ async function demarrer(){
   Reglages.appliquer();
   habiller();
   Quran.init({route,notice,present,partager});
+  // Les feuilles du Coran prennent leur pas d'historique à la même brique que les autres.
+  Quran.feuilles(pasDeFeuille);
   for(const f of tous('avant'))await f();
   pret=true;
   try{history.replaceState({pas},'')}catch{}

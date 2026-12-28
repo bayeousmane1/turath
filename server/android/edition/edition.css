@@ -163,6 +163,13 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
   .mobile-nav a[aria-current=page],.mobile-nav button[aria-expanded=true]{background:#0b4434;color:#f6dfa6;border-radius:16px}
   html:not([data-theme=ivory]) .mobile-nav a[aria-current=page]{background:var(--accent);color:var(--bg)}
   body[data-space=direct] .mobile-nav a[aria-current=page]{background:#295346;color:#f9ddaa}
+  /* Menu ouvert : seul « Plus » reste allumé dans la barre. */
+  html body.nav-open .mobile-nav a[aria-current=page]{background:transparent;color:var(--muted)}
+  html body.nav-open:has(.live-shell) .mobile-nav a[aria-current=page]{color:#e9f2e9}
+  /* Le menu monte un peu plus haut ; en affichage agrandi il ne gagne rien sur l'en-tête, sans être plus court qu'avant. */
+  .nav-open .sidebar nav{max-height:max(50dvh,min(66dvh,calc(100dvh/var(--lv-zoom,1) - 160px)))}
+  /* La coque règle ensuite sa hauteur pour que son bord coupe une ligne : cette coupe passe avant toute autre borne du menu, affichage agrandi compris. */
+  .nav-open #main-nav.menu-coupe{max-height:var(--menu-coupe)}
 }
 @media(max-width:650px){
   .t-brand{font-size:19px;gap:6px}

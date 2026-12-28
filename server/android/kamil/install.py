@@ -26,7 +26,7 @@ def app(s):
     code = '\n'.join([*(lire(n) for n in MODULES), f'const KAMIL_BORNES={json.dumps(json.loads(lire("bornes.json")), separators=(",", ":"))};', ui])
     # Rien d'extérieur : la seule adresse est celle de la page des participants, écrite dans le QR.
     s = module(s, code, BASE)
-    return module(s, "ajouter('kamil',{page:Kamil.page,mount:Kamil.mount,accueil:Kamil.raccourci,onglet:'quran/live-intelligent'});")
+    return module(s, "ajouter('kamil',{page:Kamil.page,mount:Kamil.mount,accueil:Kamil.raccourci});")
 
 
 def activity(s):

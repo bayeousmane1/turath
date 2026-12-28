@@ -57,7 +57,7 @@ def juste(page):
 
 # Une feuille refermée rend son pas d'historique, et ce retour n'est pas immédiat (pasDeFeuille, dans la coque).
 # Une personne ne peut rien faire dans cet intervalle, un essai si : avant de poursuivre, il attend que le retour soit arrivé.
-POSE = "!!document.querySelector('dialog[open]')||!['douas','douasLire','ecoute','carte','qasaid','calendrier','priere','oeuvres','atelier'].some(k=>(history.state||{})[k])"
+POSE = "!!document.querySelector('dialog[open]')||!['douas','douasLire','ecoute','carte','qasaid','calendrier','priere','oeuvres','atelier','coran','menu'].some(k=>(history.state||{})[k])"
 
 
 def pose(page):

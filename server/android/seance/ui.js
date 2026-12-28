@@ -385,6 +385,6 @@ function cherche(mots){
   if(plier([x.f.t,x.f.g,x.f.l,...x.f.e.map(y=>y.t)].join(' ')).includes(q))a.push(utility(h,'seance',x.f.t,['Séance',C.direQuand(x.f,t,'fr',MOTS)].filter(Boolean).join(' · ')));
  return[['Séances',a]]
 }
-inscrire('seance',{nom:'Séances',onglet:'quran/live-intelligent',page,mount,cherche,aujourdhui:raccourci,garde:M.garde});
+inscrire('seance',{nom:'Séances',page,mount,cherche,aujourdhui:raccourci,garde:M.garde});
 return{page,mount}
 })(ajouter);

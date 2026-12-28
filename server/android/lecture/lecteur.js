@@ -27,7 +27,7 @@ function marquer(i){
  $('#q-v-'+i)?.classList.add('q-current');situer(i);
 }
 /* Un appui sur un verset le choisit : ses gestes apparaissent, et la lecture reprendra ici. */
-function choisir(i){const v=vAt(i);if(!v||i===selected)return;selected=i;lu=0;state.last=v.key;save();history.replaceState(history.state,'','#quran/'+v.key);marquer(i);updateAudio()}
+function choisir(i){const v=vAt(i);if(!v||i===selected)return;selected=i;lu=0;state.last=v.key;save();adresser();marquer(i);updateAudio()}
 /* Un défilement accompagné, sauf si l'appareil demande moins d'animations. */
 function glisse(){return matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}
 /* Affichage « Page » : toucher un verset ouvre sa fiche (le sens et les gestes) au-dessus du lecteur, sans quitter la page ; le toucher encore la referme. */
@@ -114,7 +114,7 @@ function readerMarkup(){
   +`<p class="q-sourcebar" ${audioFocus?'hidden':''}>Texte arabe : Tanzil, écriture othmanienne.${v.fr?' Traduction du sens : Muhammad Hamidullah (aperçu non commercial).':''} <a href="#quran/about">Sources et licences</a></p>`
   +`<div class="ql-pied"><div class="q-player${joue?' ql-joue':''}${playing?'':' ql-vide'}" role="group" aria-label="Lecteur">`
   +button('toggle-play',pic(joue?'pause':'play',22),`class="q-play-main" data-pause="${!joue}" aria-label="${joue?'Mettre en pause':'Écouter'}"`)
-  +`<div class="ql-son"><p class="ql-son-titre"><span id="q-reciter-label">${esc(voix())}</span><strong id="q-playing-label">Verset ${vAt(playing||selected).key}</strong></p>`
+  +`<div class="ql-son"><p class="ql-son-titre${p.reciter?'':' ql-sans-voix'}"><span id="q-reciter-label">${esc(voix())}</span><strong id="q-playing-label">Verset ${vAt(playing||selected).key}</strong></p>`
   +`<div class="q-timeline"><input id="q-seek" type="range" min="0" max="1000" value="0" aria-label="Position de lecture"${playing?'':' disabled'}><span class="ql-temps"><span id="q-time">0:00</span> / <span id="q-duration">0:00</span></span></div></div>`
   +`<span class="ql-voisins">${button('prev',pic('avant',19),'aria-label="Verset précédent"')}${button('next',pic('apres',19),'aria-label="Verset suivant"')}</span>`
   +button('vitesse',LC.dire(p.speed),`class="ql-pastille" aria-label="Vitesse de lecture : ${LC.dire(p.speed)}"`)
