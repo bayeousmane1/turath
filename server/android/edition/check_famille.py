@@ -48,8 +48,128 @@ COUPES="""()=>{const trouves=new Set(),dire=(e,ou)=>trouves.add(ou+' : '+e.tagNa
  for(const e of document.querySelectorAll('button,input,select,textarea,a'))if(!e.closest(ferme))juger(e,e.getBoundingClientRect(),false);
  return [...trouves].slice(0,8)}"""
 
+# Une feuille ouverte en affichage agrandi : elle tient dans la fenêtre avec son titre et « Fermer » ; aucune touche ne sort sur le côté, ne reste hors de portée ou ne porte un texte plus large qu'elle.
+FEUILLE="""sel=>{const f=document.querySelector(sel);if(!f||!f.open)return ['feuille fermée : '+sel];
+ const W=innerWidth,H=innerHeight,m=1.5,dit=[],R=e=>e.getBoundingClientRect(),ou=r=>' x'+Math.round(r.left)+'..'+Math.round(r.right)+' y'+Math.round(r.top)+'..'+Math.round(r.bottom),
+  nom=e=>e.tagName+'.'+e.className+' « '+(e.getAttribute('aria-label')||e.textContent||'').trim().replace(/\\s+/g,' ').slice(0,30)+' »',dehors=r=>r.left<-m||r.top<-m||r.right>W+m||r.bottom>H+m,
+  vu=e=>{const s=getComputedStyle(e);return e.checkVisibility()&&s.visibility!=='hidden'&&s.opacity!=='0'&&R(e).width>1&&R(e).height>1},
+  pousse=(q,sens)=>{const o=getComputedStyle(q)['overflow'+sens];return (o==='auto'||o==='scroll')&&(sens==='X'?q.scrollWidth>q.clientWidth+1:q.scrollHeight>q.clientHeight+1)},
+  defile=(e,sens)=>{for(let q=e.parentElement;q&&q!==f.parentElement;q=q.parentElement)if(pousse(q,sens)&&(sens==='Y'||q.clientHeight<=120))return true;return false};
+ const r=R(f);if(dehors(r))dit.push('la feuille sort de la fenêtre :'+ou(r));
+ // Une bande de touches qui défile de côté tient en une rangée ; un cadre haut qui se pousse de côté est un contenu trop large.
+ for(const q of [f,...f.querySelectorAll('*')])if(q.clientHeight>120&&pousse(q,'X'))dit.push('se pousse sur le côté : '+nom(q).slice(0,50)+' '+q.scrollWidth+'/'+q.clientWidth);
+ for(const e of [f.querySelector('h1,h2,h3'),f.querySelector('button[aria-label=Fermer]')])if(e&&vu(e)&&dehors(R(e)))dit.push('hors de la fenêtre : '+nom(e)+ou(R(e)));
+ for(const e of f.querySelectorAll('button,a[href],input,select,textarea'))if(vu(e)){const b=R(e);
+  if((b.left<Math.max(0,r.left)-m||b.right>Math.min(W,r.right)+m)&&!defile(e,'X'))dit.push('sort sur le côté : '+nom(e)+ou(b));
+  if((b.top<Math.max(0,r.top)-m||b.bottom>Math.min(H,r.bottom)+m)&&!defile(e,'Y'))dit.push('hors de portée : '+nom(e)+ou(b));
+  if(e.matches('button')&&getComputedStyle(e).overflowX==='visible'&&e.scrollWidth>e.clientWidth+1)dit.push('texte plus large que sa touche : '+nom(e))}
+ return dit.slice(0,8)}"""
+
+def check_feuilles(page,entry,width):
+    """Les feuilles principales, ouvertes à chaque taille agrandie : la feuille et ses touches restent dans la fenêtre, et « Fermer » répond."""
+    def feuille(quoi,sel,ouvrir,z,pret=None):
+        ouvrir()
+        page.wait_for_function("s=>document.querySelector(s)?.open",arg=sel)
+        if pret:page.locator(pret).first.wait_for()
+        page.wait_for_timeout(420)                          # la feuille a fini de monter
+        mal=page.evaluate(FEUILLE,sel)+page.evaluate(COUPES)
+        assert not mal,(quoi,'agrandi',z,width,mal)
+        page.locator(sel).locator('button[aria-label=Fermer]').first.click()
+        page.wait_for_function("s=>!document.querySelector(s)?.open",arg=sel)
+    toucher=lambda sel:lambda:page.locator(sel).first.click()
+    def recitant():
+        page.locator('.ql-outils [data-q=ecoute]').click()
+        page.locator('#q-modal [data-q=select-reciter]').click()
+    for z in ('1.15','1.3','1.5'):
+        page.goto(entry+'#affichage')
+        page.locator(f'input[name=lv-zoom][value="{z}"]').check()
+        page.evaluate("location.hash='#quran/1:2'")
+        page.locator('.q-verse.q-current').wait_for()
+        feuille('explication d’un verset','#q-modal',toucher('.q-verse.q-current [data-q=explain]'),z,'.tf-core')
+        feuille('Aa','#q-modal',toucher('.ql-outils [data-q=prefs]'),z)
+        feuille('écoute','#q-modal',toucher('.ql-outils [data-q=ecoute]'),z)
+        feuille('fiche de la sourate','#q-modal',toucher('.q-reader-title'),z)
+        feuille('choix du récitant','#q-modal',recitant,z,'#q-modal [data-q=choose-reciter]')
+        feuille('note','#q-modal',toucher('.q-verse.q-current [data-q=note]'),z)
+        page.evaluate("location.hash='#qibla'")
+        feuille('ville de la Qibla','.qb-sheet',lambda:page.locator('.qb').get_by_role('button',name='Choisir une ville').click(),z)
+        page.evaluate("location.hash='#prieres'")
+        feuille('ville des heures de prière','#pr-boite',toucher('#pr-page [data-pr=ville]'),z)
+        page.evaluate("location.hash='#douas'")
+        page.locator('#do-page [data-do=commencer],#do-page [data-do=ecrire]').first.wait_for()
+        if page.locator('#do-page [data-do=commencer]').count():page.locator('#do-page [data-do=commencer]').click()
+        if not page.locator('#do-page .do-carte').count():
+            page.locator('#do-page [data-do=ecrire]').first.click()
+            page.locator('#do-t').fill('Une intention pour l’essai')
+            page.locator('#do-feuille button[type=submit]').click()
+            page.wait_for_function("!document.querySelector('#do-feuille')?.open")
+        feuille('une doua ouverte','#do-feuille',toucher('#do-page .do-carte'),z)
+        feuille('recueillement','#do-lire',toucher('#do-page [data-do=recueillir]'),z)
+
+# Un texte à qui il manque de la place, en largeur ou en lignes (il finirait par « … »), et un nom coupé au milieu d'un mot.
+TRONQUES="""sel=>[...document.querySelectorAll(sel)].filter(e=>e.checkVisibility()&&(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+4)).map(e=>e.textContent.trim().slice(0,30)+' '+e.scrollWidth+'/'+e.clientWidth+' '+e.scrollHeight+'/'+e.clientHeight).slice(0,4)"""
+# Les résultats d'une recherche prennent la même rangée, avec la traduction d'un verset entier pour petite ligne : celles qui montrent plus de quatre lignes.
+LONGUES="""()=>[...document.querySelectorAll('#q-catalog .q-row small')].map(e=>{const g=document.createRange(),b=e.getBoundingClientRect();g.selectNodeContents(e);
+ return [e.textContent.trim().slice(0,24),new Set([...g.getClientRects()].filter(r=>r.width>1&&r.top<b.bottom-1).map(r=>Math.round(r.top))).size]}).filter(x=>x[1]>4)"""
+BRISES="""sel=>{const lignes=e=>{const g=document.createRange();g.selectNodeContents(e);return new Set([...g.getClientRects()].map(r=>Math.round(r.top))).size};
+ return [...document.querySelectorAll(sel)].filter(e=>{const n=lignes(e);e.style.overflowWrap='normal';const m=lignes(e),d=e.scrollWidth>e.clientWidth+1;e.removeAttribute('style');return n!==m||d}).map(e=>e.textContent.trim()).slice(0,6)}"""
+# L'en-tête et le lecteur réduit du Coran : où finit l'en-tête, le nom de la sourate entre la flèche et les deux outils, « Verset … » avant la pastille de vitesse.
+BARRES="""()=>{const R=s=>document.querySelector(s).getBoundingClientRect(),n=R('.ql .q-reader-title strong'),v=R('#q-playing-label'),p=R('.ql-pastille');
+ return {tete:R('.ql .q-reader-head').bottom,titre:[R('.q-reader-head .q-back').right,n.left,n.right,R('.ql-outils').left].map(Math.round),verset:[v.right,p.left].map(Math.round)}}"""
+# Les deux petits textes de l'écran « Affichage » : contraste avec le fond (4,5 au moins) et taille des explications (14 px au moins).
+PALES="""()=>{const rvb=c=>c.match(/[\\d.]+/g).slice(0,3).map(Number),lum=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},
+  fond=e=>{for(let q=e;q;q=q.parentElement){const c=getComputedStyle(q).backgroundColor;if(!/, 0\\)$|transparent/.test(c))return rvb(c)}return [255,255,255]};
+ return [...document.querySelectorAll('.lv-page .fam-eyebrow,.lv-toggle small')].map(e=>{let o=1;for(let q=e;q;q=q.parentElement)o*=+getComputedStyle(q).opacity;
+  const f=fond(e),c=rvb(getComputedStyle(e).color).map((v,i)=>v*o+f[i]*(1-o)),a=lum(c),b=lum(f),t=parseFloat(getComputedStyle(e).fontSize);
+  return [e.textContent.trim().slice(0,24),+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(2),t,e.matches('small')]}).filter(x=>x[1]<4.5||x[3]&&x[2]<14)}"""
+
+def check_coran_agrandi(page,entry,width):
+    """Le Coran en affichage agrandi : la liste des sourates se lit en entier, l'en-tête et le lecteur réduit restent lisibles et laissent sa place au texte."""
+    tetes={}
+    for z in ('1.15','1.5'):
+        page.goto(entry+'#affichage')
+        page.locator(f'input[name=lv-zoom][value="{z}"]').check()
+        page.evaluate("location.hash='#quran'")
+        page.locator('.q-row').first.wait_for()
+        mal=page.evaluate(TRONQUES,'.q-row small')+page.evaluate(BRISES,'.q-row strong,.q-row .q-row-ar')
+        assert not mal,('liste des sourates',z,width,mal)
+        # Une recherche ramène des versets entiers : la rangée d'un résultat reste courte, sa traduction finit par « … » après quatre lignes.
+        page.locator('#q-search').fill('dette')
+        page.locator('#q-catalog h2+.q-row').first.wait_for()
+        mal=page.evaluate(LONGUES)
+        page.locator('#q-search').fill('')
+        assert not mal,('résultats d’une recherche',z,width,mal)
+        page.evaluate("location.hash='#quran/2:255'")
+        page.locator('.q-verse.q-current').wait_for()
+        page.wait_for_timeout(300)
+        b=page.evaluate(BARRES)
+        tetes[z]=b['tete']
+        assert b['titre'][0]<=b['titre'][1]+1 and b['titre'][2]<=b['titre'][3]+1,('nom de la sourate sous une touche',z,width,b)
+        assert b['verset'][0]<=b['verset'][1]+1,('« Verset » sous la pastille',z,width,b)
+        mal=page.evaluate(TRONQUES,'.ql .ql-suite b')
+        assert not mal,('« Versets … à … »',z,width,mal)
+    # Sur un téléphone, l'en-tête ne grossit pas au-delà de « Grand » : la place va au texte.
+    assert width>700 or tetes['1.5']<=tetes['1.15']*1.15,('en-tête agrandi',width,tetes)
+    page.evaluate("location.hash='#quran/63:1'")
+    page.locator('.ql-bandeau h1').wait_for()
+    mal=page.evaluate(BRISES,'.ql .ql-bandeau h1')
+    assert not mal,('bandeau de la sourate',width,mal)
+    # À taille normale sur un téléphone étroit, la petite ligne d'une sourate revient à la ligne au lieu de finir par « … ».
+    page.goto(entry+'#affichage')
+    page.locator('input[name=lv-zoom][value="1"]').check()
+    taille=page.viewport_size
+    page.set_viewport_size({'width':320,'height':640})
+    page.evaluate("location.hash='#quran'")
+    page.locator('.q-row').first.wait_for()
+    mal=page.evaluate(TRONQUES,'.q-row small')
+    page.set_viewport_size(taille)
+    assert not mal,('liste des sourates à 320',mal)
+
 def check_affichage(page,entry,width,capture):
     page.goto(entry+'#affichage')
+    page.locator('.lv-toggle small').first.wait_for()
+    pales=page.evaluate(PALES)
+    assert not pales,('textes pâles',width,pales)
     page.locator('input[name=lv-zoom][value="1.3"]').check()
     page.locator('input[name=lv-contrast]').check()
     page.reload()
@@ -67,6 +187,8 @@ def check_affichage(page,entry,width,capture):
         page.wait_for_timeout(260)
         assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),(h,'agrandi',page.evaluate('document.scrollingElement.scrollWidth'),width)
         assert not page.evaluate(COUPES),(h,'agrandi',width,page.evaluate(COUPES))
+    check_feuilles(page,entry,width)
+    check_coran_agrandi(page,entry,width)
     page.goto(entry+'#affichage')
     page.locator('input[name=lv-zoom][value="1"]').check()
     page.locator('input[name=lv-contrast]').uncheck()

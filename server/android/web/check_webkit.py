@@ -3,7 +3,8 @@
     python3 server/android/web/check_webkit.py <dossier>/turath-v041 [dossier des captures]
 
 La page démarre, chaque rubrique du menu s'affiche sans erreur ni débordement, le Coran et une explication se lisent,
-un verset touché dans une page de texte se range au-dessus de sa fiche, le carnet de douas se chiffre et se rouvre,
+un verset touché dans une page de texte se range au-dessus de sa fiche, en affichage agrandi les feuilles gardent leur taille,
+le carnet de douas se chiffre et se rouvre,
 le calendrier donne la date de l'hégire et son fichier d'agenda, les heures de prière leur ciel, leur tableau et leur image,
 puis toute l'application se range pour le hors connexion.
 Le serveur n'est pas appelé."""
@@ -120,6 +121,39 @@ def main(args):
             v = w.js(VU)
             assert not v['err'] and not v['csp'] and v['large'] <= 1, (lien, v)
             photo(lien.strip('#').replace('/', '-'))
+
+        # ── Affichage agrandi : ici les vw et les vh ne grossissent pas avec la page ; l'explication garde tout l'écran et la feuille des villes toute sa largeur ──
+        def agrandir(taille):
+            w.js("location.hash='#affichage'")
+            w.attendre("!!document.querySelector('.lv-page input[name=lv-zoom]')")
+            w.js("document.querySelector('.lv-page input[name=lv-zoom][value=\"'+arguments[0]+'\"]').click()", taille)
+            w.attendre(f"document.documentElement.classList.contains('lv-zoom')==={'false' if taille == '1' else 'true'}")
+
+        place = "const r=document.querySelector(arguments[0]).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom,innerWidth,innerHeight].map(Math.round)"
+        agrandir('1.5')
+        w.js("location.hash='#quran/1:2'")
+        w.attendre("location.hash==='#quran/1:2'&&!!document.querySelector('.q-verse.q-current [data-q=explain]')")
+        w.js("document.querySelector('.q-verse.q-current [data-q=explain]').click()")
+        w.attendre("document.querySelector('#q-modal').open&&!!document.querySelector('#q-modal .tf-core')")
+        time.sleep(.6)
+        f = w.js(place, '#q-modal')
+        dedans = lambda f: f[0] >= -1 and f[1] >= -1 and f[2] <= f[4] + 1 and f[3] <= f[5] + 1
+        assert dedans(f) and f[2] - f[0] >= min(860, .96 * f[4]) - 2 and (f[4] > 640 or f[3] - f[1] >= f[5] - 2), ('explication en affichage agrandi', f)
+        photo('explication-agrandie')
+        w.js("document.querySelector('#q-modal button[aria-label=Fermer]').click()")
+        w.attendre("!document.querySelector('#q-modal').open")
+        w.js("location.hash='#qibla'")
+        w.attendre("[...document.querySelectorAll('.qb button')].some(b=>/Choisir une ville/.test(b.textContent))")
+        w.js("[...document.querySelectorAll('.qb button')].find(b=>/Choisir une ville/.test(b.textContent)).click()")
+        w.attendre("!!document.querySelector('.qb-sheet')&&document.querySelector('.qb-sheet').open")
+        time.sleep(.6)
+        f = w.js(place, '.qb-sheet')
+        assert dedans(f) and f[2] - f[0] >= min(540, f[4]) - 2, ('villes de la Qibla en affichage agrandi', f)
+        w.js("document.querySelector('.qb-sheet button[aria-label=Fermer]').click()")
+        w.attendre("!document.querySelector('.qb-sheet').open")
+        v = w.js(VU)
+        assert not v['err'] and not v['csp'], ('affichage agrandi', v)
+        agrandir('1')
 
         # ── Carnet de douas : fermé par un code, il est chiffré avec les moyens de Safari, se referme et se rouvre ──
         ecrit = 'Une intention d’essai pour le moteur de Safari'

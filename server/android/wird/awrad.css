@@ -406,3 +406,22 @@ body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wi
 @container (max-width:290px){
  #wird-space .wr-top>span{display:none}#wird-space .wr-top>.plain{margin-right:auto}
 }
+/* Lecture d'un passage, affichage agrandi : l'en-tête et les réglages ne grossissent pas au-delà de « Grand », les sept boutons du bas tiennent sur un rang, et l'arabe garde au moins sa taille de l'écran normal au lieu de rapetisser pour tenir. */
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) :is(.wr-rhead,.wr-font){zoom:var(--lv-barre)}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-rhead .wr-flex{min-width:0}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-rhead small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-index{flex:none;white-space:nowrap}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-layers{flex-wrap:wrap}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-layers .wr-b{padding-inline:3px}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-dock{container-type:inline-size;width:100%;gap:3px}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-dock .wr-tools{gap:3px}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-dock .wr-b.round{width:min(42px,calc((100cqw - 18px)/7));height:min(42px,calc((100cqw - 18px)/7));min-width:0;min-height:0}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat){--wr-choisi:var(--ar,30px)}
+/* Le compteur ne grossit pas avec le texte : plus l'affichage est grand, plus il lui laisse de place, sans jamais passer sous sa plus petite taille. */
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-bead-hit{width:calc(clamp(170px,34vh - (var(--lv-zoom,1) - 1)*16vh,290px)/var(--lv-zoom,1));height:calc(clamp(170px,34vh - (var(--lv-zoom,1) - 1)*16vh,290px)/var(--lv-zoom,1))}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-count{font-size:calc(clamp(20px,3.4vh - (var(--lv-zoom,1) - 1)*1.6vh,28px)/var(--lv-zoom,1))}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-count strong{font-size:calc(clamp(44px,8.5vh - (var(--lv-zoom,1) - 1)*4vh,76px)/var(--lv-zoom,1))}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-hit{min-height:calc(clamp(120px,22vh - (var(--lv-zoom,1) - 1)*10vh,190px)/var(--lv-zoom,1))}
+/* Les petits mots sous le compte restent dans le cercle : ils ne grossissent pas au-delà de « Grand » et reviennent à la ligne plutôt que de passer sur les perles. */
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-center small{font-size:calc(11.5px*var(--lv-barre));max-width:calc(clamp(170px,34vh - (var(--lv-zoom,1) - 1)*16vh,290px)*.56/var(--lv-zoom,1))}
+html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-ar{font-size:max(var(--ar,30px),calc(min(var(--wr-choisi) + 14px,100vw/5.5)/var(--lv-zoom,1)))}

@@ -160,6 +160,8 @@ body.ec-grand{overflow:hidden}
 body.ec-grand :is(.mobile-nav,#ec-mini){display:none}
 body.ec-grand .fam-back{display:none!important}
 body.ec-grand .status{top:calc(72px + env(safe-area-inset-top));bottom:auto!important;left:50%;right:auto;translate:-50% 0;z-index:60;width:max-content;max-width:min(90vw,540px)}
+/* Affichage agrandi : l'avis prend sa largeur en parts de l'écran, qui valent pareil sur Android et sur iPhone. */
+html.lv-zoom body.ec-grand .status{max-width:min(90%,540px)}
 .ec-plein :is(.ec-tete,.ec-suite,.ec-listes,.ec-pas,.ec-seul-s){display:none}
 .ec-plein .ec-scene{position:fixed;inset:0;z-index:40;align-content:center;gap:1.2vh;padding:calc(70px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-radius:0;background:#000;box-shadow:none}
 .ec-plein .ec-scene::before,.ec-plein .ec-scene::after{display:none}

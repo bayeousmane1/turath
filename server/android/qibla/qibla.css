@@ -116,6 +116,9 @@ body[data-space=qibla] .workspace>main{padding-top:0;overflow-x:clip}
 .qb-search{display:flex;align-items:center;gap:10px;padding:0 16px;border:1.5px solid var(--line);border-radius:26px;background:var(--panel);color:var(--muted)}
 .qb-search:focus-within{border-color:var(--accent)}
 .qb .qb-search input{flex:1;min-width:0;min-height:50px;border:0;outline:0;background:none;color:var(--text);font-size:17px;padding:0}
+/* Affichage agrandi : la feuille des villes et l'avis prennent leur taille en parts de la fenêtre, qui valent pareil sur Android et sur iPhone ; « Chercher une ville » tient dans son champ. */
+html.lv-zoom .qb-sheet{width:min(100%,540px);max-height:88%}html.lv-zoom .qb-toast{max-width:min(90%,440px)}
+html.lv-zoom .qb-search{gap:6px;padding:0 10px}html.lv-zoom .qb .qb-search input{text-overflow:ellipsis}
 .qb-cities{margin:0;min-height:180px}
 .qb .qb-cities button{display:flex;flex-wrap:wrap;justify-content:flex-start;border-radius:0;box-shadow:none;gap:2px 10px;align-items:baseline;width:100%;min-height:50px;padding:10px 6px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:17px}
 .qb-cities small{color:var(--muted);font-size:14px}

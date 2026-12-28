@@ -130,6 +130,8 @@ body.lr-seul .workspace>main{max-width:none!important;padding:0 0 max(96px,calc(
 
 /* Les feuilles qui montent du bas */
 .lr-feuille{width:min(620px,100%);max-width:100%;max-height:86dvh;margin:auto auto 0;padding:24px clamp(18px,4vw,30px) max(26px,env(safe-area-inset-bottom));border:0;border-radius:26px 26px 0 0;background:var(--panel);color:var(--text);overflow:auto;overscroll-behavior:contain}
+/* Affichage agrandi : la feuille prend sa hauteur en parts de l'écran, qui valent pareil sur Android et sur iPhone. */
+html.lv-zoom .lr-feuille{max-height:86%}
 .lr-feuille::backdrop{background:#04120fa6}
 .lr-feuille[open]{animation:lr-monte .22s ease-out}
 @keyframes lr-monte{from{transform:translateY(40px);opacity:.3}}

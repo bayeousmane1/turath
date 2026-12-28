@@ -69,6 +69,8 @@ body.mu-seul{overflow:hidden}body.mu-seul .mobile-nav{display:none}
 
 /* Feuille d'un verset : la page reste visible, le verset en lumière */
 body.mu-seul #mu-feuille{margin:auto auto 0;border-bottom:0;border-radius:26px 26px 0 0;max-height:62vh}body.mu-seul #mu-feuille::backdrop{background:#04120d38}
+/* Affichage agrandi : la feuille garde sa part de l'écran, comptée en parts de la fenêtre pour valoir pareil sur Android et sur iPhone. */
+html.lv-zoom body.mu-seul #mu-feuille{max-height:62%}
 body.mu-seul #mu-feuille.mu-dessus{margin:0 auto auto;border:1.5px solid #cfa04a;border-top:0;border-radius:0 0 26px 26px;padding-top:env(safe-area-inset-top)}
 #mu-feuille .mu-faute{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--k-or) 14%,transparent);font-size:14px;line-height:1.5;text-align:start}#mu-feuille .mu-fr{font:18px/1.55 var(--k-livre);text-align:start;max-width:52ch}.mu-actes{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:100%}#mu-feuille .mu-actes>*{width:auto;flex:1 1 auto;min-width:118px}#mu-feuille small{color:var(--k-doux);font-size:13px}
 #mu-feuille .km-menu{width:100%}.mu-ar{flex:none;min-width:72px;font:25px/1.3 TC,"Noto Naskh Arabic",serif;color:var(--k-vert);text-align:center}.km-menu .mu-ar+span,.mu-signets a>span{flex:1;min-width:0}.km-menu small{display:block}

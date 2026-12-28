@@ -29,6 +29,19 @@ def catalogue():
                      packs=[dict(id=a,pack=jsonb(pack([row('Courte','Voie Alpha',[step('Essai A',3)]),row('Longue','Voie Alpha',[step('Essai A',3),step('Essai B',1)])]))),
                             dict(id=b,pack=jsonb(pack([row('Essai du soir','Voie Beta',[step('Essai C',2)])])))]))
 
+# La lecture d'un passage vue en affichage agrandi : taille de l'arabe, part de l'écran laissée au texte, touches hors de l'écran ou sous une autre (celles que le texte fait défiler ne comptent pas).
+LECTURE_AGRANDIE="""e=>{const W=innerWidth,H=innerHeight,f=e.querySelector('.wr-flow').getBoundingClientRect();
+ return {arabe:parseFloat(getComputedStyle(e.querySelector('.wr-ar')).fontSize),place:+((f.bottom-f.top)/H).toFixed(2),
+  touches:[...e.querySelectorAll('[data-w]')].filter(b=>b.checkVisibility()).map(b=>{const r=b.getBoundingClientRect(),n=b.dataset.w+(b.dataset.v?' '+b.dataset.v:'');
+   if(r.left<-1.5||r.right>W+1.5)return n+' hors de l’écran';
+   if(b.closest('.wr-flow')&&(r.bottom>f.bottom+1||r.top<f.top-1))return '';
+   if(r.top<-1.5||r.bottom>H+1.5)return n+' hors de l’écran';
+   const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !t||t===b||b.contains(t)||t.contains(b)?'':n+' sous '+(t.dataset.w||t.className)}).filter(Boolean)}}"""
+# Les petits mots sous le compte (« Touche pour compter ») : de combien de pixels ils sortent du cercle intérieur du compteur, là où passent l'arc et les perles.
+MOTS_DU_COMPTE="""b=>{const r=b.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rayon=r.width*.34;
+ return [...b.querySelectorAll('.wr-center small')].filter(e=>e.textContent.trim()).map(e=>{const g=document.createRange();g.selectNodeContents(e);
+  return [e.textContent.trim(),Math.round(Math.max(...[...g.getClientRects()].flatMap(c=>[[c.left,c.top],[c.right,c.top],[c.left,c.bottom],[c.right,c.bottom]]).map(([x,y])=>Math.hypot(x-cx,y-cy)))-rayon)]}).filter(m=>m[1]>2)}"""
+
 def check_wird(page,entry,width,capture):
     root=page.locator('#wird-space')
     q=root.locator
@@ -268,6 +281,22 @@ def check_wird(page,entry,width,capture):
     expect(q('.wr-mat')).to_have_count(0)
     click('minus')
     expect(q('.wr-count strong')).to_have_text('1')
+    # En affichage agrandi, la lecture reste entière : l'arabe garde au moins sa taille de l'écran normal, le texte a sa place au-dessus du compteur, aucune touche n'est hors de l'écran ni sous une autre.
+    normal=q('.wr-ar').evaluate("e=>parseFloat(getComputedStyle(e).fontSize)")
+    for z in ('1.3','1.5'):
+        page.evaluate("location.hash='#affichage'");page.locator(f'input[name=lv-zoom][value="{z}"]').check()
+        page.evaluate("location.hash='#wirds'");click('begin','am')
+        expect(q('.wr-count strong')).to_have_text('1')
+        page.wait_for_timeout(300)
+        vu=q('.wr-reader').evaluate(LECTURE_AGRANDIE)
+        assert vu['arabe']*float(z)>=normal-.5 and vu['place']>=.3 and not vu['touches'],(z,width,normal,vu)
+        # Le compteur a rapetissé : ses petits mots restent dans le cercle au lieu de passer sur les perles, même avec les lettres plus étroites d'un téléphone.
+        page.evaluate("document.styleSheets[0].insertRule('#wird-space .wr-center small{letter-spacing:-.07em!important}',document.styleSheets[0].cssRules.length)")
+        mots=q('.wr-bead-hit').evaluate(MOTS_DU_COMPTE)
+        page.evaluate("document.styleSheets[0].deleteRule(document.styleSheets[0].cssRules.length-1)")
+        assert not mots,('mots du compteur',z,width,mots)
+    page.evaluate("location.hash='#affichage'");page.locator('input[name=lv-zoom][value="1"]').check()
+    page.evaluate("location.hash='#wirds'")
     page.reload()
     click('begin','am')
     expect(q('.wr-count strong')).to_have_text('1')

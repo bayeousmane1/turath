@@ -208,4 +208,9 @@ html.do-voile dialog.do-lire,html.do-voile dialog.do-feuille{background:var(--bg
 @media(max-width:460px){.do-deux.do-debut{grid-template-columns:1fr}}
 @media(max-width:380px){.do .do-scene h2,.do .do-scene h1{font-size:1.45rem}.do-dore,.do-clair{padding:0 16px}.do-l-texte{font-size:1.4rem}.do-l-suite{min-width:150px}.do-dates{grid-template-columns:1fr}}
 @media(orientation:landscape) and (max-height:520px){.do-l-tete{padding-top:6px}.do-l-pied{padding-bottom:8px}.do-l-cote,.do-l-suite{min-height:48px;height:48px}.do-l-cote{width:48px}.do-l-texte{font-size:1.25rem}}
+/* Affichage agrandi : les boutons d'une intention restent dans la feuille (côte à côte s'ils tiennent, sinon l'un sous l'autre) ; la croix et « Terminer » du recueillement restent dans l'écran. */
+html.lv-zoom :is(.do-forme,.do-voir,.do-actes),html.lv-zoom dialog.do-lire[open]{grid-template-columns:minmax(0,1fr)}
+html.lv-zoom .do-deux:not(.do-debut){grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
+html.lv-zoom :is(.do-or,.do-contour){padding-block:6px}
+html.lv-zoom .do-l-pied{gap:8px;padding-inline:12px}
 @media(prefers-reduced-motion:reduce){.do-inter,.do-inter::after{transition:none}}

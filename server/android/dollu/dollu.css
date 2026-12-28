@@ -42,7 +42,7 @@ a.dl-texte,button.dl-texte{cursor:pointer}
 .dl-pied{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .dl-alerte{border:1px solid #c98b2b;background:#fdf3dc;color:#4a3305;border-radius:12px;padding:12px 14px;margin:0 0 8px}
 /* Fenêtres */
-.dl-dialogue{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;border:1.500px solid var(--dl-or);border-radius:18px;padding:22px 20px 16px;background:var(--dl-carte);color:var(--dl-encre);overflow:auto}
+.dl-dialogue{width:min(560px,calc(100vw/var(--lv-zoom,1) - 24px));max-height:calc(100dvh/var(--lv-zoom,1) - 24px);box-sizing:border-box;border:1.500px solid var(--dl-or);border-radius:18px;padding:22px 20px 16px;background:var(--dl-carte);color:var(--dl-encre);overflow:auto}
 .dl-dialogue::backdrop{background:rgba(8,30,22,.55)}
 .dl-dialogue h2{font-family:Georgia,'Noto Serif',serif;margin:0 0 10px;font-size:1.400rem;overflow-wrap:anywhere}
 .dl-dialogue h3{margin:18px 0 8px;font-size:.86rem;letter-spacing:.09em;text-transform:uppercase;color:var(--dl-gris)}

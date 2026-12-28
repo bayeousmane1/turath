@@ -5,6 +5,8 @@ body.fam-sub .fam-back{display:inline-flex;position:fixed;z-index:900;left:max(1
 .fam{max-width:900px;margin:0 auto;padding:clamp(18px,5vw,48px) max(16px,env(safe-area-inset-left)) 90px;text-align:center}
 .fam h1{font-size:clamp(30px,6vw,52px);margin:6px 0 22px;line-height:1.15}
 .fam-eyebrow{letter-spacing:.16em;text-transform:uppercase;font-size:12px;color:#a7843f;margin:0}
+/* Sur fond clair, le surtitre doré prend le doré foncé du thème : il se lit sans effort. */
+html:not([data-theme=emerald],[data-theme=lapis]) .fam-eyebrow{color:var(--gold)}
 .fam-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
 .fam-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:clamp(150px,26vh,240px);padding:22px;border-radius:28px;background:linear-gradient(160deg,#145a4d,#0b3a33);color:#fff7e2;text-decoration:none;box-shadow:0 14px 34px #0b3a3340}
 .fam-tile:focus-visible{outline:4px solid #e3bc76;outline-offset:3px}
@@ -32,6 +34,34 @@ html.lv-zoom body{zoom:var(--lv-zoom,1)}
 /* L'écran agrandi compte sa hauteur dans la page agrandie : une page courte ne défile pas pour rien. */
 html.lv-zoom .shell{min-height:calc(100vh/var(--lv-zoom,1))}@media(min-width:901px){html.lv-zoom .sidebar{height:calc(100dvh/var(--lv-zoom,1))}}
 html.lv-zoom .live-shell.live-prayer,html.lv-zoom #wird-space .wr-mat{zoom:calc(1 / var(--lv-zoom,1))}
+/* Les feuilles du lecteur du Coran et de l'explication prennent leur taille en parts de la fenêtre : le titre et « Fermer » restent à l'écran, sur Android comme sur iPhone (les vh et les vw, eux, ne grossissent avec l'affichage que sur Android). */
+html.lv-zoom .q-modal{max-height:88%}
+html.lv-zoom .q-modal.tf-sheet{width:min(860px,96%);max-height:94%}
+@media(max-width:520px){html.lv-zoom .q-modal{max-height:90%}}
+@media(max-width:640px){html.lv-zoom .q-modal.tf-sheet{width:100%;max-width:100%;height:100%;max-height:100%}}
+/* Dans ces feuilles, rien ne pousse le contenu hors de la feuille : les cinq ambiances passent sur deux rangs, et ce qui allait côte à côte passe l'un sous l'autre quand la place manque. */
+html.lv-zoom .ql-feuille{container:ql-feuille/inline-size;grid-template-columns:minmax(0,1fr)}
+html.lv-zoom :is(.ql-ligne,.ql-voisines) b{white-space:normal}
+@container ql-feuille (max-width:320px){html.lv-zoom .ql-teintes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container ql-feuille (max-width:260px){html.lv-zoom .ql-teinte{font-size:.68rem}html.lv-zoom .ql-transport{gap:12px}html.lv-zoom :is(.ql-autres,.ql-voisines,.ql-fiche .q-info){grid-template-columns:minmax(0,1fr)}html.lv-zoom .ql-aller{grid-template-columns:minmax(0,1fr) auto}html.lv-zoom .ql-aller>span{grid-column:1/-1}}
+/* Au bas de l'explication, « Verset précédent » et « Verset suivant » passent l'un sous l'autre plutôt que de couper leurs mots. */
+html.lv-zoom .tf-sheet .q-page-nav{flex-wrap:wrap}html.lv-zoom .tf-sheet .q-page-nav button:last-child{margin-left:auto}
+/* Sur un téléphone, les barres du lecteur du Coran (et l'en-tête de la lecture d'un wird) ne grossissent pas au-delà de « Grand » : la place rendue va au texte. */
+html.lv-zoom{--lv-barre:calc(min(var(--lv-zoom,1),1.15)/var(--lv-zoom,1))}
+@media(max-width:700px){html.lv-zoom .ql .q-reader-head>*,html.lv-zoom .ql .q-player{zoom:var(--lv-barre)}html.lv-zoom .ql .q-reader-head{gap:calc(8px*var(--lv-barre));padding-inline:calc(max(10px,var(--ql-marge) - 4px)*var(--lv-barre))}html.lv-zoom .ql .q-page-nav{grid-template-columns:minmax(0,1fr)}}
+/* Dans son bandeau, le nom de la sourate rapetisse juste ce qu'il faut pour ne jamais être coupé au milieu d'un mot. */
+html.lv-zoom .ql-bandeau>div{container-type:inline-size}html.lv-zoom .ql .ql-bandeau:not(.ql-mince) h1{font-size:min(clamp(2rem,8.6vw,2.8rem),27cqw)}
+/* La petite ligne d'une sourate et « Versets … à … » se lisent en entier au lieu de finir par « … ». En affichage agrandi, la petite ligne passe sous les deux noms de la sourate ; sur un téléphone étroit, elle revient à la ligne. */
+html.lv-zoom .q-row small,html.lv-zoom .ql .ql-suite b{white-space:normal}
+/* La même rangée sert aux résultats d'une recherche, où la petite ligne est la traduction d'un verset entier : au-delà de quatre lignes elle finit par « … », pour que la liste reste courte à parcourir. */
+html.lv-zoom .q-row small{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+@media(max-width:520px){html.lv-zoom .q-row{row-gap:0}html.lv-zoom .q-row>div{display:contents}html.lv-zoom .q-row>.q-number{grid-area:1/1/3/2}html.lv-zoom .q-row strong{grid-area:1/2}html.lv-zoom .q-row>.q-row-ar{grid-area:1/3}html.lv-zoom .q-row>.q-chevron{grid-area:1/4/3/5}html.lv-zoom .q-row small{grid-area:2/2/3/4}}
+/* Quand la rangée devient trop étroite pour les deux noms d'une sourate côte à côte, le nom arabe passe sous l'autre : aucun n'est coupé au milieu d'un mot. */
+@media(max-width:520px){html.lv-zoom .q-row{container:q-rang/inline-size}}
+@container q-rang (max-width:220px){html.lv-zoom .q-row>:is(.q-number,.q-chevron){grid-row:1/4}html.lv-zoom .q-row strong{grid-area:1/2/2/4}html.lv-zoom .q-row>.q-row-ar{grid-area:2/2/3/4}html.lv-zoom .q-row small{grid-area:3/2/4/4}}
+@media(max-width:340px){html:not(.lv-zoom) .q-row small{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}html .ql .ql-suite b{white-space:normal}}
+/* Le menu « Plus » ne monte jamais plus haut que l'écran agrandi. */
+@media(max-width:900px){html.lv-zoom .nav-open .sidebar nav{max-height:min(50dvh,calc(100dvh/var(--lv-zoom,1) - 92px))}}
 /* En haut de l'écran agrandi : le nom de l'application, s'il tient à côté des boutons ; sinon l'étoile seule, jamais un mot coupé. */
 @media(max-width:900px){html.lv-zoom .top>*{flex:none}html.lv-zoom .top .t-brand{flex:0 1 auto;min-width:34px;height:36px;flex-wrap:wrap;align-content:flex-start;row-gap:14px;overflow:hidden}html.lv-zoom .top .t-brand b{display:none}html.lv-zoom .top .t-brand span{font-size:19px;letter-spacing:.01em;line-height:36px}}
 html.lv-contrast{filter:contrast(1.35) saturate(1.1)}
@@ -43,7 +73,7 @@ html.lv-bold [lang=ar]{font-weight:inherit}
 .lv-choice input{width:24px;height:24px;flex:none;accent-color:var(--accent)}
 .lv-t0{font-size:.95rem}.lv-t1{font-size:1.02rem}.lv-t2{font-size:1.1rem}.lv-t3{font-size:1.2rem}
 .lv-toggle span{display:flex;flex-direction:column}
-.lv-toggle small{opacity:.75}
+.lv-toggle small{font-size:14px}
 .lv-sample{font-size:20px;line-height:1.7;margin:8px 0}
 .lv-sample[lang=ar]{font-family:'Noto Naskh Arabic','Amiri',serif;font-size:30px;text-align:center}
 html.lv-zoom #wird-space .wr-top>*{white-space:nowrap}
