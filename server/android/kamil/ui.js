@@ -110,7 +110,7 @@ const Kamil=(()=>{
     if(document.hidden&&vue!=='tv'){horloge=setTimeout(battre,15000);return}
     if(!occupe){
       occupe=true;battements++;
-      try{await vider(e);await agir(e,'state',{...(e.adm&&battements%5===0?{w:vue==='lecteurs'?2:1}:{}),...(vue==='lire'&&arg.length?{pos:(mem.pos||{})[position()]||arg[1]}:{})});echec=0}
+      try{await vider(e);await agir(e,'state',{...(e.adm&&battements%5===0?{w:vue==='lecteurs'?2:1}:{}),...(vue==='lire'&&arg.length?{pos:(mem.pos||{})[position()]||arg[1]}:{})});echec=0;e.maj=Date.now()}
       catch(x){if(x.refus&&x.message==='code'){occupe=false;return absent(e)}echec++}
       occupe=false;garder();if(e!==k||!root)return;
     }
@@ -165,6 +165,13 @@ const Kamil=(()=>{
   const poser=h=>{memo={};root.innerHTML=h+'<div id="km-bandeau"></div><dialog class="km-f" id="km-feuille"></dialog>';$('#km-feuille').addEventListener('cancel',ev=>{ev.preventDefault();fermer()});$('#km-feuille').addEventListener('click',ev=>{if(ev.target===ev.currentTarget)fermer()})};
   const entete=(t,vers,droite='')=>`<div class="km-t"><a class="km-rond" href="${vers}" aria-label="Retour">${ic('retour',24)}</a><h1>${t}</h1>${droite}</div>`;
   const direct=()=>`<span class="k-direct${echec>1||k.K&&k.K.z?' k-off':''}"><i></i>${k.K&&k.K.z?'Clos':echec>1?'Hors ligne':'En direct'+(k.K&&k.K.n?' · '+k.K.n:'')}</span>`;
+  // Réseau perdu : dire depuis quand les chiffres n'ont plus bougé, et que la lecture continue quand même.
+  const arret=()=>{
+    if(echec<2||k.net!=='web'||!k.K||k.K.z)return '';
+    const h=k.maj?heure(k.maj):'';
+    return `Chiffres arrêtés${h?h.includes(', ')?' le '+h.replace(', ',' à '):' à '+h:''}. Les lecteurs peuvent continuer : tout se remettra à jour au retour du réseau.`;
+  };
+  const noteArret=c=>{const a=arret();return a?`<p class="${c} km-arret" role="status">${a}</p>`:''};
   const ilya=s=>s<60?'à l’instant':s<3600?`il y a ${Math.round(s/60)} min`:s<86400?`il y a ${Math.round(s/3600)} h`:`il y a ${Math.round(s/86400)} j`;
   const nb=(n,s,p=s+'s')=>`${n} ${n>1?p:s}`;
   const objectif=g=>g===0?'Sans fin':g===1?'1 Kamil':g+' Kamils';
@@ -208,7 +215,21 @@ const Kamil=(()=>{
     location.hash='#kamil/'+c;
   }
 
-  /* Nouveau : tout est prérempli, un seul appui suffit. */
+  /* Nouveau : une seule question d'abord, « Combien serez-vous ? », qui règle le découpage ; le reste est déjà choisi, un seul appui suffit. */
+  /* Venu de la fiche d'une séance pour créer son Kamil : le repère qu'elle a laissé, valable trente minutes, dit laquelle.
+     Le Kamil en ligne créé ici y ramène ; la séance le rattache alors toute seule et efface son repère. Un Kamil sans Internet ne se rattache pas. */
+  const pourSeance=()=>{
+    try{
+      const r=JSON.parse(sessionStorage.getItem('turath.seance.retour')),depuis=r?Date.now()-r.t:-1;
+      return r&&r.k==='k'&&typeof r.id==='string'&&/^[a-z0-9]{6,12}$/.test(r.id)&&typeof r.n==='string'&&r.n.trim()&&depuis>=0&&depuis<30*60000?r:null;
+    }catch{return null}
+  };
+  // Le pas d'avant est d'ordinaire la fiche elle-même : y revenir ne laisse aucun écran en double. Sinon, la fiche prend la place de cet écran.
+  const versSeance=id=>{
+    const but='#seance/'+id,arrive=()=>{removeEventListener('hashchange',arrive);clearTimeout(garde);if(location.hash!==but)location.replace(but)},garde=setTimeout(arrive,600);
+    addEventListener('hashchange',arrive);history.back();
+  };
+  const titreDuJour=()=>'Kamil du '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(' 1 ',' 1er ');
   const moyenne=(r,m,n)=>KC.poids(r,1,KC.TOTAL[r])/KC.VITESSE/n;
   const nombre=(r,m)=>m==='carte'?neuf.parts:D.debuts(r,m).length;
   function rythme(r,m){
@@ -217,9 +238,11 @@ const Kamil=(()=>{
     return `de ${KC.duree(Math.min(...l)).slice(1)} à ${KC.duree(Math.max(...l)).slice(1)}`;
   }
   function nouveau(){
-    if(!neuf)neuf={t:TITRES[0],r:mem.r,m:mem.m,parts:40,g:1,gens:0,i:mem.i,av:mem.av,net:brancher()?'web':'local',cle:''};
+    const s=pourSeance();
+    // Pour une séance, le Kamil prend d'abord son nom : on peut le changer.
+    if(!neuf)neuf={t:s?s.n.trim().slice(0,60):'',r:mem.r,m:mem.m,parts:40,g:1,gens:0,i:mem.i,av:mem.av,net:brancher()?'web':'local',cle:''};
     if(!D.modes(neuf.r).includes(neuf.m))neuf.m='juz';
-    poser(entete('Nouveau Kamil','#kamil')+`<div class="km-c km-nouveau"><label class="km-l">Titre<input id="km-titre" maxlength="60" value="${esc(neuf.t)}" autocomplete="off"></label>${zones('titres','riwaya','gens','modes','but','noms','avis','acces')}</div><div class="km-bas">${bt('creer',`${ic('qr')} Créer et afficher le QR Code`,'k-or km-g')}<p id="km-resume"></p></div>`);
+    poser(entete('Nouveau Kamil','#kamil')+`<div class="km-c km-nouveau">${s?zones('seance'):''}${zones('gens')}<label class="km-l">Titre<input id="km-titre" maxlength="60" value="${esc(neuf.t)}" placeholder="Ex. ${TITRES[0]}" autocomplete="off"></label>${zones('titres','riwaya','modes','but','noms','avis','acces')}</div><div class="km-bas">${bt('creer','<span id="km-va"></span>','k-or km-g')}<p id="km-resume"></p></div>`);
     peindre();
   }
   const segment=(f,l,v,nom)=>`<div class="km-seg" role="group" aria-label="${nom}">${l.map(([x,t,s])=>bt(f+':'+x,`<b>${t}</b>${s?`<small>${s}</small>`:''}`,'',`aria-pressed="${x===v}"`)).join('')}</div>`;
@@ -227,11 +250,14 @@ const Kamil=(()=>{
   const NOMS=[[1,'Nom','vous savez qui lit quoi'],[2,'Nom et téléphone','pour joindre chacun'],[0,'Sans nom','un numéro par lecteur']];
   const AVIS=[[0,'Libre','chacun prend la sienne'],[1,'Je suis prévenu','à chaque part prise'],[2,'Je valide','j’accepte ou je refuse']];
   function peindreNouveau(){
-    const n=neuf,l=D.modes(n.r),c=n.gens?D.conseil(n.r,n.gens):'';
+    const n=neuf,l=D.modes(n.r),c=n.gens?D.conseil(n.r,n.gens):'',s=pourSeance();
+    zone('seance',s?`<p class="km-doux km-seance" role="note">${n.net==='web'?`Ce Kamil sera rattaché à votre séance <bdi>« ${esc(s.n)} »</bdi>. Vous y reviendrez dès qu’il sera créé.`:`Un Kamil sans Internet ne peut pas être rattaché à votre séance <bdi>« ${esc(s.n)} »</bdi>. Pour le rattacher, choisissez « En ligne » plus bas.`}</p>`:'');
+    zone('va',`${ic('qr')} ${s&&n.net==='web'?'Créer et revenir à la séance':'Créer et afficher le QR Code'}`);
     zone('titres',`<div class="km-puces">${TITRES.filter(x=>x!==n.t).map((x,i)=>bt('titre:'+TITRES.indexOf(x),x)).join('')}</div>`);
     zone('riwaya','<h2 class="k-sec">Riwaya</h2>'+segment('riwaya',[['h','Hafs','6 236 versets'],['w','Warsh','6 214 versets']],n.r,'Riwaya'));
-    zone('gens',`<h2 class="k-sec">Découpage</h2><div class="km-gens"><span>${n.gens?`Pour ${nb(n.gens,'lecteur')}`:'Combien serez-vous ? <small>facultatif</small>'}</span>${pas('gens',n.gens,n.gens||'–')}</div>`);
-    zone('modes',`<div class="km-modes">${l.map(m=>bt('mode:'+m,`<b>${m==='carte'?'Versets':KC.MODES[m][1]}</b><span>${nombre(n.r,m)} parts</span><small>${rythme(n.r,m)}</small>${m===c?'<em>Conseillé</em>':''}`,'',`aria-pressed="${m===n.m}"`)).join('')}</div>${n.m==='carte'?`<div class="km-gens"><span>Autant de parts que vous voulez, de longueur égale, coupées entre deux versets</span>${pas('parts',n.parts,n.parts)}</div>`:''}`);
+    // Ici la durée se rapporte au découpage nommé, comme sur l'affiche : « chacun » pour des Juz ou des Hizb, « chacune » pour des pages.
+    zone('gens',`<div class="km-gens"><span class="km-l">Combien <span class="km-ins">serez-vous ?</span></span>${pas('gens',n.gens,n.gens||'–')}</div><div class="km-puces km-combien" role="group" aria-label="Combien serez-vous ?">${[10,30,50,100].map(x=>bt('combien:'+x,x,'',`aria-pressed="${n.gens===x}"`)).join('')}</div>${c?`<p class="km-doux km-conseil">Découpage conseillé : ${nombre(n.r,c)} ${KC.MODES[c][1]}, ${KC.duree(moyenne(n.r,c,nombre(n.r,c)))} ${fem({m:c})?'chacune':'chacun'}.</p>`:''}`);
+    zone('modes',`<h2 class="k-sec">Découpage</h2><div class="km-modes">${l.map(m=>bt('mode:'+m,`<b>${m==='carte'?'Versets':KC.MODES[m][1]}</b><span>${nombre(n.r,m)} parts</span><small>${rythme(n.r,m)}</small>${m===c?'<em>Conseillé</em>':''}`,'',`aria-pressed="${m===n.m}"`)).join('')}</div>${n.m==='carte'?`<div class="km-gens"><span>Autant de parts que vous voulez, de longueur égale, coupées entre deux versets</span>${pas('parts',n.parts,n.parts)}</div>`:''}`);
     zone('but','<h2 class="k-sec">Objectif</h2>'+segment('but',[['un','1 Kamil'],['plusieurs','Plusieurs'],['boucle','En boucle','sans s’arrêter']],n.g===0?'boucle':n.g===1?'un':'plusieurs','Objectif')+(n.g>1?`<div class="km-gens"><span>Un nouveau Kamil s’ouvre dès que le précédent est distribué</span>${pas('g',n.g,n.g)}</div>`:''));
     zone('noms','<h2 class="k-sec">Suivi des lecteurs</h2>'+segment('noms',NOMS,n.i,'Suivi des lecteurs'));
     zone('avis','<h2 class="k-sec">Prise des parts</h2>'+segment('avis',AVIS,n.av,'Prise des parts'));
@@ -240,15 +266,17 @@ const Kamil=(()=>{
   }
   async function creer(){
     if(prise)return;prise=true;
-    const n=neuf,t=$('#km-titre').value.trim(),b=$('[data-k=creer]');n.t=t||TITRES[0];b.disabled=true;b.classList.add('km-attend');
-    const d={t:n.t,r:n.r,m:n.m,s:D.debuts(n.r,n.m,n.parts),g:n.g,i:n.i,av:n.av},forme=JSON.stringify(d)+n.net;
+    const n=neuf,t=$('#km-titre').value.trim(),b=$('[data-k=creer]');n.t=t;b.disabled=true;b.classList.add('km-attend');
+    // Sans titre, le Kamil porte la date du jour plutôt qu'un nom que personne n'a choisi.
+    const d={t:t||titreDuJour(),r:n.r,m:n.m,s:D.debuts(n.r,n.m,n.parts),g:n.g,i:n.i,av:n.av},forme=JSON.stringify(d)+n.net;
     // Même clé si l'on réessaie après une coupure : le serveur rend alors le Kamil déjà créé.
     if(n.forme!==forme){n.forme=forme;n.cle=jeton()}
     try{
       if(n.net==='web'&&!await enLigne())throw Error('page');
       const r=await appeler(n.net,'new',{admin:n.cle,...d});if(r.e)throw Error(r.e==='busy'?'trop':r.e);
       const e={c:r.c,adm:n.cle,net:n.net,le:Date.now()};recevoir(e,r);mem.liste=mem.liste.filter(x=>x.c!==e.c);mem.liste.push(e);mem.r=n.r;mem.i=n.i;mem.av=n.av;mem.m=n.m==='carte'?'juz':n.m;garder();neuf=null;veiller();
-      history.replaceState(null,'','#kamil/'+e.c);location.hash=`#kamil/${e.c}/qr`;
+      const s=e.net==='web'&&pourSeance();
+      history.replaceState(null,'','#kamil/'+e.c);if(s)versSeance(s.id);else location.hash=`#kamil/${e.c}/qr`;
     }catch(x){
       if(x.message==='page')feuille(`<h2>La page en ligne ne répond pas</h2><p>Les participants ne pourraient pas ouvrir le QR Code. Vérifiez le réseau de cet appareil, ou lancez le Kamil sans Internet : les téléphones se relieront à son Wi-Fi.</p>${bt('net:local',ic('wifi')+' Continuer sans Internet','k-or')}${bt('fermer','Réessayer plus tard','km-lien')}`);else echouer(x);
       if(b.isConnected){b.disabled=false;b.classList.remove('km-attend')}
@@ -258,7 +286,7 @@ const Kamil=(()=>{
   const enLigne=async()=>{try{return(await demander('page')).ok}catch{return false}};
 
   /* Tableau de bord */
-  function tableau(){poser(entete('Khatm Kamil','#kamil',`<span id="km-direct"></span>${`<a class="km-rond" href="#kamil/${k.c}/qr" aria-label="Afficher le QR Code">${ic('qr',24)}</a>`}`)+`<div class="km-c km-deux"><div>${zones('hero','demandes','suivi','note','moi','filtres','liste')}</div><div>${zones('grille','gestion')}</div></div>${zones('marque')}`)}
+  function tableau(){poser(entete('Khatm Kamil','#kamil',`<span id="km-direct"></span>${`<a class="km-rond" href="#kamil/${k.c}/qr" aria-label="Afficher le QR Code">${ic('qr',24)}</a>`}`)+`<div class="km-c km-deux"><div>${zones('arret','hero','demandes','suivi','note','moi','filtres','liste')}</div><div>${zones('grille','gestion')}</div></div>${zones('marque')}`)}
   const tourChoisi=()=>{const K=k.K,c=KC.courant(K);return K.rd.some(x=>x[0]===tourVu)?tourVu:c};
   const depuis=t=>(Date.now()-t)/1000;
   const infos=(n,a)=>{const s=k.adm&&suivi(k),w=s&&s.who&&s.who[n+':'+a],g=w&&s.gens[w.no];return w?{no:w.no,seul:w.seul,nom:g?g.nom:w.nom,pris:depuis(w.pris),vu:w.vu<0?-1:depuis(Math.max(w.vu,g?g.vu:0)),pos:w.pos}:null};
@@ -300,7 +328,7 @@ const Kamil=(()=>{
   const enAttente=()=>k.adm?[]:KC.parts(k.K).filter(x=>x.st===3&&(k.K.me||[]).some(y=>y[0]===x.n&&y[1]===x.a&&y[3]===3));
   function peindreTableau(){
     const K=k.K,n=tourChoisi(),T=KC.tour(K,n),toutes=KC.parts(K),l=[toutes.filter(x=>!x.st),toutes.filter(x=>x.st%2),T.p.filter(x=>x.st===2)],c=chef(),fini=!l[0].length&&!l[1].length;
-    zone('direct',direct());
+    zone('direct',direct());zone('arret',noteArret('km-note'));
     if(memo.hero!==hero(T)){const de=avant;zone('hero',`<section class="k-hero${T.pct===100?' km-plein':''}">${hero(T)}</section>`);memo.hero=hero(T);avant=T.pct;const a=$('.kr-arc');if(a&&de!==null&&de!==T.pct){a.style.strokeDasharray=de+' 100';setTimeout(()=>{a.style.strokeDasharray=T.pct+' 100'},60)}}
     zone('demandes',c&&!K.z?carteDemandes()+carteNouvelles():'');
     zone('suivi',c&&!K.z?resumeLecteurs():'');
@@ -617,7 +645,7 @@ const Kamil=(()=>{
     const K=k.K,l=lien(),T=KC.tour(K,KC.courant(K)),libres=KC.parts(K).filter(x=>!x.st).length;zone('direct',direct());
     const code=(t,q,s)=>`<figure><h2>${t}</h2><div class="k-qr">${q}</div><figcaption>${s}</figcaption></figure>`;
     const tete=`<div class="km-cote"><p class="k-puce">Kamil n° ${T.n} · ${RIWAYA[K.r]}</p><h1 dir="auto">${esc(K.t)}</h1></div>`;
-    if(k.net==='web')return zone('qr',`${tete}<div class="km-codes">${code('Scannez pour prendre une part',KamilQR.svg(l),`<span class="k-code">${K.c}</span><small>${esc(court(BASE))}</small>`)}</div><div class="km-cote"><p class="km-vie"><b>${libres}</b> ${libres>1?'parts libres':'part libre'} · <b>${T.finis}</b> / ${T.total} terminées</p>
+    if(k.net==='web')return zone('qr',`${tete}<div class="km-codes">${code('Scannez pour prendre une part',KamilQR.svg(l),`<span class="k-code">${K.c}</span><small>${esc(court(BASE))}</small>`)}</div><div class="km-cote"><p class="km-vie"><b>${libres}</b> ${libres>1?'parts libres':'part libre'} · <b>${T.finis}</b> / ${T.total} terminées</p>${noteArret('km-vie')}
       <div class="km-actes">${bt('envoyer',ic('partage')+' Envoyer','km-verre')}<a class="km-verre" href="#kamil/${K.c}/tv">${ic('tv')} Écran TV</a><a class="km-verre" href="#kamil/${K.c}/affiche">${ic('imprimer')} Imprimer</a>${bt('copier',ic('copier')+' Copier','km-verre')}</div></div>`);
     const w=reseau.wifi,ip=reseau.ips,e=reseau.erreur;
     zone('qr',`${tete}${l?`<div class="km-codes">${w?code('1. Rejoindre le Wi-Fi',KamilQR.svg(qrWifi(w)),`<b>${esc(w.ssid)}</b><small>Clé : ${esc(w.cle)}</small>`):''}${code(w?'2. Ouvrir le Kamil':'Ouvrir le Kamil',KamilQR.svg(l),`<span class="k-code">${K.c}</span><small>${esc(court(adresse()))}</small>`)}</div>`:''}<div class="km-cote">${l?`<p class="km-vie">${w?'« Pas d’accès à Internet » s’affiche ? Répondez <b>Rester connecté</b>.':'Chaque téléphone doit être sur <b>le même Wi-Fi</b> que cet appareil.'}</p>${ip.length>1?`<div class="km-puces">${ip.map((x,i)=>bt('ip:'+i,esc(court(x.url)),'',`aria-pressed="${ip[reseau.choix]===x}"`)).join('')}</div>`:''}`:`<p class="km-vie">${reseau.port?'Cet appareil n’est relié à aucun Wi-Fi. Créez celui du Kamil, ou rejoignez celui du lieu.':'Ouverture…'}</p>`}
@@ -634,8 +662,9 @@ const Kamil=(()=>{
   const surTele=()=>feuille(`<h2>Afficher sur une télé</h2>${bt('diffuser',ic('tv')+' Recopier cet écran','k-or')}<p>Smart View, Chromecast ou un câble HDMI conviennent.</p>${adresse()?`<p>Ou ouvrez cette adresse dans le navigateur de la télé :</p><p class="km-adr" dir="ltr">${esc(court(adresse()))}/#${k.c}/tv</p>`:''}${bt('fermer','Fermer','km-lien')}`);
   function peindreTV(){
     const K=k.K,T=KC.tour(K,tourChoisi()),l=lien();
-    const w=reseau.wifi,pas=k.net==='local';
-    zone('tele',KV.tele(K,T,{l:'fr',titre:!l?'Wi-Fi à ouvrir sur cet appareil':pas&&w?'2. Ouvrir le Kamil':pas?'Sur le même Wi-Fi, scannez':'',wifi:pas&&w&&l?`<div class="kt-p"><h2>1. Rejoindre le Wi-Fi</h2><div class="k-qr">${KamilQR.svg(qrWifi(w))}</div><p><b>${esc(w.ssid)}</b><br>clé ${esc(w.cle)}</p></div>`:'',qr:l?KamilQR.svg(l):'',lien:esc(court(adresse())),t:mot,off:echec>1,fin:finEstimee()}));
+    // Réseau perdu : la phrase prend la place de la fin estimée, et l'anneau lui laisse un peu de hauteur.
+    const w=reseau.wifi,pas=k.net==='local',a=arret(),ecran=$('#km-tele');if(ecran)ecran.classList.toggle('km-fige',!!a);
+    zone('tele',KV.tele(K,T,{l:'fr',titre:!l?'Wi-Fi à ouvrir sur cet appareil':pas&&w?'2. Ouvrir le Kamil':pas?'Sur le même Wi-Fi, scannez':'',wifi:pas&&w&&l?`<div class="kt-p"><h2>1. Rejoindre le Wi-Fi</h2><div class="k-qr">${KamilQR.svg(qrWifi(w))}</div><p><b>${esc(w.ssid)}</b><br>clé ${esc(w.cle)}</p></div>`:'',qr:l?KamilQR.svg(l):'',lien:esc(court(adresse())),t:mot,off:echec>1,fin:finEstimee(),arret:a&&`<p class="kt-f kt-arret" role="status">${a}</p>`}));
     const f=new Set(T.cases.filter(x=>x.st===2).map(x=>T.n+':'+x.a));if(vus)for(const x of f)if(!vus.has(x)){const e=$(`#km-tele [data-kg="${x.split(':')[1]}"]`);if(e)e.classList.add('neuf')}vus=f;
   }
 
@@ -700,6 +729,8 @@ const Kamil=(()=>{
     riwaya(v){neuf.t=$('#km-titre').value;neuf.r=v;if(!D.modes(v).includes(neuf.m))neuf.m='juz';peindreNouveau()},
     mode(v){neuf.m=v;peindreNouveau()},
     gens(v){const n=neuf.gens;neuf.gens=Math.max(0,Math.min(1000,n+v*(n>=100?20:n>=30?10:n>=10||n===10&&v>0?5:n<2&&v>0?2-n:1)));if(neuf.gens<2)neuf.gens=0;else{neuf.m=D.conseil(neuf.r,neuf.gens)}neuf.parts=Math.max(2,neuf.gens||40);peindreNouveau()},
+    // Un choix tout prêt répond à la question d'un seul appui : il règle le découpage conseillé, que l'on peut encore changer plus bas.
+    combien(v){neuf.gens=v;neuf.m=D.conseil(neuf.r,v);neuf.parts=Math.max(2,v);peindreNouveau()},
     parts(v){const n=neuf.parts;neuf.parts=Math.max(2,Math.min(1000,n+v*(n>=200?20:n>=60?5:1)));peindreNouveau()},
     but(v){if(v===undefined)return ficheBut();neuf.g=v==='boucle'?0:v==='un'?1:Math.max(2,neuf.g);peindreNouveau()},
     g(v){neuf.g=Math.max(2,Math.min(1000,neuf.g+v));peindreNouveau()},

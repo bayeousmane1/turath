@@ -67,7 +67,7 @@ def check_kamil(browser, route, entry, width, height, capture):
     km.get_by_role('button', name='Rejoindre').click()
     expect(page.locator('.km-dit')).to_have_text('Aucun Kamil ne porte ce code.')
 
-    # Nouveau : tout est prérempli ; changer de réseau ne crée rien.
+    # Nouveau : une question d'abord, le reste est déjà choisi, le titre reste à écrire ; changer de réseau ne crée rien.
     km.get_by_role('link', name=re.compile('Créer|Nouveau')).first.click()
     expect(km.locator('.km-modes button')).to_have_count(8)
     expect(km.locator('[data-k="mode:juz"]')).to_have_attribute('aria-pressed', 'true')
@@ -78,11 +78,38 @@ def check_kamil(browser, route, entry, width, height, capture):
     for _ in range(8):
         geste('gens:1')
     expect(km.locator('.km-modes em')).to_have_text('Conseillé')
+    # « Combien serez-vous ? » ouvre le formulaire, sans « facultatif » ; une réponse toute prête règle le découpage, et le compteur l'ajuste encore.
+    expect(km.locator('.km-nouveau > *').first).to_contain_text('Combien serez-vous ?')
+    assert 'facultatif' not in km.locator('.km-nouveau').inner_text().lower()
+    assert km.locator('.km-combien button').all_inner_texts() == ['10', '30', '50', '100']
+    for gens, mode, parts in ((10, 'juz', '30 Juz'), (100, 'nisf', '120 Demi-hizb'), (50, 'hizb', '60 Hizb')):
+        geste(f'combien:{gens}')
+        expect(km.locator(f'[data-k="combien:{gens}"]')).to_have_attribute('aria-pressed', 'true')
+        expect(km.locator(f'[data-k="mode:{mode}"]')).to_have_attribute('aria-pressed', 'true')
+        expect(km.locator(f'[data-k="mode:{mode}"] em')).to_have_text('Conseillé')
+        expect(km.locator('.km-conseil')).to_contain_text(f'Découpage conseillé : {parts}')
+        expect(km.locator('#km-resume')).to_contain_text(parts)
+    # La durée s'accorde avec le découpage nommé, comme sur l'affiche : « chacun » pour des Hizb, « chacune » pour des pages.
+    expect(km.locator('.km-conseil')).to_have_text('Découpage conseillé : 60 Hizb, ~10 min chacun.')
+    geste('combien:100')
+    for _ in range(8):
+        geste('gens:1')
+    expect(km.locator('#km-gens output')).to_have_text('260')
+    expect(km.locator('.km-conseil')).to_have_text('Découpage conseillé : 604 Pages, ~1 min chacune.')
+    geste('combien:50')
+    vue('nouveau-50')
+    geste('gens:1')
+    expect(km.locator('#km-gens output')).to_have_text('60')
+    expect(km.locator('.km-combien [aria-pressed=true]')).to_have_count(0)
+    expect(km.locator('[data-k="mode:hizb"]')).to_have_attribute('aria-pressed', 'true')
     geste('mode:juz')
     expect(km.locator('[data-k="noms:1"]')).to_have_attribute('aria-pressed', 'true')
     geste('net:local')
     geste('net:web')
     assert not dits('rpc')[1:] and page.evaluate("location.hash") == '#kamil/nouveau'
+    # Le titre n'est plus écrit d'avance : « Grand Kamil du Daara » n'est qu'un exemple grisé.
+    expect(page.locator('#km-titre')).to_have_value('')
+    expect(page.locator('#km-titre')).to_have_attribute('placeholder', 'Ex. Grand Kamil du Daara')
     page.locator('#km-titre').fill('Grand Kamil du Daara')
     vue('nouveau')
     # Page publique injoignable : on le dit, sans montrer un QR qui n'ouvrirait rien.
@@ -202,6 +229,32 @@ def check_kamil(browser, route, entry, width, height, capture):
     expect(feuille.locator('.km-adr')).to_have_text(f'bayeousmane1.github.io/turath/k/#{code}/tv')
     geste('fermer', feuille)
     expect(feuille).to_be_hidden()
+
+    # Réseau perdu : sous « Hors ligne », l'écran TV, le QR Code et le tableau disent depuis quand les chiffres sont arrêtés, et que la lecture continue.
+    arret = re.compile(r'^Chiffres arrêtés à 20 h \d\d\. Les lecteurs peuvent continuer : tout se remettra à jour au retour du réseau\.$')
+    expect(km.locator('.kt-f')).to_contain_text('Fin estimée')
+    page.evaluate('__km.coupe=true')
+    battre(9000)
+    expect(km.locator('.kt .k-direct')).to_have_text('Hors ligne')
+    expect(km.locator('.kt-f')).to_have_text(arret)  # à la place de la fin estimée
+    vue('tv-coupe')
+    # Couché sur un téléphone, l'écran TV tient en une hauteur : l'anneau cède sa place à la phrase, qui ne recouvre ni le titre ni la grille.
+    page.set_viewport_size({'width': 852, 'height': 393})
+    assert page.evaluate("(()=>{const r=s=>document.querySelector('.km-tv '+s).getBoundingClientRect();return r('.kt-arret').bottom<=r('.kt-g').top&&r('.kt-et .kr').top>=r('header').bottom})()"), 'écran TV couché : la phrase déborde'
+    page.set_viewport_size({'width': width, 'height': height})
+    page.evaluate(f"location.hash='#kamil/{code}/qr'")
+    battre(9000)
+    expect(km.locator('.km-qr .km-arret')).to_have_text(arret)
+    vue('qr-coupe')
+    page.evaluate(f"location.hash='#kamil/{code}'")
+    battre(9000)
+    expect(km.locator('#km-direct')).to_have_text('Hors ligne')
+    expect(km.locator('#km-arret')).to_have_text(arret)
+    vue('tableau-coupe')
+    page.evaluate('__km.coupe=false')
+    battre(25000)
+    expect(km.locator('#km-direct')).to_contain_text('En direct')
+    expect(km.locator('#km-arret')).to_be_empty()
     page.evaluate(f"location.hash='#kamil/{code}/affiche'")
     expect(km.locator('.km-feuillet svg').first).to_be_visible()
     vue('affiche')
@@ -361,6 +414,9 @@ def check_kamil_lecteurs(browser, route, entry, width, height, capture):
     geste('creer')
     expect(km.locator('.km-qr .kq')).to_be_visible()
     code = page.evaluate('location.hash').split('/')[1]
+    # Créé sans rien écrire : le Kamil porte la date du jour, pas un nom que personne n'a choisi.
+    expect(km.locator('#km-qr h1')).to_have_text('Kamil du jeudi 24 décembre')
+    assert serveur('state', c=code)['t'] == 'Kamil du jeudi 24 décembre'
     aller()
     expect(km.locator('.km-suivi')).to_contain_text('dès la première part prise')
     aller('/lecteurs')
@@ -551,6 +607,10 @@ def check_kamil_themes(browser, route, entry, width, height, capture):
         for hash_ in ('kamil/nouveau', 'kamil', f'kamil/{code}'):
             page.evaluate("h=>{location.hash='#'+h}", hash_)
             page.wait_for_timeout(120)
+            if hash_ == 'kamil/nouveau':
+                # Une réponse toute prête et le découpage qu'elle conseille restent lisibles dans chaque thème.
+                page.locator('[data-k="combien:50"]').click()
+                expect(page.locator('.km-conseil')).to_contain_text('60 Hizb')
             pales = page.evaluate(faible)
             assert not pales, (theme, hash_, width, pales)
         capture(page, f'Kamil-{theme}-{width}')

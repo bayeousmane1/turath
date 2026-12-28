@@ -8,7 +8,7 @@ const ecrit=(c,v)=>{try{localStorage.setItem('tk:'+c,JSON.stringify(v))}catch(e)
 const alea=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[x&63]).join('');
 let dev=lit('dev');if(!dev)ecrit('dev',dev=alea(24));
 let aff=lit('aff',{t:2,f:'clair'}),lang=lit('lang')||((navigator.language||'').match(/^(ar|en)/)||['fr'])[0];
-let code='',adresse='',tv=false,billet=0,vue='',S={},echec=0,horloge=0,occupe=false,choixFin=0,max=0,tout=false,avant=null,texte=null,verrou=null,neufs={},voulu=null;
+let code='',adresse='',tv=false,billet=0,vue='',S={},echec=0,sature=0,lent=0,horloge=0,occupe=false,choixFin=0,max=0,tout=false,avant=null,texte=null,verrou=null,neufs={},voulu=null;
 const t=(k,...a)=>{const v=LANGUES[lang][k];return typeof v==='function'?v(...a):v};
 const cle=c=>`${c.n}:${c.a}:${c.b}`,vibre=x=>{const u=navigator.userActivation;if(navigator.vibrate&&(!u||u.hasBeenActive))navigator.vibrate(x)};
 
@@ -48,8 +48,8 @@ async function vider(){
  while(S.file&&S.file.length){
   const f=S.file[0],r=await api(f.a,Object.assign({dev},f.d,vu()));
   // Serveur très demandé : la demande attendra son tour, sans retenir les suivantes.
-  if(r.e==='busy'){S.file.push(S.file.shift());return garder()}
-  S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost'){if(!f.s)avis(t('deja'))}else if(r.e==='nom')S.qui=0;
+  if(r.e==='busy'){sature=1;S.file.push(S.file.shift());return garder()}
+  sature=0;S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost'){if(!f.s)avis(t('deja'))}else if(r.e==='nom')S.qui=0;
   garder();
  }
 }
@@ -59,11 +59,12 @@ async function tic(){
  if(document.hidden&&!tv){horloge=setTimeout(tic,60000);return}
  occupe=true;const c=code;
  try{await vider();const r=await api('state',Object.assign(tv?{}:{dev},vu(),vue==='lecture'?{pos:S.pos[cle(S.cur)]||S.cur.a}:{}));if(c===code){recevoir(r);echec=0;if(!tv&&document.fonts)document.fonts.load('30px TC','\u0628').catch(()=>{})}}
- catch(e){if(c===code)echec++}
+ // Un serveur qui répond mais refuse (trop de demandes) n'est pas une panne de réseau : echec descend alors sous zéro, la pastille reste « En direct » et les essais s'espacent de la même façon.
+ catch(e){if(c===code)echec=e.message>0?Math.min(echec,0)-1:Math.max(echec,0)+1}
  occupe=false;if(c!==code)return tic();
  dessiner();
  const n=S.k?S.k.n||0:0;
- horloge=setTimeout(tic,echec?Math.min(20000,1500*Math.pow(2,echec)):tv?2000:vue==='lecture'?30000:vue==='absent'?30000:Math.max(3000,Math.min(10000,n*35)));
+ horloge=setTimeout(tic,echec?Math.min(20000,1500*Math.pow(2,Math.abs(echec))):tv?2000:vue==='lecture'?30000:vue==='absent'?30000:Math.max(3000,Math.min(10000,n*35)));
 }
 
 /* Affichage : chaque zone n'est redessinée que si son contenu change. */
@@ -110,13 +111,16 @@ function dessiner(){
  if(vue==='lecture')return dessinerLecture();
  if(vue==='absent'||!code)return cadre('absent',`<main class="seul">${KV.badge('ق','grand')}<h1>Khatm Kamil</h1>${code&&vue==='absent'?`<p>${t('absent')}</p>`:''}<form id="saisie"><label>${t('code')}<input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required></label><button class="k-or">${t('ouvrir')}</button></form></main>`);
  const k=S.k;
- if(!k)return cadre('charge',`<main class="seul"><div class="tourne">${KV.badge('')}</div><p aria-live="polite">${echec?t('reseau'):'Khatm Kamil'}</p></main>`);
+ // Ouverture qui dure : au bout de quelques secondes la page dit pourquoi et propose de réessayer, au lieu de tourner sans un mot.
+ if(!k){cadre('charge',`<main class="seul"><div class="tourne">${KV.badge('')}</div><div id="patience" aria-live="polite"></div></main>`);return zone('patience',lent?`<p>${t(echec>0?'reseau':'foule')}</p>${bouton('reessayer',t('reessayer'),'k-contour')}`:'<p>Khatm Kamil</p>')}
  cadre('choix',`<header class="p-t"><b>Khatm Kamil</b><span id="direct"></span><select id="lg" aria-label="Langue / اللغة / Language">${Object.keys(LANGUES).map(l=>`<option value="${l}"${l===lang?' selected':''}>${LANGUES[l].langue}</option>`).join('')}</select></header><main><section id="hero" class="k-hero"></section><div id="qui"></div><div id="fil" aria-live="polite"></div><div id="corps"></div></main><footer class="p-b">${bouton('voisin',QR+t('voisin'),'k-contour')}${bouton('reglages','Aa','k-contour')}</footer>`);
  const n=KC.courant(k),T=KC.tour(k,n),ici=T.p.filter(x=>x.st===0),m=miennes(),d3=miennes(3),grand=T.total>120,fini=!ici.length&&T.finis===T.total;
  zone('direct',direct());
  if(memo.hero!==hero(k,T)){const de=avant;zone('hero',hero(k,T));avant=T.pct;const a=$('#hero .kr-arc');if(a&&de!==null&&de!==T.pct){a.style.strokeDasharray=de+' 100';setTimeout(()=>{a.style.strokeDasharray=T.pct+' 100'},60)}}
- zone('qui',sansNom()&&(k.o||m.length||d3.length)?fiche(k):'');
- zone('fil',(k.ap?`<div class="k-signe"><p><b>${t(S.rf?'refusee':'signe')}</b>${k.ap[1]?`<span dir="auto">${esc(k.ap[1])}</span>`:''}</p>${bouton('signe',t('repondre'),'k-or')}</div>`:'')+((S.file||[]).some(f=>f.d.n)?`<p class="k-note">${t('attente')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2><p>${S.mot||t('compte')}</p>${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+d3.map(x=>`<section class="k-dem">${KV.badge(x.u+1)}<div><h2>${t('maDemande')}</h2><p><b>${KC.titre(k,x.a,x.b,lang)}</b> · <bdi>${KC.portee(k.r,x.a,x.b,lang).noms}</bdi></p><p class="k-doux">${t('patience')}</p><button type="button" class="k-lien" data-f="retirer" data-n="${x.n}" data-a="${x.a}">${t('retirer')}</button></div></section>`).join('')+(m.length?`<h2 class="k-sec">${t('mienne')}${k.i?S.qui?' · '+esc(lit('nom','')):'':k.no?' · '+t('numero',k.no):''}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
+ // Sans part libre, le nom ne sert encore à rien : il n'est demandé que lorsqu'une part se libère.
+ // La fiche n'est pas retirée à celui qui est en train d'y écrire : la dernière part peut partir pendant qu'il écrit son nom.
+ zone('qui',sansNom()&&(m.length||d3.length||k.o&&(ici.length||(document.activeElement.form||0).id))?fiche(k):'');
+ zone('fil',(k.ap?`<div class="k-signe"><p><b>${t(S.rf?'refusee':'signe')}</b>${k.ap[1]?`<span dir="auto">${esc(k.ap[1])}</span>`:''}</p>${bouton('signe',t('repondre'),'k-or')}</div>`:'')+((S.file||[]).some(f=>f.d.n)?`<p class="k-note">${t(echec<0||!echec&&sature?'foule':'attente')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2><p>${S.mot||t('compte')}</p>${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+d3.map(x=>`<section class="k-dem">${KV.badge(x.u+1)}<div><h2>${t('maDemande')}</h2><p><b>${KC.titre(k,x.a,x.b,lang)}</b> · <bdi>${KC.portee(k.r,x.a,x.b,lang).noms}</bdi></p><p class="k-doux">${t('patience')}</p><button type="button" class="k-lien" data-f="retirer" data-n="${x.n}" data-a="${x.a}">${t('retirer')}</button></div></section>`).join('')+(m.length?`<h2 class="k-sec">${t('mienne')}${k.i?S.qui?' · '+esc(lit('nom','')):'':k.no?' · '+t('numero',k.no):''}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
  const d=x=>KC.poids(k.r,x.a,x.b)/KC.VITESSE,L=max?ici.filter(x=>d(x)<=max+.5):ici,du=ici.map(d),large=ici.length>3&&Math.max(...du)>3*Math.min(...du);
  let h='';
  if(k.z)h=`<p class="k-note">${t('clos')}</p>${k.lec?`<p class="k-fin">${t('lecteurs',k.lec)}</p>`:''}`;
@@ -143,9 +147,13 @@ async function prendre(x){
  if(sansNom())return exiger(x);
  prise=true;try{await demander(x)}finally{prise=false}
 }
-async function demander(x){
- const q=alea(24),d=Object.assign({dev,q},identite(),x||{},vu());R.classList.add('attend');
- let r;try{r=await api('take',d)}catch(e){try{r=await api('take',d)}catch(f){R.classList.remove('attend');avis(t('reseau'));return tic()}}
+async function demander(x,q,n,b){
+ const d=Object.assign({dev,q:q=q||alea(24)},identite(),x||{},vu()),c=code;R.classList.add('attend');
+ // Panne de réseau : un second essai tout de suite (n), puis la page le dit. Un serveur qui répond mais refuse n'est pas une panne.
+ let r;try{r=await api('take',d)}catch(e){if(e.message>0)r={e:'busy'};else{if(!n)return demander(x,q,1);R.classList.remove('attend');avis(t('reseau'));return tic()}}
+ // Refus du serveur (trop de demandes) : la page le dit, puis la même demande repart toute seule tant que ce Kamil reste ouvert, pas tous les téléphones au même instant. Le jeton q empêche de recevoir deux parts.
+ // Tant que le refus dure, les essais s'espacent (b refus de suite) : 6 à 9 s, puis une fois et demie de plus à chaque refus, une minute au plus.
+ if(r.e==='busy'){b|=0;avis(t('foule'));await new Promise(f=>setTimeout(f,Math.min(6e4,(6e3+3e3*Math.random())*Math.pow(1.5,b))));return c===code&&demander(x,q,0,b+1)}
  R.classList.remove('attend');
  if(r.part){const[n,a,b]=r.part;S.pr=(S.pr||[]).concat(n+':'+a);if(S.k.i)S.qui=1;recevoir(r);billet=0;return ouvrir({n,a,b})}
  // L'organisateur valide chaque part : la demande est partie, la part s'ouvrira dès son accord.
@@ -251,7 +259,7 @@ document.addEventListener('click',e=>{
  else if(f.startsWith('max')){max=+f.slice(3);dessiner()}else if(f==='voisin')montrer();else if(f==='reglages')reglages();else if(f==='retour')history.back();
  else if(f==='pasfini'){const c=S.fait,q=(S.file||[]).findIndex(y=>y.a==='done'&&y.d.n===c.n&&y.d.a===c.a);if(q>=0){S.file.splice(q,1);for(const y of S.k.me||[])if(y[0]===c.n&&y[1]===c.a)y[3]=1;ouvrir(c)}else api('undo',{dev,n:c.n,a:c.a,b:c.b}).then(r=>{if(r.e){S.fait=null;avis(t('deja'));dessiner()}else{S.pr=(S.pr||[]).concat(c.n+':'+c.a);recevoir(r);ouvrir(c)}}).catch(()=>avis(t('reseau')))}
  else if(f==='retirer'){const c=x.n+':'+x.a;S.dm=(S.dm||[]).filter(y=>y!==c);envoyer('back',{n:x.n,a:x.a},1);S.k.me=(S.k.me||[]).filter(y=>y[0]+':'+y[1]!==c);dessiner();tic()}
- else if(f==='arret')arreter();else if(f==='signe')repondre();
+ else if(f==='arret')arreter();else if(f==='signe')repondre();else if(f==='reessayer'){vue='';entrer()}
  else if(f==='annuler'){choixFin=0;marquer();dessiner()}
  else if(f==='valider')relayer(choixFin);else if(f==='rien')relayer(0);
  else if(f==='fini'){const i=ici();if(avancement()>.93||!i)finir();else feuille(`<h2>${t('sur1')}</h2><p>${t('sur2',ref(i))}</p>${bouton('oui',t('oui'),'k-vert')}${bouton('non',t('non'),'k-lien')}`,y=>{if(y==='oui')finir()})}
@@ -266,7 +274,7 @@ function entrer(){
  const m=location.hash.slice(1).toUpperCase().match(/^([A-HJKMNP-Z2-9]{6})(?:\/(TV|\d{1,4}))?$/),c=m?m[1]:'',h=m?m[0]:'';
  if(h===adresse&&vue)return;adresse=h;clearTimeout(horloge);
  code=c;tv=!!(m&&m[2]==='TV');billet=m&&!tv?+m[2]||0:0;S=c?lit(c,{}):{};S.pos=S.pos||{};S.file=S.file||[];avant=null;echec=0;vue='choix';memo={};voulu=null;H.classList.toggle('tv',tv);
- dessiner();
+ lent=0;setTimeout(()=>{lent=1;dessiner()},4500);dessiner();
  // Retour après fermeture : la lecture en cours se rouvre là où elle s'était arrêtée.
  if(c&&!tv&&S.k&&S.cur&&!billet)ouvrir(S.cur);
  occupe=false;tic();

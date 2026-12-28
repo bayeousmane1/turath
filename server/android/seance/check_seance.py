@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from controles import THEMES, attendre as patienter, lisible, poser_theme
+from kamil.check_kamil import PONT as PONT_KAMIL  # le serveur du Khatm Kamil, joué dans la page : le détour de la fiche y crée un vrai Kamil
 
 SITE = 'https://bayeousmane1.github.io/turath/'
 AUTRE = 'x' * 24  # le secret d'un autre organisateur, pour jouer une séance reçue
@@ -59,7 +60,7 @@ def check_seance(browser, route, entry, width, height, capture):
         p.on('console', lambda m: print('console', m.type, m.text[:300]))
     p.route('**/*', route)
     p.set_default_timeout(8000)
-    p.add_init_script(COEUR + PONT)
+    p.add_init_script(COEUR + PONT + PONT_KAMIL)
     vue = lambda n: capture(p, f'sn-{n}-{width}')
     texte = lambda s: ' '.join(p.locator(s).first.text_content().split())
     js = p.evaluate
@@ -296,6 +297,36 @@ def check_seance(browser, route, entry, width, height, capture):
     aller('#seance/' + ident, "!!document.querySelector('#sn-liens')")
     assert kamil() == 'KAM234' and not p.locator('#sn-dialogue').count()
     js("sessionStorage.removeItem('turath.seance.retour')")
+    # Le détour en entier, sans rien simuler : le formulaire du Kamil dit pour quelle séance il sera créé et porte son nom ;
+    # sans Internet il ne promet rien ; créé en ligne, il ramène sur la fiche, où il est rattaché, sans écran de plus derrière soi.
+    partir()
+    assert attendre(p, "!!document.querySelector('#km-seance .km-seance')")
+    assert texte('#km-seance') == 'Ce Kamil sera rattaché à votre séance « Veillée d’essai ». Vous y reviendrez dès qu’il sera créé.', texte('#km-seance')
+    assert texte('.km [data-k=creer]') == 'Créer et revenir à la séance' and p.locator('#km-titre').input_value() == 'Veillée d’essai'
+    assert js("document.querySelector('.km-nouveau').firstElementChild.id") == 'km-seance'
+    lisible(p, '#km-seance', ('détour, formulaire du Kamil', width))
+    tient('détour-kamil')
+    vue('detour-kamil')
+    p.locator('.km [data-k="net:local"]').click()
+    assert texte('#km-seance').startswith('Un Kamil sans Internet ne peut pas être rattaché à votre séance « Veillée d’essai ».') and texte('.km [data-k=creer]') == 'Créer et afficher le QR Code'
+    p.locator('.km [data-k="net:web"]').click()
+    assert texte('.km [data-k=creer]') == 'Créer et revenir à la séance'
+    pas = js('history.length')
+    p.locator('.km [data-k=creer]').click()
+    assert attendre(p, "location.hash==='#seance/" + ident + "'&&!!document.querySelector('#sn-liens')"), js('location.hash')
+    avis('« Veillée d’essai » est rattaché à l’étape « Khatm Kamil ».')
+    cree = js("Object.keys(__km.tous)")
+    assert len(cree) == 1 and attendre(p, "__srv.salles.SNA234.f.e[1].c===Object.keys(__km.tous)[0]") and f'Veillée d’essai · {cree[0]}' in texte('#sn-liens .sn-lie'), cree
+    assert js('history.length') == pas and repere() is None, 'le retour ne laisse aucun écran de plus derrière soi'
+    # Sans repère, le formulaire du Kamil est celui de toujours.
+    aller('#kamil/nouveau', "!!document.querySelector('.km [data-k=creer]')")
+    assert not p.locator('#km-seance').count() and texte('.km [data-k=creer]') == 'Créer et afficher le QR Code' and p.locator('#km-titre').input_value() == ''
+    aller('#seance/' + ident, "!!document.querySelector('#sn-liens')")
+    geste('rattacher')
+    assert attendre(p, "!!document.querySelector('#sn-dialogue .sn-choix')")
+    p.locator('#sn-dialogue .sn-choix button[data-c=KAM234]').click()
+    avis('C’est rattaché')
+    assert attendre(p, "__srv.salles.SNA234.f.e[1].c==='KAM234'")
 
     # Le Kamil n'est plus sur cet appareil : la fiche mène alors à la page des participants.
     js("const v=localStorage.getItem('turath.kamil.essai');v?localStorage.setItem('turath.kamil.1',v):localStorage.removeItem('turath.kamil.1');localStorage.removeItem('turath.kamil.essai')")

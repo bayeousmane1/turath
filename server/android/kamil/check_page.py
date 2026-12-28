@@ -1,4 +1,4 @@
-"""Essais de la page des participants dans un navigateur : prises simultanées, relais, coupures de réseau, noms, demandes, langues, écran TV.
+"""Essais de la page des participants dans un navigateur : prises simultanées, relais, coupures de réseau, serveur qui tarde ou refuse, noms, demandes, langues, écran TV.
 Usage : python3 check_page.py [dossier de captures] [lecture|noms|demandes|ecrans]. Le serveur d'essai emploie le moteur de l'application (ou le SQL si KAMIL_PG est défini)."""
 from pathlib import Path
 import json
@@ -19,6 +19,7 @@ SHOTS = next((Path(a) for a in sys.argv[1:] if a != PART), None)
 BOUNDS = json.loads((HERE / 'bornes.json').read_text())
 RPC = re.search(r"fetch\(LOCAL\?'/api':'([^']+)'", (SITE / 'index.html').read_text(encoding='utf-8'))[1]
 MARK = re.compile('\u00a0?۝[٠-٩]+')
+CROWD = 'Beaucoup de monde, ou réseau lent. Votre demande repart toute seule, gardez la page ouverte.'
 
 
 def ask(route, body=None):
@@ -58,6 +59,11 @@ def until(page, expression, seconds=9):
         page.wait_for_timeout(60)
 
 
+def refuse(context, status):
+    """Le serveur ne répond plus (0) ou répond qu'il refuse (429, trop de demandes) : seules les demandes de cette page sont touchées."""
+    context.route('**/api', (lambda route: route.fulfill(status=status, body='')) if status else (lambda route: route.abort()))
+
+
 def capture(page, name, full=False):
     # Sur téléphone, innerWidth s'élargit avec le contenu : la vraie limite est la largeur de l'écran.
     width, limit = page.evaluate('document.documentElement.scrollWidth'), page.viewport_size['width']
@@ -78,8 +84,10 @@ def main():
         with sync_playwright() as play:
             browser = play.chromium.launch()
 
-            def phone(url, width=393, height=852, language='fr-FR', workers='block', online=False):
+            def phone(url, width=393, height=852, language='fr-FR', workers='block', online=False, refused=None):
                 context = browser.new_context(viewport={'width': width, 'height': height}, locale=language, has_touch=True, is_mobile=True, service_workers=workers)
+                if refused is not None:
+                    refuse(context, refused)
                 if online:
                     context.route(RPC, lambda route: route.fulfill(body=ask('/api', route.request.post_data_buffer), content_type='application/json',
                                                                   headers={'Access-Control-Allow-Origin': '*'}))
@@ -92,6 +100,9 @@ def main():
 
             if PART in ('', 'lecture'):
                 reading(browser, phone)
+                opening(phone)
+                full(phone)
+                crowded(phone)
             if PART in ('', 'noms'):
                 names(phone)
             if PART in ('', 'demandes'):
@@ -181,6 +192,9 @@ def reading(browser, phone):
     winner.wait_for_selector('.k-merci')
     winner.wait_for_timeout(700)
     assert '"file":[{"a":"back"' in winner.evaluate('JSON.stringify(Object.values(localStorage)).replaceAll(String.fromCharCode(92),"")')
+    # Le téléphone a du réseau : la note parle du monde, pas d'une panne, et la pastille reste « En direct ».
+    until(winner, "document.querySelector('#fil').textContent.includes('Beaucoup de monde, ou réseau lent')")
+    assert 'Pas de réseau' not in winner.inner_text('#fil') and 'En direct' in winner.inner_text('#direct')
     assert (1852, 2029) not in KAMIL_PARTS(code)
     ask('/coupe?0')
     winner.evaluate("dispatchEvent(new Event('online'))")
@@ -258,6 +272,108 @@ def reading(browser, phone):
         page.wait_for_selector('.kl-texte')
     assert len({p.inner_text('.l-t b') for p in crowd}) == 5
     print('PASS boucle, billet, pause, clôture, code saisi, titre protégé, parts distribuées')
+
+
+def opening(phone):
+    """Ouverture : le serveur ne répond pas (0), ou répond qu'il refuse (429). Rien ne s'affiche d'abord ; après quatre à cinq secondes, une phrase et « Réessayer »."""
+    code, admin, starts = kamil()
+    for status, sentence in ((0, 'Pas de réseau. Nouvel essai…'), (429, CROWD)):
+        page = phone(f'#{code}', 360, 740, refused=status)
+        page.wait_for_selector('#patience')
+        assert page.inner_text('#patience') == 'Khatm Kamil' and page.locator('[data-f=reessayer]').count() == 0
+        # L'instant où le bouton paraît est noté dans la page elle-même, depuis son ouverture : jamais avant quatre secondes, et sans tarder (la marge couvre une machine de compilation chargée).
+        page.evaluate("(f=>{f();new MutationObserver(f).observe(document.body,{childList:true,subtree:true})})(()=>{if(!window.paru&&document.querySelector('[data-f=reessayer]'))window.paru=performance.now()})")
+        until(page, 'window.paru')
+        assert 4000 <= page.evaluate('window.paru') <= 9000, page.evaluate('window.paru')
+        assert page.inner_text('#patience p') == sentence, page.inner_text('#patience')
+        assert page.inner_text('[data-f=reessayer]') == 'Réessayer' and page.locator('[data-f=donner]').count() == 0
+        assert page.evaluate("document.querySelector('[data-f=reessayer]').getBoundingClientRect().height") >= 44
+        capture(page, f'ouverture-{status}')
+        if status:
+            # La phrase dit vrai : sans rien toucher, la page s'ouvre quand le serveur répond de nouveau (les essais s'espacent de vingt secondes au plus).
+            page.context.unroute('**/api')
+            page.wait_for_selector('[data-f=donner]', timeout=22000)
+        else:
+            # « Réessayer » refait la demande tout de suite ; si rien ne répond encore, la page reprend son attente.
+            with page.expect_request('**/api', timeout=2500):
+                page.click('[data-f=reessayer]')
+            assert page.inner_text('#patience') == 'Khatm Kamil'
+            page.context.unroute('**/api')
+            page.wait_for_selector('[data-f=donner]', timeout=12000)
+        assert page.locator('#patience').count() == 0
+        page.context.close()
+    print('PASS ouverture qui dure : une phrase et « Réessayer », puis le Kamil s’ouvre')
+
+
+def full(phone):
+    """Toutes les parts sont prises : le trente et unième invité le lit d'abord ; son nom n'est demandé que lorsqu'une part se libère."""
+    code, admin, starts = kamil(names=1)
+    taken = [api('take', c=code, dev=token(f'plein{i}'), q='1', nom='Awa')['part'] for i in range(30)]
+    late = phone(f'#{code}', 360, 740)
+    late.wait_for_selector('#corps .k-note')
+    assert 'Toutes les parts sont prises' in late.inner_text('#corps .k-note') and late.locator('#fqui').count() == 0
+    assert late.evaluate("document.querySelector('#corps .k-note').getBoundingClientRect().bottom<=innerHeight"), 'la phrase se lit sans faire défiler'
+    capture(late, 'complet')
+    api('back', c=code, dev=token('plein20'), n=taken[20][0], a=taken[20][1])
+    late.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    late.wait_for_selector('#fqui [name=nom]')
+    assert late.locator('[data-f=donner]').count() == 1 and 'Toutes les parts sont prises' not in late.inner_text('#corps')
+    print('PASS plus de part : la phrase d’abord, le nom seulement quand une part se libère')
+    # La dernière part s'en va pendant que l'invité écrit son nom : la fiche ne lui est pas retirée des doigts, et ce qu'il a écrit reste.
+    late.click('#fqui [name=nom]')
+    late.keyboard.type('Mame Diarra')
+    api('take', c=code, dev=token('plein30'), q='1', nom='Awa')
+    late.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    late.wait_for_selector('#corps .k-note')
+    assert 'Toutes les parts sont prises' in late.inner_text('#corps .k-note')
+    assert late.locator('#fqui').count() == 1, 'la fiche du nom a disparu pendant la frappe'
+    assert late.input_value('#fqui [name=nom]') == 'Mame Diarra' and late.evaluate('document.activeElement.name') == 'nom'
+    # Le nom donné, la fiche s'en va ; la phrase reste.
+    late.keyboard.press('Enter')
+    until(late, "!document.querySelector('#fqui')")
+    assert 'Toutes les parts sont prises' in late.inner_text('#corps .k-note')
+    late.context.close()
+    print('PASS dernière part prise pendant la frappe : la fiche reste, le nom écrit aussi')
+
+
+def crowded(phone):
+    """Le serveur répond, mais refuse (trop de demandes), ici après une première demande perdue en route :
+    la page ne parle pas de réseau, reste « En direct », et refait la même demande toute seule."""
+    code, admin, starts = kamil()
+    sent = []
+
+    def count(action):
+        return [a for a, q in sent].count(action)
+
+    def refusing(route):
+        body = json.loads(route.request.post_data)
+        sent.append((body['p_action'], body['p_data'].get('q')))
+        if body['p_action'] == 'take' and count('take') == 1:
+            route.abort()
+        else:
+            route.fulfill(status=429, body='')
+
+    page = phone(f'#{code}', 360, 740)
+    page.wait_for_selector('[data-f=donner]')
+    page.context.route('**/api', refusing)
+    page.click('[data-f=donner]')
+    until(page, f"document.querySelector('#avis').textContent==={json.dumps(CROWD)}")
+    assert 'on' in page.get_attribute('#avis', 'class')
+    end = time.time() + 20
+    while count('take') < 3 or count('state') < 2:
+        assert time.time() < end, sent
+        page.wait_for_timeout(100)
+    assert len({q for a, q in sent if a == 'take'}) == 1, 'la même demande, avec le même jeton'
+    assert 'En direct' in page.inner_text('#direct') and not any(x in page.inner_text('body') for x in ('Pas de réseau', 'Hors ligne')), page.inner_text('#direct')
+    assert page.locator('.kl-texte').count() == 0 and '1' not in api('state', c=code)['rd'][0][2]
+    capture(page, 'foule')
+    page.context.unroute('**/api')
+    # Après deux refus, l'essai suivant part 9 à 13,5 secondes plus tard : les essais s'espacent tant que le refus dure.
+    page.wait_for_selector('.kl-texte', timeout=22000)
+    page.wait_for_timeout(400)
+    assert api('state', c=code)['rd'][0][2].count('1') == 1, 'une seule part pour une seule demande'
+    page.context.close()
+    print('PASS serveur qui refuse : dit comme tel, la demande repart seule et ne donne qu’une part')
 
 
 def names(phone):

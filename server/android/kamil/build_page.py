@@ -19,7 +19,9 @@ def compact(source, css=False):
     else:
         source = re.sub(r'^\s*/\*.*?\*/\s*$', '', source, flags=re.S | re.M)
     lines = (line.strip() for line in source.splitlines())
-    return '\n'.join(line for line in lines if line and not line.startswith('//'))
+    text = '\n'.join(line for line in lines if line and not line.startswith('//'))
+    # Styles : après une accolade, un point-virgule ou une virgule, le saut de ligne ne sépare rien. L'enlever allège la page sans changer une règle.
+    return re.sub(r'(?<=[{};,])\n', '', text) if css else text
 
 
 def digest(text):
@@ -29,8 +31,9 @@ def digest(text):
 def build():
     config = json.loads(re.search(r'Object\.freeze\((\{.*?\})\)', (HERE.parent / 'community-config.mjs').read_text(), re.S)[1])
     assert config['key'].startswith('sb_publishable_')
+    # L'ordre qui se compresse le mieux, pour rester sous la limite de poids : vues.js après commun.js dont il se sert, page.js en dernier.
     js = '\n'.join(compact((HERE / name).read_text(encoding='utf-8')) for name in
-                   ('commun.js', 'vues.js', 'qr.js', 'page/langues.js', 'page/page.js'))
+                   ('page/langues.js', 'commun.js', 'qr.js', 'vues.js', 'page/page.js'))
     js = re.sub(r"\nif\(typeof module!=='undefined'\)module\.exports=\w+;", '', js)
     js = js.replace('__API__', config['url'] + '/rest/v1/rpc/community_kamil').replace('__CLE__', config['key'])
     css = compact(''.join((HERE / name).read_text(encoding='utf-8') + '\n' for name in ('vues.css', 'page/page.css')), css=True)
