@@ -13,6 +13,17 @@ Tout se fait depuis un téléphone : la Play Console dans le navigateur, et la c
 
 Compte environ trois semaines entre le premier envoi et l'ouverture à tous : 14 jours de test, puis l'examen de Google.
 
+### Ouvrir le compte développeur
+
+| La Play Console demande | Réponse |
+|---|---|
+| Type de compte | **Personnel**. Un compte « Organisation » exige un numéro D-U-N-S, que seule une structure enregistrée possède. |
+| Nom du développeur | Le nom affiché sous l'application sur le Play Store. Il se choisit librement et peut être changé plus tard. |
+| Site Web | `https://bayeousmane1.github.io/turath/app/` : l'édition web, déjà en ligne. Garde bien `app/` à la fin tant que la page d'accueil du site n'est pas publiée. |
+| Adresse e-mail de contact | L'adresse réservée à TURÂTH, si elle existe déjà ; sinon la tienne, à remplacer ensuite. |
+
+Google vérifie ensuite ton identité, puis ton appareil avec l'application Play Console pour Android. Le compte s'ouvre après ces vérifications.
+
 ## 2. Le fichier à envoyer
 
 Le Play Store prend un fichier `.aab` signé. La compilation GitHub le signe elle-même dès qu'elle connaît la clé d'envoi.
