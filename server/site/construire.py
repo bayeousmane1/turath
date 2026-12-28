@@ -120,7 +120,9 @@ def demande():
     for nom, texte in f.items():
         assert 'sb_secret_' not in texte and 'service_role' not in texte, nom
     assert 'sb_publishable_' in f['community-config.mjs']
-    return {'compte/demande/' + nom: texte for nom, texte in f.items()}
+    # Réduits comme le reste du site : plus légers à charger. Les noms de premier niveau restent, et la page se comporte de même.
+    reduit = lambda nom, texte: texte if nom.endswith('.html') else reduire('css' if nom.endswith('.css') else 'js', texte).strip() + '\n'
+    return {'compte/demande/' + nom: reduit(nom, texte) for nom, texte in f.items()}
 
 
 def qr(adresse):
