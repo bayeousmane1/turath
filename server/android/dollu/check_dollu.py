@@ -425,5 +425,50 @@ def check_dollu(browser, route, entry, width, height, capture):
     geste('supprimer-oui', '#dl-dialogue')
     avis('Dollu supprimé.')
     assert js("__base('dollus').then(l=>l.length)") == 0 and js('__rappels.l') == []
+    # Coller ou écrire un texte : un recueil neuf n'a besoin ni d'un fichier ni d'une autre rubrique.
+    p.wait_for_selector('#dl [data-do="nouveau"]')
+    geste('nouveau', n=0)
+    p.fill('#dl-dialogue input[name=t]', 'Recueil écrit')
+    p.locator('#dl-dialogue form button').click()
+    p.wait_for_selector('#dl-dialogue [data-do="ecrire"]')
+    assert [' '.join(x.split()) for x in p.locator('#dl-dialogue .dl-choix strong').all_text_contents()] == ['Un PDF', 'Des photos', 'Coller ou écrire un texte']
+    # Le troisième choix a la même allure que les deux premiers.
+    assert js("(()=>{const f=e=>{const c=getComputedStyle(e);return[c.fontSize,c.fontWeight,c.borderColor,c.minHeight].join()},l=[...document.querySelectorAll('#dl-dialogue .dl-choix')];return f(l[0])===f(l[2])})()")
+    tient('ajout, recueil neuf')
+    themes('ajout, recueil neuf', '#dl-dialogue')
+    geste('ecrire', '#dl-dialogue')
+    p.wait_for_selector('#dl-dialogue textarea')
+    tient('écrire')
+    themes('écrire', '#dl-dialogue')
+    # Un texte fait seulement d'espaces est refusé : la feuille reste ouverte et rien n'est rangé.
+    p.fill('#dl-dialogue input[name=t]', 'Le pont <b>du</b> soir')
+    p.fill('#dl-dialogue textarea', '  \n \n')
+    p.locator('#dl-dialogue form button').click()
+    avis('Ce texte est vide.')
+    assert p.locator('#dl-dialogue textarea').count() == 1 and js("__base('dollus').then(l=>l[0].textes.length)") == 0
+    # Un lien n'a pas sa place dans un titre.
+    p.fill('#dl-dialogue textarea', 'Une ligne')
+    p.fill('#dl-dialogue input[name=t]', 'voir https://exemple.invalid/x')
+    p.locator('#dl-dialogue form button').click()
+    avis('Écris un titre, sans lien.')
+    assert p.locator('#dl-dialogue textarea').count() == 1 and js("__base('dollus').then(l=>l[0].textes.length)") == 0
+    # Seize lignes séparées par des lignes vides : deux pages, quatorze lignes au plus par page ; les lignes vides ne comptent pas.
+    p.fill('#dl-dialogue input[name=t]', 'Le pont <b>du</b> soir')
+    p.fill('#dl-dialogue textarea', '\n\n'.join(f'  Ligne {i} du pont <i>de</i> bois ' for i in range(1, 17)))
+    vue('ecrire')
+    p.locator('#dl-dialogue form button').click()
+    p.wait_for_selector('#dl .dl-texte[data-t]')
+    assert not p.locator('#dl-dialogue').count() and not p.locator('#dl b, #dl i:not([class]):not([data-large])').count(), 'un titre écrit reste du texte'
+    assert 'Le pont <b>du</b> soir' in texte('.dl-texte') and 'Depuis l’appli · 2 pages' in texte('.dl-texte'), texte('.dl-texte')
+    garde = js("__base('dollus').then(async l=>{const t=l[0].textes[0];return[l.length,l[0].textes.length,t.source,t.ref,t.pages,(await __base('pages',t.id+':1')).lignes.length,(await __base('pages',t.id+':2')).lignes.join('|')]})")
+    assert garde == [1, 1, 'appli', '', 2, 14, 'Ligne 15 du pont <i>de</i> bois|Ligne 16 du pont <i>de</i> bois'], garde
+    # À la lecture, chaque ligne est restée une ligne, et le texte reste du texte.
+    p.locator('.dl-heros a.dl-or').click()
+    p.wait_for_selector('.dl-l-texte p')
+    assert texte('#dl-l-titre') == 'Le pont <b>du</b> soir' and 'Page 1 / 2' in texte('#dl-l-sous')
+    assert p.locator('.dl-l-texte p').count() == 14 and texte('.dl-l-texte p') == 'Ligne 1 du pont <i>de</i> bois' and not p.locator('.dl-l-texte :is(b,i)').count()
+    tient('lecteur, texte écrit')
+    p.locator('[data-l="quitter"]').click()
+    p.wait_for_selector('.dl-heros h2')
     assert not erreurs, erreurs
     p.close()

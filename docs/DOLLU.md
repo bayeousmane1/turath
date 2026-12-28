@@ -1,12 +1,12 @@
 # Mes Dollu et Distribution Qaṣâ'id
 
-Dans Livres, ouvre l'onglet Dollu. Deux écrans s'y trouvent : **Mes Dollu**, tes recueils à réciter régulièrement, et **Distribution Qaṣâ'id**, pour répartir des récitations dans un cercle. Sans partage, tout reste sur ton appareil.
+Sur l'accueil, ouvre la carte **Mes Dollu et distribution** ; ou, dans Livres, l'onglet Dollu. Deux écrans s'y trouvent : **Mes Dollu**, tes recueils à réciter régulièrement, et **Distribution Qaṣâ'id**, pour répartir des récitations dans un cercle. Sans partage, tout reste sur ton appareil.
 
 ## Mes Dollu
 
 Un Dollu réunit plusieurs textes dans l'ordre où tu les récites.
 
-- **Ajouter.** « Ajouter PDF / Appli » prend un PDF, des photos de pages, un texte déjà présent dans tes livres, ou seulement un titre. Chaque texte garde ses pages ; le Dollu les numérote à la suite, d'un bout à l'autre.
+- **Ajouter.** « Ajouter PDF / Appli » prend un PDF, des photos de pages, un texte que tu colles ou écris sur place (quatorze lignes par page), un texte déjà présent dans tes livres, ou seulement un titre. Chaque texte garde ses pages ; le Dollu les numérote à la suite, d'un bout à l'autre.
 - **Lire.** « Ouvrir & Lire » reprend à la page laissée. On tourne en glissant, avec les flèches ou au clavier ; la lune adoucit la page pour le soir, et l'écran reste allumé.
 - **Organiser.** Les textes se déplacent, se renomment et se retirent sans toucher aux autres.
 - **Planning.** Touche les jours où tu récites ce Dollu, puis jusqu'à quatre heures. « Semaine : 4 / 7 jours » compte les jours prévus où tu es allé jusqu'à la dernière page.

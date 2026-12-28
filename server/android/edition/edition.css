@@ -26,6 +26,11 @@ body[data-space=home] .workspace>main{padding-top:0}
 .t-day time{font-weight:550;font-size:15px;color:var(--muted)}
 .t-day time:first-letter{ text-transform:uppercase }
 .t-day a{font-size:14px;color:var(--muted)}
+.t-bienvenue{margin:0 0 14px;font:400 15px/1.5 system-ui,sans-serif;color:var(--muted);text-wrap:pretty}
+.t-bienvenue b{color:var(--text);font-weight:650}
+.t-home>.pr-vierge{margin:0 0 12px}
+.t-dahira{margin-top:12px;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:650px){.t-dahira{grid-template-columns:1fr}}
 .t-home .t-hero{position:relative;display:flex;align-items:center;min-height:clamp(260px,33vw,366px);padding:clamp(25px,4.7vw,60px);background:#092f2e;border-radius:var(--curve);isolation:isolate;overflow:hidden;border:0;box-shadow:0 12px 30px -15px #082f3044}
 .t-hero .t-landscape{position:absolute;height:100%;width:100%;inset:0;z-index:-2}
 .t-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#082f2ec4,transparent 65%)}

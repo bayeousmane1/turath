@@ -1,13 +1,26 @@
 /* L'accueil et la recherche générale. */
 const RACCOURCIS=[['apprendre','apprendre','Apprendre'],['mushaf','page','Mushaf Warsh'],['wirds','star','Wirds'],['kamil','kamil','Khatm Kamil'],['qasaid','qasaid','Qaṣâ’id'],['quran/collection','audio','Récitants']];
+/* Les outils du dahira sans carte à eux se rangent sous celle du Khatm Kamil. */
+const DAHIRA=[['seance','seance','Séance de dahira','Le programme du soir, un seul QR Code pour tous'],['dollu','read','Mes Dollu et distribution','Tes recueils à réciter, à partager avec ton cercle']];
+/* La première fois, une phrase dit ce qu'est TURÂTH ; elle reste le temps de cette première visite. */
+const ACCUEIL_VU='turath.accueil.vu';let premiereVisite=null;
+function bienvenue(commence){
+  if(premiereVisite===null){
+    try{premiereVisite=!commence&&!localStorage.getItem(ACCUEIL_VU);localStorage.setItem(ACCUEIL_VU,'1')}catch{premiereVisite=false}
+  }
+  return premiereVisite?'<p class="t-bienvenue"><b>Bienvenue.</b> Le Coran avec son sens, les heures de prière, les wirds et les outils du dahira. Tout est gratuit, sans publicité.</p>':'';
+}
 function accueil(){
   if(Famille.on())return Famille.home();
   const q=Quran.reading(),v=q.current,s=q.corpus.data.surahs[v.s-1],commence=v.key!=='1:1'||q.started;
   const date=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
   const court=RACCOURCIS.filter(([c])=>present(c)).slice(0,6);
+  const outils=DAHIRA.filter(([c])=>present(c)).map(l=>utility(...l)).join(''),dahira=outils&&`<div class="t-dahira">${outils}</div>`;
+  // L'invitation des heures de prière n'est pas dans cette suite : tant que la ville n'est pas choisie, elle tient la place qu'elles auront, tout en haut.
+  const cartes=[...espaces].filter(([n])=>n!=='prieres').map(([n,x])=>(x.accueil?.()||'')+(n==='kamil'?dahira:'')).join('')+(espaces.has('kamil')?'':dahira);
   return `<section class="t-home">
     <div class="t-day">${tous('jour')[0]?.(date)||`<time>${e(date)}</time>`}<a href="#trouver">${icon('search',18)} Rechercher</a></div>
-    ${[...espaces.values()].map(x=>x.aujourdhui?.()||'').join('')}
+    ${bienvenue(commence)}${[...espaces.values()].map(x=>x.aujourdhui?.()||'').join('')}${espaces.get('prieres')?.accueil?.()||''}
     <section class="daily-hero t-hero">${skyline('touba')}
       <div class="t-copy"><p class="t-kicker">${commence?'Reprendre le Coran':'Le Saint Coran'}</p>
         <h1>${e(s.name)}</h1>
@@ -20,7 +33,7 @@ function accueil(){
     <a class="t-live" href="#quran/live-intelligent"><span class="t-wave">${icon('live',30)}</span>
       <span><strong>Direct intelligent</strong><small>Suivre une récitation, avec le sens</small></span>
       <span class="t-launch">${icon('play',21)}</span></a>
-    ${[...espaces.values()].map(x=>x.accueil?.()||'').join('')}
+    ${cartes}
     <div id="t-suite"></div>
     ${section('Sur cet appareil')}
     <div class="t-grid">${nativeEdition?utility('/actions/pdf','pdf','Ouvrir un PDF')+utility('/actions/audio','audio','Écouter un fichier'):''}

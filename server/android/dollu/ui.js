@@ -55,15 +55,18 @@ async function textesAppli(){
  try{l.push(...(await Livres.liste()).filter(f=>f.type==='texte').map(f=>({ref:f.id,titre:f.titre,sous:f.auteur||'Texte'})))}catch{}
  return l
 }
-async function depuisAppli(ref,titre){
- const o=uneOeuvre(ref);
- const lignes=(o?(await Oeuvres.vers(o)||[]).map(v=>[v[0],v[1]].filter(Boolean).join('   ')):(await Livres.texte(ref)||[]).filter(p=>p[3]!==2).flatMap(p=>String(p[0]??p).split('\n')))
-  .map(l=>[...String(l).trim()].slice(0,400).join('')).filter(Boolean);
+/* Des lignes deviennent des pages à lire, quatorze par page : un texte de l'application, ou un texte collé ou écrit ici. */
+async function enPages(brut,ref,titre){
+ const lignes=brut.map(l=>[...String(l).trim()].slice(0,400).join('')).filter(Boolean);
  if(!lignes.length)throw Error('Ce texte est vide.');
  if(lignes.length>LIGNES*200)throw Error('Ce texte est trop long pour un Dollu.');
  const id=D.hasard(10);let n=0;
  for(let i=0;i<lignes.length;i+=LIGNES)await M.poserPage(id,++n,{k:'x',lignes:lignes.slice(i,i+LIGNES)});
  return{id,source:'appli',ref:D.texte(ref,80),titre:D.texte(titre,80)||'Texte',pages:n}
+}
+async function depuisAppli(ref,titre){
+ const o=uneOeuvre(ref);
+ return enPages(o?(await Oeuvres.vers(o)||[]).map(v=>[v[0],v[1]].filter(Boolean).join('   ')):(await Livres.texte(ref)||[]).filter(p=>p[3]!==2).flatMap(p=>String(p[0]??p).split('\n')),ref,titre)
 }
 
 /* ── Le partage en ligne ── */
@@ -260,6 +263,7 @@ async function feuilleAjout(){
   ${d?`<div class="dl-reglage dl-but"><span>À réciter</span><div class="dl-pas"><button data-do="but" data-d="-1" aria-label="Une fois de moins">${ic('moins',18)}</button><output id="dl-but">${but}</output><button data-do="but" data-d="1" aria-label="Une fois de plus">${ic('plus',18)}</button></div><span>fois</span></div>`:''}
   <label class="dl-choix">${ic('livre',24)}<span><strong>Un PDF</strong><small>Chaque page devient une page à lire</small></span><input type="file" data-depot="pdf" accept="application/pdf"></label>
   <label class="dl-choix">${ic('livres',24)}<span><strong>Des photos</strong><small>Les pages d’un livre, dans l’ordre</small></span><input type="file" data-depot="photos" accept="image/*" multiple></label>
+  <button class="dl-choix" data-do="ecrire">${ic('rang',24)}<span><strong>Coller ou écrire un texte</strong><small>Il se range en pages, quatorze lignes par page</small></span></button>
   ${d?`<form class="dl-choix dl-titre" data-form="titre"><span><strong>Seulement un titre</strong><small>Chacun la lit dans son propre livre</small></span><input type="text" name="t" maxlength="80" placeholder="Nom de la qaṣîda" required><button class="dl-contour">Ajouter</button></form>`:''}
   <h3>Depuis l’application</h3><div id="dl-appli"><p class="dl-note">Recherche des textes…</p></div>`);
  const l=await textesAppli(),z=$('#dl-appli');
@@ -299,6 +303,7 @@ async function salle(code){
 /* ── Les gestes ── */
 const GESTES={
  fermer:fermerDialogue,
+ ecrire(){dialogue(`<h2>Coller ou écrire un texte</h2><form data-form="ecrit"><label class="dl-champ"><span>Titre</span><input type="text" name="t" maxlength="80" required autocomplete="off"></label><label class="dl-champ"><span>Texte</span><textarea name="x" rows="9" required dir="auto" placeholder="Colle ou écris le texte ici. Chaque ligne reste une ligne."></textarea></label><button class="dl-or">Ajouter ${ic('fleche',17)}</button></form>`).querySelector('input').focus()},
  nouveau(){dialogue(`<h2>Nouveau Dollu</h2><form data-form="dollu"><label class="dl-champ"><span>Son nom</span><input type="text" name="t" maxlength="60" minlength="2" required placeholder="Dollu du vendredi" autocomplete="off"></label><button class="dl-or">Créer ${ic('fleche',17)}</button></form>`).querySelector('input').focus()},
  nouvelle(){dialogue(`<h2>Nouvelle distribution</h2><form data-form="salle"><label class="dl-champ"><span>Son nom</span><input type="text" name="t" maxlength="60" minlength="2" required placeholder="Partage Qaṣâ’id · Dahira" autocomplete="off"></label>
    <label class="dl-radio"><input type="radio" name="m" value="ligne" checked><span><strong>En ligne</strong><small>Un lien et un QR : chacun prend sur son téléphone</small></span></label>
@@ -358,7 +363,8 @@ const FORMULAIRES={
  async heures(f){const d=await actif();d.plan.heures=[...new Set([0,1,2,3].map(k=>f['h'+k].value).filter(Boolean))].sort();await M.sauver(d);await reglerRappels(false).catch(()=>{});fermerDialogue();mount('dollu')},
  async renommer(f){const d=await actif(),t=D.texte(f.t.value,60);if(t.length<2)return;d.titre=t;await M.sauver(d);await reglerRappels(false).catch(()=>{});fermerDialogue();mount('dollu')},
  async nommer(f){const d=await actif(),t=d.textes.find(x=>x.id===f.dataset.id),n=D.texte(f.t.value,80);if(!t||!n)return;t.titre=n;await M.sauver(d);fermerDialogue();mount('dollu')},
- async titre(f){const t=D.texte(f.t.value,80);if(!t||D.lien(t)){notice('Écris le nom de la qaṣîda, sans lien.');return}await poser({id:D.hasard(10),source:'appli',ref:'',titre:t,pages:0})}
+ async titre(f){const t=D.texte(f.t.value,80);if(!t||D.lien(t)){notice('Écris le nom de la qaṣîda, sans lien.');return}await poser({id:D.hasard(10),source:'appli',ref:'',titre:t,pages:0})},
+ async ecrit(f){const t=D.texte(f.t.value,80);if(!t||D.lien(t)){notice('Écris un titre, sans lien.');return}const b=f.querySelector('button');if(b.disabled)return;b.disabled=true;try{await poser(await enPages(String(f.x.value).split('\n'),'',t))}finally{b.disabled=false}}
 };
 const dedans=x=>x.closest?.('#dl,#dl-dialogue');
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-do]');if(!b||!dedans(b)||b.matches('input[type=checkbox]'))return;const g=GESTES[b.dataset.do];if(g)Promise.resolve().then(()=>g(b)).catch(erreur)});

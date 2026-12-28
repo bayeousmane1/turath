@@ -2,7 +2,7 @@
 
 Une soirée, un seul lien. La **Séance** réunit sur une fiche le programme du soir et ce qu'il ouvre : le Khatm Kamil, le Dollu, la Distribution Qaṣâ'id. Un seul QR Code à l'entrée, ou un seul message sur WhatsApp, suffit pour tout le monde.
 
-Dans l'application : menu **Plus**, puis **Séance de dahira**. Sans partage, tout reste sur ton appareil.
+Dans l'application : sur l'accueil, la carte **Séance de dahira**, sous celle du Khatm Kamil. Elle est aussi dans le menu **Plus**. Sans partage, tout reste sur ton appareil.
 
 ## Préparer la fiche
 
