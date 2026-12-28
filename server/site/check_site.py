@@ -18,8 +18,9 @@ from urllib.parse import urljoin, urlsplit
 from playwright.sync_api import sync_playwright
 
 ICI = Path(__file__).resolve().parent
-sys.path.insert(0, str(ICI.parent / 'android/web'))
+sys.path[:0] = [str(ICI.parent / 'android/web'), str(ICI.parent / 'client/essai')]
 import edition  # noqa: E402
+from petit import CODE, QUESTION, Petit  # noqa: E402
 
 REGLAGES = json.loads((ICI / 'site.json').read_text(encoding='utf-8'))
 CHEMIN = '/' + REGLAGES['adresse'].split('/', 3)[3]
@@ -118,12 +119,13 @@ def existe(dossier, base, page, lien):
     return (f / 'index.html').is_file() if chemin.endswith('/') else f.is_file()
 
 
-def tete(dossier):
+def tete(dossier, nom='index.html'):
     """Ce que la page nomme sans l'afficher : icônes, et l'image que WhatsApp montre avec le lien. Un fichier oublié ne se verrait qu'une fois le lien envoyé."""
     site = pages_du_site(dossier)
-    page = (site / 'index.html').read_text(encoding='utf-8')
+    page = (site / nom).read_text(encoding='utf-8')
     for lien in re.findall(r'<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"', page):
-        assert (site / lien).is_file(), ('fichier nommé dans la tête, absent', lien)
+        assert (site / nom).parent.joinpath(lien).is_file(), ('fichier nommé dans la tête, absent', nom, lien)
+    assert all(re.search(rf'<meta property="og:{x}" content="[^"]{{8,}}">', page) for x in ('title', 'description', 'image:alt')), nom
     image = re.search(r'<meta property="og:image" content="([^"]+)">', page)[1]
     assert image.startswith(REGLAGES['adresse']), image
     f = site / image[len(REGLAGES['adresse']):]
@@ -139,6 +141,7 @@ def tete(dossier):
 def controler(dossier, captures=None):
     dossier = Path(dossier).resolve()
     tete(dossier)
+    tete(dossier, 't/index.html')
     edition.verifier(pages_du_site(dossier) / 'app')   # l'application est entière : chaque fichier a l'empreinte attendue
     s = serveur(dossier)
     base = f'http://127.0.0.1:{s.server_port}'
@@ -170,10 +173,11 @@ def controler(dossier, captures=None):
         accueil(b, base, photo)
         ouvertes(b, base)
         suppression(b, base, photo)
+        partage(b, base, photo)
         heures(b, base)
         b.close()
     s.shutdown()
-    print(f'PASS site : {len(PAGES)} pages à {len(TAILLES)} tailles, avec et sans JavaScript ; accueil sur iPhone, dans WhatsApp, sur Android et sur ordinateur')
+    print(f'PASS site : {len(PAGES)} pages à {len(TAILLES)} tailles, avec et sans JavaScript ; accueil sur iPhone, dans WhatsApp, sur Android et sur ordinateur ; publication reçue par lien')
 
 
 def accueil(b, base, photo):
@@ -255,6 +259,57 @@ def accueil(b, base, photo):
     cx.close()
 
 
+def serveur_de_turath():
+    return re.search(r'"url":"(https://[a-z0-9]+\.supabase\.co)"', (ICI.parent / 'android/community-config.mjs').read_text(encoding='utf-8'))[1]
+
+
+def partage(b, base, photo):
+    """Une publication de Tawfeex reçue dans une conversation s'ouvre d'un toucher, sans compte ni application. Le serveur est joué : une seule publication, inventée pour l'essai."""
+    petit, carte = Petit(), QUESTION
+
+    def ouvrir_lien(suite, agent):
+        cx = b.new_context(viewport=dict(width=390, height=844), user_agent=agent, locale='fr-FR', is_mobile=True, has_touch=True, service_workers='block')
+        p, vu = cx.new_page(), {'dehors': [], 'erreurs': []}
+        p.on('pageerror', lambda e: vu['erreurs'].append(str(e)))
+        cx.route(lambda u: not u.startswith(base), lambda r: (vu['dehors'].append(r.request.url), petit.servir(r) if r.request.url.startswith(serveur_de_turath() + '/') else r.abort()))
+        p.goto(base + CHEMIN + 't/' + suite)
+        p.wait_for_url(base + CHEMIN + 'app/tawfeex/index.html*', timeout=15000)
+        return cx, p, vu
+
+    # Un réseau social ajoute sa propre marque à la fin du lien : la publication s'ouvre quand même.
+    for suite in ('?' + CODE, '?' + CODE + '&fbclid=IwAR0essai', '?' + CODE + '=', '?p=' + CODE):
+        cx, p, vu = ouvrir_lien(suite, WHATSAPP)
+        p.get_by_role('heading', name=carte['t']).wait_for(state='visible', timeout=15000)
+        assert not vu['erreurs'] and all(u.startswith(serveur_de_turath() + '/rest/v1/') for u in vu['dehors']), (suite, vu)
+        assert p.evaluate("[document.documentElement,...document.querySelectorAll('#tawfeex .ecran:not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth)"), (suite, 'dépasse en largeur')
+        if suite == '?' + CODE:
+            p.locator('.autour').scroll_into_view_if_needed()
+            photo(p, 'partage-390')
+            p.get_by_role('button', name='Découvrir TURÂTH').click()
+            p.wait_for_url(base + CHEMIN, timeout=15000)
+        cx.close()
+
+    # Sur Android, le bouton passe la main à l'application, et au site si elle n'est pas installée.
+    cx, p, vu = ouvrir_lien('?' + CODE, ANDROID)
+    p.locator('.autour').get_by_role('button', name='Ouvrir dans TURÂTH').wait_for(state='visible', timeout=15000)
+    cx.close()
+
+    # Un lien abîmé mène au fil, jamais à une page vide.
+    for suite in ('', '?abc', '?' + CODE + 'Z'):
+        cx, p, vu = ouvrir_lien(suite, IPHONE)
+        p.locator('#tawfeex .e-fil').wait_for(state='visible', timeout=15000)
+        assert '?' not in p.url and not vu['erreurs'], (suite, p.url, vu['erreurs'])
+        cx.close()
+
+    # Sans JavaScript, la page dit où elle mène.
+    cx = b.new_context(viewport=dict(width=390, height=844), java_script_enabled=False, service_workers='block')
+    p = cx.new_page()
+    p.goto(base + CHEMIN + 't/?' + CODE)
+    assert p.get_by_role('link', name='Ouvrir la publication').is_visible()
+    photo(p, 'partage-sans-code-390')
+    cx.close()
+
+
 def ouvertes(b, base):
     """L'application et les trois pages des invités s'ouvrent, sans code et sans rien demander à un autre site."""
     for page, pret in (('app/', '#main h1,#main h2'), ('k/', '#app h1,#app h2'), ('d/', '#app h1,#app h2'), ('s/', '#app h1,#app h2')):
@@ -266,7 +321,7 @@ def ouvertes(b, base):
 
 def suppression(b, base, photo):
     """Un compte se supprime sans installer l'application : la page l'explique, et la demande en ligne parle au serveur de TURÂTH, à lui seul."""
-    serveur = re.search(r'"url":"(https://[a-z0-9]+\.supabase\.co)"', (ICI.parent / 'android/community-config.mjs').read_text(encoding='utf-8'))[1]
+    serveur = serveur_de_turath()
     cx, p, vu = ouvrir(b, base, 'compte/', (390, 844))
     texte = p.locator('main').inner_text()
     for attendu in ('Depuis l’application', 'Sans l’application', 'Ce qui est supprimé', '30 jours', 'TURÂTH'):
@@ -286,7 +341,14 @@ def suppression(b, base, photo):
     p.wait_for_timeout(1200)
     assert vu['dehors'] and all(u.startswith(serveur + '/auth/v1/') for u in vu['dehors']), vu['dehors']
     assert p.get_by_role('heading', name='Suppression de compte').is_visible()
-    p.get_by_role('link', name='Retour à la page Supprimer mon compte').click()
+    # Cette page ne sert qu'à cela : aucun chemin ne mène au fil, et aucun moyen de connexion qu'elle ne saurait pas finir n'est proposé.
+    assert p.evaluate("[...document.querySelectorAll('button,a')].filter(x=>/Lire Tawfeex|Google|Facebook|Créer un compte|Retour à la connexion|Retour à Tawfeex/.test(x.textContent)).map(x=>x.textContent)") == []
+    p.get_by_role('button', name='Sans mot de passe : recevoir un code').click()
+    p.get_by_role('heading', name='Recevoir un code de connexion').wait_for(state='visible')
+    p.get_by_role('button', name='Retour à la connexion').click()
+    p.get_by_role('heading', name='Suppression de compte').wait_for(state='visible')
+    # La flèche du haut ramène à la page qui explique la suppression.
+    p.get_by_role('button', name='Retour', exact=True).click()
     p.wait_for_url(base + CHEMIN + 'compte/')
     cx.close()
 

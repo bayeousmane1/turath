@@ -96,7 +96,7 @@ body.tw>header,body.tw>main{display:none}
 .accolade .plein,.bosse .plein{fill:currentColor}.accolade .filet{fill:none;stroke:var(--filet-or)}
 .cachet{position:absolute;left:50%;top:-29px;width:52px;height:52px;margin-left:-26px}
 .etat{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:10px 22px 0;padding:9px 14px;border-radius:14px;background:rgba(4,9,30,.42);color:#fbedc4;font-size:15px;line-height:1.35}
-.fiche .etat,.lignes .etat{background:var(--feuille2);color:var(--encre);margin:6px 0 0}.lignes .etat{padding:5px 11px;font-size:14px}
+.fiche .etat,.lignes .etat{background:var(--feuille2);color:var(--encre);margin:6px 0 0}.lignes .etat{width:max-content;max-width:100%;padding:5px 11px;font-size:14px}
 .rien{text-align:start}
 
 /* ---------- la barre du bas ---------- */
@@ -122,7 +122,8 @@ body:is([data-page=annonce],[data-page=discussion]) #nav .astre{top:-2px;width:3
 .tete{position:relative;display:flex;align-items:center;gap:8px;padding:calc(10px + var(--haute)) 14px 6px}
 .tete h1{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:7px;font-size:25px;line-height:1;color:var(--titre-c);letter-spacing:-.01em;white-space:nowrap;padding-left:4px;overflow:hidden}
 .tete h1 span{font-weight:400;font-size:21px;line-height:1.5;color:var(--mot-or)}
-@media(max-width:439px){.e-fil .tete h1 span{display:none}}
+/* Le nom en arabe passe à la ligne, donc hors de vue, dès que la place manque : jamais coupé. */
+.e-fil .tete h1{flex-wrap:wrap;height:44px}.e-fil .tete h1,.e-fil .tete h1 span{line-height:44px}
 .tete .rond{background:var(--feuille);border:1px solid var(--filet);color:var(--accent2);position:relative}
 .tete.simple{position:sticky;top:0;z-index:12;background:var(--sol);padding-bottom:8px}.tete.simple h1{font-size:22px}
 .retour{display:flex;align-items:center;gap:2px;height:44px;padding:0 8px 0 6px;border-radius:22px;background:#0d4a37;color:#f3dfa6;box-shadow:inset 0 0 0 1px rgba(236,211,145,.35);flex:none}.retour .i{width:18px;height:18px}.retour img{width:29px;height:29px}
@@ -280,7 +281,7 @@ h1.dit,h2.dit{text-wrap:balance}
 .vente .prix{display:inline-block;padding:4px 11px 5px;border-radius:12px;font-size:19px;background:#0d4a37;color:#f8e4ae;box-shadow:0 0 0 1px rgba(236,211,145,.55),0 3px 8px rgba(0,0,0,.3)}
 .tuile:not(.vente).aplat{justify-content:center}.tuile:not(.vente).aplat .dit-tuile b{font:700 calc(19px*var(--t2))/1.25 var(--titre);-webkit-line-clamp:6}.tuile .onde{width:min(72%,150px);margin:14px auto 0}
 .badge{position:absolute;z-index:2;left:9px;top:9px;padding:3px 10px;border-radius:11px;font-size:13px;font-weight:700;line-height:1.4;background:var(--metal);color:#1f1903}.badge.fini{background:rgba(4,9,30,.72);color:#fbedc4}
-.lien{position:absolute!important;inset:0;z-index:2;border-radius:0!important}.garde-tuile{position:absolute!important;z-index:3;right:5px;top:5px}.garde-tuile .plein{color:#ecd391}
+.lien{position:absolute!important;inset:0;z-index:2;border-radius:0!important}.garde-tuile{position:absolute!important;z-index:3;right:5px;top:5px}.haut .garde-tuile{position:relative!important;right:auto;top:auto}.garde-tuile .plein{color:#ecd391}
 
 /* ---------- l'annonce ---------- */
 .grande{position:relative;height:min(58vh,440px);overflow:hidden;color:#fff8e6;background:#07130f}.grande .album,.grande .album-boite{height:100%}.grande .album>.case,.grande .album>.film{aspect-ratio:auto;height:100%;min-height:0}.grande .grave{height:100%;min-height:0}.grande.sans{height:300px}.grande>.attente{height:100%}
@@ -293,6 +294,7 @@ h1.dit,h2.dit{text-wrap:balance}
 .vendeur{display:flex;align-items:center;gap:11px;margin:14px 14px 0;padding:8px 12px 8px 10px;border-radius:22px;background:var(--feuille);border:1px solid var(--filet-or)}.vendeur .em{width:50px;height:50px}.vendeur .nom{flex:1;min-width:0}.vendeur .nom b{display:flex;align-items:center;gap:5px;font-size:16.5px;line-height:1.25}.vendeur .nom b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vendeur small{display:block;font-size:14px;line-height:1.35;color:var(--encre2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .note{display:flex;align-items:center;gap:4px;min-height:44px;font:700 20px/1 var(--chiffres);font-variant-numeric:lining-nums;color:var(--titre-c);flex:none}.note .i{width:18px;height:18px;color:#c1933c}.note small{font:600 14px/1 system-ui,sans-serif}
 .fiche h2{font-size:20px;color:var(--titre-c);margin:18px 20px 8px}.fiche .titre-ligne{padding-right:14px;margin-top:8px}.fiche .titre-ligne h2{margin-top:10px}.amorces{gap:8px;padding:0 14px}
+.autour{display:grid;grid-template-columns:auto 1fr;gap:14px 16px;align-items:center;margin:26px 14px 24px;padding:20px 18px 18px;border-radius:24px;overflow:hidden;color:#fff8e6}.autour>:not(.motif){position:relative}.autour .astre{width:58px;height:58px}.autour b{display:block;font:700 calc(18px*var(--t2))/1.25 var(--titre)}.autour p{margin:4px 0 0;font-size:calc(14.5px*var(--t));line-height:1.42;color:#e6dfc8}.autour .bouton{grid-column:1/-1}.e-discussion>.autour{width:calc(100% - 28px);max-width:calc(var(--col) - 28px);margin-inline:auto}
 .prudence{display:flex;gap:10px;margin:14px 14px 0!important;padding:11px 14px!important;border-radius:16px;background:var(--feuille2);font-size:calc(14.5px*var(--t));line-height:1.42;color:var(--encre2)}.prudence .i{color:var(--accent2)}
 .fiche .fil-rep{margin-top:0;padding-bottom:0}.fiche .bloc-rep .pied-fil:empty{padding:0}.fiche .offres{padding-bottom:0}
 .resume{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border-radius:16px;background:var(--feuille2);margin-bottom:12px}.resume b{min-width:0;overflow-wrap:break-word}

@@ -21,13 +21,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ICI = Path(__file__).resolve().parent
-sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'wird'), str(ICI.parent / 'dollu'), str(ICI.parent / 'qasaid'), str(ICI.parent / 'ecoute')]
+sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'wird'), str(ICI.parent / 'dollu'), str(ICI.parent / 'qasaid'), str(ICI.parent / 'ecoute'), str(ICI.parents[1] / 'client/essai')]
 import edition  # noqa: E402
 from check_dollu import COEUR as COEUR_DOLLU, PONT as PONT_DOLLU  # noqa: E402
 from check_ecoute import Recitants  # noqa: E402
 from check_qasaid import BARQUE, DEPOT as SITE_DES_VOIX, Site as SiteDesVoix  # noqa: E402
 from check_seance import COEUR, PONT  # noqa: E402
 from check_wird import catalogue as catalogue_wirds  # noqa: E402
+from petit import ADRESSE, PASSE, QUESTION, Petit  # noqa: E402
 from controles import attendre as patienter  # noqa: E402
 
 # Les trois serveurs sont joués par les règles mêmes de l'application, comme dans les contrôles de chaque rubrique ; ici ils répondent
@@ -743,6 +744,90 @@ def premier_temps(navigateur, iphone, site, captures):
     return len(appels)
 
 
+def tawfeex(navigateur, iphone, site, captures):
+    """Tawfeex, depuis l'accueil et retour. Le serveur est joué : les écrans eux-mêmes sont essayés sur le vrai SQL, dans « server/client/essai »."""
+    petit, serveur, erreurs, dehors = Petit(), edition.reglages()['url'], [], []
+    cx = navigateur.new_context(**iphone, locale='fr-FR', timezone_id='Africa/Dakar', service_workers='block')
+    cx.add_init_script(INSTALLEE + "sessionStorage.setItem('installee','1');")
+    cx.route(lambda u: not u.startswith((site, 'data:', 'blob:')), lambda r: petit.servir(r) if r.request.url.startswith(serveur + '/') else (dehors.append(r.request.url), r.abort()))
+    p = cx.new_page()
+    p.set_default_timeout(9000)
+    p.on('pageerror', lambda e: erreurs.append(str(e)))
+    p.on('console', lambda m: erreurs.append(m.text[:300]) if m.type == 'error' else None)
+    js = p.evaluate
+    accueil, la = "!!document.querySelector('.t-tawfeex a')", site + 'app/tawfeex/index.html'
+    fil = "!!document.querySelector('#tawfeex .e-fil .page:not(.attente)')"
+    tient = "[document.documentElement,...document.querySelectorAll('#tawfeex .ecran:not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth)"
+
+    # ── Depuis l'accueil, dans le thème choisi ; un visiteur lit sans compte ; « Revenir à TURÂTH » rend l'accueil, et le geste Retour ne ramène pas à Tawfeex ──
+    for theme, vu in (('ivory', 'clair'), ('lapis', 'nuit')):
+        p.goto(site + 'app/')
+        attendre(p, accueil)
+        js("t=>{const k='turath.reglages.1',x=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({...x,theme:t}))}", theme)
+        p.goto(site + 'app/')
+        attendre(p, accueil)
+        assert js('document.documentElement.dataset.theme') == theme
+        p.locator('.t-tawfeex a').click()
+        p.wait_for_url(la)
+        attendre(p, fil)
+        assert js('document.documentElement.dataset.theme') == vu and js(tient), (theme, js('document.documentElement.dataset.theme'))
+        assert QUESTION['t'] in p.locator('.e-fil').inner_text().replace('\u202f', ' ').replace('\xa0', ' ')
+        if captures:
+            p.screenshot(path=str(captures / f'web-tawfeex-{vu}-390.png'))
+        p.get_by_role('button', name='Revenir à TURÂTH').click()
+        p.wait_for_url(site + 'app/')
+        attendre(p, accueil)
+        p.go_back()
+        p.wait_for_timeout(300)
+        assert 'tawfeex' not in p.url, p.url
+    # Le menu et la barre du haut y mènent aussi.
+    assert js("[...document.querySelectorAll('#main-nav a,.t-circle')].filter(a=>a.getAttribute('href')==='./tawfeex/index.html').length") >= 2
+
+    # ── Le suivi des wirds fait l'aller-retour : rien ne part avant l'accord, la séance d'un autre appareil revient avec ──
+    seance = lambda quand: {'at': 0, 'counts': [1], 'seen': [], 'done': quand, 'changed': quand}
+    suivi = "JSON.parse(localStorage.getItem('turath.awrad.local.1'))"
+    p.goto(site + 'app/#wirds')
+    attendre(p, "!!document.querySelector('#wird-space .wr-wcard')")
+    wird = js("document.querySelector('#wird-space .wr-wcard').dataset.v")   # l'un de ceux qui sont déjà dans l'application
+    p.locator('#wird-space [data-w="settings"]').first.click()
+    p.locator('#wird-space [data-w="choose-open"]').first.click()
+    p.locator('#wird-space [data-w="choose"][data-v="account"]').click()
+    attendre(p, suivi + '.sync===true')
+    ici, ailleurs = wird + ':2026-12-27:am', wird + ':2026-12-26:pm'
+    petit.suivi = {'revision': 3, 'snapshot': {'selected': wird, 'profile': {}, 'entries': {ailleurs: seance(1798200000000)}}}
+    js("([w,k,s])=>{const c='turath.awrad.local.1',x=JSON.parse(localStorage.getItem(c));x.selected=w;x.entries={[k]:s};localStorage.setItem(c,JSON.stringify(x))}", [wird, ici, seance(1798290000000)])
+    p.reload()
+    petit.appels.clear()
+    p.locator('#wird-space [data-w="sync"]').click()
+    p.wait_for_url(la)
+    p.locator('dialog[open]').get_by_text('Connecte-toi pour synchroniser tes wirds').wait_for()
+    assert js("sessionStorage.getItem('turath.wird.envoi')") is None and not any('personal' in c for c, _ in petit.appels)
+    # Google et Facebook attendent que l'adresse du site soit inscrite sur le serveur : rien ici ne les propose.
+    assert not p.locator('dialog[open]').get_by_text(re.compile('Google|Facebook')).count()
+    p.get_by_role('button', name='Se connecter avec mon e-mail').click()
+    p.get_by_label('Adresse e-mail').first.fill(ADRESSE)
+    p.get_by_label('Mot de passe').first.fill(PASSE)
+    p.locator('form').filter(has=p.get_by_label('Mot de passe')).locator('button[type=submit]').first.click()
+    p.get_by_role('heading', name='Synchroniser ta progression').wait_for()
+    assert '1 séance terminée sur cet appareil' in p.locator('main').inner_text() and not any('personal' in c for c, _ in petit.appels)
+    p.get_by_role('button', name='Synchroniser maintenant').click()
+    p.get_by_role('button', name='Revenir à mes wirds').wait_for()
+    assert set(petit.suivi['snapshot']['entries']) == {ici, ailleurs} and petit.suivi['revision'] == 4, petit.suivi
+    if captures:
+        p.screenshot(path=str(captures / 'web-tawfeex-wirds-390.png'))
+    p.get_by_role('button', name='Revenir à mes wirds').click()
+    p.wait_for_url(site + 'app/#wirds')
+    attendre(p, f"Object.keys({suivi}.entries).length===2&&{suivi}.synced>0")
+    assert attendre(p, "document.querySelector('#wird-space').innerText.includes('Synchronisation terminée.')")
+    assert js("sessionStorage.getItem('turath.wird.retour')") is None
+    # La session reste ouverte sur cet appareil : au retour dans Tawfeex, aucun mot de passe n'est redemandé.
+    p.goto(la)
+    attendre(p, fil + "&&!!document.querySelector('.e-fil .cloche')")
+    assert not dehors and not erreurs, (dehors, erreurs)
+    cx.close()
+    return len(petit.appels)
+
+
 def second_temps(navigateur, iphone, site, web, fichiers, captures):
     """Avec le mode hors connexion."""
     cx = navigateur.new_context(**iphone, locale='fr-FR', timezone_id='Africa/Dakar')
@@ -774,6 +859,13 @@ def second_temps(navigateur, iphone, site, web, fichiers, captures):
     assert attendre(p, r"document.body.dataset.space==='quran'&&/[\u0600-\u06ff]{4}/.test(document.querySelector('#main').innerText)"), 'le Coran se lit sans réseau'
     if captures:
         p.screenshot(path=str(captures / 'web-hors-connexion-390.png'))
+    # Tawfeex s'ouvre aussi, le dit, et laisse revenir.
+    p.goto(site + 'app/tawfeex/index.html')
+    assert attendre(p, "document.querySelector('#tawfeex .e-fil')?.innerText.includes('Hors connexion')")
+    if captures:
+        p.screenshot(path=str(captures / 'web-tawfeex-hors-connexion-390.png'))
+    p.get_by_role('button', name='Revenir à TURÂTH').click()
+    assert attendre(p, "!!document.querySelector('#main h1,#main h2')")
     cx.set_offline(False)
 
     # ── Une nouvelle version : elle se télécharge à côté, puis remplace l'ancienne au retour dans l'application, sans mélange ──
@@ -859,6 +951,8 @@ def main(args):
             iphone = {k: v for k, v in pw.devices['iPhone 14'].items() if k != 'default_browser_type'}
             n = premier_temps(navigateur, iphone, site, captures)
             print(f'PASS édition web, serveur et partage : {n} appels, tous par la page et dans sa politique de sécurité')
+            tawfeex(navigateur, iphone, site, captures)
+            print('PASS édition web, Tawfeex : ouvert depuis l’accueil dans le thème choisi, retour sans détour, wirds synchronisés après accord')
             second_temps(navigateur, iphone, site, web, fichiers, captures)
             print(f'PASS édition web, hors connexion : {len(fichiers)} fichiers rangés, redémarrage sans réseau, mise à jour à l’ouverture, jamais en pleine séance ni aux dépens de l’installation, fichier inattendu refusé')
             navigateur.close()

@@ -1,20 +1,16 @@
-"""Static entry point for account requests. Builds locally, never uploads to a site."""
+"""« Supprimer mon compte », en une page à part, faite des fichiers de Tawfeex. Elle est construite ici, jamais envoyée.
+
+    python3 server/android/prepare_account_page.py <dossier neuf>
+"""
 from pathlib import Path
 import sys
 
-source,destination=map(Path,sys.argv[1:])
-destination.mkdir(parents=True,exist_ok=False)
-for name in ['community-config.mjs','community-api.mjs','community-ui.mjs','index.html','community.css']:
-    body=(source/name).read_text(encoding='utf8')
-    assert 'sb_secret_' not in body and 'service_role' not in body
-    if name=='community-config.mjs':
-        assert 'sb_publishable_' in body and 'https://fsktclgccjayztlmorwy.supabase.co' in body
-    if name=='index.html':
-        assert 'connect-src https://fsktclgccjayztlmorwy.supabase.co;' in body
-        body=body.replace('<title>TURÂTH · Tawfeex</title>','<title>TURÂTH · Suppression du compte</title>')
-        assert 'Suppression du compte' in body
-    if name=='community-ui.mjs':
-        assert body.endswith(';start();\n')
-        body=body[:-len('start();\n')]+"login('manage');\n"
-    (destination/name).write_text(body,encoding='utf8')
-print('PASS standalone account entry, fixed endpoint and public configuration only')
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'client'))
+from assembler import assembler,poser
+
+destination=Path(sys.argv[1])
+assert not destination.exists(),f'{destination} existe déjà'
+fichiers=assembler(courriel=True,compte=True,titre='TURÂTH · Suppression du compte')
+assert 'https://fsktclgccjayztlmorwy.supabase.co' in fichiers['community-config.mjs']
+poser(destination,fichiers)
+print(f'PASS page de compte autonome : {len(fichiers)} fichiers, un seul serveur, clé publique seulement')

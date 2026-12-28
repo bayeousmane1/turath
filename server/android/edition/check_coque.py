@@ -160,7 +160,7 @@ def check_coque(browser, route, entry, width, height, capture):
         p.go_back()
         attendre("location.hash==='#patrimoine'")
 
-    # ---- Sur le site (server/play/site.py), « Tawfeex » est une vraie page, parfois longue à venir : le lien du menu y mène quand même, et le retour ramène à l'écran d'où l'on venait ----
+    # ---- Sur l'iPhone et dans le navigateur, « Tawfeex » est une vraie page, parfois longue à venir : le lien du menu y mène quand même, et le retour ramène à l'écran d'où l'on venait ----
     if p.locator('#main-nav a[href="/actions/circle"]').count():
         def lente(r):
             time.sleep(.7)

@@ -95,6 +95,22 @@ export function partager(texte,max=140){
  return {t:'',x:t};
 }
 export const uni=(t,x)=>t&&x?t+(/[.!?؟…]$/.test(t)&&!x.includes('\n')&&(t+x).length>140?' ':'\n')+x:t||x||'';
+// ---- Partager ---- L'adresse d'une publication tient en 22 signes : elle reste entière dans un message.
+export const adresse=id=>btoa(String.fromCharCode(...String(id).replace(/-/g,'').match(/../g).map(x=>parseInt(x,16)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+export function lireAdresse(s){
+ s=String(s||'');
+ if(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(s))return s.toLowerCase();
+ if(!/^[\w-]{21}[AQgw]$/.test(s))return '';
+ const x=Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'=='),c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+ return [x.slice(0,8),x.slice(8,12),x.slice(12,16),x.slice(16,20),x.slice(20)].join('-');
+}
+// Le message proposé : la publication en quelques mots, ce que c'est, puis son adresse.
+export function invitation(c,base){
+ const bref=(s,n)=>{s=nu(s).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s};
+ const titre=bref(c.t,140),dit=[titre,c.k!=='a'&&titre.length<90?bref(c.x,titre?120:180):''].filter(Boolean).join('\n'),de=c.nom?' de '+c.nom:'';
+ const quoi=c.k==='q'?'Une question'+de+' sur Tawfeex. Tu as la réponse ?':c.k==='a'?[c.dn?'À donner':francs(c.px),c.v].filter(Boolean).join(' · ')+'\nÀ voir au Marché de Tawfeex :':(c.m||[]).some(f=>f.t==='v')?'À écouter sur Tawfeex :':'À lire sur Tawfeex :';
+ return {texte:[dit,quoi].filter(Boolean).join('\n\n'),lien:base+'?'+adresse(c.id)};
+}
 export const prenom=nom=>String(nom||'').trim().split(/\s+/)[0]||'';
 export const recherche=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670ʾʿ‘’'`]/g,'').toLowerCase().trim();
 

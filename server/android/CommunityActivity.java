@@ -1,9 +1,15 @@
 package org.turath.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.net.Uri;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.*;
 import android.widget.*;
@@ -12,16 +18,19 @@ import java.io.ByteArrayInputStream;
 import java.util.Collections;
 import java.util.Set;
 
-/** Separate origin, no native microphone bridge, no access to the local collection. */
+/** Tawfeex. Separate origin, no native bridge, no access to the local collection. What the page needs from the phone
+ *  (going home, sharing, the microphone, a photo) follows a tap, and is asked through the ordinary WebView callbacks. */
 public final class CommunityActivity extends Activity {
     static final String ORIGIN = "community.turath.invalid";
     static final String API = "fsktclgccjayztlmorwy.supabase.co";
     static final String ENTRY = "https://" + ORIGIN + "/assets/community/index.html";
     private static final Set<String> ASSETS = Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
-        "/assets/community/index.html", "/assets/community/community.css", "/assets/community/community-api.mjs",
-        "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs", "/assets/community/wird-file.mjs")));
-    private WebView web;
-    private String pendingScript; private boolean loaded;
+        "/assets/community/index.html", "/assets/community/community.css", "/assets/community/tawfeex.css",
+        "/assets/community/community-api.mjs", "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs",
+        "/assets/community/tawfeex.mjs", "/assets/community/tawfeex-ecrans.mjs", "/assets/community/tawfeex-art.mjs",
+        "/assets/community/tawfeex-regles.mjs", "/assets/community/tawfeex-fichiers.mjs", "/assets/community/wird-file.mjs")));
+    private WebView web; private Button close;
+    private String pendingScript; private boolean loaded, alive, leaving;
     static final String RETURN_SCHEME = "org.turath.cercle";
     /** Google or Facebook sign-in opens in the browser, only for this project and this return address. */
     static boolean oauthStart(Uri u) {
@@ -36,10 +45,24 @@ public final class CommunityActivity extends Activity {
         String s=u.getQueryParameter("s");
         return s!=null && s.length()<900000;
     }
+    /** Back to TURÂTH, from the page's own button. */
+    static boolean homeLink(Uri u) {
+        return secureHost(u,ORIGIN) && "/actions/bibliotheque".equals(u.getEncodedPath()) && u.getEncodedQuery()==null;
+    }
+    /** A publication to send: the page writes the message, the person chooses where it goes. */
+    static String shared(Uri u) {
+        if(!secureHost(u,ORIGIN) || !"/actions/partager".equals(u.getEncodedPath())) return null;
+        String t=u.getQueryParameter("t");
+        return t==null || t.trim().isEmpty() || t.length()>4000 ? null : t;
+    }
     private void receive(Intent i) {
         if(i==null)return;
         Uri data=i.getData();
-        if(Intent.ACTION_VIEW.equals(i.getAction()) && data!=null && RETURN_SCHEME.equals(data.getScheme()) && "auth".equals(data.getHost())) {
+        if(Intent.ACTION_VIEW.equals(i.getAction()) && data!=null && RETURN_SCHEME.equals(data.getScheme()) && "publication".equals(data.getHost())) {
+            // A shared publication, opened from its web page. The address is checked here, then by the page.
+            String id=data.getQueryParameter("p");
+            if(id!=null && id.matches("[A-Za-z0-9_-]{22}")) pendingScript="window.turathOuvre&&turathOuvre("+org.json.JSONObject.quote(id)+")";
+        } else if(Intent.ACTION_VIEW.equals(i.getAction()) && data!=null && RETURN_SCHEME.equals(data.getScheme()) && "auth".equals(data.getHost())) {
             String q=data.getEncodedQuery();
             if(q==null || q.length()>4096 || !q.matches("[A-Za-z0-9._~%&=+-]*")) q="error=invalid_request";
             pendingScript="window.turathOAuth&&turathOAuth("+org.json.JSONObject.quote(q)+")";
@@ -55,6 +78,7 @@ public final class CommunityActivity extends Activity {
         web.evaluateJavascript(script,null);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);receive(i);}
+    private static final int FILES=702, MICRO=703, MOST=6;
     private ValueCallback<Uri[]> media;
     private static final String[] TYPES={"image/jpeg","image/png","image/webp","video/mp4","video/webm"};
     // A wird file for the catalogue is plain text or JSON; providers often report it as octet-stream.
@@ -64,28 +88,82 @@ public final class CommunityActivity extends Activity {
         if(type==null)return wird;
         return wird?type.startsWith("text/")||java.util.Arrays.asList(WIRD_TYPES).contains(type):java.util.Arrays.asList(TYPES).contains(type);
     }
+    /** Photos come from the phone's own picker, which shows nothing else to the application; a wird file from its documents. */
+    private Intent choose(boolean many,boolean films){
+        if(wirdFile)return new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,WIRD_TYPES).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,many);
+        if(Build.VERSION.SDK_INT>=33){
+            Intent pick=new Intent(MediaStore.ACTION_PICK_IMAGES);
+            if(!films)pick.setType("image/*");
+            if(many)pick.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX,MOST).putExtra("android.provider.extra.PICK_IMAGES_IN_ORDER",true);
+            return pick;
+        }
+        return new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(films?"*/*":"image/*").putExtra(Intent.EXTRA_MIME_TYPES,films?TYPES:new String[]{"image/jpeg","image/png","image/webp"})
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,many);
+    }
+    private void refuse(){
+        finishMedia(null);
+        Toast.makeText(this,wirdFile?"Ce fichier n’est pas un texte. Choisis un fichier .txt, .tsv ou .json."
+            :"Ce format n’est pas lu ici. Choisis une photo JPEG, PNG ou WebP, ou une vidéo MP4.",Toast.LENGTH_LONG).show();
+    }
     private void finishMedia(Uri[] result){
         ValueCallback<Uri[]> pending=media;media=null;
         if(pending!=null)pending.onReceiveValue(result);
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request!=702||media==null)return;
+        if(request!=FILES||media==null)return;
         if(result!=RESULT_OK||data==null||web==null||!ENTRY.equals(web.getUrl())){finishMedia(null);return;}
         try{
             android.content.ClipData items=data.getClipData();
             int n=items==null?1:items.getItemCount();
-            if(n<1||n>4){finishMedia(null);return;}
+            if(n<1){finishMedia(null);return;}
+            // The page keeps the first ones and says so; six is all a publication can hold.
+            n=Math.min(n,MOST);
             Uri[] files=new Uri[n];
             for(int i=0;i<n;i++){
                 Uri u=items==null?data.getData():items.getItemAt(i).getUri();
                 if(u==null||!"content".equals(u.getScheme())||u.getAuthority()==null||
                     u.getAuthority().startsWith(getPackageName())||
-                    !allowedType(getContentResolver().getType(u),wirdFile)){finishMedia(null);return;}
+                    !allowedType(getContentResolver().getType(u),wirdFile)){refuse();return;}
                 files[i]=u;
             }
             finishMedia(files);
         }catch(RuntimeException ignored){finishMedia(null);}
+    }
+    /** The microphone, for a voice message: this page alone, sound alone, once the person agrees. */
+    private static final String[] SOUND={PermissionRequest.RESOURCE_AUDIO_CAPTURE};
+    private PermissionRequest micro;
+    private boolean mayRecord(){return checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED;}
+    private void askMicro(PermissionRequest r){
+        if(micro!=null||web==null||!ENTRY.equals(web.getUrl())||!secureHost(r.getOrigin(),ORIGIN)||!java.util.Arrays.equals(SOUND,r.getResources())){r.deny();return;}
+        if(mayRecord()){r.grant(SOUND);return;}
+        micro=r;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MICRO);
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] names,int[] answers){
+        super.onRequestPermissionsResult(request,names,answers);
+        if(request!=MICRO||micro==null)return;
+        PermissionRequest r=micro;micro=null;
+        if(mayRecord())r.grant(SOUND);else r.deny();
+    }
+    /** Leaving Tawfeex: TURÂTH is behind, unless the phone opened this screen alone. */
+    private void home(){
+        if(isTaskRoot())startActivity(new Intent(this,MainActivity.class));
+        finish();
+    }
+    /** The page closes what it has open, one step at a time. When nothing is left, or when it no longer answers, the phone takes over. */
+    @Override public void onBackPressed(){
+        if(web==null||!alive){finish();return;}
+        if(leaving)return;
+        leaving=true;
+        final Runnable enough=()->{if(leaving){leaving=false;finish();}};
+        web.postDelayed(enough,1500);
+        web.evaluateJavascript("window.turathBack?turathBack():''",answer->{
+            if(!leaving)return;
+            leaving=false;if(web!=null)web.removeCallbacks(enough);
+            if(!"\"1\"".equals(answer))finish();
+        });
     }
     static boolean secureHost(Uri u,String host) {
         return "https".equals(u.getScheme()) && host.equals(u.getHost()) &&
@@ -99,7 +177,7 @@ public final class CommunityActivity extends Activity {
         if(mainFrame || !secureHost(u,API)) return false;
         String path=u.getEncodedPath();
         if(path==null || path.contains("..") || path.contains("%") || path.contains("\\"))return false;
-        if(!path.startsWith("/auth/v1/") && !path.startsWith("/rest/v1/"))return false;
+        if(!path.startsWith("/auth/v1/") && !path.startsWith("/rest/v1/") && !path.startsWith("/storage/v1/object/"))return false;
         return "GET".equals(method)||"POST".equals(method)||"PATCH".equals(method)||
                "DELETE".equals(method)||"PUT".equals(method)||"OPTIONS".equals(method)||"HEAD".equals(method);
     }
@@ -108,24 +186,30 @@ public final class CommunityActivity extends Activity {
             Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
     @Override public void onCreate(Bundle b){
+        // The page follows the theme of this screen (prefers-color-scheme): the one TURÂTH has, or the phone's when a link opened Tawfeex.
+        final boolean night=getIntent().getBooleanExtra("nuit",(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
+        setTheme(night?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(b);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
-        Button close=new Button(this);close.setText("‹   Bibliothèque");
+        // A way out for a page that would not start. Tawfeex has its own, so this one shows only if the page stays silent.
+        close=new Button(this);close.setText("‹   TURÂTH");close.setVisibility(View.GONE);
         close.setAllCaps(false);close.setTextSize(16);close.setTextColor(0xfff9e6bb);
         close.setGravity(android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.START);
         int padding=(int)(20*getResources().getDisplayMetrics().density);
         close.setPadding(padding,0,padding,0);
         close.setBackgroundColor(0xff0a352f);close.setElevation(0);
-        close.setContentDescription("Retour à TURÂTH");close.setOnClickListener(v->finish());
+        close.setContentDescription("Retour à TURÂTH");close.setOnClickListener(v->home());
         root.addView(close,new LinearLayout.LayoutParams(-1,-2));
         web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
+        web.setBackgroundColor(night?0xff04120d:0xfff8f3e6);
+        web.postDelayed(()->{if(!alive)close.setVisibility(View.VISIBLE);},4000);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setSupportMultipleWindows(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setSafeBrowsingEnabled(true);settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setSafeBrowsingEnabled(true);settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         WebViewAssetLoader loader=new WebViewAssetLoader.Builder().setDomain(ORIGIN)
             .addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
@@ -163,25 +247,33 @@ public final class CommunityActivity extends Activity {
                     startActivity(back);finish();
                     return true;
                 }
+                if(r.isForMainFrame() && r.hasGesture() && homeLink(u)) {home();return true;}
+                String message=r.isForMainFrame() && r.hasGesture()?shared(u):null;
+                if(message!=null) {
+                    try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,message),"Partager"));}
+                    catch(RuntimeException ignored){Toast.makeText(CommunityActivity.this,"Aucune application pour partager",Toast.LENGTH_SHORT).show();}
+                    return true;
+                }
                 return !r.isForMainFrame()||!ENTRY.equals(u.toString());
             }
             @Override public void onPageFinished(WebView v,String url){
-                loaded=ENTRY.equals(url);deliver();
+                loaded=ENTRY.equals(url);
+                if(loaded)v.evaluateJavascript("!!window.turathBack",answer->{alive="true".equals(answer);close.setVisibility(alive?View.GONE:View.VISIBLE);});
+                deliver();
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
             @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){finish();return true;}
         });
         web.setWebChromeClient(new WebChromeClient(){
-            @Override public void onPermissionRequest(PermissionRequest r){r.deny();}
+            @Override public void onPermissionRequest(PermissionRequest r){askMicro(r);}
+            @Override public void onPermissionRequestCanceled(PermissionRequest r){if(micro==r)micro=null;}
             @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams p){
                 if(media!=null||!ENTRY.equals(w.getUrl())||p.isCaptureEnabled()){cb.onReceiveValue(null);return true;}
                 media=cb;
-                String[] accept=p.getAcceptTypes();
-                wirdFile=accept!=null&&java.util.Arrays.asList(accept).contains("text/plain");
-                Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,wirdFile?WIRD_TYPES:TYPES)
-                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
-                try{startActivityForResult(intent,702);}catch(RuntimeException ignored){finishMedia(null);}
+                java.util.List<String> accept=p.getAcceptTypes()==null?Collections.emptyList():java.util.Arrays.asList(p.getAcceptTypes());
+                wirdFile=accept.contains("text/plain");
+                try{startActivityForResult(choose(p.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE,accept.contains("video/mp4")),FILES);}
+                catch(RuntimeException ignored){finishMedia(null);}
                 return true;
             }
         });
@@ -192,6 +284,7 @@ public final class CommunityActivity extends Activity {
     @Override public void onResume(){super.onResume();if(web!=null)web.onResume();}
     @Override public void onDestroy(){
         finishMedia(null);
+        if(micro!=null){micro.deny();micro=null;}
         if(web!=null){web.stopLoading();web.loadUrl("about:blank");web.clearHistory();
             if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);
             web.destroy();web=null;}

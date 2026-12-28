@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Les notifications du Khatm Kamil, les rappels du Dollu, du carnet de douas et du calendrier, les heures de prière et leur widget, l'écoute écran éteint
-(qaṣâ’id, Écoute & Trajet), les fichiers enregistrés par la page et ceux que l'on partage vers l'application, le catalogue des wirds, exécutés sur Android 15 : les vrais
+(qaṣâ’id, Écoute & Trajet), les fichiers enregistrés par la page et ceux que l'on partage vers l'application, le catalogue des wirds, l'écran de Tawfeex, exécutés sur Android 15 : les vrais
 fichiers Java de l'application, et les vrais dessins du widget. Le Kamil et le catalogue y parlent à des serveurs d'essai ; le reste ne quitte pas l'appareil.
 
 Android tourne ici dans une machine Java (Robolectric). Il faut Java 17, Maven, Node, et l'outil aapt2 pour les dessins du widget : celui du SDK Android
@@ -44,6 +44,11 @@ FAUX = {
     'org.turath.app.MainActivity': 'public class MainActivity extends android.app.Activity{}',
     'androidx.webkit.JavaScriptReplyProxy': 'public abstract class JavaScriptReplyProxy{public abstract void postMessage(String m);}',
     'androidx.webkit.WebMessageCompat': 'public class WebMessageCompat{private final String s;public WebMessageCompat(String s){this.s=s;}public String getData(){return s;}}',
+    # Tawfeex : la page vient des fichiers de l'application, que ces essais n'ouvrent pas.
+    'androidx.webkit.WebViewAssetLoader': '''public final class WebViewAssetLoader{public interface PathHandler{}
+public static final class AssetsPathHandler implements PathHandler{public AssetsPathHandler(android.content.Context c){}}
+public static final class Builder{public Builder setDomain(String d){return this;}public Builder addPathHandler(String p,PathHandler h){return this;}public WebViewAssetLoader build(){return new WebViewAssetLoader();}}
+public android.webkit.WebResourceResponse shouldInterceptRequest(android.net.Uri u){return null;}}''',
     'androidx.webkit.WebViewFeature': 'public class WebViewFeature{public static final String WEB_MESSAGE_LISTENER="";public static boolean isFeatureSupported(String s){return true;}}',
     'androidx.webkit.WebViewCompat': '''public class WebViewCompat{public static WebMessageListener recu;
 public interface WebMessageListener{void onPostMessage(android.webkit.WebView v,WebMessageCompat m,android.net.Uri o,boolean cadre,JavaScriptReplyProxy r);}
@@ -183,6 +188,8 @@ def main():
         shutil.copy(EDITION / 'MoteurPanneauTest.java', app)
         shutil.copy(STUDIO / 'StudioRecevoirTest.java', app)
         shutil.copy(WIRD / 'WirdCatalogueTest.java', app)
+        shutil.copy(KAMIL.parent / 'CommunityActivity.java', app)
+        shutil.copy(KAMIL.parent / 'CommunityActivityTest.java', app)
         chemin = os.pathsep.join([str(classes), cp, str(jar)])
         lancer('javac', '-encoding', 'UTF-8', '-nowarn', '-d', classes, '-cp', chemin, *src.rglob('*.java'))
         java = ['java', '--add-opens', 'java.base/java.io=ALL-UNNAMED', '-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8', '-Drobolectric.offline=true', f'-Drobolectric.dependency.dir={d / "moteur"}', *([f'-Dphotos={Path(PHOTOS).resolve()}'] if PHOTOS else [])]
@@ -197,13 +204,13 @@ def main():
             assert serveur.stdout.readline().strip() == 'pret'
             lancer(*java, f'-Dessai=http://127.0.0.1:{PORT}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest', 'org.turath.app.DolluRappelTest',
                    'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest', 'org.turath.app.CalendrierRappelTest', 'org.turath.app.ReaderExportTest',
-                   'org.turath.app.StudioRecevoirTest', 'org.turath.app.MoteurPanneauTest', 'org.turath.app.WirdCatalogueTest')
+                   'org.turath.app.StudioRecevoirTest', 'org.turath.app.MoteurPanneauTest', 'org.turath.app.WirdCatalogueTest', 'org.turath.app.CommunityActivityTest')
         finally:
             serveur.terminate()
             sortie = heures.communicate()[0]
             print(sortie)
         assert heures.returncode == 0, 'les heures de prière ont échoué'
-    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, heures de prière et widget, écoute écran éteint, fichiers enregistrés et partagés, catalogue des wirds sur Android 15 ({time.time() - t0:.0f} s)')
+    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, heures de prière et widget, écoute écran éteint, fichiers enregistrés et partagés, catalogue des wirds, écran de Tawfeex sur Android 15 ({time.time() - t0:.0f} s)')
 
 
 if __name__ == '__main__':

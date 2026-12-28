@@ -6,18 +6,20 @@ import base64, json, os, subprocess, time, urllib.request, urllib.error
 MINI = '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser'
 
 class WebKit:
-    def __init__(self, port=4477, display=':97', taille=(390, 844)):
+    def __init__(self, port=4477, display=':97', taille=(390, 844), relais=0):
+        """relais : le port d'un relais local par où passent les adresses « https » (voir server/client/essai/relais.py)."""
         self.port, self.procs = port, []
         env = dict(os.environ, DISPLAY=display, WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS='1', WEBKIT_DISABLE_COMPOSITING_MODE='1',
                    LIBGL_ALWAYS_SOFTWARE='1', GDK_BACKEND='x11', NO_AT_BRIDGE='1')
         for k in ('HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy'): env.pop(k, None)
+        if relais: env['https_proxy'] = f'http://127.0.0.1:{relais}'
         self.procs.append(subprocess.Popen(['Xvfb', display, '-screen', '0', '1400x1200x24', '-nolisten', 'tcp'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         time.sleep(.6)
         self.procs.append(subprocess.Popen(['WebKitWebDriver', f'--port={port}', '--host=127.0.0.1'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         for _ in range(50):
             try: self.req('GET', '/status'); break
             except Exception: time.sleep(.2)
-        r = self.req('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'MiniBrowser',
+        r = self.req('POST', '/session', {'capabilities': {'alwaysMatch': {'acceptInsecureCerts': bool(relais), 'browserName': 'MiniBrowser',
               'webkitgtk:browserOptions': {'binary': MINI, 'args': ['--automation']}}}})
         self.sid = r['sessionId']; self.caps = r.get('capabilities', {})
         self.s('POST', '/window/rect', {'x': 0, 'y': 0, 'width': taille[0], 'height': taille[1]})

@@ -1,13 +1,18 @@
 import {createCommunityApi,mergeWird} from './community-api.mjs';
 import {creerTawfeex} from './tawfeex.mjs';
 import {astre,embleme} from './tawfeex-art.mjs';
+import {adresse,invitation as inviter,lireAdresse,typo} from './tawfeex-regles.mjs';
 const main=document.getElementById('main'),nav=document.getElementById('nav'),account=document.getElementById('account'),notice=document.getElementById('notice');
+// L'application, le site et la page « Supprimer mon compte » ouvrent ce même code. Ce qui les distingue est écrit dans la page (voir assembler.py).
+const dit=nom=>document.querySelector('meta[name='+nom+']')?.getAttribute('content')||'';
+const maison=document.querySelector('link[rel=up]')?.getAttribute('href')||'',partage=dit('partage'),parCourriel=dit('connexion')==='e-mail',seulCompte=document.documentElement.dataset.seul==='compte';
 let api=null,access=null,profile=null,route='discover',activeThread=null,seq=0,noticeTimer,chatPoll=null,archivedThreads=false;
 const categories={teaching:'Enseignement',consultation:'Consultation',translation:'Traduction',research:'Recherche',manuscripts:'Manuscrits',events:'Événements',other:'Autre'};
 const languages={ar:'Arabe',fr:'Français',wo:'Wolof',en:'Anglais',other:'Autre'};
 const modes={online:'À distance',in_person:'En présentiel',hybrid:'Hybride'};
 const statuses={draft:'Brouillon',submitted:'Soumise',withdrawn:'Retirée',approved:'Validée',rejected:'Refusée',revoked:'Révoquée',in_review:'En traitement',resolved:'Résolu',dismissed:'Classé'};
-function h(tag,attrs={},...children){const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(v===null||v===undefined||v===false)continue;if(k==='class')el.className=v;else if(k==='on')for(const [event,fn] of Object.entries(v))el.addEventListener(event,fn);else if(k==='checked')el.checked=!!v;else if(k==='value')el.value=v;else el.setAttribute(k,v===true?'':String(v));}for(const c of children.flat(Infinity)){if(c!==null&&c!==undefined)el.append(c instanceof Node?c:document.createTextNode(String(c)));}return el;}
+const BRUT=new Set(['textarea','option','pre']);   // ce qui se relit tel quel : aucune espace n'y est changée
+function h(tag,attrs={},...children){const el=document.createElement(tag),lu=BRUT.has(tag)?String:typo;for(const [k,v] of Object.entries(attrs)){if(v===null||v===undefined||v===false)continue;if(k==='class')el.className=v;else if(k==='on')for(const [event,fn] of Object.entries(v))el.addEventListener(event,fn);else if(k==='checked')el.checked=!!v;else if(k==='value')el.value=v;else el.setAttribute(k,v===true?'':String(v));}for(const c of children.flat(Infinity)){if(c!==null&&c!==undefined)el.append(c instanceof Node?c:document.createTextNode(lu(c)));}return el;}
 const p=(s,cls)=>h('p',{class:cls},s),card=(...c)=>h('section',{class:'card'},c),row=(...c)=>h('div',{class:'row'},c),tag=s=>h('span',{class:'tag'},s);
 const empty=s=>h('div',{class:'empty'},s);
 // Un mot en bas de l'écran, au-dessus de tout, même d'une feuille ouverte.
@@ -77,6 +82,7 @@ const mailWait=new Map();
 // Venue pour supprimer son compte, la personne arrive à « Compte et données » quel que soit le moyen de connexion.
 let viaManage=false;
 function login(mode='signin',email='',info=''){
+ if(seulCompte&&mode==='signin')mode='manage';
  if(mode==='manage')viaManage=true;else if(mode==='signin')viaManage=false;
  stopPoll();
  const visit=++seq;
@@ -171,7 +177,7 @@ function login(mode='signin',email='',info=''){
   body=authForm([emailField(),passwordField()],'Accéder à mes données',async d=>{
    await api.signIn(d.email,d.password);await manageData();
   });
-  links=[switchTo('Sans mot de passe : recevoir un code','send-login'),switchTo('Mot de passe oublié ?','recover'),switchTo('Retour à la connexion','signin')];
+  links=[switchTo('Sans mot de passe : recevoir un code','send-login'),switchTo('Mot de passe oublié ?','recover'),seulCompte?null:switchTo('Retour à la connexion','signin')];
  }else if(mode==='send-login'){
   title='Recevoir un code de connexion';
   description='Pour un compte déjà créé. Nous demanderons un seul e-mail de connexion, sans changer ton mot de passe.';
@@ -235,8 +241,8 @@ function login(mode='signin',email='',info=''){
  const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
     p('Si tu reçois un bouton, copie son adresse sans l’ouvrir et sélectionne « Mon message contient un lien ». Ne partage jamais ce lien ni ton code.')):null;
- main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),
-  button('Lire Tawfeex sans compte',lire,'auth-link guest-back'),
+ main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),...[seulCompte?null:
+  button('Lire Tawfeex sans compte',lire,'auth-link guest-back')].filter(Boolean),
   p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
  window.scrollTo(0,0);
 }
@@ -282,7 +288,7 @@ async function oauth(provider){
  location.href=url;
 }
 function providers(){
- return h('div',{class:'oauth'},
+ return parCourriel?null:h('div',{class:'oauth'},
   button([h('span',{class:'oauth-mark g','aria-hidden':'true'},'G'),'Continuer avec Google'],()=>oauth('google'),'oauth-btn'),
   button([h('span',{class:'oauth-mark f','aria-hidden':'true'},'f'),'Continuer avec Facebook'],()=>oauth('facebook'),'oauth-btn'),
   h('p',{class:'oauth-or'},h('span',{},'ou avec ton e-mail')));
@@ -310,6 +316,7 @@ function signInSheet(why){
 function ask(intent,why){pendingIntent=intent;signInSheet(why);}
 // Lire sans compte : les mêmes écrans que les membres. La connexion n'est demandée que pour agir.
 function guest(){
+ if(seulCompte)return login('manage');
  stopPoll();closeSheets();seq++;route='guest';access=null;profile=null;tw.entrer();
 }
 // Le bouton Retour : d'abord ce que l'écran d'origine sait refermer (une conversation, une étape), sinon la page qu'on lisait.
@@ -325,6 +332,35 @@ window.turathWird=raw=>{
  if(api?.signedIn())void wirdSync();
  else signInSheet('Connecte-toi pour synchroniser tes wirds entre tes appareils. Ta progression est envoyée uniquement à ton compte.');
 };
+// Sur Android, le téléphone donne à la page le thème de TURÂTH. Sur le site, TURÂTH est à la même adresse : son choix se lit là où il le garde.
+const sombre=()=>{
+ if(maison&&!onAndroid())try{const x=JSON.parse(localStorage.getItem('turath.reglages.1'));if(x?.theme)return x.theme!=='ivory'}catch{}
+ return matchMedia('(prefers-color-scheme: dark)').matches;
+};
+// Revenir à TURÂTH : sur le site, sa page prend la place de Tawfeex dans l'historique, et le geste Retour n'y ramène pas.
+const rentrerChezSoi=(ou='')=>{if(onAndroid())location.href=maison;else location.replace(maison+ou)};
+// Qui arrive par un lien partagé ne connaît peut-être pas TURÂTH. Sur Android, le bouton ouvre l'application si elle est là, sinon le site.
+let arrivee=null;
+function arriver(id){
+ const site=new URL('../../',location.href).href,ua=navigator.userAgent,app=/Android/.test(ua)&&!/; wv\)/.test(ua);
+ if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)return null;
+ return {id,mots:app?'Ouvrir dans TURÂTH':'Découvrir TURÂTH',aller(){
+  location.href=app?'intent://publication?p='+adresse(id)+'#Intent;scheme=org.turath.cercle;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url='+encodeURIComponent(site)+';end':site}};
+}
+// Une publication partagée, ouverte par son adresse : elle se lit sans compte, le fil attend derrière elle.
+window.turathOuvre=adresse=>{
+ const id=lireAdresse(adresse);if(!id)return;
+ const vers={post:id,action:'voir'};
+ if(starting||['login','invitation','attente'].includes(route)){pendingIntent=vers;return}
+ closeSheets();void tw.reprendre(vers);
+};
+async function partager(c){
+ const {texte,lien}=inviter(c,partage);
+ if(onAndroid()){location.href='/actions/partager?t='+encodeURIComponent(texte+'\n'+lien);return}
+ if(navigator.share){try{await navigator.share({text:texte,url:lien})}catch(e){if(e?.name!=='AbortError')throw new Error('Le partage n’a pas abouti. Réessaie.')}return}
+ await navigator.clipboard.writeText(texte+'\n'+lien);message('Lien copié.');
+}
+const ENVOI='turath.wird.envoi',RETOUR='turath.wird.retour';
 async function wirdSync(confirmed=false){
  const raw=pendingWird;pendingWird=null;if(!raw)return false;
  stopPoll();closeSheets();++seq;route='wird';vieux('Mes wirds');nav.hidden=true;
@@ -333,7 +369,7 @@ async function wirdSync(confirmed=false){
   let count=0;try{count=Object.values(JSON.parse(raw).entries||{}).filter(x=>x?.done).length}catch{}
   main.replaceChildren(h('div',{class:'narrow'},hero('MES WIRDS','Synchroniser ta progression ?',count+' séance'+(count>1?'s':'')+' terminée'+(count>1?'s':'')+' sur cet appareil.'),
    card(p('Les compteurs, les dates et les rythmes de cet appareil seront fusionnés avec ceux de ton compte. Les textes ne sont jamais envoyés.'),
-    button('Synchroniser maintenant',()=>{pendingWird=raw;return wirdSync(true)},'primary'),button('Annuler',()=>show('market')))));
+    button('Synchroniser maintenant',()=>{pendingWird=raw;return wirdSync(true)},'primary'),button('Annuler',()=>maison?rentrerChezSoi('#wirds'):show('market')))));
   return true;
  }
  main.replaceChildren(p('Synchronisation de tes wirds…','muted'));
@@ -346,9 +382,10 @@ async function wirdSync(confirmed=false){
   }
   if(!merged)throw new Error('Un autre appareil synchronise en même temps. Réessaie.');
   const done=Object.values(merged.entries).filter(x=>x.done).length;
-  const back=h('a',{class:'button primary',href:'/actions/wird-done?s='+encodeURIComponent(JSON.stringify(merged))},'Revenir à mes wirds');
+  const back=onAndroid()?h('a',{class:'button primary',href:'/actions/wird-done?s='+encodeURIComponent(JSON.stringify(merged))},'Revenir à mes wirds')
+   :maison?button('Revenir à mes wirds',()=>{sessionStorage.setItem(RETOUR,JSON.stringify(merged));rentrerChezSoi('#wirds')},'primary'):null;
   main.replaceChildren(h('div',{class:'narrow'},hero('MES WIRDS','Synchronisation terminée.',done+' séance'+(done>1?'s':'')+' terminée'+(done>1?'s':'')+' sur ton compte.'),
-   card(p(onAndroid()?'Rapporte maintenant cette progression dans tes wirds sur cet appareil.':'La synchronisation se termine dans l’application Android TURÂTH.'),onAndroid()?back:null,
+   card(p(back?'Rapporte maintenant cette progression dans tes wirds sur cet appareil.':'La synchronisation se termine dans l’application TURÂTH.'),back,
     button('Effacer la copie de mon compte',async()=>{
      if(!confirm('Effacer la progression enregistrée sur ton compte ? Tes appareils gardent leur propre copie.'))return;
      const r=await api.personal('erase',{revision});if(r?.conflict)throw new Error('Copie modifiée entre-temps. Recharge.');
@@ -366,8 +403,13 @@ async function start(){
  try{
   if(!onAndroid()){
    const q=new URLSearchParams(location.search);
-   if(q.has('code')||q.has('error')){history.replaceState(null,'',location.pathname);starting=false;return oauthReturn(q.toString())}
+   if(location.search)history.replaceState(null,'',location.pathname);
+   if(q.has('code')||q.has('error')){starting=false;return oauthReturn(q.toString())}
+   const id=lireAdresse(q.get('p'));if(id){pendingIntent={post:id,action:'voir'};if(maison&&!seulCompte)arrivee=arriver(id)}
+   // Le suivi des wirds, confié par TURÂTH le temps de l'aller-retour : lu une fois, puis effacé de cet onglet.
+   if(maison&&location.hash==='#wirds'){history.replaceState(null,'',location.pathname);try{const w=sessionStorage.getItem(ENVOI);sessionStorage.removeItem(ENVOI);if(w&&w.length<900000)pendingWird=w}catch{}}
   }
+  if(seulCompte){starting=false;return login('manage')}
   const kept=store.get(KEEP);
   if(kept){
    route='attente';vieux();main.replaceChildren(p('Reconnexion…','muted'));
@@ -376,6 +418,7 @@ async function start(){
   }
   starting=false;
   guest();
+  if(pendingIntent){const vers=pendingIntent;pendingIntent=null;void tw.reprendre(vers)}
   if(pendingWird)signInSheet('Connecte-toi pour synchroniser tes wirds entre tes appareils. Ta progression est envoyée uniquement à ton compte.');
  }finally{starting=false}
 }
@@ -551,7 +594,7 @@ async function manageData(){
   card(h('h2',{},'Ce que couvre la demande'),
    p('La demande concerne ton compte, ton profil, tes contributions, tes favoris et les données de messagerie qui te concernent.'),
    p('L’équipe vérifie la demande avant toute suppression. Tes lectures, notes et fichiers locaux restent sur tes appareils.')),
-  output,card(h('h2',{},'Les règles de Tawfeex'),regles()),button('Retour à Tawfeex',()=>tw.rentrer()||enter()));
+  output,card(h('h2',{},'Les règles de Tawfeex'),regles()),seulCompte?null:button('Retour à Tawfeex',()=>tw.rentrer()||enter()));
  main.replaceChildren(page);
  window.scrollTo(0,0);
  async function refresh(){
@@ -989,14 +1032,13 @@ function iconLine(name){
  if(name==='more')svg.setAttribute('stroke-width',4);path.setAttribute('d',specialPaths[name]||d[name]||d.star);svg.append(path);return svg;
 }
 const glyph=(i,label,fn,cls='')=>button([iconLine(i),label],fn,'cb-btn '+cls);
-// ---- Les écrans de Tawfeex ---- L'adresse de TURÂTH vient de la page : l'application et le site n'ont pas la même.
-const maison=document.querySelector('link[rel=up]')?.getAttribute('href')||'';
+// ---- Les écrans de Tawfeex ----
 const tw=creerTawfeex({h,message,explain,store,main,nav,form,sheet,closeSheets,api:()=>api,membre:()=>!!access?.member,profil:()=>profile,staff,gerant:()=>['admin','super_admin'].includes(access?.role),
  // Relire, valider et régler demandent le code à six chiffres : on le demande une fois, puis on va où l'on allait.
  equipe(ouvrir,gerer=false){if(access?.can_review||!gerer&&access?.can_moderate)return ouvrir();suiteEquipe=ouvrir;void show('admin')},route:()=>route,
  demander:ask,rejoindre(intent){pendingIntent=intent;invitation()},async enregistrerProfil(d){profile=await api.saveProfile(d)},
  ecrire:startChat,askSheet,avis:sellerReviews,donnerAvis:reviewSheet,alertes:{ajouter:addAlert,lister:savedAlerts,nom:alertName,vue:seenAlert,menu:alertsMenu},
  montrerAncien:x=>x==='donnees'?manageData():show(x),quitterAncien(){stopPoll();closeSheets();seq++;route='tawfeex'},retourAncien,
- maison:maison?()=>{location.href=maison}:null,partager:null,partir:leave,android:onAndroid()});
-document.getElementById('revenir').addEventListener('click',()=>{if(!tw.retour()&&maison)location.href=maison});
+ maison:maison?()=>rentrerChezSoi():null,sombre,arrivee:()=>arrivee,partager:partage?partager:null,partir:leave,android:onAndroid()});
+document.getElementById('revenir').addEventListener('click',()=>{if(!tw.retour()&&maison)rentrerChezSoi()});
 configure();

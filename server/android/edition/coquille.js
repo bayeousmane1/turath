@@ -9,7 +9,7 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),main=$('#main'),status=$('#status'),{icon,seal,skyline}=TurathArt;
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nativeEdition=location.origin==='https://appassets.androidplatform.net',CERCLE=nativeEdition?'/actions/circle':'';
+const nativeEdition=location.origin==='https://appassets.androidplatform.net',CERCLE=nativeEdition?'/actions/circle':'./tawfeex/index.html';
 let minuteur=0,pret=false;
 const notice=m=>{status.textContent=m;clearTimeout(minuteur);minuteur=setTimeout(()=>status.textContent='',6500)};
 // Le message s'en va de lui-même ; un appui dessus l'écarte tout de suite, pour lire ce qu'il recouvre.
@@ -79,7 +79,7 @@ function habiller(){
   // Un lien du menu ou de la barre : vers un autre écran, le pas reste derrière et le retour le sautera.
   // Le lien de l'écran où l'on est déjà ne mène nulle part : le pas est rendu, et rien d'autre ne bouge dans l'historique.
   // Une action d'Android (PDF, audio, Tawfeex) part d'abord : son pas n'est rendu qu'ensuite.
-  // Sur le site (server/play/site.py), Tawfeex est une vraie page, parfois longue à venir : rendre le pas l'empêcherait d'arriver. Elle prend donc sa place dans l'historique.
+  // Sur l'iPhone et dans le navigateur, Tawfeex est une vraie page, parfois longue à venir : rendre le pas l'empêcherait d'arriver. Elle prend donc sa place dans l'historique.
   const suivre=ev=>{
     const a=ev.target.closest('a');if(!a||!ouvert())return;
     const vers=a.getAttribute('href');fermerMenu();

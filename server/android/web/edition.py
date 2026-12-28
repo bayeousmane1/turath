@@ -21,8 +21,12 @@ import sys
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI.parents[1] / 'client'))
+import assembler  # noqa: E402
 SITE = 'https://bayeousmane1.github.io/turath/'
 COEUR = ['index.html', 'garde.js', 'donnees.js', 'web.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
+# Tawfeex, dans son dossier. Ses fichiers sont du cœur eux aussi : ils restent ensemble, toujours d'une même version, et s'ouvrent sans réseau.
+TAWFEEX = ['tawfeex/' + n for n in (*assembler.FICHIERS, 'community-config.mjs')]
 RUBRIQUES = ('kamil', 'dollu', 'seance', 'wirds')
 TETE = ('<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-title" content="TURÂTH"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
@@ -108,6 +112,12 @@ def page_web(page, config, site, base):
     return once(page, '<script>', '<script src="web.js"></script>\n<script>')
 
 
+def tawfeex(base, web, site):
+    """La même page que dans l'application, préparée par le même programme. Google et Facebook attendent que l'adresse du site soit inscrite sur le serveur."""
+    fichiers = assembler.assembler(maison='../', partage=site + 't/', courriel=True, tete=TETE.replace('href="', 'href="../'))
+    assembler.poser(web / 'tawfeex', {n: x if n.endswith('.html') else reduire(base, 'css' if n.endswith('.css') else 'js', x).strip() + '\n' for n, x in fichiers.items()})
+
+
 def sceller(web, version):
     """Écrit le mode hors connexion : la liste de tous les fichiers de l'édition, chacun avec son empreinte."""
     (web / 'sw.js').unlink(missing_ok=True)
@@ -117,11 +127,12 @@ def sceller(web, version):
             nom = f.relative_to(web).as_posix()
             assert re.fullmatch(r'[A-Za-z0-9._/-]+', nom) and not nom.startswith(('.', '_')), nom
             fichiers[nom] = empreinte(f.read_bytes())
-    assert all(n in fichiers for n in COEUR)
+    coeur = COEUR + TAWFEEX
+    assert all(n in fichiers for n in coeur)
     tout = empreinte(json.dumps(fichiers, sort_keys=True).encode())
     sw = (ICI / 'sw.js').read_text(encoding='utf-8')
     sw = once(sw, "'__VERSION__'", json.dumps(version + '+' + tout))
-    sw = once(sw, '__COEUR__', json.dumps(COEUR))
+    sw = once(sw, '__COEUR__', json.dumps(coeur))
     sw = once(sw, '__FICHIERS__', json.dumps(fichiers, sort_keys=True, separators=(',', ':')))
     (web / 'sw.js').write_text(sw, encoding='utf-8')
     return fichiers
@@ -147,6 +158,7 @@ def construire(base, site, web=None):
                  categories=['books', 'education', 'lifestyle'])
     fiche['icons'] = fiche['icons'] + [{'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]
     (web / 'manifest.webmanifest').write_text(json.dumps(fiche, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    tawfeex(base, web, site)
     version = re.search(r'TURÂTH ([0-9]+\.[0-9]+\.[0-9]+)<', page)[1]
     sceller(web, version)
     return web
@@ -177,7 +189,15 @@ def verifier(web, essai=False, ancienne=False):
     sw = (web / 'sw.js').read_text(encoding='utf-8')
     fichiers = json.loads(re.search(r',FICHIERS=(\{.*?\});', sw)[1])
     coeur = json.loads(re.search(r',COEUR=(\[.*?\]),', sw)[1])
-    assert coeur == [n for n in COEUR if (gardee or n != 'garde.js') and (a_part or n != 'donnees.js')] and all(n in fichiers for n in coeur)
+    # Tawfeex est entier dans celle que l'on construit ; une édition mise en ligne plus tôt n'en avait rien.
+    echanges = sorted(n for n in fichiers if n.startswith('tawfeex/'))
+    assert echanges == sorted(TAWFEEX) or ancienne and not echanges, echanges
+    assert coeur == [n for n in COEUR if (gardee or n != 'garde.js') and (a_part or n != 'donnees.js')] + (TAWFEEX if echanges else [])
+    assert all(n in fichiers for n in coeur)
+    if echanges:
+        t = {n: (web / n).read_text(encoding='utf-8') for n in echanges}
+        assert f"connect-src {config['url']};" in t['tawfeex/index.html'] and config['key'] in t['tawfeex/community-config.mjs']
+        assert ("./tawfeex/index.html" in page) and not any('sb_secret_' in x or 'service_role' in x for x in t.values())
     presents = {f.relative_to(web).as_posix(): f for f in web.rglob('*') if f.is_file()}
     assert set(presents) == set(fichiers) | {'sw.js'}, sorted(set(presents) ^ (set(fichiers) | {'sw.js'}))[:8]
     octets = 0

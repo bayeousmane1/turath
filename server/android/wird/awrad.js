@@ -90,7 +90,7 @@ const WirdSpace=(()=>{
      if(ev.target.id==='wr-search'){search=ev.target.value;$('#wr-items').innerHTML=libraryList();tint()}
      if(tab==='edit'){clearTimeout(veille);veille=setTimeout(()=>{if(tab==='edit'&&root?.isConnected)collect()},250)}
    };
-   paint();
+   if(embedded||!rapporter())paint();
  }
  const today=()=>C.iso();
  const mode=(b,d=day)=>mem.profile[b.id]?.filter(x=>x.since<=d).at(-1)?.mode||b.modes[0];
@@ -147,9 +147,8 @@ const WirdSpace=(()=>{
  }
  function syncCard(){
    if(!mem.track||!mem.sync)return '';
-   const android=location.hostname==='appassets.androidplatform.net';
    return `<div class="wr-block wr-copy wr-sync"><div class="wr-line"><b>${ic('sync',18)} Synchronisation</b><span>${mem.synced?'Dernière : '+e(new Date(mem.synced).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))+' à '+fmtHour(mem.synced):'Jamais synchronisé'}</span></div>
-    ${android?btn('sync','Synchroniser maintenant','','line wide'):'<small>La synchronisation passe par l’application Android TURÂTH. Ici, ta progression reste dans ce navigateur.</small>'}</div>`;
+    ${android()||window.TurathWeb?btn('sync','Synchroniser maintenant','','line wide'):'<small>La synchronisation passe par l’application TURÂTH. Ici, ta progression reste dans ce navigateur.</small>'}</div>`;
  }
  function badge(b){
    const n=b.steps.length;
@@ -599,7 +598,11 @@ function contents(){
      // Hand the snapshot to the Tawfeex screen of the Android app. The link needs this tap.
      const snap=JSON.stringify({selected:mem.selected,profile:mem.profile,entries:mem.entries});
      C.need(snap.length<900000,'Ton suivi dépasse la taille synchronisable. Efface les séances anciennes.');
-     location.href='/actions/wird-sync?s='+encodeURIComponent(snap);
+     if(window.TurathWeb){
+       // Sur l'iPhone et dans le navigateur, Tawfeex est à la même adresse : le suivi lui est confié pour l'aller-retour, dans cet onglet seulement.
+       try{sessionStorage.setItem('turath.wird.envoi',snap)}catch{C.need(false,'Ton suivi n’a pas pu partir. Libère un peu de place, puis réessaie.')}
+       location.href='./tawfeex/index.html#wirds';
+     }else location.href='/actions/wird-sync?s='+encodeURIComponent(snap);
      break;
    }
    case 'night':mem.night=!mem.night;save();paint(true);break;
@@ -781,6 +784,14 @@ function contents(){
    save();notice='Synchronisation terminée.';
    if(root?.isConnected){sel=null;tab=book(mem.selected)?'home':'shelf';paint()}
    return true;
+ }
+ /* De retour de Tawfeex, sur l'iPhone et dans le navigateur : le suivi fusionné attend dans cet onglet. Il est lu une fois, puis effacé. Rend vrai si la page est déjà peinte. */
+ function rapporter(){
+   if(!window.TurathWeb)return false;
+   let r=null;try{r=sessionStorage.getItem('turath.wird.retour');sessionStorage.removeItem('turath.wird.retour')}catch{}
+   if(!r)return false;
+   if(receive(r))return true;
+   notice='La progression rapportée est illisible. Celle de cet appareil n’a pas changé.';return false;
  }
  const garde={
    async lire(){

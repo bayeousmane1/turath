@@ -109,6 +109,13 @@ def install(app):
     // Android may have closed the app in the background: the page is then still loading again when a tap arrives. What it asks for waits for the page.
     private boolean pageReady=false;private String pageWaiting="";
     private void inPage(String js){if(web==null)return;if(pageReady)web.evaluateJavascript(js,null);else pageWaiting+=js+";";}
+    // Tawfeex opens in the theme of the page: light on Ivoire, dark on Émeraude and Lapis.
+    private void tawfeex(final String wird){
+        web.evaluateJavascript("document.documentElement.dataset.theme==='ivory'",clair->{
+            Intent i=new Intent(MainActivity.this,CommunityActivity.class).putExtra("nuit","false".equals(clair));
+            startActivity(wird==null?i:i.putExtra("wird",wird));
+        });
+    }
     // Tawfeex hands back the merged wird progress after a sync the reader started.
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String s=i.getStringExtra("wird");
         if(s!=null&&s.length()<900000)inPage("window.turathWirdReceive&&turathWirdReceive("+org.json.JSONObject.quote(s)+")");
@@ -155,12 +162,12 @@ def install(app):
                     if (url.equals(prefix+"wird-catalog")) { wirdCatalog(); return true; }
                     if (url.startsWith(prefix+"wird-sync?")) {
                         String snapshot=u.getQueryParameter("s");
-                        if(snapshot!=null&&snapshot.length()<900000)startActivity(new Intent(MainActivity.this,CommunityActivity.class).putExtra("wird",snapshot));
+                        if(snapshot!=null&&snapshot.length()<900000)tawfeex(snapshot);
                         return true;
                     }
                     if (url.equals(prefix+"circle") || url.equals(prefix+"pdf") || url.equals(prefix+"audio")) {
                         if(quranVoice!=null)quranVoice.stop();
-                        if(url.equals(prefix+"circle"))startActivity(new Intent(MainActivity.this,CommunityActivity.class));
+                        if(url.equals(prefix+"circle"))tawfeex(null);
                         else if(url.equals(prefix+"pdf"))startActivity(new Intent(MainActivity.this,PdfActivity.class));
                         else {
                             Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT);

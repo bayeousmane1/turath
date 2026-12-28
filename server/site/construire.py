@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Le site de TURÂTH : l'accueil, les pages de texte et la page « introuvable », prêts à servir.
+"""Le site de TURÂTH : l'accueil, les pages de texte, celle des liens partagés et la page « introuvable », prêts à servir.
 
-    python3 server/site/construire.py docs                       pose les pages dans docs/, à côté de app/, k/, d/ et s/
+    python3 server/site/construire.py docs                       pose les pages dans docs/, à côté de app/, k/, d/, s/ et wirds/
     python3 server/site/construire.py --publication <dossier>    prépare le site public entier : ces pages, plus app/, k/, d/, s/ et wirds/, et rien d'autre du projet
                                                                  <dossier> est neuf, ou bien la copie locale du dépôt du site : son contenu est alors remplacé
     python3 server/site/construire.py --verifie docs             ces pages sont-elles celles que donnent les sources d'aujourd'hui ?
@@ -25,12 +25,13 @@ ICI = Path(__file__).resolve().parent
 PROJET = ICI.parents[1]
 ANDROID = PROJET / 'server/android'
 OUTILS = ANDROID / 'outils'
+sys.path.insert(0, str(PROJET / 'server/client'))
+from assembler import assembler as tawfeex  # noqa: E402
 PAGES = {
     'confidentialite': ('Confidentialité', 'Ce qui reste sur ton téléphone, ce qui en sort, quand, et pour combien de temps.'),
     'mentions': ('Mentions et droits', 'Ce que tu peux faire avec TURÂTH, ce qui demande un accord, et ce qui appartient à d’autres.'),
     'compte': ('Supprimer mon compte', 'Demander la suppression de ton compte TURÂTH et de ses données, depuis l’application ou sans elle.'),
 }
-CERCLE = PROJET / 'server/client'
 # Ce que le site public contient, en plus des pages construites ici. Les guides, le code et les textes de travail n'y vont pas.
 PUBLICS = ('app', 'k', 'd', 's', 'wirds')
 
@@ -101,25 +102,7 @@ def demande():
 
     Le Play Store exige qu'un compte puisse être supprimé sans installer l'application. Rien n'est écrit à part pour cela :
     ce sont les fichiers de Tawfeex, réglés sur le serveur de TURÂTH comme dans l'application. Aucune donnée n'y est posée d'avance."""
-    def une(texte, ancien, nouveau):
-        assert texte.count(ancien) == 1, ancien
-        return texte.replace(ancien, nouveau)
-    f = {n: (CERCLE / n).read_text(encoding='utf-8') for n in ('index.html', 'community.css', 'community-api.mjs', 'community-ui.mjs', 'wird-file.mjs')}
-    f['community-config.mjs'] = (ANDROID / 'community-config.mjs').read_text(encoding='utf-8')
-    serveur = re.search(r'"url":"(https://[a-z0-9]+\.supabase\.co)"', f['community-config.mjs'])[1]
-    ui = une(f['community-ui.mjs'], "import {createCommunityApi,mergeWird} from './community-api.mjs';",
-             "import {createCommunityApi,mergeWird} from './community-api.mjs';\nimport {config} from './community-config.mjs';")
-    ui = une(ui, "button('Changer de serveur',configure)", 'null')
-    ui, n = re.subn(r'^function configure\(\).*\n', '', ui, flags=re.M)
-    assert n == 1 and ui.endswith('configure();\n') and ui.count('configure()') == 1
-    f['community-ui.mjs'] = ui[:-len('configure();\n')] + "api=createCommunityApi(config.url,config.key,{onSession:keepSession});login('manage');\n"
-    page = une(f['index.html'], 'connect-src https://*.supabase.co;', f'connect-src {serveur};')
-    page = une(page, '<title>TURÂTH · Tawfeex</title>', '<title>Supprimer mon compte · TURÂTH</title><meta name="robots" content="noindex">')
-    f['index.html'] = une(page, '<div class="brand">', '<div class="brand"><a class="to-library" href="../" aria-label="Retour à la page Supprimer mon compte">‹</a>')
-    f['community.css'] += '\n.to-library{display:inline-flex;align-items:center;min-height:48px;font-size:30px;color:inherit;text-decoration:none;padding:0 12px 0 2px}.brand{min-width:0}@media(max-width:440px){header .seal{display:none}}\n'
-    for nom, texte in f.items():
-        assert 'sb_secret_' not in texte and 'service_role' not in texte, nom
-    assert 'sb_publishable_' in f['community-config.mjs']
+    f = tawfeex(maison='../', courriel=True, compte=True, titre='Supprimer mon compte · TURÂTH', tete='<meta name="robots" content="noindex">')
     # Réduits comme le reste du site : plus légers à charger. Les noms de premier niveau restent, et la page se comporte de même.
     reduit = lambda nom, texte: texte if nom.endswith('.html') else reduire('css' if nom.endswith('.css') else 'js', texte).strip() + '\n'
     return {'compte/demande/' + nom: reduit(nom, texte) for nom, texte in f.items()}
@@ -147,9 +130,16 @@ def accueil(r, indexer):
     return sceller(page, indexer)
 
 
+def partage(r):
+    """Là où mène une publication de Tawfeex envoyée par lien : une image et deux phrases pour WhatsApp, puis la publication elle-même."""
+    page = (ICI / 'partage/index.html').read_text(encoding='utf-8')
+    assert page.count('{adresse}') == 1
+    return sceller(page.replace('{adresse}', r['adresse']), False)
+
+
 def poser(dossier, r, indexer):
     dossier = Path(dossier)
-    pages = {'index.html': accueil(r, indexer)}
+    pages = {'index.html': accueil(r, indexer), 't/index.html': partage(r)}
     for nom, (titre, description) in PAGES.items():
         pages[nom + '/index.html'] = page_texte(nom, titre, description, '../', r, indexer)
     # GitHub sert cette page pour toute adresse inconnue, à n'importe quelle profondeur : ses liens partent de la racine du site.

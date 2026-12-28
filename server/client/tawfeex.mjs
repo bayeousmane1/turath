@@ -226,7 +226,7 @@ export function creerTawfeex(o){
  const signaler=(quoi,id,nom)=>plainte('L’équipe lira ton signalement. '+(nom||'La personne')+' ne saura pas qu’il vient de toi.',x=>lire('signaler',{quoi,id,motif:x}));
  function bloquer(qui,nom,apres){
   o.sheet('Bloquer '+nom+' ?',[h('p',{},'Vous ne verrez plus vos publications ni vos messages. Tu peux débloquer depuis Moi › Mon profil.'),bt('Bloquer',async()=>{
-   await o.api().block(qui);o.closeSheets();message(nom+' est bloqué.');for(const e of document.querySelectorAll('[data-auteur="'+qui+'"]'))e.remove();
+   await o.api().block(qui);o.closeSheets();message('Blocage fait : '+nom+'.');for(const e of document.querySelectorAll('[data-auteur="'+qui+'"]'))e.remove();
    for(const [id,c] of cartes)if(c.a===qui)cartes.delete(id);await apres?.();
   },'bouton danger')],'tw-feuille');
  }
@@ -566,7 +566,7 @@ export function creerTawfeex(o){
   }
   async function choisir(r){
    const oui=!r.ch;await lire('choisir',{id:r.id,oui});for(const x of reponses)x.ch=undefined;if(oui){r.ch=true;reponses=[r,...reponses.filter(x=>x!==r)]}
-   peindre(r.id);message(oui?'Réponse retenue. '+R.prenom(r.nom)+' en est averti.':'Choix annulé.');
+   peindre(r.id);message(oui?'Réponse retenue. '+R.prenom(r.nom)+' va le voir.':'Choix annulé.');
   }
   function menuReponse(r){
    const mien=r.a===moi(),c=carte();
@@ -576,11 +576,14 @@ export function creerTawfeex(o){
   }
   return fil;
  }
+ // Au bas d'une page ouverte par un lien partagé : TURÂTH, en deux phrases. Jamais dans l'application installée.
+ const autour=id=>{const a=o.arrivee();return a?.id===id?h('aside',{class:'autour aplat','data-ton':'nuit'},motif('rosace'),img(A.astre('emeraude'),'astre'),
+  h('div',{},h('b',{},'Tawfeex fait partie de TURÂTH'),h('p',{},'Le Coran expliqué, les heures de prière, les wirds, le Khatm Kamil. Gratuit, sans publicité.')),bt(a.mots,()=>a.aller(),'bouton or')):null};
  function discussion(id,{repondre=false}={}){
   const connue=cartes.get(id);if(connue?.k==='a')return t.annonce(id,{repondre});
   const p=page('discussion','Discussion');p.post=id;let c=connue;
   const sujet=h('div',{class:'sujet aplat'}),quai=t.quaiReponse(()=>c,r=>fil.ajouter(r)),fil=filReponses(id,()=>c,()=>quai);
-  p.el.append(sujet,fil.el,quai.el);p.fermer=()=>quai.annuler();p.quitter=()=>quai.quitter();
+  p.el.append(...[sujet,fil.el,autour(id),quai.el].filter(Boolean));p.fermer=()=>quai.annuler();p.quitter=()=>quai.quitter();
   function peindreSujet(){
    const images=(c.m||[]).filter(f=>f.t!=='v'),parole=(c.m||[]).find(f=>f.t==='v'),g=gestes(c,{principal:false}),ton=R.encre(c);
    sujet.dataset.ton=ton==='ivoire'?'emeraude':ton;
@@ -654,8 +657,10 @@ export function creerTawfeex(o){
 
  // ---- L'apparence ----
  function habiller(){
-  reglages=m.reglages();const nuit=reglages.theme==='nuit'||(reglages.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  reglages=m.reglages();const nuit=reglages.theme==='nuit'||(reglages.theme==='auto'&&o.sombre());
   racine.dataset.theme=nuit?'nuit':'clair';racine.dataset.texte=reglages.texte;
+  // Le bord de l'écran prend la couleur de la page.
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',nuit?'#04120d':'#f8f3e6');
  }
  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',habiller);habiller();
  // Le clavier du téléphone : la barre s'efface, la page garde sa hauteur visible.
@@ -688,7 +693,7 @@ export function creerTawfeex(o){
   }
  }
  const t={o,h,R,A,m,cartes,scene,lire,moi,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
-  aimer,garder,suivre,boutonSuivre,ecrire,eclat,signaler,bloquer,menu,plusDe,etat,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,discussion,filReponses,defiler,bosse,quitterPage,oterPages,peindreBarre,compter,battre,habiller,tirer,calme,partager,anciennes,film,
+  aimer,garder,suivre,boutonSuivre,ecrire,eclat,signaler,bloquer,menu,plusDe,etat,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,autour,discussion,filReponses,defiler,bosse,quitterPage,oterPages,peindreBarre,compter,battre,habiller,tirer,calme,partager,anciennes,film,
   reglages:()=>reglages,visible:()=>visible,accueil:()=>piles.fil[0]};
  poserEcrans(t);
  return {entrer,plainte,reprendre,retour,aller,ancien,peindreBarre,compter,battre,profil:id=>t.profil(id),discussion,annonce:id=>t.annonce(id),visible:()=>visible,actif,rentrer,
