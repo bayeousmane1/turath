@@ -1,7 +1,8 @@
 // Framework-independent browser client. No persistent tokens, no service key.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export class ApiError extends Error {
- constructor(status,code){super('Requête refusée ('+status+')');this.status=status;this.code=code;}
+ // raison : le mot court par lequel Tawfeex dit ce qui manque (« profil », « limite-jour »…), jamais une phrase du serveur.
+ constructor(status,code,raison){super('Requête refusée ('+status+')');this.status=status;this.code=code;this.raison=/^[a-z-]{4,20}$/.test(raison||'')?raison:'';}
 }
 export function uuid(value){if(!UUID.test(value))throw new Error('Identifiant invalide');return value.toLowerCase();}
 // Merge two wird progress snapshots. The most recently changed session wins, rhythms are joined by date.
@@ -51,10 +52,21 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(!r.ok){
     let code=data?.error_code||(typeof data?.code==='string'?data.code:'');
     if(!code&&path==='/auth/v1/token'&&r.status===400&&[data?.msg,data?.error_description].includes('Invalid login credentials'))code='invalid_credentials';
-    throw new ApiError(r.status,code);
+    throw new ApiError(r.status,code,data?.message);
    }
    return data;
   }finally{clearTimeout(timeout);}
+ }
+ // Les photos, voix et vidéos vont dans l'espace de fichiers « tawfeex », sous le numéro du membre. Un nom ne sert qu'une fois : le téléphone peut garder le fichier un an.
+ const NOM=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg|webm|m4a|mp4)$/;
+ async function fichiers(method,path,body,headers,ms){
+  if(!session)throw new Error('Connecte-toi');
+  if(session.expires*1000-now()<60000)await refresh();
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),ms);
+  try{
+   const r=await fetcher(new URL('/storage/v1/object/tawfeex'+path,root).href,{method,headers:{apikey:key,Authorization:'Bearer '+session.access,...headers},body,signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+   if(!r.ok)throw new ApiError(r.status,'fichier');
+  }finally{clearTimeout(timeout)}
  }
  async function refresh(){
   if(!session)throw new Error('Connecte-toi');
@@ -223,6 +235,22 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(!['feed','questions','books','notes'].includes(kind))throw new Error('Fil inconnu');
    const rows=await raw('/rest/v1/rpc/community_guest',{method:'POST',body:{p_before:before,p_cursor:cursor===null?null:uuid(cursor),p_kind:kind,p_query:String(query).slice(0,100)}});
    return Array.isArray(rows)?rows:[];
+  },
+  // Tawfeex : le fil, le Marché, les réponses. La lecture marche sans compte ; le serveur ne rend alors que ce qui est ouvert à tous.
+  async tawfeex(p_action,p_data={}){
+   const body={p_action,p_data},r=session?await rpc('tawfeex',body):await raw('/rest/v1/rpc/tawfeex',{method:'POST',body});
+   if(r&&r.e==='busy')throw new ApiError(429,'busy');
+   return r;
+  },
+  adresse(nom){if(!NOM.test(nom))throw new Error('Fichier invalide');return new URL('/storage/v1/object/public/tawfeex/'+nom,root).href},
+  async deposer(nom,fichier){
+   if(!NOM.test(nom)||!nom.startsWith(userId()+'/'))throw new Error('Fichier invalide');
+   await fichiers('POST','/'+nom,fichier,{'Content-Type':fichier.type,'cache-control':'max-age=31536000','x-upsert':'false'},180000);
+  },
+  async effacer(noms){
+   const liste=(Array.isArray(noms)?noms:[]).filter(n=>NOM.test(n)).slice(0,100);
+   if(liste.length)await fichiers('DELETE','',JSON.stringify({prefixes:liste}),{'Content-Type':'application/json'},30000);
+   return liste.length;
   },
   personal:(p_action,p_data={})=>rpc('community_personal',{p_action,p_data}),
   userId, forum:(p_action,p_data={})=>rpc('community_forum',{p_action,p_data}), market:(p_action,p_data={})=>rpc('community_market',{p_action,p_data}), access:()=>rpc('community_access'),

@@ -1,4 +1,6 @@
 import {createCommunityApi,mergeWird} from './community-api.mjs';
+import {creerTawfeex} from './tawfeex.mjs';
+import {astre,embleme} from './tawfeex-art.mjs';
 const main=document.getElementById('main'),nav=document.getElementById('nav'),account=document.getElementById('account'),notice=document.getElementById('notice');
 let api=null,access=null,profile=null,route='discover',activeThread=null,seq=0,noticeTimer,chatPoll=null,archivedThreads=false;
 const categories={teaching:'Enseignement',consultation:'Consultation',translation:'Traduction',research:'Recherche',manuscripts:'Manuscrits',events:'Événements',other:'Autre'};
@@ -8,7 +10,11 @@ const statuses={draft:'Brouillon',submitted:'Soumise',withdrawn:'Retirée',appro
 function h(tag,attrs={},...children){const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(v===null||v===undefined||v===false)continue;if(k==='class')el.className=v;else if(k==='on')for(const [event,fn] of Object.entries(v))el.addEventListener(event,fn);else if(k==='checked')el.checked=!!v;else if(k==='value')el.value=v;else el.setAttribute(k,v===true?'':String(v));}for(const c of children.flat(Infinity)){if(c!==null&&c!==undefined)el.append(c instanceof Node?c:document.createTextNode(String(c)));}return el;}
 const p=(s,cls)=>h('p',{class:cls},s),card=(...c)=>h('section',{class:'card'},c),row=(...c)=>h('div',{class:'row'},c),tag=s=>h('span',{class:'tag'},s);
 const empty=s=>h('div',{class:'empty'},s);
-function message(text){notice.textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.textContent='',6500);}
+// Un mot en bas de l'écran, au-dessus de tout, même d'une feuille ouverte.
+function message(text){
+ notice.textContent=text;try{notice.hidePopover?.();if(text)notice.showPopover?.()}catch{}
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.textContent='';try{notice.hidePopover?.()}catch{}},Math.min(7000,2600+text.length*45));
+}
 function explain(e){
  if(!e?.status)return e?.name==='TypeError'?'Connexion indisponible. Vérifie le réseau puis réessaie.':e?.message||'Connexion interrompue. Réessaie.';
  const errors={'40001':'Le tarif vient de changer. Actualise les conditions et vérifie le nouveau prix.',
@@ -28,7 +34,7 @@ function field(name,label,{type='text',value='',options,maxlength,required=true}
 function check(name,label,checked=false){return h('label',{class:'check'},h('input',{type:'checkbox',name,checked}),label);}
 function form(fields,label,fn){const f=h('form',{},fields,h('button',{type:'submit',class:'primary'},label));f.addEventListener('submit',async e=>{e.preventDefault();const btn=f.querySelector('button[type=submit]');if(btn.disabled)return;btn.disabled=true;f.querySelector('.inline-error')?.remove();try{await fn(Object.fromEntries(new FormData(f)),f);}catch(err){const issue=h('p',{class:'inline-error',role:'alert'},explain(err));btn.before(issue);issue.scrollIntoView({block:'nearest'});}finally{btn.disabled=false;}});return f;}
 function hero(k,t,d){return h('section',{class:'hero'},p(k,'eyebrow'),h('h1',{},t),p(d));}
-// Les règles de Tawfeex : lues avant de rejoindre, relues depuis « Compte et données ». Les mêmes sont sur le site, page « Règles de Tawfeex ».
+// Les règles de Tawfeex : lues avant de rejoindre, relues depuis « Compte et données ».
 const REGLES=['Publie seulement tes propres contenus, ou des extraits que tu as le droit de partager.',
  'Ni insulte, ni haine, ni harcèlement, ni menace.',
  'Aucun contenu sexuel ou violent, et rien que la loi interdit.',
@@ -36,8 +42,8 @@ const REGLES=['Publie seulement tes propres contenus, ou des extraits que tu as 
  'Ne te fais pas passer pour quelqu’un d’autre, et ne publie pas les informations privées d’une autre personne.',
  'Signale ce qui enfreint ces règles. L’équipe l’examine, retire ce qui doit l’être et peut suspendre un compte.'];
 const regles=()=>h('ul',{class:'rules'},REGLES.map(r=>h('li',{},r)));
-function stopPoll(){if(eventTick!==null){clearInterval(eventTick);eventTick=null;}if(chatPoll!==null){clearInterval(chatPoll);chatPoll=null;}}
-function configure(){stopPoll();seq++;nav.hidden=true;account.replaceChildren();main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key,{onSession:keepSession});await start();}),p('N’utilise jamais une clé secrète ou service_role. La configuration reste en mémoire. La session n’est gardée que si tu choisis « Rester connecté ».','muted'))));}
+function stopPoll(){if(chatPoll!==null){clearInterval(chatPoll);chatPoll=null;}}
+function configure(){stopPoll();seq++;vieux();nav.hidden=true;main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key,{onSession:keepSession});await start();}),p('N’utilise jamais une clé secrète ou service_role. La configuration reste en mémoire. La session n’est gardée que si tu choisis « Rester connecté ».','muted'))));}
 function authError(e,mode){
  const messages={
   bad_login_link:'Utilise le code reçu ou le lien de connexion original de Tawfeex. Les liens de récupération et les liens redirigés ne conviennent pas.',
@@ -74,7 +80,7 @@ function login(mode='signin',email='',info=''){
  if(mode==='manage')viaManage=true;else if(mode==='signin')viaManage=false;
  stopPoll();
  const visit=++seq;
- nav.hidden=true;account.replaceChildren();notice.replaceChildren();
+ route='login';vieux('Connexion');nav.hidden=true;notice.replaceChildren();
  const currentMail=()=>main.querySelector('input[name=email]')?.value.trim()||email;
  const emailField=()=>field('email','Adresse e-mail',{type:'email',value:email,maxlength:254});
  const passwordField=(fresh=false)=>{
@@ -220,18 +226,17 @@ function login(mode='signin',email='',info=''){
    await api.signIn(d.email,d.password);await finish(d.email);
   });
   body=h('div',{},providers(),body,keepBox());
-  links=[switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Mot de passe oublié ?','recover'),switchTo('Créer un compte','signup'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage')];
+  links=[switchTo('Créer un compte','signup'),switchTo('Mot de passe oublié ?','recover'),h('details',{},h('summary',{},'Autres façons d’entrer'),switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage'))];
  }
  const managing=mode==='manage';
- const intro=h('div',{class:'auth-intro'},p(managing?'TURÂTH · TAWFEEX':'TURÂTH · LIVRES ET ÉCHANGES','eyebrow'),
-  h('h1',{},managing?'Compte et données':'Tawfeex'),
-  p(managing?'Après connexion, confirme ta demande. L’équipe vérifie le compte, le profil, les publications, les favoris et les messages avant toute suppression.':'Partage une page, découvre un ouvrage et discute en privé avec son auteur.'),
-  h('div',{class:'city-art','aria-hidden':'true'},h('i',{class:'sun'}),h('i',{class:'hill'}),Array.from({length:7},(_,i)=>h('i',{class:'tower t'+i})),h('i',{class:'dune'})));
+ const intro=h('div',{class:'auth-intro'},h('img',{src:astre('emeraude'),alt:''}),
+  h('h1',{},managing?'Compte et données':['Tawfeex',h('span',{lang:'ar','aria-hidden':'true'},'توفيق')]),
+  p(managing?'Après connexion, confirme ta demande. L’équipe vérifie le compte, le profil, les publications, les favoris et les messages avant toute suppression.':'Demande, partage, trouve.'));
  const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
     p('Si tu reçois un bouton, copie son adresse sans l’ouvrir et sélectionne « Mon message contient un lien ». Ne partage jamais ce lien ni ton code.')):null;
  main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),
-  button('Lire Tawfeex sans compte',()=>guest(),'auth-link guest-back'),
+  button('Lire Tawfeex sans compte',lire,'auth-link guest-back'),
   p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
  window.scrollTo(0,0);
 }
@@ -239,7 +244,7 @@ function login(mode='signin',email='',info=''){
 const KEEP='turath.cercle.keep',REMEMBER='turath.cercle.remember',PKCE='turath.cercle.pkce';
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}};
 // Search alerts: kept on this device only, at most ten, cleared on sign-out.
-const ALERTS='turath.cercle.alerts',alertModes={books:'Livres',feed:'Fil',questions:'Questions'};
+const ALERTS='turath.cercle.alerts',alertModes={books:'Marché',feed:'Fil',questions:'Questions'};
 function savedAlerts(){
  try{const a=JSON.parse(store.get(ALERTS)||'[]');
   return Array.isArray(a)?a.filter(x=>x&&Object.hasOwn(alertModes,x.mode)&&typeof x.query==='string'&&x.query.length<=100&&typeof x.topic==='string'&&x.topic.length<=60&&!Number.isNaN(Date.parse(x.seen))).slice(0,10):[]}
@@ -251,25 +256,17 @@ function addAlert(mode,query,topic){
  if(!Object.hasOwn(alertModes,mode)||!(query||topic))return;
  const a=savedAlerts();
  if(a.some(x=>x.mode===mode&&x.query===query&&x.topic===topic)){message('Cette alerte existe déjà.');return}
- if(a.length>=10){message('Garde dix alertes au plus. Retire-en une dans Mon espace.');return}
+ if(a.length>=10){message('Garde dix alertes au plus. Retires-en une dans Moi › Mes alertes.');return}
  a.unshift({mode,query,topic,seen:new Date().toISOString()});keepAlerts(a);
  message('Alerte créée. Les nouveautés apparaîtront dans ton Activité.');
 }
 function seenAlert(x){keepAlerts(savedAlerts().map(y=>y.mode===x.mode&&y.query===x.query&&y.topic===x.topic?{...y,seen:new Date().toISOString()}:y))}
-async function alertNews(){
- const found=await Promise.all(savedAlerts().map(async x=>{
-  try{const rows=await api.forum('feed',{mode:x.mode,id:null,author:null,query:x.query,topic:x.topic,offset:0,sort:'recent',available:false});
-   return {alert:x,count:(Array.isArray(rows)?rows:[]).filter(r=>Date.parse(r.created)>Date.parse(x.seen)).length}}
-  catch{return {alert:x,count:0}}
- }));
- return found.filter(f=>f.count>0);
-}
 function alertsMenu(){
  const list=h('div',{});
  const paint=()=>{const a=savedAlerts();list.replaceChildren(...(a.length?a.map(x=>h('div',{class:'ask-row alert-row'},iconLine('bell'),h('div',{},h('strong',{},alertName(x)),p('Depuis le '+new Date(x.seen).toLocaleDateString('fr-FR'),'muted')),
    button('Retirer',()=>{keepAlerts(savedAlerts().filter(y=>!(y.mode===x.mode&&y.query===x.query&&y.topic===x.topic)));paint()}))):[empty('Aucune alerte. Lance une recherche puis touche « Créer une alerte ».')]))};
  paint();
- sheet('Mes alertes',[p('Les alertes restent sur cet appareil. Les nouveautés apparaissent dans ton Activité.','muted'),list],'cb');
+ sheet('Mes alertes',[p('Les alertes restent sur cet appareil. Les nouveautés apparaissent dans ton Activité.','muted'),list],'tw-feuille');
 }
 const remember=()=>store.get(REMEMBER)!=='0';
 function keepSession(s){if(s&&remember())store.set(KEEP,s.refresh);else store.set(KEEP,null);}
@@ -297,7 +294,7 @@ async function oauthReturn(query){
  if(q.get('error')||!q.get('code')){guest();message(q.get('error')==='access_denied'?'Connexion annulée.':'Connexion impossible. Réessaie ou utilise ton e-mail.');return}
  if(!saved?.verifier||Date.now()-saved.at>15*60000){guest();message('Connexion expirée. Recommence depuis Tawfeex.');return}
  pendingIntent=saved.intent||null;if(saved.wird&&!pendingWird)pendingWird=saved.wird;
- main.replaceChildren(p('Connexion en cours…','muted'));
+ route='attente';vieux();nav.hidden=true;main.replaceChildren(p('Connexion en cours…','muted'));
  try{await api.oauthFinish(q.get('code'),saved.verifier);await enter();}
  catch(e){guest();message(explain(e));}
 }
@@ -308,61 +305,18 @@ function signInSheet(why){
   button('Se connecter avec mon e-mail',()=>{closeSheets();login()},'primary'),
   button('Créer un compte',()=>{closeSheets();login('signup')}),
   keepBox());
- return sheet('Rejoindre la conversation',body,'signin');
+ return sheet('Rejoindre Tawfeex',body,'signin tw-feuille');
 }
 function ask(intent,why){pendingIntent=intent;signInSheet(why);}
-async function resumeIntent(x){
- if(!x)return;
- if(x.action==='publish')return newPostMenu();
- if(x.post)return visitMarket('one','','',{post:x.post,thread:x.action==='reply'});
+// Lire sans compte : les mêmes écrans que les membres. La connexion n'est demandée que pour agir.
+function guest(){
+ stopPoll();closeSheets();seq++;route='guest';access=null;profile=null;tw.entrer();
 }
-function guest(kind='feed',query=''){
- stopPoll();closeSheets();const visit=++seq;route='guest';access=null;profile=null;
- nav.hidden=false;nav.classList.add('app-nav');
- const tabs=[['feed','home','Fil'],['questions','reply','Questions'],['books','library','Livres'],['notes','pen','Partages'],['new','add','Publier']];
- nav.replaceChildren(...tabs.map(([id,ic,label])=>{
-  const b=button([h('span',{class:'tab-icon'},iconLine(ic)),h('span',{},label)],()=>id==='new'?ask({action:'publish'},'Connecte-toi pour publier une question, un partage ou un livre. Ta publication paraît tout de suite.'):guest(id,''));
-  b.dataset.tab=id;if(id===kind){b.classList.add('active');b.setAttribute('aria-current','page')}return b;
- }));
- account.replaceChildren(button('TURÂTH',()=>guest(),'wordmark'),button('Se connecter',()=>{pendingIntent=null;signInSheet()},'primary guest-signin'));
- const list=h('div',{class:'guest-list','aria-live':'polite'}),more=button('Voir plus',()=>load(true),'guest-more');more.hidden=true;
- const input=h('input',{type:'search',name:'q',value:query,placeholder:'Rechercher une question, un livre, un auteur',maxlength:100,'aria-label':'Rechercher dans Tawfeex'});
- const find=h('form',{class:'guest-search',role:'search'},input,button(iconLine('lens'),()=>{},'icon-tap'));
- find.addEventListener('submit',e=>{e.preventDefault();guest(kind,input.value.trim())});
- find.lastChild.type='submit';find.lastChild.setAttribute('aria-label','Rechercher');
- const intro={feed:'Questions, partages et livres de la communauté, en lecture libre.',questions:'Les questions posées sur Tawfeex et leurs réponses.',books:'Livres proposés par les membres.',notes:'Pages, extraits et notes partagés.'}[kind];
- main.replaceChildren(h('div',{class:'guest cb'},h('section',{class:'guest-hero'},p('TAWFEEX · LECTURE LIBRE','eyebrow'),h('h1',{},{feed:'Le fil de Tawfeex',questions:'Questions',books:'Livres',notes:'Partages'}[kind]),p(intro),find),list,more,
-  p('Tout le monde peut lire. Connecte-toi pour aimer, répondre, publier ou écrire à un membre.','muted guest-foot')));
- let last=null;
- async function load(next=false){
-  more.disabled=true;
-  if(!next)list.replaceChildren(p('Chargement…','muted'));
-  try{
-   const rows=await api.guest({kind,query,before:next?last.created:null,cursor:next?last.id:null});
-   if(visit!==seq)return;
-   if(!next)list.replaceChildren();
-   list.append(...rows.map(guestCard));
-   if(!list.children.length)list.append(card(p(query?'Aucune publication ouverte ne correspond à cette recherche.':'Aucune publication ouverte pour l’instant.'),button('Se connecter pour voir tout Tawfeex',()=>signInSheet(),'primary')));
-   last=rows.at(-1)||last;more.hidden=rows.length<16;
-  }catch(e){if(visit===seq)list.replaceChildren(card(p(explain(e)),button('Réessayer',()=>load())))}
-  finally{more.disabled=false}
- }
- void load();
-}
-function guestCard(x){
- const long=x.body&&x.body.length>360;
- const body=h('p',{class:'guest-body'+(long?' clamp':''),dir:'auto'},x.body||'');
- const kind=x.question?'Question':x.total!==null&&x.total!==undefined?'Livre':'Partage';
- return h('article',{class:'card guest-card'},
-  h('div',{class:'guest-meta'},mono(x.display_name),h('div',{},h('strong',{},x.display_name),h('small',{},[x.topic,ago(x.created)].filter(Boolean).join(' · '))),tag(kind)),
-  h('h2',{dir:'auto'},x.title),body,
-  long?h('button',{type:'button',class:'auth-link',on:{click:e=>{body.classList.remove('clamp');e.currentTarget.remove()}}},'Lire la suite'):null,
-  kind==='Livre'?p(fcfa(x.total)+(x.available?' · disponible':' · épuisé'),'guest-price'):null,
-  h('div',{class:'guest-actions'},
-   button([iconLine('heart'),'J’aime'],()=>ask({post:x.id,action:'open'},'Connecte-toi pour aimer cette publication.')),
-   button([iconLine('reply'),x.question?'Répondre':'Commenter'],()=>ask({post:x.id,action:'reply'},'Connecte-toi pour répondre. Tu reviendras directement à cette discussion.')),
-   button([iconLine('talk'),'Contacter'],()=>ask({post:x.id,action:'open'},'Connecte-toi pour écrire à '+x.display_name+'.')),
-   button([iconLine('mark'),'Enregistrer'],()=>ask({post:x.id,action:'open'},'Connecte-toi pour enregistrer cette publication.'))));
+// Le bouton Retour : d'abord ce que l'écran d'origine sait refermer (une conversation, une étape), sinon la page qu'on lisait.
+function retourAncien(){
+ if(route==='messages'&&activeThread){activeThread=null;void show('messages');return true}
+ if(route==='listings'){void show('discover');return true}
+ return false;
 }
 window.turathWird=raw=>{
  if(typeof raw!=='string'||raw.length>900000)return;
@@ -373,7 +327,7 @@ window.turathWird=raw=>{
 };
 async function wirdSync(confirmed=false){
  const raw=pendingWird;pendingWird=null;if(!raw)return false;
- stopPoll();closeSheets();++seq;route='wird';
+ stopPoll();closeSheets();++seq;route='wird';vieux('Mes wirds');nav.hidden=true;
  if(!confirmed){
   // Nothing is sent before this tap, even if another app opened this screen.
   let count=0;try{count=Object.values(JSON.parse(raw).entries||{}).filter(x=>x?.done).length}catch{}
@@ -416,7 +370,7 @@ async function start(){
   }
   const kept=store.get(KEEP);
   if(kept){
-   main.replaceChildren(p('Reconnexion…','muted'));
+   route='attente';vieux();main.replaceChildren(p('Reconnexion…','muted'));
    try{await api.resume(kept);starting=false;await enter();return}
    catch(e){if(!(e?.status>=400&&e?.status<500))message('Hors connexion. Ta session reste enregistrée.')}
   }
@@ -425,66 +379,48 @@ async function start(){
   if(pendingWird)signInSheet('Connecte-toi pour synchroniser tes wirds entre tes appareils. Ta progression est envoyée uniquement à ton compte.');
  }finally{starting=false}
 }
-async function enter(){chatDrafts.clear();localPosts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;if(!access.member){invitation();return;}profile=await api.profile();mailWait.clear();route='market';if(pendingWird&&await wirdSync())return;await show(route);const intent=pendingIntent;pendingIntent=null;if(intent)await resumeIntent(intent);}
-function invitation(){stopPoll();seq++;nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));main.replaceChildren(h('div',{class:'narrow'},button('Compte et données',manageData),hero('ADHÉSION','Rejoindre Tawfeex.','Ouvert aux comptes confirmés. Tu choisis ce que les autres membres verront.'),card(h('h2',{},'Les règles de Tawfeex'),regles(),p('En rejoignant Tawfeex, tu acceptes ces règles. Aucun paiement ne sera demandé ici.'),button('Rejoindre avec mon e-mail confirmé',async()=>{await api.market('join');await enter()},'primary')),card(form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();}),p('L’accès peut être suspendu par l’administration.','muted'))));}
-async function leave(){surface=agenda=null;chatDrafts.clear();localPosts.clear();chatContext=null;stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);store.set(ALERTS,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
+async function enter(){
+ chatDrafts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;
+ if(!access.member){invitation();return}
+ profile=await api.profile();mailWait.clear();
+ if(pendingWird&&await wirdSync())return;
+ const intent=pendingIntent;pendingIntent=null;
+ tw.entrer();void tw.battre();
+ if(intent)await tw.reprendre(intent);
+}
+// Arriver : un nom, les règles sous les yeux, et l'on revient à ce qu'on voulait faire.
+function invitation(){
+ stopPoll();closeSheets();seq++;route='invitation';vieux('Bienvenue');nav.hidden=true;account.replaceChildren(button('Déconnexion',leave));
+ const nom=field('name','Ton nom',{value:profile?.display_name||'',maxlength:100}),i=nom.querySelector('input'),em=h('img',{class:'em',alt:'','aria-hidden':'true',src:embleme(api.userId(),i.value||'✦',true)});
+ i.autocomplete='name';i.addEventListener('input',()=>{em.src=embleme(api.userId(),i.value.trim()||'✦',true)});
+ main.replaceChildren(h('div',{class:'narrow arrivee'},em,h('h1',{},'Comment t’appelle-t-on ?'),
+  form([nom,p('Ce nom s’affiche à côté de ce que tu écris, et dans l’annuaire des membres. Ton adresse reste privée.','muted')],'Entrer dans Tawfeex',async d=>{
+   const nomVu=d.name.trim();if(!nomVu)throw new Error('Écris le nom que verront les autres.');
+   await api.market('join');const deja=await api.profile();
+   profile=await api.saveProfile({display_name:nomVu,bio:deja?.bio||'',languages:deja?.languages||[],directory_visible:true});
+   await enter();
+  }),
+  card(h('h2',{},'Les règles de Tawfeex'),p('En entrant, tu les acceptes. Aucun paiement ne te sera demandé ici.'),regles(),p('L’équipe peut suspendre un compte qui ne les respecte pas.','muted')),
+  h('details',{class:'card'},h('summary',{},'J’ai un code d’invitation'),form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();})),
+  h('div',{class:'row pied-ancien'},button('Continuer à lire sans rejoindre',lire),button('Compte et données',manageData))));
+}
+async function leave(){chatDrafts.clear();chatContext=null;pendingIntent=null;tw.oublier();stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);store.set(ALERTS,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 let chatContext=null;
-async function startChat(user,post=null){
+// Écrire à quelqu'un, à propos d'une publication s'il y en a une. « amorce » est un premier message proposé : la personne le relit et l'envoie elle-même.
+async function startChat(user,post=null,amorce=''){
  if(!profile){await show('profile');message('Choisis un nom avant d’écrire.');return}
  const ticket=seq;
  const t=await api.openThread(user);
  if(ticket!==seq)return;
  await api.setThreadPrefs(t.id,{archived:false});
  if(ticket!==seq)return;
- activeThread=t.id;archivedThreads=false;chatContext=post?{thread:t.id,title:post.title,book:post.net>0,total:post.total}:null;
+ activeThread=t.id;archivedThreads=false;chatContext=post?{thread:t.id,title:post.title,book:post.net>0,total:post.total,amorces:post.amorces||null}:null;
+ if(amorce&&!chatDrafts.get(t.id)?.body?.trim())chatDrafts.set(t.id,{body:amorce,reference:'',reply:null,retry:null,subject:chatContext});
  await show('messages');
-}
-async function directory(){
- const ticket=seq;
- const view=h('div',{class:'people-space'},h('div',{class:'people-heading'},h('h1',{},'Annuaire'),
-  p('Membres qui ont choisi de partager leur profil.','muted')));
- const [first,blocked]=await Promise.all([api.directory(),api.blocks()]);
- const hidden=new Set(blocked.map(x=>x.blocked_id));
- const members=new Map();
- let skip=0;
- const name=field('query','Nom ou présentation',{type:'search',required:false,maxlength:100});
- const language=field('language','Langue',{options:choose(languages),required:false});
- const verified=check('verified','Profils vérifiés uniquement');
- const results=h('div',{class:'grid'}),count=p('','muted');
- const filters=h('div',{class:'directory-filters'},name,language,verified);
- const normalize=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
- const showMembers=()=>{
-  const text=normalize(name.querySelector('input').value);
-  const lang=language.querySelector('select').value;
-  const rows=[...members.values()].filter(m=>!hidden.has(m.user_id)&&
-   (!verified.querySelector('input').checked||m.verified)&&
-   (!lang||(m.languages||[]).some(l=>[lang,normalize(languages[lang])].includes(normalize(l))))&&
-   normalize(m.display_name+' '+(m.bio||'')).includes(text));
-  count.textContent=rows.length+' profil'+(rows.length===1?'':'s')+' parmi les fiches chargées';
-  results.replaceChildren(...rows.map(m=>card(
-   h('div',{class:'member-heading'},mono(m.display_name),h('h2',{dir:'auto'},m.display_name)),
-   m.verified?tag('Profil vérifié'):null,
-   h('p',{dir:'auto',class:'profile-note'},m.bio||''),row((m.languages||[]).map(l=>tag(languages[l]||l))),
-   button('Ses publications',()=>visitMarket('author','',m.user_id),'author-posts'),m.user_id===api.userId()?button('Mon profil',()=>show('profile')):row(button('Contacter',()=>startChat(m.user_id),'primary'),
-    button('Bloquer',async()=>{await api.block(m.user_id);hidden.add(m.user_id);showMembers();message('Compte bloqué. Tu peux le débloquer dans ton profil.');}))
-  )));
-  if(!rows.length)results.append(empty('Aucun profil à afficher pour cette sélection.'));
- };
- const append=rows=>{
-  for(const user of rows)members.set(user.user_id,user);
-  skip+=rows.length;
-  more.hidden=rows.length<50;
-  showMembers();
- };
- const more=button('Charger la suite',async()=>{const rows=await api.directory(skip);if(seq===ticket)append(rows)});
- filters.addEventListener('input',showMembers);filters.addEventListener('change',showMembers);
- append(first);view.append(card(filters),count,results,more);
- return view;
 }
 function staff(){
  return !!access&&['super_admin','admin','moderator'].includes(access.role);
 }
-let surface=null,agenda=null,eventTick=null;
 const specialPaths={
  home:'M3 10 12 3 21 10V20H15V14H9V20H3Z',
  library:'M4 4v16M8 5v15M12 3v17M16 5l5 14M3 8h6M3 17h6',
@@ -515,27 +451,19 @@ function sheet(label,body,cls=''){
    h('div',{class:'sheet-inner'},body));
  d.addEventListener('close',()=>d.remove(),{once:true});
  d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)close()});
- main.append(d);d.showModal();return d;
+ document.body.append(d);d.showModal();return d;
 }
-// A sheet opened while a page is still loading stays open: only the page underneath changes.
-function place(node){
- for(const child of [...main.childNodes])if(!child.matches?.('dialog.mobile-sheet[open]'))child.remove();
- main.prepend(node);
-}
-function closeSheets(){for(const d of main.querySelectorAll('dialog.mobile-sheet')){d.close();d.remove()}}
+function closeSheets(){for(const d of document.querySelectorAll('dialog.mobile-sheet')){d.close();d.remove()}}
 // Seller reviews: stars, a summary line that opens the list, and the form for a completed purchase.
 const starText=n=>'★'.repeat(n)+'☆'.repeat(5-n);
-function sellerRating(seller,name){
- const line=h('div',{class:'mk-rating'});
- api.reviews('seller',{seller}).then(r=>{
-  if(!r||!r.count){line.replaceChildren(p('Pas encore d’avis sur ce vendeur','muted'));return}
-  const avg=Number(r.average).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
-  line.replaceChildren(button('★ '+avg+' · '+r.count+' avis',()=>sheet('Avis sur '+name,[
-    h('p',{class:'mk-rating-sum'},h('strong',{},avg),' sur 5 · '+r.count+' avis'),
-    ...r.items.map(x=>card(row(h('span',{class:'mk-stars','aria-label':x.stars+' sur 5'},starText(x.stars)),p(x.display_name+(x.mine?' (toi)':'')+' · '+new Date(x.created).toLocaleDateString('fr-FR'),'muted')),x.body?p(x.body):null)),
-    p('Seuls les acheteurs dont la remise est confirmée peuvent laisser un avis.','muted')],'cb'),'mk-rating-link'));
- }).catch(()=>line.replaceChildren());
- return line;
+async function sellerReviews(seller,name){
+ const r=await api.reviews('seller',{seller});
+ if(!r?.count){message('Pas encore d’avis sur ce vendeur.');return}
+ const avg=Number(r.average).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+ sheet('Avis sur '+name,[
+  h('p',{class:'mk-rating-sum'},h('strong',{},avg),' sur 5 · '+r.count+' avis'),
+  ...r.items.map(x=>card(row(h('span',{class:'mk-stars','aria-label':x.stars+' sur 5'},starText(x.stars)),p(x.display_name+(x.mine?' (toi)':'')+' · '+new Date(x.created).toLocaleDateString('fr-FR'),'muted')),x.body?p(x.body):null)),
+  p('Seuls les acheteurs dont la remise est confirmée peuvent laisser un avis.','muted')],'tw-feuille');
 }
 // Ask up to five members to answer a question; they see it in their Activité.
 function askSheet(x){
@@ -552,14 +480,14 @@ function askSheet(x){
     const b=button(m.asked?'Demandé':'Demander',async()=>{
      try{await api.ask('ask',{post:x.id,target:m.user_id});const done=button('Demandé',()=>{});done.disabled=true;b.replaceWith(done);message('Demande envoyée à '+m.display_name+'.');}
      catch(e){message(why(e))}
-    },m.asked?'':'primary');
+    });
     b.disabled=!!m.asked;
-    return h('div',{class:'ask-row'},mono(m.display_name),h('div',{},h('strong',{},m.display_name),p([m.scholar?'Savant vérifié':'',m.followed?'Abonnement':''].filter(Boolean).join(' · ')||'Membre','muted')),b);
+    return h('div',{class:'ask-row'},mono(m.display_name,m.user_id),h('div',{},h('strong',{},m.display_name),p([m.scholar?'Savant vérifié':'',m.followed?'Tu suis':''].filter(Boolean).join(' · ')||'Membre','muted')),b);
    }):[empty('Aucun membre à proposer pour cette recherche.')]));
   }catch(e){if(mine===ticket)list.replaceChildren(p(why(e),'inline-error'))}
  };
  let timer;search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(paint,250)});
- sheet('Demander une réponse',[p('Invite jusqu’à 5 personnes à répondre à « '+x.title+' ». Elles le verront dans leur Activité.','muted'),search,list],'cb');
+ sheet('Demander une réponse',[p('Cinq personnes au plus. Elles le verront dans leur Activité.','muted'),search,list],'tw-feuille');
  paint();
 }
 async function reviewSheet(order,seller){
@@ -568,174 +496,54 @@ async function reviewSheet(order,seller){
   field('body','Ton avis (facultatif)',{type:'textarea',maxlength:500,required:false,value:mine?.body||''})];
  const box=sheet(mine?'Modifier mon avis':'Donner un avis',[p('Ton avis aide les autres lecteurs à acheter en confiance. Il sera visible sur le profil de '+seller+'.','muted'),
   form(fields,mine?'Enregistrer':'Publier mon avis',async d=>{await api.reviews('leave',{order,stars:Number(d.stars),body:d.body});closeSheets();message('Merci, ton avis est publié.');}),
-  mine?button('Retirer mon avis',async()=>{await api.reviews('remove',{order});closeSheets();message('Ton avis est retiré.');},'ghost'):null],'cb');
+  mine?button('Retirer mon avis',async()=>{await api.reviews('remove',{order});closeSheets();message('Ton avis est retiré.');},'ghost'):null],'tw-feuille');
  return box;
 }
-function opt(kind,label,fn,sub='',cls=''){
- const item=button([iconLine(kind),h('span',{},h('strong',{},label),sub?h('small',{},sub):null),iconLine('right')],async()=>{closeSheets();await fn()},'sheet-option '+cls);item.setAttribute('aria-label',label);return item;
-}
-function mono(name){
- const value=(name||'M').trim(),letters=value.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toLocaleUpperCase();
- return h('span',{class:'avatar tone'+(value.codePointAt(0)%5),'aria-hidden':'true'},letters);
-}
-async function publicReading(){
- let open;
- try{open=await api.personal('author-public',{})}catch(e){if(e?.status===400||e?.code==='PGRST202'||e?.status===404)throw new Error('Option disponible après la mise à jour « Tawfeex ouvert » du serveur.');throw e}
- const next=!open;
- if(!confirm(open?'Tes nouvelles publications sont lisibles sans compte. Les réserver aux membres connectés ?':'Tes nouvelles publications sont réservées aux membres connectés. Les rendre lisibles par tous ?'))return;
- await api.personal('author-public',{open:next});
- message(next?'Tes nouvelles publications sont lisibles sans compte.':'Tes nouvelles publications sont réservées aux membres.');
-}
-function accountMenu(){
- const hasAdmin=staff(),tools=access?.can_review;
- sheet('Mon espace',[
-   h('div',{class:'my-id'},mono(profile?.display_name),h('div',{},h('strong',{},profile?.display_name||'Mon compte'),p(profile?.directory_visible?'Profil visible sur Tawfeex':'Profil privé','muted'))),
-   opt('user','Profil',()=>show('profile')),opt('pen','Mes publications',()=>visitMarket('mine')),
-   opt('mark','Enregistrés',()=>visitMarket('saved')),opt('book','Réservations',()=>visitMarket('orders')),opt('bell','Mes alertes',alertsMenu),
-   opt('network','Annuaire',()=>show('directory')),opt('list','Annonces',()=>show('discover'),'Cours, traduction, recherche et services'),
-   opt('reply','Réponses reçues',()=>visitMarket('activity')),opt('clock','Sans réponse',()=>visitMarket('unanswered')),
-   opt('lens','Lecture sans compte',publicReading,'Tes nouvelles publications, lisibles par tous'),
-   hasAdmin?opt('shield','Admin',()=>show('admin')):null,
-   tools?[opt('check','À valider',()=>visitMarket('review')),opt('shield','Signalements',()=>visitMarket('flags')),opt('star','Marges et règles',()=>visitMarket('ledger'))]:null,
-   document.querySelector('.to-library')?h('a',{href:'../',class:'sheet-option'},iconLine('back'),h('strong',{},'Revenir à TURÂTH')):null,
-   opt('logout','Déconnexion',leave,'','is-logout')
- ],'space-dialog');
-}
-function newPostMenu(){
- const drafts=['question','note','book'].map(kind=>{
-   const d=localPosts.get(api.userId()+'-'+kind);if(!d)return null;
-   return opt('pen','Reprendre le brouillon',()=>visitMarket('new',kind),d.values.title||({question:'Question',note:'Partage',book:'Livre'})[kind]);
- });
- sheet('Publier',[drafts,
-   opt('talk','Poser une question',()=>visitMarket('new','question'),'Demande une explication ou une source.'),
-   opt('photo','Partager',()=>visitMarket('new','note'),'Texte, extrait, photo ou vidéo.'),
-   opt('book','Vendre un livre',()=>visitMarket('new','book'),'Présente ton livre, son prix et sa disponibilité.')
- ],'publish-dialog');
-}
-async function visitMarket(mode='feed',kind='',owner='',options={}){
- closeSheets();
- if(route==='market'&&surface?.visit===seq)return surface.open(mode,kind,owner,options);
- agenda={mode,kind,owner,options};await show('market');
-}
-function searchMenu(){
- const q=field('query','Recherche',{type:'search',required:false,maxlength:100,value:surface?.state?.().query||''});
- q.querySelector('input').placeholder='Livre, auteur, ville ou expression';
- const content=h('div',{},form([q],'Rechercher',async d=>visitMarket('feed','','',{query:d.query})),
-   h('h3',{},'Parcourir par thème'),h('div',{class:'menu-themes'},subjects.map(t=>button(t,()=>visitMarket('feed','','',{topic:t})))),
-   opt('network','Trouver un membre',()=>show('directory')),opt('list','Explorer les services',()=>show('discover')));
- sheet('Recherche',content);q.querySelector('input').focus()
-}
-const subjects=['Coran','Soufisme','Mouridiyya','Tijaniyya','Qadiriyya','Al-Ghazali','Ibn Arabi','Histoire','Langues','Manuscrits','Autre'];
-function ago(iso){
- if(!iso)return 'Récent';
- const n=Math.floor((Date.now()-new Date(iso).getTime())/60000);
- if(n<1)return 'À l’instant';
- if(n<60)return n+' min';
- if(n<1440)return Math.floor(n/60)+' h';
- if(n<10080)return Math.floor(n/1440)+' j';
- return new Date(iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-}
-async function alerts(){
- const view=seq,node=h('div',{},p('Chargement…','muted'));
- const d=sheet('Activité',node);
- const data=await Promise.allSettled([api.threads(false),api.forum('feed',{mode:'activity'}),api.market('orders',{}),api.forum('rules')]);
- // Requests to answer are optional: an older server without them must not mark the panel as failing.
- const asked=access?.member?await api.ask('inbox').catch(()=>[]):[];
- const news=await alertNews();
- if(!d.isConnected||view!==seq)return;
- const [threads,replies,reservations,summary]=data.map(x=>x.value||[]);
- const cards=[];
- for(const n of news)cards.push(opt('bell',alertName(n.alert),()=>{seenAlert(n.alert);return visitMarket(n.alert.mode,'','',{query:n.alert.query,topic:n.alert.topic})},n.count+' nouveauté'+(n.count>1?'s':'')));
- for(const r of asked.filter(r=>!r.answered))cards.push(opt('network',r.asker_name+' te demande de répondre',()=>visitMarket('one','','',{post:r.post,thread:true}),r.title+' · '+ago(r.created)));
- if(summary.pending)cards.push(opt('pen','Tes envois',()=>visitMarket('mine'),summary.pending+' à vérifier'));
- for(const t of threads.filter(x=>x.unread>0))cards.push(opt('talk',t.peer_name||'Conversation',()=>{activeThread=t.id;archivedThreads=false;return show('messages')},t.unread+' non lu'+(t.unread>1?'s':'')+' · '+ago(t.last_at)));
- for(const x of replies)cards.push(opt('reply',x.title,()=>visitMarket('one','','',{post:x.id,thread:true}),x.answers+' réponse'+(x.answers>1?'s':'')+' · '+ago(x.last_reply)));
- for(const x of reservations.filter(x=>!['cancelled','completed'].includes(x.state)))cards.push(opt('book',x.title,()=>visitMarket('orders'),marketState[x.state]+' · '+ago(x.changed)));
- node.replaceChildren(...(cards.length?cards:[empty('Pas de nouvelle réponse ou de réservation en cours.')]),data.some(t=>t.status==='rejected')?p('Une rubrique est momentanément indisponible.','muted'):nullNode(),opt('refresh','Actualiser l’activité',alerts));
-}
-function nullNode(){return document.createDocumentFragment()}
-function paintNav(which){
- const key=route==='market'?(which==='books'?'books':which==='new'?'new':'feed'):route==='messages'?'messages':'space';
- for(const item of nav.querySelectorAll('[data-tab]')){
-   item.classList.toggle('active',item.dataset.tab===key);
-   if(item.dataset.tab===key)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
- }
-}
-function navigation(){
- nav.hidden=false;nav.classList.add('app-nav');const view=seq;
- const tabs=[['feed','home','Fil',()=>visitMarket()],['books','library','Livres',()=>visitMarket('books')],['new','add','Publier',newPostMenu],
-  ['messages','talk','Messages',()=>{activeThread=null;archivedThreads=false;return show('messages')}],['space','user','Espace',accountMenu]];
- const unread=h('span',{class:'unread-pill',hidden:true});
- nav.replaceChildren(...tabs.map(([id,ic,label,fn])=>{
-   const b=button([h('span',{class:'tab-icon'},iconLine(ic),id==='messages'?unread:null),h('span',{},label)],fn);
-   b.dataset.tab=id;return b;
- }));
- paintNav('feed');
- const current=profile?.display_name||'Mon compte';
- const me=button(mono(current),accountMenu,'member-menu');me.setAttribute('aria-label','Mon espace');
- const brand=button('TURÂTH',()=>visitMarket(),'wordmark');
- account.replaceChildren(me,brand,iconButton('lens','Rechercher',searchMenu),iconButton('bell','Activité',alerts));
- async function count(){
-   if(!profile||view!==seq||document.hidden||route==='messages')return;
-   try{
-    const rows=await api.threads(false);if(view!==seq)return;
-    const n=rows.reduce((s,t)=>s+Number(t.unread||0),0);
-    unread.hidden=!n;unread.textContent=n>99?'99+':String(n);
-   }catch{}
- }
- void count();if(eventTick)clearInterval(eventTick);eventTick=setInterval(count,45000);
-}
-
+const mono=(name,id='')=>h('img',{class:'em',src:embleme(id||name||'M',name||'M'),alt:'','aria-hidden':'true'});
+// Les écrans d'origine (connexion, messages, compte, administration) s'affichent dans « main » ; ceux de Tawfeex se posent par-dessus. Un seul se voit.
+const TITRES={messages:'Messages',profile:'Mon profil',discover:'Annonces de savants',listings:'Mes annonces',admin:'Administration'};
+function vieux(titre=''){tw.ancien(true);document.body.dataset.ancien=route;document.getElementById('titre').textContent=titre||'Tawfeex';account.replaceChildren()}
+// Revenir à la page qu'on lisait, ou au fil si l'on n'en lisait pas.
+function lire(){if(!tw.rentrer())tw.entrer()}
+let suiteEquipe=null;
 async function show(next){
- closeSheets();if(next!=='market'){surface=agenda=null;}
- stopPoll();if(route!==next){clearTimeout(noticeTimer);notice.replaceChildren()}
+ if(next!=='admin')suiteEquipe=null;
+ if(next==='market'){lire();return}
+ closeSheets();stopPoll();if(route!==next){clearTimeout(noticeTimer);notice.replaceChildren()}
  if(!access?.member){invitation();return;}
  const id=++seq;route=next;
- if(!profile&&next!=='market'&&!(staff()&&next==='admin'))route='profile';
- navigation();
+ if(!profile&&!(staff()&&next==='admin'))route='profile';
+ vieux(TITRES[route]);tw.peindreBarre();
  main.replaceChildren(p('Chargement…','muted'));
  try{
-  const node=await ({market,discover,profile:profilePage,listings,messages,admin,directory}[route]||discover)();
+  const node=await ({discover,profile:profilePage,listings,messages,admin}[route]||discover)();
   if(seq===id){
-   place(node);
+   main.replaceChildren(node);
    window.scrollTo(0,0);
    const chat=main.querySelector('.chatlist');
    if(chat){main.querySelector('.chat-compose textarea')?.fit?.();chat.scrollTop=chat.scrollHeight;requestAnimationFrame(()=>chat.dispatchEvent(new Event('scroll')))}
   }
  }catch(e){
-  if(seq===id)place(card(p(explain(e)),button('Réessayer',()=>show(route))));
+  if(seq===id)main.replaceChildren(card(p(explain(e)),button('Réessayer',()=>show(route))));
  }
 }
 function choose(options){return {'':'Toutes',...options};}
-function askReport(type,id){
- const old=main.querySelector('.report-sheet');
- if(old?.dataset.id===id){old.querySelector('select')?.focus();return}
- old?.remove();
- const box=h('dialog',{class:'report-sheet','data-id':id,'aria-labelledby':'report-title'});
- const stop=()=>{box.close();box.remove()};
- box.append(h('h2',{id:'report-title'},type==='message'?'Signaler ce message':'Signaler ce contenu'),
- p(type==='message'?'Seuls le message choisi et sa référence seront joints au signalement.':'Ton motif sera transmis à la modération.','muted'),
- form([field('kind','Motif du signalement',{options:{'Spam ou publicité':'Spam ou publicité','Harcèlement':'Harcèlement','Fraude présumée':'Fraude présumée','Contenu inapproprié':'Contenu inapproprié','Autre':'Autre'}}),
- field('reason','Précisions (facultatif)',{type:'textarea',required:false,maxlength:1900})],'Transmettre le signalement',async d=>{
- await api.report(type,id,d.kind+(d.reason.trim()?' · '+d.reason.trim():''));stop();message('Signalement transmis.');
- }),button('Annuler',stop));
- box.addEventListener('close',()=>box.remove(),{once:true});main.append(box);box.showModal();
-}
+const askReport=(type,id)=>tw.plainte(type==='message'?'Seuls ce message et sa référence seront envoyés à l’équipe.':'L’équipe lira ton signalement.',reason=>api.report(type,id,reason));
 async function discover(){
  const wrap=h('div',{},hero('ESPACE DES SAVANTS','À la rencontre du savoir.','Trouver une compétence, une recherche ou un enseignement. Chaque annonce publiée a été examinée par un administrateur.'));
- wrap.append(row(button('Mes annonces',()=>show('listings'),'primary'),button('Livres et discussions',()=>show('market'))));
+ wrap.append(row(button('Mes annonces',()=>show('listings'),'primary')));
  const results=h('div',{class:'grid'}),more=h('div',{class:'row'}),favoriteIds=new Set((await api.favorites()).map(x=>x.listing_id));
  let cursor=null,filters={},gen=0,savedMode=false;
  const renderItem=item=>{const fav=button(favoriteIds.has(item.id)?'♥ Enregistrée':'♡ Enregistrer',async()=>{if(favoriteIds.has(item.id)){await api.unfavorite(item.id);favoriteIds.delete(item.id);fav.textContent='♡ Enregistrer';if(savedMode)await display(true);}else{await api.favorite(item.id);favoriteIds.add(item.id);fav.textContent='♥ Enregistrée';}});return card(tag('Savant vérifié'),h('h3',{dir:'auto'},item.title),p(item.display_name||'Annonce enregistrée','muted'),h('p',{dir:'auto'},item.description),row(tag(categories[item.category]||item.category),tag(languages[item.language]||item.language),tag(modes[item.mode]||item.mode)),row(item.owner_id!==api.userId()?button('Contacter',()=>startChat(item.owner_id),'primary'):null,fav,button('Signaler',()=>askReport('listing',item.id))));};
  const display=async(reset)=>{const ticket=++gen;if(reset){cursor=null;results.replaceChildren();}const rows=savedMode?await api.savedListings():await api.search({...filters,...(cursor||{})});if(ticket!==gen)return;if(!rows.length&&reset)results.append(empty(savedMode?'Aucune annonce enregistrée accessible.':'Aucune annonce publiée pour le moment. Retrouve les membres dans l’annuaire.'));for(const item of rows)results.append(renderItem(item));const last=rows.at(-1);cursor=last?{before:last.created_at,beforeId:last.id}:null;more.replaceChildren(...(!savedMode&&rows.length===30?[button('Voir plus',()=>display(false))]:[]));};
  const searchForm=form([h('div',{class:'filters'},field('query','Rechercher',{required:false,maxlength:200}),field('category','Domaine',{options:choose(categories),required:false}),field('language','Langue',{options:choose(languages),required:false}),field('mode','Modalité',{options:choose(modes),required:false}))],'Rechercher',async d=>{filters=d;savedMode=false;await display(true);});
- wrap.append(card(row(button('Toutes les annonces',async()=>{savedMode=false;await display(true);}),button('Mes favoris',async()=>{savedMode=true;await display(true);})),h('hr',{class:'divider'}),searchForm),results,more);await display(true);return wrap;
+ wrap.append(row(button('Toutes les annonces',async()=>{savedMode=false;await display(true);}),button('Mes favoris',async()=>{savedMode=true;await display(true);})),h('details',{class:'card'},h('summary',{},'Chercher et filtrer'),searchForm),results,more);await display(true);return wrap;
 }
 // Submission and withdrawal only. Administrative processing is a separate, human action.
 async function manageData(){
  stopPoll();
  const visit=++seq;
- nav.hidden=true;
+ closeSheets();route='donnees';vieux('Mon compte');nav.hidden=true;
  account.replaceChildren(button('Déconnexion',leave));
  const output=h('div',{'aria-live':'polite'});
  const page=h('div',{class:'narrow'},
@@ -743,7 +551,7 @@ async function manageData(){
   card(h('h2',{},'Ce que couvre la demande'),
    p('La demande concerne ton compte, ton profil, tes contributions, tes favoris et les données de messagerie qui te concernent.'),
    p('L’équipe vérifie la demande avant toute suppression. Tes lectures, notes et fichiers locaux restent sur tes appareils.')),
-  output,card(h('h2',{},'Les règles de Tawfeex'),regles()),button('Retour à Tawfeex',enter));
+  output,card(h('h2',{},'Les règles de Tawfeex'),regles()),button('Retour à Tawfeex',()=>tw.rentrer()||enter()));
  main.replaceChildren(page);
  window.scrollTo(0,0);
  async function refresh(){
@@ -787,7 +595,7 @@ function intakePanel(){
  return card(h('h2',{},'Demandes de suppression'),p('La prise en charge ferme la possibilité de retrait en libre-service. Elle ne supprime aucune donnée. Vérifie l’identité avant tout traitement.','muted'),
    button('Afficher les demandes',load),rows);
 }
-async function profilePage(){access=await api.access();const current=await api.profile(),review=await api.scholarReview(),application=await api.application().catch(e=>{if(e.status===403)return null;throw e;});const wrap=h('div',{class:'people-space'},h('div',{class:'people-heading'},mono(current?.display_name),h('div',{},h('h1',{},current?.display_name||'Mon profil'),p(current?.directory_visible?'Visible dans l’annuaire':'Profil privé','muted'))));
+async function profilePage(){access=await api.access();const current=await api.profile(),review=await api.scholarReview(),application=await api.application().catch(e=>{if(e.status===403)return null;throw e;});const wrap=h('div',{class:'people-space'},h('div',{class:'people-heading'},mono(current?.display_name,api.userId()),h('div',{},h('h1',{},current?.display_name||'Mon profil'),p(current?.directory_visible?'Visible dans l’annuaire':'Profil privé','muted'))));
 
  wrap.append(card(h('h2',{},'Profil personnel'),form([field('name','Nom affiché',{value:current?.display_name||'',maxlength:100}),field('bio','Présentation',{value:current?.bio||'',type:'textarea',maxlength:2000,required:false}),field('languages','Langues (séparées par des virgules)',{value:current?.languages?.join(', ')||'',required:false,maxlength:100}),check('visible','Rendre mon profil visible aux comptes connectés',current?.directory_visible)],'Enregistrer',async d=>{profile=await api.saveProfile({display_name:d.name,bio:d.bio,languages:d.languages.split(',').map(s=>s.trim()).filter(Boolean).slice(0,8),directory_visible:d.visible==='on'});await show('market');message('Profil enregistré.');})));
  if(current)wrap.append(card(h('h2',{},'Vérification scientifique'),access.verified?tag('Profil vérifié'):application?p(review?'Décision : '+(statuses[review.status]||review.status)+' — '+review.reason:'Demande enregistrée, en attente de décision.'):form([field('specialties','Domaines de compétence',{type:'textarea',maxlength:1000}),field('evidence','Références et éléments justificatifs (10 caractères minimum)',{type:'textarea',maxlength:8000}),p('Indique un ouvrage, un établissement ou une référence vérifiable. Aucun justificatif n’est nécessaire pour vendre un livre ou poser une question.','muted')],'Envoyer ma demande',async d=>{await api.requestVerification(d.specialties,d.evidence);await show('profile');message('Demande transmise.');}),p('Le statut vérifié est une décision de l’équipe, pas une garantie d’autorité religieuse.','muted')));
@@ -797,14 +605,13 @@ async function profilePage(){access=await api.access();const current=await api.p
 async function listings(){access=await api.access();const rows=await api.myListings(),reviews=new Map((await api.listingReviews()).map(r=>[r.listing_id,r]));const wrap=h('div',{},hero('CONTRIBUTIONS','Mes annonces.','Proposer un service de savoir. La publication nécessite une certification et une validation indépendante.'));if(access.verified)wrap.append(card(h('h2',{},'Nouvelle annonce'),form([field('title','Titre',{maxlength:160}),field('description','Description',{type:'textarea',maxlength:8000}),field('category','Domaine',{options:categories}),field('language','Langue',{options:languages}),field('mode','Modalité',{options:modes})],'Soumettre à validation',async d=>{await api.createListing({...d,status:'submitted'});message('Annonce soumise, non publiée.');await show('listings');})));else wrap.append(card(p('Tu dois obtenir un profil vérifié pour proposer une annonce.'),button('Demander une vérification',()=>show('profile'))));
  wrap.append(h('h2',{},'Mes contributions'),...(rows.length?rows.map(l=>card(tag(l.status==='submitted'&&reviews.has(l.id)?statuses[reviews.get(l.id).status]:statuses[l.status]||l.status),h('h3',{},l.title),p(l.description),reviews.has(l.id)?p(reviews.get(l.id).reason,'muted'):null,l.status!=='withdrawn'?button('Retirer',async()=>{if(confirm('Retirer définitivement cette annonce ?')){await api.withdraw(l.id);await show('listings');}},'danger'):null)):[empty('Aucune annonce.')]));return wrap;}
 /* Private session only. In-progress messages never enter browser storage. */
-const chatDrafts=new Map(),localPosts=new Map();
+const chatDrafts=new Map();
 async function messages(){
  const viewId=seq,uid=api.userId(),store=api,archive=archivedThreads;
  const wrap=h('div',{class:'cb-chat'});
  let threads=await store.threads(archive),pageCount=1,hasMore=threads.length===50,unreadOnly=false;
  const valid=()=>seq===viewId&&api===store;
  const other=t=>t.member_low===uid?t.member_high:t.member_low,name=t=>t.peer_name||'Compte '+other(t).slice(0,8);
- const initials=t=>Array.from(name(t).trim())[0]?.toLocaleUpperCase()||'·';
  function combine(a,b){return [...new Map([...a,...b].map(t=>[t.id,t])).values()]}
  async function nextPage(){
    if(!hasMore||pageCount>200)return;
@@ -816,7 +623,7 @@ async function messages(){
  const selected=threads.find(t=>t.id===activeThread);
  const threadList=h('div',{class:'mail-list'}),search=h('input',{type:'search',placeholder:'Nom ou dernier message','aria-label':'Filtrer les conversations',maxlength:100}),
   unread=button('Non lus',()=>{unreadOnly=!unreadOnly;renderThreads()}),next=button('Voir plus de conversations',async()=>{await nextPage();renderThreads()});
- const sidebar=card(h('h1',{},archive?'Archives':'Messages'),search,row(unread,button(archive?'Actives':'Archivées',async()=>{
+ const sidebar=card(h('div',{class:'mail-titre'},h('h1',{},archive?'Archives':'Messages')),search,row(unread,button(archive?'Actives':'Archivées',async()=>{
    archivedThreads=!archive;activeThread=null;await show('messages');
  })),threadList,next);
  sidebar.classList.add('mail-rail');
@@ -828,10 +635,10 @@ async function messages(){
    next.hidden=!hasMore;
    threadList.replaceChildren(...(visible.length?visible.map(t=>{
      const draft=chatDrafts.get(t.id);
-     const btn=button([h('span',{class:'mail-avatar','aria-hidden':'true'},initials(t)),h('span',{class:'mail-copy'},
+     const btn=button([mono(name(t),other(t)),h('span',{class:'mail-copy'},
        h('strong',{},name(t)),h('span',{class:'muted',dir:'auto'},draft?.body?'Brouillon · '+draft.body:t.last_message||'Nouvelle conversation')),
        t.unread>0?h('span',{class:'mail-count','aria-label':t.unread+' non lus'},String(t.unread)):null],
-       async()=>{activeThread=t.id;await show('messages')},'thread '+(t.id===activeThread?'selected':''));
+       async()=>{activeThread=t.id;await show('messages')},'thread '+(t.id===activeThread?'selected':t.unread>0?'non-lu':''));
      if(t.id===activeThread)btn.setAttribute('aria-current','true');
      return btn;
    }):[empty(q||unreadOnly?'Aucun échange correspondant.':archive?'Aucune conversation archivée.':'Contacte un membre depuis l’annuaire ou une annonce.')]));
@@ -844,7 +651,7 @@ async function messages(){
    refreshBusy=true;
    try{
     const currentAccess=await store.access();if(!valid())return;
-    if(!currentAccess.member){chatDrafts.clear();localPosts.clear();chatContext=null;access=currentAccess;profile=null;activeThread=null;invitation();return}
+    if(!currentAccess.member){chatDrafts.clear();chatContext=null;access=currentAccess;profile=null;activeThread=null;invitation();return}
     const list=await store.threads(archive);if(!valid())return;
     threads=pageCount===1?list:combine(list,threads);
     if(pageCount===1)hasMore=list.length===50;
@@ -853,8 +660,8 @@ async function messages(){
    }catch(e){if(force&&valid())message('Actualisation indisponible.')}
    finally{refreshBusy=false}
  }
- const reload=()=>selected?iconButton('refresh','Actualiser',()=>refresh(true),'mail-reload'):glyph('refresh','Actualiser',()=>refresh(true),'mail-reload');
- if(!selected)sidebar.append(reload());
+ const reload=()=>iconButton('refresh','Actualiser',()=>refresh(true),'mail-reload');
+ if(!selected)sidebar.querySelector('.mail-titre').append(iconButton('refresh','Actualiser',()=>refresh(true),'mail-reload'));
  if(selected){
   wrap.classList.add('mail-active');
   const chat=h('div',{class:'chatlist',role:'log','aria-label':'Messages','aria-live':'polite'}),read=new Set(),byId=new Map(),replyBox=h('div',{}),status=p('','muted'),searchOut=h('div',{}),blockedSet=new Set((await store.blocks()).map(x=>x.blocked_id));
@@ -873,7 +680,7 @@ async function messages(){
   function markRead(){
     if(!valid()||document.hidden||!chat.isConnected||!byId.size||chat.scrollHeight-chat.scrollTop-chat.clientHeight>48)return;
     const rect=chat.getBoundingClientRect(),end=chat.lastElementChild?.getBoundingClientRect();
-    if(!end||rect.height===0||end.bottom>Math.min(innerHeight,nav.getBoundingClientRect().top)+1||end.bottom<document.querySelector('header').getBoundingClientRect().bottom)return;
+    if(!end||rect.height===0||end.bottom>Math.min(innerHeight,nav.offsetHeight?nav.getBoundingClientRect().top:innerHeight)+1||end.bottom<document.querySelector('header').getBoundingClientRect().bottom)return;
     const latest=sorted().at(-1).id;if(readThrough===latest)return;
     readThrough=latest;
     store.markThreadRead(selected.id,latest).then(()=>{if(valid()&&readThrough===latest){
@@ -979,7 +786,7 @@ async function messages(){
     if(!compose.elements.reference.value||compose.elements.reference.value===previous.subject?.label)compose.elements.reference.value=label;
     about.append(h('div',{class:'mail-about'},iconLine(context.book?'book':'pen'),h('strong',{dir:'auto'},context.title),
       context.book?tag(fcfa(context.total)):null,button('Détacher',()=>{if(compose.elements.reference.value===label)compose.elements.reference.value='';forgetSubject()})));
-    const replies=context.book?[['Disponibilité','Salam, cet ouvrage est-il encore disponible ?'],['Édition','De quelle édition s’agit-il ?'],['Livraison','Quelles sont les possibilités de livraison ?']]:[['Source','Salam, pourrais-tu préciser la référence de ce passage ?'],['Remercier','Merci pour ce partage.']];
+    const replies=context.amorces?context.amorces.map(x=>[x,x]):context.book?[['Disponibilité','Salam, cet ouvrage est-il encore disponible ?'],['Édition','De quelle édition s’agit-il ?'],['Livraison','Quelles sont les possibilités de livraison ?']]:[['Source','Salam, pourrais-tu préciser la référence de ce passage ?'],['Remercier','Merci pour ce partage.']];
     for(const [text,body] of replies)quick.append(button(text,()=>{
       if(input.value.trim()){input.focus();message('Termine ton brouillon ou efface-le avant de choisir une suggestion.');return}
       input.value=body;remember();input.focus();fit();
@@ -1023,7 +830,7 @@ async function messages(){
     },'danger')),status,p('Échange privé sans chiffrement de bout en bout. Les brouillons restent en mémoire jusqu’à la déconnexion ou la fermeture de la page.','muted'));
   tools.addEventListener('toggle',()=>{if(tools.open)finder.hidden=true});
   panel=card(h('div',{class:'mail-head'},iconButton('back','Discussions',()=>{activeThread=null;return show('messages')},'mail-back'),
-    mono(name(selected)),h('h2',{},name(selected)),reload(),find,tools),
+    mono(name(selected),other(selected)),h('h2',{},name(selected)),reload(),find,tools),
     h('div',{class:'mail-bar'},finder),olderButton,chat,latestButton,compose);
   panel.classList.add('mail-panel');
   await refreshMessages();
@@ -1084,13 +891,12 @@ function wirdPanel(){
    button('Copier le modèle',async()=>{await navigator.clipboard.writeText((await tool()).MODEL);message('Modèle copié.')})),
   model,preview,button('Afficher le catalogue',load),list);
 }
-async function admin(){access=await api.access();const wrap=h('div',{},hero('CONSOLE PRIVÉE','Administration.','Chaque décision est enregistrée côté serveur. Les conversations privées ne sont pas consultables ici.'));
+async function admin(){access=await api.access();const wrap=h('div',{},p('Chaque décision est enregistrée. Les conversations privées ne se lisent pas ici.','muted'));
  if(access.role==='user'){wrap.append(empty('Accès réservé.'));return wrap;}
  if(!access.can_review&&!access.can_moderate){
 const ticket=seq;
-  const mfa=card(h('h2',{},'Protéger l’administration'),
-   p('Ton compte est connecté. Tu peux lire, publier et discuter sans code supplémentaire. La validation des tarifs et la modération demandent un code à six chiffres.'),
-   row(button('Retour au fil',()=>show('market'),'primary')));
+  const mfa=card(h('h2',{},'Ton code à six chiffres'),
+   p('Relire, valider et régler demandent ce code. Lire, publier et discuter n’en demandent pas.','muted'));
   const factors=await api.mfaFactors(),active=factors.filter(f=>f.status==='verified'),old=factors.filter(f=>f.status==='unverified');
   const verify=id=>{
    const code=field('code','Code temporaire à 6 chiffres',{maxlength:6});
@@ -1099,12 +905,13 @@ const ticket=seq;
     if(!/^\d{6}$/.test(d.code))throw Error('Saisis les six chiffres affichés pour TURÂTH dans ton authentificateur.');
     try{
      access=await api.verifyTotp(id,d.code);
-     if(seq===ticket)await show('admin');
+     if(seq!==ticket)return;
+     const suite=suiteEquipe;suiteEquipe=null;if(suite)suite();else await show('admin');
     }catch(error){f.reset();throw Error(authError(error))}
    });
   };
   if(active.length){
-   mfa.append(h('h3',{},'Ouvre ton application d’authentification'),p('Trouve le compte TURÂTH puis recopie le code en cours de validité. Ce code ne vient pas par e-mail.'));
+   mfa.append(p('Ouvre ton application d’authentification, trouve le compte TURÂTH et recopie le code. Il ne vient pas par e-mail.'));
    for(const f of active)mfa.append(p(f.friendly_name||'Authentificateur'),verify(f.id));
   }else{
    const setup=h('div',{class:'factor-setup'});
@@ -1175,47 +982,6 @@ const ticket=seq;
  for(const [kind,title,key,states] of queues){const rows=await api.staffQueue(kind);wrap.append(h('h2',{},title),...(rows.length?rows.map(item=>card(h('h3',{},item.title||item.specialties||item.target_type),p(item.description||item.evidence||item.reason),p(item[key],'muted'),kind==='reports'&&item.target_type==='message'?button('Consulter uniquement le message signalé',async()=>{const rows=await api.reportEvidence(item.id);const box=card(h('h3',{},'Pièce signalée'),...rows.map(r=>h('div',{},h('p',{dir:'auto'},r.body),p(r.reference,'muted'),p(new Date(r.sent_at).toLocaleString('fr-FR'),'muted'))));main.append(box);box.scrollIntoView({block:'nearest'});}):null,form([field('status','Décision',{options:Object.fromEntries(states.map(s=>[s,statuses[s]||s]))}),field('reason','Justification',{type:'textarea',maxlength:2000})],'Enregistrer la décision',async d=>{await api.review(kind,item[key],d.status,d.reason);message('Décision enregistrée.');await show('admin');}))):[empty('Aucun élément.')]));}
  return wrap;}
 const fcfa=n=>new Intl.NumberFormat('fr-FR').format(n)+' F CFA';
-const marketState={pending:'En relecture',offer:'Prix à confirmer',published:'En ligne',withdrawn:'Retirée',paused:'Suspendue',rejected:'Refusée',requested:'Demandée',accepted:'Acceptée',cancelled:'Annulée',delivered:'Remise à confirmer',completed:'Remise confirmée'};
-async function marketFile(file){
- const video=['video/mp4','video/webm'].includes(file.type);
- if(!video&&!['image/png','image/webp','image/jpeg'].includes(file.type))throw Error('Choisis une image JPEG, PNG, WebP ou une vidéo MP4 ou WebM.');
- if(!file.size||file.size>(video?2700000:12000000))throw Error('Fichier trop lourd. Réduis la vidéo à 2,7 Mo ou la photo à 12 Mo.');
- const data=await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>no(Error('Lecture du fichier impossible.'));reader.readAsDataURL(file)});
- if(video)return data;
- const img=new Image();img.src=data;await img.decode();
- const scale=Math.min(1,1560/Math.max(img.naturalWidth,img.naturalHeight));
- const canvas=document.createElement('canvas');
- canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
- const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
- return canvas.toDataURL('image/jpeg',.84);
-}
-function marketGallery(files,title){
- const gallery=h('div',{class:'mk-gallery'}),item=h('div'),controls=row(),caption=p('','muted');
- let at=0;
- const paint=()=>{
-  const src=files[at];
-  if(!/^data:(image\/(jpeg|png|webp)|video\/(mp4|webm));base64,/.test(src))throw Error('Média non pris en charge.');
-  const video=src.startsWith('data:video');
-  const media=video?h('video',{src,controls:true,playsinline:true,preload:'metadata','aria-label':title}):h('img',{src,alt:title+' · '+(at+1)});
-  media.addEventListener('error',()=>{item.replaceChildren(p('Ce média est illisible sur ton appareil.'))});
-  item.replaceChildren(media);caption.textContent=(at+1)+' / '+files.length;
-  controls.replaceChildren(files.length>1?button('‹ Préc.',()=>{at=(at+files.length-1)%files.length;paint()}):nullSafe(),caption,
-    files.length>1?button('Suiv. ›',()=>{at=(at+1)%files.length;paint()}):nullSafe(),
-    video?nullSafe():button('Agrandir',()=>{
-     const d=h('dialog',{class:'mk-view'},button('Fermer',()=>d.close()),h('img',{src,alt:title}));
-     d.addEventListener('close',()=>d.remove(),{once:true});gallery.append(d);d.showModal();
-    }));
- };
- function nullSafe(){return document.createDocumentFragment()}
- let origin;
- item.addEventListener('touchstart',e=>{origin=e.touches.length===1?e.touches[0]:null},{passive:true});
- item.addEventListener('touchend',e=>{
-   const end=e.changedTouches[0];if(!origin||!end||files.length<2||item.querySelector('video'))return;
-   const dx=end.clientX-origin.clientX,dy=end.clientY-origin.clientY;origin=null;
-   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){at=(at+(dx<0?1:-1)+files.length)%files.length;paint()}
- },{passive:true});
- gallery.append(item,controls);if(files.length)paint();return gallery;
-}
 function iconLine(name){
  const d={user:'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21C4 11 20 11 20 21',shield:'M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6ZM8 12L11 15L16 9',book:'M12 6Q6 2 2 5V20Q6 17 12 20Q18 17 22 20V5Q18 2 12 6V20',talk:'M4 4H20Q22 4 22 6V16Q22 18 20 18H9L3 22V6Q3 4 4 4M8 9H17M8 13H14',mark:'M6 3H18V22L12 17L6 22Z',pen:'M4 16L17 3L21 7L8 20L3 21ZM14 6L18 10',lens:'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',list:'M3 5H21M3 12H15M3 19H18',share:'M12 16V3L7 8M12 3L17 8M5 11H3V21H21V11H19',clock:'M12 6V12L17 15M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12',check:'M4 12L9 17L20 6',heart:'M12 21L3 12C-2 4 7 0 12 6C17 0 26 4 21 12Z',star:'M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z'};
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -1223,542 +989,14 @@ function iconLine(name){
  if(name==='more')svg.setAttribute('stroke-width',4);path.setAttribute('d',specialPaths[name]||d[name]||d.star);svg.append(path);return svg;
 }
 const glyph=(i,label,fn,cls='')=>button([iconLine(i),label],fn,'cb-btn '+cls);
-async function market(){
- const visit=seq,uid=api.userId(),rpc=api.market,forum=api.forum;
- access=await api.access();
- const admin=access.can_review,root=h('div',{class:'mk cb'}),bar=h('div',{class:'cb-tabs'}),panel=h('div',{class:'cb-panel'}),side=h('aside',{class:'cb-aside'});
- const topics=['Coran','Soufisme','Mouridiyya','Tijaniyya','Qadiriyya','Al-Ghazali','Ibn Arabi','Histoire','Langues','Manuscrits','Autre'];
- const tabs={feed:'Récents',following:'Abonnements',questions:'Questions'};
- let mode='feed',author='',query='',ticket=0,sort='recent',onlyAvailable=false,topic='',rules=await forum('rules'),observer;
- const current=id=>seq===visit&&ticket===id;
- const costOf=n=>n+Math.round(n*rules.basis_points/10000);
- const immediate=n=>rules.policy==='instant'||(!n&&rules.policy==='notes');
- 
- const feedTools=h('div',{class:'cb-post-update'}),updated=h('span',{'aria-live':'polite'});
- let baseline=null,busy=false,focused=null;
- const snapshot=rows=>JSON.stringify(rows.map(x=>[x.id,x.last_reply,x.answers,x.stock,x.state]));
- const refreshFeed=async()=>{
-   if(!current(ticket)||mode==='new')return;
-   if([...panel.querySelectorAll('textarea,input[name=citation],input[name=reason]')].some(el=>el.value.trim())
-     &&!confirm('Actualiser le fil effacera la réponse ou le signalement en cours. Continuer ?'))return;
-   await load(mode,author,query,{sort,topic,onlyAvailable,post:focused});
- };
- const updateButton=button('Actualiser le fil',refreshFeed);
- const tick=()=>{updated.textContent='Fil à jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
- feedTools.append(updated,updateButton);
- async function peekFeed(){
-   if(document.hidden||busy||!root.isConnected||!current(ticket)||!baseline||!feedTools.isConnected)return;
-   const epoch=ticket;busy=true;
-   try{
-    const rows=await forum('feed',{mode,author:author||null,query,topic,offset:0,sort,available:onlyAvailable});
-    if(!current(epoch))return;
-    if(snapshot(rows)!==baseline){
-     if(baseline==='[]'&&mode==='feed'&&!query&&!topic&&!rules.pending&&!panel.querySelector('details[open]')&&!panel.querySelector('input[name=query]')?.value){
-       await load('feed');return;
-     }
-     updated.textContent='Du nouveau dans le fil';
-     updateButton.classList.add('primary');updateButton.textContent='Voir les nouveautés';
-    }else tick();
-   }catch{if(current(epoch))updated.textContent='Actualisation en attente.'}
-   finally{busy=false}
- }
- const title=h('h1',{class:'sr-only'},'Tawfeex'),privateArea=h('div',{class:'cb-private'});
- const labels={orders:'Réservations',mine:'Mes publications',saved:'Enregistrés',unanswered:'Sans réponse',activity:'Réponses reçues',review:'À valider',flags:'Signalements',author:'Du même auteur',ledger:'Marges et règles',one:'Discussion',notes:'Partages',new:'Publier'};
- const strip=h('div',{class:'applied'});
-const selectedBooks=new Set();
- const counter=button('',compare,'compare-open');
- function updateCompare(){
-   counter.hidden=selectedBooks.size<1||mode!=='books';
-   counter.textContent='Comparer ('+selectedBooks.size+')';
-   for(const b of panel.querySelectorAll('.compare-one')){
-     const selected=selectedBooks.has(b.dataset.book);
-     b.setAttribute('aria-pressed',String(selected));b.replaceChildren(iconLine(selected?'check':'add'),selected?'Sélectionné':'Comparer');
-   }
- }
- function picker(x){
-  const btn=button([iconLine(selectedBooks.has(x.id)?'check':'add'),selectedBooks.has(x.id)?'Sélectionné':'Comparer'],()=>{
-   if(selectedBooks.has(x.id))selectedBooks.delete(x.id);
-   else if(selectedBooks.size>=3){message('Compare jusqu’à trois livres à la fois.');return}
-   else selectedBooks.add(x.id);
-   updateCompare();
-  },'compare-one');
-  btn.dataset.book=x.id;btn.setAttribute('aria-pressed',String(selectedBooks.has(x.id)));return btn;
- }
- async function compare(){
-  if(!selectedBooks.size)return;
-  const key=ticket;
-  const data=await Promise.all([...selectedBooks].map(async id=>(await forum('feed',{mode:'one',id}))[0]));
-  if(!current(key))return;
-  const list=h('div',{class:'compare-list'});
-  const render=()=>{
-   const entries=data.filter(x=>x&&x.net&&selectedBooks.has(x.id)).sort((a,b)=>a.total-b.total);
-   list.replaceChildren(...entries.map((x,i)=>{
-    const info=h('div',{class:'compare-entry'},
-     h('div',{},h('strong',{},fcfa(x.total)),i&&x.total!==entries[0].total?tag('+'+fcfa(x.total-entries[0].total)):null,iconButton('close','Retirer de la comparaison',()=>{selectedBooks.delete(x.id);render();updateCompare()})),
-     h('h3',{dir:'auto'},x.title),p(x.display_name+' · '+(x.stock?x.stock+' en stock':'Épuisé')),
-     x.locality?p(x.locality):null,p(fcfa(x.margin)+' de marge incluse','muted'),
-     button('Ouvrir la fiche',()=>sheet('Détails du livre',publication(x,key,true),'book-sheet cb mk'),'primary'));
-    return info;
-   }));
-   if(entries.length<selectedBooks.size)list.append(p('Une offre n’est plus disponible.'));
-   if(entries.length<2)list.append(p('Sélectionne deux ou trois livres dans la grille pour comparer leurs prix et leurs conditions.'));
-   list.append(button('Vider la comparaison',()=>{selectedBooks.clear();updateCompare();closeSheets()}));
-  };
-  render();sheet('Comparer les livres',list);
- }
-
- root.append(title,bar,strip,counter,privateArea,h('div',{class:'cb-layout'},panel,side));
- let grid=true;
- function tabsView(){
-  root.dataset.view=mode;paintNav(mode);updateCompare();
-  const items=[];
-  if(mode==='books'){
-    const view=iconButton(grid?'list':'grid',grid?'Vue en liste':'Vue en grille',()=>{grid=!grid;return refreshFeed()});
-    items.push(h('h2',{},'Librairie'),view);
-  }else if(labels[mode]){
-    items.push(iconButton('back','Retour au fil',()=>load('feed')),h('h2',{},labels[mode]));
-  }else{
-    for(const [k,v] of Object.entries(tabs)){
-     const b=button(v,k===mode?refreshFeed:()=>load(k),k===mode?'selected':'');if(mode===k)b.setAttribute('aria-current','page');items.push(b);
-    }
-  }
-  if(!['orders','new','ledger','one','review','flags'].includes(mode))items.push(iconButton('tune','Filtrer',()=>sheet('Rechercher et filtrer',filters(),'filter-dialog')));
-  bar.replaceChildren(...items);strip.replaceChildren();
-  if(!['new','one'].includes(mode)&&(query||topic||onlyAvailable||sort!=='recent')){
-   const desc=[query?'« '+query+' »':'',topic,onlyAvailable?'En stock':'',sort==='price'?'Prix croissant':sort==='popular'?'Populaires':''].filter(Boolean).join(' · ');
-   strip.append(p(desc),(query||topic)&&Object.hasOwn(alertModes,mode)&&!author?button([iconLine('bell'),'Créer une alerte'],()=>addAlert(mode,query,topic),'alert-add'):null,iconButton('close','Tout effacer',()=>load(mode,author)));
-  }
-  const menu=(key,label,icon,n)=>glyph(icon,[h('span',{},label),n?tag(n):null],()=>load(key),key===mode?'selected':'');
-  const accountLinks=()=>[menu('mine','Mes publications','pen',rules.pending||rules.mine),menu('activity','Réponses reçues','talk'),menu('saved','Enregistrés','mark',rules.saved),menu('orders','Réservations','book'),menu('unanswered','Sans réponse','clock')];
-  const adminItems=()=>admin?[menu('review','À valider','check'),menu('flags','Signalements','list'),menu('ledger','Marges et règles','star')]:[];
-  side.replaceChildren(h('section',{class:'cb-shelf'},h('h3',{},profile?.display_name||'Mon espace'),...accountLinks(),...adminItems()),
-    h('section',{class:'cb-shelf cb-topics'},h('h3',{},'Explorer par thème'),...topics.slice(0,-1).map(t=>button(t,()=>load('feed','','',{topic:t}),topic===t?'selected':''))));
- }
-
- function profileGate(){
-   return card(h('h2',{},'Donner un nom à ta publication'),p('Enregistre un nom et coche la visibilité du profil. Les lecteurs pourront te répondre sur Tawfeex.'),button('Régler mon profil',()=>show('profile'),'primary'));
- }
- function compose(kind){
-  mode='new';++ticket;observer?.disconnect();privateArea.replaceChildren();tabsView();panel.replaceChildren();window.scrollTo(0,0);
-  if(!profile?.directory_visible){panel.append(profileGate());return}
-  const book=kind==='book',question=kind==='question';
-  const heading=question?'Poser une question':book?'Vendre un livre':'Partager un texte ou un média';
-  const titleField=field('title',question?'Ta question':book?'Titre du livre':'Titre',{maxlength:140}),body=field('body',question?'Contexte de ta question':'Description ou extrait',{type:'textarea',maxlength:3000});
-  titleField.querySelector('input').minLength=2;titleField.querySelector('input').placeholder=question?'Quel passage aimerais-tu éclaircir ?':book?'Titre et auteur':'Donne un titre à ton partage';
-  const theme=field('topic','Thème',{required:false,options:Object.fromEntries(['',...topics].map(t=>[t,t||'Sans thème']))});
-  const preview=h('div'),net=field('net','Montant vendeur (FCFA)',{type:'number'}),stock=field('stock','Exemplaires',{type:'number',value:1}),quote=h('div',{class:'mk-price','aria-live':'polite'});
-  for(const [el,max] of [[net,100000000],[stock,1000]]){const x=el.querySelector('input');x.min=1;x.max=max;x.step=1;}
-  const quoteNow=()=>{
-    const n=Number(net.querySelector('input').value);
-    quote.replaceChildren(p(!immediate(1)?'Le prix sera proposé après examen. Tu le confirmeras avant la mise en vente.':'Marge TURÂTH de '+rules.basis_points/100+' % incluse dans le prix lecteur.'));
-    if(n>0&&n<=100000000&&immediate(1))quote.append(h('strong',{},fcfa(costOf(n))+' pour le lecteur'),p(fcfa(n)+' pour toi · '+fcfa(costOf(n)-n)+' de marge'));
-  };
-  net.oninput=quoteNow;quoteNow();
-  const upload=h('input',{type:'file',multiple:true,accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm'});
-let media=[],reading=false,version=0,invalid=false;
- const cacheKey=uid+'-'+kind,previous=localPosts.get(cacheKey);
- const note=p('Brouillon privé tant que cette page reste ouverte.','draft-note');
- const warning=h('div',{role:'alert'});
- const galleryPreview=h('div',{class:'media-order'});
- function keep(){
-  if(!current(draftTicket))return;
-  const values=Object.fromEntries(new FormData(editor));
-  delete values.rights;
-  const dirty=media.length||values.title||values.body||values.topic||values.net||values.locality||(values.stock&&values.stock!=='1');
-  if(!dirty){localPosts.delete(cacheKey);note.textContent='Brouillon privé tant que cette page reste ouverte.';return}
-  localPosts.set(cacheKey,{values,media:media.slice()});
-  note.textContent='Brouillon gardé jusqu’à la fermeture de cette page ou la déconnexion.';
- }
- function updatePhotos(){
-  warning.replaceChildren();invalid=false;
-  galleryPreview.replaceChildren(...media.map((url,i)=>{
-   const remove=iconButton('close','Supprimer la pièce '+(i+1),()=>{if(reading)return;media.splice(i,1);updatePhotos()});
-   const feature=button(i?'Mettre en premier':'En tête',()=>{if(reading)return;media.unshift(...media.splice(i,1));updatePhotos()},'make-first');
-   feature.disabled=i===0;
-   return h('div',{class:'media-item'},url.startsWith('data:image')?h('img',{src:url,alt:'Pièce '+(i+1)}):h('video',{src:url,muted:true,playsinline:true,preload:'metadata'}),remove,feature);
-  }));
-  upload.disabled=media.length>=4;
-  keep();
- }
- upload.onchange=async()=>{
-    const batch=++version,files=Array.from(upload.files);
-    if(!files.length)return;
-    const ready=media.slice();
-    reading=true;invalid=false;warning.replaceChildren(p('Préparation…'));upload.disabled=true;
-    try{
-     if(files.length+ready.length>4)throw Error('Quatre pièces maximum. Retire une pièce pour en ajouter une autre.');
-     for(const f of files)ready.push(await marketFile(f));
-     if(JSON.stringify(ready).length>3750000)throw Error('Réduis les pièces à 2,7 Mo au total.');
-     if(version!==batch||!current(draftTicket))return;
-     media=ready;updatePhotos();
-    }catch(e){if(version===batch){invalid=true;warning.replaceChildren(p(e.message,'inline-error'),button('Continuer sans cet ajout',()=>{invalid=false;warning.replaceChildren()}))}}
-    finally{if(version===batch){reading=false;upload.value='';upload.disabled=media.length>=4}}
- };
- preview.append(warning,galleryPreview);
- const tools=h('div',{class:'draft-tools'},button('Aperçu',()=>{
-   if(reading||invalid)throw Error('Termine la préparation de tes pièces.');
-   const v=Object.fromEntries(new FormData(editor));
-   const price=Number(v.net||0);
-   const previewTitle=v.title.trim()||'Ton titre';
-   const sample=h('section',{class:'post-sample'},h('div',{class:'my-id'},mono(profile.display_name),h('strong',{},profile.display_name)),
-     media.length?marketGallery(media,previewTitle):book?jacket({title:previewTitle}):null,
-     v.topic?tag(v.topic):null,h('h2',{dir:'auto'},previewTitle),
-     price>0?h('strong',{class:'buyer-price'},fcfa(immediate(price)?costOf(price):price)+(immediate(price)?'':' proposés')):null,
-     v.locality?p(v.locality):null,h('p',{dir:'auto',class:'mk-body'},v.body||'Ajoute ton texte pour le relire ici.'));
-   sheet('Aperçu privé',sample,'preview-dialog cb');
-  }),button('Effacer',()=>sheet('Effacer ce brouillon ?',[
-    p('Le texte et tous les médias préparés pour cette publication seront retirés de la page.'),
-    button('Supprimer ce brouillon',()=>{closeSheets();localPosts.delete(cacheKey);compose(kind)},'danger')
-  ])));
- const draftTicket=ticket;
-
-  const editor=form([titleField,theme,body,book?[field('locality','Ville ou modalités de remise',{required:false,maxlength:100}),row(net,stock),quote]:null,
-    h('label',{},'Couverture, photo, page ou courte vidéo',upload),p('4 pièces maximum · 2,7 Mo au total après compression. Vérifie les informations visibles dans tes médias.','muted'),preview,
-    tools,
-    check('rights','J’ai le droit de diffuser ces contenus auprès des membres de Tawfeex.'),
-    p(immediate(book?1:0)?'Visible tout de suite par les membres. Tu pourras retirer cette publication.':'Cette publication sera soumise à une validation.','muted')],
-    immediate(book?1:0)?'Publier maintenant':'Envoyer en relecture',async d=>{
-      if(!d.rights)throw Error('Confirme les droits de diffusion.');
-      if(reading||invalid)throw Error('Vérifie les pièces ou retire-les avant de publier.');
-      if(Array.from(d.title.trim()).length<2||Array.from(d.body.trim()).length<2)throw Error('Le titre et le texte nécessitent chacun deux caractères au moins.');
-      const price=book?Number(d.net):0;
-      if(!current(draftTicket))return;
-      const result=await forum('post',{kind,topic:d.topic,title:d.title,body:d.body,locality:d.locality||'',rights:true,net:price,total:costOf(price),stock:book?Number(d.stock):0,media});
-      if(seq===visit){localPosts.delete(cacheKey);if(!current(draftTicket))return;message(result.state==='published'?'Ta publication est en ligne.':'En attente de validation.');await load(result.state==='published'?'feed':'mine')}
-    });
-  const editorBox=card(h('h2',{},heading),note,editor);
-  if(previous){
-   for(const [k,v] of Object.entries(previous.values))if(editor.elements.namedItem(k))editor.elements.namedItem(k).value=v;
-   media=previous.media.slice();updatePhotos();quoteNow();
-  }
-  editor.addEventListener('input',keep);
-  editorBox.classList.add('creator');panel.append(editorBox);
- }
- function promptInside(slot,title,info,confirm,fn){
-  slot.replaceChildren(card(h('strong',{},title),p(info),row(button(confirm,fn,'primary'),button('Retour',()=>slot.replaceChildren()))));
-  slot.scrollIntoView({block:'nearest'});
- }
-function discussion(x,id){
-   const thread=h('section',{class:'cb-thread'}),replyList=h('div'),later=row(),toggle=glyph('talk','',toggleThread);
-   let epoch=0;
-   const label=()=>toggle.replaceChildren(iconLine('talk'),(x.answers||0)+' réponse'+(x.answers>1?'s':''));
-   label();thread.hidden=true;
-   async function toggleThread(){
-     thread.hidden=!thread.hidden;toggle.setAttribute('aria-expanded',String(!thread.hidden));
-     if(thread.hidden){epoch++;return}
-     if(!thread.firstChild){
-       const box=h('div',{class:'cb-response'});
-       if(profile?.directory_visible){
-        const body=field('body',x.question?'Ta réponse':'Ton commentaire',{type:'textarea',maxlength:3000});
-        body.querySelector('textarea').rows=3;
-        box.append(form([body,field('citation','Ouvrage, page ou source (facultatif)',{required:false,maxlength:360})],'Publier la réponse',async(d,f)=>{
-          if(Array.from(d.body.trim()).length<2)throw Error('Ajoute quelques mots.');
-          await forum('answer',{id:x.id,body:d.body,citation:d.citation});f.reset();x.answers=(x.answers||0)+1;label();
-          message('Réponse publiée.');await refresh();
-        }));
-       }else box.append(profileGate());
-       thread.append(replyList,later,box);
-     }
-     await refresh();
-   }
-   async function refresh(offset=0){
-    const stamp=++epoch;
-    const rows=await forum('answers',{id:x.id,offset});if(stamp!==epoch||!current(id))return;
-    if(!offset)replyList.replaceChildren();
-    for(const a of rows){
-      const own=a.author===uid,postOwner=x.author===uid,slot=h('div'),tools=row();
-      const act=async(k,extra={})=>{
-       await forum(k,{id:x.id,answer:a.id,...extra});
-       if(k==='remove'){x.answers=Math.max(0,x.answers-1);label()}
-       if(k==='report'){slot.replaceChildren(p('Signalement transmis.'));return}
-       await refresh();
-      };
-      if(own)tools.append(button('Retirer',()=>promptInside(slot,'Retirer ma réponse','Elle disparaîtra du fil.','Retirer la réponse',()=>act('remove'))));
-      else{
-       tools.append(button((a.voted?'✓ Utile':'Utile')+' · '+a.votes,()=>act('vote',{on:!a.voted})),button('Écrire',()=>startChat(a.author,x)),
-         button('Signaler',()=>slot.replaceChildren(form([field('reason','Motif',{maxlength:300})],'Transmettre',d=>{if(d.reason.trim().length<2)throw Error('Précise le motif en deux caractères au moins.');return act('report',d)}),button('Annuler',()=>slot.replaceChildren()))));
-       if(postOwner&&x.question)tools.append(button(a.chosen?'Annuler le choix':'Retenir cette réponse',()=>act('choose',{on:!a.chosen})));
-      }
-      replyList.append(h('article',{class:'cb-answer'},row(h('strong',{},a.display_name),a.scholar?tag('Vérifié'):null,a.chosen?tag('Réponse retenue'):null),
-       h('p',{class:'mk-body',dir:'auto'},a.body),a.citation?h('blockquote',{dir:'auto'},a.citation):null,tools,slot));
-    }
-    later.replaceChildren();
-    if(rows.length===20)later.append(button('Plus de réponses',()=>refresh(offset+20)));
-    if(!rows.length&&!offset)later.append(p('Ouvre la discussion avec la première réponse.','muted'));
-   }
-   return {thread,toggle};
- }
- function jacket(x){
-  const stamp=document.querySelector('.seal svg')?.cloneNode(true);
-  const tone=(x.title.codePointAt(0)+x.title.length+(x.topic||'').length)%4;
-  const words=x.title.trim().split(/\s+/).slice(0,4).join(' ').replace(/(?:\s+(?:la|le|l’|de|du|un|une|les|des|et|à))+$/i,'');
-  return h('div',{class:'jacket-stage','aria-label':'Illustration typographique, couverture non fournie',role:'img'},
-    h('div',{class:'jacket cover'+tone,'aria-hidden':'true'},stamp,h('b',{dir:'auto'},(words||x.title).slice(0,49)),h('i',{})));
- }
- function picture(x,id,small=false){
-   if(!x.media)return x.net?jacket(x):null;
-   const gallery=h('div',{class:'cb-visual cb-loading'});
-   const fetchPhoto=async()=>{
-    if(!current(id)||gallery.dataset.loading)return;
-    gallery.dataset.loading='1';
-    try{
-     const files=await rpc('media',{id:x.id});
-     if(!current(id))return;
-     if(!files.length)throw Error('Pièces indisponibles.');
-     const preview=files[0];
-     if(small&&/^data:image\/(jpeg|png|webp);base64,/.test(preview)){
-       const img=h('img',{src:preview,alt:'',decoding:'async'});
-       img.onerror=()=>gallery.replaceChildren(jacket(x));
-       gallery.replaceChildren(img);
-     }else if(small)gallery.replaceChildren(jacket(x),h('span',{class:'video-pill'},'Vidéo'));
-     else gallery.replaceChildren(marketGallery(files,x.title));
-     gallery.classList.remove('cb-loading');
-    }catch{delete gallery.dataset.loading;gallery.replaceChildren(small?jacket(x):button('Réessayer l’affichage',fetchPhoto))}
-   };
-   gallery.append(small?p('…'):button('Voir les médias ('+x.media+')',fetchPhoto));gallery.loadFiles=fetchPhoto;
-   if(observer)observer.observe(gallery);else void fetchPhoto();
-   return gallery;
- }
- function tile(x,id){
-   const fav=iconButton('mark','Garder',async()=>{
-    await rpc('save',{id:x.id,on:!x.saved});x.saved=!x.saved;paint();
-   },'tile-save');
-   const paint=()=>{fav.setAttribute('aria-pressed',String(!!x.saved));fav.setAttribute('aria-label',x.saved?'Retirer des enregistrements':'Garder')};
-   paint();
-   const open=button([picture(x,id,true),h('strong',{},fcfa(x.total)),h('b',{class:'limited',dir:'auto'},x.title),h('small',{},x.stock?(x.locality||x.display_name):'Indisponible')],()=>{
-    const detail=sheet('Détails du livre',publication(x,id,true),'book-sheet cb mk');
-    detail.addEventListener('close',paint,{once:true});
-   },'tile-link');
-   open.setAttribute('aria-label',x.title+' · '+fcfa(x.total));
-   return h('article',{class:'tile'},open,fav,picker(x));
- }
- function openReading(x,id){
-   const el=h('article',{class:'reading-surface',lang:'fr'},p(x.display_name+' · '+ago(x.created),'muted'),
-    h('h2',{dir:'auto'},x.title),h('p',{dir:'auto',class:'reading-body'},x.body));
-   if(x.media)el.append(picture(x,id));
-   const control=h('div',{class:'type-tools'});
-   let scale=1;
-   const update=()=>{
-    el.className='reading-surface size'+scale;
-    less.disabled=scale===0;more.disabled=scale===3;
-    readout.textContent=['100 %','120 %','140 %','160 %'][scale];
-   };
-   const less=button('A−',()=>{scale--;update()}),more=button('A+',()=>{scale++;update()});
-   less.setAttribute('aria-label','Réduire le texte');more.setAttribute('aria-label','Agrandir le texte');
-   const readout=h('span',{'aria-live':'polite'});control.append(less,readout,more);update();
-   sheet('Lecture',[control,el],'reading-sheet');
- }
- function publication(x,id,expanded=false){
-   const me=x.author===uid,mine=mode==='mine',live=x.state==='published',action=h('div',{class:'cb-prompt'}),book=!!x.net;
-   const act=async(k,d={},dest=mode)=>{
-    if(!current(id))return;
-    await rpc(k,{id:x.id,...d});
-    if(current(id))await load(dest,author,dest===mode?query:'',{sort,topic,onlyAvailable,post:focused});
-   };
-   const name=button(x.display_name,()=>load('author',x.author),'mk-name');
-   const kind=x.scholar?'Savant vérifié':book?'Vendeur':x.question?'Question':'Partage';
-   const by=h('div',{class:'cb-by'},mono(x.display_name),h('div',{class:'cb-bio'},name,
-     p(kind+' · '+ago(x.created),'muted')));
-   if(!me&&live&&profile){
-    const follow=button('',async()=>{
-     await forum('follow',{author:x.author,on:!x.followed});x.followed=!x.followed;
-     if(mode==='following'&&!x.followed){await load(mode);return}
-     for(const btn of main.querySelectorAll('.cb-follow'))if(btn.dataset.author===x.author)btn.reflect(x.followed);
-    },'cb-follow');
-    follow.dataset.author=x.author;
-    follow.reflect=on=>{x.followed=on;follow.textContent=on?'Abonné':'Suivre';follow.setAttribute('aria-pressed',String(!!on))};
-    follow.reflect(x.followed);by.append(follow);
-   }
-   const box=h('article',{class:'card mk-post'+(book?' cb-book':'')+(expanded?' reading':'')},by);
-   if(book&&expanded&&live)box.append(sellerRating(x.author,x.display_name));
-   const withdraw=()=>promptInside(action,'Retrait du fil','Les réservations en cours resteront dans ton historique.','Confirmer le retrait',()=>act('withdraw'));
-   const chat=()=>startChat(x.author,x);
-   const security=()=>sheet('Signaler cette publication',form([field('reason','Motif du signalement',{maxlength:300})],'Signaler à Tawfeex',async d=>{
-     if(d.reason.trim().length<2)throw Error('Précise le motif en deux caractères au moins.');
-     await act('report',d,'feed');message('Signalement transmis.');
-   }));
-   if(live)by.append(iconButton('more','Options de publication',()=>{
-    const menu=sheet('Publication',[
-     opt('user','Publications de '+x.display_name,()=>load('author',x.author)),
-     !me?opt('talk',book?'Écrire au vendeur':'Écrire à l’auteur',chat):null,
-     opt('book','Lecture agrandie',()=>openReading(x,id)),
-     opt('copy','Copier le titre',async()=>{await navigator.clipboard.writeText(x.title);message('Titre copié.')}),
-     !me?opt('shield','Signaler à Tawfeex',security):null,
-     !me?opt('shield','Bloquer ce membre',()=>sheet('Bloquer ce membre',[p('Vos échanges seront interrompus.'),button('Confirmer le blocage',async()=>{await api.block(x.author);await load('feed')},'danger')])):null,
-     me?button('Retirer ma publication',()=>{menu.close();withdraw()},'danger'):null
-    ]);
-   },'post-more'));
-   if(!live||mine)box.append(tag(me&&x.state==='pending'&&immediate(x.net)?'Prêt à mettre en ligne':marketState[x.state]));
-   const gallery=picture(x,id),heading=h('h2',{dir:'auto'},x.title),body=h('p',{dir:'auto',class:'mk-body'},x.body);
-   const topicLink=x.topic?button(x.topic,()=>load('feed','','',{topic:x.topic}),'cb-topic'):null;
-   if(book){
-    const info=h('div',{class:'book-info'},topicLink||h('small',{},'Livre à vendre'));
-    const price=h('strong',{class:'buyer-price'},fcfa(x.total));
-    const stock=h('span',{class:x.stock?'is-stock':'sold'},x.stock?x.stock+' disponible'+(x.stock>1?'s':''):'Indisponible');
-    const details=h('section',{class:'book-copy'},body,
-     x.locality?p(x.locality):null,p(x.state==='pending'?'Prix vendeur proposé':fcfa(x.net)+' vendeur + '+fcfa(x.margin)+' de marge TURÂTH','muted'),
-     !x.media?p('Illustration typographique · Couverture non fournie.','muted'):null);
-    if(expanded){
-     if(gallery)box.append(gallery);
-     info.append(heading,price,stock);box.append(info);
-    }else{
-     const expand=button([heading,h('span',{},'Voir la fiche')],()=>{
-      const open=details.hidden;details.hidden=!open;box.classList.toggle('open-copy',open);
-      expand.setAttribute('aria-expanded',String(open));expand.lastChild.textContent=open?'Réduire':'Voir la fiche';
-     },'book-expand');
-     expand.setAttribute('aria-expanded','false');
-     details.hidden=true;
-     info.append(expand,price,stock);
-     box.append(h('div',{class:'book-line'},gallery,info));
-    }
-    box.append(details);
-    if(live&&!me){
-     box.append(h('div',{class:'deal-row'},glyph('talk','Écrire au vendeur',chat,'primary'),
-      x.stock?button('Réserver',()=>promptInside(action,'Demander un exemplaire',fcfa(x.total)+' au total. Aucun paiement en ligne. Organise la remise dans la messagerie.','Confirmer la demande',()=>act('reserve',{total:x.total},'orders'))):null));
-    }
-   }else{
-    const text=h('div',{class:'cb-text'},heading,body);
-    if(x.body.length>170||x.body.split('\n').length>4){
-     let full=false;
-     body.classList.add('limited');
-     const expand=button('Lire la suite',()=>{full=!full;body.classList.toggle('limited',!full);expand.textContent=full?'Réduire':'Lire la suite';expand.setAttribute('aria-expanded',String(full))},'cb-link');
-     text.append(expand,button('Lecture agrandie',()=>openReading(x,id),'cb-link magnify'));
-    }
-    box.append(text);
-    if(topicLink||x.accepted)box.append(row(topicLink,x.accepted?tag('Réponse retenue'):null));
-    if(gallery)box.append(gallery);
-   }
-   if(x.comment)box.append(p(x.comment,'muted'));
-   if(live){
-    const like=button('',async()=>{await rpc('like',{id:x.id,on:!x.liked});x.likes+=x.liked?-1:1;x.liked=!x.liked;paint()});
-    const save=button('',async()=>{await rpc('save',{id:x.id,on:!x.saved});x.saved=!x.saved;paint();if(mode==='saved'&&!x.saved){box.remove();if(!panel.querySelector('article'))await load('saved')}});
-    const paint=()=>{
-     like.replaceChildren(iconLine('heart'),(x.liked?'Aimé · ':'J’aime · ')+x.likes);
-     save.replaceChildren(iconLine('mark'));save.setAttribute('aria-label',x.saved?'Retirer des enregistrements':'Garder');save.title=save.getAttribute('aria-label');
-     for(const [el,on] of [[like,x.liked],[save,x.saved]])el.setAttribute('aria-pressed',String(!!on));
-    };
-    paint();
-    const d=discussion(x,id);
-    const actions=h('div',{class:'cb-actions'},like,d.toggle,x.question&&live&&access?.member?iconButton('network','Demander une réponse',()=>askSheet(x),'ask-answer'):null,!book&&!me?iconButton('send','Écrire à l’auteur',chat):null,save);
-    box.append(actions,d.thread);
-   }
-
-  if(me&&x.state==='pending'){
-    if(!profile?.directory_visible)box.append(profileGate());
-    else if(immediate(x.net)){
-      const total=costOf(x.net);
-      box.append(h('div',{class:'cb-release'},p(x.net?'Prix final de '+fcfa(total)+' dont '+fcfa(total-x.net)+' de marge.':'Vérifie ton texte et tes médias avant de publier.'),
-       button('Mettre en ligne',()=>promptInside(action,'Publier sur Tawfeex',x.net?'Confirme le prix lecteur de '+fcfa(total)+'.':'Les membres verront ton texte et ses médias.','Confirmer la publication',async()=>{
-        await forum('release',{id:x.id,total});if(current(id)){message('Ta publication est en ligne.');await load('feed')}
-       }),'primary')));
-    }else box.append(p('En attente d’un autre responsable. Tu retrouveras la décision ici.'));
-  }
-  if(me&&x.state==='offer')box.append(button('Publier à '+fcfa(x.total),()=>act('publish',{total:x.total}),'primary'));
-  if(me&&(!live||mine)&&!['withdrawn','rejected'].includes(x.state))box.append(button('Retirer ma publication',withdraw,'danger'));
-  if(mode==='flags'&&admin)box.append(p(x.flags.join(' · ')),form([field('reason','Motif de suspension',{maxlength:300})],'Suspendre la publication',d=>act('pause',d)));
-  if(mode==='review'&&admin&&!me){
-    const margin=field('margin','Marge de TURÂTH en FCFA',{type:'number',value:'0'}),amount=p('Prix final · '+fcfa(x.net));
-    const input=margin.querySelector('input');input.min=0;input.max=x.net;input.oninput=()=>amount.textContent='Prix final · '+fcfa(x.net+Number(input.value));
-    box.append(form(x.net?[margin,amount]:[],x.net?'Proposer ce prix':'Valider la publication',d=>act('approve',{margin:Number(d.margin||0)})),
-     h('details',{},h('summary',{},'Refuser'),form([field('reason','Motif du refus',{maxlength:300})],'Confirmer le refus',d=>act('reject',d))));
-  }
-  box.append(action);return box;
- }
- function reservation(x,id){
-   const buyer=x.buyer===uid,actions=row(),prompt=h('div');
-   function add(label,key,info){
-    actions.append(button(label,()=>promptInside(prompt,label,info,'Confirmer',async()=>{
-     if(!current(id))return;
-     await rpc(key,{id:x.post,order:x.id});if(current(id))await load('orders');
-    })));
-   }
-   if(x.contact)actions.append(button('Écrire',()=>startChat(x.peer),'primary'));
-   if(!buyer&&x.state==='requested')add('Accepter','accept','Confirme la disponibilité de cet exemplaire.');
-   if(!buyer&&x.state==='accepted')add('Déclarer la remise','deliver','Le lecteur devra confirmer la réception.');
-   if(buyer&&x.state==='delivered')add('Confirmer la réception','complete','Confirme seulement si tu as reçu le livre. Aucun débit ne sera effectué.');
-   if(['requested','accepted'].includes(x.state))add('Annuler','cancel','Cet exemplaire redeviendra disponible.');
-   if(buyer&&x.state==='completed')actions.append(button('Donner un avis',()=>reviewSheet(x.id,x.display_name)));
-   return card(row(tag(buyer?'Achat':'Vente'),tag(marketState[x.state])),h('h2',{},x.title),p(x.display_name+' · '+new Date(x.changed).toLocaleDateString('fr-FR')),p(fcfa(x.net+x.margin)+' dont '+fcfa(x.margin)+' de marge'),actions,prompt);
- }
-function filters(){
-   const q=field('query','Rechercher',{required:false,value:query,maxlength:100}),which=field('topic','Thème',{required:false,options:Object.fromEntries(['',...topics].map(t=>[t,t||'Tous les thèmes'])),value:topic});
-   q.querySelector('input').placeholder='Titre, auteur, ville, thème…';
-   const order=field('sort','Classer par',{options:{recent:'Plus récents',popular:'Plus discutés',...(mode==='books'?{price:'Prix croissant'}:{})},value:sort});
-   return h('div',{},form([q,which,order,mode==='books'?check('available','En stock',onlyAvailable):null],'Afficher les résultats',d=>load(mode,author,d.query,{sort:d.sort,topic:d.topic,onlyAvailable:!!d.available})),
-     opt('refresh','Actualiser le fil',refreshFeed),opt('close','Tout effacer',()=>load(mode,author)),opt('pen','Partages',()=>load('notes')),opt('talk','Sans réponse',()=>load('unanswered')));
- }
- async function load(next,owner='',search='',opts={}){
-  if(visit!==seq)return;
-  closeSheets();focused=opts.post||null;privateArea.replaceChildren();baseline=null;updateButton.classList.remove('primary');updateButton.textContent='Actualiser le fil';updated.textContent='';
-  observer?.disconnect();
-  mode=next;query=search;author=owner;sort=opts.sort||'recent';topic=opts.topic||'';onlyAvailable=!!opts.onlyAvailable;
-  const id=++ticket;
-  if('IntersectionObserver' in window)observer=new IntersectionObserver((records,o)=>{
-    for(const entry of records)if(entry.isIntersecting){o.unobserve(entry.target);void entry.target.loadFiles()}
-  },{rootMargin:'180px'});
-  const list=h('div',{class:'mk-grid'+(mode==='books'&&grid?' bookstore':'')}),tail=row(),pending=p('Chargement…','muted');
-  panel.replaceChildren();
-  tabsView();if(root.isConnected)window.scrollTo(0,0);
-
-  if(mode==='ledger'){
-    const totals=await rpc('ledger');
-    if(!current(id))return;
-    panel.append(card(h('h2',{},'Marges sur les remises confirmées'),p(totals.count+' exemplaire(s) · '+fcfa(totals.net)+' pour les vendeurs'),h('h2',{},fcfa(totals.margin)),p('Montant théorique. Aucun encaissement ni virement dans cette version.')));
-    const percent=field('rate','Marge sur le montant vendeur (%)',{type:'number',value:rules.basis_points/100}),example=p('','muted');
-    const input=percent.querySelector('input');input.min=0;input.max=100;input.step=.01;
-    const update=()=>{example.textContent='Exemple pour 5 000 F CFA vendeur · '+fcfa(5000+Math.round(50*Number(input.value)))+' pour le lecteur.'};
-    input.oninput=update;update();
-    const policy=field('policy','Mise en ligne',{options:{instant:'Immédiate pour tous les formats',notes:'Immédiate sauf livres à vendre',review:'Relecture préalable pour tous les formats'},value:rules.policy});
-    panel.append(card(h('h2',{},'Règles de publication'),p('La marge automatique est arrondie au franc. Les livres déjà en ligne et les réservations conservent leur prix.'),form([policy,percent,example],
-     'Enregistrer les règles',async d=>{rules=await forum('configure',{policy:d.policy,basis_points:Math.round(Number(d.rate)*100)});message('Règles enregistrées.');await load('ledger')})));
-    return;
-  }
-  if(mode==='flags'){
-    const replies=await forum('flags');
-    if(!current(id))return;
-    for(const a of replies){
-      const resolve=async k=>{await forum(k,{id:a.post,answer:a.id});await load('flags')};
-      panel.append(card(tag('Réponse signalée'),h('h3',{},a.title),p(a.body),p(a.citation),p(a.flags.join(' · ')),row(button('Masquer la réponse',()=>resolve('hide'),'danger'),button('Classer',()=>resolve('dismiss')))));
-    }
-    panel.append(h('h3',{},'Publications signalées'));
-  }
-  if(mode==='orders')panel.append(p('Organise la remise en messagerie. Aucun prélèvement sur Tawfeex.'));
-  else if(!['flags','review','one'].includes(mode))panel.append(feedTools);
-  panel.append(list,tail,pending);
-  async function more(offset){
-   const op=mode==='orders'?rpc('orders',{offset}):['review','flags'].includes(mode)?rpc('feed',{mode,offset}):forum('feed',{mode,id:focused,author:author||null,query,topic,offset,sort,available:onlyAvailable});
-   const rows=await op;if(!current(id))return;
-   if(!offset&&panel.contains(feedTools)){baseline=snapshot(rows);tick()}
-   if(!offset&&mode==='feed'&&!query&&!topic&&rules.pending){
-     const pendingPosts=(await forum('feed',{mode:'mine',offset:0})).filter(x=>['pending','offer'].includes(x.state));
-     if(!current(id))return;
-     if(pendingPosts.length){
-       const own=h('details',{class:'cb-awaiting',open:true},h('summary',{},(pendingPosts.some(x=>x.state==='offer'||immediate(x.net))?'À toi de publier':'Tes envois en attente')+' · '+pendingPosts.length),
-        p('Aperçu privé pour toi et la modération.','muted'));
-       for(const entry of pendingPosts)own.append(publication(entry,id));
-       if(!rows.length){pending.remove();privateArea.append(own);return}
-       list.append(own);
-     }
-   }
-   pending.remove();
-   if(!offset&&!rows.length){
-     const intro=empty(query||topic||onlyAvailable?'Aucun résultat avec ces filtres.':mode==='feed'?'La première discussion peut commencer.':mode==='following'?'Suis un auteur dans le fil pour retrouver ses publications ici.':'Aucun élément ici pour le moment.');
-     if(mode==='feed'&&!query&&rules.pending)intro.replaceChildren(h('strong',{},'Tes publications sont encore en attente.'),p('Ouvre-les pour vérifier leur statut et les mettre en ligne.'),button('Voir mes publications',()=>load('mine'),'primary'));
-     else if(mode==='feed'&&!query)intro.append(button('Poser la première question',()=>compose('question'),'primary'));
-     list.append(intro);
-   }
-   for(const x of rows)list.append(mode==='orders'?reservation(x,id):mode==='books'&&grid?tile(x,id):publication(x,id));
-   if(mode==='one'&&opts.thread)list.querySelector('.cb-actions button:nth-child(2)')?.click();
-   tail.replaceChildren();if(rows.length===12)tail.append(button('Voir la suite',()=>more(offset+12)));
-  }
-  try{await more(0)}catch(e){if(current(id))pending.replaceChildren(explain(e),' ',button('Réessayer',()=>load(mode,author,query)))}
-  if(current(id))forum('rules').then(r=>{if(current(id)){rules=r;tabsView()}}).catch(()=>{});
- }
- if(visit!==seq)return root;
- surface={visit,open:async (m,kind,owner,opts)=>m==='new'?compose(kind):load(m,owner,opts.query||'',opts),state:()=>({query,topic,sort})};
- const req=agenda;agenda=null;
- if(req)await surface.open(req.mode,req.kind,req.owner,req.options);else await load('feed');
- if(visit===seq)chatPoll=setInterval(()=>void peekFeed(),30000);
- return root;
-}
+// ---- Les écrans de Tawfeex ---- L'adresse de TURÂTH vient de la page : l'application et le site n'ont pas la même.
+const maison=document.querySelector('link[rel=up]')?.getAttribute('href')||'';
+const tw=creerTawfeex({h,message,explain,store,main,nav,form,sheet,closeSheets,api:()=>api,membre:()=>!!access?.member,profil:()=>profile,staff,gerant:()=>['admin','super_admin'].includes(access?.role),
+ // Relire, valider et régler demandent le code à six chiffres : on le demande une fois, puis on va où l'on allait.
+ equipe(ouvrir,gerer=false){if(access?.can_review||!gerer&&access?.can_moderate)return ouvrir();suiteEquipe=ouvrir;void show('admin')},route:()=>route,
+ demander:ask,rejoindre(intent){pendingIntent=intent;invitation()},async enregistrerProfil(d){profile=await api.saveProfile(d)},
+ ecrire:startChat,askSheet,avis:sellerReviews,donnerAvis:reviewSheet,alertes:{ajouter:addAlert,lister:savedAlerts,nom:alertName,vue:seenAlert,menu:alertsMenu},
+ montrerAncien:x=>x==='donnees'?manageData():show(x),quitterAncien(){stopPoll();closeSheets();seq++;route='tawfeex'},retourAncien,
+ maison:maison?()=>{location.href=maison}:null,partager:null,partir:leave,android:onAndroid()});
+document.getElementById('revenir').addEventListener('click',()=>{if(!tw.retour()&&maison)location.href=maison});
 configure();

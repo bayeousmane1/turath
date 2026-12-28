@@ -1,0 +1,107 @@
+// Les photos, les voix et les vidéos de Tawfeex : préparées sur l'appareil, puis déposées. Une photo est redessinée en deux tailles,
+// sans le lieu ni la date qu'un téléphone y inscrit ; une voix garde son onde, dessinée avant même d'être téléchargée.
+const GRANDE=1280,PETITE=560;
+const ext=t=>({'image/webp':'webp','image/jpeg':'jpg','audio/webm':'webm','audio/mp4':'m4a','video/mp4':'mp4','video/webm':'webm'})[String(t).split(';')[0]];
+const enBlob=(c,type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
+async function encoder(c,q){
+ // Safari ne sait pas écrire le WebP : il rend alors du PNG, trop lourd. On passe au JPEG.
+ let b=await enBlob(c,'image/webp',q);
+ if(!b||b.type!=='image/webp')b=await enBlob(c,'image/jpeg',q);
+ if(!b)throw new Error('Cette image ne peut pas être préparée sur cet appareil.');
+ return b;
+}
+function reduire(source,w,h,cote){
+ const r=Math.min(1,cote/Math.max(w,h)),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(w*r));c.height=Math.max(1,Math.round(h*r));
+ const g=c.getContext('2d');if(!g)throw new Error('Mémoire insuffisante pour préparer cette image.');
+ g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(source,0,0,c.width,c.height);
+ return c;
+}
+function moyenne(c){
+ const p=document.createElement('canvas');p.width=p.height=1;const g=p.getContext('2d');g.drawImage(c,0,0,1,1);
+ return '#'+[...g.getImageData(0,0,1,1).data.slice(0,3)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+const image=url=>new Promise((ok,non)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>non(new Error('Cette image ne s’ouvre pas. Essaie en JPG ou en PNG.'));i.src=url});
+export async function photo(fichier){
+ if(fichier.size>40e6)throw new Error('Cette photo est trop lourde. Choisis-en une de moins de 40 Mo.');
+ const url=URL.createObjectURL(fichier);
+ try{
+  const i=await image(url),w=i.naturalWidth,h=i.naturalHeight;
+  if(!w||!h)throw new Error('Cette image ne s’ouvre pas. Essaie en JPG ou en PNG.');
+  const g=reduire(i,w,h,GRANDE),p=reduire(g,g.width,g.height,PETITE),[bg,bp]=await Promise.all([encoder(g,.8),encoder(p,.74)]);
+  return {t:'i',w:g.width,h:g.height,c:moyenne(p),grande:bg,petite:bp,url:URL.createObjectURL(bp)};
+ }finally{URL.revokeObjectURL(url)}
+}
+export async function film(fichier){
+ const type=String(fichier.type).split(';')[0];
+ if(!['video/mp4','video/webm'].includes(type))throw new Error('Choisis une vidéo MP4 ou WebM.');
+ if(fichier.size>8e6)throw new Error('Cette vidéo pèse plus de 8 Mo. Raccourcis-la, ou choisis une qualité plus légère.');
+ const url=URL.createObjectURL(fichier),v=document.createElement('video');
+ v.muted=true;v.playsInline=true;v.preload='auto';
+ const attendre=(quoi,ms)=>new Promise((ok,non)=>{const t=setTimeout(()=>non(new Error('Cette vidéo ne s’ouvre pas sur cet appareil.')),ms);v.addEventListener(quoi,()=>{clearTimeout(t);ok()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);non(new Error('Cette vidéo ne s’ouvre pas sur cet appareil.'))},{once:true})});
+ try{
+  let p=attendre('loadeddata',15000);v.src=url;v.load();await p;
+  const s=Number.isFinite(v.duration)?v.duration:0;
+  if(s>180)throw new Error('Trois minutes au plus pour une vidéo.');
+  if(s>1){p=attendre('seeked',8000);v.currentTime=Math.min(1,s/3);await p.catch(()=>{})}
+  const c=reduire(v,v.videoWidth,v.videoHeight,720),b=await encoder(c,.76);
+  return {t:'f',w:v.videoWidth,h:v.videoHeight,s:Math.max(1,Math.round(s)),c:moyenne(c),film:new Blob([fichier],{type}),affiche:b,url:URL.createObjectURL(b)};
+ }finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}
+}
+
+// ---- La voix ----
+export const DUREE=120;
+export const microPossible=()=>!!(globalThis.navigator&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&globalThis.MediaRecorder);
+// L'AAC d'abord : il se lit partout, même sur un vieil iPhone.
+const formatVoix=()=>['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+// L'onde : quarante-huit hauteurs, de 0 à z.
+export function onde(niveaux,n=48){
+ if(!niveaux.length)niveaux=[0];
+ const pics=Array.from({length:n},(_,i)=>{const a=Math.floor(i*niveaux.length/n),b=Math.max(a+1,Math.floor((i+1)*niveaux.length/n));return Math.max(...niveaux.slice(a,b))});
+ const haut=Math.max(.02,...pics);
+ return pics.map(x=>Math.max(1,Math.min(35,Math.round(35*Math.sqrt(x/haut)))).toString(36)).join('');
+}
+// Un enregistrement en cours. battement(niveau de 0 à 1, secondes) à chaque dessin ; fini(voix) quand il s'arrête, seul au bout de deux minutes.
+export async function dicter({battement,fini}){
+ let flux;
+ try{flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+ catch(e){throw new Error(e&&e.name==='NotAllowedError'?'Le micro n’est pas autorisé. Autorise-le pour TURÂTH dans les réglages du téléphone.':e&&e.name==='NotFoundError'?'Aucun micro trouvé sur cet appareil.':'Le micro est déjà utilisé ou indisponible.')}
+ const type=formatVoix(),r=new MediaRecorder(flux,{...(type?{mimeType:type}:{}),audioBitsPerSecond:40000}),morceaux=[],niveaux=[];
+ const ctx=new (window.AudioContext||window.webkitAudioContext)(),ana=ctx.createAnalyser();ana.fftSize=1024;ctx.createMediaStreamSource(flux).connect(ana);
+ const t=new Float32Array(ana.fftSize),debut=performance.now();let jeter=false,actif=true,secondes=0;
+ const tic=setInterval(()=>{
+  if(ana.getFloatTimeDomainData)ana.getFloatTimeDomainData(t);
+  let s=0;for(const x of t)s+=x*x;
+  const n=Math.min(1,Math.sqrt(s/t.length)*3.2);niveaux.push(n);secondes=(performance.now()-debut)/1000;
+  battement(n,secondes);if(secondes>=DUREE)stop();
+ },80);
+ function stop(){if(!actif)return;actif=false;clearInterval(tic);secondes=(performance.now()-debut)/1000;try{r.stop()}catch{ranger()}}
+ function ranger(){for(const p of flux.getTracks())p.stop();void ctx.close().catch(()=>{})}
+ r.ondataavailable=e=>{if(e.data&&e.data.size)morceaux.push(e.data)};
+ r.onstop=()=>{
+  ranger();if(jeter)return;
+  const simple=String(r.mimeType||type||'audio/webm').split(';')[0],b=new Blob(morceaux,{type:simple==='video/mp4'?'audio/mp4':simple==='video/webm'?'audio/webm':simple});
+  fini(secondes<.8||!b.size?null:{t:'v',s:Math.max(1,Math.round(secondes)),o:onde(niveaux),voix:b,url:URL.createObjectURL(b)});
+ };
+ r.start(1000);
+ return {arreter:stop,annuler(){jeter=true;stop()}};
+}
+
+// ---- Déposer ---- Une photo déjà déposée n'est pas renvoyée quand on corrige son texte ou qu'on réessaie.
+export async function deposer(api,pieces,avance=()=>{}){
+ const moi=api.userId(),total=pieces.reduce((n,p)=>n+(p.depot?0:(p.grande?.size||0)+(p.petite?.size||0)+(p.film?.size||0)+(p.affiche?.size||0)+(p.voix?.size||0)),0);let fait=0;
+ const envoyer=async b=>{const nom=moi+'/'+crypto.randomUUID()+'.'+ext(b.type);await api.deposer(nom,b);fait+=b.size;avance(total?fait/total:1);return nom};
+ const liste=[];
+ for(const p of pieces){
+  if(!p.depot){
+   if(p.t==='i'){const [a,b]=await Promise.all([envoyer(p.petite),envoyer(p.grande)]);p.depot={t:'i',p:a,g:b,w:p.w,h:p.h,c:p.c}}
+   else if(p.t==='v')p.depot={t:'v',p:await envoyer(p.voix),s:p.s,o:p.o};
+   else p.depot={t:'f',p:await envoyer(p.film),a:await envoyer(p.affiche),s:p.s,w:p.w,h:p.h};
+  }
+  liste.push(p.depot);
+ }
+ avance(1);
+ return liste;
+}
+export const poids=p=>(p.grande?.size||0)+(p.petite?.size||0)+(p.film?.size||0)+(p.affiche?.size||0)+(p.voix?.size||0);
+export function oublier(p){if(p.url&&!p.depuis)URL.revokeObjectURL(p.url)}

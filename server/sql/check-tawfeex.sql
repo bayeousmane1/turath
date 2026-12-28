@@ -158,6 +158,12 @@ do $$ declare v jsonb; begin
  v:=pg_temp.t('semblables','{"t":"Où peut-on écouter les Khassaides ?"}'); perform pg_temp.vrai(jsonb_array_length(v)=1 and v->0->>'t' like 'Où écouter%','une question semblable existe déjà : '||v::text); perform pg_temp.vrai(pg_temp.t('semblables','{"t":"Où est"}')='[]'::jsonb,'mots trop courts');
  v:=pg_temp.t('themes'); perform pg_temp.vrai(jsonb_array_length(v)=2,'sujets du moment : '||v::text); perform pg_temp.moi(5); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('chercher','{"q":"elimane"}')->'membres')=0 and jsonb_array_length(pg_temp.t('membres','{"q":"coumba"}'))=1,'un membre, pas soi-même');
  v:=pg_temp.t('membres'); perform pg_temp.vrai(v->0->>'nom'='Bilal Essai','savants vérifiés d’abord : '||(v->0)::text); perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%';
+ -- L'annuaire se filtre : savants vérifiés, langue parlée (écrite en toutes lettres ou en code), mot de la présentation.
+ update public.community_profiles set languages=array['Français ','wo'],bio='Couture et broderie' where user_id=pg_temp.qui(3); perform pg_temp.moi(5);
+ perform pg_temp.vrai(pg_temp.t('membres','{"lg":"Wolof"}')->0->>'nom' like 'Coumba%' and jsonb_array_length(pg_temp.t('membres','{"lg":"français"}'))=1 and pg_temp.t('membres','{"lg":"Arabe"}')='[]'::jsonb
+  and pg_temp.t('membres','{"q":"broderie"}')->0->>'nom' like 'Coumba%' and pg_temp.t('membres','{"q":"broderie","lg":"Anglais"}')='[]'::jsonb,'langue et présentation');
+ v:=pg_temp.t('membres','{"sv":true}'); perform pg_temp.vrai(jsonb_array_length(v)>=1 and not exists(select from jsonb_array_elements(v) x where x->>'sv' is null),'savants vérifiés seulement : '||v::text);
+ perform pg_temp.moi(null); update public.community_profiles set languages='{}',bio='' where user_id=pg_temp.qui(3);
 end $$;
 
 -- Le Marché : rayons, prix, ville, état, dons ; réserver, conclure, prévenir.

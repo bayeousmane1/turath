@@ -488,14 +488,17 @@ begin
  -- La suite se lit avec un compte.
  if u is null then raise insufficient_privilege; end if;
  if p_action='membres' then
-  v_q:=turath_private.plat(btrim(left(coalesce(d->>'q',''),100)));
+  -- « q » cherche dans le nom et la présentation, « sv » ne garde que les savants vérifiés, « lg » une langue parlée.
+  v_q:=turath_private.plat(btrim(left(coalesce(d->>'q',''),100))); v_mot:=turath_private.plat(btrim(left(coalesce(d->>'lg',''),40)));
+  v_mots:=array[v_mot]||case v_mot when 'francais' then array['fr'] when 'arabe' then array['ar'] when 'wolof' then array['wo'] when 'anglais' then array['en'] else '{}' end;
   -- Sans recherche : les savants vérifiés et les personnes dont les réponses servent le plus, avant tout le monde.
   return coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',q.user_id,'nom',q.nom,'sv',nullif(q.savant,false),'bio',nullif(left(q.bio,120),''),'ut',nullif(q.ut,0),
     'sm',nullif(q.suivi,false))) order by q.suivi,q.savant desc,q.ut desc,q.nom) from (
    select a.*,exists(select from turath_private.forum_follows f where f.actor=u and f.author=a.user_id) as suivi,coalesce(n.utiles,0) as ut
     from turath_private.tawfeex_auteurs a left join turath_private.tawfeex_membres n on n.qui=a.user_id
-    where a.annuaire and a.user_id<>u and a.user_id<>all(v_bloques)
-     and case when v_q<>'' then strpos(turath_private.plat(a.nom),v_q)>0 else a.user_id=any(array(
+    where a.annuaire and a.user_id<>u and a.user_id<>all(v_bloques) and (a.savant or not coalesce((d->>'sv')::boolean,false))
+     and case when v_q<>'' or v_mot<>'' then strpos(turath_private.plat(a.nom||' '||coalesce(a.bio,'')),v_q)>0
+       and (v_mot='' or exists(select from unnest(a.languages) l where turath_private.plat(btrim(l))=any(v_mots))) else a.user_id=any(array(
       (select r.user_id from public.scholar_reviews r where r.status='approved' order by r.reviewed_at desc limit 60) union
       (select z.qui from turath_private.tawfeex_membres z where z.utiles>0 order by z.utiles desc limit 60) union
       (select c.user_id from public.community_profiles c where c.directory_visible order by c.created_at desc limit 20))) end
