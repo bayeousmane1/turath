@@ -1,0 +1,102 @@
+# Publier TURÂTH sur le Play Store
+
+Tout se fait depuis un téléphone : la Play Console dans le navigateur, et la compilation sur GitHub. Ce guide suit l'ordre de la Play Console. Les réponses proposées décrivent l'application telle qu'elle est ; la déclaration reste celle du développeur, qui la relit avant de l'envoyer.
+
+## 1. Avant de commencer
+
+| Il faut | Détail |
+|---|---|
+| Un compte développeur Google Play | 25 $ US, une seule fois. Google vérifie l'identité : pièce d'identité et numéro de téléphone. |
+| Une adresse e-mail publique | Elle s'affiche sur la fiche. Une adresse réservée à TURÂTH vaut mieux qu'une adresse personnelle. |
+| Douze testeurs | Un compte personnel récent doit d'abord faire essayer l'application par au moins 12 personnes pendant 14 jours de suite. Quinze inscrits laissent une marge. |
+| Trois courtes vidéos | Une par service qui continue écran éteint (partie 6). L'enregistreur d'écran du téléphone suffit. |
+
+Compte environ trois semaines entre le premier envoi et l'ouverture à tous : 14 jours de test, puis l'examen de Google.
+
+## 2. Le fichier à envoyer
+
+Le Play Store prend un fichier `.aab` signé. La compilation GitHub le signe elle-même dès qu'elle connaît la clé d'envoi.
+
+1. Sur GitHub, dans le dépôt : **Settings → Secrets and variables → Actions → New repository secret**.
+2. Nom : `TURATH_CLE_ENVOI`. Valeur : tout le contenu du fichier de clé, d'un seul bloc. Ce fichier ne se partage pas, ne se photographie pas, et se garde en lieu sûr.
+3. **Actions → TURATH 0.9.0 - Application Android → Run workflow**. Laisse le numéro vide pour le premier envoi.
+4. À la fin, télécharge l'artefact **TURATH-0.9.0-Play-Store**, dézippe-le : le fichier `TURATH-0.9.0-Play-Store.aab` est celui que demande la Play Console.
+
+Pour chaque envoi suivant, relance la compilation avec un numéro plus grand que le précédent : 91, puis 92. Le Play Store refuse deux fois le même.
+
+Au premier envoi, la Play Console propose la « Signature d'application Play » : accepte. Google garde alors la clé qui signe l'application installée ; la clé d'envoi sert seulement à prouver d'où vient le fichier. Si elle se perd, l'assistance de Google peut la remplacer.
+
+Les versions d'essai installées depuis GitHub portent un autre nom interne que celle du Play Store : les deux s'installent côte à côte. Pour passer de l'une à l'autre sans rien perdre : **Paramètres → Sauvegarder ou restaurer mes favoris et notes**, dans l'ancienne puis dans la nouvelle.
+
+## 3. La fiche
+
+| Champ | Valeur |
+|---|---|
+| Nom | `server/play/metadata/fr-FR/title.txt` |
+| Description courte | `server/play/metadata/fr-FR/short_description.txt` |
+| Description complète | `server/play/metadata/fr-FR/full_description.txt` |
+| Icône 512 × 512 | `docs/app/icon-512.png` |
+| Visuel d'en-tête 1024 × 500 et captures 1080 × 1920 | Produits par `python3 server/play/captures.py <construction> <sortie>` : dix écrans pris dans l'application. Huit au plus par type d'appareil. |
+| Catégorie | Livres et références |
+| Site web | L'adresse du site de TURÂTH |
+
+Google déconseille les mots de prix ou de classement (« gratuit », « meilleur », « n° 1 ») dans le nom, la description courte, l'icône et les images. La description complète peut dire que tout est gratuit et sans publicité. `server/play/verify.py` le vérifie.
+
+## 4. Contenu de l'application
+
+| Question | Réponse |
+|---|---|
+| Règles de confidentialité | L'adresse du site, suivie de `confidentialite/` |
+| Annonces | Non, aucune publicité |
+| Accès à l'application | Tout est ouvert sans compte, sauf le Cercle. Donne à Google un compte d'essai du Cercle : une adresse e-mail et son mot de passe, créés pour cela. |
+| Public cible | 13 ans et plus. En dessous, Google applique des règles prévues pour les applications d'enfants. |
+| Application d'actualités, de santé, de finance, d'État | Non |
+| Suppression de compte | L'adresse du site, suivie de `compte/`. La page donne les étapes, ce qui est supprimé et le délai. |
+
+**Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (le Cercle), avec signalement et blocage.
+
+## 5. Sécurité des données
+
+Ne se déclare que ce qui quitte l'appareil vers le serveur de TURÂTH. La position, le micro, la caméra, les notes, les wirds, le carnet de douas et les livres restent sur l'appareil : ils ne se déclarent pas.
+
+| Donnée | Collectée | Obligatoire | Pour quoi |
+|---|---|---|---|
+| Adresse e-mail | Oui, si un compte du Cercle est ouvert | Non | Gestion du compte |
+| Nom | Oui : nom affiché au Cercle, nom donné à un Kamil ou à un Dollu | Non | Fonctionnement de l'application |
+| Numéro de téléphone | Oui, si l'organisateur d'un Kamil le demande | Non | Fonctionnement de l'application |
+| Messages dans l'application | Oui, au Cercle | Non | Fonctionnement de l'application |
+| Photos | Oui : photos des livres proposés au Cercle | Non | Fonctionnement de l'application |
+| Autres contenus créés par l'utilisateur | Oui : publications du Cercle, titres et textes d'un Kamil, d'un Dollu, d'une Séance | Non | Fonctionnement de l'application |
+| Identifiants de l'appareil ou autres | Oui : un repère tiré au hasard par appareil, et un compteur de demandes | Oui | Fonctionnement, sécurité |
+
+- Données partagées avec des tiers : **non**. L'hébergeur et le service d'e-mails travaillent pour TURÂTH.
+- Données chiffrées pendant le transfert : **oui**.
+- L'utilisateur peut demander la suppression de ses données : **oui**, à l'adresse de la partie 4.
+
+## 6. Services de premier plan
+
+Trois services continuent quand l'écran s'éteint. Pour chacun, la Play Console demande une phrase et le lien d'une vidéo qui montre le geste de l'utilisateur. Une vidéo non répertoriée sur YouTube convient.
+
+| Type | Ce que fait TURÂTH | À filmer |
+|---|---|---|
+| Lecture multimédia | La récitation, « Écoute & Trajet » et les qaṣâ'id continuent écran éteint | Ouvrir une sourate, toucher lecture, éteindre l'écran : le son continue et la notification reste |
+| Appareil connecté | Un Kamil « Sans Internet » relie les téléphones d'une même salle par le Wi-Fi | Créer un Kamil « Sans Internet », montrer la notification, rejoindre depuis un second téléphone |
+| Synchronisation des données | L'organisateur d'un Kamil en ligne est prévenu de chaque prise | Créer un Kamil en ligne avec « Prise des parts : libre, et vous êtes prévenu », montrer la notification, puis une prise qui arrive |
+
+Chaque service démarre par un geste et s'arrête depuis sa notification.
+
+## 7. Le test fermé, puis l'ouverture
+
+1. **Tests → Test fermé** : crée une liste de testeurs avec leurs adresses Google, puis envoie le fichier de la partie 2.
+2. Transmets le lien d'inscription. Chaque testeur l'accepte, puis installe l'application depuis le Play Store.
+3. Douze testeurs au moins doivent rester inscrits 14 jours de suite. Leurs remarques servent : Google demande ensuite ce que le test a appris.
+4. **Demander l'accès à la production**, répondre aux questions, attendre l'examen.
+5. Ouvre d'abord à une partie des utilisateurs (20 %, puis 50 %, puis tous) : un défaut se corrige avant d'avoir touché tout le monde.
+
+## 8. Avant l'ouverture à tous
+
+- Le site sert `confidentialite/` et `compte/` : les deux adresses données à Google doivent répondre.
+- Le compte d'essai du Cercle fonctionne.
+- Les demandes de suppression se lisent dans le Cercle, côté administration, sous « Demandes de suppression » : chacune est traitée dans les 30 jours annoncés.
+- Dans la console Google Cloud, l'écran de consentement de la connexion Google est « en production ». Dans la console Facebook, l'application est « en ligne ».
+- Les e-mails de connexion du Cercle passent par un service limité en nombre par jour : au-delà, les inscriptions attendent le lendemain.
