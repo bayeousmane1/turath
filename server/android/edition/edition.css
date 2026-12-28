@@ -254,6 +254,15 @@ body[data-space=direct] .live-shell .live-provisional{border:1px dashed #dfc786}
 
 /* Recherche, favoris et notes */
 .t-vide{padding:34px 10px;text-align:center;color:var(--muted);line-height:1.6}
+/* Sur un téléphone, et partout quand l'affichage est agrandi, les filtres tiennent sur une ligne qui défile de côté : les résultats arrivent juste sous le champ. Le bord droit s'estompe, signe que la ligne continue. */
+@media(max-width:900px){
+  #t-domains{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px calc(-1*var(--gutter)) 16px;padding:6px calc(var(--gutter) + 12px) 6px var(--gutter);scroll-padding-inline:var(--gutter);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  #t-domains::-webkit-scrollbar{display:none}
+  #t-domains button{flex:none;white-space:nowrap}
+}
+html.lv-zoom #t-domains{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px calc(-1*var(--gutter)) 16px;padding:6px calc(var(--gutter) + 12px) 6px var(--gutter);scroll-padding-inline:var(--gutter);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+html.lv-zoom #t-domains::-webkit-scrollbar{display:none}
+html.lv-zoom #t-domains button{flex:none;white-space:nowrap}
 .cn-part{margin:0 0 30px}
 .cn-part h2{font:500 25px/1.25 var(--book);margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
 .cn-part h2 span{font:600 13px/1 system-ui,sans-serif;color:var(--muted)}

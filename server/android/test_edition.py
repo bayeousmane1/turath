@@ -20,6 +20,7 @@ from cartes.check_cartes import check_cartes
 from qasaid.check_qasaid import check_qasaid
 from qasaid.check_accueil import check_accueil
 from qasaid.check_scene import check_scene
+from edition.check_recherche import check_recherche
 from ecoute.check_ecoute import check_ecoute
 from calendrier.check_calendrier import check_calendrier
 from priere.check_priere import check_priere
@@ -129,6 +130,7 @@ with sync_playwright() as pw:
         check_qasaid(browser,route,entry,width,height,capture)
         check_scene(browser,route,entry,width,height,capture)
         check_accueil(browser,route,entry,width,height,capture)
+        check_recherche(browser,route,entry,width,height,capture)
         check_ecoute(browser,route,entry,width,height,capture)
         check_douas(browser,route,entry,width,height,capture)
         check_calendrier(browser,route,entry,width,height,capture)

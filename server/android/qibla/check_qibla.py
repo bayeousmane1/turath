@@ -200,4 +200,65 @@ def check_qibla(browser, route, entry, width, height, capture):
     assert not cut, cut
     capture(page, f'Qibla-grande-{width}')
     page.close()
+    # La ville vient d'être choisie pour les heures de prière : la Qibla s'ouvre dessus sans redemander où l'on est, et le dit.
+    page = browser.new_page(viewport={'width': width, 'height': height}, locale='fr-FR', timezone_id='Africa/Dakar', service_workers='block', has_touch=True)
+    page.set_default_timeout(6000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    page.route('**/*', route)
+    page.add_init_script(BRIDGE)
+    garde = lambda cle: page.evaluate("k=>JSON.parse(localStorage.getItem(k)||'null')", cle)
+    lieu = lambda: (garde('turath.qibla.1') or {}).get('place')
+    page.goto(entry + '#prieres')
+    page.locator('#pr-proches button', has_text='Dakar').first.click()
+    expect(page.locator('#pr-jour')).to_be_visible()
+    heures = garde('turath.prieres.1')
+    assert heures['lieu']['nom'] == 'Dakar' and heures['lieu']['src'] == 'ville' and lieu() is None, (heures, garde('turath.qibla.1'))
+    page.locator('#pr-page a[href="#qibla"]').click()
+    qb = page.locator('.qb')
+    expect(qb.locator('.qb-place')).to_have_text('Dakar, Sénégal · la ville de tes heures de prière')
+    expect(qb.locator('.qb-place')).to_have_attribute('aria-label', 'Dakar, la ville de tes heures de prière. Changer de lieu')
+    expect(qb.get_by_role('heading', name='D’où pries-tu ?')).to_have_count(0)
+    expect(qb.locator('.qb-deg')).to_have_text('74°')
+    expect(qb.locator('.qb-wind')).to_have_text('ENE')
+    expect(qb.locator('[data-qb-view=carte]')).to_be_enabled()
+    # Le mot « C’est prêt : Dakar. » des heures de prière s'efface seul au bout de quelques secondes : on ne l'attend pas.
+    page.evaluate("document.querySelector('#status').textContent=''")
+    capture(page, f'Qibla-heures-{width}')
+    # Ce lieu reste celui des heures de prière : la Qibla ne l'enregistre pas pour elle, même quand elle garde un autre réglage.
+    pose(page, 10)
+    qb.locator('[data-qb-view=carte]').click()
+    qb.locator('[data-qb=tourne]').click()
+    assert garde('turath.qibla.1') == {'place': None, 'spin': False} and garde('turath.prieres.1') == heures, garde('turath.qibla.1')
+    # Les heures changent de lieu, cette fois par la position : la Qibla suit, et le dit avec le bon mot.
+    page.evaluate("localStorage.setItem('turath.prieres.1',JSON.stringify({v:1,lieu:{nom:'Près de Thiès',cc:'SN',lat:14.79,lon:-16.93,zone:'Africa/Dakar',src:'gps'}}))")
+    page.goto('about:blank')
+    page.goto(entry + '#qibla')
+    expect(qb.locator('.qb-place')).to_have_text('Près de Thiès, Sénégal · le lieu de tes heures de prière')
+    assert lieu() is None, garde('turath.qibla.1')
+    # Le bouton du lieu permet d'en changer : la ville choisie ici est gardée par la Qibla, et les heures de prière gardent la leur.
+    qb.locator('.qb-place').click()
+    # La liste des villes arrive un instant après la feuille : on l'attend avant d'écrire, comme au premier choix plus haut.
+    expect(qb.locator('.qb-cities button').first).to_be_visible()
+    qb.get_by_role('searchbox').fill('touba')
+    expect(qb.locator('.qb-cities button').first).to_contain_text('Touba')
+    qb.locator('.qb-cities button').first.click()
+    expect(qb.locator('.qb-place')).to_have_text('Touba, Sénégal · Ville choisie')
+    assert lieu()['label'] == 'Touba' and lieu()['src'] == 'ville' and garde('turath.prieres.1')['lieu']['nom'] == 'Près de Thiès', (lieu(), garde('turath.prieres.1'))
+    # Un lieu choisi dans la Qibla n'est jamais remplacé par celui des heures de prière.
+    page.goto('about:blank')
+    page.goto(entry + '#qibla')
+    expect(qb.locator('.qb-place')).to_have_text('Touba, Sénégal · Ville choisie')
+    # Grande taille d'affichage : le lieu des heures et ce que la Qibla en dit tiennent dans l'écran.
+    page.evaluate("""()=>{localStorage.setItem('turath.affichage.1','{"zoom":1.5,"contrast":true,"bold":true}');localStorage.removeItem('turath.qibla.1');
+      localStorage.setItem('turath.prieres.1',JSON.stringify({v:1,lieu:{nom:'Dakar',cc:'SN',lat:14.6937,lon:-17.4441,zone:'Africa/Dakar',src:'ville'}}))}""")
+    page.goto('about:blank')
+    page.goto(entry + '#qibla')
+    expect(qb.locator('.qb-place')).to_have_text('Dakar, Sénégal · la ville de tes heures de prière')
+    cut = page.evaluate("()=>[...document.querySelectorAll('.qb-place,.qb-tabs button,.qb-cards>*,.qb-state')].filter(e=>e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth+1).map(e=>e.textContent.trim())")
+    assert not cut, cut
+    capture(page, f'Qibla-heures-grande-{width}')
+    assert not errors, errors
+    page.close()
     print('PASS qibla', width, flush=True)

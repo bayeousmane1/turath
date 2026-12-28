@@ -20,8 +20,10 @@ const Qibla=(()=>{
   function load(){
     try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');mem={place:C.valid(x.place)?x.place:null,spin:x.spin!==false}}catch{mem={place:null,spin:true}}
     spin=mem.spin;
+    // Sans lieu à elle, la Qibla s'ouvre sur celui des heures de prière. Elle ne l'enregistre pas : un lieu choisi ici garde toujours la main.
+    if(!mem.place)try{const l=present('prieres')?Priere.lire().lieu:null;if(C.valid(l))mem.place={lat:l.lat,lon:l.lon,acc:0,src:'prieres',gps:l.src==='gps',label:l.nom,cc:l.cc,zone:l.zone,at:now()}}catch{}
   }
-  function keep(){try{localStorage.setItem(KEY,JSON.stringify(mem))}catch{}}
+  function keep(){try{localStorage.setItem(KEY,JSON.stringify(mem.place?.src==='prieres'?{...mem,place:null}:mem))}catch{}}
 
   /* ---- Textes ---- */
   const whole=n=>Math.round(n).toLocaleString('fr-FR');
@@ -190,7 +192,7 @@ const Qibla=(()=>{
   }
   function paintPlace(){
     const el=$('.qb-place');if(!el)return;const p=mem.place;el.hidden=!p;if(!p)return;
-    const how=p.src==='gps'?p.acc&&p.acc<=30?'GPS haute précision':p.acc?'GPS à '+distance(p.acc/1000)+' près':'GPS':p.src==='point'?'Coordonnées':'Ville choisie';
+    const how=p.src==='gps'?p.acc&&p.acc<=30?'GPS haute précision':p.acc?'GPS à '+distance(p.acc/1000)+' près':'GPS':p.src==='point'?'Coordonnées':p.src==='prieres'?(p.gps?'le lieu':'la ville')+' de tes heures de prière':'Ville choisie';
     el.innerHTML=ic('pin',18)+`<span><b>${esc(p.label)}${p.cc?', '+esc(country(p.cc)):''}</b> <i>· ${esc(how)}</i></span>`;
     el.setAttribute('aria-label',p.label+', '+how+'. Changer de lieu');
   }

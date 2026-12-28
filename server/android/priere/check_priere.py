@@ -1016,6 +1016,8 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         js("localStorage.setItem('turath.qibla.1',JSON.stringify({place:{lat:14.79,lon:-16.93,label:'Ma position'}}))")
         p.reload()
         affiche('Ici : Ma position', '#pr-page')
+        # Le lieu de la Qibla est proposé en premier, à un appui : tant que la personne n'a pas appuyé, rien n'est choisi pour elle.
+        assert js("document.querySelector('#pr-page .pr-ou button').dataset.pr") == 'qibla' and not (garde() or {}).get('lieu'), garde()
         geste('qibla')
         attendre("!!document.querySelector('#pr-jour')")
         assert garde()['lieu']['zone'] == 'Africa/Dakar' and garde()['lieu']['cc'] == 'SN' and heures()[2] == '13:10', (garde()['lieu'], heures())
