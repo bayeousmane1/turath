@@ -19,7 +19,7 @@ Compte environ trois semaines entre le premier envoi et l'ouverture à tous : 14
 |---|---|
 | Type de compte | **Personnel**. Un compte « Organisation » exige un numéro D-U-N-S, que seule une structure enregistrée possède. |
 | Nom du développeur | Le nom affiché sous l'application sur le Play Store. Il se choisit librement et peut être changé plus tard. |
-| Site Web | `https://bayeousmane1.github.io/turath/app/` : l'édition web, déjà en ligne. Garde bien `app/` à la fin tant que la page d'accueil du site n'est pas publiée. |
+| Site Web | `https://bayeousmane1.github.io/turath/` : la page d'accueil de TURÂTH. |
 | Adresse e-mail de contact | L'adresse réservée à TURÂTH, si elle existe déjà ; sinon la tienne, à remplacer ensuite. |
 
 Google vérifie ensuite ton identité, puis ton appareil avec l'application Play Console pour Android. Le compte s'ouvre après ces vérifications.
@@ -49,7 +49,7 @@ Les versions d'essai installées depuis GitHub portent un autre nom interne que 
 | Icône 512 × 512 | `docs/app/icon-512.png` |
 | Visuel d'en-tête 1024 × 500, captures de téléphone 1080 × 1920 et de tablette 1920 × 1080 | Produits par `python3 server/play/captures.py <construction> <sortie>` : dix écrans pris dans l'application, dans les dossiers `fiche/` et `tablette/`. Huit au plus par type d'appareil. |
 | Catégorie | Livres et références |
-| Site web | L'adresse du site de TURÂTH |
+| Site web | `https://bayeousmane1.github.io/turath/` |
 
 Google déconseille les mots de prix ou de classement (« gratuit », « meilleur », « n° 1 ») dans le nom, la description courte, l'icône et les images. La description complète peut dire que tout est gratuit et sans publicité. `server/play/verify.py` le vérifie.
 
@@ -57,14 +57,14 @@ Google déconseille les mots de prix ou de classement (« gratuit », « meilleu
 
 | Question | Réponse |
 |---|---|
-| Règles de confidentialité | L'adresse du site, suivie de `confidentialite/` |
+| Règles de confidentialité | `https://bayeousmane1.github.io/turath/confidentialite/` |
 | Annonces | Non, aucune publicité |
 | Accès à l'application | Tout est ouvert sans compte, sauf Tawfeex. Donne à Google un compte d'essai de Tawfeex : une adresse e-mail et son mot de passe, créés pour cela. |
 | Public cible | 13 ans et plus. En dessous, Google applique des règles prévues pour les applications d'enfants. |
 | Application d'actualités, de santé, de finance, d'État | Non |
 | Identifiant publicitaire | Non : l'application n'en utilise pas |
 | Autorisations | Aucune de celles que Google soumet à un formulaire (SMS, journal d'appels, tous les fichiers, position en arrière-plan). La position, le micro et la caméra ne servent que pendant que l'écran qui en a besoin est ouvert. |
-| Suppression de compte | L'adresse du site, suivie de `compte/`. La page donne les étapes, ce qui est supprimé et le délai. |
+| Suppression de compte | `https://bayeousmane1.github.io/turath/compte/`. La page donne les étapes, ce qui est supprimé et le délai. |
 
 **Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (Tawfeex), avec signalement et blocage.
 
@@ -108,7 +108,7 @@ Chaque service démarre par un geste et s'arrête depuis sa notification.
 
 ## 8. Avant l'ouverture à tous
 
-- Le site sert `confidentialite/` et `compte/` : les deux adresses données à Google doivent répondre.
+- Le site sert `confidentialite/` et `compte/` : ouvre encore une fois les deux adresses données à Google le jour de l'envoi.
 - Le compte d'essai de Tawfeex fonctionne.
 - Les demandes de suppression se lisent dans Tawfeex, côté administration, sous « Demandes de suppression ». Rien n'oblige à attendre : chacune peut être traitée le jour même, et au plus tard dans les 30 jours annoncés. La marche à suivre est dans `docs/CERCLE-OUVERT.md`, « Traiter une demande de suppression de compte ».
 - Dans la console Google Cloud, l'écran de consentement de la connexion Google est « en production ». Dans la console Facebook, l'application est « en ligne ».

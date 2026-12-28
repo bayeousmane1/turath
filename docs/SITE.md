@@ -17,6 +17,7 @@ L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
 |---|---|---|
 | `/turath/` | L'accueil | `server/site/accueil/` |
 | `/turath/confidentialite/`, `/turath/mentions/` | Les pages de texte | `server/site/textes/` |
+| `/turath/mentions/NOTICES.txt` | Les licences entières des éléments de tiers | `server/android/droits/NOTICES.txt` |
 | `/turath/compte/` | « Supprimer mon compte » : les étapes, ce qui est supprimé, le délai | `server/site/textes/compte.html` |
 | `/turath/compte/demande/` | La demande en ligne, sans installer l'application : Tawfeex, ouvert sur « Compte et données » | `server/client/`, réglé par `server/site/construire.py` |
 | `/turath/app/` | L'édition pour iPhone, iPad et navigateur | `server/android/web/edition.py` |
@@ -26,6 +27,14 @@ L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
 L'accueil suit une journée à Dakar. Ses heures sont recalculées dans la page à chaque visite ; sans JavaScript, celles du 26 décembre 2026 restent affichées, avec leur date. Les écrans d'application montrés sont des images de ce jour-là. Le contrôle compare les heures de la page à celles de l'application.
 
 Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans sa politique de sécurité. Elle n'appelle aucun autre site, sauf l'application et les pages des invités : elles appellent le serveur de TURÂTH et, pour l'application, les services nommés dans la page Confidentialité.
+
+## Ce qui est en ligne
+
+GitHub sert le dossier `docs/` de la branche `atelier-0.9`. Depuis le 28 décembre 2026, on y trouve l'accueil, la confidentialité, les mentions et la suppression de compte, à côté de l'application d'avant la version en préparation. Celle-ci dit encore « Le Cercle » au lieu de « Tawfeex », montre sa propre carte pour s'installer sur iPhone, et garde l'ancienne page « Adresse incomplète ».
+
+Pour corriger une page sans toucher à l'application en ligne, seuls ces chemins passent dans `atelier-0.9` : `docs/index.html`, `docs/confidentialite/`, `docs/mentions/`, `docs/compte/` et `docs/img/`.
+
+Ces pages demandent aux moteurs de recherche de ne pas les référencer. Le site public préparé par `construire.py --publication` ne le demande plus.
 
 ## Construire et contrôler
 
