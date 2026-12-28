@@ -1,6 +1,6 @@
 """L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels ; et l'on peut
 revenir au précédent, sans rien perdre non plus. « TURÂTH Essai », lui, s'installe à côté et ne touche à rien. Puis chaque passage entre la page et
-Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, Tawfeex. Ni compte, ni réseau, ni son.
+Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, catalogue des wirds, Tawfeex. Ni compte, ni réseau, ni son.
 Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [TURATH-Essai.apk]   (jamais sur un appareil réel)"""
 import os
 import re
@@ -315,6 +315,19 @@ def sauvegarder():
     print('PASS sauvegarde proposée, puis annulée', flush=True)
 
 
+def wirds():
+    """La page demande le catalogue à Android, qui n'a pas de réseau ici : elle le dit, et les wirds livrés avec l'application restent là."""
+    aller('Wirds')
+    affiche('Mouridiyya', 'Les wirds livrés avec l’application ne s’affichent pas')
+    toucher('Recevoir le catalogue')
+    affiche('Catalogue indisponible', 'Android ne répond pas à la page qui demande le catalogue', essais=20)
+    capture('09-Wirds')
+    affiche('Mouridiyya', 'Les wirds livrés avec l’application ont disparu')
+    retour()
+    affiche('Accueil')
+    print('PASS catalogue des wirds demandé sans réseau : la page le dit et garde les siens', flush=True)
+
+
 def cercle():
     toucher('Accueil')
     toucher('Tawfeex')
@@ -448,7 +461,7 @@ try:
     assert 'DEBUGGABLE' not in drapeaux and 'TEST_ONLY' not in drapeaux, drapeaux
     lancer()
     retrouver()
-    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, cercle, sans_panne, tailles, sans_panne):
+    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, sans_panne, tailles, sans_panne):
         passage(faire)
     assert not rates, ' ; '.join(rates)
 finally:
