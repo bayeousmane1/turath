@@ -338,6 +338,13 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Accueil : tant que la ville n'est pas choisie, « Heures de prière » se propose tout en haut, à la place qu'elles occupent ensuite, au lieu d'être la dernière carte de la page.
 - Accueil : « Séance de dahira » et « Mes Dollu et distribution » ont leur carte, juste sous celle du Khatm Kamil. Elles n'étaient atteignables que par le menu « Plus ».
 - Dollu et Distribution Qaṣâ'id : la feuille « Ajouter un texte » propose « Coller ou écrire un texte ». Le texte se range en pages de quatorze lignes, sans passer par une autre rubrique. Un premier recueil ne reste plus vide faute de PDF.
+- Séance de dahira : une étape « Khatm Kamil », « Dollu » ou « Distribution » sans rien à rattacher propose de le créer (« Créer le Kamil de cette séance »). Au retour sur la fiche, ce qui vient d'être mis en ligne se rattache tout seul. Un Kamil « Sans Internet » n'est plus proposé : le lien de la séance ne pourrait pas l'ouvrir.
+- Séance de dahira : une fiche pas encore partagée dit combien d'étapes n'ouvrent encore rien, avant de créer son lien.
+- Le message du bas de l'écran s'écarte d'un appui, pour lire ce qu'il recouvre.
+- Icône de l'application : le même dessin, en deux couches. Android lui donne la forme des autres icônes du téléphone (ronde, carrée arrondie), sans cadre blanc autour.
+- Cercle : six règles courtes se lisent avant de rejoindre, et se relisent dans « Compte et données ». Rejoindre le Cercle, c'est les accepter.
+- Supprimer son compte sans installer l'application : le site a une page « Supprimer mon compte » (les étapes, ce qui est supprimé, le délai de 30 jours) et une demande en ligne. Un compte ouvert avec Google ou Facebook, donc sans mot de passe, passe par un code reçu par e-mail.
+- Play Store : la compilation signe elle-même le fichier à envoyer quand la clé d'envoi est enregistrée, et un lancement à la main peut lui donner un numéro de version plus grand. La description courte ne parle plus de prix, comme Google le demande. Dix images de la fiche sont prises dans l'application elle-même (`server/play/captures.py`). Le guide est dans `docs/PLAY-STORE.md`.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
