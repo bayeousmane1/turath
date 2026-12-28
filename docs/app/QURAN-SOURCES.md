@@ -20,6 +20,8 @@ Les conducteurs de lecture fournis avec l'application suivent ces publications. 
 - Al-Ghazâlî : *Iḥyâʾ ʿulûm ad-dîn*, livre X, section I, division des awrâd. https://www.ghazali.org/books/ihya%20Vol1%20Book10%20part%20Two..pdf
 - Ibn ʿArabî : *Awrâd, Prayers for the Week*, Anqa Publishing. https://anqa.co.uk/about-ibn-arabi/writings/awrad
 
+Les wirds des voies Mouridiyya, Qâdiriyya et Tijaniyya livrés avec l'application (`embarque.json`) sont une copie du catalogue publié par l'administration de TURÂTH. Chacun affiche sa source sur sa fiche.
+
 ## Qibla
 
 - Villes : GeoNames (https://www.geonames.org), licence CC BY 4.0. Villes de plus de 15 000 habitants, et les localités de plus de 500 habitants que GeoNames connaît au Sénégal, en Gambie, en Mauritanie, au Mali, en Guinée et en Guinée-Bissau. Noms français et noms locaux (Milano, Lisboa) : Natural Earth ; un nom local n'est repris que si GeoNames le connaît aussi.
