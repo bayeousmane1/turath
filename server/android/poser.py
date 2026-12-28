@@ -3,6 +3,7 @@ Usage : python3 server/android/poser.py <sources extraites>            pose les 
         python3 server/android/poser.py <sources extraites> --essais   lance leurs essais (Node, et Java pour le micro)"""
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -56,6 +57,12 @@ def main():
             # Les rappels des heures de prière (l'année confiée au téléphone, le prochain appel, le widget), de même.
             lancer('javac', '-nowarn', '-encoding', 'UTF-8', '-d', d, *[racine / x for x in ('PriereRegles.java', 'PriereReglesTest.java')])
             lancer('java', '-cp', d, 'org.turath.app.PriereReglesTest')
+            # Le moteur web du téléphone : sa version lue, et le plancher sous lequel la page ne s'ouvre pas, de même.
+            lancer('javac', '-nowarn', '-encoding', 'UTF-8', '-d', d, ICI / 'edition/MoteurRegles.java', ICI / 'edition/MoteurReglesTest.java')
+            lancer('java', '-cp', d, 'org.turath.app.MoteurReglesTest')
+            planchers = [int(re.search(motif, (ICI / f).read_text(encoding='utf-8'))[1]) for f, motif in (
+                ('edition/garde.js', r'var PLANCHER=(\d+);'), ('edition/MoteurRegles.java', r'PLANCHER = (\d+);'), ('../device-test/moteur.py', r'DEMARRE, PLANCHER = \d+, (\d+)'))]
+            assert len(set(planchers)) == 1, ('le plancher du moteur web diffère', planchers)
         return
     # La page des participants est livrée construite : elle doit correspondre à ses sources.
     lancer(sys.executable, ICI / 'kamil/build_page.py', '--verifie')

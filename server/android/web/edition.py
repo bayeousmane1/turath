@@ -22,7 +22,7 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 SITE = 'https://bayeousmane1.github.io/turath/'
-COEUR = ['index.html', 'donnees.js', 'web.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
+COEUR = ['index.html', 'garde.js', 'donnees.js', 'web.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
 RUBRIQUES = ('kamil', 'dollu', 'seance', 'wirds')
 TETE = ('<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-title" content="TURÂTH"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
@@ -169,13 +169,15 @@ def verifier(web, essai=False, ancienne=False):
     assert liens[:m] == ["'self'"] + publics, liens
     assert liens[m:n] == [config['url'] + '/rest/v1/rpc/community_' + r for r in RUBRIQUES] and len(liens) == n + 1 and liens[n].endswith('/k/'), liens
     assert essai and liens[n].startswith('http://127.0.0.1:') or liens[n] == SITE + 'k/', liens[n]
-    # Une édition mise en ligne avant celle-ci portait encore les textes du Coran dans la page elle-même.
+    # Celle que l'on construit charge d'abord la garde, puis les textes. Mise en ligne plus tôt, une édition n'avait pas encore la garde ;
+    # plus tôt encore, elle portait les textes du Coran dans la page elle-même.
     a_part = '<script src="donnees.js"></script>\n<script src="web.js"></script>\n<script>' in page
-    assert a_part and page.count('<script') == 3 or ancienne and page.count('<script') == 2 and '<script src="web.js"></script>' in page
+    gardee = a_part and '<script src="garde.js"></script>\n<script src="donnees.js"></script>' in page
+    assert gardee and page.count('<script') == 4 or ancienne and (a_part and page.count('<script') == 3 or page.count('<script') == 2 and '<script src="web.js"></script>' in page)
     sw = (web / 'sw.js').read_text(encoding='utf-8')
     fichiers = json.loads(re.search(r',FICHIERS=(\{.*?\});', sw)[1])
     coeur = json.loads(re.search(r',COEUR=(\[.*?\]),', sw)[1])
-    assert coeur == (COEUR if a_part else [n for n in COEUR if n != 'donnees.js']) and all(n in fichiers for n in coeur)
+    assert coeur == [n for n in COEUR if (gardee or n != 'garde.js') and (a_part or n != 'donnees.js')] and all(n in fichiers for n in coeur)
     presents = {f.relative_to(web).as_posix(): f for f in web.rglob('*') if f.is_file()}
     assert set(presents) == set(fichiers) | {'sw.js'}, sorted(set(presents) ^ (set(fichiers) | {'sw.js'}))[:8]
     octets = 0

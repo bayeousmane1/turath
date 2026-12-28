@@ -138,7 +138,7 @@ def direct(s):
 
 def travailleur(s):
     s = once(s, "'./projection.html',", '')
-    s = once(s, "FILES=['./','./index.html',", "FILES=['./','./index.html','./donnees.js',")
+    s = once(s, "FILES=['./','./index.html',", "FILES=['./','./index.html','./garde.js','./donnees.js',")
     return once(s, "caches.match(known&&u.pathname.endsWith('/projection.html')?u.href:new URL('./index.html',self.registration.scope).href)", "caches.match(new URL('./index.html',self.registration.scope).href)")
 
 
@@ -162,7 +162,7 @@ def main():
         app = module(app, lire(nom), *PERMIS.get(nom, ()))
     assert app.count(MARQUE) == 1
     (root / 'app.js').write_text(app, encoding='utf-8')
-    for nom in ('template.html', 'build.cjs', 'infrastructure.test.cjs'):
+    for nom in ('template.html', 'build.cjs', 'infrastructure.test.cjs', 'garde.js'):
         shutil.copyfile(HERE / nom, root / nom)
     for nom, change in {
         'quran.js': quran,

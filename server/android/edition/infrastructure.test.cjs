@@ -20,6 +20,18 @@ test('les textes libres sont dans leur propre fichier, exacts, et la page les ch
   assert(tete.startsWith('/* Tanzil Quran Text'));assert(!html.includes('const QuranData='));
   assert.equal(tete.includes('Hamidullah'),process.env.TURATH_COMMERCIAL!=='1');
 });
+test('la garde passe avant tout le reste, et un moteur trop vieux pour l’application sait encore la lire',()=>{
+  const html=lire('dist/index.html'),garde=lire('dist/garde.js');
+  assert(html.includes('<p id="ouverture">Ouverture…</p>'));
+  assert(html.includes('<script src="garde.js"></script>\n<script src="donnees.js"></script>\n<script>'));
+  assert.equal(garde,lire('garde.js'),'la garde est livrée telle quelle, hors de la réduction du code');
+  // Ni flèche, ni const ou let, ni gabarit, ni « ?. » ou « ?? », ni classe, ni décomposition : rien qu’un moteur de 2015 refuserait à la lecture.
+  const code=garde.replace(/\/\*[\s\S]*?\*\//g,'').replace(/'(?:[^'\\]|\\.)*'/g,"''");
+  assert.deepEqual(code.match(/=>|`|\b(?:const|let|class|async|await|of)\b|\?\.|\?\?|\.\.\./g),null);
+  new vm.Script(garde);
+  assert.match(garde,/var PLANCHER=\d+;/);
+  assert(!/eval\(|new Function|document\.write|innerHTML|https?:/.test(code));
+});
 test('le code part réduit, avec ses droits et la licence de ce qui vient d’ailleurs',()=>{
   const html=lire('dist/index.html');
   for(const t of ['script','style']){

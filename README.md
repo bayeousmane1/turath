@@ -68,6 +68,8 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 2. Télécharger l'artefact **TURATH-Android-0.9.0-preview** (il faut être connecté à GitHub).
 3. Ouvrir `TURATH.apk` sur le téléphone ou la tablette. Il s'installe par-dessus la version 0.9.0 déjà présente et garde tes données.
 
+TURÂTH demande Android 8 ou plus récent. L'application s'affiche grâce à un composant d'Android, « Android System WebView » (sur Android 8 et 9 : Chrome). Sur un téléphone où il n'a jamais été mis à jour, TURÂTH le dit à l'ouverture et mène à sa mise à jour gratuite dans le Play Store, au lieu de rester sur un écran d'attente.
+
 ## Pour aller plus loin
 
 - [TURÂTH sur iPhone et iPad : installation, ce qui marche, limites](docs/IPHONE.md)

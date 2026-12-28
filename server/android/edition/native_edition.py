@@ -48,6 +48,9 @@ def install(app):
     activity=java/'MainActivity.java'
     source=activity.read_text()
     (java/'ReaderExport.java').write_text((Path(__file__).parent/'ReaderExport.java').read_text())
+    # Un moteur web trop ancien : un panneau le dit avant d'ouvrir la page. La règle (MoteurRegles) s'essaie sans Android, dans poser.py.
+    for nom in ('MoteurRegles.java','MoteurPanneau.java'):
+        (java/nom).write_text((Path(__file__).parent/nom).read_text(encoding='utf-8'),encoding='utf-8')
     for before,after in [
         ('private WebView web;', 'private WebView web; private final ReaderExport libraryExport=new ReaderExport(this);'),
         ('quranVoice.install();','quranVoice.install();libraryExport.install(web);'),
@@ -122,6 +125,11 @@ def install(app):
     ]:
         assert source.count(before)==1,before
         source=source.replace(before,after)
+    # L'ouverture de la page attend le panneau du moteur web, s'il est montré : elle part alors du bouton « Continuer quand même ».
+    ouvre='if(b==null||web.restoreState(b)==null)web.loadUrl('
+    assert source.count(ouvre)==1
+    debut=source.index(ouvre); fin=source.index(';\n',debut)+1
+    source=source[:debut]+'final Runnable ouvrirPage=()->{'+source[debut:fin]+'};if(!MoteurPanneau.montrer(this,root,ouvrirPage))ouvrirPage.run();'+source[fin:]
     start=source.index('Button pdf=new Button(this);')
     end=source.index('web=new WebView(this);',start)
     source=source[:start]+source[end:]

@@ -179,6 +179,8 @@ demarrer().catch(err=>{
     main.querySelector('button').addEventListener('click',relire);addEventListener('online',relire,{once:true});
     return;
   }
-  main.textContent='Erreur de démarrage : '+err.message;setTimeout(()=>{throw err});
+  // Une raison en anglais ne dit rien à la personne : la garde écrit quoi faire, et garde la raison en petit pour l'aide.
+  if(!window.TurathGarde?.(err.message))main.textContent='Erreur de démarrage : '+err.message;
+  setTimeout(()=>{throw err});
 });
 })();

@@ -15,7 +15,7 @@ with ZipFile(app) as z:
     for rec in z.namelist():
         if not rec.startswith(prefix+'www/') or rec.endswith('/'):continue
         name=rec[len(prefix+'www/'):]
-        if not (name.startswith(('vendor/','tafsir/','qibla/','kamil/')) or name in ('manifest.webmanifest','icon-192.png','icon-512.png','donnees.js','NOTICES.txt','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt')):continue
+        if not (name.startswith(('vendor/','tafsir/','qibla/','kamil/')) or name in ('manifest.webmanifest','icon-192.png','icon-512.png','garde.js','donnees.js','NOTICES.txt','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt')):continue
         target=out/name
         assert target.resolve().is_relative_to(out.resolve())
         target.parent.mkdir(exist_ok=True,parents=True)
@@ -66,7 +66,7 @@ page=once(page,"'sha256-"+old+"'","'sha256-"+hashof(script)+"'")
 page=once(page,'<head>','<head><link rel="apple-touch-icon" href="./icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">')
 assert 'window.open(' not in script and 'target="_blank"' not in script and 'turath-sauvegarde-1' in script
 (out/'index.html').write_text(page)
-assets=['./','./index.html','./donnees.js','./icon-192.png','./icon-512.png','./manifest.webmanifest']
+assets=['./','./index.html','./garde.js','./donnees.js','./icon-192.png','./icon-512.png','./manifest.webmanifest']
 revision=hashlib.sha256(''.join(hashlib.sha256((out/path).read_bytes()).hexdigest() for path in assets[1:]).encode()).hexdigest()[:16]
 worker="""'use strict';
 const assets=ASSETS.map(path=>new URL(path,self.registration.scope).href);

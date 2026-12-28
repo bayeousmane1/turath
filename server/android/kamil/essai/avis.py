@@ -164,7 +164,7 @@ def main():
                   *(ECOUTE / n for n in ('EcouteRegles.java', 'EcoutePont.java', 'EcouteService.java')),
                   *(DOUAS / n for n in ('DouasRegles.java', 'DouasPont.java', 'DouasRappel.java')),
                   *(CALENDRIER / n for n in ('CalendrierRegles.java', 'CalendrierPont.java', 'CalendrierRappel.java')),
-                  *(PRIERE / n for n in ('PriereRegles.java', 'PrierePont.java', 'PriereRappel.java', 'PriereVeille.java', 'PriereWidget.java')), QIBLA / 'QiblaSensors.java', EDITION / 'ReaderExport.java',
+                  *(PRIERE / n for n in ('PriereRegles.java', 'PrierePont.java', 'PriereRappel.java', 'PriereVeille.java', 'PriereWidget.java')), QIBLA / 'QiblaSensors.java', EDITION / 'ReaderExport.java', EDITION / 'MoteurRegles.java', EDITION / 'MoteurPanneau.java',
                   *(STUDIO / n for n in ('StudioRegles.java', 'StudioPont.java', 'StudioRecevoir.java'))]:
             texte = f.read_text(encoding='utf-8')
             for marque, valeur in (('__URL__', f'http://127.0.0.1:{PORT}'), ('__CLE__', 'essai'), ('__PAGE__', f'http://127.0.0.1:{PORT}/')):
@@ -179,6 +179,7 @@ def main():
         shutil.copy(PRIERE / 'PriereRappelTest.java', app)
         dessins = widget(d, src)
         shutil.copy(EDITION / 'ReaderExportTest.java', app)
+        shutil.copy(EDITION / 'MoteurPanneauTest.java', app)
         shutil.copy(STUDIO / 'StudioRecevoirTest.java', app)
         chemin = os.pathsep.join([str(classes), cp, str(jar)])
         lancer('javac', '-encoding', 'UTF-8', '-nowarn', '-d', classes, '-cp', chemin, *src.rglob('*.java'))
@@ -194,7 +195,7 @@ def main():
             assert serveur.stdout.readline().strip() == 'pret'
             lancer(*java, f'-Dessai=http://127.0.0.1:{PORT}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest', 'org.turath.app.DolluRappelTest',
                    'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest', 'org.turath.app.CalendrierRappelTest', 'org.turath.app.ReaderExportTest',
-                   'org.turath.app.StudioRecevoirTest')
+                   'org.turath.app.StudioRecevoirTest', 'org.turath.app.MoteurPanneauTest')
         finally:
             serveur.terminate()
             sortie = heures.communicate()[0]

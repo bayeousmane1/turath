@@ -20,7 +20,8 @@ const sortie=path.join(racine,'dist');
 fs.mkdirSync(sortie,{recursive:true});
 fs.writeFileSync(path.join(sortie,'index.html'),page);
 fs.writeFileSync(path.join(sortie,'donnees.js'),donnees);
-for(const n of ['manifest.webmanifest','sw.js','icon-192.png','icon-512.png','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt'])fs.copyFileSync(path.join(racine,n),path.join(sortie,n));
+// garde.js reste tel quel, hors du programme réduit : il doit être lu par des moteurs trop vieux pour le reste.
+for(const n of ['garde.js','manifest.webmanifest','sw.js','icon-192.png','icon-512.png','QURAN-SOURCES.md','ASR-NORMALIZATION-LICENSE.txt'])fs.copyFileSync(path.join(racine,n),path.join(sortie,n));
 let mentions=lire('NOTICES.txt');
 if(publiable){
   const a=mentions.indexOf('\n2. TRADUCTION DU SENS'),b=mentions.indexOf('\n3. TEXTE ARABE');

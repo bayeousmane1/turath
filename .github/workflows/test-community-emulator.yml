@@ -14,6 +14,10 @@ on:
         description: Écrire aussi les captures, réduites, dans le journal
         type: boolean
         default: false
+      anciens:
+        description: Essayer aussi le démarrage sur des Android plus anciens, jamais mis à jour (10, 12, 13 et 14)
+        type: boolean
+        default: false
 permissions:
   actions: read
   contents: read
@@ -104,6 +108,78 @@ jobs:
         if: always()
         with:
           name: TURATH-Android-tablette
+          path: device-screens/
+          retention-days: 7
+          if-no-files-found: warn
+  # Un Android tel qu'il sort de sa boîte garde le moteur web de son année : trop ancien, TURÂTH doit le dire et mener à la mise à jour.
+  anciens:
+    if: inputs.anciens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 31, 33, 34]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Ne reprendre qu'un APK compilé et vérifié par ce dépôt
+        id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD" | jq -e --arg repo "$GITHUB_REPOSITORY" \
+            '.conclusion=="success" and (.head_branch=="atelier-0.9" or .head_branch=="preparation-diffusion") and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD" --jq .head_branch)" = atelier-0.9 ]; then
+            echo "nom=TURATH-Android-0.9.0-preview" >> "$GITHUB_OUTPUT"
+          else
+            echo "nom=interne-mise-a-jour-0.9.0" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ steps.apk.outputs.nom }}
+          run-id: ${{ inputs.build }}
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Vérifier le fichier et préparer le périphérique éphémère
+        run: |
+          set -euo pipefail
+          test "$(ls candidate/*.apk | wc -l)" = 1
+          sha256sum candidate/*.apk
+          python3 server/android/check_package.py candidate/*.apk
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          if ! command -v Xvfb >/dev/null || ! dpkg -s libgl1-mesa-dri >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libegl-mesa0
+          fi
+          Xvfb :99 -screen 0 1600x1600x24 -nolisten tcp > "$RUNNER_TEMP/turath-xvfb.log" 2>&1 &
+          for i in {1..20}; do
+            if [ -S /tmp/.X11-unix/X99 ]; then exit 0; fi
+            sleep 0.25
+          done
+          cat "$RUNNER_TEMP/turath-xvfb.log"
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed
+        env:
+          DISPLAY: ":99"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          VUES: ${{ inputs.vues }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -noaudio -gpu host -feature -Vulkan -memory 3072 -cores 2 -camera-back none
+          script: python3 server/device-test/moteur.py $(ls candidate/*.apk)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: TURATH-Android-ancien-${{ matrix.api }}
           path: device-screens/
           retention-days: 7
           if-no-files-found: warn
