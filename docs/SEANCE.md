@@ -30,6 +30,8 @@ Le lien ne change jamais : tu peux modifier la fiche après l'avoir envoyée.
 Sous « Ce que la séance ouvre », chaque étape concernée a son bouton « Rattacher ».
 
 - Tes Kamils en ligne, tes Dollu partagés et tes distributions en ligne sont proposés : un appui suffit.
+- Rien à proposer encore ? La feuille le dit et t'y mène : « Créer le Kamil de cette séance », « Ouvrir Mes Dollu », « Ouvrir la Distribution Qaṣâ'id ». Quand tu reviens sur la fiche dans la demi-heure, ce que tu viens de mettre en ligne se rattache tout seul.
+- Un Kamil « Sans Internet » n'est pas proposé : il vit sur le Wi-Fi d'une salle, et le lien de la séance ne pourrait pas l'ouvrir.
 - Sinon, écris le code de 6 signes, ou colle le lien reçu. Un lien de Kamil n'est accepté que sur l'étape du Kamil.
 - Une étape sans lien affiche « Bientôt » chez les invités, et son bouton apparaît dès que tu rattaches.
 
