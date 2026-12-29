@@ -58,7 +58,7 @@ if has_function_privilege('anon','public.community_forum(text,jsonb)','execute')
  perform public.community_forum('configure','{"policy":"instant","basis_points":500}');
  perform set_config('request.jwt.claims',a::text,true);
  if public.community_forum('answers',rec)<>'[]' then raise exception 'answer not hidden';end if;
- begin perform public.community_forum('post',payload||'{"kind":"book","total":5000}');raise exception 'wrong price';exception when serialization_failure then null;end;
+ begin perform public.community_forum('post',payload||'{"kind":"book","total":5000}');raise exception 'wrong price';exception when serialization_failure or check_violation then null;end;
  rec:=public.community_forum('post',payload||'{"kind":"book","total":5250}');
  if public.community_forum('feed','{"mode":"books","sort":"price"}')->0->>'total' is distinct from '5250' then raise exception 'wrong total';end if;
  perform public.community_market('withdraw',rec);

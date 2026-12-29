@@ -11,6 +11,17 @@ create function pg_temp.moi(i integer,p_aal text default 'aal1') returns void la
  perform set_config('request.jwt.claims',case when coalesce(i,0)=0 then '' else jsonb_build_object('role','authenticated','sub',pg_temp.qui(i),'aal',p_aal)::text end,true);
  perform set_config('role',case when i is null then 'none' when i=0 then 'anon' else 'authenticated' end,true);
 end $$;
+-- Les comptes affichés sont-ils ceux qu'on trouve en comptant ? Appelée à la fin de chaque série de gestes.
+create function pg_temp.juste() returns void language plpgsql as $$ declare v text; begin
+ perform pg_temp.moi(null);
+ select string_agg(p.title||' '||p.aimes||'/'||p.reponses||'/'||p.echos,' · ') into v from turath_private.market_posts p cross join lateral (select
+   (select count(*) from turath_private.market_reactions r where r.post=p.id and r.kind='like' and r.actor<>p.author) as j,(select count(*) from turath_private.market_reactions r where r.post=p.id and r.kind='save' and r.actor<>p.author) as g,
+   (select count(*) from turath_private.tawfeex_reponses b where b.post=p.id) as n,(select count(distinct b.author) from turath_private.tawfeex_reponses b where b.post=p.id and b.author<>p.author) as q) c
+  where (p.aimes,p.reponses,p.echos) is distinct from (c.j::int,c.n::int,(c.j+2*c.g+3*c.q)::int);
+ if v is not null then raise exception 'comptes faux : %',v; end if;
+ if exists(select from turath_private.forum_answers b where b.utiles<>(select count(*) from turath_private.forum_votes v where v.answer=b.id)) then raise exception 'mercis faux'; end if;
+ if exists(select from turath_private.tawfeex_membres m where m.utiles<>(select coalesce(sum(b.utiles),0) from turath_private.forum_answers b where b.author=m.qui and not b.hidden)) then raise exception 'mercis d’un profil faux'; end if;
+end $$;
 create function pg_temp.t(p_action text,d jsonb default '{}') returns jsonb language sql volatile as $$ select public.tawfeex(p_action,d) $$;
 create function pg_temp.refuse(p_action text,d jsonb,p_attendu text) returns void language plpgsql as $$ begin
  begin perform public.tawfeex(p_action,d); exception when others then
@@ -36,9 +47,12 @@ update turath_private.market_posts set state='withdrawn' where author::text not 
 
 do $$ declare n integer; begin
  perform pg_temp.vrai(not has_schema_privilege('anon','turath_private','usage'),'un visiteur n’entre pas dans le schéma privé');
- select count(*) into n from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='turath_private' and (p.proname like 'tawfeex%' or p.proname='plat')
+ select count(*) into n from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='turath_private' and (p.proname like 'tawfeex%' or p.proname in ('mots_rayon','mots_cherches','texte_net','signes'))
   and p.proname<>'tawfeex_depot' and (has_function_privilege('authenticated',p.oid,'execute') or has_function_privilege('anon',p.oid,'execute'));
  perform pg_temp.vrai(n=0,'fonctions internes fermées');
+ -- « plat » enlève des accents et ne lit rien : un membre en a besoin pour enregistrer son nom, un visiteur non. L'hébergeur relance sans fin ce qui échoue avec le code 40001 : plus aucune fonction ne s'en sert.
+ perform pg_temp.vrai(has_function_privilege('authenticated','turath_private.plat(text)','execute') and not has_function_privilege('anon','turath_private.plat(text)','execute') and not exists(select from pg_proc p join pg_namespace s on s.oid=p.pronamespace
+  where s.nspname in ('public','turath_private','turath_reader') and p.prosrc like '%errcode=''40001''%'),'pas de refus relancé sans fin');
  select count(*) into n from pg_class c join pg_namespace s on s.oid=c.relnamespace where s.nspname='turath_private' and (c.relname like 'tawfeex%' or c.relname like 'forum_repl%') and c.relkind in ('r','v')
   and (has_table_privilege('authenticated',c.oid,'select,insert,update,delete') or has_table_privilege('anon',c.oid,'select,insert,update,delete'));
  perform pg_temp.vrai(n=0,'tables et vues internes fermées');
@@ -56,7 +70,7 @@ do $$ declare q jsonb; v jsonb; f text; begin
  perform pg_temp.moi(1);
  perform pg_temp.refuse('publier','{"k":"q","t":"Sans confirmer ses droits"}','droits');
  perform pg_temp.refuse('publier','{"k":"q","t":"Quoi","droits":true}','incomplet'); perform pg_temp.refuse('publier','{"k":"z","t":"Une sorte inconnue","droits":true}','incomplet');
- perform pg_temp.refuse('publier','{"k":"p","t":"","x":" ","droits":true}','23514'); perform pg_temp.refuse('publier','{"k":"a","t":"Sans prix","droits":true}','incomplet');
+ perform pg_temp.refuse('publier','{"k":"p","t":"","x":" ","droits":true}','incomplet'); perform pg_temp.refuse('publier','{"k":"a","t":"Sans prix","droits":true}','incomplet');
  perform pg_temp.refuse('publier','{"k":"a","t":"Un livre","px":1000,"total":900,"droits":true}','prix'); perform pg_temp.refuse('publier','{"k":"a","t":"Un livre","px":1000,"total":1000,"r":"inconnu","droits":true}','23514');
  perform pg_temp.refuse('publier','{"k":"a","t":"Un livre","px":-5,"total":-5,"droits":true}','incomplet'); perform pg_temp.refuse('publier','{"k":"p","x":"Texte","f":99,"droits":true}','23514');
  -- Un titre seul suffit à une question, un texte seul à un partage, une photo seule aussi.
@@ -110,7 +124,7 @@ do $$ declare v jsonb; vus text[]:='{}'; tous integer; a uuid; b uuid; r jsonb; 
  -- Épinglée par l'équipe : en tête, une seule fois, et seulement sur la première page.
  perform pg_temp.moi(17,'aal1'); perform pg_temp.refuse('epingler',jsonb_build_object('id',vus[47],'jours',2),'42501'); perform pg_temp.moi(17,'aal2'); perform pg_temp.t('epingler',jsonb_build_object('id',vus[47],'jours',2));
  perform pg_temp.moi(0); v:=pg_temp.t('fil','{"n":10}'); perform pg_temp.vrai(v->'posts'->0->>'id'=vus[47] and (v->'posts'->0->>'ep')::boolean,'épinglée en tête, pour les visiteurs aussi');
- perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%';
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%';
 end $$;
 
 -- Une discussion : réponses, voix, réactions, réponse retenue ; ce que voit un visiteur.
@@ -148,7 +162,7 @@ do $$ declare q jsonb; r1 jsonb; r2 jsonb; r3 jsonb; v jsonb; m jsonb; x jsonb; 
  -- Retirer sa réponse, retirer sa publication : les fichiers à effacer sont rendus.
  perform pg_temp.moi(3); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('retirer-reponse',jsonb_build_object('id',r2->'id'))->'effacer')=1,'fichier de la voix à effacer'); perform pg_temp.refuse('retirer',q,'42501');
  perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'n'='2','le compte suit'); perform pg_temp.t('retirer',q); perform pg_temp.moi(2); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'retirée'); perform pg_temp.refuse('repondre',q||'{"x":"Trop tard"}','42501');
- perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
 end $$;
 
 -- Chercher, avec ou sans accents, en français ou en arabe ; les questions déjà posées.
@@ -161,7 +175,7 @@ do $$ declare v jsonb; begin
  perform pg_temp.vrai(pg_temp.t('chercher','{"q":"  "}')='{"posts":[],"membres":[]}'::jsonb and pg_temp.t('chercher','{"q":"khassaides touba"}')->'posts'='[]'::jsonb,'tous les mots comptent');
  v:=pg_temp.t('semblables','{"t":"Où peut-on écouter les Khassaides ?"}'); perform pg_temp.vrai(jsonb_array_length(v)=1 and v->0->>'t' like 'Où écouter%','une question semblable existe déjà : '||v::text); perform pg_temp.vrai(pg_temp.t('semblables','{"t":"Où est"}')='[]'::jsonb,'mots trop courts');
  v:=pg_temp.t('themes'); perform pg_temp.vrai(jsonb_array_length(v)=2,'sujets du moment : '||v::text); perform pg_temp.moi(5); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('chercher','{"q":"elimane"}')->'membres')=0 and jsonb_array_length(pg_temp.t('membres','{"q":"coumba"}'))=1,'un membre, pas soi-même');
- v:=pg_temp.t('membres'); perform pg_temp.vrai(v->0->>'nom'='Bilal Essai','savants vérifiés d’abord : '||(v->0)::text); perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%';
+ v:=pg_temp.t('membres'); perform pg_temp.vrai(v->0->>'nom'='Bilal Essai','savants vérifiés d’abord : '||(v->0)::text); perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%';
  -- L'annuaire se filtre : savants vérifiés, langue parlée (écrite en toutes lettres ou en code), mot de la présentation.
  update public.community_profiles set languages=array['Français ','wo'],bio='Couture et broderie' where user_id=pg_temp.qui(3); perform pg_temp.moi(5);
  perform pg_temp.vrai(pg_temp.t('membres','{"lg":"Wolof"}')->0->>'nom' like 'Coumba%' and jsonb_array_length(pg_temp.t('membres','{"lg":"français"}'))=1 and pg_temp.t('membres','{"lg":"Arabe"}')='[]'::jsonb
@@ -178,20 +192,20 @@ do $$ declare a jsonb; b jsonb; c jsonb; v jsonb; o jsonb; begin
  perform pg_temp.vrai(pg_temp.ids(pg_temp.t('marche','{"tri":"prix"}')->'posts')=concat_ws(',',c->>'id',a->>'id',b->>'id'),'du moins cher au plus cher'); perform pg_temp.vrai(pg_temp.ids(pg_temp.t('marche','{"tri":"prix-haut"}')->'posts')=concat_ws(',',b->>'id',a->>'id',c->>'id'),'et l’inverse');
  perform pg_temp.vrai(pg_temp.ids(pg_temp.t('marche','{"r":"tenues"}')->'posts')=b->>'id' and pg_temp.ids(pg_temp.t('marche','{"v":"thies"}')->'posts')=b->>'id' and pg_temp.ids(pg_temp.t('marche','{"e":"neuf"}')->'posts')=a->>'id' and pg_temp.ids(pg_temp.t('marche','{"dn":true}')->'posts')=c->>'id'
   and pg_temp.ids(pg_temp.t('marche','{"min":1000,"max":5000}')->'posts')=a->>'id' and pg_temp.ids(pg_temp.t('marche','{"q":"brode"}')->'posts')=b->>'id','rayon, ville, état, don, prix, mots');
- v:=pg_temp.t('marche','{"n":2}'); perform pg_temp.vrai(v->>'suite'='2' and jsonb_array_length(pg_temp.t('marche','{"n":2,"de":2}')->'posts')=1,'page suivante'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('fil')->'posts')=3,'les annonces passent aussi dans le fil');
- perform pg_temp.refuse('reserver',a||'{"total":3000}','42501'); perform pg_temp.moi(1); perform pg_temp.refuse('reserver',a||'{"total":3000}','prix'); perform pg_temp.moi(2); perform pg_temp.refuse('reserver',a||'{"total":2000}','prix');
- o:=pg_temp.t('reserver',a||'{"total":3000}'); begin perform pg_temp.t('reserver',a||'{"total":3000}'); raise exception 'double réservation'; exception when unique_violation then null; end;
+ v:=pg_temp.t('marche','{"n":2}'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('marche',jsonb_build_object('n',2,'apres',v->'apres'))->'posts')=1,'page suivante'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('fil')->'posts')=3,'les annonces passent aussi dans le fil');
+ perform pg_temp.refuse('reserver',a||'{"total":3000}','42501'); perform pg_temp.moi(1); perform pg_temp.refuse('reserver',a||'{"total":3000}','42501'); perform pg_temp.moi(2); perform pg_temp.refuse('reserver',a||'{"total":2000}','prix');
+ o:=pg_temp.t('reserver',a||'{"total":3000}'); v:=pg_temp.t('reserver',a||'{"total":3000}'); perform pg_temp.vrai(v->>'id'=o->>'id' and (v->>'deja')::boolean,'réserver deux fois ne prend pas deux exemplaires');
  v:=pg_temp.t('un',a); perform pg_temp.vrai(v->'ma_commande'->>'et'='requested' and v->'post'->>'st'='1' and not v->'post' ? 'nt' and v->'vendeur'->>'annonces'='3','ma réservation, le stock, le vendeur : '||v::text); perform pg_temp.t('reserver',c||'{"total":0}');
- perform pg_temp.moi(3); perform pg_temp.refuse('reserver',c||'{"total":0}','prix'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('marche')->'posts')=2,'un don réservé quitte le rayon');
+ perform pg_temp.moi(3); perform pg_temp.refuse('reserver',c||'{"total":0}','epuise'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('marche')->'posts')=2,'un don réservé quitte le rayon');
  perform pg_temp.moi(1); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai((select count(*) from jsonb_array_elements(v) e where e->>'o'='commande' and e->>'et'='requested' and e->>'nom'='Bilal Essai' and not e ? 'achat')=2,'le vendeur est prévenu : '||v::text);
  -- La suite de la réservation passe par le module d'origine, qui prévient aussi.
  perform public.community_market('accept',a||jsonb_build_object('order',o->'id')); perform pg_temp.moi(2); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai((select count(*) from jsonb_array_elements(v) e where e->>'o'='commande' and e->>'et'='accepted' and (e->>'achat')::boolean)=1,'l’acheteur aussi : '||v::text);
  perform pg_temp.moi(1); perform public.community_market('deliver',a||jsonb_build_object('order',o->'id')); perform pg_temp.moi(2); perform public.community_market('complete',a||jsonb_build_object('order',o->'id')); perform public.community_reviews('leave',jsonb_build_object('order',o->'id','stars',5,'body','Parfait'));
  perform pg_temp.moi(0); v:=pg_temp.t('un',a)->'vendeur'; perform pg_temp.vrai(v->>'note'='5.0' and v->>'n'='1','la note du vendeur se lit : '||v::text);
  -- Modifier : le prix, le stock, le texte ; une question ne devient pas une annonce.
- perform pg_temp.moi(1); perform pg_temp.refuse('modifier',b||'{"px":20000,"total":19000}','prix'); perform pg_temp.t('modifier',b||'{"st":4}'); perform pg_temp.vrai(not (pg_temp.t('un',b)->'post') ? 'mo','changer le stock n’est pas retoucher'); perform pg_temp.t('modifier',b||'{"px":20000,"total":20000,"t":"Boubou brodé, prix baissé"}');
- v:=pg_temp.t('un',b)->'post'; perform pg_temp.vrai(v->>'nt'='20000' and v->>'px'='20000' and v->>'st'='4' and (v->>'mo')::boolean and v->>'t' like '%baissé' and v->>'r'='tenues','modifiée : '||v::text); perform pg_temp.t('modifier',b||'{"st":0}'); perform pg_temp.moi(2); perform pg_temp.refuse('modifier',b||'{"st":9}','42501');
- perform pg_temp.vrai(position(b->>'id' in pg_temp.ids(pg_temp.t('marche')->'posts'))=0 and pg_temp.t('un',b)->'post'->>'st'='0','épuisée : hors du rayon, toujours lisible'); perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+ perform pg_temp.moi(1); perform pg_temp.refuse('modifier',b||'{"px":20000,"total":19000}','prix'); perform pg_temp.t('modifier',b||'{"st":4,"st0":1}'); perform pg_temp.vrai(not (pg_temp.t('un',b)->'post') ? 'mo','changer le stock n’est pas retoucher'); perform pg_temp.t('modifier',b||'{"px":20000,"total":20000,"t":"Boubou brodé, prix baissé"}');
+ v:=pg_temp.t('un',b)->'post'; perform pg_temp.vrai(v->>'nt'='20000' and v->>'px'='20000' and v->>'st'='4' and (v->>'mo')::boolean and v->>'t' like '%baissé' and v->>'r'='tenues','modifiée : '||v::text); perform pg_temp.t('modifier',b||'{"st":0,"st0":4}'); perform pg_temp.moi(2); perform pg_temp.refuse('modifier',b||'{"st":9}','42501');
+ perform pg_temp.vrai(position(b->>'id' in pg_temp.ids(pg_temp.t('marche')->'posts'))=0 and pg_temp.t('un',b)->'post'->>'st'='0','épuisée : hors du rayon, toujours lisible'); perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
 end $$;
 
 -- L'activité : une ligne par sujet, un compte de nouveautés, pas de ligne en trop.
@@ -209,7 +223,189 @@ do $$ declare q jsonb; r jsonb; v jsonb; n integer; begin
  perform pg_temp.moi(1); insert into public.community_blocks(blocked_id) values(pg_temp.qui(10)); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai(not v::text like '%Jaara%','ni ne se voit : '||v::text);
  -- Demander une réponse passe par le module d'origine.
  perform public.community_ask('ask',jsonb_build_object('post',q->'id','target',pg_temp.qui(11))); perform pg_temp.moi(11); perform pg_temp.vrai(pg_temp.t('activite')->'avis'->0->>'o'='demande','on me demande de répondre');
- perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis; delete from public.community_blocks; delete from turath_private.forum_follows;
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis; delete from public.community_blocks; delete from turath_private.forum_follows;
+end $$;
+
+-- L'avis d'une sorte qui parle d'une publication, d'une réponse ou d'une réservation précise : dans un même essai, tout porte la même heure.
+create function pg_temp.avis(p_sorte text,d jsonb) returns jsonb language sql volatile as $$ select e from jsonb_array_elements(pg_temp.t('activite')->'avis') e where e->>'o'=p_sorte and d->>'id' in (e->>'id',e->>'post') limit 1 $$;
+
+-- Un réseau faible : le même envoi arrive deux fois. Une seule publication, une seule réponse, et la version corrigée l'emporte.
+do $$ declare q jsonb; v jsonb; m jsonb; r jsonb; z jsonb; k uuid:=gen_random_uuid(); k2 uuid:=gen_random_uuid(); k3 uuid:=gen_random_uuid(); n integer; begin
+ perform pg_temp.moi(null); m:=jsonb_build_array(pg_temp.photo(1)); perform pg_temp.moi(1);
+ q:=pg_temp.t('publier',jsonb_build_object('k','p','x','Ma photo du jour','m',m,'droits',true,'cle',k)); perform pg_temp.vrai(not q ? 'deja','premier envoi');
+ v:=pg_temp.t('publier',jsonb_build_object('k','p','x','Ma photo du soir','m',m,'droits',true,'cle',k)); perform pg_temp.vrai(v->>'id'=q->>'id' and (v->>'deja')::boolean and v->'effacer'='[]'::jsonb,'le second envoi retrouve la première : '||v::text);
+ perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'x'='Ma photo du soir' and jsonb_array_length(pg_temp.t('fil')->'posts')=1,'une seule publication, corrigée');
+ v:=pg_temp.t('publier',jsonb_build_object('k','q','t','Qui a pris cette photo ?','m',m,'droits',true,'cle',k)); perform pg_temp.vrai(v->>'id'=q->>'id' and pg_temp.t('un',q)->'post'->>'k'='q','devenue une question entre les deux envois');
+ v:=pg_temp.t('publier',jsonb_build_object('k','a','t','Cette photo','px',500,'total',500,'m',m,'droits',true,'cle',k)); perform pg_temp.vrai(v->>'id'<>q->>'id' and (select count(*) from jsonb_array_elements(pg_temp.t('fil')->'posts'))=1,'devenue une annonce : elle remplace la première');
+ -- La même photo dans deux publications : retirer l'une n'efface rien, retirer la dernière si.
+ q:=pg_temp.t('publier',jsonb_build_object('k','p','x','Encore elle','m',m,'droits',true)); perform pg_temp.vrai(pg_temp.t('retirer',q)->'effacer'='[]'::jsonb,'les fichiers d’une autre publication restent'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('retirer',v)->'effacer')=2,'plus personne ne s’en sert : effacés');
+ -- Une annonce renvoyée ne remet pas en vente ce qui vient d'être réservé.
+ v:=pg_temp.t('publier',jsonb_build_object('k','a','t','Un seul livre','px',500,'total',500,'st',1,'droits',true,'cle',k2)); perform pg_temp.moi(2); perform pg_temp.t('reserver',v||'{"total":500}'); perform pg_temp.moi(1);
+ perform pg_temp.t('publier',jsonb_build_object('k','a','t','Un seul livre, couverture bleue','px',500,'total',500,'st',1,'droits',true,'cle',k2)); r:=pg_temp.t('un',v)->'post'; perform pg_temp.vrai(r->>'st'='0' and r->>'t' like '%bleue' and r->>'dm'='1','corrigée, toujours réservée : '||r::text);
+ -- Réponses et réactions.
+ q:=pg_temp.t('publier','{"k":"q","t":"Une question pour le réseau ?","droits":true}'); perform pg_temp.moi(3); r:=pg_temp.t('repondre',q||jsonb_build_object('x','Première version','cle',k)); v:=pg_temp.t('repondre',q||jsonb_build_object('x','Seconde version','c','Un livre','cle',k));
+ perform pg_temp.vrai(v->>'id'=r->>'id' and v->>'x'='Seconde version' and v->>'c'='Un livre' and pg_temp.t('un',q)->'post'->>'n'='1','une seule réponse : '||v::text);
+ v:=pg_temp.t('repliquer',jsonb_build_object('id',r->'id','x','Merci','cle',k3)); z:=pg_temp.t('repliquer',jsonb_build_object('id',r->'id','x','Merci !','cle',k3)); perform pg_temp.vrai(v->>'id'=z->>'id' and z->>'x'='Merci !' and pg_temp.t('un',q)->'reponses'->0->>'rn'='1','une seule réaction');
+ -- La limite du jour ne refuse pas un second envoi dont le premier est passé.
+ perform pg_temp.moi(1); perform pg_temp.t('publier',jsonb_build_object('k','p','x','Page du jour','droits',true,'cle',k3));
+ perform pg_temp.moi(null); insert into turath_private.market_posts(author,title,body,net,stock,state) select pg_temp.qui(1),'Autre','Autre',0,0,'published' from generate_series(1,20); perform pg_temp.moi(1);
+ perform pg_temp.refuse('publier','{"k":"p","x":"Une de trop","droits":true}','limite-jour'); perform pg_temp.vrai((pg_temp.t('publier',jsonb_build_object('k','p','x','Page du jour','droits',true,'cle',k3))->>'deja')::boolean,'renvoyée malgré la limite');
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
+-- Des textes vides à l'œil : retours à la ligne, espaces insécables, signes invisibles.
+do $$ declare q jsonb; r jsonb; begin
+ perform pg_temp.moi(1); perform pg_temp.refuse('publier',jsonb_build_object('k','p','x',E'\n\n','droits',true),'incomplet'); perform pg_temp.refuse('publier',jsonb_build_object('k','q','t',repeat(chr(160),6),'droits',true),'incomplet');
+ perform pg_temp.refuse('publier',jsonb_build_object('k','p','x',repeat(chr(8203),3),'droits',true),'incomplet'); perform pg_temp.refuse('publier',jsonb_build_object('k','a','t',repeat(chr(12644),3),'px',500,'total',500,'droits',true),'incomplet');
+ q:=pg_temp.t('publier',jsonb_build_object('k','q','t','  '||chr(8203)||'كيف أتعلّم القراءة؟'||chr(8207)||E' \n','droits',true)); perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'t'='كيف أتعلّم القراءة؟'||chr(8207),'un texte arabe garde ses marques de sens');
+ perform pg_temp.moi(2); perform pg_temp.refuse('repondre',q||jsonb_build_object('x',E'\n\t\n'),'incomplet'); r:=pg_temp.t('repondre',q||'{"x":"Oui"}'); perform pg_temp.refuse('repliquer',r||jsonb_build_object('x',chr(8203)),'incomplet'); perform pg_temp.t('repliquer',r||'{"x":"🤲"}');
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
+-- Modifier après la relecture : l'équipe a validé un texte, pas celui qui le remplace.
+do $$ declare q jsonb; v jsonb; r jsonb; begin
+ perform pg_temp.moi(null); update turath_private.community_members set joined_at=now()-interval '30 days' where user_id=pg_temp.qui(4); perform pg_temp.moi(1); q:=pg_temp.t('publier','{"k":"p","x":"Un texte correct","droits":true}');
+ for i in 4..7 loop perform pg_temp.moi(i); perform pg_temp.t('signaler',q||'{"quoi":"post","motif":"Doute"}'); end loop; perform pg_temp.moi(18,'aal2'); perform pg_temp.t('trancher',q||'{"quoi":"post","garder":true}');
+ for i in 4..7 loop perform pg_temp.moi(i); perform pg_temp.t('signaler',q||'{"quoi":"post","motif":"Encore"}'); end loop; perform pg_temp.vrai(pg_temp.t('un',q) ? 'post','gardée par l’équipe : elle reste');
+ perform pg_temp.moi(1); perform pg_temp.t('modifier',q||'{"x":"Un texte tout autre"}'); perform pg_temp.moi(null); perform pg_temp.vrai((select verifie is null and state='published' and not exists(select from turath_private.market_reactions x where x.post=z.id and x.kind='report') from turath_private.market_posts z where z.id=(q->>'id')::uuid),'réécrite : les signalements repartent de zéro');
+ for i in 4..7 loop perform pg_temp.moi(i); perform pg_temp.t('signaler',q||'{"quoi":"post","motif":"Abusif"}'); end loop; perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'les mêmes personnes peuvent la signaler de nouveau');
+ -- Suspendue, puis corrigée : elle attend l'équipe, elle ne revient pas toute seule.
+ perform pg_temp.moi(1); v:=pg_temp.t('modifier',q||'{"x":"Un texte apaisé"}'); perform pg_temp.vrai(v->>'et'='pending','elle attend une relecture'); perform pg_temp.moi(2); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'et ne se lit pas encore');
+ perform pg_temp.moi(17,'aal2'); perform pg_temp.refuse('a-valider','{}','42501'); perform pg_temp.moi(18,'aal2'); v:=pg_temp.t('a-valider')->'posts'; perform pg_temp.vrai(jsonb_array_length(v)=1 and v->0->>'x'='Un texte apaisé' and v->0->>'sig'='4' and v->0->>'nom'='Awa Essai','l’équipe la voit, avec ses signalements : '||v::text);
+ perform pg_temp.refuse('valider',q||'{"garder":false}','incomplet'); perform pg_temp.t('valider',q||'{"garder":true}'); perform pg_temp.moi(2); perform pg_temp.vrai(pg_temp.t('un',q) ? 'post','validée'); perform pg_temp.moi(1); v:=pg_temp.avis('relecture',q); perform pg_temp.vrai(v->>'et'='published' and v->>'su'='post','l’auteur le sait : '||v::text);
+ -- Tout passe par l'équipe : une retouche aussi, sauf le nombre d'exemplaires, et sauf ce que publie l'équipe elle-même.
+ perform pg_temp.moi(null); update turath_private.forum_rules set policy='review'; perform pg_temp.moi(1); v:=pg_temp.t('modifier',q||'{"x":"Un texte apaisé, encore"}'); perform pg_temp.vrai(v->>'et'='pending','une retouche passe aussi par l’équipe');
+ perform pg_temp.moi(18,'aal2'); v:=pg_temp.t('publier','{"k":"p","x":"Un mot de l’équipe","droits":true}'); perform pg_temp.vrai(v->>'et'='published','l’équipe publie directement'); perform pg_temp.refuse('valider',v||'{"garder":true}','42501');
+ -- Une annonce : la part prévue la met en ligne, une autre part change le prix et demande l'accord du vendeur, un refus dit pourquoi et se corrige.
+ perform pg_temp.moi(null); update turath_private.forum_rules set policy='notes',basis_points=1000; perform pg_temp.moi(1); r:=pg_temp.t('publier','{"k":"a","t":"Un tapis","px":1000,"total":1100,"droits":true}'); perform pg_temp.vrai(r->>'et'='pending','une annonce attend');
+ perform pg_temp.moi(18,'aal2'); v:=pg_temp.t('a-valider')->'posts'; perform pg_temp.vrai((select e->>'nt'='1000' and e->>'mg'='100' and e->>'px'='1100' from jsonb_array_elements(v) e where e->>'id'=r->>'id'),'prix, part du vendeur et part de TURÂTH : '||v::text);
+ perform pg_temp.refuse('valider',r||'{"garder":true,"marge":2000}','incomplet'); perform pg_temp.t('valider',r||'{"garder":true,"marge":200}'); perform pg_temp.moi(1); v:=pg_temp.avis('relecture',r); perform pg_temp.vrai(v->>'et'='offer' and v->>'px'='1200' and v->>'nt'='1000','un autre prix à accepter : '||v::text);
+ perform public.community_market('publish',r||'{"total":1200}'); perform pg_temp.moi(2); perform pg_temp.vrai(pg_temp.t('un',r)->'post'->>'px'='1200','acceptée par le vendeur, en ligne');
+ perform pg_temp.moi(1); perform pg_temp.refuse('modifier',r||'{"px":1500,"total":1700}','prix'); v:=pg_temp.t('modifier',r||'{"t":"Un tapis de prière"}'); perform pg_temp.vrai(v->>'et'='pending' and pg_temp.t('un',r)->'post'->>'px'='1200','un titre corrigé ne change pas le prix convenu');
+ perform pg_temp.moi(18,'aal2'); perform pg_temp.t('valider',r||'{"garder":false,"motif":"Photo floue"}'); perform pg_temp.moi(1); v:=pg_temp.avis('relecture',r); perform pg_temp.vrai(v->>'et'='rejected' and v->>'co'='Photo floue' and pg_temp.t('moi')->>'attente'='2','refusée, avec la raison : '||v::text);
+ v:=pg_temp.t('modifier',r||'{"x":"Photo refaite"}'); perform pg_temp.vrai(v->>'et'='pending' and not pg_temp.t('un',r)->'post' ? 'co','corrigée et renvoyée');
+ perform pg_temp.moi(null); update turath_private.forum_rules set policy='instant',basis_points=0; delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
+-- Une réponse suspendue ne se lit plus, même par l'ancienne porte ; son auteur peut la retirer, l'équipe la rétablir. Ce que dit l'équipe ne disparaît pas tout seul.
+do $$ declare q jsonb; r jsonb; r2 jsonb; s jsonb; v jsonb; begin
+ perform pg_temp.moi(1); q:=pg_temp.t('publier','{"k":"q","t":"Une question tranquille ?","droits":true}'); perform pg_temp.moi(2); r:=pg_temp.t('repondre',q||'{"x":"Réponse blessante"}'); perform pg_temp.moi(3); r2:=pg_temp.t('repondre',q||'{"x":"Réponse à revoir"}');
+ perform pg_temp.moi(12); perform pg_temp.t('utile',r); for i in 4..7 loop perform pg_temp.moi(i); perform pg_temp.t('signaler',r||'{"quoi":"reponse","motif":"Blessant"}'); perform pg_temp.t('signaler',r2||'{"quoi":"reponse","motif":"Blessant"}'); end loop;
+ perform pg_temp.vrai(pg_temp.t('un',q)->'reponses'='[]'::jsonb and public.community_forum('answers',q)='[]'::jsonb,'elles ne se lisent plus, ni ici ni par l’ancienne porte'); perform pg_temp.vrai(pg_temp.t('fil','{"mode":"sans-reponse"}')->'posts'->0->>'id'=q->>'id','la question attend de nouveau une réponse');
+ perform pg_temp.moi(3); v:=pg_temp.avis('relecture',r2); perform pg_temp.vrai(v->>'su'='reponse' and v->>'et'='paused','son auteur le sait : '||v::text); perform pg_temp.t('retirer-reponse',r2);
+ perform pg_temp.moi(18,'aal2'); v:=pg_temp.t('a-relire')->'reponses'; perform pg_temp.vrai(jsonb_array_length(v)=1 and v->0->>'id'=r->>'id','l’équipe relit celle qui reste'); perform pg_temp.refuse('trancher',r2||'{"quoi":"reponse","garder":true}','42501'); perform pg_temp.t('trancher',r||'{"quoi":"reponse","garder":true}');
+ perform pg_temp.moi(5); v:=pg_temp.t('un',q); perform pg_temp.vrai(jsonb_array_length(v->'reponses')=1 and v->'post'->>'n'='1' and pg_temp.t('profil',jsonb_build_object('id',pg_temp.qui(2)))->>'ut'='1','rétablie, avec son compte et ses mercis');
+ perform pg_temp.moi(18,'aal2'); s:=pg_temp.t('publier','{"k":"q","t":"Question de l’équipe ?","droits":true}'); r2:=pg_temp.t('repondre',q||'{"x":"Réponse de l’équipe"}'); v:=pg_temp.t('repliquer',r||'{"x":"Réaction de l’équipe"}');
+ for i in 4..9 loop perform pg_temp.moi(i); perform pg_temp.t('signaler',s||'{"quoi":"post","motif":"Test"}'); perform pg_temp.t('signaler',r2||'{"quoi":"reponse","motif":"Test"}'); perform pg_temp.t('signaler',v||'{"quoi":"replique","motif":"Test"}'); end loop;
+ perform pg_temp.vrai(pg_temp.t('un',s) ? 'post' and (select count(*) from jsonb_array_elements(pg_temp.t('un',q)->'reponses'))=2 and jsonb_array_length(pg_temp.t('repliques',r))=1,'rien de l’équipe ne disparaît tout seul'); perform pg_temp.moi(17,'aal2'); perform pg_temp.vrai(pg_temp.t('a-relire')->'posts'->0->>'n'='6','mais le reste de l’équipe voit les signalements');
+ -- Un membre exclu : ses réponses ne se lisent plus et ne se comptent plus ; elles reviennent avec lui.
+ perform pg_temp.moi(null); update turath_private.community_members set revoked_at=now() where user_id=pg_temp.qui(2); perform pg_temp.moi(5); perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'n'='1' and jsonb_array_length(pg_temp.t('un',q)->'reponses')=1,'le compte suit l’exclusion');
+ perform pg_temp.moi(null); update turath_private.community_members set revoked_at=null where user_id=pg_temp.qui(2); perform pg_temp.moi(5); perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'n'='2','et le retour');
+ perform pg_temp.moi(2); perform pg_temp.t('retirer-reponse',r); perform pg_temp.moi(5); perform pg_temp.vrai(pg_temp.t('profil',jsonb_build_object('id',pg_temp.qui(2)))->>'ut'='0','les mercis d’une réponse retirée ne restent pas au profil');
+ -- Trente signalements par jour : au-delà, on attend.
+ perform pg_temp.moi(null); insert into turath_private.market_posts(author,title,body,net,stock,state) select pg_temp.qui(1),'Page '||i,'Texte',0,0,'published' from generate_series(1,31) i; perform pg_temp.moi(10);
+ for i in 1..30 loop perform pg_temp.t('signaler',jsonb_build_object('quoi','post','motif','Trop','id',e->'id')) from jsonb_array_elements(pg_temp.t('fil','{"mode":"auteur","n":30}'||jsonb_build_object('a',pg_temp.qui(1)))->'posts') with ordinality x(e,n) where n=i; end loop;
+ perform pg_temp.refuse('signaler',jsonb_build_object('quoi','membre','id',pg_temp.qui(1),'motif','Encore'),'limite-jour');
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
+-- Les réservations, du premier geste au dernier, même quand l'annonce est retirée entre-temps.
+do $$ declare a jsonb; b jsonb; o jsonb; v jsonb; w jsonb; begin
+ perform pg_temp.moi(1); a:=pg_temp.t('publier','{"k":"a","t":"Un encensoir","px":5000,"total":5000,"r":"artisanat","st":2,"droits":true}');
+ -- Le nombre d'exemplaires ne se remplace que si on le connaît.
+ perform pg_temp.moi(2); o:=pg_temp.t('reserver',a||'{"total":5000}'); perform pg_temp.vrai(o->>'et'='requested' and not o ? 'toi' and o->>'j'='5' and o->>'nom'='Awa Essai' and not o ? 'nt' and o->>'px'='5000','ce que voit l’acheteur : '||o::text);
+ perform pg_temp.moi(1); perform pg_temp.refuse('modifier',a||'{"st":2,"st0":2}','stock'); perform pg_temp.refuse('modifier',a||'{"st":2}','stock'); perform pg_temp.t('modifier',a||'{"t":"Un encensoir en terre"}'); v:=pg_temp.t('un',a); perform pg_temp.vrai(v->'post'->>'st'='1' and v->'post'->>'dm'='1','corriger le titre ne remet rien en vente : '||(v->'post')::text);
+ perform pg_temp.vrai(v->'commandes'->0->>'id'=o->>'id' and (v->'commandes'->0->>'toi')::boolean and v->'commandes'->0->>'nt'='5000' and (v->'commandes'->0->>'vd')::boolean and pg_temp.t('moi')->>'a_toi'='1','le vendeur voit la demande sur son annonce'); perform pg_temp.moi(3); perform pg_temp.vrai(pg_temp.t('un',a)->'commandes'='null'::jsonb and pg_temp.t('commandes')->'commandes'='[]'::jsonb,'personne d’autre');
+ perform pg_temp.refuse('commande',o||'{"faire":"accepter"}','42501'); perform pg_temp.moi(2); perform pg_temp.refuse('commande',o||'{"faire":"accepter"}','42501'); perform pg_temp.refuse('commande',o||'{"faire":"recevoir"}','etape');
+ -- Retirée du Marché : la vente commencée continue, et l'acheteur la lit toujours.
+ perform pg_temp.moi(1); perform pg_temp.t('retirer',a); v:=pg_temp.t('commande',o||'{"faire":"accepter"}'); perform pg_temp.vrai(v->>'et'='accepted' and v->>'ps'='withdrawn' and (v->>'toi')::boolean,'acceptée après le retrait : '||v::text); perform pg_temp.vrai(pg_temp.t('commande',o||'{"faire":"accepter"}')->>'et'='accepted','deux appuis ne font pas deux étapes');
+ perform pg_temp.moi(2); v:=pg_temp.t('un',a); perform pg_temp.vrai(v->'post'->>'et'='withdrawn' and v->'ma_commande'->>'et'='accepted','l’acheteur la lit encore, avec la mention'); perform pg_temp.moi(3); perform pg_temp.vrai((pg_temp.t('un',a)->>'absent')::boolean,'les autres non');
+ perform pg_temp.moi(2); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai(pg_temp.avis('commande',o)->>'et'='accepted' and pg_temp.t('pouls')->>'a'=jsonb_array_length(v)::text,'la pastille et la page disent le même nombre : '||v::text);
+ -- Une remise déclarée trop tôt : l'acheteur le dit, ou le vendeur se corrige.
+ perform pg_temp.moi(1); perform pg_temp.t('commande',o||'{"faire":"remettre"}'); perform pg_temp.moi(2); perform pg_temp.vrai((pg_temp.t('commandes')->'commandes'->0->>'toi')::boolean,'à l’acheteur de confirmer'); v:=pg_temp.t('commande',o||'{"faire":"pas-recu","motif":"Personne au rendez-vous"}'); perform pg_temp.vrai(v->>'et'='accepted' and v->>'mot'='pas-recu','rien reçu');
+ perform pg_temp.moi(1); v:=pg_temp.avis('commande',o); perform pg_temp.vrai(v->>'mot'='pas-recu' and v->>'co'='Personne au rendez-vous' and not v ? 'achat','le vendeur le sait : '||v::text); perform pg_temp.t('commande',o||'{"faire":"remettre"}'); v:=pg_temp.t('commande',o||'{"faire":"corriger"}'); perform pg_temp.vrai(v->>'et'='accepted' and v->>'mot'='corrige','le vendeur se corrige'); perform pg_temp.t('commande',o||'{"faire":"remettre"}');
+ perform pg_temp.moi(2); v:=pg_temp.t('commande',o||'{"faire":"recevoir"}'); perform pg_temp.vrai(v->>'et'='completed' and not v ? 'mot','reçue'); perform pg_temp.refuse('commande',o||'{"faire":"annuler"}','etape'); perform public.community_reviews('leave',jsonb_build_object('order',o->'id','stars',4,'body','Bien'));
+ perform pg_temp.moi(1); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai((select e->>'n'='4' from jsonb_array_elements(v) e where e->>'o'='note') and pg_temp.t('commandes')->'commandes'->0->'av'->>'n'='4','le vendeur lit la note : '||v::text);
+ -- Refuser, annuler : l'exemplaire revient, chacun sait qui et pourquoi.
+ b:=pg_temp.t('publier','{"k":"a","t":"Un pagne","px":900,"total":900,"r":"tenues","st":1,"droits":true}'); perform pg_temp.moi(3); o:=pg_temp.t('reserver',b||'{"total":900}'); perform pg_temp.moi(4); perform pg_temp.refuse('reserver',b||'{"total":900}','epuise');
+ perform pg_temp.moi(1); perform pg_temp.refuse('commande',o||'{"faire":"annuler-tout"}','42501'); v:=pg_temp.t('commande',o||'{"faire":"refuser","motif":"Déjà promis"}'); perform pg_temp.vrai(v->>'mot'='vendeur' and v->>'co'='Déjà promis' and pg_temp.t('un',b)->'post'->>'st'='1','refusée, remise en vente');
+ perform pg_temp.moi(3); v:=pg_temp.avis('commande',o); perform pg_temp.vrai(v->>'et'='cancelled' and v->>'mot'='vendeur' and v->>'co'='Déjà promis' and (v->>'achat')::boolean,'l’acheteur lit pourquoi : '||v::text); o:=pg_temp.t('reserver',b||'{"total":900}'); v:=pg_temp.t('commande',o||'{"faire":"annuler"}'); perform pg_temp.vrai(v->>'mot'='acheteur','annulée par l’acheteur');
+ -- L'acheteur supprime son compte : l'exemplaire revient. Une annonce suspendue par l'équipe arrête la vente, pas l'annulation.
+ o:=pg_temp.t('reserver',b||'{"total":900}'); perform pg_temp.moi(null); delete from public.community_profiles where user_id=pg_temp.qui(3); perform pg_temp.vrai((select stock from turath_private.market_posts where id=(b->>'id')::uuid)=1,'compte supprimé : l’exemplaire revient');
+ insert into public.community_profiles(user_id,display_name,bio,directory_visible) values(pg_temp.qui(3),'Coumba Essai','Texte de présentation',true);
+ perform pg_temp.moi(4); o:=pg_temp.t('reserver',b||'{"total":900}'); perform pg_temp.moi(18,'aal2'); perform pg_temp.t('trancher',b||'{"quoi":"post","garder":false,"motif":"Contrefaçon"}'); perform pg_temp.moi(1); perform pg_temp.refuse('commande',o||'{"faire":"accepter"}','suspendue'); perform pg_temp.vrai(pg_temp.t('commande',o||'{"faire":"refuser"}')->>'et'='cancelled','refuser reste possible');
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
+-- Une demande oubliée : relance après deux jours, article rendu après cinq. Dix demandes en attente au plus.
+do $$ declare a jsonb; o jsonb; v jsonb; n integer; begin
+ perform pg_temp.moi(1); a:=pg_temp.t('publier','{"k":"a","t":"Un coffret","px":900,"total":900,"st":1,"droits":true}'); perform pg_temp.moi(2); o:=pg_temp.t('reserver',a||'{"total":900}'); perform pg_temp.moi(1); perform pg_temp.t('vu');
+ perform pg_temp.moi(null); update turath_private.tawfeex_vu set le=now()+interval '1 second'; update turath_private.tawfeex_avis set le=now()-interval '3 days'; update turath_private.tawfeex_vu set le=now()-interval '1 hour'; update turath_private.market_orders set created=now()-interval '3 days',changed=now()-interval '3 days';
+ perform pg_temp.moi(9); perform pg_temp.t('pouls'); perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.t('pouls')->>'a'='1','le vendeur est relancé, sans que personne s’en occupe'); v:=pg_temp.avis('commande',o); perform pg_temp.vrai((v->>'rap')::boolean and v->>'et'='requested','et le voit : '||v::text); v:=pg_temp.t('commandes')->'commandes'->0; perform pg_temp.vrai(v->>'j'='2' and (v->>'rap')::boolean,'deux jours restent : '||v::text);
+ perform pg_temp.moi(null); update turath_private.tawfeex_avis set le=now()-interval '3 days'; perform pg_temp.moi(9); perform pg_temp.t('pouls'); perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.t('pouls')->>'a'='0','une seule relance');
+ perform pg_temp.moi(null); update turath_private.market_orders set created=now()-interval '6 days'; perform pg_temp.moi(9); perform pg_temp.t('pouls'); perform pg_temp.moi(null); perform pg_temp.vrai((select state='cancelled' and mot='delai' from turath_private.market_orders where id=(o->>'id')::uuid) and (select stock from turath_private.market_posts where id=(a->>'id')::uuid)=1,'sans réponse, l’article revient en vente');
+ perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.avis('commande',o)->>'mot'='delai','le vendeur le sait'); perform pg_temp.moi(2); v:=pg_temp.avis('commande',o); perform pg_temp.vrai(v->>'mot'='delai' and (v->>'achat')::boolean,'l’acheteur aussi : '||v::text);
+ -- Une remise jamais confirmée relance l'acheteur.
+ o:=pg_temp.t('reserver',a||'{"total":900}'); perform pg_temp.moi(1); perform pg_temp.t('commande',o||'{"faire":"accepter"}'); perform pg_temp.t('commande',o||'{"faire":"remettre"}'); perform pg_temp.moi(null); update turath_private.market_orders set changed=now()-interval '3 days' where id=(o->>'id')::uuid; delete from turath_private.tawfeex_avis; perform pg_temp.moi(9); perform pg_temp.t('pouls'); perform pg_temp.moi(2); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai(jsonb_array_length(v)=1 and v->0->>'et'='delivered' and (v->0->>'rap')::boolean,'relance de l’acheteur : '||v::text);
+ perform pg_temp.moi(null); insert into turath_private.market_posts(author,title,body,net,stock,state) select pg_temp.qui(5),'Article '||i,'',100,1,'published' from generate_series(1,11) i; perform pg_temp.moi(6); n:=0;
+ begin for v in select e from jsonb_array_elements(pg_temp.t('marche',jsonb_build_object('a',pg_temp.qui(5)))->'posts') e loop perform pg_temp.t('reserver',v||'{"total":100}'); n:=n+1; end loop; raise exception 'limite absente'; exception when others then if sqlerrm<>'limite-demandes' then raise; end if; end;
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
+-- L'activité ne parle que de ce qui existe encore, et nomme quelqu'un qui est toujours là.
+do $$ declare q jsonb; r jsonb; v jsonb; begin
+ perform pg_temp.moi(1); q:=pg_temp.t('publier','{"k":"q","t":"Une question aimée ?","droits":true}'); perform pg_temp.moi(2); perform pg_temp.t('aimer',q); r:=pg_temp.t('repondre',q||'{"x":"Voici une réponse"}'); perform pg_temp.moi(3); perform pg_temp.t('aimer',q); perform pg_temp.t('suivre',jsonb_build_object('id',pg_temp.qui(1)));
+ perform pg_temp.t('aimer',q||'{"oui":false}'); perform pg_temp.moi(1); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai((select e->>'nom'='Bilal Essai' and e->>'n'='1' from jsonb_array_elements(v) e where e->>'o'='aime'),'le j’aime retiré ne nomme plus son auteur : '||v::text);
+ perform pg_temp.moi(2); perform pg_temp.t('aimer',q||'{"oui":false}'); perform pg_temp.t('retirer-reponse',r); perform pg_temp.moi(3); perform pg_temp.t('suivre',jsonb_build_object('id',pg_temp.qui(1),'oui',false)); perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.t('activite')->'avis'='[]'::jsonb and pg_temp.t('pouls')->>'a'='0','plus rien : ni ligne, ni pastille');
+ perform pg_temp.moi(2); r:=pg_temp.t('repondre',q||'{"x":"Une autre réponse"}'); perform pg_temp.moi(3); perform pg_temp.t('utile',r); perform pg_temp.moi(2); perform pg_temp.vrai(pg_temp.t('pouls')->>'a'='1','utile'); perform pg_temp.moi(1); perform pg_temp.t('retirer',q); perform pg_temp.moi(2); perform pg_temp.vrai(pg_temp.t('pouls')->>'a'='0' and pg_temp.t('activite')->'avis'='[]'::jsonb,'question retirée : la pastille n’annonce rien d’introuvable');
+ -- Un membre sans profil encore : tout se lit, rien n'échoue.
+ perform pg_temp.moi(null); insert into turath_private.community_members(user_id) values(pg_temp.qui(20)); perform pg_temp.moi(20); perform pg_temp.vrai(pg_temp.t('vu')='true'::jsonb and pg_temp.t('activite')->'avis'='[]'::jsonb and pg_temp.t('accueil') ? 'pouls' and pg_temp.t('commandes')->'commandes'='[]'::jsonb,'sans profil');
+ perform pg_temp.refuse('aimer',q,'profil'); perform pg_temp.moi(null); delete from turath_private.community_members where user_id=pg_temp.qui(20);
+ -- Les comptes bloqués portent un nom.
+ perform pg_temp.moi(1); insert into public.community_blocks(blocked_id) values(pg_temp.qui(4)); perform pg_temp.vrai(pg_temp.t('bloques')=jsonb_build_array(jsonb_build_object('id',pg_temp.qui(4),'nom','Dame Essai')),'Comptes bloqués : '||pg_temp.t('bloques')::text); delete from public.community_blocks;
+ -- Un partage devient une question tant que personne n'a répondu.
+ q:=pg_temp.t('publier','{"k":"p","x":"Comment teindre un boubou ? Le mien est en bazin.","droits":true}'); perform pg_temp.t('modifier',q||'{"k":"q","t":"Comment teindre un boubou ?","x":"Le mien est en bazin."}'); v:=pg_temp.t('un',q)->'post'; perform pg_temp.vrai(v->>'k'='q' and v->>'x'='Le mien est en bazin.' and pg_temp.t('fil','{"mode":"questions"}')->'posts'->0->>'id'=q->>'id','devenu une question : '||v::text);
+ perform pg_temp.moi(2); perform pg_temp.t('repondre',q||'{"x":"À la noix de cola"}'); perform pg_temp.moi(1); perform pg_temp.refuse('modifier',q||'{"k":"p"}','repondue'); perform pg_temp.t('modifier',q||'{"k":"a","px":500,"total":500}'); perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'k'='q' and not pg_temp.t('un',q)->'post' ? 'px','une question ne devient pas une annonce');
+ -- Et un membre enregistre toujours son profil lui-même : l'index des noms ne le gêne pas.
+ update public.community_profiles set display_name='Awa Essai Ndèye' where user_id=pg_temp.qui(1); perform pg_temp.vrai((select display_name from public.community_profiles where user_id=pg_temp.qui(1))='Awa Essai Ndèye','profil enregistré'); update public.community_profiles set display_name='Awa Essai' where user_id=pg_temp.qui(1);
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
+-- Trouver : par rayon, au singulier ou au pluriel, par nom, par sujet, avec une faute, avec deux lettres. Et des listes sans trou quand quelque chose bouge.
+do $$ declare v jsonb; w jsonb; vus text; a jsonb; r uuid[]; begin
+ insert into turath_private.market_posts(author,title,body,net,stock,state,question,topic,locality,rayon,etat,created) values
+  (pg_temp.qui(3),'Le Jardin des saints','Relié, comme neuf',4000,1,'published',false,'','Touba','livres','comme-neuf',now()-interval '1 hour'),
+  (pg_temp.qui(4),'Perles de bois clair','Trente-trois grains',3000,1,'published',false,'','Dakar','chapelets','use',now()-interval '2 hours'),
+  (pg_temp.qui(5),'Une page sur le Coran','Une copie ancienne et son registre',0,0,'published',false,'Coran','','','',now()-interval '3 hours'),
+  (pg_temp.qui(6),'Qui garde un vieux registre ?','Pour une recherche',0,0,'published',true,'Histoire','','','',now()-interval '4 hours');
+ perform pg_temp.moi(0);
+ perform pg_temp.vrai(jsonb_array_length(pg_temp.t('marche','{"q":"livre"}')->'posts')=1 and jsonb_array_length(pg_temp.t('marche','{"q":"kurus"}')->'posts')=1 and jsonb_array_length(pg_temp.t('marche','{"q":"occasion"}')->'posts')=1,'un rayon et un état se trouvent par leurs mots');
+ perform pg_temp.vrai(jsonb_array_length(pg_temp.t('chercher','{"q":"registres"}')->'posts')=2 and jsonb_array_length(pg_temp.t('chercher','{"q":"chapelets"}')->'posts')=1 and jsonb_array_length(pg_temp.t('chercher','{"q":"registres","s":"Coran"}')->'posts')=1,'pluriel, et sujet choisi avec un mot');
+ v:=pg_temp.t('chercher','{"q":"coumba"}'); perform pg_temp.vrai(jsonb_array_length(v->'posts')=1 and v->'membres'=jsonb_build_array(jsonb_build_object('id',pg_temp.qui(3),'nom','Coumba Essai')) and not v ? 'proches','sans compte, une personne se trouve par son nom, sans sa présentation : '||v::text);
+ perform pg_temp.vrai(pg_temp.t('chercher','{"q":"penda"}')->'membres'='[]'::jsonb,'pas une personne qui n’a rien publié d’ouvert'); perform pg_temp.moi(7); v:=pg_temp.t('chercher','{"q":"penda"}'); perform pg_temp.vrai(v->'membres'->0->>'nom'='Penda Essai' and v->'posts'='[]'::jsonb and not v ? 'proches','un membre, si, et sans « résultats proches » à côté : '||v::text); perform pg_temp.moi(0);
+ v:=pg_temp.t('chercher','{"q":"regitre"}'); perform pg_temp.vrai((v->>'proches')::boolean and jsonb_array_length(v->'posts')=2,'une faute de frappe : les plus proches, dits comme tels : '||v::text); v:=pg_temp.t('marche','{"q":"chaplet"}'); perform pg_temp.vrai((v->>'proches')::boolean and v->'posts'->0->>'r'='chapelets','au Marché aussi'); perform pg_temp.vrai(pg_temp.t('marche','{"q":"chaplet","v":"Dakar"}')->'posts'='[]'::jsonb and not (pg_temp.t('chercher','{"q":"zzzyyyxxx"}')->>'proches')::boolean,'jamais n’importe quoi');
+ perform pg_temp.vrai((select count(*) from jsonb_array_elements(pg_temp.t('chercher','{"q":"pe"}')->'posts'))=1 and jsonb_array_length(pg_temp.t('chercher','{"q":"co"}')->'posts')=2,'deux lettres : le début des mots et des noms');
+ perform pg_temp.vrai(pg_temp.t('semblables','{"t":"Comment trouver quelqu’un pour cette question ?"}')='[]'::jsonb and jsonb_array_length(pg_temp.t('semblables','{"t":"Quelqu’un garde-t-il un registre ?"}'))=1,'les petits mots ne comptent pas');
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%';
+ -- Une annonce part entre deux pages : la suivante ne saute rien.
+ insert into turath_private.market_posts(author,title,body,net,stock,state,created) select pg_temp.qui(1+i%5),'Annonce '||i,'',case when i%4=0 then 500 else i*100 end,1,'published',now()-make_interval(mins=>i) from generate_series(1,25) i;
+ perform pg_temp.moi(0); for vus in select unnest(array['','prix','prix-haut']) loop v:=pg_temp.t('marche',jsonb_build_object('n',7,'tri',vus)); w:=v->'posts';
+  perform pg_temp.moi(null); update turath_private.market_posts set state='withdrawn' where id=(v->'posts'->2->>'id')::uuid; perform pg_temp.moi(0);
+  loop exit when v->'apres'='null'::jsonb; v:=pg_temp.t('marche',jsonb_build_object('n',7,'tri',vus,'apres',v->'apres')); w:=w||(v->'posts'); end loop;
+  perform pg_temp.vrai(jsonb_array_length(w)=25 and (select count(distinct e->>'id') from jsonb_array_elements(w) e)=25 and (vus='' or (select bool_and(ok) from (select case when vus='prix' then (e->>'px')::int>=lag((e->>'px')::int) over(order by n) else (e->>'px')::int<=lag((e->>'px')::int) over(order by n) end as ok from jsonb_array_elements(w) with ordinality x(e,n)) z)),'Marché « '||vus||' » : vingt-cinq annonces, dans l’ordre');
+  perform pg_temp.moi(null); update turath_private.market_posts set state='published' where author::text like 'eeeeeeee%'; perform pg_temp.moi(0); end loop;
+ v:=pg_temp.t('chercher','{"q":"annonce","n":10}'); w:=v->'posts'; loop exit when v->'apres'='null'::jsonb; v:=pg_temp.t('chercher',jsonb_build_object('q','annonce','n',10,'apres',v->'apres')); w:=w||(v->'posts'); end loop; perform pg_temp.vrai(jsonb_array_length(w)=25 and (select count(distinct e->>'id') from jsonb_array_elements(w) e)=25,'la recherche aussi');
+ -- Une épinglée n'est qu'en tête, pas une seconde fois plus bas.
+ perform pg_temp.moi(null); update turath_private.market_posts set epingle=now()+interval '1 day' where title='Annonce 20'; perform pg_temp.moi(0); v:=pg_temp.t('fil','{"n":10}'); w:=v->'posts'; loop exit when v->'apres'='null'::jsonb; v:=pg_temp.t('fil',jsonb_build_object('n',10,'apres',v->'apres')); w:=w||(v->'posts'); end loop;
+ perform pg_temp.vrai(jsonb_array_length(w)=25 and (select count(distinct e->>'id') from jsonb_array_elements(w) e)=25 and w->0->>'t'='Annonce 20','l’épinglée ne revient pas'); perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%';
+ -- Vingt-cinq réponses, et des votes entre deux pages.
+ perform pg_temp.moi(1); a:=pg_temp.t('publier','{"k":"q","t":"Une longue discussion ?","droits":true}'); perform pg_temp.moi(null); insert into turath_private.forum_answers(post,author,body,created) select (a->>'id')::uuid,pg_temp.qui(2+i%9),'Réponse '||i,now()-make_interval(mins=>60-i) from generate_series(1,25) i;
+ perform pg_temp.moi(12); v:=pg_temp.t('reponses',a); perform pg_temp.vrai((v->>'suite')::boolean and jsonb_array_length(v->'reponses')=20,'vingt d’abord'); w:=v->'reponses'; perform pg_temp.moi(null); insert into turath_private.forum_votes(answer,actor) select b.id,pg_temp.qui(i) from turath_private.forum_answers b,generate_series(13,16) i where b.body='Réponse 25'; perform pg_temp.moi(12);
+ v:=pg_temp.t('reponses',a||jsonb_build_object('vus',(select jsonb_agg(e->'id') from jsonb_array_elements(w) e))); perform pg_temp.vrai(jsonb_array_length(v->'reponses')=5 and not (v->>'suite')::boolean and v->'reponses'->0->>'x'='Réponse 25','puis les cinq qui manquent, même celle qui vient de monter');
+ -- Deux cents réactions au plus : les dernières, dans l'ordre.
+ perform pg_temp.moi(null); insert into turath_private.forum_replies(answer,author,body,created) select (v->'reponses'->0->>'id')::uuid,pg_temp.qui(5),'Réaction '||i,now()-make_interval(mins=>300-i) from generate_series(1,210) i; perform pg_temp.moi(12);
+ w:=pg_temp.t('repliques',v->'reponses'->0); perform pg_temp.vrai(jsonb_array_length(w)=200 and w->0->>'x'='Réaction 11' and w->199->>'x'='Réaction 210','les deux cents dernières');
+ perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
 end $$;
 
 -- Les signalements et l'équipe.
@@ -225,10 +421,10 @@ do $$ declare q jsonb; r jsonb; s jsonb; v jsonb; begin
  perform pg_temp.refuse('trancher',q||'{"quoi":"post","garder":false}','incomplet'); perform pg_temp.t('trancher',q||'{"quoi":"post","garder":true}'); perform pg_temp.t('trancher',r||'{"quoi":"reponse","garder":true}'); perform pg_temp.t('trancher',s||'{"quoi":"replique","garder":false,"motif":"Blessant"}');
  perform pg_temp.vrai(pg_temp.t('a-relire')='{"posts":[],"reponses":[],"repliques":[]}'::jsonb,'file vide'); perform pg_temp.moi(9); v:=pg_temp.t('un',q); perform pg_temp.vrai(jsonb_array_length(v->'reponses')=1 and not (v->'reponses'->0) ? 'rn','relue : la publication et la réponse reviennent, pas la réaction : '||v::text);
  for i in 5..9 loop perform pg_temp.moi(i); perform pg_temp.t('signaler',q||'{"quoi":"post","motif":"Encore"}'); end loop; perform pg_temp.vrai(not pg_temp.t('un',q) ? 'absent','déjà relue : elle ne disparaît plus toute seule');
- perform pg_temp.moi(18,'aal2'); perform pg_temp.t('trancher',q||'{"quoi":"post","garder":false,"motif":"Hors sujet"}'); perform pg_temp.moi(1); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai((select count(*) from jsonb_array_elements(v) e where e->>'o'='relecture' and e->>'et'='paused' and e->>'co'='Hors sujet')=1,'l’auteur lit la raison : '||v::text); perform pg_temp.refuse('modifier',q||'{"x":"Je la remets"}','42501');
+ perform pg_temp.moi(18,'aal2'); perform pg_temp.t('trancher',q||'{"quoi":"post","garder":false,"motif":"Hors sujet"}'); perform pg_temp.moi(1); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai((select count(*) from jsonb_array_elements(v) e where e->>'o'='relecture' and e->>'et'='paused' and e->>'co'='Hors sujet')=1,'l’auteur lit la raison : '||v::text); perform pg_temp.vrai(pg_temp.t('modifier',q||'{"x":"Je la remets"}')->>'et'='pending','corrigée, elle attend l’équipe'); perform pg_temp.moi(9); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'elle ne revient pas toute seule');
  perform pg_temp.moi(6); perform pg_temp.t('signaler',jsonb_build_object('quoi','membre','id',pg_temp.qui(1),'motif','Abus')); perform pg_temp.t('signaler',jsonb_build_object('quoi','membre','id',pg_temp.qui(1),'motif','Abus')); perform pg_temp.moi(null); perform pg_temp.vrai((select count(*) from public.community_reports where target_id=pg_temp.qui(1))=1,'un membre signalé, une fois par jour');
  -- Un membre exclu lit comme un visiteur et n'agit plus ; ce qu'il a écrit ne se lit plus.
- perform pg_temp.moi(3); q:=pg_temp.t('publier','{"k":"p","x":"Avant exclusion","droits":true}'); perform pg_temp.moi(null); update turath_private.community_members set revoked_at=now() where user_id=pg_temp.qui(3); perform pg_temp.moi(3); perform pg_temp.refuse('publier','{"k":"p","x":"Après","droits":true}','42501'); perform pg_temp.refuse('pouls','{}','42501'); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'plus lu'); perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+ perform pg_temp.moi(3); q:=pg_temp.t('publier','{"k":"p","x":"Avant exclusion","droits":true}'); perform pg_temp.moi(null); update turath_private.community_members set revoked_at=now() where user_id=pg_temp.qui(3); perform pg_temp.moi(3); perform pg_temp.refuse('publier','{"k":"p","x":"Après","droits":true}','42501'); perform pg_temp.refuse('pouls','{}','42501'); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'plus lu'); perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
 end $$;
 
 -- L'espace de fichiers : chacun dans son dossier, dans la limite de la place. Le verrou est celui que lève le service de fichiers.

@@ -32,13 +32,26 @@ test "$(p -c "select aimes||' '||reponses||' '||echos from turath_private.market
 test "$(p -c "select utiles from turath_private.forum_answers where body='Première'")" = 40
 test "$(p -c "select count(*) from turath_private.tawfeex_avis where post=(select id from turath_private.market_posts where title='Foule') and sorte in ('aime','reponse')")" = 2
 echo 'PASS quarante personnes en même temps : comptes exacts, aucun blocage, deux avis seulement pour l’auteur'
+# La même personne appuie trente fois au même instant : la limite du jour tient, sans blocage.
+for i in $(seq 1 30); do
+ p -c "select public.essai_publier($i)" >/dev/null 2>&1 & done; wait
+test "$(p -c "select count(*) from turath_private.market_posts where title like 'Ensemble %'")" = 20
+echo 'PASS trente envois au même instant : vingt publications, pas une de plus'
+p -c "delete from turath_private.market_posts where title like 'Ensemble %'"
 # Annulé sur une base pleine, l'ancien fil se lit toujours ; remis, tout revient.
 p -f community-tawfeex-revert.sql >/dev/null
 test "$(p -c "select set_config('request.jwt.claims','{\"role\":\"authenticated\",\"sub\":\"dddddddd-0000-4000-8000-000000000001\",\"aal\":\"aal1\"}',false)" -c "select x->>'likes'||' '||(x->>'answers') from jsonb_array_elements(public.community_forum('feed')) x where x->>'title'='Foule'" | tail -n 1)" = '40 40'
 p -f community-tawfeex.sql >/dev/null
 test "$(p -c "select aimes||' '||reponses||' '||echos from turath_private.market_posts where title='Foule'")" = '40 40 237'
 s=$(p -f check-tawfeex.sql 2>&1) || { echo "$s"; exit 1; }
-echo 'PASS annulé puis remis sur une base pleine : rien n’est perdu'
+# Ce qui se passe pendant l'annulation compte aussi : un j'aime retiré, une réponse cachée, un merci de plus.
+p -f community-tawfeex-revert.sql >/dev/null
+p -c "delete from turath_private.market_reactions where kind='like' and actor='dddddddd-0000-4000-8000-000000000007'" -c "update turath_private.forum_answers set hidden=true where body='Réponse 9'" \
+ -c "delete from turath_private.forum_votes where actor='dddddddd-0000-4000-8000-000000000003'"
+p -f community-tawfeex.sql >/dev/null
+test "$(p -c "select aimes||' '||reponses||' '||echos from turath_private.market_posts where title='Foule'")" = '39 39 233'
+test "$(p -c "select utiles from turath_private.forum_answers where body='Première'")" = 39
+echo 'PASS annulé puis remis sur une base pleine : rien n’est perdu, et les comptes suivent ce qui s’est passé entre-temps'
 # Limites d'usage retirées : Tawfeex se lit, s'écrit et montre sa santé, sans aucune limite. Remises, tout est comme avant.
 moi="select set_config('request.jwt.claims','{\"role\":\"authenticated\",\"sub\":\"dddddddd-0000-4000-8000-000000000001\",\"aal\":\"aal1\"}',false)"
 p -f community-garde-revert.sql >/dev/null

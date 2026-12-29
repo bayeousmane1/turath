@@ -12,3 +12,7 @@ begin
  if i<40 then perform public.tawfeex('repondre',jsonb_build_object('id',p,'x','Réponse '||i)); end if;
  perform public.tawfeex('fil');
 end $$;
+create or replace function public.essai_publier(i integer) returns void language plpgsql as $$ begin
+ perform set_config('request.jwt.claims','{"role":"authenticated","sub":"dddddddd-0000-4000-8000-000000000040","aal":"aal1"}',true);
+ perform public.tawfeex('publier',jsonb_build_object('k','p','t','Ensemble '||i,'x','Une page','droits',true));
+end $$;

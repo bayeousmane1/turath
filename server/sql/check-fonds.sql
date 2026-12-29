@@ -51,7 +51,7 @@ begin
  begin
    perform public.community_decide_fonds(source_id,1,'withdrawn','QA');
    raise exception 'Stale write';
- exception when serialization_failure then null;end;
+ exception when serialization_failure or check_violation then null;end;
  perform public.community_decide_fonds(source_id,2,'withdrawn','QA');
  if public.community_fonds_detail(source_id)->>'state'<>'withdrawn' then raise exception 'Withdrawal failed';end if;
 end $checks$;
