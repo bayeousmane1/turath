@@ -232,14 +232,14 @@ create or replace function turath_private.tawfeex_exemples_echanges() returns js
 ]}$json$::jsonb $f$;
 -- Les images, les vocaux et le film : ils sont dans l'application, rien ne se télécharge du serveur.
 create or replace function turath_private.tawfeex_exemples_fichiers() returns jsonb language sql immutable set search_path='' as $f$ select $json${
-"alveoles":{"t":"i","p":"exemples/alveoles.webp","g":"exemples/alveoles.webp","w":900,"h":1080,"c":"#a8692d"},
+"alveoles":{"t":"i","p":"exemples/alveoles.webp","g":"exemples/alveoles.webp","w":900,"h":1080,"c":"#ac773f"},
 "ambre":{"t":"i","p":"exemples/ambre.webp","g":"exemples/ambre.webp","w":900,"h":1080,"c":"#75441e"},
 "arcades":{"t":"i","p":"exemples/arcades.webp","g":"exemples/arcades.webp","w":900,"h":1080,"c":"#6e584a"},
 "babouches":{"t":"i","p":"exemples/babouches.webp","g":"exemples/babouches.webp","w":900,"h":1080,"c":"#a2673e"},
 "bazin":{"t":"i","p":"exemples/bazin.webp","g":"exemples/bazin.webp","w":900,"h":1080,"c":"#6a736d"},
 "bazin-detail":{"t":"i","p":"exemples/bazin-detail.webp","g":"exemples/bazin-detail.webp","w":820,"h":984,"c":"#938268"},
 "bibliotheque":{"t":"i","p":"exemples/bibliotheque.webp","g":"exemples/bibliotheque.webp","w":900,"h":1080,"c":"#463120"},
-"bissap":{"t":"i","p":"exemples/bissap.webp","g":"exemples/bissap.webp","w":900,"h":1080,"c":"#3a4a44"},
+"bissap":{"t":"i","p":"exemples/bissap.webp","g":"exemples/bissap.webp","w":900,"h":1080,"c":"#4b5249"},
 "bobines":{"t":"i","p":"exemples/bobines.webp","g":"exemples/bobines.webp","w":900,"h":1080,"c":"#897660"},
 "brule-encens":{"t":"i","p":"exemples/brule-encens.webp","g":"exemples/brule-encens.webp","w":900,"h":1080,"c":"#79451a"},
 "cafe":{"t":"i","p":"exemples/cafe.webp","g":"exemples/cafe.webp","w":900,"h":1080,"c":"#463020"},
