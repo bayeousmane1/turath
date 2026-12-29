@@ -176,7 +176,7 @@ class Serveur:
                 return en_json({'Key': 'tawfeex/' + n})
             if chemin == '/storage/v1/object/tawfeex' and methode == 'DELETE':
                 noms = lire()['prefixes']
-                partis = self.comme(f"with t as (delete from storage.objects where bucket_id='tawfeex' and name in ({','.join(q(n) for n in noms)}) returning name) select coalesce(jsonb_agg(to_jsonb(t)),'[]') from t", qui, aal)
+                partis = self.comme("select set_config('storage.allow_delete_query','true',true) \\g /dev/null\n" + f"with t as (delete from storage.objects where bucket_id='tawfeex' and name in ({','.join(q(n) for n in noms)}) returning name) select coalesce(jsonb_agg(to_jsonb(t)),'[]') from t", qui, aal)
                 for x in partis: self.fichiers.pop(x['name'], None)
                 return en_json(partis)
         except Erreur as e:

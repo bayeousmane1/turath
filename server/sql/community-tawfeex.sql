@@ -348,7 +348,8 @@ create or replace function turath_private.tawfeex_paroles(p_ids uuid[],u uuid,p_
 $$;
 
 -- La lecture, avec ou sans compte. u vaut null pour un visiteur.
-create or replace function turath_private.tawfeex_lire(p_action text,d jsonb,u uuid) returns jsonb language plpgsql volatile security definer set search_path='' as $$
+-- L'hébergeur arrondit les nombres à quinze chiffres : la place où reprendre un fil doit garder les siens, sinon une publication revient d'une page à l'autre.
+create or replace function turath_private.tawfeex_lire(p_action text,d jsonb,u uuid) returns jsonb language plpgsql volatile security definer set search_path='' set extra_float_digits=1 as $$
 declare v_bloques uuid[]:='{}'; v_n integer:=least(30,greatest(1,coalesce((d->>'n')::integer,16))); v_de integer:=least(3000,greatest(0,coalesce((d->>'de')::integer,0)));
  v_id uuid; v_ids uuid[]; v_vals double precision[]; v_mode text; v_sujet text; v_val double precision; v_cur uuid; v_ligne turath_private.tawfeex_posts;
  v_mots text[]; v_mot text; v_q text; v_ville text; v_rayon text; v_tri text; v jsonb; r jsonb;

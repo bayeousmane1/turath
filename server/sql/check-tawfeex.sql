@@ -215,7 +215,7 @@ do $$ declare q jsonb; r jsonb; s jsonb; v jsonb; begin
  for i in 4..7 loop perform pg_temp.moi(i); perform pg_temp.refuse('signaler',q||'{"quoi":"post","motif":""}','incomplet'); perform pg_temp.t('signaler',q||'{"quoi":"post","motif":"Publicité"}'); perform pg_temp.t('signaler',r||'{"quoi":"reponse","motif":"Blessant"}'); perform pg_temp.t('signaler',s||'{"quoi":"replique","motif":"Blessant"}'); end loop;
  perform pg_temp.vrai(jsonb_array_length(pg_temp.t('un',q)->'reponses')=1,'trois signalements anciens et un compte du jour : rien ne disparaît');
  perform pg_temp.moi(8); perform pg_temp.t('signaler',s||'{"quoi":"replique","motif":"Blessant"}'); perform pg_temp.t('signaler',r||'{"quoi":"reponse","motif":"Blessant"}'); perform pg_temp.vrai(pg_temp.t('un',q)->'reponses'='[]'::jsonb and not (pg_temp.t('un',q)->'post') ? 'n','la réponse attend une relecture');
- perform pg_temp.t('signaler',q||'{"quoi":"post","motif":"Publicité"}'); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'la publication aussi'); perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'et'='paused' and pg_temp.t('activite')->'avis'->0->>'o'='relecture','l’auteur le sait');
+ perform pg_temp.t('signaler',q||'{"quoi":"post","motif":"Publicité"}'); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'la publication aussi'); perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'et'='paused' and exists(select from jsonb_array_elements(pg_temp.t('activite')->'avis') e where e->>'o'='relecture' and e->>'et'='paused'),'l’auteur le sait');
  perform pg_temp.moi(5); perform pg_temp.refuse('a-relire','{}','42501'); perform pg_temp.moi(17); perform pg_temp.refuse('a-relire','{}','42501'); perform pg_temp.moi(17,'aal2'); v:=pg_temp.t('a-relire');
  perform pg_temp.vrai(v->'posts'->0->>'n'='5' and v->'posts'->0->'motifs'='["Publicité"]'::jsonb and v->'reponses'->0->>'n'='5' and v->'repliques'->0->>'n'='5','tout est dans la file : '||v::text); perform pg_temp.refuse('sante','{}','42501');
  perform pg_temp.refuse('trancher',q||'{"quoi":"post","garder":false}','incomplet'); perform pg_temp.t('trancher',q||'{"quoi":"post","garder":true}'); perform pg_temp.t('trancher',r||'{"quoi":"reponse","garder":true}'); perform pg_temp.t('trancher',s||'{"quoi":"replique","garder":false,"motif":"Blessant"}');
@@ -227,8 +227,9 @@ do $$ declare q jsonb; r jsonb; s jsonb; v jsonb; begin
  perform pg_temp.moi(3); q:=pg_temp.t('publier','{"k":"p","x":"Avant exclusion","droits":true}'); perform pg_temp.moi(null); update turath_private.community_members set revoked_at=now() where user_id=pg_temp.qui(3); perform pg_temp.moi(3); perform pg_temp.refuse('publier','{"k":"p","x":"Après","droits":true}','42501'); perform pg_temp.refuse('pouls','{}','42501'); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'plus lu'); perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
 end $$;
 
--- L'espace de fichiers : chacun dans son dossier, dans la limite de la place.
+-- L'espace de fichiers : chacun dans son dossier, dans la limite de la place. Le verrou est celui que lève le service de fichiers.
 do $$ declare n text; v jsonb; begin
+ perform set_config('storage.allow_delete_query','true',true);
  perform pg_temp.moi(5); n:=pg_temp.qui(5)||'/'||gen_random_uuid()||'.webp'; insert into storage.objects(bucket_id,name) values('tawfeex',n); perform pg_temp.vrai((select count(*) from storage.objects)=1,'je ne vois que les miens');
  begin insert into storage.objects(bucket_id,name) values('tawfeex',pg_temp.qui(6)||'/'||gen_random_uuid()||'.webp'); raise exception 'dossier d’un autre'; exception when insufficient_privilege then null; end;
  begin insert into storage.objects(bucket_id,name) values('tawfeex',pg_temp.qui(5)||'/page.html'); raise exception 'nom libre'; exception when insufficient_privilege then null; end;
