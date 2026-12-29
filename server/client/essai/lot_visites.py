@@ -107,6 +107,7 @@ def essais(lot):
 
 def croisements(lot):
     """Réseau lent, gestes trop rapides, autre personne au même téléphone, téléphone plein : rien ne passe d'un compte à l'autre, et la session de l'administration n'est jamais perdue."""
+    from parcours import Vue
     s, ids = lot.s, lot.ids; REP, SIEN, QQ = '.e-discussion .repondre textarea', 'Mon brouillon à moi, long à écrire.', PAGE(203)
     def page(v): v.onglet('moi'); v.toucher('.e-moi >> text=Comptes d’exemple'); v.attendre('.compte-exemple >> nth=0')
     def entrer(v, n=AWA): v.toucher(f'.compte-exemple[data-compte="{EX(n)}"] >> text="Entrer"'); v.attendre('.visite'); v.attendre('.e-fil .page[data-post]')
@@ -165,6 +166,14 @@ def croisements(lot):
     # Sans « Rester connecté », application fermée pendant l'essai : il n'en reste rien au démarrage.
     v = lot.ouvrir('equipe', aal='aal2'); p = v.p; page(v); p.evaluate("() => localStorage.setItem('turath.cercle.remember','0')"); entrer(v); composer(v); v.ecrire('.e-publier .saisie', 'Texte d’Awa.'); v.retour(); assert cles(v)
     p.evaluate("() => localStorage.removeItem('turath.cercle.keep')"); p.reload(); v.attendre('.e-fil .page[data-post]'); assert not cles(v), cles(v); v.quitter()
+
+    # Un navigateur qui ne garde rien : l'essai s'ouvre et se ferme en mémoire, sans parler d'un téléphone plein.
+    v = lot.ouvrir('equipe', aal='aal2'); p = v.p; page(v); p.evaluate("() => {for(const x of ['getItem','setItem','removeItem'])Storage.prototype[x]=()=>{throw new DOMException('refusé','SecurityError')}}")
+    v.toucher(f'.compte-exemple[data-compte="{EX(AWA)}"] >> text="Entrer"'); v.attendre('.visite >> text=Mon compte'); v.attendre('.e-fil .page[data-post]'); v.toucher('.visite >> text=Mon compte'); v.attendre('.compte-exemple >> nth=0'); assert not v.nb('.visite >> visible=true'); v.quitter()
+
+    # Deux onglets du site : revenu à son compte dans l'un, l'autre relit la page au lieu de redemander une session déjà servie.
+    site = lot.site(); v = lot.ouvrir('equipe', sur=site, aal='aal2'); page(v); entrer(v); w = Vue(lot, v.p.context.new_page()); w.p.goto(site.base + 'index.html'); w.attendre('.e-fil .page[data-post]'); w.toucher('.visite >> text=Mon compte'); w.attendre('.compte-exemple >> nth=0')
+    v.p.bring_to_front(); v.p.evaluate('window.avant=1'); v.toucher('.visite >> text=Mon compte'); v.vrai('() => !window.avant'); v.attendre('.e-fil .page[data-post]'); assert qui(v) == ids['equipe'] and not v.nb('.visite >> visible=true') and not cles(v); v.quitter()
 
 
 PARTIES = [essais, rien_de_perdu, croisements]

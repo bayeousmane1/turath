@@ -342,8 +342,10 @@ function peindreVisite(){
 let passe=false;
 const occupe=()=>{const x=passe?'Un instant : le changement de compte est en cours.':tw.enChemin();if(x)throw Error(x)};
 const passer=async(...x)=>{passe=true;try{return await api.passer(...x)}finally{passe=false}};
-// Sans place pour garder le chemin du retour, on n'entre pas : il se perdrait à la fermeture de l'application.
-const placeDuRetour=()=>{const ok=store.set(MOI,'x'.repeat(900));store.set(MOI,null);return ok};
+// Sans place pour garder le chemin du retour, on n'entre pas : il se perdrait à la fermeture de l'application. Un navigateur qui ne garde rien n'a rien à perdre.
+const placeDuRetour=()=>{const ok=store.set(MOI,'x'.repeat(900));store.set(MOI,null);if(ok)return true;try{localStorage.getItem(MOI);return false}catch{return true}};
+// Revenu à son compte dans un autre onglet : la session gardée est déjà la sienne. La redemander ici la fermerait, on relit la page.
+const revenuAilleurs=()=>{const x=!!mien&&!!store.get(KEEP)&&!store.get(MOI);if(x)location.reload();return x};
 // Un autre compte vient de s'ouvrir : rien de ce que l'écran montrait n'est à lui.
 async function changerDeCompte(puis=null){
  closeSheets();message('');seq++;pendingIntent=null;bienvenue='';suspendue=false;access=null;profile=null;aQui='';mailWait.clear();tw.changer(true);peindreVisite();
@@ -353,7 +355,7 @@ async function changerDeCompte(puis=null){
  await puis?.();
 }
 async function endosser(x,liste=null){
- occupe();if(liste?.comptes)connus=liste.comptes.map(y=>({...y,cle:liste.cle}));
+ occupe();if(revenuAilleurs())return;if(liste?.comptes)connus=liste.comptes.map(y=>({...y,cle:liste.cle}));
  if(!mien&&remember()&&!placeDuRetour())throw Error('Ton téléphone est plein : le chemin du retour ne serait pas gardé. Libère un peu de place, puis réessaie.');
  const cle=x.cle||liste?.cle,nom=profile?.display_name||'';let r;
  try{r=await passer({email:x.m,password:cle},{fermer:!!mien})}
@@ -366,7 +368,7 @@ async function endosser(x,liste=null){
 }
 // Revenir au sien. Sa session n'a pas bougé ; si le serveur ne la reconnaît plus, il faut se reconnecter.
 async function revenir(){
- occupe();if(!mien)return;
+ occupe();if(!mien||revenuAilleurs())return;
  try{await passer({refresh:mien.refresh},{fermer:true})}
  catch(e){
   if(![400,401,403].includes(e?.status))throw e;
