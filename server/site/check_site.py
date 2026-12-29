@@ -279,7 +279,8 @@ def partage(b, base, photo):
     # Un réseau social ajoute sa propre marque à la fin du lien : la publication s'ouvre quand même.
     for suite in ('?' + CODE, '?' + CODE + '&fbclid=IwAR0essai', '?' + CODE + '=', '?p=' + CODE):
         cx, p, vu = ouvrir_lien(suite, WHATSAPP)
-        p.get_by_role('heading', name=carte['t']).wait_for(state='visible', timeout=15000)
+        # Le temps du glissement, le fil derrière porte le même titre : c'est la page de la publication qui compte.
+        p.locator('#tawfeex .e-discussion').get_by_role('heading', name=carte['t']).wait_for(state='visible', timeout=15000)
         assert not vu['erreurs'] and all(u.startswith(serveur_de_turath() + '/rest/v1/') for u in vu['dehors']), (suite, vu)
         assert p.evaluate("[document.documentElement,...document.querySelectorAll('#tawfeex .ecran:not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth)"), (suite, 'dépasse en largeur')
         if suite == '?' + CODE:
