@@ -329,15 +329,54 @@ def wirds():
 
 
 def cercle():
+    """Sans compte ni réseau, Tawfeex s'ouvre, le dit, garde le texte commencé, propose d'entrer et se tourne. La touche Retour ferme d'abord ce qui est ouvert."""
+    def onglet(nom):
+        point = chercher(nom, essais=6)
+        assert point, 'Pas d’onglet ' + nom
+        shell('input', 'tap', *point)
+        time.sleep(1.2)
     toucher('Accueil')
     toucher('Tawfeex')
     au_premier_plan('CommunityActivity')
-    time.sleep(1.5)
-    capture('09-Tawfeex')
     affiche('Pour toi', 'Tawfeex ne s’ouvre pas à la lecture')
+    affiche('Réessayer', 'Sans réseau, Tawfeex ne le dit pas')
+    capture('09-Tawfeex')
+    onglet('Marché')
+    affiche('Chapelets', 'Le Marché ne s’ouvre pas')
+    onglet('Publier')
+    toucher('Ton texte', champ=True)
+    shell('input', 'text', 'Bonjour')
+    if 'mInputShown=true' in shell('dumpsys', 'input_method'):
+        capture('09-Tawfeex-clavier')
+        retour()  # le clavier se range, la page reste
+    affiche('Bonjour', 'Le texte ne s’écrit pas')
+    retour()
+    affiche('Chapelets', 'Retour ne ramène pas de la page Publier au Marché')
+    onglet('Publier')
+    affiche('Bonjour', 'Le texte commencé a disparu')
+    retour()
+    onglet('Messages')
+    affiche('Continuer avec Google', 'Tawfeex ne propose pas d’entrer')
+    capture('09-Tawfeex-entrer')
+    retour()
+    au_premier_plan('CommunityActivity')
+    affiche('Chapelets')
+    assert not chercher('Continuer avec Google', essais=1), 'Retour n’a pas fermé la feuille'
+    shell('settings', 'put', 'system', 'accelerometer_rotation', '0')
+    try:
+        shell('settings', 'put', 'system', 'user_rotation', '1')
+        time.sleep(2.5)
+        au_premier_plan('CommunityActivity')
+        affiche('Chapelets', 'Écran tourné, le Marché a disparu')
+        capture('09-Tawfeex-couche')
+    finally:
+        shell('settings', 'put', 'system', 'user_rotation', '0')
+        time.sleep(2)
+    retour()
+    affiche('Pour toi', 'Retour ne ramène pas du Marché au fil')
     retour()
     au_premier_plan('MainActivity')
-    print('PASS Tawfeex s’ouvre, et l’on en revient', flush=True)
+    print('PASS Tawfeex sans compte ni réseau : onglets, brouillon gardé, feuille d’entrée, écran tourné, retour pas à pas', flush=True)
 
 
 def tailles():
