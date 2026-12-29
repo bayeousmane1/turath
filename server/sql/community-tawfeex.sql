@@ -1112,6 +1112,8 @@ begin
   if p.author=u or not (p.net>0 or p.don) then raise insufficient_privilege; end if;
   select o.id into v_id from turath_private.market_orders o where o.post=p.id and o.buyer=u and o.state in ('requested','accepted','delivered');
   if v_id is not null then return (turath_private.tawfeex_commandes(array[v_id],u)->0)||'{"deja":true}'; end if;
+  -- Qui ferme sa page ne vend plus : dans la première application, il ne pourrait même pas accepter.
+  if not exists(select from public.community_profiles where user_id=p.author and directory_visible) then raise exception 'ferme' using errcode='P0001'; end if;
   if p.stock<1 then raise exception 'epuise' using errcode='P0001'; end if;
   if (d->>'total')::integer is distinct from p.net+p.margin then raise exception 'prix' using errcode='P0001'; end if;
   if (select count(*) from turath_private.market_orders where buyer=u and state='requested')>=10 then raise exception 'limite-demandes' using errcode='P0001'; end if;

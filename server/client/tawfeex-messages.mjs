@@ -64,12 +64,14 @@ export function poserMessages(t){
  function repeindre(s){const v=vue();if(v?.s===s)v.peindre();peindreListe()}
  function envoyer(s,e){e.etat='envoi';repeindre(s);s.file=s.file.then(()=>partir(s,e));return s.file}
  async function partir(s,e){
-  if(!s.envois.includes(e))return;
+  // Une conversation appartient à la personne qui l'a ouverte : ce qu'elle a laissé en attente ne part pas sous le nom de la suivante.
+  verifier();if(!s.envois.includes(e)||moi()&&salles.get(cle(s.qui))!==s)return;
   try{const m=await poster(s,e.x,e.cle,e.ref,e.reponse);s.envois=s.envois.filter(x=>x!==e);repeindre(s);void remonter(s,m).catch(()=>{})}
-  catch(x){e.etat='rate';e.reseau=!x?.status&&x?.code!=='session';e.pourquoi=raison(x);repeindre(s);if(x?.code==='session')echec(x,{membre:s.qui,action:'ecrire'});else if(!e.reseau)message(e.pourquoi)}
+  catch(x){e.etat='rate';e.fini=x?.code==='session';e.reseau=!x?.status&&!e.fini;e.pourquoi=raison(x);repeindre(s);if(x?.code==='session')echec(x,{membre:s.qui,action:'ecrire'});else if(!e.reseau)message(e.pourquoi)}
  }
- // Le réseau revient : ce qui n'était pas parti repart tout seul.
- addEventListener('online',()=>{for(const s of salles.values())for(const e of s.envois)if(e.etat==='rate'&&e.reseau)void envoyer(s,e)});
+ // Le réseau revient, ou l'on s'est reconnecté : ce qui n'était pas parti repart tout seul.
+ t.repartir=connecte=>{verifier();for(const s of [...salles.values()])for(const e of s.envois)if(e.etat==='rate'&&(e.reseau||connecte&&e.fini))void envoyer(s,e)};
+ addEventListener('online',()=>t.repartir());
  // Un mot d'un seul geste, depuis une annonce. Rejette si le message n'est pas parti ; retenté, il garde sa clé.
  t.envoyerMessage=async(qui,texte,propos)=>{
   const s=salle(qui),x=texte.trim(),k=[qui,propos?.id||'',x].join('|');if(!rapides.has(k))rapides.set(k,crypto.randomUUID());

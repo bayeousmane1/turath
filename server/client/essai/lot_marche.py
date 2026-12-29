@@ -22,6 +22,8 @@ def jouer(lot):
     v.toucher('.filtres >> text=Filtrer · 1'); v.feuille('Filtrer'); v.toucher('dialog[open] >> text=Comme neuf'); v.ecrire('dialog[open] [aria-label="Prix minimum"]', 'cher'); v.toucher('dialog[open] >> text=Voir les annonces'); v.attendre('dialog[open] .inline-error >> text=Écris les prix en chiffres')
     v.ecrire('dialog[open] [aria-label="Prix minimum"]', '20 000'); v.ecrire('dialog[open] [aria-label="Prix maximum"]', '10000'); v.photo('filtrer')
     v.toucher('dialog[open] >> text=Voir les annonces'); voir(tri='prix', e='comme-neuf', min=10000, max=20000)
+    # Un prix qui ne tient dans aucune case du serveur se ramène au plus grand prix permis.
+    v.toucher('.filtres >> text=/Filtrer · 3/'); v.ecrire('dialog[open] [aria-label="Prix maximum"]', '999 999 999 999'); v.toucher('dialog[open] >> text=Voir les annonces'); voir(tri='prix', e='comme-neuf', min=10000, max=100000000)
     v.toucher('.filtres >> text=/Filtrer · 3/'); v.toucher('dialog[open] >> text=Tout effacer'); voir()
     # Une ville sans annonce : chaque choix posé s'enlève d'un appui, et la ville est gardée pour la prochaine fois.
     v.toucher('.e-marche .ville'); v.feuille('Où'); v.photo('ville'); v.ecrire('dialog[open] [aria-label="Ville"]', 'Tambacounda'); v.toucher('dialog[open] >> text=Choisir'); v.attendre('.e-marche .rien-ici >> text=Rien ici pour l’instant')

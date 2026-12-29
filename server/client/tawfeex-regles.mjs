@@ -140,7 +140,11 @@ export function jour(iso,m=new Date()){
 }
 // La référence d'un message : ce que la personne a écrit, puis la publication dont on parle et son adresse. Elle se relit telle quelle partout, même dans une version ancienne.
 export const PROPOS='À propos de « ';
-export const joindre=(ref,propos,base)=>[String(ref||'').trim(),propos?PROPOS+String(propos.titre||'').replace(/\s+/g,' ').trim().slice(0,140)+' »'+(base?'\n'+base+'?'+adresse(propos.id):''):''].filter(Boolean).join('\n').slice(0,1500);
+// Couper par signes entiers : un émoji tranché en deux ne s'enregistre pas.
+export const couper=(t,n)=>[...String(t||'')].slice(0,n).join('');
+// Combien de signes se voient, compté comme le serveur : ni les espaces, ni ce qui ne s'affiche pas.
+export const signes=t=>[...String(t||'').replace(/[\s\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180e\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0]/g,'')].length;
+export const joindre=(ref,propos,base)=>[String(ref||'').trim(),propos?PROPOS+couper(String(propos.titre||'').replace(/\s+/g,' ').trim(),140)+' »'+(base?'\n'+base+'?'+adresse(propos.id):''):''].filter(Boolean).join('\n').slice(0,1500);
 export function relire(reference){
  const l=String(reference||'').split('\n'),lien=/\?([\w-]{21}[AQgw])$/.exec(l.at(-1)||''),id=lien?lireAdresse(lien[1]):'';
  const fin=id?l.slice(0,-1):l,sujet=fin.at(-1)||'';
@@ -208,14 +212,16 @@ export function memoire(store){
  const poser=(k,v)=>{const ok=store.set(k,v===null?null:JSON.stringify(v))!==false;if(ok)secours.delete(k);else secours.set(k,v);return ok};
  const V='turath.cercle.vus',S='turath.cercle.sujets',Q='turath.cercle.recherches',B='turath.cercle.brouillon',A='turath.cercle.accueil',R='turath.cercle.reglages',T='turath.cercle.reponses',N='turath.cercle.envoi',E='turath.cercle.etape',O='turath.cercle.bienvenue',G='turath.cercle.recus';
  const objet=k=>{const v=lire(k,null);return v&&typeof v==='object'&&!Array.isArray(v)?v:null},tenues=()=>{const v=lire(T,[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&typeof x.x==='string'):[]};
+ // Effacer son texte n'efface pas celui d'une autre personne du même téléphone. Un texte commencé sans compte est à qui se connecte.
+ const ranger=(k,qui,v)=>{const la=objet(k);return !v&&la?.qui&&la.qui!==qui||poser(k,v?{...v,qui,le:Date.now()}:null)};
  return {
   vus:()=>liste(V),voir(id){const k=court(id),v=liste(V);if(v[0]!==k)poser(V,[k,...v.filter(x=>x!==k)].slice(0,400))},
   sujets:()=>liste(S).filter(s=>s.length<=60).slice(0,12),choisir:s=>poser(S,s.slice(0,12)),
   recherches:()=>liste(Q).slice(0,8),chercher(q){q=String(q).trim().slice(0,100);if(q)poser(Q,[q,...liste(Q).filter(x=>recherche(x)!==recherche(q))].slice(0,8))},oublier:q=>poser(Q,q?liste(Q).filter(x=>x!==q):null),
   brouillon(qui){const b=objet(B);return b&&b.qui===qui&&typeof b.texte==='string'?b:null},
-  garder(qui,b){return poser(B,b&&(String(b.texte||'').trim()||b.px)?{...b,qui,le:Date.now()}:null)},
+  garder:(qui,b)=>ranger(B,qui,b&&(String(b.texte||'').trim()||b.px)?b:null),
   // Une publication en route : si l'application se ferme avant la réponse du serveur, on la retrouve avec la même clé, et elle ne part jamais en double.
-  parti(qui){const b=objet(N);return b&&b.qui===qui&&b.b?b:null},partir(qui,b){return poser(N,b?{...b,qui,le:Date.now()}:null)},
+  parti(qui){const b=objet(N);return b&&b.qui===qui&&b.b?b:null},partir:(qui,b)=>ranger(N,qui,b),
   // Les dix dernières réponses commencées, chacune sous sa publication.
   reponse:(qui,id)=>tenues().find(x=>x.id===id&&x.qui===qui)||null,
   tenir(qui,id,r){const reste=tenues().filter(x=>x.id!==id||x.qui!==qui);return poser(T,r?[{...r,qui,id},...reste].slice(0,10):reste.length?reste:null)},
@@ -302,11 +308,11 @@ export function etal(c){
 export const AMORCES=c=>c.dn?['Est-ce encore disponible ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?']:c.r==='cours'||c.r==='services'?['Es-tu disponible cette semaine ?','Comment ça se passe ?','Dans quel quartier ?']:['Est-ce encore disponible ?','Le prix est-il ferme ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?'];
 
 // ---- La santé du serveur ---- Ce que la formule gratuite permet, et le moment où il faudra payer.
-const LIMITES={'tawfeex-lu':'Lecture de Tawfeex, ce mois-ci','tawfeex-photos':'Photos, voix et vidéos chargées, ce mois-ci','wirds-lu':'Lecture des wirds, ce mois-ci','dollu-lu':'Lecture des Dollu, ce mois-ci','dollu-ecrit':'Pages des Dollu','kamil-new':'Kamils créés aujourd’hui','kamil-parts':'Parts de Kamil gardées','dollu-new':'Dollu créés aujourd’hui','seance-new':'Séances créées aujourd’hui','lignes':'Fiches gardées','appareils':'Appareils inscrits'};
+const LIMITES={'tawfeex-lu':'Lecture de Tawfeex, ce mois-ci','tawfeex-photos':'Photos, voix et vidéos chargées, ce mois-ci','wirds-lu':'Lecture des wirds, ce mois-ci','dollu-lu':'Lecture des Dollu, ce mois-ci','etats-lu':'Longues listes, aujourd’hui','dollu-ecrit':'Pages des Dollu','kamil-new':'Kamils créés aujourd’hui','kamil-parts':'Parts de Kamil gardées','dollu-new':'Dollu créés aujourd’hui','seance-new':'Séances créées aujourd’hui','lignes':'Fiches gardées','appareils':'Appareils inscrits'};
 export function jauges(s){
  const j=(nom,pris,max,ecrit=nombre)=>({nom,pc:Math.min(100,Math.round(100*pris/max)),texte:ecrit(pris)+' sur '+ecrit(max)});
  const pro=s.formule==='pro',r=[j('Place dans la base',s.base,pro?8e9:5e8,octets),j('Photos, voix et vidéos',s.fichiers.octets,s.fichiers_max,octets),j('Comptes actifs ce mois-ci',s.actifs_30j,pro?100000:50000)];
- if(s.trafic_max>0)r.push(j('Tout ce que la base envoie, ce mois-ci',Number(s.trafic),Number(s.trafic_max),octets));
+ if(s.trafic_max>0)r.push(j('Fil, Dollu, wirds et longues listes, ce mois-ci',Number(s.trafic),Number(s.trafic_max),octets));
  for(const l of s.limites||[])if(LIMITES[l.quoi]&&l.max>0)r.push(j(LIMITES[l.quoi],Number(l.pris),Number(l.max),/-lu$|-ecrit$|-photos$/.test(l.quoi)?octets:nombre));
  for(const x of r)x.etat=x.pc>=85?'agir':x.pc>=60?'suivre':'calme';
  return r;

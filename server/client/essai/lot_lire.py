@@ -103,9 +103,10 @@ def jouer(lot):
     v.toucher('.e-moi >> text=Nuit'); v.vrai("() => document.documentElement.dataset.theme==='nuit'")
     v.toucher('.e-moi [aria-label="La plus grande"]'); v.vrai("() => document.documentElement.dataset.texte==='3'"); v.photo('moi-nuit-grand')
     v.toucher('.e-moi >> text=Économiser mes données')
-    p.reload(); v.attendre('.e-fil .page[data-post]')
+    # Sur un appareil qui n'a encore rien reçu, chaque photo attend qu'on la touche.
+    p.evaluate("localStorage.removeItem('turath.cercle.recus')"); p.reload(); v.attendre('.e-fil .page[data-post]')
     assert p.evaluate("[document.documentElement.dataset.theme,document.documentElement.dataset.texte].join()") == 'nuit,3'
-    voir = p.locator('.e-fil .voir').first; assert v.nb('.e-fil .cliche.la') == 0
+    v.attendre('.e-fil .voir'); p.wait_for_timeout(300); voir = p.locator('.e-fil .voir').first; assert v.nb('.e-fil .cliche.la') == 0
     voir.scroll_into_view_if_needed(); voir.click(); v.attendre('.e-fil .cliche.la')
     assert not alertes, alertes
     v.quitter()

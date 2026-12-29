@@ -41,6 +41,9 @@ def jouer(lot):
     # ---- Annuler avec un motif rend l'exemplaire, et le vendeur lit le motif ----
     k = lot.ouvrir('sokhna'); avant = stock('chapelet'); lire(k, 'chapelet'); k.toucher('.e-annonce .quai >> text=Réserver'); k.toucher('dialog[open] >> text=Confirmer la réservation'); k.dit('Demande envoyée à Awa'); assert stock('chapelet') == avant - 1
     k.toucher('.reservation >> text="Annuler"'); k.feuille('Annuler'); k.toucher('dialog[open] >> text=J’ai trouvé ailleurs'); k.ecrire('dialog[open] .motifs ~ input', 'merci quand même'); k.photo('annuler'); k.toucher('dialog[open] >> text=Annuler la réservation'); k.dit('Réservation annulée'); k.attendre('.e-annonce .quai >> text=Réserver'); assert stock('chapelet') == avant
+    # Qui a fermé sa page ne prend plus de réservation : l'acheteur le lit, et rien n'est mis de côté.
+    page = lambda ouverte: s.psql(f"update public.community_profiles set directory_visible={ouverte} where user_id='{ids['awa']}'"); page('false'); lot.refuser('ferme'); k.toucher('.e-annonce .quai >> text=Réserver'); k.toucher('dialog[open] >> text=Confirmer la réservation')
+    k.vrai("() => /ne prend pas de réservation pour le moment/.test((document.querySelector('dialog[open]')?.textContent||'')+document.getElementById('notice').textContent)"); assert stock('chapelet') == avant; page('true'); k.fermer()
     a = lot.ouvrir('awa'); a.toucher('.e-fil .cloche'); a.attendre('.e-activite .avis:has-text("a annulé sa demande") >> text=« J’ai trouvé ailleurs · merci quand même »'); a.quitter()
     # On ne se réserve pas à soi-même ; le dernier parti, l'annonce s'affiche épuisée.
     lire(k, 'don'); k.attendre('.e-annonce .quai >> text=Modifier'); assert k.nb('.e-annonce:not([hidden]) .quai >> text=Demander') == 0; k.quitter()

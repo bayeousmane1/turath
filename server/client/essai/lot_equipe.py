@@ -1,5 +1,5 @@
 """L'équipe : authentificateur et code, règles et marge, annonces à valider, contenus signalés, santé, catalogue des wirds, invitations, accès et demandes."""
-import re, tempfile, time
+import json, re, tempfile, time
 from pathlib import Path
 
 # Le modèle que la console montre : un fichier de wird toujours valable.
@@ -82,6 +82,10 @@ def jouer(lot):
     s.psql("update turath_private.garde_totaux set n=4400000000 where quoi='tawfeex-photos'"); a = lot.ouvrir(); a.attendre('.e-fil >> text=Beaucoup de monde ce mois-ci'); a.attendre('.e-fil .cliche .voir')
     assert a.nb('.e-fil .cliche.la') == 0; a.photo('photos-au-toucher'); a.controler('photos-au-toucher'); x = a.p.locator('.e-fil .page .voir').first; x.scroll_into_view_if_needed(); x.click(); a.attendre('.e-fil .cliche.la')
     a.onglet('marche'); a.attendre('.e-marche .tuile .voir'); a.photo('marche-au-toucher'); a.toucher('.e-marche .tuile .voir'); a.attendre('.e-marche .tuile .cliche.la'); assert a.nb('.e-annonce') == 0
+    # Une page ouverte garde la petite photo, et la laisse attendre aussi : la grande ne part que si on l'agrandit.
+    grande = json.loads(s.psql(f"select medias from turath_private.market_posts where id='{P['carnet']}'"))[0]['g']; parties = []; a.p.on('request', lambda r: parties.append(r.url)); venue = lambda: any(grande in x for x in parties)
+    a.ouvre(P['carnet']); a.toucher('.e-discussion .album .voir >> nth=0'); a.attendre('.e-discussion .album .cliche.la'); assert not venue(), 'la grande photo est partie sans qu’on la touche'
+    a.toucher('.e-discussion .album .case >> nth=0'); a.attendre('dialog.loupe[open] .cliche.la'); assert venue(); a.p.keyboard.press('Escape'); a.vrai("() => !document.querySelector('dialog.loupe')"); a.accueil()
     # Dans une liste où toute la ligne est un lien, la gravure du rayon tient la place de la photo.
     a.onglet('fil'); a.toucher('.e-fil [aria-label="Rechercher"]'); a.p.keyboard.type('registre'); a.attendre('.vignette .gravure'); assert a.nb('.vignette .voir') == 0; a.accueil(); a.p.reload(); a.attendre('.e-fil .cliche.la'); a.attendre('.e-fil .cliche .voir')
     # L'administration le voit dans son fil, et arrive droit à la page de santé. Personne d'autre ne reçoit cette ligne.

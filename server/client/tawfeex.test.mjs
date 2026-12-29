@@ -115,7 +115,8 @@ test('ce qui reste sur l’appareil : à chacun son brouillon, et tout part à l
 });
 test('une publication en route, une réponse commencée et le code attendu se retrouvent après une fermeture',()=>{
  const d=new Map(),neuve=()=>R.memoire({get:k=>d.get(k)??null,set:(k,v)=>v===null?d.delete(k):d.set(k,v)});let m=neuve();
- m.partir('a',{b:{texte:'Mon texte',cle:'k1'},n:2});m=neuve();assert.equal(m.parti('a').b.cle,'k1');assert.equal(m.parti('a').n,2);assert.equal(m.parti('b'),null);m.partir('a',null);assert.equal(m.parti('a'),null);
+ m.partir('a',{b:{texte:'Mon texte',cle:'k1'},n:2});m=neuve();assert.equal(m.parti('a').b.cle,'k1');assert.equal(m.parti('a').n,2);assert.equal(m.parti('b'),null);m.partir('b',null);assert.equal(m.parti('a').b.cle,'k1','le texte d’une autre personne du même téléphone reste');m.partir('a',null);assert.equal(m.parti('a'),null);
+ m.garder('a',{texte:'Mon texte'});m.garder('b',null);assert.equal(m.brouillon('a').texte,'Mon texte');m.garder('a',null);assert.equal(m.brouillon('a'),null);m.garder('',{texte:'Sans compte'});m.garder('b',null);assert.equal(m.brouillon(''),null,'un texte commencé sans compte est à qui se connecte');
  for(let i=0;i<13;i++)m.tenir('a','p'+i,{x:'Réponse '+i,c:'',cle:'k'+i,n:0});m=neuve();assert.equal(m.reponse('a','p12').x,'Réponse 12');assert.equal(m.reponse('a','p2'),null,'les dix dernières suffisent');assert.equal(m.reponse('b','p12'),null);
  m.tenir('a','p12',null);assert.equal(m.reponse('a','p12'),null);assert.equal(m.reponse('a','p11').cle,'k11');
  m.attendre({mode:'confirm',adresse:'a@example.invalid'});m=neuve();assert.equal(m.etape().adresse,'a@example.invalid');assert.ok(!/mot|pass/i.test(d.get('turath.cercle.etape')));
@@ -159,6 +160,12 @@ test('les messages : l’heure, le jour, et la publication dont on parle',()=>{
  assert.deepEqual(R.relire('Tome 2\nPage 14'),{ref:'Tome 2\nPage 14',titre:'',id:''});assert.deepEqual(R.relire(null),{ref:'',titre:'',id:''});assert.equal(R.joindre('  '),'');
  assert.equal(R.citee('Regarde '+base+'?'+R.adresse(MOI)+' et dis-moi',base),MOI);for(const x of ['Regarde '+base,base+'?trop-court','https://ailleurs.invalid/?'+R.adresse(MOI)])assert.equal(R.citee(x,base),'',x);
 });
+test('un émoji ne se coupe jamais en deux, et se compte comme le serveur le compte',()=>{
+ assert.equal(R.couper('a😀b',2),'a😀');assert.equal(R.couper('😀'.repeat(200),140),'😀'.repeat(140));assert.equal(R.couper(null,5),'');
+ for(const [t,n] of [['👍',1],['❤️',1],['ok',2],[' o k ',2],['',0],[null,0],['\u200b\u2060\ufeff',0],['ⴽ',1],['مرحبا',5]])assert.equal(R.signes(t),n,JSON.stringify(t));
+ // Le titre d'une page sans titre est son début : l'émoji du 140e signe reste entier dans le message.
+ const m=R.joindre('',{id:MOI,titre:'x'.repeat(139)+'😀 et la suite'});assert.ok(m.includes('x😀 »'),m);assert.doesNotMatch(m,/\p{Surrogate}/u);
+});
 test('le journal de l’équipe se lit en français',()=>{
  assert.equal(R.operation('wird_catalog:PUBLISH'),'Wird publié, ou remis en brouillon');assert.equal(R.operation('listing_reviews:UPDATE'),'Décision changée sur une annonce de savant');assert.equal(R.operation('fonds.approved'),'Document relu');assert.equal(R.operation('autre_chose:INSERT'),'autre chose INSERT');assert.equal(R.operation(''),'Opération');
 });
@@ -169,7 +176,7 @@ test('la santé dit quand la formule gratuite ne suffit plus',()=>{
 });
 test('la santé suit la formule de Supabase et le trafic des photos',()=>{
  const s=x=>({base:16e6,fichiers:{octets:1e6},fichiers_max:95e7,actifs_30j:40,limites:[],trafic:1e9,trafic_max:5e9,formule:'gratuite',...x}),nom=x=>R.jauges(s(x)).map(j=>j.nom);
- assert.ok(nom({}).includes('Tout ce que la base envoie, ce mois-ci'));assert.equal(R.jauges(s({trafic:4.5e9})).find(j=>j.nom.startsWith('Tout ce que')).pc,90);assert.match(R.quandPayer(s({trafic:4.5e9})).texte,/formule Pro/);
+ const envois='Fil, Dollu, wirds et longues listes, ce mois-ci';assert.ok(nom({}).includes(envois));assert.equal(R.jauges(s({trafic:4.5e9})).find(j=>j.nom===envois).pc,90);assert.match(R.quandPayer(s({trafic:4.5e9})).texte,/formule Pro/);
  const p={limites:[{quoi:'tawfeex-photos',pris:4.4e9,max:5e9}],doigt:true};assert.match(R.quandPayer(s(p)).texte,/chargées.*88.*les photos attendent/);assert.match(R.jauges(s(p)).at(-1).texte,/Go/);
  const pro={base:6e8,actifs_30j:55000,trafic:9e9,trafic_max:25e10,fichiers_max:95e9,formule:'pro'};assert.equal(R.quandPayer(s(pro)).titre,'La formule Pro suffit');assert.match(R.quandPayer(s({...pro,actifs_30j:99000})).texte,/Spend Cap/);
 });

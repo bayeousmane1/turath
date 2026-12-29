@@ -223,6 +223,20 @@ test('session finie : la lecture continue sans compte, un geste demande de se re
  assert.deepEqual(await x.api.tawfeex('fil',{mode:'recents'}),{posts:[1]});assert.equal(x.appels.at(-1).headers.Authorization,undefined);const n=x.appels.length;await assert.rejects(x.api.tawfeex('aimer',{id:t}),e=>e.code==='session');assert.equal(x.appels.length,n);
  const y=serveur();await y.api.signIn('a@example.invalid','not-real');y.heure+=3599e3;y.jeton=()=>response({},400);const avant=y.appels.length;await assert.rejects(y.api.tawfeex('publier',{k:'p'}),e=>e.code==='session');assert.equal(y.appels.length-avant,1,'rien ne part sans session');
 });
+test('session finie : ce qui n’est qu’à soi ne se relit pas en visiteur',async()=>{
+ for(const mode of ['gardes','miens','suivis']){
+  const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.heure+=3599e3;x.jeton=()=>response({},400);x.reste=()=>response({posts:[]});const n=x.appels.length;
+  await assert.rejects(x.api.tawfeex('fil',{mode}),e=>e.code==='session',mode);assert.equal(x.appels.length-n,1,'une seule demande : le renouvellement');await assert.rejects(x.api.tawfeex('fil',{mode}),e=>e.code==='session');
+ }
+});
+test('une moitié d’émoji ne fait plus refuser tout l’envoi',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');await x.api.tawfeex('repondre',{id:t,x:'Merci \ud83d',c:'\ude00 page 3, 😀'});
+ assert.deepEqual(x.appels.at(-1).body.p_data,{id:t,x:'Merci ',c:' page 3, 😀'});
+});
+test('bloquer deux fois, parce que la première réponse s’est perdue : c’est fait, pas une erreur',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.reste=()=>response({code:'23505'},409);assert.equal(await x.api.block(b),null);
+ x.reste=()=>response({code:'42501'},403);await assert.rejects(x.api.block(b),e=>e.status===403);
+});
 test('la durée d’une session se compte depuis son arrivée : une montre déréglée ne trompe personne',async()=>{
  const x=serveur();x.heure=4e12;await x.api.signIn('a@example.invalid','not-real');x.heure+=3500e3;await x.api.access();assert.equal(renouvellements(x),0);x.heure+=60e3;await x.api.access();assert.equal(renouvellements(x),1);
 });

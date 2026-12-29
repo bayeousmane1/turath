@@ -43,7 +43,11 @@ En dernier, colle `server/sql/community-tawfeex.sql` puis **Run**. Sans lui, les
 - un espace de fichiers nommé `tawfeex` pour les photos, les voix et les vidéos : elles ne pèsent plus sur la base ;
 - la lecture sans compte des réponses et des photos **publiées à partir de ce moment**. Les réponses plus anciennes restent entre membres.
 
-Rien n'est effacé ni réécrit, et le fichier se relance sans risque. L'application déjà installée continue de marcher avec ses anciens écrans. Pour revenir en arrière : `server/sql/community-tawfeex-revert.sql`, qui garde toutes les données ; relancer `community-tawfeex.sql` remet tout en marche.
+Rien n'est effacé ni réécrit, et le fichier se relance sans risque. L'application déjà installée continue de marcher avec ses anciens écrans. Elle ne sait pas montrer les photos, les voix et les dons de la nouvelle : une ligne le dit et invite à mettre TURÂTH à jour. Une demande de réservation qui attendait déjà n'est pas annulée : le vendeur reçoit d'abord son rappel.
+
+**L'équipe se met à jour la première**, avant ce script ou le même jour. L'ancien écran « Signalements » ne montre pas ce que quatre signalements ont masqué : il paraîtrait vide alors que des choses attendent une décision.
+
+Pour revenir en arrière : `server/sql/community-tawfeex-revert.sql`, qui garde toutes les données ; relancer `community-tawfeex.sql` remet tout en marche.
 
 ## 2. Retour de connexion vers l'application
 
@@ -100,7 +104,8 @@ Pour une foule, il faut un nom de domaine et un service d'envoi. Brevo en offre 
 ## Ce que fait l'application
 
 - **Sans compte**, on lit le fil, les réponses, le Marché et les pages des membres. Aimer, répondre, réserver, écrire ou publier propose Google, Facebook ou l'e-mail. Après la connexion, l'application reprend le geste commencé, sur la même publication.
-- **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé de Tawfeex sur cet appareil. *Se déconnecter* l'efface.
+- **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé de Tawfeex sur cet appareil. *Se déconnecter* l'efface, avec les textes commencés.
+- **Si la connexion expire** en plein geste, on se reconnecte et la page reprend où elle était. Sur un téléphone partagé, une autre personne qui se connecte ne voit pas ces pages, et rien de ce qui attendait ne part sous son nom.
 - La connexion Google ou Facebook s'ouvre dans le navigateur du téléphone : Google refuse les connexions faites dans une vue intégrée. Le retour se fait par `org.turath.cercle://auth`, avec une vérification PKCE.
 - **Partager** donne un lien court, `…/turath/t/?…`. Il s'ouvre dans n'importe quel navigateur, sans compte ni application. La page propose ensuite de découvrir TURÂTH.
 - **Rien ne se perd** : un texte commencé, ses photos et sa voix restent sur le téléphone. L'envoi continue pendant qu'on lit ; une ligne au-dessus des onglets dit où il en est. Si le réseau coupe ou si l'application se ferme, « Reprendre » le termine, sans publier deux fois.
@@ -115,11 +120,13 @@ Tawfeex n'encaisse rien : l'argent passe de la main à la main, au moment de la 
 | Étape | Ce qui se passe |
 |---|---|
 | 1. Demande | L'acheteur confirme le prix affiché. Un exemplaire est mis de côté. |
-| 2. Accord | Le vendeur accepte ou refuse. Sans réponse, il reçoit un rappel au bout de deux jours ; au bout de cinq, la demande s'annule, l'exemplaire redevient libre et les deux en sont avertis. |
+| 2. Accord | Le vendeur accepte ou refuse. Sans réponse, il reçoit un rappel au bout de deux jours. Au bout de cinq, et jamais moins de trois jours après ce rappel, la demande s'annule, l'exemplaire redevient libre et les deux en sont avertis. |
 | 3. Remise | Ils conviennent du lieu par message. Le vendeur déclare « C'est remis ». |
 | 4. Réception | L'acheteur confirme, ou dit « Je n'ai rien reçu ». Il peut ensuite noter le vendeur, de 1 à 5, avec un commentaire facultatif. |
 
 Qui refuse ou annule peut donner un motif : l'autre personne le lit. L'exemplaire revient alors dans l'annonce. Un don suit le même chemin, sans prix.
+
+Qui coupe « Montrer mon profil » ne publie plus et ne vend plus : ce qu'il a déjà publié se lit encore, mais ses annonces ne se réservent plus. Les demandes déjà faites suivent leur cours.
 
 ## Conduire Tawfeex
 
@@ -164,14 +171,14 @@ Tawfeex freine avant d'en arriver là :
 | Base de données | 500 Mo | tout ce qui est écrit : publications, réponses, messages, Kamils, Dollu, séances |
 | Photos, voix, vidéos | 1 Go | 950 Mo, dont 60 Mo au plus par membre |
 | Comptes actifs dans le mois | 50 000 | seulement ceux qui se connectent : lire sans compte n'y entre pas |
-| Ce que la base envoie | 5 Go par mois | 3 Go pour le fil, le reste pour les Kamils, les Dollu et les wirds |
+| Ce que la base envoie (« Fil, Dollu, wirds et longues listes ») | 5 Go par mois | 3 Go pour le fil, le reste pour les Kamils, les Dollu et les wirds |
 | Photos, voix et vidéos chargées | 5 Go par mois | 5 Go, freinés à 85 % |
 
 Par membre et par jour : 20 publications, 60 réponses, 120 répliques, 30 réservations, 80 fichiers (une photo en compte deux).
 
 Une photo du fil pèse environ 40 Ko, une photo ouverte en grand 170 Ko, et chaque appareil ne la reçoit qu'une fois. À cent photos par personne et par mois, 5 Go suffisent à environ 1 300 personnes. Ce sont les photos qui diront les premières qu'il faut une formule plus grande.
 
-Le trafic des photos est une estimation : l'hébergeur les envoie sans passer par la base, et chaque appareil annonce combien il en a reçu, sans dire lesquelles. Le chiffre exact se lit dans Supabase, page **Usage**.
+Le trafic des photos est une estimation : l'hébergeur les envoie sans passer par la base, et chaque appareil annonce combien il en a reçu, sans dire lesquelles. La ligne « Fil, Dollu, wirds et longues listes » additionne les grandes lectures ; les petites réponses (la connexion, un message, un « j'aime ») n'y sont pas. Le chiffre exact, pour tout le projet, se lit dans Supabase, page **Usage**.
 
 ### Le jour où il faut payer
 

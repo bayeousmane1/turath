@@ -2,7 +2,7 @@
 // tawfeex.mjs fournit la navigation, les gestes et les morceaux communs, rassemblés dans « t » ; tawfeex-ecrire.mjs y ajoute de quoi répondre et publier.
 export function poserEcrans(t){
  const {o,h,R,A,m,cartes,lire,moi,bt,img,icone,texte,motif,cadre,sceau,qui,sous,choix,dire,recevoir,recues,page,ouvrir,retour,pouvoir,garder,boutonSuivre,ecrire,
-  plusDe,etat,cliche,vue,album,agrandir,voixLigne,champ,rienIci,panne,discussion,echec,propos,libelle,rangee,interrupteur,motifs,chargerMoi,choisirVille,enTete:entete,puce:pastille}=t,{message}=o;
+  plusDe,etat,cliche,vue,album,agrandir,voixLigne,champ,rienIci,panne,retenter,discussion,echec,propos,libelle,rangee,interrupteur,motifs,chargerMoi,choisirVille,enTete:entete,puce:pastille}=t,{message}=o;
  const pour=bp=>String(bp/100).replace('.',',')+' %';
  const oublier=t.oublierMoi;t.oublierMoi=()=>{oublier();comparer.clear();etals.clear()};
 
@@ -19,7 +19,7 @@ export function poserEcrans(t){
     const r=await charger(debut?null:suite);if(id!==vol)return;
     if(debut)zone.vider();zone.ajouter(r.l);p.plein=true;suite=r.suite??null;pied.replaceChildren(...(suite===null?[]:[tourne()]));
     if(debut&&!r.l.length){if(suite===null&&vide)zone.montrer(vide())}
-   }catch(x){if(id!==vol)return;if(debut){zone.montrer(panne(x,()=>prendre(true)));pied.replaceChildren()}else pied.replaceChildren(h('p',{},dire(x)),bt('Réessayer',()=>{charge=false;return prendre(false)},'puce'));return}
+   }catch(x){if(id!==vol)return;if(debut){zone.montrer(panne(x,()=>prendre(true)));pied.replaceChildren()}else pied.replaceChildren(h('p',{},dire(x)),retenter(x,()=>{charge=false;return prendre(false)},'puce'));return}
    finally{if(id===vol)charge=false}
    oeil.unobserve(pied);oeil.observe(pied);
   }
@@ -98,7 +98,7 @@ export function poserEcrans(t){
    o.sheet('Filtrer',o.form([libelle('Trier',rangee('Trier',[['','Récents'],['prix','Prix croissant'],['prix-haut','Prix décroissant']],g.tri,v=>g.tri=v,'large')),libelle('État',rangee('État',[['','Tous'],...Object.entries(R.ETATS)],g.e,v=>g.e=v,'large')),
     h('div',{class:'cote'},libelle('Prix minimum',min),libelle('Prix maximum',max)),interrupteur('À donner seulement','',g.dn,v=>{g.dn=v}),interrupteur('Montrer aussi ce qui est épuisé','',g.tout,v=>{g.tout=v}),
     bt('Tout effacer',()=>{o.closeSheets();return changer(vide0)},'puce')],'Voir les annonces',()=>{
-     const [a,b]=[min,max].map(i=>i.value.trim()?R.montant(i.value):null);if(min.value.trim()&&a===null||max.value.trim()&&b===null)throw Error('Écris les prix en chiffres, par exemple 5 000.');
+     const [a,b]=[min,max].map(i=>{const n=i.value.trim()?R.montant(i.value):null;return n===null?n:Math.min(1e8,n)});if(min.value.trim()&&a===null||max.value.trim()&&b===null)throw Error('Écris les prix en chiffres, par exemple 5 000.');
      o.closeSheets();return changer({...g,min:a||null,max:b||null})}),'tw-feuille');
   }
   const vide=()=>choisis().length||poses()?rienIci('marche','Rien ici pour l’instant',choisis().length>1?'Enlève un choix pour en voir plus.':'Essaie un autre mot, ou un autre rayon.',h('div',{class:'rangee large'},choisis().map(([nom,x])=>pastille('fermer',nom,()=>changer(x),true,{'aria-label':'Enlever '+nom}))),versRayon(),bt('Tout voir',()=>changer({...vide0,v:''}),'bouton or'),aGuetter()?bt('Me prévenir s’il y en a',guetter,'bouton contour'):null)
@@ -169,7 +169,7 @@ export function poserEcrans(t){
   const p=page('annonce','Annonce');p.post=id;let c=cartes.get(id),v=null,lu=0,mot=null;
   const grande=h('div',{class:'grande'}),fiche=h('div',{class:'fiche'}),quai=h('div',{class:'quai'}),rep=t.quaiReponse(()=>c,r=>{fil.ajouter(r);basculer(false)},()=>basculer(false)),fil=t.filReponses(id,()=>c,()=>rep);
   const basculer=oui=>{quai.hidden=oui;rep.el.hidden=!oui;if(oui)rep.ouvrir()};rep.el.hidden=true;fil.viser=()=>basculer(true);
-  p.el.append(...[t.bandeau(id),grande,fiche,quai,rep.el].filter(Boolean));p.fermer=()=>rep.annuler();p.quitter=()=>rep.quitter();
+  p.el.append(...[t.bandeau(id),grande,fiche,quai,rep.el].filter(Boolean));p.fermer=()=>rep.annuler();p.quitter=()=>rep.quitter();p.repondre=()=>basculer(true);p.aPerdre=()=>rep.aPerdre();
   const seul=()=>c.a===moi(),reste=()=>c.st>0,enVente=()=>!c.et||c.et==='published';
   // Écrire au vendeur sans quitter l'annonce : la phrase est prête, on peut la changer, et elle part d'un appui.
   function motRapide(){
@@ -197,7 +197,7 @@ export function poserEcrans(t){
     seul()&&v?.commandes?.length?h('div',{class:'mes-res'},h('h2',{},R.etal(c)),v.commandes.map(x=>reservation(x,{ici:true,change:relire}))):null,
     deux?h('p',{class:'prudence deux-prix'},icone('etiquette'),h('span',{},h('b',{},deux[0]),h('br'),deux[1]+'.')):null,
     h('div',{class:'faits'},e?h('div',{},h('b',{},e),h('small',{},'état')):h('div',{},h('b',{},rayonDe(c)[0]),h('small',{},'rayon')),h('div',{},h('b',{dir:'auto'},c.v||'À préciser'),h('small',{},'lieu')),h('div',{},h('b',{},reste()?String(c.st):'Épuisé'),h('small',{},reste()?(c.st>1?'disponibles':'disponible'):'pour l’instant'))),
-    c.x?texte('p','corps',c.x):null,parole?h('div',{class:'marges'},voixLigne(parole,'Écouter le vendeur')):null,c.am&&!c.m?bt([icone('photo'),'Voir les photos'],(x,b)=>t.anciennes(c,b),'puce marges'):null,
+    c.x?texte('p','corps',c.x):null,parole?h('div',{class:'marges'},voixLigne(parole,'Écouter le vendeur')):null,c.am?bt([icone('photo'),t.premieres(c)],(x,b)=>t.anciennes(c,b),'puce marges'):null,
     h('div',{class:'vendeur'},bt(img(A.embleme(c.a,c.nom),'em'),()=>t.profil(c.a),'rien',{'aria-label':'Page de '+c.nom,tabindex:'-1'}),bt([h('b',{},h('span',{dir:'auto'},c.nom),c.sv?sceau():null),h('small',{},s?s.annonces>1?R.pluriel(s.annonces,'annonce')+' en vente':'Publiée '+(/^\d/.test(R.depuis(c.le))?'il y a ':'')+R.depuis(c.le):'…')],()=>t.profil(c.a,'etal'),'rien nom'),
      s?.n?bt([icone('etoile','plein'),String(s.note).replace('.',','),h('small',{},'('+s.n+')')],()=>o.avis(c.a,c.nom),'note',{'aria-label':'Note '+s.note+' sur 5, '+R.pluriel(s.n,'avis','avis')}):seul()?null:boutonSuivre(c.a,c.nom,c.sm,'puce')),
     seul()||!reste()||!enVente()||com?null:mot,
@@ -234,7 +234,7 @@ export function poserEcrans(t){
   charger().then(()=>{if(repondre&&t.visible()===p)basculer(true)}).catch(x=>fiche.replaceChildren(panne(x,()=>charger())));
   return ouvrir(p);
  };
- // Le compteur part du nombre lu : si une réservation est arrivée entre-temps, on le dit au lieu de l'effacer.
+ // Le compteur part du nombre lu : s'il a changé entre-temps, on le dit au lieu de l'effacer.
  t.exemplaires=c=>{
   let su=c.st||0,n=su||1;const vu=h('strong',{},String(n)),poser=d=>{n=Math.max(0,Math.min(1000,n+d));vu.textContent=String(n)},dit=h('p',{class:'doux','aria-live':'polite'},'À zéro, l’annonce reste en ligne et s’affiche comme épuisée.');
   o.sheet('Combien d’exemplaires ?',[h('div',{class:'compteur'},bt('−',()=>poser(-1),'rond',{'aria-label':'Un de moins'}),vu,bt('+',()=>poser(1),'rond',{'aria-label':'Un de plus'})),dit,
@@ -242,7 +242,9 @@ export function poserEcrans(t){
     try{await lire('modifier',{id:c.id,st:n,st0:su})}
     catch(x){
      if(x?.raison!=='stock')throw x;
-     const v=await lire('un',{id:c.id});if(v.post)c=recevoir(v.post);su=n=c.st||0;vu.textContent=String(n);dit.textContent=n?'Une réservation vient d’arriver : il en reste '+n+'. Vérifie, puis enregistre.':'Le dernier vient d’être réservé. Ajoute-en si tu en as d’autres.';return;
+     const v=await lire('un',{id:c.id}),voulu=n;if(v.post)c=recevoir(v.post);su=n=c.st||0;vu.textContent=String(n);
+     // Déjà le nombre demandé : l'essai d'avant était passé, seule sa réponse s'était perdue.
+     if(n!==voulu){dit.textContent=n?'Le nombre a changé : il en reste '+n+'. Vérifie, puis enregistre.':'Le dernier vient de partir. Ajoute-en si tu en as d’autres.';return}
     }
     if(n)c.st=n;else delete c.st;o.closeSheets();message(n?'Annonce à jour.':'Annonce marquée épuisée.');await t.visible()?.rafraichir?.();
    },'bouton or')],'tw-feuille');
@@ -308,9 +310,9 @@ export function poserEcrans(t){
    for(const c of cartes.values())if(c.a===uid)c.nom=nom.value.trim();
    p.fini=true;message('Profil enregistré.');t.peindreBarre();retour();
   }
-  p.fermer=()=>p.fini||trace()===depart||t.aGarder(p,enregistrer);
+  p.fermer=()=>p.fini||trace()===depart||t.aGarder(p,enregistrer);p.aPerdre=()=>!p.fini&&trace()!==depart;
   p.el.append(entete('Mon profil'),h('div',{class:'corps-moi mon-profil'},h('section',{class:'bloc'},h('div',{class:'nommer'},em,nom),libelle('Présentation',bio),libelle('Langues parlées',langues),
-    interrupteur('Montrer mon profil','Les membres te trouvent dans l’annuaire et peuvent t’écrire. Il en faut un visible pour publier.',montre,v=>{montre=v}),bt('Enregistrer',enregistrer,'bouton or')),savoir,
+    interrupteur('Montrer mon profil','Les membres te trouvent dans l’annuaire et peuvent t’écrire. Il en faut un visible pour publier et pour vendre. Ce que tu as déjà publié reste en ligne.',montre,v=>{montre=v}),bt('Enregistrer',enregistrer,'bouton or')),savoir,
    h('section',{class:'bloc'},rangMoi('interdit','Comptes bloqués',()=>t.bloques(),'Les revoir, les débloquer'),rangMoi('cadenas','Compte et données',()=>o.montrerAncien('donnees'),'Règles, suppression du compte'))));
   ouvrir(p);requestAnimationFrame(bio.ajuster);
   // La vérification : une décision de l'équipe, jamais une condition pour vendre ou demander.

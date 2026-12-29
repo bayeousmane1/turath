@@ -20,7 +20,7 @@ const empty=s=>h('div',{class:'empty'},s);
 function message(text){
  // Sans « popover » (avant Chrome 114 et iOS 17), une feuille ouverte cacherait le mot : il se pose dedans.
  if(!notice.showPopover)([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(notice);
- notice.textContent=text;try{notice.hidePopover?.();if(text)notice.showPopover?.()}catch{}
+ notice.textContent=typo(text);try{notice.hidePopover?.();if(text)notice.showPopover?.()}catch{}
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.textContent='';try{notice.hidePopover?.()}catch{}},Math.min(7000,2600+text.length*45));
 }
 // Une coupure de réseau et un défaut de l'application portent souvent le même nom d'erreur. Le défaut se dit autrement, et se voit dans les essais.
@@ -319,6 +319,8 @@ function keepBox(){
  return h('label',{class:'check keep-signed'},h('input',{type:'checkbox',name:'keep',checked:remember(),on:{change:e=>{store.set(REMEMBER,e.target.checked?'1':'0');if(!e.target.checked)store.set(KEEP,null)}}}),'Rester connecté sur cet appareil');
 }
 async function oauth(provider){
+ // Sur le site, Google ou Facebook remplacent la page : ce qui n'est pas encore enregistré ne reviendrait pas.
+ if(!onAndroid()&&tw.enSuspens()&&!await confirmer('Quitter cette page ?','Tu iras sur le site de '+(provider==='google'?'Google':'Facebook')+' : ce que tu étais en train de corriger ici ne sera pas gardé. Avec ton e-mail, tu restes sur cette page.','Continuer'))return;
  const back=onAndroid()?'org.turath.cercle://auth':location.origin+location.pathname;
  const {url,verifier}=await api.oauthStart(provider,back);
  store.set(PKCE,JSON.stringify({verifier,intent:pendingIntent,wird:pendingWird,at:Date.now()}));
@@ -334,13 +336,15 @@ function providers(){
 async function oauthReturn(query){
  const q=new URLSearchParams(query),saved=(()=>{try{return JSON.parse(store.get(PKCE)||'null')}catch{return null}})();
  store.set(PKCE,null);
- if(q.get('error')||!q.get('code')){guest();message(q.get('error')==='access_denied'?'Connexion annulée.':'Connexion impossible. Réessaie ou utilise ton e-mail.');return}
- if(!saved?.verifier||Date.now()-saved.at>15*60000){guest();message('Connexion expirée. Recommence depuis Tawfeex.');return}
+ if(q.get('error')||!q.get('code')){reculer();message(q.get('error')==='access_denied'?'Connexion annulée.':'Connexion impossible. Réessaie ou utilise ton e-mail.');return}
+ if(!saved?.verifier||Date.now()-saved.at>15*60000){reculer();message('Connexion expirée. Recommence depuis Tawfeex.');return}
  pendingIntent=saved.intent||null;if(saved.wird&&!pendingWird)pendingWird=saved.wird;
  route='attente';vieux();nav.hidden=true;main.replaceChildren(p('Connexion en cours…','muted'));
  try{await api.oauthFinish(q.get('code'),saved.verifier);await enter();}
- catch(e){guest();message(explain(e));}
+ catch(e){reculer();message(explain(e));}
 }
+// La connexion n'a pas abouti : on revient à la page qu'on lisait, avec ce qui s'y écrivait.
+const reculer=()=>{if(seulCompte||!tw.rentrer())guest()};
 window.turathOAuth=raw=>{void oauthReturn(String(raw||''))};
 function signInSheet(why){
  const etape=tw.memoire.etape();
@@ -370,7 +374,7 @@ function renouer(){
   try{
    await api.resume(store.get(KEEP)||'');const a=await api.access();
    if(!a.member){suspendue=false;await enter();return true}
-   access=a;profile=await api.profile();suspendue=false;tw.reconnecter();
+   access=a;profile=await api.profile();suspendue=false;aQui=api.userId();tw.reconnecter();
    const intent=pendingIntent;pendingIntent=null;if(intent)await tw.reprendre(intent);
    return true;
   }catch(e){if(e?.status>=400&&e?.status<500)suspendue=false;return false}
@@ -379,10 +383,12 @@ function renouer(){
 }
 addEventListener('online',()=>void renouer());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void renouer()});
+// À qui sont les pages ouvertes. Une session finie ne les ferme pas : si la même personne se reconnecte, elle les retrouve avec ce qu'elle écrivait.
+let aQui='';
 // Lire sans compte : les mêmes écrans que les membres. La connexion n'est demandée que pour agir.
 function guest(){
  if(seulCompte)return login('manage');
- closeSheets();seq++;route='guest';access=null;profile=null;tw.entrer();
+ closeSheets();seq++;route='guest';access=null;profile=null;aQui='';tw.entrer();
 }
 // Le bouton Retour : d'abord ce que l'écran d'origine sait refermer, sinon la page qu'on lisait.
 function retourAncien(){
@@ -492,7 +498,9 @@ async function enter(){
  profile=await api.profile();mailWait.clear();
  if(pendingWird&&await wirdSync())return;
  const intent=pendingIntent;pendingIntent=null;
- route='tawfeex';tw.entrer();void tw.battre();
+ if(aQui&&aQui===api.userId()&&tw.rentrer())tw.reconnecter();
+ else{route='tawfeex';tw.entrer();void tw.battre()}
+ aQui=api.userId();
  const nom=bienvenue;bienvenue='';
  if(intent)await tw.reprendre({...intent,bienvenue:nom});
  if(nom&&!tw.accueillir(nom)&&!['publier','publish'].includes(intent?.action))message('Bienvenue, '+nom+'.');
@@ -873,7 +881,7 @@ function iconLine(name){
 const tw=creerTawfeex({h,message,explain,store,main,nav,form,sheet,closeSheets,confirmer,api:()=>api,membre:()=>!!access?.member,profil:()=>profile,staff,gerant:()=>['admin','super_admin'].includes(access?.role),
  // Relire, valider et régler demandent le code à six chiffres : on le demande une fois, puis on va où l'on allait.
  equipe(ouvrir,gerer=false){if(access?.can_review||!gerer&&access?.can_moderate)return ouvrir();suiteEquipe=ouvrir;void show('admin')},route:()=>route,
- demander:ask,renouer,suspendue:()=>suspendue,rejoindre(intent){pendingIntent=intent;invitation()},async enregistrerProfil(d){profile=await api.saveProfile(d)},
+ demander:ask,aQui:()=>aQui,renouer,suspendue:()=>suspendue,rejoindre(intent){pendingIntent=intent;invitation()},async enregistrerProfil(d){profile=await api.saveProfile(d)},
  partage,reprendreEtape,askSheet,avis:sellerReviews,donnerAvis:reviewSheet,alertes:{ajouter:addAlert,lister:savedAlerts,nom:R.nomAlerte,vue:seenAlert,menu:alertsMenu},
  montrerAncien:x=>x==='donnees'?manageData():show(x),quitterAncien(){closeSheets();seq++;route='tawfeex'},retourAncien,
  maison:maison?()=>rentrerChezSoi():null,sombre,arrivee:()=>arrivee,partager:partage?partager:null,partir:leave,android:onAndroid()});

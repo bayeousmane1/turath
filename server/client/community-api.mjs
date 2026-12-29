@@ -34,6 +34,10 @@ export function mergeWird(local,remote){
 const LECTURES=new Set(['accueil','fil','marche','un','reponses','repliques','chercher','semblables','themes','profil','reponses-de']);
 // Une session est finie quand le serveur la refuse : 400, 401 ou 403. Trop de demandes (429) ou une panne n'y changent rien.
 const refusee=e=>[400,401,403].includes(e?.status);
+// Une moitié d'émoji, laissée par une coupure, ferait refuser tout l'envoi : elle ne part pas.
+const entiers=(_,v)=>typeof v==='string'?v.replace(/\p{Surrogate}/gu,''):v;
+// Ce qui n'appartient qu'à soi ne se relit pas en visiteur.
+const aSoi=(action,data)=>action==='fil'&&['gardes','miens','suivis'].includes(data?.mode);
 export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.now,onSession=null}={}){
  const root=new URL(url);
  if(root.protocol!=='https:'||!/^([a-z0-9]+)\.supabase\.co$/.test(root.hostname)||root.port||root.username||root.password||root.pathname!=='/'||root.search||root.hash)throw new Error('URL Supabase invalide');
@@ -51,7 +55,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   if(prefer)headers.Prefer=prefer;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   try{
-   const r=await fetcher(u.href,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
+   const r=await fetcher(u.href,{method,headers,body:body===undefined?undefined:JSON.stringify(body,entiers),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    const txt=await r.text();let data=null;
    if(txt){try{data=JSON.parse(txt);}catch{if(r.ok)throw new Error('Réponse serveur invalide');}}
    if(!r.ok){
@@ -251,11 +255,11 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   },
   // Tawfeex : le fil, le Marché, les réponses. La lecture marche sans compte ; le serveur ne rend alors que ce qui est ouvert à tous.
   async tawfeex(p_action,p_data={}){
-   const body={p_action,p_data},libre=()=>raw('/rest/v1/rpc/tawfeex',{method:'POST',body});
+   const body={p_action,p_data},ouverte=LECTURES.has(p_action)&&!aSoi(p_action,p_data),libre=()=>raw('/rest/v1/rpc/tawfeex',{method:'POST',body});
    let r;
-   if(!session){if(!LECTURES.has(p_action))throw new ApiError(401,'session');r=await libre()}
+   if(!session){if(!ouverte)throw new ApiError(401,'session');r=await libre()}
    // La session vient de finir : ce qui se lit sans compte s'affiche quand même.
-   else try{r=await rpc('tawfeex',body)}catch(e){if(e?.code!=='session'||!LECTURES.has(p_action))throw e;r=await libre()}
+   else try{r=await rpc('tawfeex',body)}catch(e){if(e?.code!=='session'||!ouverte)throw e;r=await libre()}
    if(r&&r.e==='busy')throw new ApiError(429,'busy');
    return r;
   },
@@ -307,7 +311,8 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   async setThreadPrefs(threadId,input){const body={};if(typeof input.archived==='boolean')body.archived=input.archived;if(typeof input.muted==='boolean')body.muted=input.muted;const q={thread_id:'eq.'+uuid(threadId),user_id:'eq.'+userId()};const old=await select('thread_preferences',{...q,limit:1});if(old.length)return one(await update('thread_preferences',q,body));try{return one(await insert('thread_preferences',{thread_id:uuid(threadId),...body}));}catch(e){if(e.status!==409)throw e;return one(await update('thread_preferences',q,body));}},
   async send(threadId,body,clientId=globalThis.crypto.randomUUID(),options={}){const payload={thread_id:uuid(threadId),client_id:uuid(clientId),body:String(body),reference:String(options.reference||''),reply_to:options.replyTo?uuid(options.replyTo):null};try{return one(await insert('direct_messages',payload));}catch(e){if(e.status!==409)throw e;const row=one(await select('direct_messages',{sender_id:'eq.'+userId(),client_id:'eq.'+payload.client_id,limit:1}));if(row.thread_id!==payload.thread_id||row.body!==payload.body||(row.reference||'')!==payload.reference||(row.reply_to||null)!==payload.reply_to)throw new Error('Identifiant de message réutilisé');return row;}},
   receipts:(threadId,ids)=>select('message_receipts',{select:'message_id,reader_id,read_at,direct_messages!inner(thread_id)','direct_messages.thread_id':'eq.'+uuid(threadId),message_id:ids?.length?'in.('+ids.slice(0,50).map(uuid).join(',')+')':undefined,limit:100}),
-  block:async other=>one(await insert('community_blocks',{blocked_id:uuid(other)})),
+  // Déjà fait : la première réponse s'était perdue.
+  block:async other=>{try{return one(await insert('community_blocks',{blocked_id:uuid(other)}))}catch(e){if(e?.status!==409)throw e;return null}},
   unblock:other=>table('community_blocks',{method:'DELETE',query:{blocked_id:'eq.'+uuid(other)}}),
   blocks:()=>select('community_blocks',{limit:100}),
   report:async(type,id,reason)=>{

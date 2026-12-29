@@ -11,7 +11,7 @@ from pathlib import Path
 from ecrans import PATIENCE
 
 # Les plus longs d'abord.
-LOTS = ['solide', 'compte', 'vente', 'messages', 'lire', 'marche', 'repondre', 'publier', 'tailles', 'equipe', 'autour']
+LOTS = ['solide', 'compte', 'vente', 'messages', 'lire', 'reprise', 'marche', 'repondre', 'publier', 'tailles', 'equipe', 'autour']
 # Ce que chaque écran doit respecter, quel que soit le parcours.
 CONTROLE = r"""() => {
  const L=innerWidth,H=innerHeight,dit=[],boites=new Map(),boite=x=>boites.get(x)||(boites.set(x,x.getBoundingClientRect()),boites.get(x));
@@ -50,7 +50,7 @@ class Vue:
     def ecrire(self, ou, texte): self.p.fill(ou + ' >> visible=true', texte)
     def valeur(self, ou): return self.p.input_value(ou + ' >> visible=true')
     def nb(self, ou): return self.p.locator(ou).count()
-    def onglet(self, nom): self.p.click(f'#nav [data-tab={nom}]')
+    def onglet(self, nom): self.p.click(f'#nav [data-tab={nom}]'); self.vrai("() => !document.querySelector('#tawfeex.passe,#tawfeex .part')")
     def retour(self):
         r = self.p.evaluate('window.turathBack()')
         self.vrai("() => !document.querySelector('.part')")

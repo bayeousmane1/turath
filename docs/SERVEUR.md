@@ -80,16 +80,12 @@ En changer une (`un` : par connexion, `tous` : pour tous, `garanti` : la part ga
 update turath_private.garde_plafonds set un=300,tous=8000 where quoi='kamil-new';
 ```
 
-Avec un forfait dix fois plus grand, une seule fois :
+Le jour où TURÂTH prend la formule Pro, il n'y a rien à taper : dans Tawfeex, **Moi › Santé de Tawfeex › J'ai pris la formule Pro** relève toutes les limites à la fois, et « Revenir à la formule gratuite » les remet. Voir [le jour où il faut payer](CERCLE-OUVERT.md#le-jour-où-il-faut-payer).
 
-```sql
-update turath_private.garde_plafonds set tous=tous*10 where quoi like '%-lu';
-```
-
-Une limite changée à la main reste, même quand `community-garde.sql` est relancé.
+Une limite changée à la main reste, même quand `community-garde.sql` est relancé. Ce bouton, lui, les repose toutes.
 
 ## Revenir en arrière
 
-- **Retirer les limites** : colle `community-garde-revert.sql`. Tout continue de marcher, sans limite, et rien n'est perdu. Pour les remettre, avec les valeurs du tableau : `community-garde.sql`.
+- **Retirer les limites** : colle `community-garde-revert.sql`. Tout continue de marcher, sans limite, et rien n'est perdu. Pour les remettre, avec les valeurs du tableau ou celles de la formule Pro si elle est en cours : `community-garde.sql`.
 - **Reprendre la version d'avant** : recolle les anciens `community-ask.sql`, `community-kamil.sql`, `community-dollu.sql` et `community-seance.sql`, gardés dans l'historique du dépôt. Les données restent. `community-wird-catalog.sql` peut rester dans sa nouvelle version.
 - **Attention** : les fichiers `-revert.sql` des cinq autres (`ask`, `wird-catalog`, `kamil`, `dollu`, `seance`) **effacent leurs données**. `community-kamil-revert.sql`, par exemple, supprime tous les Kamils. Ils ne servent qu'à retirer un espace pour de bon. `community-tawfeex-revert.sql`, lui, garde tout : il remet seulement les anciens écrans.
