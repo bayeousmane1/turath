@@ -39,13 +39,15 @@ function ondeSvg(onde,n=56){
  return `<svg class="st-trait" viewBox="0 0 ${n*3} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`
 }
 function dialogue(html,large){
- $('#st-dialogue')?.remove();
+ fermerDialogue();
  const d=document.createElement('dialog');d.id='st-dialogue';d.className='st-dialogue'+(large?' st-large':'');
  // Fermée par la touche Retour ou Échap, la feuille s'en va comme par son bouton.
- d.addEventListener('close',()=>d.remove());
- d.innerHTML=html+bouton('fermer','Fermer','st-discret');document.body.append(d);d.showModal();return d
+ d.addEventListener('close',()=>{if(d.isConnected)fermerDialogue()});
+ d.innerHTML=html+bouton('fermer','Fermer','st-discret');document.body.append(d);d.showModal();pasF.prendre();return d
 }
-const fermerDialogue=()=>$('#st-dialogue')?.remove();
+const fermerDialogue=()=>{const d=$('#st-dialogue');if(d){d.remove();pasF.rendre()}};
+// La touche Retour ferme la feuille, sans quitter l'écran.
+const pasF=pasDeFeuille('studio',{get open(){return !!$('#st-dialogue')},close(){$('#st-dialogue')?.remove()}});
 
 /* ---------- Ouvrir, fermer ---------- */
 function page(){return '<section class="t-page st" id="st"><p class="st-attente">Ouverture du studio…</p></section>'}

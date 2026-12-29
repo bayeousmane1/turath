@@ -2,7 +2,7 @@
    Chaque morceau, séparé par « //--- », remplace la fonction du même nom dans quran.js ; le premier s'ajoute devant.
    Le texte du Coran passe tel quel : rien n'est redessiné, retouché ni coupé. */
 const LC=LectureCoeur;
-let aLire=0,lu=0,gesteRecent=0,suiviPrevu=0,gardePrevue=0,fiche=false,notePrevue=0,noteEcrite=false;
+let aLire=0,lu=0,gesteRecent=-1e4,suiviPrevu=0,gardePrevue=0,fiche=false,notePrevue=0,noteEcrite=false;
 const ETOILE=`<svg class="ql-etoile" viewBox="0 0 48 48" aria-hidden="true"><path d="${LC.etoile(24,22)}"/><circle cx="24" cy="24" r="15.5"/></svg>`;
 const FILET=`<i class="ql-filet" aria-hidden="true"><svg viewBox="-12 -12 24 24"><path d="${LC.etoile(0,10)}"/><circle r="2.6"/></svg></i>`;
 const rosace=taille=>`<svg class="ql-rosace" viewBox="-24 -24 48 48" width="${taille}" height="${taille}" aria-hidden="true"><path d="${LC.etoile(0,22)}"/><path d="${LC.etoile(0,13.5)}" transform="rotate(22.5)"/><circle r="4"/></svg>`;
@@ -56,6 +56,12 @@ function montrer(i,allure='instant'){
  const page=state.prefs.layout==='page';if(page&&degager(allure))return;
  const haut=i===rangeStart,e=haut?$('#quran-space'):page?$('#q-passages .q-page-active'):$('#q-v-'+i);
  if(e)e.scrollIntoView({block:haut||e.offsetHeight>innerHeight*.72?'start':'center',behavior:allure});
+}
+/* À l'ouverture, l'écriture arabe arrive juste après le texte et change la hauteur de la page. Le moteur d'Android garde alors la place ; celui de l'iPhone non :
+   le verset voulu glisserait hors de l'écran. On le replace donc, sauf si la page a déjà défilé. */
+function placer(i){
+ montrer(i);const y=scrollY;
+ document.fonts.load('1em TC','بسم').then(()=>requestAnimationFrame(()=>{if(reader&&selected===i&&scrollY===y)montrer(i)}),()=>{});
 }
 /* Le verset par lequel le bouton du lecteur commence : le verset courant s'il est à l'écran, sinon celui que l'on lit. */
 function depart(){const e=$('#q-v-'+selected);if(!e||!lu||lu===selected||!vAt(lu))return selected;const r=e.getBoundingClientRect();return r.bottom>70&&r.top<innerHeight-90?selected:lu}

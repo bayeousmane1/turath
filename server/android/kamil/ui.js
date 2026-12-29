@@ -4,7 +4,7 @@ const Kamil=(()=>{
   const D=KamilDecoupages.make(KAMIL_BORNES),{esc}=KC,RIWAYA={h:'Hafs',w:'Warsh'};
   const TITRES=['Grand Kamil du Daara','Kamil du Magal','Kamil du Gamou','Kamil de Ramadan','Kamil de la famille'];
   const ERREURS={code:'Ce Kamil n’existe plus.',admin:'Cet appareil n’est pas l’organisateur de ce Kamil.',closed:'Ce Kamil est clos.',paused:'La distribution est en pause.',many:'Vous avez déjà dix parts en cours. Terminez-en une d’abord.',
-    taken:'Cette part vient d’être prise. Choisissez-en une autre.',none:'Toutes les parts sont prises.',lost:'Cette part ne vous est plus attribuée.',busy:'Le service est très demandé en ce moment. Réessayez un peu plus tard.',trop:'Trop de Kamils créés en ce moment. Choisissez « Sans Internet », ou réessayez plus tard.',
+    taken:'Cette part vient d’être prise. Choisissez-en une autre.',none:'Toutes les parts sont prises.',lost:'Cette part ne vous est plus attribuée.',busy:'Le service est très demandé en ce moment. Réessayez un peu plus tard.',trop:'Trop de Kamils créés en ce moment. '+(window.TurathWeb?'Réessayez un peu plus tard.':'Choisissez « Sans Internet », ou réessayez plus tard.'),
     bad:'Demande refusée : vérifiez le titre (pas de lien) et le découpage.',nom:'L’organisateur demande votre nom.',appli:'Aucune application de cet appareil ne peut le faire.',pont:'Cette fonction demande l’application Android.',reseau:'Pas de réseau. Réessayez dans un instant.',wifi:'Le Wi-Fi du Kamil n’a pas pu démarrer.'};
   const MOTS={kamil:'Kamil n°',hafs:'Hafs',warsh:'Warsh',hors:'Hors ligne',direct:'En direct',complet:'Le Kamil est complet',lecteurs:n=>n+(n>1?' lecteurs':' lecteur'),tele:'Scannez pour prendre une part',
     scanner:'Scannez avec l’appareil photo. Sans application, sans compte.',ou:'ou ouvrez',etats:['Libres','En lecture','Terminées'],fin:'Fin estimée vers',libre:'libre',encours:'en lecture',termine:'terminé'};
@@ -261,7 +261,8 @@ const Kamil=(()=>{
     zone('but','<h2 class="k-sec">Objectif</h2>'+segment('but',[['un','1 Kamil'],['plusieurs','Plusieurs'],['boucle','En boucle','sans s’arrêter']],n.g===0?'boucle':n.g===1?'un':'plusieurs','Objectif')+(n.g>1?`<div class="km-gens"><span>Un nouveau Kamil s’ouvre dès que le précédent est distribué</span>${pas('g',n.g,n.g)}</div>`:''));
     zone('noms','<h2 class="k-sec">Suivi des lecteurs</h2>'+segment('noms',NOMS,n.i,'Suivi des lecteurs'));
     zone('avis','<h2 class="k-sec">Prise des parts</h2>'+segment('avis',AVIS,n.av,'Prise des parts'));
-    zone('acces','<h2 class="k-sec">Réseau</h2>'+segment('net',[['web','En ligne','chacun avec son réseau, même à distance'],['local','Sans Internet','sur place, par le Wi-Fi de cet appareil']],n.net,'Réseau'));
+    // Le Kamil sans Internet passe par le Wi-Fi que seule l'application Android sait ouvrir : dans l'édition iPhone, il n'est pas proposé.
+    if(!window.TurathWeb)zone('acces','<h2 class="k-sec">Réseau</h2>'+segment('net',[['web','En ligne','chacun avec son réseau, même à distance'],['local','Sans Internet','sur place, par le Wi-Fi de cet appareil']],n.net,'Réseau'));
     const p=nombre(n.r,n.m);zone('resume',`${n.m==='carte'?p+' parts égales':nb(p,KC.MODES[n.m][0],KC.MODES[n.m][1])} · ${RIWAYA[n.r]} · ${n.g?objectif(n.g):'sans fin'} · ${n.net==='web'?'en ligne':'sans Internet'}`);
   }
   async function creer(){
@@ -278,7 +279,7 @@ const Kamil=(()=>{
       const s=e.net==='web'&&pourSeance();
       history.replaceState(null,'','#kamil/'+e.c);if(s)versSeance(s.id);else location.hash=`#kamil/${e.c}/qr`;
     }catch(x){
-      if(x.message==='page')feuille(`<h2>La page en ligne ne répond pas</h2><p>Les participants ne pourraient pas ouvrir le QR Code. Vérifiez le réseau de cet appareil, ou lancez le Kamil sans Internet : les téléphones se relieront à son Wi-Fi.</p>${bt('net:local',ic('wifi')+' Continuer sans Internet','k-or')}${bt('fermer','Réessayer plus tard','km-lien')}`);else echouer(x);
+      if(x.message==='page')feuille(`<h2>La page en ligne ne répond pas</h2><p>Les participants ne pourraient pas ouvrir le QR Code. Vérifiez le réseau de cet appareil${window.TurathWeb?'':', ou lancez le Kamil sans Internet : les téléphones se relieront à son Wi-Fi'}.</p>${window.TurathWeb?'':bt('net:local',ic('wifi')+' Continuer sans Internet','k-or')}${bt('fermer','Réessayer plus tard','km-lien')}`);else echouer(x);
       if(b.isConnected){b.disabled=false;b.classList.remove('km-attend')}
     }finally{prise=false}
   }
@@ -695,8 +696,14 @@ const Kamil=(()=>{
     peindre();
     // La même part sur la page imprimée, si son livret est sur l'appareil ou en ligne.
     if(k.K.r==='w'&&typeof Mushaf!=='undefined')Mushaf.lien(...KC.ref('w',x.a),'w',KC.ref('w',x.b)).then(y=>{const e=$('#km-texte');if(y&&e&&vue==='lire')e.insertAdjacentHTML('beforebegin',`<a class="km-contour km-imprimee" href="${y.h}"><span>Lire sur la page du mushaf${y.manque?`<small>livret à télécharger, ${y.manque}</small>`:''}</span></a>`)});
-    try{const v=await KC.versets(k.K.r,x.a,x.b,fichier);if(vue!=='lire'||!$('#km-texte'))return;texte=KC.lecture(k.K.r,x.a,x.b,v)+`<p class="km-doux">Texte : ${k.K.r==='h'?'Tanzil, Hafs':'KFGQPC, Warsh'}</p>`;$('#km-texte').innerHTML=texte;if(arretVoulu){arretVoulu=0;GESTES.arret()}const q=(mem.pos||{})[position()],e=q>x.a&&$(`[data-i="${q}"]`);if(e)e.scrollIntoView({block:'center'})}
+    try{const v=await KC.versets(k.K.r,x.a,x.b,fichier);if(vue!=='lire'||!$('#km-texte'))return;texte=KC.lecture(k.K.r,x.a,x.b,v)+`<p class="km-doux">Texte : ${k.K.r==='h'?'Tanzil, Hafs':'KFGQPC, Warsh'}</p>`;$('#km-texte').innerHTML=texte;if(arretVoulu){arretVoulu=0;GESTES.arret()}const q=(mem.pos||{})[position()],e=q>x.a&&$(`[data-i="${q}"]`);if(e)reprendre(e)}
     catch{if($('#km-texte'))$('#km-texte').innerHTML=`<p class="km-note">Texte indisponible. Lisez ces versets dans votre Coran : <b dir="ltr">${p.exact}</b></p>`}
+  }
+  /* On revient au verset quitté. L'écriture arabe arrive après le texte et change sa hauteur : on se replace alors, sauf si la page a déjà défilé.
+     Ce mouvement-là n'est pas une lecture : il ne déplace pas le repère. */
+  function reprendre(e){
+    const va=()=>{dernier=Date.now();e.scrollIntoView({block:'center'})};va();const y=scrollY;
+    document.fonts.load('1em TC','بسم').then(()=>{if(e.isConnected&&scrollY===y)va()},()=>{});
   }
   function peindreLecture(){
     const moi=(k.K.me||[]).some(y=>y[0]===arg[0]&&y[1]===arg[1]);

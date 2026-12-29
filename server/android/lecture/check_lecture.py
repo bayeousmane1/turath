@@ -4,7 +4,7 @@ import json
 import re
 import struct
 
-from controles import THEMES, attendre as patienter, lisible, pose
+from controles import THEMES, attendre as patienter, ecriture_tardive, lisible, pose
 
 VOIX = 'https://verses.quran.foundation/Alafasy/mp3/'
 GARDE = 'turath-quran-private-v1'
@@ -577,7 +577,7 @@ def check_lecture(browser, route, entry, width, height, capture):
             p.keyboard.press('Escape')
         attendre("!document.querySelector('#q-modal')?.open")
         if mots:
-            assert texte('#status') == 'Note gardée.', texte('#status')
+            attendre("document.querySelector('#status').textContent.trim()==='Note gardée.'")
         assert js(notes) == (None if bouton else 'Une note commencée'), (mots, bouton, js(notes))
 
     # ---- Sans réseau : le lecteur dit qu'il attend, puis pourquoi le son n'est pas venu et quoi faire, en français ----
@@ -642,4 +642,35 @@ def check_lecture(browser, route, entry, width, height, capture):
     assert courant() == '1:2' and js('location.hash') == '#quran/1:2'
     assert not erreurs, erreurs
     p.close()
+
+    # ---- Rouvrir à un verset : il est à l'écran, et il y reste quand l'écriture arabe arrive. Le repère gardé ne bouge pas de lui-même ----
+    q = browser.new_page(viewport=dict(width=width, height=height), locale='fr-FR', service_workers='block', has_touch=True)
+    q.route('**/*', route)
+    arriver = ecriture_tardive(q)
+    q.goto(entry + '#quran/2:255', wait_until='commit')
+    patienter(q, "!!document.querySelector('#q-v-262')")
+    q.wait_for_timeout(300)
+    place = lambda: q.evaluate("[document.querySelector('.q-reader-head').getBoundingClientRect().bottom,document.querySelector('#q-v-262').getBoundingClientRect().top].map(Math.round)")
+    avant, page_avant = place(), q.evaluate('document.documentElement.scrollHeight')
+    arriver()
+    assert abs(q.evaluate('document.documentElement.scrollHeight') - page_avant) > height / 2, 'l’écriture change la hauteur de la page'
+    q.wait_for_timeout(900)
+    for tete, haut in (avant, place()):
+        assert tete - 4 <= haut < height * .62, ('le verset demandé est à l’écran', avant, place())
+    assert json.loads(q.evaluate(f"localStorage.getItem('{GARDE}')"))['last'] == '2:255', 'le repère a bougé tout seul'
+    # Qui a déjà fait défiler la page n'est pas ramené en arrière.
+    r = browser.new_page(viewport=dict(width=width, height=height), locale='fr-FR', service_workers='block', has_touch=True)
+    r.route('**/*', route)
+    arriver = ecriture_tardive(r)
+    r.goto(entry + '#quran/2:255', wait_until='commit')
+    patienter(r, "!!document.querySelector('#q-v-262')")
+    r.wait_for_timeout(300)
+    r.mouse.move(width / 2, height / 2)
+    r.mouse.wheel(0, 1500)
+    r.wait_for_timeout(300)
+    ou = r.evaluate('scrollY')
+    arriver()
+    assert abs(r.evaluate('scrollY') - ou) <= 2, 'la page a été reprise à la personne qui la faisait défiler'
+    q.close()
+    r.close()
     print(f'PASS page des versets {width}x{height}', flush=True)

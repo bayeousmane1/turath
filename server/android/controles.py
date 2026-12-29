@@ -57,11 +57,42 @@ def juste(page):
 
 # Une feuille refermée rend son pas d'historique, et ce retour n'est pas immédiat (pasDeFeuille, dans la coque).
 # Une personne ne peut rien faire dans cet intervalle, un essai si : avant de poursuivre, il attend que le retour soit arrivé.
-POSE = "!!document.querySelector('dialog[open]')||!['douas','douasLire','ecoute','carte','qasaid','calendrier','priere','oeuvres','atelier','coran','menu'].some(k=>(history.state||{})[k])"
+POSE = "!!document.querySelector('dialog[open]')||!['douas','douasLire','ecoute','carte','qasaid','calendrier','priere','oeuvres','atelier','coran','menu','livres','dollu','seance','studio','qibla','wird'].some(k=>(history.state||{})[k])"
 
 
 def pose(page):
     attendre(page, POSE)
+
+
+def ecriture_tardive(page):
+    """L'écriture arabe arrive après le texte et change la hauteur de la page. Le moteur de l'iPhone ne garde pas la place de lui-même : la page est mise dans le même cas.
+    À appeler avant d'ouvrir la page, sans attendre son chargement complet ; rend le geste qui fait arriver l'écriture."""
+    retenues = []
+    page.route('**/coran.woff2', lambda r: retenues.append(r))
+    page.add_init_script("addEventListener('DOMContentLoaded',()=>{document.body.style.overflowAnchor='none'})")
+
+    def arriver():
+        for _ in range(60):
+            if retenues:
+                break
+            page.wait_for_timeout(100)
+        assert retenues and not page.evaluate("document.fonts.check('1em TC','بسم')"), 'l’écriture est demandée, et n’est pas encore là'
+        while retenues:
+            retenues.pop().fallback()
+        attendre(page, "document.fonts.check('1em TC','بسم')")
+        page.wait_for_timeout(300)
+
+    return arriver
+
+
+def retour(page, feuille):
+    """La touche Retour du téléphone referme la feuille ouverte et laisse l'écran où il est ; le pas qu'elle avait pris est rendu."""
+    avant = page.evaluate("[location.hash,scrollY]")
+    assert page.evaluate("s=>{const d=document.querySelector(s);return !!d&&d.open}", feuille), (feuille, 'la feuille est ouverte')
+    page.go_back()
+    attendre(page, f"!document.querySelector({feuille!r})?.open")
+    pose(page)
+    assert page.evaluate("[location.hash,scrollY]") == avant, (feuille, 'on reste sur l’écran', avant, page.evaluate("[location.hash,scrollY]"))
 
 
 def poser_theme(page, theme):

@@ -180,7 +180,10 @@ async function lire(){
  try{const v=await KC.versets(k.r,c.a,c.b,charger);if(S.cur!==c||vue!=='lecture')return;texte=KC.lecture(k.r,c.a,c.b,v,lang)+`<p class="l-fin">${KV.badge('✓')}</p><p class="l-src">${t('source')} : ${k.r==='h'?'<a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>, Hafs':'KFGQPC, Warsh'}</p>`;zone('texte',texte);if(choixFin)marquer();reprendre()}
  catch(e){if(S.cur!==c||vue!=='lecture')return;const p=KC.portee(k.r,c.a,c.b,lang);zone('texte',`<p class="k-note">${t('texteKo')} <b dir="ltr">${p.exact}</b></p>`);setTimeout(()=>{if(S.cur===c&&vue==='lecture')lire()},6000)}
 }
-const reprendre=()=>{const p=S.pos[cle(S.cur)],e=p>S.cur.a&&$(`[data-i="${p}"]`);if(e)e.scrollIntoView({block:'center'})};
+const reprendre=()=>{const p=S.pos[cle(S.cur)],e=p>S.cur.a&&$(`[data-i="${p}"]`);if(!e)return;
+ /* L'écriture arabe arrive après le texte et change sa hauteur : on se replace alors, sauf si la page a déjà défilé. Ce mouvement ne déplace pas le repère. */
+ const va=()=>{der=Date.now();e.scrollIntoView({block:'center'})};va();const y=window.scrollY;
+ if(document.fonts)document.fonts.load('30px TC','\u0628').then(()=>{if(e.isConnected&&window.scrollY===y)va()},()=>{})};
 const ref=i=>KC.ref(S.k.r,i).join(':');
 function dessinerLecture(){
  const k=S.k,c=S.cur,p=KC.portee(k.r,c.a,c.b,lang),moi=(k.me||[]).some(x=>x[0]===c.n&&x[1]===c.a);

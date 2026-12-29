@@ -5,6 +5,8 @@ import re
 
 from playwright.sync_api import expect
 
+from controles import retour
+
 BRIDGE = """
 window.__qb=[];
 window.TurathQibla={postMessage(s){const o=JSON.parse(s);window.__qb.push(o);
@@ -147,7 +149,9 @@ def check_qibla(browser, route, entry, width, height, capture):
     qb.get_by_role('button', name='Vérifier et caler la boussole').click()
     expect(qb.locator('.qb-sheet')).to_contain_text('calée sur la lune')
     qb.get_by_role('button', name='Fermer').click()
-    # Coordonnées saisies à la main, avec contrôle.
+    # Coordonnées saisies à la main, avec contrôle. La touche Retour referme la feuille, sans quitter la Qibla.
+    qb.locator('.qb-place').click()
+    retour(page, '.qb-sheet')
     qb.locator('.qb-place').click()
     qb.get_by_text('Entrer des coordonnées').click()
     qb.get_by_label('Latitude').fill('95')

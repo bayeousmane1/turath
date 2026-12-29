@@ -71,7 +71,7 @@ def lecture(s):
              "function audioMessage(m){for(const el of document.querySelectorAll('#q-audio-message,#q-ecoute-dit'))el.textContent=m;n(m)}")
     s = once(s, "if(scroll)$('#q-v-'+i)?.scrollIntoView({block:'center',behavior:'instant'})}", 'if(scroll)montrer(i)}')
     s = once(s, 'box.innerHTML=readerMarkup();updateAudio()}', 'lu=0;box.innerHTML=readerMarkup();updateAudio()}')
-    s = once(s, "requestAnimationFrame(()=>$('#q-v-'+selected)?.scrollIntoView({block:'center',behavior:'instant'}));}", 'requestAnimationFrame(()=>montrer(selected));}')
+    s = once(s, "requestAnimationFrame(()=>$('#q-v-'+selected)?.scrollIntoView({block:'center',behavior:'instant'}));}", 'requestAnimationFrame(()=>placer(selected));}')
     s = once(s, "const time=t=>Number.isFinite(t)?`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`:'0:00';\n", '')
     # Sans réglage choisi, la sourate se poursuit seule d'un verset au suivant.
     s = once(s, "repeat:1,mode:'verse',follow:true", "repeat:1,mode:'chain',follow:true")

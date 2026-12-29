@@ -10,9 +10,11 @@ const corps=()=>$('#dl-corps');
 function erreur(err){if(!(err instanceof Error)||err.name!=='Error')console.error(err);notice(err?.message||'Une erreur est survenue.')}
 function dialogue(html){
  fermerDialogue();const d=document.createElement('dialog');d.id='dl-dialogue';d.className='dl-dialogue';
- d.innerHTML=html+`<button class="dl-fin dl-fermer" data-do="fermer">Fermer</button>`;document.body.append(d);d.showModal();return d
+ d.innerHTML=html+`<button class="dl-fin dl-fermer" data-do="fermer">Fermer</button>`;document.body.append(d);d.showModal();pasF.prendre();return d
 }
-const fermerDialogue=()=>$('#dl-dialogue')?.remove();
+const fermerDialogue=()=>{const d=$('#dl-dialogue');if(d){d.remove();pasF.rendre()}};
+// La touche Retour ferme la feuille, sans quitter l'écran.
+const pasF=pasDeFeuille('dollu',{get open(){return !!$('#dl-dialogue')},close(){$('#dl-dialogue')?.remove()}});
 function fermerVue(){clearTimeout(minuteur);if(vue){try{vue.fermer()}catch{}vue=null}}
 const aller=h=>{if(location.hash===h)mount('dollu');else location.hash=h};
 const lien=c=>R.LIEN+c;

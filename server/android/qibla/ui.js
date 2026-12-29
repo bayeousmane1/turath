@@ -479,8 +479,10 @@ const Qibla=(()=>{
   function sheet(kind,title,html){
     const d=$('.qb-sheet');if(!d)return;sheetKind=kind;
     d.innerHTML=`<div class="qb-sheet-in"><header><h2 id="qb-sheet-title">${title}</h2><button type="button" class="qb-round" data-qb="fermer" aria-label="Fermer">${ic('close')}</button></header>${html}</div>`;
-    if(!d.open)d.showModal();
+    if(!d.open){d.showModal();pasF.prendre()}
   }
+  // La touche Retour ferme la feuille, sans quitter l'écran.
+  const pasF=pasDeFeuille('qibla',{get open(){return !!$('.qb-sheet')?.open},close(){closeSheet()}});
   function closeSheet(kind){const d=$('.qb-sheet');if(d?.open&&(!kind||kind===sheetKind)){d.close();sheetKind='';if(walkRun)endWalk()}}
   const cityRow=(p,i,text='')=>{
     const near=C.landmark(places,p,found),by=near?', '+(near.km<60?C.near(near):'vers '+near.name):'';
@@ -575,7 +577,7 @@ const Qibla=(()=>{
     leave();root=document.querySelector('.qb');if(!root)return;
     load();view=VIEWS.some(v=>v[0]===id)?id:'boussole';zoom=1;gpsState='';
     root.addEventListener('click',click);root.addEventListener('submit',submit);root.addEventListener('input',ev=>{if(ev.target.type==='search')cities(ev.target.value)});
-    root.addEventListener('touchmove',touch,{passive:false});root.querySelector('.qb-sheet').addEventListener('close',()=>{sheetKind='';endWalk()});
+    root.addEventListener('touchmove',touch,{passive:false});root.querySelector('.qb-sheet').addEventListener('close',()=>{sheetKind='';endWalk();pasF.rendre()});
     document.addEventListener('visibilitychange',visible);addEventListener('resize',resize);
     start();repaint();let beat=0;slow=setInterval(()=>{if(view==='boussole'||++beat%10===0)slowPaint()},2000);
     // Une position GPS de plus d'une heure se rafraîchit sans rien demander.

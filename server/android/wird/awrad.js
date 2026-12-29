@@ -63,7 +63,7 @@ const WirdSpace=(()=>{
  async function mount(container,embedded=null){
    release();const gen=++token;
    if(!container){root=null;return}
-   root=container;standalone=!!embedded;load();day=C.iso();notice='';sel=stage=preview=editSource=null;draft=reprendre();search='';logOffset=0;
+   root=container;standalone=!!embedded;profond=false;load();day=C.iso();notice='';sel=stage=preview=editSource=null;draft=reprendre();search='';logOffset=0;
    root.innerHTML='<div class="wr-splash">Ouverture de tes wirds…</div>';
    const local=embedded?await C.unpack(embedded):[];
    let added=[];
@@ -127,7 +127,7 @@ const WirdSpace=(()=>{
    const cur=mem.chosen?followed():'';
    const opt=(v,icon,h,p)=>btn('choose',`<span class="wr-emblem">${ic(icon)}</span><span class="wr-flex"><b>${h}</b><small>${p}</small></span>${cur===v?'<strong>Choisi</strong>':ic('right',17)}`,v,'entry'+(cur===v?' current':''));
    return `${mem.chosen?back(previous==='choose'?'home':previous,'Retour'):''}<div class="wr-hero">${art('intent')}<div><div class="wr-tag">${mem.chosen?'Mode de suivi':'Avant de commencer'}</div><h1>Comment veux-tu lire tes wirds ?</h1><p>Tu peux changer d’avis à tout moment dans les réglages.</p></div></div>
-    <div class="wr-block wr-choose">${opt('read','book','Lire seulement','Aucun compteur conservé ni calendrier. Tu peux compter pendant la lecture : rien n’est enregistré.')}
+    <div class="wr-block wr-choose">${opt('read','book','Lire seulement','Ni calendrier ni historique. Seule la lecture en cours est gardée sur cet appareil, pour la reprendre.')}
     ${opt('device','log','Suivre sur cet appareil','Compteurs, reprises et séances terminées restent sur cet appareil uniquement.')}
     ${opt('account','sync','Suivre sur tous mes appareils','Avec ton compte Tawfeex. Ta progression part seulement quand tu touches « Synchroniser ».')}</div>
     <p class="wr-foot">Ni classement ni série à tenir. Les textes restent lisibles hors connexion, quel que soit ton choix.</p>`;
@@ -216,7 +216,7 @@ const WirdSpace=(()=>{
      ${resumeCard()}
      <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Rechercher un wird, une voie, un passage" value="${e(search)}">
      <div id="wr-items">${libraryList()}</div>
-     <div class="wr-import">${importer()}<small>Carnet TURÂTH reçu en privé (JSON).</small></div>
+     <div class="wr-import">${importer()}<small>Carnet TURÂTH reçu en privé.</small></div>
      <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
  }
  function about(b){
@@ -423,7 +423,7 @@ function contents(){
      ${x.clone?'<div class="wr-note">Copie du texte seul. Les fac-similés, les alertes et le suivi ne sont pas repris. Vérifie chaque passage avant de le conserver.</div>':''}
      ${btn('draft','Vérifier mon wird '+ic('next',16),'','gold wide creer')}
      ${btn('pas-vide','Effacer ce brouillon','','plain wide'+(entame()?'':' absent'))}
-     <div class="wr-recu"><div><b>Tu as reçu un wird ?</b><small>Un fichier TURÂTH (JSON), reçu en privé.</small></div>${importer()}</div>`;
+     <div class="wr-recu"><div><b>Tu as reçu un wird ?</b><small>Un fichier TURÂTH, reçu en privé.</small></div>${importer()}</div>`;
  }
  function confirmImport(){
    const mien=!!stage.mien;
@@ -510,7 +510,15 @@ function contents(){
    }
    if(notice){alertUser(notice);notice=''}
  }
- function go(k){tab=k;paint()}
+ // La touche Retour fait ce que fait la flèche de l'écran : on ne quitte les wirds que depuis leurs quatre onglets.
+ let profond=false,pasW=null;
+ function suivre(){
+   if(standalone||typeof pasDeFeuille!=='function')return;
+   pasW||=pasDeFeuille('wird',{get open(){return profond&&!!root?.isConnected},close(){profond=false;(root.querySelector('.wr-body :is([data-w="back"],[data-w="return"],[data-w="leave"])')||root.querySelector('.wr-body [data-w="mat"]'))?.click();suivre()}});
+   const fond=!['home','log','shelf','edit'].includes(tab);
+   if(fond&&!profond){profond=true;pasW.prendre()}else if(!fond&&profond){profond=false;pasW.rendre()}
+ }
+ function go(k){tab=k;paint();suivre()}
  async function importFile(file){
    const gen=token;
    C.need(file.size<=8*1024*1024,'Ce fichier dépasse 8 Mio.');

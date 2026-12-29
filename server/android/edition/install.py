@@ -17,8 +17,8 @@ from stage import stage  # noqa: E402
 LIVRES = [f'../livres/{n}.js' for n in ('coeur', 'formats', 'magasin', 'planches', 'ui')]
 WIRDS = [f'../wird/{n}.js' for n in ('engine', 'library', 'awrad')]
 MODULES = ['famille.js', 'affichage.js', 'sauvegarde.js', 'reglages.js', 'accueil.js', 'carnet.js', *LIVRES, *WIRDS, 'wirds.js']
-# La seule adresse écrite dans ces modules est celle de l'application elle-même, sur Android.
-PERMIS = {'../wird/awrad.js': ('https://appassets.androidplatform.net',)}
+# Les seules adresses écrites dans ces modules : celle de l'application elle-même, sur Android, et la page « Confidentialité » du site.
+PERMIS = {'../wird/awrad.js': ('https://appassets.androidplatform.net',), 'reglages.js': ('https://bayeousmane1.github.io/turath/confidentialite/',)}
 STYLES = ['edition.css', 'stage.css', 'famille.css', '../livres/livres.css', '../wird/awrad.css']
 # Les outils d'atelier de la première version ne font plus partie de l'application.
 RETIRES = '''core storage studio-core learn-core practice-core heritage-core backup-core media-store demo-media learn-demo studio learn heritage research-core

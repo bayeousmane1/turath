@@ -268,6 +268,10 @@ def check_wird(page,entry,width,capture):
         photo('Chapelet')
         expect(q('.wr-count strong')).to_have_text('1')
         # La place se garde à chaque compte : le bouton Retour du téléphone, ou l'application fermée, ne la perdent pas.
+        # De la lecture, Retour ramène à la liste, comme la flèche de l'écran ; de la liste, il quitte les wirds.
+        page.go_back()
+        expect(q('.wr-wcard')).to_have_count(2)
+        expect(q('.wr-resume')).to_be_visible()
         page.go_back()
         page.locator('.t-short a[href="#wirds"]').click()
         click('resume')

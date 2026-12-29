@@ -228,8 +228,10 @@ const Livres=(()=>{
   }
 
   /* ---- Les feuilles qui montent du bas ---- */
-  function feuille(html){const d=$('#lr-feuille');d.innerHTML=`<button type="button" class="lr-fermer" data-lr="fermer" aria-label="Fermer">${icon('close',20)}</button>${html}`;d.onclose=refermee;if(!d.open)d.showModal();return d}
+  function feuille(html){const d=$('#lr-feuille');d.innerHTML=`<button type="button" class="lr-fermer" data-lr="fermer" aria-label="Fermer">${icon('close',20)}</button>${html}`;d.onclose=()=>{refermee();pasF.rendre()};if(!d.open){d.showModal();pasF.prendre()}return d}
   const fermer=()=>$('#lr-feuille')?.close();
+  // La touche Retour ferme la feuille, sans quitter l'écran.
+  const pasF=pasDeFeuille('livres',{get open(){return !!$('#lr-feuille')?.open},close(){fermer()}});
   const court=(p,n=110)=>{const t=p[0].replace('\n',' … ');return t.length>n?t.slice(0,n).trimEnd()+'…':t};
   function surPassage(i){
     const {f}=lecture,p=lecture.l?.[i],m=f.signets.includes(i);lecture.choisi=i;

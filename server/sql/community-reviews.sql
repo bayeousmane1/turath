@@ -1,8 +1,8 @@
--- Avis sur les vendeurs du Cercle.
+-- Avis sur les vendeurs de Tawfeex.
 -- Seul l'acheteur d'une réservation terminée peut noter le vendeur, une fois par réservation.
--- Il peut modifier ou retirer son avis ; l'équipe peut retirer un avis abusif.
+-- Il peut modifier ou retirer son avis ; chaque membre peut signaler celui d'un autre, et l'administration le retirer.
 -- Lecture publique : la note moyenne et les derniers avis d'un vendeur.
--- À exécuter après community-market.sql. Annulation : community-reviews-revert.sql.
+-- À exécuter après community-market.sql et community-invitations-rich-chat.sql. Se relance sans rien perdre. Annulation : community-reviews-revert.sql.
 
 create table if not exists turath_private.market_reviews(
  order_id uuid primary key references turath_private.market_orders(id) on delete cascade,
@@ -35,12 +35,17 @@ begin
    'count',(select count(*) from turath_private.market_reviews where seller=s),
    'average',(select round(avg(stars)::numeric,1) from turath_private.market_reviews where seller=s),
    'items',coalesce((select jsonb_agg(x order by x->>'created' desc) from (
-     select jsonb_build_object(
+     select jsonb_strip_nulls(jsonb_build_object(
       'stars',r.stars,'body',r.body,'created',r.created,'mine',(u is not null and r.buyer=u),
+      -- Un membre peut signaler l'avis d'un autre (son auteur : a) ; l'administration le retire (sa réservation : o).
+      'a',case when turath_private.is_member() and r.buyer<>u then r.buyer end,'o',case when turath_private.is_staff() then r.order_id end,
       -- Les visiteurs sans compte ne voient que l'initiale de l'auteur de l'avis.
-      'display_name',case when u is null then left(p.display_name,1)||'.' else p.display_name end) x
+      'display_name',case when u is null then left(p.display_name,1)||'.' else p.display_name end)) x
      from turath_private.market_reviews r join public.community_profiles p on p.user_id=r.buyer
-     where r.seller=s order by r.created desc limit 20) q),'[]'::jsonb));
+     -- L'avis d'une personne exclue, ou bloquée d'un côté ou de l'autre, ne se lit plus ; sa note compte tant qu'il n'est pas retiré.
+     where r.seller=s and (exists(select from turath_private.community_members m where m.user_id=r.buyer and m.revoked_at is null) or exists(select from turath_private.staff_roles t where t.user_id=r.buyer))
+      and not exists(select from public.community_blocks b where (b.blocker_id=u and b.blocked_id=r.buyer) or (b.blocker_id=r.buyer and b.blocked_id=u))
+     order by r.created desc limit 20) q),'[]'::jsonb));
  end if;
  if u is null then raise exception 'sign in required' using errcode='42501'; end if;
  if p_action='mine' then

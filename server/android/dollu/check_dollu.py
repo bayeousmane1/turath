@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from controles import THEMES, attendre as patienter, lisible, poser_theme
+from controles import THEMES, attendre as patienter, lisible, poser_theme, retour
 from livres.check_livres import pdf, png
 
 LIEN = 'https://bayeousmane1.github.io/turath/d/#'
@@ -240,6 +240,8 @@ def check_dollu(browser, route, entry, width, height, capture):
 
     # Un lecteur rejoint par le code : il suit le guide, peut s'en détacher, puis le rejoindre.
     p.wait_for_selector('.dl-heros h2')
+    p.locator('#dl .dl-tete [data-do="rejoindre"]').click()
+    retour(p, '#dl-dialogue')
     p.locator('#dl .dl-tete [data-do="rejoindre"]').click()
     p.fill('#dl-dialogue input[name=c]', 'pas un code')
     p.locator('#dl-dialogue form button').click()

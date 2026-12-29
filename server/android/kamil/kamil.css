@@ -24,6 +24,7 @@ html[data-theme=ivory] body[data-space=kamil]{background:#fbf6ea}
 
 /* Boutons */
 :is(.km,.km-f) :is(.k-or,.k-vert,.km-contour,.km-verre){display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 20px;border-radius:99px;font-weight:700;text-align:center;text-decoration:none;line-height:1.2}
+#km-va{display:inline-flex;align-items:center;gap:9px}
 :is(.km,.km-f) .k-or{background:linear-gradient(180deg,#f7e0a3,#dcae55 55%,#c4903a);color:#3a2705;border:1px solid #a87527}
 :is(.km,.km-f) .k-vert{color:#fdf4dc;background:linear-gradient(180deg,#17805f,#0b4a3b);border:1px solid #cfa04a}.km .k-vert svg,.km-f .k-vert svg{width:20px;height:20px;fill:none;stroke:#f3cf7e;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 :is(.km,.km-f) .km-contour{border:1.5px solid #cfa04a;background:var(--k-carte);color:var(--k-vert)}

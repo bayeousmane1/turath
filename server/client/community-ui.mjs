@@ -78,7 +78,8 @@ function form(fields,label,fn){
 }
 function hero(k,t,d){return h('section',{class:'hero'},p(k,'eyebrow'),h('h1',{},t),p(d));}
 // Les règles de Tawfeex : lues avant de rejoindre, relues depuis « Compte et données ».
-const REGLES=['Publie seulement tes propres contenus, ou des extraits que tu as le droit de partager.',
+const REGLES=['Tu es adulte, ou un parent est d’accord pour que tu sois sur Tawfeex.',
+ 'Publie seulement tes propres contenus, ou des extraits que tu as le droit de partager.',
  'Ni insulte, ni haine, ni harcèlement, ni menace.',
  'Aucun contenu sexuel ou violent, et rien que la loi interdit.',
  'Ni publicité, ni arnaque, ni demande d’argent.',
@@ -663,7 +664,10 @@ async function sellerReviews(seller,name){
  const avg=Number(r.average).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
  sheet('Avis sur '+name,[invente?p('Un compte et des avis inventés, pour montrer.','muted'):null,
   h('p',{class:'mk-rating-sum'},h('strong',{},avg),' sur 5 · '+r.count+' avis'),
-  ...r.items.map(x=>card(row(h('span',{class:'mk-stars','aria-label':x.stars+' sur 5'},starText(x.stars)),p(R.sansMention(x.display_name)+(x.mine?' (toi)':'')+(invente?'':' · '+new Date(x.created).toLocaleDateString('fr-FR')),'muted')),x.body?p(x.body):null)),
+  ...r.items.map(x=>card(row(h('span',{class:'mk-stars','aria-label':x.stars+' sur 5'},starText(x.stars)),p(R.sansMention(x.display_name)+(x.mine?' (toi)':'')+(invente?'':' · '+new Date(x.created).toLocaleDateString('fr-FR')),'muted')),x.body?p(x.body):null,
+   // Un avis blessant se signale comme le reste ; l'équipe reçoit son texte avec le motif, et l'administration peut le retirer.
+   invente||!x.a&&!x.o?null:row(x.a?button('Signaler',()=>tw.plainte('L’équipe lira cet avis et ton motif.',m=>api.tawfeex('signaler',{quoi:'membre',id:x.a,motif:'Avis sur '+name+(x.body?' : « '+Array.from(x.body).slice(0,90).join('')+' »':'')+'. '+m})),'puce'):null,
+    x.o&&!x.mine?button('Retirer',async()=>{if(!await confirmer('Retirer cet avis ?','Il disparaît, et sa note ne compte plus.','Retirer'))return;await api.reviews('remove',{order:x.o});closeSheets();message('L’avis est retiré.');},'puce'):null))),
   p('Seuls les acheteurs dont la remise est confirmée peuvent laisser un avis.','muted')],'tw-feuille');
 }
 // Ask up to five members to answer a question; they see it in their Activité.

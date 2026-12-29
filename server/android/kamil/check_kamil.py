@@ -7,6 +7,8 @@ import time
 
 from playwright.sync_api import expect
 
+from controles import attendre, ecriture_tardive
+
 HERE = Path(__file__).resolve().parent
 BASE = 'https://bayeousmane1.github.io/turath/k/'
 IP = 'http://192.168.43.1:8080/'
@@ -26,7 +28,51 @@ def jeton(nom):
     return str(nom).ljust(24, '_')
 
 
+def place_gardee(browser, route, entry, width, height):
+    """Une part quittée en cours de lecture se rouvre au même verset, même si l'écriture arabe arrive après le texte ; et le repère ne bouge pas de lui-même."""
+    contexte = browser.new_context(viewport={'width': width, 'height': height}, locale='fr-FR', timezone_id='Africa/Dakar', service_workers='block', has_touch=True)
+    contexte.set_default_timeout(6000)
+
+    def ouvrir():
+        page = contexte.new_page()
+        page.route('**/*', route)
+        page.add_init_script(PONT)
+        return page
+
+    page = ouvrir()
+    page.goto(entry + '#kamil')
+    bornes = json.loads((HERE / 'bornes.json').read_text())['hafs']['juz']
+    code = page.evaluate('d=>__km.serveur("new",d)', {'admin': jeton('chef'), 't': 'Kamil du Daara', 'r': 'h', 'm': 'juz', 's': bornes, 'g': 1, 'i': 0})['c']
+    page.locator('#km-c').fill(code)
+    page.get_by_role('button', name='Rejoindre').click()
+    page.locator('.km [data-k="prendre"]').first.click()
+    page.wait_for_selector('#km-texte [data-i]')
+    page.evaluate('document.fonts.ready')
+    n = page.evaluate("document.querySelectorAll('#km-texte [data-i]').length")
+    vise = page.evaluate("n=>{const e=document.querySelectorAll('#km-texte [data-i]')[n];e.scrollIntoView({block:'center'});return +e.dataset.i}", n * 2 // 3)
+    page.wait_for_timeout(1000)
+    repere, adresse = page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('turath.kamil.1')).pos)"), page.url
+    assert str(vise)[:-1] in repere, (vise, repere)
+    # L'application est fermée, puis rouverte sans réseau.
+    page.close()
+    page = ouvrir()
+    page.add_init_script('__km.coupe=true')
+    arriver = ecriture_tardive(page)
+    page.goto(adresse, wait_until='commit')
+    attendre(page, f"!!document.querySelector('#km-texte [data-i=\"{vise}\"]')")
+    page.wait_for_timeout(300)
+    ou = lambda: page.evaluate("i=>{const r=document.querySelector(`#km-texte [data-i=\"${i}\"]`).getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]}", vise)
+    avant = ou()
+    arriver()
+    page.wait_for_timeout(1000)
+    for haut, bas in (avant, ou()):
+        assert bas > 60 and haut < height - 110, ('le verset quitté est à l’écran', avant, ou())
+    assert page.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('turath.kamil.1')).pos)") == repere, 'le repère a bougé tout seul'
+    contexte.close()
+
+
 def check_kamil(browser, route, entry, width, height, capture):
+    place_gardee(browser, route, entry, width, height)
     page = browser.new_page(viewport={'width': width, 'height': height}, locale='fr-FR', timezone_id='Africa/Dakar', service_workers='block', has_touch=True)
     page.set_default_timeout(6000)
     erreurs, defauts = [], []

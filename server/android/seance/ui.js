@@ -24,9 +24,11 @@ const corps=()=>$('#sn-corps');
 function erreur(err){if(!(err instanceof Error)||err.name!=='Error')console.error(err);notice(err?.message||'Une erreur est survenue.')}
 function dialogue(html){
  fermerDialogue();const d=document.createElement('dialog');d.id='sn-dialogue';d.className='sn-dialogue';
- d.innerHTML=html+`<button class="sn-fin sn-fermer" data-do="fermer">Fermer</button>`;document.body.append(d);d.showModal();return d
+ d.innerHTML=html+`<button class="sn-fin sn-fermer" data-do="fermer">Fermer</button>`;document.body.append(d);d.showModal();pasF.prendre();return d
 }
-const fermerDialogue=()=>$('#sn-dialogue')?.remove();
+const fermerDialogue=()=>{const d=$('#sn-dialogue');if(d){d.remove();pasF.rendre()}};
+// La touche Retour ferme la feuille, sans quitter l'écran.
+const pasF=pasDeFeuille('seance',{get open(){return !!$('#sn-dialogue')},close(){$('#sn-dialogue')?.remove()}});
 const aller=h=>{if(location.hash===h)mount('seance');else location.hash=h};
 const tete=(titre,retour,droite='')=>`<div class="sn-tete"><a class="sn-rond" href="${retour}" aria-label="Retour">${ic('retour',22)}</a><h1>${esc(titre)}</h1>${droite}</div>`;
 const copie=x=>JSON.parse(JSON.stringify(x));

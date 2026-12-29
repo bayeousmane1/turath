@@ -21,7 +21,7 @@ from (values
  (8,'community-admin-books.sql','t','turath_private.editorial_inbox',null,null),
  (9,'community-practice.sql','s','turath_reader',null,null),
  (10,'community-open.sql','t','turath_private.open_settings',null,null),
- (11,'community-reviews.sql','t','turath_private.market_reviews',null,null),
+ (11,'community-reviews.sql','t','turath_private.market_reviews','public.community_reviews','community_blocks'),
  (12,'community-ask.sql','t','turath_private.answer_requests','public.community_ask','revoked_at'),
  (13,'community-garde.sql','t','turath_private.garde_plafonds',null,null),
  (14,'community-wird-catalog.sql','t','turath_private.wird_catalog','public.community_wirds','garde_passe'),

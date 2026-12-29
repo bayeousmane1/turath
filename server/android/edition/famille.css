@@ -14,7 +14,7 @@ html:not([data-theme=emerald],[data-theme=lapis]) .fam-eyebrow{color:var(--gold)
 .fam-tile small{font-size:16px;color:#cfe3db}
 .fam-icon{display:grid;color:#e9c987}
 .fam-tile .fam-icon svg{width:clamp(40px,8vw,58px);height:auto}
-.fam-quiet{display:inline-block;margin-top:26px;padding:10px;color:inherit;opacity:.65;font-size:14px}
+.fam-quiet{display:inline-block;margin-top:26px;padding:10px;color:inherit;opacity:.8;font-size:14px}
 .fam-setup{text-align:left;max-width:640px}
 .fam-setup p{font-size:17px;line-height:1.55}
 .fam-setup fieldset{min-width:0;border:0;padding:0;margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
@@ -23,7 +23,7 @@ html:not([data-theme=emerald],[data-theme=lapis]) .fam-eyebrow{color:var(--gold)
 .fam-pick input{width:24px;height:24px;flex:none}
 .fam-pick .fam-icon{color:#a7843f}
 .fam-pick span{display:flex;flex-direction:column}
-.fam-pick small{opacity:.75}
+.fam-pick small{font-size:14px}
 .fam-setup button{min-height:52px;padding:12px 24px;border-radius:99px;border:0;background:#0d4a40;color:#fff7e2;font-size:17px;font-weight:700}
 .fam-gate{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:22px}
 .fam-gate input{width:5.5ch;margin-left:10px;font-size:22px;padding:8px 10px;border-radius:12px;border:1px solid #9bb7ad}
@@ -77,5 +77,10 @@ html.lv-bold [lang=ar]{font-weight:inherit}
 .lv-sample{font-size:20px;line-height:1.7;margin:8px 0}
 .lv-sample[lang=ar]{font-family:'Noto Naskh Arabic','Amiri',serif;font-size:30px;text-align:center}
 html.lv-zoom #wird-space .wr-top>*{white-space:nowrap}
+/* Dans une carte étroite, le texte passe sous l'icône plutôt que de couper ses mots ; dans le bandeau des wirds, il prend toute la largeur. */
+html.lv-zoom .t-entry{flex-wrap:wrap}html.lv-zoom .t-entry>span:not(.t-disc){flex:1 1 7.5em}
+/* Sur un petit téléphone, le titre de l'écran passe sur toute la largeur plutôt que de se couper lettre par lettre. */
+@media(max-width:400px){html.lv-zoom .q-hero{grid-template-columns:minmax(0,1fr)}html.lv-zoom .q-arch{display:none}html.lv-zoom :is(.pt-tete,.cl-tete){flex-wrap:wrap}html.lv-zoom .cl-tete{justify-content:space-between}html.lv-zoom :is(.pt-tete h1,.cl-tete>div){flex:1 0 100%;order:1}}
+html.lv-zoom #wird-space .wr-hero>div{max-width:none}@media(max-width:520px){html.lv-zoom #wird-space .wr-hero .wr-art{opacity:.28}}
 /* La date et « Rechercher » passent l'un sous l'autre, plutôt que de couper la date en trois lignes. */
 html.lv-zoom .t-day{flex-wrap:wrap}

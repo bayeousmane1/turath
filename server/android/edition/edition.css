@@ -345,6 +345,7 @@ html.lv-zoom #t-domains button{flex:none;white-space:nowrap}
 html:not([data-theme=ivory]) .rg-ligne input[role=switch]:checked:after{background:#0b2a25}
 .rg-pied{margin:34px 0 0;text-align:center;color:var(--muted);font-size:14px}
 .rg-pied a{color:inherit}
+.q-top .q-back,.rg-pied a{display:inline-flex;align-items:center;min-height:44px}
 /* Le menu, par familles */
 #main-nav p{grid-column:1/-1;margin:18px 0 4px;padding:0 8px;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:var(--gold)}
 .sidebar-foot{margin:14px 8px;font-size:12px;color:var(--muted)}

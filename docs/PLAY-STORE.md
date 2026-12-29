@@ -70,17 +70,20 @@ Google déconseille les mots de prix ou de classement (« gratuit », « meilleu
 
 ## 5. Sécurité des données
 
-Ne se déclare que ce qui quitte l'appareil vers le serveur de TURÂTH. La position, la récitation au micro, l'image de la caméra, les notes, les wirds, le carnet de douas et les livres restent sur l'appareil : ils ne se déclarent pas.
+Ne se déclare que ce qui quitte l'appareil vers le serveur de TURÂTH. La position, la récitation au micro, l'image de la caméra, les notes et le carnet de douas restent sur l'appareil : ils ne se déclarent pas. Les wirds et les livres non plus, sauf ce que l'utilisateur envoie lui-même : la progression de ses wirds vers son compte, les pages d'un Dollu qu'il partage.
 
 | Donnée | Collectée | Obligatoire | Pour quoi |
 |---|---|---|---|
 | Adresse e-mail | Oui, si un compte Tawfeex est ouvert | Non | Gestion du compte |
+| Identifiant utilisateur | Oui, si un compte Tawfeex est ouvert | Non | Gestion du compte |
 | Nom | Oui : nom affiché sur Tawfeex, nom donné à un Kamil ou à un Dollu | Non | Fonctionnement de l'application |
 | Numéro de téléphone | Oui, si l'organisateur d'un Kamil le demande | Non | Fonctionnement de l'application |
 | Messages dans l'application | Oui, sur Tawfeex | Non | Fonctionnement de l'application |
 | Photos et vidéos | Oui : celles que l'utilisateur joint à une publication ou à une réponse de Tawfeex | Non | Fonctionnement de l'application |
 | Enregistrements vocaux | Oui : les voix qu'il enregistre et publie sur Tawfeex | Non | Fonctionnement de l'application |
 | Autres contenus créés par l'utilisateur | Oui : publications, réponses et avis de Tawfeex, titres et textes d'un Kamil, d'un Dollu, d'une Séance | Non | Fonctionnement de l'application |
+| Autres actions | Oui : ce qu'il aime, garde, suit ou réserve sur Tawfeex, et la progression de ses wirds s'il l'envoie | Non | Fonctionnement de l'application |
+| Fichiers et documents | Oui, s'il partage un Dollu : les pages de ses textes | Non | Fonctionnement de l'application |
 | Identifiants de l'appareil ou autres | Oui : un repère tiré au hasard par appareil, et un compteur de demandes | Oui | Fonctionnement, sécurité |
 
 - Données partagées avec des tiers : **non**. L'hébergeur et le service d'e-mails travaillent pour TURÂTH.

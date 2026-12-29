@@ -8,6 +8,8 @@ import zlib
 
 from playwright.sync_api import expect
 
+from controles import retour
+
 LIGNES = [
     ('الدرس الأول سفر', 'ad-dars al-awwal safar', 'Première ligne inventée'),
     ('الدرس الثاني نهر', 'ad-dars ath-thani nahr', 'Deuxième ligne inventée'),
@@ -142,11 +144,11 @@ def check_livres(browser, route, entry, width, height, capture):
     expect(page.locator('.lr-note')).to_have_text('À relire <b>demain</b>')
     # Une note commencée se garde quand la feuille se ferme sans « Garder ». Un champ vidé n'efface rien : « Effacer la note » le fait.
     premiere = page.locator('.lr-note').first
-    for mots in ('Commencée puis quittée', ''):
+    for mots, quitter in (('Commencée puis quittée', lambda: retour(page, '#lr-feuille')), ('', lambda: page.keyboard.press('Escape'))):
         lignes.nth(0).locator('.lr-x').click()
         feuille.get_by_role('button', name='Ma note' if not mots else 'Note').click()
         page.locator('#lr-note textarea').fill(mots)
-        page.keyboard.press('Escape')
+        quitter()  # la touche Retour du téléphone, ou Échap
         expect(feuille).to_be_hidden()
         expect(page.locator('.lr-note')).to_have_count(2)
         expect(premiere).to_have_text('Commencée puis quittée')
@@ -163,6 +165,9 @@ def check_livres(browser, route, entry, width, height, capture):
     expect(page.locator('#lr-corps .lr-tr')).to_have_count(0)
     feuille.get_by_label('Traduction').check()
     feuille.get_by_role('button', name='Fermer').click()
+    page.get_by_role('button', name='Chercher dans ce livre').click()
+    page.locator('#lr-mots').fill('نهر')
+    retour(page, '#lr-feuille')
     page.get_by_role('button', name='Chercher dans ce livre').click()
     page.locator('#lr-mots').fill('نهر')
     feuille.locator('.lr-ligne').click()

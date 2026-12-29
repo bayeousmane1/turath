@@ -120,6 +120,42 @@ def main():
         server.kill()
 
 
+def late(phone):
+    """L'écriture arabe arrive après le texte et change la hauteur de la page. Le moteur de l'iPhone ne garde pas la place de lui-même : la page est mise dans le même cas, et rouvre pourtant au bon verset."""
+    code = kamil()[0]
+    page = phone(f'#{code}')
+    page.wait_for_selector('.k-carte')
+    page.evaluate("document.querySelector('[data-f=prendre]').click()")
+    page.wait_for_selector('.kl-texte')
+    page.evaluate("document.fonts.load('30px TC','\u0628')")
+    a, n = page.evaluate("(()=>{const l=document.querySelectorAll('#texte [data-i]');return [+l[0].dataset.i,l.length]})()")
+    want = a + n * 2 // 3
+    page.evaluate("i=>document.querySelector(`[data-i=\"${i}\"]`).scrollIntoView({block:'center'})", want)
+    page.wait_for_timeout(900)
+    kept = page.evaluate("Object.values(localStorage).join().match(/\"pos\":\\{[^}]*\\}/)[0]")
+    # La page est fermée, puis rouverte : un simple rechargement laisserait le navigateur remettre la place lui-même.
+    held, address, context = [], page.url, page.context
+    page.close()
+    page = context.new_page()
+    page.route('**/coran.woff2', lambda r: held.append(r))
+    page.add_init_script("addEventListener('DOMContentLoaded',()=>{document.body.style.overflowAnchor='none'})")
+    page.goto(address, wait_until='commit')
+    page.wait_for_selector('.kl-texte')
+    page.wait_for_timeout(400)
+    assert held and not page.evaluate("document.fonts.check('30px TC','\u0628')")
+    tall = page.evaluate('document.documentElement.scrollHeight')
+    while held:
+        held.pop().fallback()
+    until(page, "document.fonts.check('30px TC','\u0628')")
+    page.wait_for_timeout(1100)
+    assert abs(page.evaluate('document.documentElement.scrollHeight') - tall) > 400
+    box = page.evaluate("i=>{const r=document.querySelector(`[data-i=\"${i}\"]`).getBoundingClientRect();return [r.top,r.bottom,innerHeight]}", want)
+    assert box[1] > 80 and box[0] < box[2] - 120, (want, box)
+    assert page.evaluate("Object.values(localStorage).join().match(/\"pos\":\\{[^}]*\\}/)[0]") == kept, 'le repère a bougé tout seul'
+    context.close()
+    print('PASS réouverture au bon verset, même quand l’écriture arabe arrive en retard')
+
+
 def reading(browser, phone):
     """Prendre, lire, valider, passer le relais, avec et sans réseau."""
     # Deux personnes appuient sur la même part au même instant : une seule l'obtient.
@@ -243,6 +279,7 @@ def reading(browser, phone):
     capture(c, 'warsh')
     ask('/coupe?0')
     print('PASS réouverture hors connexion au même verset, texte Warsh exact')
+    late(phone)
 
     # Kamils en boucle, pause, clôture, code inconnu, billet imprimé.
     code, admin, starts = kamil(mode='manzil', goal=0, starts=[1, 670, 1365, 2030, 2933, 3789, 4631])

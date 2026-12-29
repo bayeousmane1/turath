@@ -45,7 +45,7 @@ const Reglages=(()=>{
       <div class="rg-carte">${bascule('phonetic','Phonétique','L’afficher quand le texte en contient une')}${bascule('translation','Traduction','L’afficher sous chaque passage')}</div>
       <h2 class="rg-titre">Confort</h2>
       <div class="t-grid">${utility('affichage','loupe','Affichage','Agrandir, renforcer le contraste')}${utility('famille','famille','Mode familial','Un accueil en trois grands boutons')}</div>
-      <p class="rg-pied">TURÂTH 0.9.0 · <a href="#quran/about">Sources et licences</a></p></section>`;
+      <p class="rg-pied">TURÂTH 0.9.0 · <a href="#quran/about">Sources et licences</a> · <a href="https://bayeousmane1.github.io/turath/confidentialite/" rel="noopener">Confidentialité</a></p></section>`;
   }
 
   async function sauver(){

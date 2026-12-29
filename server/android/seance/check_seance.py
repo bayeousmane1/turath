@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from controles import THEMES, attendre as patienter, lisible, poser_theme
+from controles import THEMES, attendre as patienter, lisible, poser_theme, retour
 from kamil.check_kamil import PONT as PONT_KAMIL  # le serveur du Khatm Kamil, joué dans la page : le détour de la fiche y crée un vrai Kamil
 
 SITE = 'https://bayeousmane1.github.io/turath/'
@@ -278,7 +278,7 @@ def check_seance(browser, route, entry, width, height, capture):
     assert js("(()=>{const r=document.querySelector('#sn-dialogue [data-do=partir]').getBoundingClientRect();return r.height>=44})()"), 'le bouton du détour se touche sans viser'
     lisible(p, '#sn-dialogue', ('détour', width))
     tient('détour')
-    geste('fermer', dans='#sn-dialogue')
+    retour(p, '#sn-dialogue')
     assert repere() is None, 'ouvrir la feuille ne laisse aucun repère'
     partir()
     r = repere()

@@ -8,7 +8,7 @@ import re
 import wave
 import zipfile
 
-from controles import THEMES, attendre, lisible, poser_theme
+from controles import THEMES, attendre, lisible, poser_theme, retour
 from livres.check_livres import pdf, png
 from studio.check_tranches import check_tranches
 
@@ -434,11 +434,12 @@ def check_studio(browser, route, entry, width, height, capture):
     p.evaluate("location.hash='studio'")
     p.wait_for_selector('.st-projet')
     assert '5 pages' in texte('.st-projet') and '1 retour à travailler' in texte('.st-projet')
-    # La touche Retour d'Android (Échap ici) referme la feuille pour de bon.
-    p.locator('.st-projet [data-st^="menu:"]').click()
-    p.wait_for_selector('#st-dialogue[open]')
-    p.keyboard.press('Escape')
-    attendre(p, "!document.querySelector('#st-dialogue')")
+    # La touche Retour d'Android, ou Échap sur un clavier, referme la feuille pour de bon et laisse l'écran.
+    for quitter in (lambda: retour(p, '#st-dialogue'), lambda: p.keyboard.press('Escape')):
+        p.locator('.st-projet [data-st^="menu:"]').click()
+        p.wait_for_selector('#st-dialogue[open]')
+        quitter()
+        attendre(p, "!document.querySelector('#st-dialogue')")
     p.locator('.st-projet [data-st^="menu:"]').click()
     p.locator('#st-dialogue [data-st^="dupliquer:"]').click()
     attendre(p, "document.querySelectorAll('.st-projet').length===2")
