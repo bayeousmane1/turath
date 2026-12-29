@@ -155,6 +155,26 @@ export function portes(themes=[],choisis=[]){
  return [...new Set(noms)].slice(0,14).map(s=>({s,icone:(SUJETS[s]||['page'])[0],ton:(SUJETS[s]||[0,ENCRES[somme(s)%7]])[1]}));
 }
 
+// ---- Les alertes de recherche ---- Dix au plus, sur l'appareil seulement. « f » : les choix faits au Marché, sans mot parfois.
+export const ALERTES={feed:'Publications',questions:'Questions',books:'Marché'};
+export const bornes=(min,max)=>min&&max?'de '+nombre(min)+' à '+francs(max):max?'jusqu’à '+francs(max):min?'à partir de '+francs(min):'';
+function choixMarche(f){
+ const g=f&&typeof f==='object'?f:{},entier=n=>Number.isInteger(n)&&n>0&&n<=2e8,r={};
+ if(Object.hasOwn(RAYONS,g.r||''))r.r=g.r;if(Object.hasOwn(ETATS,g.e||''))r.e=g.e;if(typeof g.v==='string'&&g.v.trim())r.v=g.v.trim().slice(0,100);
+ if(entier(g.min))r.min=g.min;if(entier(g.max))r.max=g.max;if(g.dn===true)r.dn=true;return r;
+}
+export function alerte(x){
+ if(!x||!Object.hasOwn(ALERTES,x.mode||'')||typeof x.query!=='string'||typeof x.topic!=='string'||x.query.length>100||x.topic.length>60)return null;
+ const f=x.mode==='books'?choixMarche(x.f):{},plein=Object.keys(f).length>0,seen=Number.isNaN(Date.parse(x.seen))?new Date().toISOString():x.seen;
+ return x.query.trim()||x.topic||plein?{mode:x.mode,query:x.query.trim(),topic:x.topic,...(plein?{f}:{}),seen}:null;
+}
+export const alertes=l=>(Array.isArray(l)?l:[]).map(alerte).filter(Boolean).slice(0,10);
+export const memeAlerte=(a,b)=>nomAlerte(a)===nomAlerte(b);
+export function nomAlerte(x){
+ const f=x.f||{};
+ return ALERTES[x.mode]+' : '+[x.query?'« '+x.query+' »':'',x.topic,f.r?RAYONS[f.r][0]:'',f.e?ETATS[f.e]:'',f.dn?'à donner':bornes(f.min,f.max),f.v].filter(Boolean).join(' · ');
+}
+
 // ---- Ce qui reste sur l'appareil ---- Une écriture refusée (téléphone plein) ne se perd pas pour autant : elle vaut jusqu'à la fermeture, et l'écran le dit.
 export function memoire(store){
  const secours=new Map();
@@ -240,6 +260,15 @@ export function suivi(x){
  }
  const co=x.co?' « '+x.co+' »':'';
  return r(-1,'Annulée',x.mot==='delai'?(v?'Restée sans réponse de ta part : ton article est de nouveau libre.':nom+' n’a pas répondu à temps.'):x.mot===(v?'vendeur':'acheteur')?'Tu as annulé.'+co:x.mot?nom+(v?' a annulé.':' n’a pas donné suite.')+co:'Cette réservation n’a plus cours.');
+}
+// Ce que l'on dit une fois le geste fait.
+export function fait(faire,nom){
+ return {accepter:'Réservation acceptée. Convenez de la remise par message.',refuser:'Demande refusée. L’article est de nouveau libre.',annuler:'Réservation annulée.',remettre:'C’est noté. '+nom+' doit maintenant confirmer.',
+  recevoir:'Merci. Ton avis aidera les prochains acheteurs.','pas-recu':nom+' va le savoir. Écrivez-vous pour comprendre.',corriger:'C’est corrigé : l’article n’est pas encore remis.'}[faire]||'C’est noté.';
+}
+// Pour le vendeur : ce qui l'attend, ce qui est promis, ce qui reste.
+export function etal(c){
+ return [c.dm?pluriel(c.dm,'demande')+' à accepter':'',c.rv?c.rv+(c.rv>1?' réservés':' réservé'):'',c.st?c.st+(c.st>1?' disponibles':' disponible'):c.dm||c.rv?'':'Épuisé'].filter(Boolean).join(' · ');
 }
 // Messages tout prêts sous une annonce.
 export const AMORCES=c=>c.dn?['Est-ce encore disponible ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?']:c.r==='cours'||c.r==='services'?['Es-tu disponible cette semaine ?','Comment ça se passe ?','Dans quel quartier ?']:['Est-ce encore disponible ?','Le prix est-il ferme ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?'];

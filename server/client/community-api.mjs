@@ -2,7 +2,7 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export class ApiError extends Error {
  // raison : le mot court par lequel Tawfeex dit ce qui manque (« profil », « limite-jour »…), jamais une phrase du serveur.
- constructor(status,code,raison){super('Requête refusée ('+status+')');this.status=status;this.code=code;this.raison=/^[a-z-]{4,20}$/.test(raison||'')?raison:'';}
+ constructor(status,code,raison){super(code==='session'?'Connecte-toi à Tawfeex.':'Requête refusée ('+status+')');this.status=status;this.code=code;this.raison=/^[a-z-]{4,20}$/.test(raison||'')?raison:'';}
 }
 export function uuid(value){if(!UUID.test(value))throw new Error('Identifiant invalide');return value.toLowerCase();}
 // Merge two wird progress snapshots. The most recently changed session wins, rhythms are joined by date.
@@ -30,6 +30,10 @@ export function mergeWird(local,remote){
  const pick=v=>typeof v==='string'&&ID.test(v)?v:'';
  return {selected:pick(local?.selected)||pick(remote?.selected),profile,entries};
 }
+// Ce que Tawfeex donne à lire à tout le monde. Le reste demande un compte.
+const LECTURES=new Set(['accueil','fil','marche','un','reponses','repliques','chercher','semblables','themes','profil','reponses-de']);
+// Une session est finie quand le serveur la refuse : 400, 401 ou 403. Trop de demandes (429) ou une panne n'y changent rien.
+const refusee=e=>[400,401,403].includes(e?.status);
 export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.now,onSession=null}={}){
  const root=new URL(url);
  if(root.protocol!=='https:'||!/^([a-z0-9]+)\.supabase\.co$/.test(root.hostname)||root.port||root.username||root.password||root.pathname!=='/'||root.search||root.hash)throw new Error('URL Supabase invalide');
@@ -37,7 +41,8 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  let session=null, refreshFlight=null, epoch=0;
  // Only the refresh token leaves memory, and only through the caller's choice to stay signed in.
  const notify=()=>{try{onSession?.(session?{refresh:session.refresh}:null)}catch{}};
- const setSession=(data,generation)=>{if(generation!==epoch)throw new Error('Session terminée');if(!data?.access_token||!data?.refresh_token)throw new Error('Session absente');session={access:data.access_token,refresh:data.refresh_token,expires:Number(data.expires_at||Math.floor(now()/1000)+Number(data.expires_in||3600)),user:data.user||session?.user};notify();};
+ // La durée d'un jeton se compte depuis son arrivée, à la montre du téléphone : une montre en avance ou en retard ne trompe personne.
+ const setSession=(data,generation)=>{if(generation!==epoch)throw new Error('Session terminée');if(!data?.access_token||!data?.refresh_token)throw new Error('Session absente');session={access:data.access_token,refresh:data.refresh_token,expires:Math.floor(now()/1000)+Number(data.expires_in||3600),user:data.user||session?.user};notify();};
  async function raw(path,{method='GET',query={},body,token,prefer}={}){
   const u=new URL(path,root);for(const [k,v] of Object.entries(query))if(v!==undefined&&v!==null)u.searchParams.set(k,String(v));
   const headers={apikey:key,Accept:'application/json'};
@@ -59,29 +64,37 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  }
  // Les photos, voix et vidéos vont dans l'espace de fichiers « tawfeex », sous le numéro du membre. Un nom ne sert qu'une fois : le téléphone peut garder le fichier un an.
  const NOM=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg|webm|m4a|mp4)$/;
- async function fichiers(method,path,body,headers,ms){
-  if(!session)throw new Error('Connecte-toi');
+ async function fichiers(method,path,body,headers,ms,arret){
+  if(!session)throw new ApiError(401,'session');
   if(session.expires*1000-now()<60000)await refresh();
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),ms);
+  const controller=new AbortController(),couper=()=>controller.abort(),timeout=setTimeout(couper,ms);
+  if(arret?.aborted)couper();arret?.addEventListener('abort',couper,{once:true});
   try{
    const r=await fetcher(new URL('/storage/v1/object/tawfeex'+path,root).href,{method,headers:{apikey:key,Authorization:'Bearer '+session.access,...headers},body,signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    if(!r.ok)throw new ApiError(r.status,'fichier');
-  }finally{clearTimeout(timeout)}
+  }finally{clearTimeout(timeout);arret?.removeEventListener('abort',couper)}
  }
  async function refresh(){
-  if(!session)throw new Error('Connecte-toi');
+  if(!session)throw new ApiError(401,'session');
   if(refreshFlight)return refreshFlight;
   const gen=epoch, rt=session.refresh;
-  const task=(async()=>{try{const data=await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:rt}});setSession(data,gen);}catch(e){if(gen===epoch&&e?.status>=400&&e?.status<500){session=null;epoch++;notify();}throw e;}})();
+  const task=(async()=>{try{const data=await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:rt}});setSession(data,gen);}catch(e){if(gen!==epoch||!refusee(e))throw e;session=null;epoch++;notify();throw new ApiError(401,'session');}})();
   refreshFlight=task;
   try{await task;}finally{if(refreshFlight===task)refreshFlight=null;}
  }
  async function authed(path,opts={}){
-  if(!session)throw new Error('Connecte-toi');
+  if(!session)throw new ApiError(401,'session');
   if(session.expires*1000-now()<60000)await refresh();
   if(!session)throw new Error('Session terminée');
-  const gen=epoch;
-  const data=await raw(path,{...opts,token:session.access});
+  const gen=epoch,jeton=session.access;let data;
+  try{data=await raw(path,{...opts,token:jeton})}
+  catch(e){
+   // Le serveur ne reconnaît plus ce jeton : rien n'a été fait. On le renouvelle une fois, puis on redemande.
+   if(e?.status!==401||gen!==epoch)throw e;
+   if(session.access===jeton)await refresh();
+   if(gen!==epoch)throw new Error('Session terminée');
+   data=await raw(path,{...opts,token:session.access});
+  }
   if(gen!==epoch)throw new Error('Session terminée');
   return data;
  }
@@ -100,15 +113,29 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
        u.searchParams.get('type')!==purpose||!/^[a-zA-Z0-9_-]{32,160}$/.test(token||''))throw new ApiError(400,'bad_login_link');
     return token;
  }
+ // Entrer avec le code d'un e-mail, ou l'adresse de son bouton. Un lien du projet s'échange directement : aucune redirection n'est suivie.
+ async function entrerPar(email,code,quoi){
+  const adresse=email.trim(),preuve=String(code).trim(),lien=preuve.startsWith('https://');
+  if(!lien&&!/^\d{6,8}$/.test(preuve))throw new ApiError(400,quoi==='signup'?'otp_expired':'bad_login_link');
+  const body=lien?{type:'email',token_hash:projectLink(preuve,quoi)}:{type:'email',email:adresse,token:preuve};
+  const gen=++epoch;session=null;refreshFlight=null;
+  const data=await raw('/auth/v1/verify',{method:'POST',body});
+  if(!data?.access_token)throw new ApiError(400,'missing_session');
+  if(data.user?.email?.toLowerCase()!==adresse.toLowerCase()){
+   try{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token})}catch{}
+   throw new ApiError(400,'wrong_mailbox');
+  }
+  setSession(data,gen);return {id:userId()};
+ }
  async function withVerification(email,code,type,action){
   const proof=String(code).trim(),link=proof.startsWith('https://');
   if(!link&&!/^\d{6,8}$/.test(proof))throw new ApiError(400,'otp_expired');
-  const body=link?{token_hash:projectLink(proof,type==='email'?'signup':'recovery'),type}:{email,token:proof,type};
+  const body=link?{token_hash:projectLink(proof,'recovery'),type}:{email,token:proof,type};
   const data=await raw('/auth/v1/verify',{method:'POST',body});
   if(!data?.access_token)throw new ApiError(400,'missing_session');
   try{
    if(link&&data.user?.email?.toLowerCase()!==email.trim().toLowerCase())throw new ApiError(400,'wrong_mailbox');
-   if(action)await action(data.access_token);
+   await action(data.access_token);
   }finally{
    // Do not turn a completed password update into a false failure on a logout timeout.
    try{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token})}catch{}
@@ -119,23 +146,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   async requestSignIn(email){
    await raw('/auth/v1/otp',{method:'POST',body:{email:email.trim(),create_user:false}});
   },
-  async signInCode(email,code){
-   const address=email.trim(),v=String(code).trim();
-   let body;
-   if(/^[0-9]{6,8}$/.test(v))body={type:'email',email:address,token:v};
-   else{
-    // Exchange a genuine project link directly with Auth. Never follow its redirect.
-    const token=projectLink(v,'magiclink');
-    body={type:'email',token_hash:token};
-   }
-   const gen=++epoch;session=null;refreshFlight=null;
-   const data=await raw('/auth/v1/verify',{method:'POST',body});
-   if(!data?.user?.email||data.user.email.toLowerCase()!==address.toLowerCase()){
-    if(data?.access_token)try{await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token})}catch{}
-    throw new ApiError(400,'wrong_mailbox');
-   }
-   setSession(data,gen);return {id:userId()};
-  },
+  signInCode:(email,code)=>entrerPar(email,code,'magiclink'),
   async signUp(email,password){
    const gen=++epoch;
    session=null;refreshFlight=null;
@@ -147,7 +158,8 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   },
   async resendConfirmation(email){await raw('/auth/v1/resend',{method:'POST',body:{email,type:'signup'}});},
   async requestRecovery(email){await raw('/auth/v1/recover',{method:'POST',body:{email}});},
-  confirmEmail:(email,code)=>withVerification(email,code,'email'),
+  // Le code d'inscription, une fois vérifié, ouvre déjà une session : on la garde au lieu de redemander le mot de passe.
+  confirmEmail:(email,code)=>entrerPar(email,code,'signup'),
   async resetPassword(email,code,password){
    if(typeof password!=='string'||password.length<12)throw new Error('12 caractères minimum');
    await withVerification(email,code,'recovery',token=>raw('/auth/v1/user',{method:'PUT',body:{password},token}));
@@ -159,7 +171,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(typeof refreshToken!=='string'||!/^[A-Za-z0-9_-]{8,512}$/.test(refreshToken))throw new ApiError(400,'missing_session');
    const gen=++epoch;session=null;refreshFlight=null;
    try{setSession(await raw('/auth/v1/token',{method:'POST',query:{grant_type:'refresh_token'},body:{refresh_token:refreshToken}}),gen)}
-   catch(e){if(e?.status>=400&&e?.status<500)notify();throw e}
+   catch(e){if(refusee(e))notify();throw e}
    return {id:userId()};
   },
   // Google, Facebook… through Supabase Auth with PKCE. The verifier never leaves this device.
@@ -238,14 +250,18 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   },
   // Tawfeex : le fil, le Marché, les réponses. La lecture marche sans compte ; le serveur ne rend alors que ce qui est ouvert à tous.
   async tawfeex(p_action,p_data={}){
-   const body={p_action,p_data},r=session?await rpc('tawfeex',body):await raw('/rest/v1/rpc/tawfeex',{method:'POST',body});
+   const body={p_action,p_data},libre=()=>raw('/rest/v1/rpc/tawfeex',{method:'POST',body});
+   let r;
+   if(!session)r=await libre();
+   // La session vient de finir : ce qui se lit sans compte s'affiche quand même.
+   else try{r=await rpc('tawfeex',body)}catch(e){if(e?.code!=='session'||!LECTURES.has(p_action))throw e;r=await libre()}
    if(r&&r.e==='busy')throw new ApiError(429,'busy');
    return r;
   },
   adresse(nom){if(!NOM.test(nom))throw new Error('Fichier invalide');return new URL('/storage/v1/object/public/tawfeex/'+nom,root).href},
-  async deposer(nom,fichier){
+  async deposer(nom,fichier,arret){
    if(!NOM.test(nom)||!nom.startsWith(userId()+'/'))throw new Error('Fichier invalide');
-   await fichiers('POST','/'+nom,fichier,{'Content-Type':fichier.type,'cache-control':'max-age=31536000','x-upsert':'false'},180000);
+   await fichiers('POST','/'+nom,fichier,{'Content-Type':fichier.type,'cache-control':'max-age=31536000','x-upsert':'false'},180000,arret);
   },
   async effacer(noms){
    const liste=(Array.isArray(noms)?noms:[]).filter(n=>NOM.test(n)).slice(0,100);
@@ -282,6 +298,8 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    return one(await insert('scholar_applications',{user_id:userId(),specialties:specialties.trim(),evidence:evidence.trim()}));
   },
   threads:(archived=false,offset=0)=>rpc('list_my_threads',{p_archived:archived===true,p_limit:50,p_offset:Math.max(0,Math.min(10000,Number(offset)||0))}),
+  // La conversation déjà ouverte avec quelqu'un, ou rien. Elle ne se crée qu'au premier message.
+  async findThread(other){const ids=[userId(),uuid(other)].sort();return (await select('direct_threads',{member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1}))[0]||null},
   async openThread(other){const ids=[userId(),uuid(other)].sort();if(ids[0]===ids[1])throw new Error('Conversation avec soi-même interdite');const q={member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1};const existing=await select('direct_threads',q);if(existing.length)return one(existing);try{return one(await insert('direct_threads',{member_low:ids[0],member_high:ids[1]}));}catch(e){if(e.status===409)return one(await select('direct_threads',q));throw e;}},
   messages:(threadId,cursor={})=>rpc('list_thread_messages',{p_thread:uuid(threadId),p_before:cursor.before?String(cursor.before):null,p_before_id:cursor.beforeId?uuid(cursor.beforeId):null,p_limit:50}),
   searchMessages:(threadId,query)=>rpc('search_thread_messages',{p_thread:uuid(threadId),p_query:String(query).slice(0,200),p_limit:50}),

@@ -78,47 +78,60 @@ export function onde(niveaux,n=48){
  const haut=Math.max(.02,...pics);
  return pics.map(x=>Math.max(1,Math.min(35,Math.round(35*Math.sqrt(x/haut)))).toString(36)).join('');
 }
-// Un enregistrement en cours. battement(niveau de 0 à 1, secondes) à chaque dessin ; fini(voix) quand il s'arrête, seul au bout de deux minutes.
-export async function dicter({battement,fini}){
- let flux;
- try{flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
- catch(e){throw new Error(e&&e.name==='NotAllowedError'?'Le micro n’est pas autorisé. Autorise-le pour TURÂTH dans les réglages du téléphone.':e&&e.name==='NotFoundError'?'Aucun micro trouvé sur cet appareil.':'Le micro est déjà utilisé ou indisponible.')}
- const type=formatVoix(),r=new MediaRecorder(flux,{...(type?{mimeType:type}:{}),audioBitsPerSecond:40000}),morceaux=[],niveaux=[];
- const ctx=new (window.AudioContext||window.webkitAudioContext)(),ana=ctx.createAnalyser();ana.fftSize=1024;ctx.createMediaStreamSource(flux).connect(ana);
- const t=new Float32Array(ana.fftSize),debut=performance.now();let jeter=false,actif=true,secondes=0;
- const tic=setInterval(()=>{
-  if(ana.getFloatTimeDomainData)ana.getFloatTimeDomainData(t);
-  let s=0;for(const x of t)s+=x*x;
-  const n=Math.min(1,Math.sqrt(s/t.length)*3.2);niveaux.push(n);secondes=(performance.now()-debut)/1000;
-  battement(n,secondes);if(secondes>=DUREE)stop();
- },80);
- function stop(){if(!actif)return;actif=false;clearInterval(tic);secondes=(performance.now()-debut)/1000;try{r.stop()}catch{ranger()}}
- function ranger(){for(const p of flux.getTracks())p.stop();void ctx.close().catch(()=>{})}
- r.ondataavailable=e=>{if(e.data&&e.data.size)morceaux.push(e.data)};
- r.onstop=()=>{
-  ranger();if(jeter)return;
-  const simple=String(r.mimeType||type||'audio/webm').split(';')[0],b=new Blob(morceaux,{type:simple==='video/mp4'?'audio/mp4':simple==='video/webm'?'audio/webm':simple});
-  fini(secondes<.8||!b.size?null:{t:'v',s:Math.max(1,Math.round(secondes)),o:onde(niveaux),voix:b,url:URL.createObjectURL(b)});
- };
- r.start(1000);
- return {arreter:stop,annuler(){jeter=true;stop()}};
+// Un enregistrement. battement(niveau de 0 à 1, secondes) à chaque dessin ; fini(voix) quand il s'arrête, seul au bout de deux minutes.
+// « pret » se tient quand le micro écoute. On peut tout jeter avant : si le téléphone donne l'accès ensuite, le micro se referme aussitôt.
+export function dicter({battement,fini}){
+ let jeter=false,stop=()=>{};
+ const pret=(async()=>{
+  let flux;
+  try{flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){if(jeter)return;throw new Error(e&&e.name==='NotAllowedError'?'Le micro n’est pas autorisé. Autorise-le pour TURÂTH dans les réglages du téléphone.':e&&e.name==='NotFoundError'?'Aucun micro trouvé sur cet appareil.':'Le micro est déjà utilisé ou indisponible.')}
+  const fermer=()=>{for(const p of flux.getTracks())p.stop()};
+  if(jeter){fermer();return}
+  const type=formatVoix(),r=new MediaRecorder(flux,{...(type?{mimeType:type}:{}),audioBitsPerSecond:40000}),morceaux=[],niveaux=[];
+  const ctx=new (window.AudioContext||window.webkitAudioContext)(),ana=ctx.createAnalyser();ana.fftSize=1024;ctx.createMediaStreamSource(flux).connect(ana);
+  const t=new Float32Array(ana.fftSize),debut=performance.now();let actif=true,secondes=0;
+  const ranger=()=>{fermer();void ctx.close().catch(()=>{})};
+  const tic=setInterval(()=>{
+   if(ana.getFloatTimeDomainData)ana.getFloatTimeDomainData(t);
+   let s=0;for(const x of t)s+=x*x;
+   const n=Math.min(1,Math.sqrt(s/t.length)*3.2);niveaux.push(n);secondes=(performance.now()-debut)/1000;
+   battement(n,secondes);if(secondes>=DUREE)stop();
+  },80);
+  stop=()=>{if(!actif)return;actif=false;clearInterval(tic);secondes=(performance.now()-debut)/1000;try{r.stop()}catch{ranger()}};
+  r.ondataavailable=e=>{if(e.data&&e.data.size)morceaux.push(e.data)};
+  r.onstop=()=>{
+   ranger();if(jeter)return;
+   const simple=String(r.mimeType||type||'audio/webm').split(';')[0],b=new Blob(morceaux,{type:simple==='video/mp4'?'audio/mp4':simple==='video/webm'?'audio/webm':simple});
+   fini(secondes<.8||!b.size?null:{t:'v',s:Math.max(1,Math.round(secondes)),o:onde(niveaux),voix:b,url:URL.createObjectURL(b)});
+  };
+  r.start(1000);
+ })();
+ return {pret,arreter:()=>stop(),annuler(){jeter=true;stop()}};
 }
 
-// ---- Déposer ---- Une photo déjà déposée n'est pas renvoyée quand on corrige son texte ou qu'on réessaie.
-export async function deposer(api,pieces,avance=()=>{}){
- const moi=api.userId(),total=pieces.reduce((n,p)=>n+(p.depot?0:(p.grande?.size||0)+(p.petite?.size||0)+(p.film?.size||0)+(p.affiche?.size||0)+(p.voix?.size||0)),0);let fait=0;
- const envoyer=async b=>{const nom=moi+'/'+crypto.randomUUID()+'.'+ext(b.type);await api.deposer(nom,b);fait+=b.size;avance(total?fait/total:1);return nom};
+// ---- Déposer ---- Ce qui est déjà parti n'est pas renvoyé quand on réessaie : chaque fichier garde son nom. « arret » coupe l'envoi.
+const PARTS=['petite','grande','film','affiche','voix'];
+export async function deposer(api,pieces,avance=()=>{},arret){
+ const moi=api.userId(),reste=p=>p.depot?0:PARTS.reduce((n,k)=>n+(p.faits?.[k]?0:p[k]?.size||0),0),total=pieces.reduce((n,p)=>n+reste(p),0);let fait=0;
+ const part=async(p,k)=>{
+  const faits=p.faits??={};
+  if(!faits[k]){const nom=moi+'/'+crypto.randomUUID()+'.'+ext(p[k].type);await api.deposer(nom,p[k],arret);faits[k]=nom;fait+=p[k].size;avance(total?fait/total:1)}
+  return faits[k];
+ };
+ // Si l'un des deux fichiers échoue, l'autre finit : son nom servira au prochain essai.
+ const tous=async l=>{const r=await Promise.allSettled(l),x=r.find(y=>y.status==='rejected');if(x)throw x.reason;return r.map(y=>y.value)};
  const liste=[];
  for(const p of pieces){
+  if(arret?.aborted)throw Object.assign(new Error('Envoi arrêté.'),{name:'AbortError'});
   if(!p.depot){
-   if(p.t==='i'){const [a,b]=await Promise.all([envoyer(p.petite),envoyer(p.grande)]);p.depot={t:'i',p:a,g:b,w:p.w,h:p.h,c:p.c}}
-   else if(p.t==='v')p.depot={t:'v',p:await envoyer(p.voix),s:p.s,o:p.o};
-   else p.depot={t:'f',p:await envoyer(p.film),a:await envoyer(p.affiche),s:p.s,w:p.w,h:p.h};
+   if(p.t==='i'){const [a,b]=await tous([part(p,'petite'),part(p,'grande')]);p.depot={t:'i',p:a,g:b,w:p.w,h:p.h,c:p.c}}
+   else if(p.t==='v')p.depot={t:'v',p:await part(p,'voix'),s:p.s,o:p.o};
+   else p.depot={t:'f',p:await part(p,'film'),a:await part(p,'affiche'),s:p.s,w:p.w,h:p.h};
   }
   liste.push(p.depot);
  }
  avance(1);
  return liste;
 }
-export const poids=p=>(p.grande?.size||0)+(p.petite?.size||0)+(p.film?.size||0)+(p.affiche?.size||0)+(p.voix?.size||0);
 export function oublier(p){if(p.url&&!p.depuis)URL.revokeObjectURL(p.url)}

@@ -7,7 +7,8 @@ L'espace d'échange de TURÂTH : poser une question et y répondre, partager, ve
 | Fichier | Ce qu'il fait |
 |---|---|
 | `tawfeex.mjs` | Le fil, le Marché, les pages qui s'empilent, le retour, les feuilles |
-| `tawfeex-ecrans.mjs` | Une discussion, une annonce, publier, le profil, l'activité, l'équipe |
+| `tawfeex-ecrans.mjs` | Le Marché, une annonce, les réservations, l'activité, la recherche, le profil, l'équipe |
+| `tawfeex-ecrire.mjs` | Répondre, publier, corriger, et l'envoi qui continue pendant qu'on lit |
 | `tawfeex-regles.mjs` | Les règles sans écran : prix, dates, adresses, textes, codes de partage |
 | `tawfeex-art.mjs` | Les sceaux, les fonds et les icônes, dessinés par le code |
 | `tawfeex-fichiers.mjs` | Réduire une photo, enregistrer une voix, préparer une vidéo |
@@ -20,7 +21,7 @@ L'espace d'échange de TURÂTH : poser une question et y répondre, partager, ve
 
 ## Assembler
 
-`python3 assembler.py <dossier neuf>` réunit les douze fichiers. Trois programmes s'en servent : `../android/integrate_community.py` pour l'application, `../android/web/edition.py` pour l'iPhone, `../android/prepare_account_page.py` pour la page de compte. Ouverte telle quelle, `index.html` demande l'adresse d'un serveur d'essai.
+`python3 assembler.py <dossier neuf>` réunit les treize fichiers. Trois programmes s'en servent : `../android/integrate_community.py` pour l'application, `../android/web/edition.py` pour l'iPhone, `../android/prepare_account_page.py` pour la page de compte. Ouverte telle quelle, `index.html` demande l'adresse d'un serveur d'essai.
 
 Le client vise Chrome 109 et iOS 15.4 au moins. La page interdit tout script et tout style écrits dans le document, et ne parle qu'à un seul serveur.
 

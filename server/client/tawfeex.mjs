@@ -1,8 +1,9 @@
-// Tawfeex, les écrans : la navigation, les gestes, le fil, la discussion et le cahier du jour. Le Marché, la publication,
-// les profils et l'équipe sont dans tawfeex-ecrans.mjs ; les règles sans écran dans tawfeex-regles.mjs ; les dessins dans tawfeex-art.mjs.
+// Tawfeex, les écrans : la navigation, les gestes, le fil, la discussion et le cahier du jour. Le Marché, les réservations, les profils et l'équipe
+// sont dans tawfeex-ecrans.mjs ; répondre, écrire et envoyer dans tawfeex-ecrire.mjs ; les règles sans écran dans tawfeex-regles.mjs ; les dessins dans tawfeex-art.mjs.
 import * as A from './tawfeex-art.mjs';
 import * as R from './tawfeex-regles.mjs';
 import {poserEcrans} from './tawfeex-ecrans.mjs';
+import {poserEcriture} from './tawfeex-ecrire.mjs';
 
 const NS='http://www.w3.org/2000/svg';
 export function icone(nom,cls=''){
@@ -30,15 +31,19 @@ export function creerTawfeex(o){
   b.addEventListener('click',async e=>{
    e.stopPropagation();if(b.getAttribute('aria-busy'))return;
    try{const r=fn(e,b);if(r?.then){b.setAttribute('aria-busy','true');await r}}
-   catch(x){message(dire(x))}
+   catch(x){echec(x)}
    finally{b.removeAttribute('aria-busy')}
   });
   return b;
  }
  // Ce que le serveur refuse, en une phrase utile.
- const RAISONS={'limite-jour':'Tu as beaucoup fait aujourd’hui. Reprends demain.','medias':'Une pièce jointe n’a pas été acceptée. Retire-la, puis réessaie.','incomplet':'Il manque quelque chose. Vérifie le texte et le prix.',
-  'profil':'Choisis d’abord le nom que verront les autres.','prix':'Le prix ou la disponibilité vient de changer. Ouvre l’annonce de nouveau.'};
- const dire=x=>x?.code==='busy'?'Beaucoup de monde en ce moment. Réessaie dans quelques minutes.':x?.code==='fichier'?'La pièce jointe n’est pas partie. Vérifie le réseau, puis réessaie.':x?.name==='AbortError'?'Le réseau est trop lent. Réessaie.':RAISONS[x?.raison]||explain(x);
+ const RAISONS={'limite-jour':'Tu as beaucoup fait aujourd’hui. Reprends demain.','limite-demandes':'Tu as déjà dix demandes en attente. Attends une réponse, ou annules-en une.','medias':'Une pièce jointe n’a pas été acceptée. Retire-la, puis réessaie.',
+  'incomplet':'Il manque quelque chose. Vérifie le texte et le prix.','profil':'Choisis d’abord le nom que verront les autres.','droits':'Confirme que tu as le droit de partager ce contenu.','prix':'Le prix vient de changer. Regarde-le de nouveau avant de confirmer.',
+  'stock':'Le nombre d’exemplaires vient de changer. Vérifie-le, puis enregistre.','epuise':'Le dernier exemplaire vient d’être réservé.','repondue':'Quelqu’un a déjà répondu : la question reste une question.','etape':'Cette réservation vient d’avancer. Regarde où elle en est.','suspendue':'Cette publication est suspendue par l’équipe.'};
+ const dire=x=>x?.code==='session'?'Ta connexion a expiré. Reconnecte-toi pour continuer.':x?.code==='busy'?'Beaucoup de monde en ce moment. Réessaie dans quelques minutes.':x?.code==='fichier'?'La pièce jointe n’est pas partie. Vérifie le réseau, puis réessaie.':x?.name==='AbortError'?'Le réseau est trop lent. Réessaie.':RAISONS[x?.raison]||explain(x);
+ // Une connexion finie se renoue tout de suite, et l'on revient à la même page ; toute autre erreur se dit en une phrase.
+ const ici=()=>visible?.nom==='publier'?{action:'publier'}:visible?.post?{post:visible.post,action:'voir'}:visible?.membre?{membre:visible.membre,action:'voir'}:null;
+ function echec(x,intention){if(x?.code==='session')o.demander(intention||ici(),'Ta connexion a expiré. Reconnecte-toi : ce que tu écrivais est gardé.');else message(dire(x))}
  // Poser des morceaux dans un élément, en sautant ceux qui n'existent pas.
  const mettre=(el,...x)=>{el.append(...x.flat(9).filter(y=>y!==null&&y!==undefined&&y!==false));return el};
  const img=(src,cls='',alt='',attrs={})=>h('img',{src,class:cls,alt,'aria-hidden':alt?null:'true',decoding:'async',draggable:'false',...attrs});
@@ -59,10 +64,12 @@ export function creerTawfeex(o){
  const piles={fil:[],marche:[],moi:[]};let onglet='fil',visible=null,garde=false;
  const page=(nom,titre,cls='')=>({nom,titre,el:h('section',{class:('ecran e-'+nom+' '+cls).trim(),'aria-label':titre,tabindex:'-1'})});
  const actif=()=>!scene.hidden;
+ const figer=el=>{for(const v of el.querySelectorAll('video'))v.pause()};
+ let passage=0;
  function montrer(p,sens=''){
   const avant=visible;visible=p;
   if(avant&&avant!==p){
-   avant.haut=avant.el.scrollTop;avant.quitter?.();
+   avant.haut=avant.el.scrollTop;avant.quitter?.();figer(avant.el);
    const fin=()=>{if(visible!==avant){avant.el.hidden=true;if(avant.partie)avant.el.remove()}};
    if(sens&&!calme()&&!avant.el.hidden){
     p.el.classList.remove('vient','revient');avant.el.classList.remove('vient','revient','part');
@@ -70,15 +77,23 @@ export function creerTawfeex(o){
    }else fin();
   }
   if(!p.el.isConnected)scene.append(p.el);
+  // Deux touches rapprochées : la seconde ne déclenche rien sur la page qui vient d'arriver.
+  if(sens==='ouvre'){clearTimeout(passage);scene.classList.add('passe');passage=setTimeout(()=>scene.classList.remove('passe'),320)}
   p.el.hidden=false;if(sens==='ouvre'&&!calme()){p.el.classList.add('vient');setTimeout(()=>p.el.classList.remove('vient'),320)}
-  p.el.scrollTop=p.haut||0;
-  ancien(false);document.body.dataset.page=p.nom;peindreBarre();p.revenir?.();
+  ancien(false);p.el.scrollTop=p.haut||0;document.body.dataset.page=p.nom;peindreBarre();
+  // Une voix continue si la page suivante a son bouton ; sinon elle s'arrête.
+  if(voix.p&&![...p.el.querySelectorAll('[data-voix]')].some(e=>e.dataset.voix===voix.p))taire();
+  p.revenir?.();t.pageVue?.();
   if(sens==='ouvre')p.el.focus({preventScroll:true});
   veiller();
  }
  const calme=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  // Les anciens écrans (messages, compte, administration) vivent dans « main » ; les nouveaux dans « tawfeex ». Un seul se voit.
- function ancien(oui){scene.hidden=oui;document.body.classList.toggle('tw',!oui);if(oui){taire();document.body.dataset.page='ancien'}else delete document.body.dataset.ancien}
+ function ancien(oui){
+  if(oui&&visible&&actif())visible.haut=visible.el.scrollTop;
+  scene.hidden=oui;document.body.classList.toggle('tw',!oui);
+  if(oui){taire();figer(scene);document.body.dataset.page='ancien';t.pageVue?.()}else delete document.body.dataset.ancien;
+ }
  function ouvrir(p,ou){
   if(!actif())o.quitterAncien();
   if(ou&&ou!==onglet)onglet=ou;
@@ -87,8 +102,12 @@ export function creerTawfeex(o){
   if(pile.length>12){const [x]=pile.splice(1,1);x.partie=true;x.el.remove()}
   montrer(p,pile.length>1?'ouvre':'');return p;
  }
- // Enlever la page du dessus sans montrer celle d'en dessous : une autre arrive.
- function quitterPage(){const p=piles[onglet].pop();if(!p)return;p.partie=true;p.quitter?.();p.el.remove();if(visible===p)visible=null}
+ // Retirer une page où qu'elle soit, sans toucher aux autres : elle a pu finir son travail pendant qu'on en lisait une autre.
+ function oterPage(p){
+  for(const k of Object.keys(piles))piles[k]=piles[k].filter(x=>x!==p);
+  if(p.partie)return;
+  p.partie=true;p.quitter?.();p.el.remove();if(visible===p)visible=null;
+ }
  function oterPages(nom){for(const k of Object.keys(piles))piles[k]=piles[k].filter(p=>{if(p.nom!==nom||p===visible)return true;p.partie=true;p.el.remove();return false})}
  function fermerPage(){
   const pile=piles[onglet],p=pile.at(-1);
@@ -141,6 +160,8 @@ export function creerTawfeex(o){
    lien('messages',h('span',{class:'avec'},icone('messages'),pastille),'Messages'),lien('moi',nom?img(A.embleme(moi(),nom),'em'):icone('personne'),'Moi'));
   o.nav.hidden=false;o.nav.className='barre';
  }
+ // Ouvrir le Marché sur un choix précis : le rayon proposé par la recherche, ce qu'une alerte a trouvé.
+ function etal(choix){if(!actif()||onglet!=='marche'||piles.marche.length!==1)void aller('marche');return piles.marche[0].choisir(choix)}
  function compter(p){
   const a=p?.a||0,n=p?.m||0;pastille.hidden=!n;pastille.textContent=n>9?'9+':String(n);
   for(const e of document.querySelectorAll('.cloche')){e.classList.toggle('vif',a>0);e.setAttribute('aria-label',a?'Activité, '+R.pluriel(a,'nouveauté'):'Activité')}
@@ -199,15 +220,48 @@ export function creerTawfeex(o){
   b.maj=v=>{etat=!!v;b.replaceChildren(icone(etat?'coche':'suivre'),etat?'Suivi':'Suivre');b.setAttribute('aria-pressed',String(etat));b.setAttribute('aria-label',etat?'Ne plus suivre '+nom:'Suivre '+nom)};
   b.maj(etat);return b;
  }
- async function ecrire(qui,c,amorce=''){
-  if(!await pouvoir('Connecte-toi pour écrire en privé.',{membre:qui,post:c?.id,action:'ecrire'}))return;
-  await o.ecrire(qui,c?{title:R.nu(c.t||c.x||'').slice(0,140),net:c.k==='a'?c.px||0:0,total:c.px||0,id:c.id,amorces:c.k==='a'?R.AMORCES(c):null}:null,amorce);
+ async function ecrire(qui,c,amorce='',nom=''){
+  if(!await pouvoir('Connecte-toi pour écrire en privé.',{membre:qui,post:c?.id,action:'ecrire',...(amorce?{amorce}:{})}))return;
+  await o.ecrire(qui,propos(c),amorce,nom||c?.nom||'');
+ }
+ // Ce dont on parle dans une conversation : la publication, en quelques mots, avec de quoi la rouvrir.
+ function propos(c){
+  if(!c)return null;const f=(c.m||[]).find(x=>x.t!=='v');
+  return {id:c.id,titre:R.nu(c.t||c.x||'').slice(0,140),prix:c.k==='a'?R.prix(c):'',image:f?(f.url||o.api().adresse(f.t==='f'?f.a:f.p)):A.gravure(R.encre(c),c.k==='a'?(R.RAYONS[c.r]||R.RAYONS.divers)[1]:c.k==='q'?'question':'plume'),amorces:c.k==='a'?R.AMORCES(c):null};
  }
  // Un éclat d'étoiles d'or, là où le doigt s'est posé.
  function eclat(el,x,y){
   if(calme())return;const r=el.getBoundingClientRect?.()||{left:0,top:0,width:0,height:0};
   const e=h('span',{class:'eclat','aria-hidden':'true'},Array.from({length:8},()=>h('i',{})));
   e.style.left=(x??r.left+r.width/2)+'px';e.style.top=(y??r.top+r.height/2)+'px';document.body.append(e);setTimeout(()=>e.remove(),800);
+ }
+
+ // ---- Les cases d'une feuille ----
+ const enTete=(titre,...fin)=>h('div',{class:'tete simple'},bt(icone('retour'),retour,'rond',{'aria-label':'Retour'}),h('h1',{},titre),fin);
+ // Une case à remplir a son étiquette ; un choix parmi plusieurs est un groupe, pour qu'un doigt posé sur le titre ne coche rien.
+ const libelle=(nom,el,aide)=>{const champ=el.matches('input,textarea,.avec-unite');return h(champ?'label':'div',{class:'libelle',role:champ?null:'group','aria-label':champ?null:nom},h('span',{},nom),el,aide?h('small',{},aide):null)};
+ const puce=(ico,label,fn,ici=false,attrs={})=>bt([ico?icone(ico):null,label],fn,'puce'+(ici?' choisi':''),attrs);
+ // Un choix parmi plusieurs, en pastilles. poser(valeur) à chaque toucher.
+ function rangee(nom,valeurs,choisi,poser,cls=''){
+  const el=h('div',{class:'rangee '+cls,role:'radiogroup','aria-label':nom});
+  const peindre=()=>el.replaceChildren(...valeurs.map(([v,label,ico])=>puce(ico,label,()=>{choisi=v;poser(v);peindre()},v===choisi,{role:'radio','aria-checked':String(v===choisi)})));
+  peindre();el.choisir=v=>{choisi=v;peindre()};return el;
+ }
+ const interrupteur=(titre,aide,oui,fn)=>{
+  const i=h('input',{type:'checkbox',role:'switch',checked:oui});
+  i.addEventListener('change',async()=>{i.disabled=true;try{await fn(i.checked)}catch(x){i.checked=!i.checked;echec(x)}finally{i.disabled=false}});
+  return h('label',{class:'ligne-choix'},h('span',{},h('strong',{},titre),aide?h('small',{},aide):null),i,h('i',{class:'levier','aria-hidden':'true'}));
+ };
+ // Un motif d'un appui, quelques mots si l'on veut. lu() rend ce qui a été choisi.
+ function motifs(liste,{aide='Précise en quelques mots (facultatif)',max=120}={}){
+  const mots=h('input',{type:'text',maxlength:max,placeholder:aide,'aria-label':aide.replace(/ \(.*/,'')});let choisi='';
+  const l=h('div',{class:'motifs',role:'radiogroup','aria-label':'Motif'},liste.map(x=>bt(x,(e,b)=>{choisi=choisi===x?'':x;for(const y of l.children)y.setAttribute('aria-checked',String(y===b&&!!choisi))},'puce',{role:'radio','aria-checked':'false'})));
+  return {el:[l,mots],lu:()=>[choisi,mots.value.trim()].filter(Boolean).join(' · ').slice(0,max)};
+ }
+
+ // Partir avec des changements non enregistrés : on demande. Rend faux, la page reste.
+ function aGarder(p,enregistrer){
+  o.sheet('Garder tes changements ?',[h('p',{},'Ils ne sont pas encore enregistrés.'),h('div',{class:'choix-final'},bt('Abandonner',()=>{p.fini=true;o.closeSheets();retour()},'bouton contour'),bt('Enregistrer',()=>{o.closeSheets();return enregistrer()},'bouton or'))],'tw-feuille');return false;
  }
 
  // ---- Une feuille de choix ----
@@ -234,8 +288,8 @@ export function creerTawfeex(o){
   const mien=c.a===moi(),nom=c.nom,t0=R.nu(R.uni(c.t,c.x));
   o.sheet(mien?'Ma publication':'Publication',[
    mien?choix('modifier','Modifier',()=>t.modifier(c)):choix('personne','Voir la page de '+R.prenom(nom),()=>t.profil(c.a)),
-   mien&&c.k==='q'?choix('question','Demander une réponse',()=>o.askSheet({id:c.id,title:R.nu(c.t||'')}),'Invite jusqu’à cinq personnes'):null,
-   mien&&c.k==='a'?choix('panier',c.st?'Exemplaires : '+c.st:'Remettre en vente',()=>t.exemplaires(c)):null,
+   c.k==='q'&&!c.et?choix('question','Demander une réponse',()=>inviter(c),'Invite jusqu’à cinq personnes'):null,
+   mien&&c.k==='a'&&(!c.et||c.et==='published')?choix('panier',c.st?'Exemplaires : '+c.st:'Remettre en vente',()=>t.exemplaires(c)):null,
    c.k==='a'?choix('comparer',t.compare(c.id)?'Retirer de la comparaison':'Comparer',()=>t.ajouterComparer(c),'Trois annonces au plus'):null,
    !mien?choix(c.sm?'coche':'suivre',c.sm?'Ne plus suivre':'Suivre',()=>suivre(c.a,nom,!c.sm)):null,
    !mien?choix('messages','Écrire en privé',()=>ecrire(c.a,c)):null,
@@ -247,6 +301,8 @@ export function creerTawfeex(o){
    !mien?choix('interdit','Bloquer '+R.prenom(nom),async()=>{if(await pouvoir('Connecte-toi pour bloquer un membre.',{post:c.id}))bloquer(c.a,nom,()=>{if(visible?.post===c.id)retour()})},'','grave'):null,
    mien?choix('corbeille','Retirer',()=>retirer(c),'','grave'):null],'tw-feuille');
  }
+ // Inviter quelqu'un à répondre : pour la question d'un autre comme pour la sienne.
+ async function inviter(c){if(await pouvoir('Connecte-toi pour demander une réponse à quelqu’un.',{post:c.id,action:'voir'}))o.askSheet({id:c.id,title:R.nu(c.t||'')})}
  function retirer(c){
   o.sheet('Retirer cette publication ?',[h('p',{},c.k==='a'?'Elle quitte le Marché. Les réservations en cours restent dans tes réservations.':'Elle disparaît avec ses réponses.'),bt('Retirer',async()=>{
    const r=await lire('retirer',{id:c.id});void o.api().effacer(r?.effacer||[]).catch(()=>{});o.closeSheets();
@@ -274,7 +330,8 @@ export function creerTawfeex(o){
  for(const e of ['play','playing','pause','ended','emptied'])son.addEventListener(e,etatVoix);
  son.addEventListener('error',()=>{if(voix.p&&son.src){message('Cette voix ne se lit pas ici. Vérifie le réseau.');taire()}});
  async function jouer(p,src,s,debut=0){
-  if(voix.p===p&&!debut){if(son.paused){if(son.ended)son.currentTime=0;await son.play()}else son.pause();return}
+  if(voix.p===p&&!debut){if(son.paused){figer(document);if(son.ended)son.currentTime=0;await son.play()}else son.pause();return}
+  figer(document);
   if(voix.p!==p){voix={p,s};son.src=src}
   try{await son.play();if(debut)son.currentTime=debut*(Number.isFinite(son.duration)?son.duration:s)}catch(x){if(x?.name!=='AbortError')throw Error('Cette voix ne se lit pas ici.')}
  }
@@ -311,7 +368,7 @@ export function creerTawfeex(o){
  function film(f,alt){
   const b=h('div',{class:'film'},cliche(vue(f),{alt}),bt(icone('lecture','plein'),()=>{
    taire();const v=h('video',{src:srcDe(f),controls:true,playsinline:true,autoplay:true,'aria-label':alt||'Vidéo'});
-   v.addEventListener('error',()=>message('Cette vidéo ne se lit pas ici.'));b.replaceChildren(v);
+   v.addEventListener('error',()=>message('Cette vidéo ne se lit pas ici.'));v.addEventListener('play',()=>{taire();for(const w of document.querySelectorAll('video'))if(w!==v)w.pause()});b.replaceChildren(v);
   },'jouer',{'aria-label':'Lire la vidéo, '+R.duree(f.s)}),h('small',{class:'verre temps'},R.duree(f.s)));
   return b;
  }
@@ -343,9 +400,12 @@ export function creerTawfeex(o){
  const sous=c=>[c.ep?'Épinglé':'',c.s,c.v,R.depuis(c.le),c.mo?'modifié':''].filter(Boolean).join(' · ');
  const plusDe=c=>bt(icone('points'),()=>menu(c),'rien plus',{'aria-label':'Options de la publication'});
  function etat(c){
-  if(!c.et)return null;
-  return h('div',{class:'etat'},h('strong',{},R.SITUATIONS[c.et]||c.et),c.co?h('span',{},c.co):null,c.et==='offer'?bt('Voir le prix proposé',()=>t.annonce(c.id),'puce'):null);
+  if(!c.et)return null;const mien=c.a===moi();
+  return h('div',{class:'etat'},h('strong',{},c.et==='withdrawn'&&c.k==='a'?'Retirée du Marché':R.SITUATIONS[c.et]||c.et),c.co?h('span',{},c.co):null,
+   mien&&c.et==='offer'?bt('Voir le prix proposé',()=>t.annonce(c.id),'puce'):corrigeable(c)?bt('Corriger et renvoyer',()=>t.modifier(c),'puce'):null);
  }
+ // L'équipe a donné son motif : l'auteur corrige, et la publication repart en relecture.
+ const corrigeable=c=>c.a===moi()&&(c.et==='rejected'||c.et==='paused'&&!!c.co);
  function gestes(c,{principal=true}={}){
   const n=(ico,x,label,fn,cls='')=>{const b=bt([icone(ico),x?h('span',{},x):null],fn,cls);b.setAttribute('aria-label',label);return b};
   const g=h('div',{class:'gestes'});
@@ -362,7 +422,7 @@ export function creerTawfeex(o){
  function meilleure(c){
   const r=c.mr;
   if(!r)return h('div',{class:'feuille reponse vide'},accolade(),h('p',{},c.a===moi()?'Personne n’a encore répondu.':'Personne n’a encore répondu. Tu connais la réponse ?'),
-   c.a===moi()?bt('Demander à quelqu’un',()=>o.askSheet({id:c.id,title:R.nu(c.t||'')}),'lire'):null);
+   c.a===moi()&&!c.et?bt('Demander à quelqu’un',()=>inviter(c),'lire'):null);
   return h('div',{class:'feuille reponse'},accolade(),r.ch?img(A.cachet(),'cachet'):null,h('span',{class:'sur'},r.ch?'La réponse retenue':'La meilleure réponse'),
    r.x?texte('p','',r.x):null,r.vx&&!r.x?h('p',{class:'en-voix'},icone('micro'),'Une réponse en voix, '+R.duree(r.vx)):null,
    h('div',{class:'qui'},img(A.embleme(r.a,r.nom),'em'),h('div',{class:'nom'},h('b',{},h('span',{dir:'auto'},r.nom),r.sv?sceau():null),h('small',{},r.u?R.pluriel(r.u,'personne')+' '+(r.u>1?'aidées':'aidée'):'Réponse')),
@@ -428,17 +488,25 @@ export function creerTawfeex(o){
  const panne=(x,fn)=>rienIci('monde',x?.status||x?.code==='busy'?'Un instant':'Hors connexion',dire(x),bt('Réessayer',async()=>await o.renouer()||fn(),'bouton or'));
  const LISTES={toi:['Pour toi','astre','emeraude'],questions:['Questions','question','nuit'],suivis:['Suivis','suivre','violet'],recents:['Récents','horloge','canard'],'sans-reponse':['À toi d’aider','don','corail'],partages:['Partages','plume','bordeaux']};
  function pageFil(){
-  const p=page('fil','Le fil de Tawfeex'),el=p.el,portes=h('div',{class:'glisse portes',role:'tablist','aria-label':'Choisir le fil'}),liste=h('div',{class:'liste'}),pied=h('div',{class:'pied-fil'}),neuf=bt([icone('fil'),'Nouvelles pages'],()=>{poser(p.attend);p.attend=null;neuf.hidden=true;el.scrollTo({top:0,behavior:calme()?'auto':'smooth'})},'verre neuf');
+  const p=page('fil','Le fil de Tawfeex'),el=p.el,tete=h('div',{class:'tete'}),accueil=h('div',{class:'une'}),avis=h('div',{class:'avis-fil'}),portes=h('div',{class:'glisse portes',role:'tablist','aria-label':'Choisir le fil'}),liste=h('div',{class:'liste'}),pied=h('div',{class:'pied-fil'}),neuf=bt([icone('fil'),'Nouvelles pages'],()=>{poser(p.attend);p.attend=null;neuf.hidden=true;el.scrollTo({top:0,behavior:calme()?'auto':'smooth'})},'verre neuf');
   neuf.hidden=true;
   let filtre={mode:'toi',s:''},apres=null,vol=0,charge=false,dernier=null,themes=[],montres=new Set();
-  const entete=()=>h('div',{class:'tete'},o.maison?bt([icone('retour'),img(A.marque())],o.maison,'retour',{'aria-label':'Revenir à TURÂTH'}):null,h('h1',{},'Tawfeex',h('span',{lang:'ar','aria-hidden':'true'},'توفيق')),
-   bt(icone('recherche'),()=>t.chercher(),'rond',{'aria-label':'Rechercher'}),bt(icone('defiler'),()=>defiler(),'rond',{'aria-label':'Défiler le cahier du jour'}),
-   moi()||o.suspendue()?bt(icone('cloche'),()=>t.activite(),'rond cloche',{'aria-label':'Activité'}):bt('Entrer',()=>o.demander({action:'moi'}),'bouton or petit'));
-  const haut=h('div',{class:'une'});
+  const entete=()=>tete.replaceChildren(...[o.maison?bt([icone('retour'),img(A.marque())],o.maison,'retour',{'aria-label':'Revenir à TURÂTH'}):null,h('h1',{},'Tawfeex',h('span',{lang:'ar','aria-hidden':'true'},'توفيق')),
+   bt(icone('recherche'),()=>t.chercher(),'rond',{'aria-label':'Rechercher'}),
+   moi()||o.suspendue()?bt(icone('cloche'),()=>t.activite(),'rond cloche',{'aria-label':'Activité'}):bt('Entrer',()=>o.demander({action:'moi'}),'bouton or petit')].filter(Boolean));
+  // Qui arrive sans compte lit tout de suite à quoi sert cette page ; une inscription restée en chemin se reprend d'un appui.
+  function peindreAvis(){
+   const visiteur=!moi()&&!o.suspendue(),e=visiteur?m.etape():null;
+   avis.replaceChildren(...[visiteur?h('p',{class:'devise'},h('b',{},'Demande, partage, trouve.'),' Tout se lit sans compte.'):null,
+    e?bt([icone('cadenas'),h('span',{},{confirm:'Il reste à confirmer ton adresse.','verify-login':'Ton code de connexion t’attend.',reset:'Ton nouveau mot de passe t’attend.'}[e.mode]),h('b',{},'Entrer le code')],()=>o.reprendreEtape(e),'etape'):null].filter(Boolean));
+  }
+  // L'en-tête s'efface quand on descend, et revient dès qu'on remonte un peu.
+  let y0=0;
+  el.addEventListener('scroll',()=>{const y=Math.max(0,el.scrollTop),d=y-y0;if(Math.abs(d)<7&&y>8)return;tete.classList.toggle('loin',d>0&&y>150);tete.classList.toggle('posee',y>8);y0=y},{passive:true});
   function peindrePortes(){
    const arc=(cle,label,ico,ton,fn)=>{const ici=cle===(filtre.s||filtre.mode);return bt([img(A.arche(ton,ico,ici),'ar'),h('span',{},label)],fn,ici?'theme choisi':'theme',{role:'tab','aria-selected':String(ici)})};
-   const x=portes.scrollLeft;
-   portes.replaceChildren(...Object.entries(LISTES).filter(([k])=>k!=='suivis'||o.membre()).map(([k,[l,i,c]])=>arc(k,l,i,c,()=>choisir({mode:k,s:''}))),
+   const x=portes.scrollLeft,[toi,...listes]=Object.entries(LISTES).filter(([k])=>k!=='suivis'||o.membre()).map(([k,[l,i,c]])=>arc(k,l,i,c,()=>choisir({mode:k,s:''})));
+   portes.replaceChildren(toi,bt([img(A.arche('nuit','defiler'),'ar'),h('span',{},'Le cahier')],()=>defiler(),'theme',{'aria-label':'Le cahier du jour, une page à la fois'}),...listes,
     ...R.portes(themes,m.sujets()).map(x=>arc(x.s,x.s,x.icone,x.ton,()=>choisir({mode:'toi',s:x.s}))),arc('+','Mes sujets','plus','ivoire',()=>t.mesSujets(()=>{peindrePortes();recharger()})));
    portes.scrollLeft=x;
   }
@@ -501,11 +569,11 @@ export function creerTawfeex(o){
    reveil();
   }
   const oeil=new IntersectionObserver(l=>{if(l.some(x=>x.isIntersecting))void continuer()},{root:el,rootMargin:'1100px'}),reveil=()=>{oeil.unobserve(pied);oeil.observe(pied)};
-  p.peindre=()=>{haut.replaceChildren(entete(),portes);peindrePortes()};
+  p.peindre=()=>{entete();peindreAvis();peindrePortes()};
   p.rafraichir=(force)=>{if(force||Date.now()-(p.le||0)>120000)return recharger(!force)};
-  p.revenir=()=>{void p.rafraichir()};
+  p.revenir=()=>{peindreAvis();void p.rafraichir()};
   p.choisir=choisir;p.recharger=recharger;
-  p.peindre();el.append(haut,neuf,liste,pied);tirer(el,()=>recharger());
+  accueil.append(avis,portes);p.peindre();el.append(tete,accueil,neuf,liste,pied);tirer(el,()=>recharger());
   const garde0=m.accueil(o.suspendue()?null:moi());
   if(garde0){poser(garde0,false);p.le=0}else liste.append(...attente(2));
   return p;
@@ -534,15 +602,19 @@ export function creerTawfeex(o){
  }
  // Les réponses sous une publication : la retenue ou la plus utile d'abord, leurs réactions, la suite à la demande.
  function filReponses(id,carte,quai){
-  let tri='',reponses=[],suite=null,cachees=0;
+  let tri='',reponses=[],suite=false,cachees=0;
   const l=h('div',{class:'fil-rep','aria-live':'polite'}),bas=h('div',{class:'pied-fil'});
-  const fil={el:h('div',{class:'bloc-rep'},l,bas),viser:null,poser(v){reponses=v.reponses||[];suite=v.suite||null;cachees=v.cachees||0;peindre()},
-   ajouter(r){reponses.push(r);const c=carte();c.n=(c.n||0)+1;maj(id);peindre(r.id)},montrer(x){l.replaceChildren(x);bas.replaceChildren()},attendre(){l.replaceChildren(h('div',{class:'attente-rep','aria-hidden':'true'}))}};
+  const fil={el:h('div',{class:'bloc-rep'},l,bas),viser:null,poser(v){reponses=v.reponses||[];suite=!!v.suite;cachees=v.cachees||0;peindre()},
+   // Renvoyée après une coupure, la même réponse remplace la première : elle ne se voit jamais deux fois.
+   ajouter(r){const i=reponses.findIndex(x=>x.id===r.id);if(i<0){reponses.push(r);const c=carte();c.n=(c.n||0)+1;maj(id)}else reponses[i]=r;peindre(r.id)},montrer(x){l.replaceChildren(x);bas.replaceChildren()},attendre(){l.replaceChildren(h('div',{class:'attente-rep','aria-hidden':'true'}))}};
   function peindre(vers){
-   const c=carte(),q=c.k==='q',vide=c.k==='a'?h('p',{class:'doux marges'},'Aucune question pour l’instant.'):rienIci(q?'question':'repondre',q?'Personne n’a encore répondu':'Aucun commentaire',q&&c.a===moi()?'Invite quelqu’un qui connaît le sujet.':'Le premier mot peut être le tien.',q&&c.a===moi()?bt('Demander une réponse',()=>o.askSheet({id,title:R.nu(c.t||'')}),'bouton or'):null);
-   l.replaceChildren(...(reponses.length?[reponses.length>2?h('div',{class:'tri',role:'tablist'},[['','Les plus utiles'],['recentes','Les plus récentes']].map(([k,x])=>bt(x,async()=>{const v=await lire('reponses',{id,...(k?{tri:k}:{})});tri=k;fil.poser(v)},'puce'+(k===tri?' choisi':''),{role:'tab','aria-selected':String(k===tri)}))):null,...reponses.map(reponse)]:cachees?[]:[vide]).filter(Boolean));
+   const c=carte(),q=c.k==='q',mien=c.a===moi(),vide=c.k==='a'?h('p',{class:'doux marges'},'Aucune question pour l’instant.'):rienIci(q?'question':'repondre',q?'Personne n’a encore répondu':'Aucun commentaire',q&&mien?'Invite quelqu’un qui connaît le sujet.':'Le premier mot peut être le tien.',q&&mien&&!c.et?bt('Demander une réponse',()=>inviter(c),'bouton or'):null);
+   l.replaceChildren(...(reponses.length?[reponses.length>2?h('div',{class:'tri',role:'tablist'},[['','Les plus utiles'],['recentes','Les plus récentes']].map(([k,x])=>bt(x,async()=>{const v=await lire('reponses',{id,...(k?{tri:k}:{})});tri=k;fil.poser(v)},'puce'+(k===tri?' choisi':''),{role:'tab','aria-selected':String(k===tri)}))):null,
+    q&&mien&&!reponses.some(r=>r.ch)&&reponses.some(r=>r.a!==moi())?h('p',{class:'doux conseil-rep'},icone('coche'),h('span',{},'Une réponse t’a servi ? Touche « Retenir » : elle passe en tête, et la personne qui l’a écrite le saura.')):null,...reponses.map(reponse)]:cachees?[]:[vide]).filter(Boolean));
    if(cachees)l.append(rienIci('cadenas',R.pluriel(cachees,'réponse')+' entre membres','Connecte-toi pour '+(cachees>1?'les':'la')+' lire.',bt('Entrer',()=>o.demander({post:id}),'bouton or')));
-   bas.replaceChildren(...(suite?[bt('Voir plus de réponses',async()=>{const v=await lire('reponses',{id,...(tri?{tri}:{}),de:suite});reponses.push(...v.reponses.filter(r=>!reponses.some(x=>x.id===r.id)));suite=v.suite;peindre()},'puce')]:[]));
+   // La suite se demande par ce qu'on a déjà : une réponse aimée ou retirée entre-temps ne fait ni trou ni doublon.
+   bas.replaceChildren(...[suite?bt('Voir plus de réponses',async()=>{const v=await lire('reponses',{id,...(tri?{tri}:{}),vus:reponses.slice(-900).map(r=>r.id)});reponses.push(...v.reponses.filter(r=>!reponses.some(x=>x.id===r.id)));suite=!!v.suite;peindre()},'puce'):null,
+    q&&mien&&!c.et&&reponses.length?bt('Demander à quelqu’un d’autre',()=>inviter(c),'puce'):null].filter(Boolean));
    if(vers)l.querySelector('[data-reponse="'+vers+'"]')?.scrollIntoView({block:'center',behavior:calme()?'auto':'smooth'});
   }
   function reponse(r){
@@ -579,15 +651,17 @@ export function creerTawfeex(o){
  // Au bas d'une page ouverte par un lien partagé : TURÂTH, en deux phrases. Jamais dans l'application installée.
  const autour=id=>{const a=o.arrivee();return a?.id===id?h('aside',{class:'autour aplat','data-ton':'nuit'},motif('rosace'),img(A.astre('emeraude'),'astre'),
   h('div',{},h('b',{},'Tawfeex fait partie de TURÂTH'),h('p',{},'Le Coran expliqué, les heures de prière, les wirds, le Khatm Kamil. Gratuit, sans publicité.')),bt(a.mots,()=>a.aller(),'bouton or')):null};
+ // Et tout en haut, pour qui n'a pas de compte : où l'on est, et comment entrer.
+ const bandeau=id=>o.arrivee()?.id===id&&!moi()?h('div',{class:'bandeau'},img(A.astre('emeraude')),h('div',{},h('b',{},'Tawfeex'),h('small',{},'Demande, partage, trouve.')),bt('Entrer',()=>o.demander({post:id,action:'voir'}),'bouton or petit')):null;
  function discussion(id,{repondre=false}={}){
   const connue=cartes.get(id);if(connue?.k==='a')return t.annonce(id,{repondre});
   const p=page('discussion','Discussion');p.post=id;let c=connue;
-  const sujet=h('div',{class:'sujet aplat'}),quai=t.quaiReponse(()=>c,r=>fil.ajouter(r)),fil=filReponses(id,()=>c,()=>quai);
-  p.el.append(...[sujet,fil.el,autour(id),quai.el].filter(Boolean));p.fermer=()=>quai.annuler();p.quitter=()=>quai.quitter();
+  const sujet=h('div',{class:'sujet aplat'}),quai=t.quaiReponse(()=>c,r=>fil.ajouter(r)),fil=filReponses(id,()=>c,()=>quai),barreHaut=(...x)=>h('div',{class:'barre-haut'},bt(icone('retour'),retour,'rien',{'aria-label':'Retour'}),x);
+  p.el.append(...[bandeau(id),sujet,fil.el,autour(id),quai.el].filter(Boolean));p.fermer=()=>quai.annuler();p.quitter=()=>quai.quitter();
   function peindreSujet(){
    const images=(c.m||[]).filter(f=>f.t!=='v'),parole=(c.m||[]).find(f=>f.t==='v'),g=gestes(c,{principal:false}),ton=R.encre(c);
    sujet.dataset.ton=ton==='ivoire'?'emeraude':ton;
-   sujet.replaceChildren(...[motif(R.decor(c)),h('div',{class:'barre-haut'},bt(icone('retour'),retour,'rien',{'aria-label':'Retour'}),qui(c,sous(c),[c.a!==moi()?boutonSuivre(c.a,c.nom,c.sm,'puce verre'):null,plusDe(c)])),
+   sujet.replaceChildren(...[motif(R.decor(c)),barreHaut(qui(c,sous(c),[c.a!==moi()?boutonSuivre(c.a,c.nom,c.sm,'puce verre suivre-haut'):null,plusDe(c)])),
     c.t?texte('h1','dit t'+Math.max(2,R.taille(c.t)),c.t):null,c.x?texte('p','corps'+(c.t?'':' seul'),c.x):null,c.lg?h('p',{class:'doux'},'Chargement de la suite…'):null,
     images.length?h('div',{class:'photos'},album(c,{grand:true})):null,parole?voixLigne(parole,'Écouter '+c.nom):null,
     c.am&&!c.m?bt([icone('photo'),'Voir '+(c.am>1?'les '+c.am+' photos':'la photo')],(e,b)=>anciennes(c,b),'puce verre'):null,g,etat(c)].filter(Boolean));
@@ -597,15 +671,18 @@ export function creerTawfeex(o){
   async function charger(){
    const v=await lire('un',{id});
    if(v.absent){
-    cartes.delete(id);sujet.dataset.ton='emeraude';sujet.replaceChildren(h('div',{class:'barre-haut'},bt(icone('retour'),retour,'rien',{'aria-label':'Retour'})));quai.el.remove();
+    cartes.delete(id);sujet.dataset.ton='emeraude';sujet.replaceChildren(barreHaut());quai.el.remove();
     fil.montrer(rienIci(v.membres?'cadenas':'page',v.membres?'Entre membres':'Cette page n’est plus là',v.membres?'Cette publication se lit avec un compte Tawfeex.':'Elle a été retirée.',v.membres?bt('Entrer',()=>o.demander({post:id}),'bouton or'):bt('Revenir au fil',()=>aller('fil'),'bouton or')));return;
    }
-   c=recevoir(v.post);if(c.k==='a'){quitterPage();return t.annonce(id,{repondre})}
+   c=recevoir(v.post);
+   // C'est une annonce : sa page prend la place de celle-ci, si on la regarde encore.
+   if(c.k==='a'){const devant=visible===p;oterPage(p);return devant?t.annonce(id,{repondre}):undefined}
+   quai.el.hidden=false;
    peindreSujet();quai.peindre();m.voir(id);fil.poser(v);
   }
-  if(c){peindreSujet();quai.peindre()}else sujet.append(...attente(1));
+  if(c){peindreSujet();quai.peindre()}else{sujet.dataset.ton='emeraude';sujet.append(barreHaut(),h('div',{class:'attente-sujet','aria-hidden':'true'},h('i',{}),h('i',{}),h('i',{})));quai.el.hidden=true}
   fil.attendre();p.rafraichir=()=>charger();
-  charger().then(()=>{if(repondre&&c?.k!=='a')quai.ouvrir()}).catch(x=>fil.montrer(panne(x,()=>charger())));
+  charger().then(()=>{if(repondre&&visible===p&&c?.k!=='a')quai.ouvrir()}).catch(x=>fil.montrer(panne(x,()=>charger())));
   return ouvrir(p);
  }
  // Les photos des premières publications sont encore dans la base : on les demande une fois, au toucher.
@@ -668,7 +745,7 @@ export function creerTawfeex(o){
  function mesurer(){const n=v?v.height*(v.scale||1):innerHeight;if(innerWidth!==mesurer.l){plein=0;mesurer.l=innerWidth}plein=Math.max(plein,n);racine.style.setProperty('--haut',Math.round(n)+'px');document.body.classList.toggle('clavier',plein-n>150);document.body.classList.toggle('deux',innerWidth>=760&&plein>500);
   racine.style.setProperty('--decale',(v&&(v.scale||1)<=1.01?Math.round(v.offsetTop):0)+'px')}
  (v||window).addEventListener('resize',mesurer);v?.addEventListener('scroll',mesurer);mesurer();
- document.addEventListener('visibilitychange',()=>{if(document.hidden)son.pause();else{void battre();if(actif())visible?.rafraichir&&visible.nom==='fil'&&visible.rafraichir()}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){son.pause();figer(document)}else{void battre();if(actif())visible?.rafraichir&&visible.nom==='fil'&&visible.rafraichir()}});
 
  // Entrer dans Tawfeex, ou y revenir après une connexion : tout repart de la bonne personne.
  function entrer({onglet:ou='fil'}={}){
@@ -685,12 +762,17 @@ export function creerTawfeex(o){
  // Reprendre le geste laissé avant la connexion.
  async function reprendre(x){
   if(!x)return;
-  if(x.action==='publier'||x.action==='publish')return t.publier(x.brouillon);
+  if(x.action==='publier'||x.action==='publish')return t.publier({pret:true});
   if(x.action==='moi')return;
   if(x.action==='messages')return aller('messages');
   if(['activite','annuaire','reservations'].includes(x.action))return t[x.action]();
   if(x.membre&&x.action==='suivre'){await lire('suivre',{id:x.membre,oui:true}).catch(()=>{});return t.profil(x.membre)}
-  if(x.membre&&x.action==='ecrire')return ecrire(x.membre,cartes.get(x.post));
+  if(x.membre&&x.action==='ecrire'){
+   // La publication dont on voulait parler revient avec la conversation.
+   if(x.post&&!cartes.has(x.post)){const v=await lire('un',{id:x.post}).catch(()=>null);if(v?.post)recevoir(v.post)}
+   return ecrire(x.membre,cartes.get(x.post),x.amorce||'');
+  }
+  if(x.membre)return t.profil(x.membre);
   if(x.action==='reserver'){const p=t.annonce(x.post);return p.rafraichir().then(p.reserver)}
   if(x.post){
    const p=discussion(x.post,{repondre:x.action==='repondre'||x.action==='reply'});
@@ -698,10 +780,10 @@ export function creerTawfeex(o){
    return p;
   }
  }
- const t={o,h,R,A,m,cartes,scene,lire,moi,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
-  aimer,garder,suivre,boutonSuivre,ecrire,eclat,signaler,bloquer,menu,plusDe,etat,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,autour,discussion,filReponses,defiler,bosse,quitterPage,oterPages,peindreBarre,compter,battre,habiller,tirer,calme,partager,anciennes,film,
+ const t={enTete,libelle,puce,rangee,interrupteur,motifs,o,h,R,A,m,cartes,scene,lire,moi,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
+  aimer,garder,suivre,boutonSuivre,ecrire,propos,eclat,signaler,bloquer,menu,inviter,plusDe,etat,corrigeable,echec,etal,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,autour,discussion,filReponses,defiler,bosse,oterPage,oterPages,peindreBarre,compter,battre,habiller,tirer,calme,partager,anciennes,film,bandeau,aGarder,
   reglages:()=>reglages,visible:()=>visible,accueil:()=>piles.fil[0]};
- poserEcrans(t);
+ poserEcriture(t);poserEcrans(t);
  return {entrer,reconnecter,plainte,reprendre,retour,aller,ancien,peindreBarre,compter,battre,profil:id=>t.profil(id),discussion,annonce:id=>t.annonce(id),visible:()=>visible,actif,rentrer,
-  oublier(){m.vider();cartes.clear();t.oublierMoi();clearInterval(pouls);compter(null)},dire};
+  oublier(){m.vider();cartes.clear();t.oublierMoi();clearInterval(pouls);compter(null)},dire,nommer,memoire:m,choix,enTete:t.enTete};
 }
