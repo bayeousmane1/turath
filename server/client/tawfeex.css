@@ -178,7 +178,7 @@ h1.dit,h2.dit{text-wrap:balance}
 .album>.case,.album>.film{position:relative;width:100%;aspect-ratio:1/var(--ratio,1);min-height:100%;scroll-snap-align:center;overflow:hidden}
 .cliche{position:absolute;inset:0;display:block;overflow:hidden}
 .cliche img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s}.cliche.la img{opacity:1}.cliche.perdue::after{content:"";position:absolute;inset:0;background:var(--m12) 50% 50%/132px auto;opacity:.18}
-.voir{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px!important;font-weight:700;font-size:15px;z-index:2}
+.voir{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:22px!important;font-weight:700;font-size:15px;z-index:3}
 .points{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:6px;pointer-events:none}.points i{width:7px;height:7px;border-radius:4px;background:rgba(255,248,230,.6);box-shadow:0 0 3px rgba(0,0,0,.5);transition:width .2s}.points i.ici{width:20px;background:#ecd391}
 .page.photo .points{bottom:auto;top:74px}
 .film{position:relative}.film video{width:100%;height:100%;object-fit:contain;background:#000;display:block}

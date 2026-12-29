@@ -1,5 +1,5 @@
 """L'équipe : authentificateur et code, règles et marge, annonces à valider, contenus signalés, santé, catalogue des wirds, invitations, accès et demandes."""
-import re, tempfile
+import re, tempfile, time
 from pathlib import Path
 
 # Le modèle que la console montre : un fichier de wird toujours valable.
@@ -72,6 +72,26 @@ def jouer(lot):
     # ---- La santé : ce qui se remplit, et les fichiers qui ne servent plus ----
     v.accueil(); v.onglet('moi'); v.toucher('.e-moi >> text=Santé de Tawfeex'); v.attendre('.e-liste .verdict'); v.attendre('.e-liste .jauge >> nth=2'); v.photo('sante')
     d = equipe('sante'); assert d['comptes'] >= len(ids); v.retour()
+    # Les photos ont presque tout pris : pour tout le monde, elles attendent qu'on les touche. Ce qui est déjà sur l'appareil se montre.
+    pris = lambda: int(s.psql("select coalesce(sum(n),0) from turath_private.garde_totaux where quoi='tawfeex-photos'"))
+    s.psql("update turath_private.tawfeex_reglages set part=1 where seul; delete from turath_private.garde_totaux where quoi='tawfeex-photos'")
+    a = lot.ouvrir(); a.attendre('.e-fil .cliche.la'); assert a.nb('.e-fil .avis >> text=Beaucoup de monde') == 0; a.onglet('marche'); a.attendre('.e-marche .cliche.la'); a.onglet('fil'); a.p.reload(); a.attendre('.e-fil .cliche.la')
+    a.onglet('marche'); a.attendre('.e-marche .tuile'); fin = time.time() + 6
+    while (n := pris()) < 20000 and time.time() < fin: a.p.wait_for_timeout(150)
+    assert 20000 < n < 5000000, n; a.quitter()
+    s.psql("update turath_private.garde_totaux set n=4400000000 where quoi='tawfeex-photos'"); a = lot.ouvrir(); a.attendre('.e-fil >> text=Beaucoup de monde ce mois-ci'); a.attendre('.e-fil .cliche .voir')
+    assert a.nb('.e-fil .cliche.la') == 0; a.photo('photos-au-toucher'); a.controler('photos-au-toucher'); x = a.p.locator('.e-fil .page .voir').first; x.scroll_into_view_if_needed(); x.click(); a.attendre('.e-fil .cliche.la')
+    a.onglet('marche'); a.attendre('.e-marche .tuile .voir'); a.photo('marche-au-toucher'); a.toucher('.e-marche .tuile .voir'); a.attendre('.e-marche .tuile .cliche.la'); assert a.nb('.e-annonce') == 0
+    # Dans une liste où toute la ligne est un lien, la gravure du rayon tient la place de la photo.
+    a.onglet('fil'); a.toucher('.e-fil [aria-label="Rechercher"]'); a.p.keyboard.type('registre'); a.attendre('.vignette .gravure'); assert a.nb('.vignette .voir') == 0; a.accueil(); a.p.reload(); a.attendre('.e-fil .cliche.la'); a.attendre('.e-fil .cliche .voir')
+    # L'administration le voit dans son fil, et arrive droit à la page de santé. Personne d'autre ne reçoit cette ligne.
+    assert a.nb('.e-fil >> text=La formule Supabase') == 0; v.onglet('fil'); v.p.reload(); v.attendre('.e-fil >> text=La formule Supabase est remplie à 88'); v.photo('equipe-prevenue')
+    v.toucher('.e-fil .etape >> text=Agrandir'); v.attendre('.e-liste .verdict.agir >> text=les photos attendent'); v.attendre('.e-liste .jauge.agir >> text=Photos, voix et vidéos chargées'); v.attendre('.e-liste .formule >> text=arrête tout jusqu’au mois suivant'); v.photo('sante-a-agrandir')
+    v.toucher('.e-liste >> text=J’ai pris la formule Pro'); v.feuille('Relever toutes les limites'); v.photo('formule-pro'); v.toucher('dialog[open] >> text=C’est fait, relever'); v.dit('Toutes les limites sont relevées'); v.attendre('.e-liste .verdict.calme >> text=La formule Pro suffit'); v.controler('sante-pro')
+    a.p.reload(); a.attendre('.e-fil .page[data-post]'); a.vrai("() => !document.querySelector('.e-fil .voir')"); assert a.nb('.e-fil .avis >> text=Beaucoup de monde') == 0
+    v.toucher('.e-liste >> text=Photos au toucher, pour tous'); v.vrai("() => document.querySelector('.e-liste .formule input')?.checked===true"); a.p.reload(); a.attendre('.e-fil >> text=Beaucoup de monde ce mois-ci'); a.quitter()
+    v.toucher('.e-liste >> text=Photos au toucher, pour tous'); v.vrai("() => document.querySelector('.e-liste .formule input')?.checked===false"); s.psql("delete from turath_private.garde_totaux where quoi='tawfeex-photos'; update turath_private.tawfeex_reglages set part=0.1 where seul"); v.toucher('.e-liste >> text=Revenir à la formule gratuite'); v.feuille('Revenir aux limites gratuites'); v.toucher('dialog[open] .danger'); v.dit('Limites de la formule gratuite')
+    v.attendre('.e-liste >> text=Formule gratuite de Supabase'); v.retour(); v.attendre('.e-fil .page[data-post]'); assert v.nb('.e-fil >> text=La formule Supabase') == 0; v.onglet('moi')
 
     # ---- La console : les wirds du catalogue ----
     dossier = Path(tempfile.mkdtemp()); bon, faux = dossier / 'wird.txt', dossier / 'autre.txt'; bon.write_text(MODELE, encoding='utf-8'); faux.write_text('Une liste de courses\n', encoding='utf-8')

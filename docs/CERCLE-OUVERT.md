@@ -2,7 +2,7 @@
 
 Tawfeex est l'espace d'échanges de TURÂTH : questions et réponses, partages, Marché et messages. On y lit sans compte ; un compte sert à agir. Tout est gratuit, et rien ne demande de PC : le navigateur de la tablette suffit.
 
-- **Mettre en service** : les parties 1 à 4, à faire une seule fois.
+- **Mettre en service** : les parties 1 à 5, à faire une seule fois. La cinquième ouvre l'inscription par e-mail à tout le monde.
 - **Comprendre** : [ce que fait l'application](#ce-que-fait-lapplication), [comment se passe une réservation](#une-réservation-pas-à-pas).
 - **Conduire Tawfeex** : [les écrans de l'équipe](#conduire-tawfeex), [ce que la formule gratuite permet](#ce-que-la-formule-gratuite-permet), [une demande de suppression de compte](#traiter-une-demande-de-suppression-de-compte).
 
@@ -72,6 +72,31 @@ L'édition pour iPhone et navigateur montre l'entrée par e-mail. Pour y ouvrir 
 
 Tant qu'un fournisseur n'est pas activé, son bouton renvoie une erreur du serveur. La connexion par e-mail reste disponible.
 
+## 5. Les e-mails de connexion
+
+Sans ce réglage, Supabase n'écrit qu'aux adresses de l'équipe du projet. Personne d'autre ne peut alors ouvrir un compte par e-mail, ni retrouver son mot de passe. Google et Facebook n'envoient aucun e-mail : ils marchent sans lui.
+
+Le plus simple est une adresse Gmail réservée à TURÂTH. C'est gratuit, et elle peut aussi servir d'adresse publique sur le Play Store.
+
+1. Crée cette adresse Gmail, puis active la **validation en deux étapes** dans son compte Google.
+2. Avec ce compte, ouvre <https://myaccount.google.com/apppasswords>. Crée un mot de passe d'application nommé TURÂTH et copie ses seize lettres : elles ne s'affichent qu'une fois. Ne les envoie à personne.
+3. Dans Supabase, ouvre <https://supabase.com/dashboard/project/_/auth/smtp>, choisis le projet et active l'envoi par ton propre service (**custom SMTP**). Remplis :
+
+| Champ | Valeur |
+|---|---|
+| Adresse de l'expéditeur (*Sender email*) | l'adresse Gmail de TURÂTH |
+| Nom de l'expéditeur (*Sender name*) | TURÂTH |
+| Serveur (*Host*) | `smtp.gmail.com` |
+| Port | `465` |
+| Identifiant (*Username*) | la même adresse Gmail |
+| Mot de passe (*Password*) | les seize lettres, sans espace |
+
+4. Enregistre. Dans Tawfeex, crée ensuite un compte d'essai avec une adresse qui n'est pas dans l'équipe : le message doit arriver en une minute ou deux.
+
+Gmail envoie 500 messages par jour au plus, puis refuse pendant 1 à 24 heures. Supabase en laisse partir 30 par heure, un chiffre à changer dans **Authentication › Rate Limits**. Un compte ne demande qu'un message, à l'inscription. Au-delà, l'application le dit et propose Google ou Facebook.
+
+Pour une foule, il faut un nom de domaine et un service d'envoi. Brevo en offre 300 par jour, puis il se paie. On ne change alors que les valeurs du tableau.
+
 ## Ce que fait l'application
 
 - **Sans compte**, on lit le fil, les réponses, le Marché et les pages des membres. Aimer, répondre, réserver, écrire ou publier propose Google, Facebook ou l'e-mail. Après la connexion, l'application reprend le geste commencé, sur la même publication.
@@ -122,25 +147,48 @@ Si un essai précédent est resté inachevé, touche **Annuler les essais inache
 
 ## Ce que la formule gratuite permet
 
-**Moi › Santé de Tawfeex** montre en pour cent ce qui se remplit : la place dans la base, les photos et les voix, les comptes actifs du mois, le trafic. Une phrase en haut dit s'il faut agir. Quand une limite est atteinte, Supabase ne facture rien : Tawfeex attend.
+**Moi › Santé de Tawfeex** montre en pour cent ce qui se remplit : la place dans la base, les photos et les voix, les comptes actifs du mois, le trafic. Une phrase en haut dit s'il faut agir. Dès 60 %, une ligne prévient aussi l'administration en haut de son fil.
+
+**Au-delà de la formule gratuite**, Supabase ne facture rien. Il écrit à l'adresse de facturation, laisse un délai, puis arrête tout le projet jusqu'au mois suivant : Tawfeex, la connexion, les Kamils, les Dollu, les séances. Au deuxième dépassement, il n'y a plus de délai. Garde donc un œil sur cette boîte. Prendre la formule Pro rétablit tout aussitôt.
+
+Tawfeex freine avant d'en arriver là :
+
+- à 85 % de la part des photos, elles attendent qu'on les touche, pour tout le monde. Celles déjà reçues sur l'appareil se montrent toujours. Elles reviennent seules quand le mois s'allège ;
+- quand le texte du fil a pris sa part, chacun garde une petite lecture par jour, et le reste va aux Kamils, aux Dollu et aux wirds ;
+- quand les fichiers sont pleins, on publie encore du texte.
+
+« Photos au toucher, pour tous », dans le même écran, freine tout de suite.
 
 | Ce qui compte | Formule gratuite de Supabase | Ce que Tawfeex s'accorde |
 |---|---|---|
 | Base de données | 500 Mo | tout ce qui est écrit : publications, réponses, messages, Kamils, Dollu, séances |
 | Photos, voix, vidéos | 1 Go | 950 Mo, dont 60 Mo au plus par membre |
 | Comptes actifs dans le mois | 50 000 | seulement ceux qui se connectent : lire sans compte n'y entre pas |
-| Données transmises | 5 Go par mois, et 5 Go de plus pour les fichiers déjà en mémoire du réseau | 3 Go pour le fil |
+| Ce que la base envoie | 5 Go par mois | 3 Go pour le fil, le reste pour les Kamils, les Dollu et les wirds |
+| Photos, voix et vidéos chargées | 5 Go par mois | 5 Go, freinés à 85 % |
 
 Par membre et par jour : 20 publications, 60 réponses, 120 répliques, 30 réservations, 80 fichiers (une photo en compte deux).
 
-Avec une formule plus grande, relève les plafonds. Par exemple, pour 100 Go de fichiers, 500 Mo par membre et dix fois plus de trafic :
+Une photo du fil pèse environ 40 Ko, une photo ouverte en grand 170 Ko, et chaque appareil ne la reçoit qu'une fois. À cent photos par personne et par mois, 5 Go suffisent à environ 1 300 personnes. Ce sont les photos qui diront les premières qu'il faut une formule plus grande.
 
-```sql
-update turath_private.tawfeex_reglages set fichiers_octets=100000000000,membre_octets=500000000 where seul;
-update turath_private.garde_plafonds set tous=tous*10 where quoi='tawfeex-lu';
-```
+Le trafic des photos est une estimation : l'hébergeur les envoie sans passer par la base, et chaque appareil annonce combien il en a reçu, sans dire lesquelles. Le chiffre exact se lit dans Supabase, page **Usage**.
 
-Changer de formule ne demande rien d'autre. Sur une base d'essai de 500 000 publications, 50 000 membres et 280 000 fichiers, réglée comme la vraie, ouvrir Tawfeex prend 27 millièmes de seconde au serveur, et une mise à jour de `community-tawfeex.sql` quelques secondes.
+### Le jour où il faut payer
+
+1. Dans Supabase, ouvre **Organization › Billing** et prends la formule **Pro** : 25 $ par mois pour un projet, sans engagement. Garde le « Spend Cap » activé : la facture ne monte pas toute seule.
+2. Dans Tawfeex, ouvre **Moi › Santé de Tawfeex** et touche **J'ai pris la formule Pro**.
+
+Toutes les limites se relèvent d'un geste, y compris celles des Kamils, des Dollu, des séances et des wirds. Il n'y a rien à installer, et « Revenir à la formule gratuite » fait l'inverse.
+
+| | Gratuite | Pro |
+|---|---|---|
+| Base de données | 500 Mo | 8 Go |
+| Fichiers, et par membre | 950 Mo, 60 Mo | 95 Go, 500 Mo |
+| Photos, voix et vidéos chargées par mois | 5 Go | 240 Go |
+| Ce que la base envoie par mois, dont le fil | 5 Go, dont 3 | 250 Go, dont 120 |
+| Comptes actifs dans le mois | 50 000 | 100 000 |
+
+Sur une base d'essai de 500 000 publications, 50 000 membres et 280 000 fichiers, réglée comme la vraie, ouvrir Tawfeex prend 27 millièmes de seconde au serveur, et une mise à jour de `community-tawfeex.sql` quelques secondes.
 
 Le ménage se fait surtout tout seul : quand un membre ouvre Tawfeex, son téléphone efface les fichiers à lui qui ne servent plus depuis un jour (envoi interrompu, publication retirée sans réseau, vente finie après le retrait de l'annonce). « Faire de la place », en bas du même écran, s'occupe du reste : les comptes supprimés et les membres qui ne sont pas revenus.
 

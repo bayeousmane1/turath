@@ -113,4 +113,5 @@ Chaque service démarre par un geste et s'arrête depuis sa notification.
 - Le compte d'essai de Tawfeex fonctionne.
 - Les demandes de suppression se lisent dans Tawfeex, côté administration, sous « Demandes de suppression ». Rien n'oblige à attendre : chacune peut être traitée le jour même, et au plus tard dans les 30 jours annoncés. La marche à suivre est dans `docs/CERCLE-OUVERT.md`, « Traiter une demande de suppression de compte ».
 - Dans la console Google Cloud, l'écran de consentement de la connexion Google est « en production ». Dans la console Facebook, l'application est « en ligne ».
-- Les e-mails de connexion de Tawfeex passent par un service limité en nombre par jour : au-delà, les inscriptions attendent le lendemain.
+- Les e-mails de connexion de Tawfeex partent : crée un compte avec une adresse qui n'est pas dans l'équipe Supabase. Sans le réglage de `docs/CERCLE-OUVERT.md`, partie 5, personne d'autre que l'équipe ne peut s'inscrire par e-mail.
+- Dans Tawfeex, **Moi › Santé de Tawfeex** est au vert. Pour un grand jour d'ouverture, prends la formule Pro de Supabase la veille : la gratuite s'arrête net quand elle est dépassée trop longtemps.

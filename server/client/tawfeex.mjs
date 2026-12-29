@@ -23,7 +23,15 @@ const ACCOLADE='M0 27C30 27 58 25 74 17C86 11 92 6 98 0C104 6 110 11 122 17C138 
 export function creerTawfeex(o){
  const {h,message,explain}=o,racine=document.documentElement,m=R.memoire(o.store),cartes=new Map();
  const scene=h('div',{id:'tawfeex',hidden:true});o.main.before(scene);
- const lire=(action,data={})=>o.api().tawfeex(action,data);
+ // Le serveur ne voit pas passer les photos, que l'hébergeur envoie lui-même : l'appareil lui dit combien il en a reçu, avec sa lecture suivante, sans dire lesquelles.
+ const ANNONCE=new Set(['accueil','fil','marche','un','chercher','pouls']),recus=new Set(m.recus());let aDire=0,partout=false,rempli=0;
+ const abrege=p=>/^[0-9a-f-]{36}\/([0-9a-f]{8})/.exec(p||'')?.[1]||'';
+ const peser=(f,grand)=>{const n=abrege(grand?f.g:f.p);if(n&&!recus.has(n)){recus.add(n);aDire+=R.poids(f,grand)}};
+ async function lire(action,data={}){
+  const recu=Math.min(12e6,Math.round(aDire));if(!recu||!ANNONCE.has(action))return o.api().tawfeex(action,data);
+  const dits=[...recus];aDire-=recu;
+  try{const v=await o.api().tawfeex(action,{...data,recu});m.poserRecus(dits);return v}catch(x){aDire+=recu;throw x}
+ }
  const moi=()=>o.api()?.signedIn()?o.api().userId():'';
  let reglages=m.reglages();
 
@@ -340,7 +348,7 @@ export function creerTawfeex(o){
  async function jouer(p,src,s,debut=0){
   if(voix.p===p&&!debut){if(son.paused){figer(document);if(son.ended)son.currentTime=0;await son.play()}else son.pause();return}
   figer(document);
-  if(voix.p!==p){voix={p,s};son.src=src}
+  if(voix.p!==p){voix={p,s};son.src=src;peser({t:'v',p,s})}
   try{await son.play();if(debut)son.currentTime=debut*(Number.isFinite(son.duration)?son.duration:s)}catch(x){if(x?.name!=='AbortError')throw Error('Cette voix ne se lit pas ici.')}
  }
  function taire(){son.pause();voix={p:'',s:1};etatVoix()}
@@ -363,39 +371,45 @@ export function creerTawfeex(o){
  }
  let sonne=false; // vrai dès qu'une voix a été lancée à la main : « Défiler » peut alors enchaîner les suivantes
 
- // ---- Les photos et les vidéos ---- La couleur moyenne d'abord, l'image ensuite. En mode économe, on touche pour voir.
- function cliche(f,{grand=false,alt=''}={}){
+ // ---- Les photos et les vidéos ---- La couleur moyenne d'abord, l'image ensuite. En mode économe, on touche pour voir ; et pour tout le monde, quand le mois est presque épuisé, sauf ce qui est déjà sur l'appareil.
+ const auToucher=f=>!f.url&&(reglages.eco||partout&&!recus.has(abrege(f.p||f.a)));
+ function cliche(f,{grand=false,alt='',attend=false,direct=false,film=false}={}){
   const i=h('img',{alt,decoding:'async',loading:grand?null:'lazy',draggable:'false',width:f.w||null,height:f.h||null}),b=h('span',{class:'cliche'},i);
   b.style.backgroundColor=f.c||'#0a4132';
   const charger=()=>{i.src=f.url||o.api().adresse(grand?f.g:f.p||f.a)};
-  i.addEventListener('load',()=>b.classList.add('la'));i.addEventListener('error',()=>b.classList.add('perdue'));
-  if(reglages.eco&&!grand&&!f.url)b.append(bt([icone('photo'),'Voir'],(e,x)=>{x.remove();charger()},'verre voir'));else charger();
+  i.addEventListener('load',()=>{b.classList.add('la');if(!f.url)peser(f,grand)});i.addEventListener('error',()=>b.classList.add('perdue'));
+  // L'image d'une vidéo n'a pas besoin de ce bouton : celui de la lecture est déjà là.
+  if(auToucher(f)&&!grand&&!direct){if(!film)b.append(bt([icone('photo'),'Voir'],(e,x)=>{x.remove();charger()},'verre voir'))}else if(attend)b.venir=charger;else charger();
   return b;
  }
  const vue=f=>f.t==='f'?{p:f.a,g:f.a,w:f.w,h:f.h,c:f.c}:f;
  function film(f,alt){
-  const b=h('div',{class:'film'},cliche(vue(f),{alt}),bt(icone('lecture','plein'),()=>{
-   taire();const v=h('video',{src:srcDe(f),controls:true,playsinline:true,autoplay:true,'aria-label':alt||'Vidéo'});
+  const b=h('div',{class:'film'},cliche(vue(f),{alt,film:true}),bt(icone('lecture','plein'),()=>{
+   taire();peser(f);const v=h('video',{src:srcDe(f),controls:true,playsinline:true,autoplay:true,'aria-label':alt||'Vidéo'});
    v.addEventListener('error',()=>message('Cette vidéo ne se lit pas ici.'));v.addEventListener('play',()=>{taire();for(const w of document.querySelectorAll('video'))if(w!==v)w.pause()});b.replaceChildren(v);
   },'jouer',{'aria-label':'Lire la vidéo, '+R.duree(f.s)}),h('small',{class:'verre temps'},R.duree(f.s)));
   return b;
  }
+ // En grand, seules la photo regardée et ses voisines se chargent ; les autres viennent à mesure qu'on glisse.
+ function approcher(cases,n){for(const k of reglages.eco||partout?[n]:[n,n+1,n-1]){const b=cases[k]?.querySelector('.cliche');if(b?.venir){const f=b.venir;b.venir=null;f()}}}
  // Plusieurs photos glissent d'un doigt ; les points disent où l'on est.
  function album(c,{grand=false}={}){
   const l=(c.m||[]).filter(f=>f.t==='i'||f.t==='f'),alt=R.nu(c.t||c.x||'Photo').slice(0,120);
-  const g=h('div',{class:'glisse album'},l.map((f,i)=>f.t==='f'?film(f,alt):h('div',{class:'case'},cliche(f,{grand,alt:l.length>1?alt+' · '+(i+1)+' sur '+l.length:alt}))));
+  const g=h('div',{class:'glisse album'},l.map((f,i)=>f.t==='f'?film(f,alt):h('div',{class:'case'},cliche(f,{grand,attend:grand,alt:l.length>1?alt+' · '+(i+1)+' sur '+l.length:alt}))));
+  if(grand)approcher(g.children,0);
   if(l.length<2)return g;
   const pts=h('span',{class:'points','aria-hidden':'true'},l.map((_,i)=>h('i',{class:i?'':'ici'})));
-  g.addEventListener('scroll',()=>{const n=Math.round(g.scrollLeft/(g.clientWidth||1));[...pts.children].forEach((x,i)=>x.classList.toggle('ici',i===n))},{passive:true});
+  g.addEventListener('scroll',()=>{const n=Math.round(g.scrollLeft/(g.clientWidth||1));[...pts.children].forEach((x,i)=>x.classList.toggle('ici',i===n));if(grand)approcher(g.children,n)},{passive:true});
   return h('div',{class:'album-boite'},g,pts);
  }
  function agrandir(c,i=0){
   const l=(c.m||[]).filter(f=>f.t==='i');if(!l.length)return;
-  const d=h('dialog',{class:'loupe','aria-label':'Photo en grand'},bt(icone('fermer'),()=>d.close(),'rond verre',{'aria-label':'Fermer'}),h('div',{class:'glisse'},l.map(f=>h('div',{class:'case'},cliche(f,{grand:true,alt:R.nu(c.t||'Photo')})))));
+  const g=h('div',{class:'glisse'},l.map(f=>h('div',{class:'case'},cliche(f,{grand:true,attend:true,alt:R.nu(c.t||'Photo')})))),d=h('dialog',{class:'loupe','aria-label':'Photo en grand'},bt(icone('fermer'),()=>d.close(),'rond verre',{'aria-label':'Fermer'}),g);
   d.addEventListener('close',()=>d.remove(),{once:true});
   // Deux touches rapprochées agrandissent ; encore deux, et la photo reprend sa taille.
   let dernier=0;d.addEventListener('click',e=>{const k=e.target.closest('.case');if(!k)return;const n=e.timeStamp;if(n-dernier<320){k.classList.toggle('pres');dernier=0}else dernier=n});
-  document.body.append(d);d.showModal();d.querySelector('.glisse').scrollLeft=i*d.clientWidth;veiller();
+  document.body.append(d);d.showModal();g.scrollLeft=i*d.clientWidth;approcher(g.children,i);veiller();
+  g.addEventListener('scroll',()=>approcher(g.children,Math.round(g.scrollLeft/(g.clientWidth||1))),{passive:true});
  }
 
  // ---- Les morceaux d'une publication ----
@@ -506,6 +520,8 @@ export function creerTawfeex(o){
   function peindreAvis(){
    const visiteur=!moi()&&!o.suspendue(),e=visiteur?m.etape():null;
    avis.replaceChildren(...[visiteur?h('p',{class:'devise'},h('b',{},'Demande, partage, trouve.'),' Tout se lit sans compte.'):null,
+    partout&&!reglages.eco?h('p',{class:'devise'},h('b',{},'Beaucoup de monde ce mois-ci.'),' Touche une photo pour la voir.'):null,
+    rempli>=60&&o.staff()?bt([icone('sante'),h('span',{},'La formule Supabase est remplie à '+rempli+' %.'),h('b',{},rempli>=85?'Agrandir':'Voir')],()=>o.equipe(()=>t.sante()),'etape'):null,
     e?bt([icone('cadenas'),h('span',{},{confirm:'Il reste à confirmer ton adresse.','verify-login':'Ton code de connexion t’attend.',reset:'Ton nouveau mot de passe t’attend.'}[e.mode]),h('b',{},'Entrer le code')],()=>o.reprendreEtape(e),'etape'):null].filter(Boolean));
   }
   // L'en-tête s'efface quand on descend, et revient dès qu'on remonte un peu.
@@ -558,7 +574,7 @@ export function creerTawfeex(o){
    try{
     const v=accueil?await lire('accueil',{n:16}):await lire('fil',{mode:f.mode,s:f.s,n:16});
     if(id!==vol)return;
-    if(accueil){m.poserAccueil(moi(),{posts:v.posts,marche:v.marche,themes:v.themes,membres:v.membres});compter(v.pouls);t.menage(v.menage)}
+    if(accueil){partout=v.doigt===true;rempli=v.plein||0;peindreAvis();m.poserAccueil(moi(),{posts:v.posts,marche:v.marche,themes:v.themes,membres:v.membres,doigt:partout});compter(v.pouls);t.menage(v.menage)}
     // On ne change pas la page sous les yeux de quelqu'un qui lit : un bouton annonce les nouvelles pages.
     if(doux&&el.scrollTop>240&&p.posts?.length){if((v.posts||[]).slice(0,6).some(c=>!montres.has(c.id))){p.attend=v;neuf.hidden=false}else recues(v.posts).forEach(c=>maj(c.id))}
     else{neuf.hidden=true;p.attend=null;poser(v)}
@@ -583,7 +599,7 @@ export function creerTawfeex(o){
   p.choisir=choisir;p.recharger=recharger;
   accueil.append(avis,portes);p.peindre();el.append(tete,accueil,neuf,liste,pied);tirer(el,()=>recharger());
   const garde0=m.accueil(o.suspendue()?null:moi());
-  if(garde0){poser(garde0,false);p.le=0}else liste.append(...attente(2));
+  if(garde0){partout=garde0.doigt===true;peindreAvis();poser(garde0,false);p.le=0}else liste.append(...attente(2));
   return p;
  }
  // Tirer vers le bas pour rafraîchir.
@@ -796,6 +812,10 @@ export function creerTawfeex(o){
   }
  }
  const t={enTete,libelle,puce,rangee,interrupteur,motifs,o,h,R,A,m,cartes,scene,lire,moi,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
+  // La page de santé vient de tout relever : le fil le dit de même au retour.
+  releve(pc,doigt){rempli=pc;partout=doigt===true},
+  // Là où toute la ligne est un lien, une photo qui attend laisse sa place à la gravure du rayon.
+  petite:(f,gravure)=>f&&!auToucher(vue(f))?cliche(vue(f)):img(gravure,'gravure'),
   aimer,garder,suivre,boutonSuivre,ecrire,propos,eclat,signaler,bloquer,menu,inviter,plusDe,etat,corrigeable,echec,etal,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,autour,discussion,filReponses,defiler,bosse,oterPage,oterPages,peindreBarre,compter,presser,battre,habiller,tirer,calme,partager,anciennes,film,bandeau,aGarder,plainte,copier,
   reglages:()=>reglages,visible:()=>visible,accueil:()=>piles.fil[0],nonLus:()=>compte.m};
  poserEcriture(t);poserEcrans(t);poserMessages(t);

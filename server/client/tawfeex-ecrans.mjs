@@ -57,13 +57,13 @@ export function poserEcrans(t){
  }
  t.offre=c=>{
   const f=(c.m||[]).find(x=>x.t!=='v');
-  return bt([h('span',{class:'vue'},f?cliche(vue(f)):img(A.gravure(R.encre(c),rayonDe(c)[1]),'gravure')),h('b',{},R.prix(c)),h('span',{class:'nom',dir:'auto'},R.nu(c.t))],()=>t.annonce(c.id),'offre',{'data-post':c.id,'data-auteur':c.a,'aria-label':R.nu(c.t)+', '+R.prix(c)});
+  return bt([h('span',{class:'vue'},t.petite(f,A.gravure(R.encre(c),rayonDe(c)[1]))),h('b',{},R.prix(c)),h('span',{class:'nom',dir:'auto'},R.nu(c.t))],()=>t.annonce(c.id),'offre',{'data-post':c.id,'data-auteur':c.a,'aria-label':R.nu(c.t)+', '+R.prix(c)});
  };
  // Une ligne : dans la recherche, mes publications, mes enregistrements.
  function ligne(c,fin){
   const f=(c.m||[]).find(x=>x.t!=='v'),voix=(c.m||[]).some(x=>x.t==='v'),ton=R.encre(c),dit=c.t||c.x;
   const el=h('article',{class:'ligne-post','data-post':c.id,'data-auteur':c.a});
-  el.append(...[h('span',{class:'vignette aplat','data-ton':ton},f?cliche(vue(f)):img(A.gravure(ton,c.k==='a'?rayonDe(c)[1]:c.k==='q'?'question':voix?'micro':'plume'),'gravure')),
+  el.append(...[h('span',{class:'vignette aplat','data-ton':ton},t.petite(f,A.gravure(ton,c.k==='a'?rayonDe(c)[1]:c.k==='q'?'question':voix?'micro':'plume'))),
    h('div',{},c.k==='a'?h('strong',{class:'px'},R.prix(c)):null,texte('b','',dit||'Une voix'),h('small',{},[c.a===moi()?c.k==='a'&&(!c.et||c.et==='published')?R.etal(c):'':c.nom,c.k==='q'?R.pluriel(c.n||0,'réponse'):c.n?R.pluriel(c.n,'commentaire'):'',R.depuis(c.le)].filter(Boolean).join(' · ')),etat(c)),
    bt('',()=>c.k==='a'?t.annonce(c.id):discussion(c.id),'lien',{'aria-label':R.nu(dit)||'Voix'}),fin].filter(Boolean));
   return el;
@@ -146,7 +146,7 @@ export function poserEcrans(t){
    el.className='feuille reservation'+(s.toi?' a-toi':'');el.dataset.etat=x.et;
    el.replaceChildren(...[
     ici?x.vd?h('div',{class:'cote'},bt([img(A.embleme(x.a,nom),'em'),h('b',{dir:'auto'},nom)],()=>t.profil(x.a),'rien auteur'),h('small',{class:'doux'},R.depuis(x.le))):null
-     :h('div',{class:'tete-res'},h('span',{class:'vignette aplat','data-ton':ton},x.p?cliche(vue(x.p)):img(A.gravure(ton,rayonDe(x)[1]),'gravure')),h('div',{},texte('b','',x.t),h('small',{class:'doux'},(x.vd?'Vente · pour ':'Achat · chez ')+nom),prix),bt('',()=>t.annonce(x.post),'lien',{'aria-label':'Voir l’annonce : '+R.nu(x.t)})),
+     :h('div',{class:'tete-res'},h('span',{class:'vignette aplat','data-ton':ton},t.petite(x.p,A.gravure(ton,rayonDe(x)[1]))),h('div',{},texte('b','',x.t),h('small',{class:'doux'},(x.vd?'Vente · pour ':'Achat · chez ')+nom),prix),bt('',()=>t.annonce(x.post),'lien',{'aria-label':'Voir l’annonce : '+R.nu(x.t)})),
     h('p',{class:'ou-en-est'},s.toi?h('span',{class:'toi'},'C’est à toi'):null,h('strong',{},s.titre)),h('p',{class:'doux'},s.texte),deux&&!ici?h('p',{class:'doux'},deux[0]+'. '+deux[1]+'.'):null,
     s.etape<0?null:h('ol',{class:'etapes'},['Demandée','Acceptée','Remise','Confirmée'].map((e,n)=>h('li',{class:n<=s.etape?'fait':'','aria-current':n===s.etape?'step':null},e))),
     x.vd&&x.av?h('p',{class:'doux note-lue'},icone('etoile','plein'),x.av.n+' sur 5'+(x.av.x?' · « '+x.av.x+' »':'')):null,
@@ -496,7 +496,7 @@ export function poserEcrans(t){
     message(!garder?'Refusée. L’auteur verra le motif.':net&&n!==prevu?'Prix proposé : l’auteur doit l’accepter.':'Mise en ligne.');if(!l.querySelector('article'))await recharger();
    }
    const el=h('article',{class:'feuille relire'},h('div',{class:'cote'},h('span',{class:'genre'},{a:'Annonce',q:'Question',p:'Partage'}[x.k]),x.sig?h('span',{class:'genre fini'},R.pluriel(x.sig,'signalement')):null,h('span',{class:'doux'},R.depuis(x.le))),bt([img(A.embleme(x.a,x.nom),'em'),h('b',{dir:'auto'},x.nom)],()=>t.profil(x.a),'rien auteur'),
-    x.t?texte('h3','',x.t):null,x.x?texte('p','',x.x):null,(x.m||[]).length?h('div',{class:'petites'},x.m.map(f=>f.t==='v'?voixLigne(f):bt(cliche(vue(f)),()=>agrandir(x,x.m.filter(y=>y.t!=='v').indexOf(f)),'rien',{'aria-label':'Voir la photo en grand'}))):null,
+    x.t?texte('h3','',x.t):null,x.x?texte('p','',x.x):null,(x.m||[]).length?h('div',{class:'petites'},x.m.map(f=>f.t==='v'?voixLigne(f):bt(cliche(vue(f),{direct:true}),()=>agrandir(x,x.m.filter(y=>y.t!=='v').indexOf(f)),'rien',{'aria-label':'Voir la photo en grand'}))):null,
     x.k==='a'?h('p',{class:'doux'},[rayonDe(x)[0],x.e?R.ETATS[x.e]:'',x.v,x.dn?'À donner':'',R.pluriel(x.st||0,'exemplaire')].filter(Boolean).join(' · ')):null,net?h('div',{},libelle('Marge de TURÂTH, en francs',mg),final):null,raison,h('div',{class:'actions'},oui,bt('Refuser',()=>decider(false),'bouton danger petit')));
    return el;
   }
@@ -519,8 +519,15 @@ export function poserEcrans(t){
   const p=page('liste','Santé de Tawfeex'),l=h('div',{class:'corps-moi'});
   async function charger(){
    const s=await lire('sante'),q=R.quandPayer(s),nb=(n,nom,sem)=>h('div',{},h('b',{},R.compte(n)),h('small',{},nom),sem===undefined?null:h('small',{class:'doux'},'+ '+R.compte(sem)+' en 7 jours'));
+   t.releve(Math.max(...R.jauges(s).map(j=>j.pc)),s.doigt);
    l.replaceChildren(h('section',{class:'verdict '+q.etat},icone(q.etat==='calme'?'coche':'sante'),h('div',{},h('strong',{},q.titre),h('p',{},q.texte))),h('section',{class:'bloc'},h('h2',{},'La communauté'),h('div',{class:'faits quatre'},nb(s.comptes,'comptes',s.comptes_7j),nb(s.actifs_30j,'actifs ce mois-ci'),nb(s.publications,'publications',s.publications_7j),nb(s.reponses,'réponses',s.reponses_7j))),
     h('section',{class:'bloc'},h('h2',{},'Ce qui se remplit'),R.jauges(s).sort((a,b)=>b.pc-a.pc).map(j=>h('div',{class:'jauge '+j.etat},h('span',{},h('strong',{},j.nom),h('small',{},j.texte)),h('i',{'aria-hidden':'true'}),h('b',{},j.pc+' %')))),
+    h('section',{class:'bloc formule'},h('h2',{},s.formule==='pro'?'Formule Pro de Supabase':'Formule gratuite de Supabase'),
+     h('p',{class:'doux'},s.formule==='pro'?'Les limites de Tawfeex, des Kamils, des Dollu, des séances et des wirds sont relevées.':'Au-delà, Supabase t’écrit un e-mail, laisse un délai, puis arrête tout jusqu’au mois suivant : Tawfeex, la connexion, les Kamils et les Dollu.'),
+     s.formule==='pro'?bt('Revenir à la formule gratuite',async()=>{if(await o.confirmer('Revenir aux limites gratuites ?','Si la base ou les fichiers prennent déjà plus de place, personne ne pourra plus rien y ajouter.','Revenir')){await lire('formule',{nom:'gratuite'});message('Limites de la formule gratuite.');await charger()}},'bouton contour')
+      :bt('J’ai pris la formule Pro',async()=>{if(await o.confirmer('Relever toutes les limites ?','Prends d’abord la formule Pro dans Supabase, page « Billing ». Sans elle, relever les limites mènerait à la coupure.','C’est fait, relever',false)){await lire('formule',{nom:'pro'});message('Toutes les limites sont relevées.');await charger()}},'bouton contour'),
+     interrupteur('Photos au toucher, pour tous','Pour réduire le trafic dès maintenant. Sinon, cela se fait tout seul quand les photos ont pris 85 % de leur part.',s.photos==='doigt',async v=>{await lire('formule',{photos:v?'doigt':'auto'});await charger()}),
+     h('p',{class:'doux'},'Le trafic est estimé. Le compte exact se lit dans Supabase, page « Usage ».')),
     h('section',{class:'bloc'},h('h2',{},'Fichiers'),h('p',{},R.pluriel(s.fichiers.n,'fichier')+' · '+R.octets(s.fichiers.octets)),s.orphelins?[h('p',{class:'doux'},R.pluriel(s.orphelins,'fichier')+(s.orphelins>1?' ne servent':' ne sert')+' plus à rien : envois interrompus ou publications retirées.'),bt('Faire de la place',async()=>{let n=0;for(let i=0;i<10;i++){const x=await lire('orphelins');if(!x.length)break;await o.api().effacer(x);n+=x.length;if(x.length<100)break}message(R.pluriel(n,'fichier')+(n>1?' effacés.':' effacé.'));await charger()},'bouton contour')]:h('p',{class:'doux'},'Rien à nettoyer.')));
    for(const [i,j] of R.jauges(s).sort((a,b)=>b.pc-a.pc).entries())l.querySelectorAll('.jauge')[i].style.setProperty('--pc',j.pc);
   }

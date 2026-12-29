@@ -500,5 +500,42 @@ do $$ declare v jsonb; begin
  perform pg_temp.moi(2); perform pg_temp.vrai(pg_temp.t('publier','{"k":"p","x":"On peut toujours publier","droits":true}') ? 'id','agir reste possible');
  begin perform pg_temp.t('fil',jsonb_build_object('x',repeat('a',50000))); raise exception 'demande trop lourde'; exception when invalid_parameter_value then null; end; perform pg_temp.refuse('inconnue','{}','action inconnue');
 end $$;
+-- Le trafic des photos : chaque appareil dit ce qu'il a reçu. À 85 % de leur part, elles attendent qu'on les touche. Le jour où TURÂTH paie, un geste relève toutes les limites.
+do $$ begin perform pg_temp.moi(null); end $$;
+create temp table avant on commit drop as select quoi,un,tous,garanti from turath_private.garde_plafonds;
+do $$ declare v jsonb; begin
+ perform pg_temp.moi(null); delete from turath_private.garde_totaux; delete from turath_private.garde_connexions; perform set_config('request.headers','{"cf-connecting-ip":"192.0.2.9"}',true);
+ update turath_private.garde_plafonds set un=150000000,tous=3000000000,garanti=6000000 where quoi='tawfeex-lu'; update turath_private.garde_plafonds set un=50000000,tous=50000000 where quoi='tawfeex-photos';
+ update turath_private.tawfeex_reglages set fichiers_octets=950000000,fichiers_pris=9500000;
+ perform pg_temp.moi(0); perform pg_temp.vrai(not pg_temp.t('accueil','{"recu":30000000}') ? 'doigt','les photos s’affichent'); perform pg_temp.vrai(not pg_temp.t('fil','{"recu":12000000}') ? 'doigt','seul l’accueil le dit'); perform pg_temp.t('fil','{"recu":6000000}');
+ perform pg_temp.t('fil','{"recu":-9}'); perform pg_temp.t('fil','{"recu":"beaucoup"}'); perform pg_temp.t('fil','{"recu":null}'); perform pg_temp.t('fil','{"recu":[1]}'); perform pg_temp.t('fil','{"recu":1e300}');
+ perform pg_temp.moi(null); perform pg_temp.vrai((select n=42000000 from turath_private.garde_totaux where quoi='tawfeex-photos') /* 12 + 12 + 6 + 12 : une seule annonce ne peut pas en dire plus */,'le compte des photos : '||coalesce((select n::text from turath_private.garde_totaux where quoi='tawfeex-photos'),'rien'));
+ perform pg_temp.moi(1); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'doigt','84 % : rien ne change'); perform pg_temp.vrai((pg_temp.t('accueil','{"recu":600000}')->>'doigt')::boolean,'85 % : les photos attendent qu’on les touche');
+ perform pg_temp.moi(0); perform pg_temp.vrai((pg_temp.t('accueil')->>'doigt')::boolean and pg_temp.t('fil') ? 'posts','pour un visiteur aussi, et le fil se lit toujours');
+ -- L'administration voit dans son fil ce qui se remplit, sans son code ; personne d'autre ne le reçoit.
+ perform pg_temp.vrai(not pg_temp.t('accueil') ? 'plein','pas pour un visiteur'); perform pg_temp.moi(1); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'plein','pas pour un membre'); perform pg_temp.moi(17); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'plein','pas pour la modération');
+ perform pg_temp.moi(18); perform pg_temp.vrai((pg_temp.t('accueil')->>'plein')::integer=85,'85 % : l’administration est prévenue : '||coalesce(pg_temp.t('accueil')->>'plein','rien'));
+ -- Une seule connexion ne peut pas, à elle seule, faire attendre les photos de tout le monde.
+ perform pg_temp.moi(null); update turath_private.garde_plafonds set un=43000000 where quoi='tawfeex-photos'; perform pg_temp.moi(0); perform pg_temp.t('fil','{"recu":9000000}'); perform pg_temp.moi(null);
+ perform pg_temp.vrai((select n=42600000 from turath_private.garde_totaux where quoi='tawfeex-photos'),'au-delà de sa part, une connexion ne compte plus');
+ perform pg_temp.moi(null); update turath_private.garde_totaux set jour=jour-30 where quoi='tawfeex-photos'; perform pg_temp.moi(0); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'doigt','un mois plus tard, elles reviennent');
+ perform pg_temp.refuse('formule','{"nom":"pro"}','42501'); perform pg_temp.moi(1); perform pg_temp.refuse('formule','{"nom":"pro"}','42501'); perform pg_temp.moi(17,'aal2'); perform pg_temp.refuse('formule','{"nom":"pro"}','42501');
+ perform pg_temp.moi(18); perform pg_temp.refuse('formule','{"nom":"pro"}','42501'); perform pg_temp.moi(18,'aal2'); perform pg_temp.refuse('formule','{}','incomplet'); perform pg_temp.refuse('formule','{"nom":"max"}','incomplet'); perform pg_temp.refuse('formule','{"photos":"non"}','incomplet');
+ -- À la main, pour tout de suite.
+ perform pg_temp.t('formule','{"photos":"doigt"}'); v:=pg_temp.t('sante'); perform pg_temp.vrai(v->>'photos'='doigt' and (v->>'doigt')::boolean and v->>'formule'='gratuite' and (v->>'trafic_max')::bigint=5000000000,'photos au toucher : '||v::text);
+ perform pg_temp.moi(0); perform pg_temp.vrai(pg_temp.t('accueil') ? 'doigt','l’équipe l’a demandé'); perform pg_temp.moi(18,'aal2'); perform pg_temp.t('formule','{"photos":"auto"}'); perform pg_temp.moi(0); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'doigt','puis rendu');
+ -- Le mois entier : quand les Dollu et les wirds ont presque tout pris, Tawfeex se contente de sa petite part, et leur laisse le reste.
+ perform pg_temp.moi(null); insert into turath_private.garde_totaux(quoi,jour,n) values('dollu-lu',(now() at time zone 'utc')::date-3,3700000000),('wirds-lu',(now() at time zone 'utc')::date-9,1200000000) on conflict(quoi,jour) do update set n=excluded.n;
+ update turath_private.garde_plafonds set garanti=60000 where quoi='tawfeex-lu'; delete from turath_private.garde_connexions; perform pg_temp.moi(0); perform pg_temp.vrai(pg_temp.t('fil') ? 'posts','une petite part reste'); for i in 1..60 loop v:=pg_temp.t('fil'); exit when v ? 'e'; end loop; perform pg_temp.vrai(v ? 'e','puis Tawfeex attend');
+ perform pg_temp.moi(18,'aal2'); v:=pg_temp.t('sante'); perform pg_temp.vrai((v->>'trafic')::bigint between 4900000000 and 5000000000,'tout ce qui est sorti ce mois-ci : '||(v->>'trafic'));
+ -- La formule Pro : tout se relève d'un geste, puis tout revient.
+ perform pg_temp.t('formule','{"nom":"pro"}'); v:=pg_temp.t('sante'); perform pg_temp.vrai(v->>'formule'='pro' and (v->>'trafic_max')::bigint=250000000000 and (v->>'fichiers_max')::bigint=95000000000,'formule Pro : '||v::text);
+ perform pg_temp.moi(0); perform pg_temp.vrai(pg_temp.t('fil') ? 'posts','le fil revient aussitôt'); perform pg_temp.moi(null);
+ perform pg_temp.vrai((select bool_and(l.tous>a.tous and l.un>a.un and l.un<l.tous) and count(*)=12 from turath_private.garde_plafonds l join avant a using(quoi)),'toutes les limites sont relevées : '||(select string_agg(l.quoi||' '||a.tous||' '||l.tous,', ') from turath_private.garde_plafonds l join avant a using(quoi) where l.tous<=a.tous));
+ perform pg_temp.moi(18,'aal2'); perform pg_temp.t('formule','{"nom":"gratuite"}'); perform pg_temp.moi(null);
+ perform pg_temp.vrai((select bool_and(l.tous=case l.quoi when 'tawfeex-lu' then 3000000000 when 'tawfeex-photos' then 5000000000 else a.tous end and l.un=case l.quoi when 'tawfeex-lu' then 150000000 when 'tawfeex-photos' then 500000000 else a.un end) from turath_private.garde_plafonds l join avant a using(quoi)),'elles reviennent comme avant');
+ perform pg_temp.vrai((select fichiers_octets=950000000 and membre_octets=60000000 and trafic_octets=5000000000 and formule='gratuite' and photos='auto' from turath_private.tawfeex_reglages),'les réglages aussi');
+ perform pg_temp.vrai((select array_agg(action order by id)='{photos_doigt,photos_auto,plan_pro,plan_gratuite}' from turath_private.market_log where action like 'plan%' or action like 'photos%'),'le journal garde chaque geste');
+end $$;
 rollback;
-select 'PASS Tawfeex : droits, publications, fil, discussions, visiteurs, blocages, recherche, Marché, activité, signalements, fichiers, limites';
+select 'PASS Tawfeex : droits, publications, fil, discussions, visiteurs, blocages, recherche, Marché, activité, signalements, fichiers, limites, trafic et formule';

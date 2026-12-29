@@ -167,6 +167,16 @@ test('la santé dit quand la formule gratuite ne suffit plus',()=>{
  assert.equal(R.quandPayer(s(16e6,1e6,40)).etat,'calme');assert.equal(R.quandPayer(s(16e6,6e8,40)).etat,'suivre');assert.equal(R.quandPayer(s(4.5e8,0,40)).etat,'agir');assert.equal(R.quandPayer(s(0,0,49000)).etat,'agir');
  const l=R.quandPayer(s(0,0,0,[{quoi:'tawfeex-lu',pris:9e8,max:1e9},{quoi:'inconnu',pris:9,max:9}]));assert.equal(l.etat,'agir');assert.match(l.texte,/Lecture de Tawfeex/);assert.equal(R.jauges(s(9e9,0,0))[0].pc,100);
 });
+test('la santé suit la formule de Supabase et le trafic des photos',()=>{
+ const s=x=>({base:16e6,fichiers:{octets:1e6},fichiers_max:95e7,actifs_30j:40,limites:[],trafic:1e9,trafic_max:5e9,formule:'gratuite',...x}),nom=x=>R.jauges(s(x)).map(j=>j.nom);
+ assert.ok(nom({}).includes('Tout ce que la base envoie, ce mois-ci'));assert.equal(R.jauges(s({trafic:4.5e9})).find(j=>j.nom.startsWith('Tout ce que')).pc,90);assert.match(R.quandPayer(s({trafic:4.5e9})).texte,/formule Pro/);
+ const p={limites:[{quoi:'tawfeex-photos',pris:4.4e9,max:5e9}],doigt:true};assert.match(R.quandPayer(s(p)).texte,/chargées.*88.*les photos attendent/);assert.match(R.jauges(s(p)).at(-1).texte,/Go/);
+ const pro={base:6e8,actifs_30j:55000,trafic:9e9,trafic_max:25e10,fichiers_max:95e9,formule:'pro'};assert.equal(R.quandPayer(s(pro)).titre,'La formule Pro suffit');assert.match(R.quandPayer(s({...pro,actifs_30j:99000})).texte,/Spend Cap/);
+});
+test('le poids d’un fichier reçu : une photo selon sa taille, une voix et une vidéo selon leur durée',()=>{
+ const f={t:'i',p:'a.webp',g:'b.webp',w:1280,h:960};assert.ok(R.poids(f)>25000&&R.poids(f)<60000);assert.ok(R.poids(f,true)>120000&&R.poids(f,true)<260000);assert.ok(R.poids({...f,p:'a.jpg'})>R.poids(f)*1.4);
+ assert.ok(R.poids({t:'i',p:'a.webp',w:200,h:100})<5000);assert.ok(R.poids({t:'v',p:'v.webm',s:60})>250000);assert.equal(R.poids({t:'f',p:'f.mp4',s:90}),8e6);assert.ok(R.poids({p:'x.webp'})>0);
+});
 test('l’onde d’une voix : quarante-huit hauteurs, toujours acceptées par le serveur',()=>{
  for(const n of [[],[0],[1],[.1,.9,.3],Array.from({length:1500},(_,i)=>Math.abs(Math.sin(i)))])assert.match(onde(n),/^[0-9a-z]{48}$/);
  assert.ok(onde([.1,.1,.9]).endsWith('z'));

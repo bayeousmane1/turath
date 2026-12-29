@@ -91,9 +91,9 @@ function authError(e,mode){
   otp_disabled:'La connexion par code est indisponible sur ce serveur. Utilise ton mot de passe.',
   invalid_credentials:'Adresse ou mot de passe incorrect. Vérifie le mot de passe de ton compte TURÂTH ou utilise « Mot de passe oublié ? ».',
   email_not_confirmed:'Adresse à confirmer. Ouvre « Confirmer mon e-mail » pour saisir un code ou en demander un autre.',
-  email_address_not_authorized:'L’expéditeur ne peut pas écrire à cette adresse. Le service d’envoi doit être configuré par TURÂTH.',
+  email_address_not_authorized:'Nos e-mails ne partent pas encore vers toutes les adresses. '+(parCourriel?'Réessaie plus tard.':'Entre avec Google ou Facebook.'),
   email_address_invalid:'Vérifie l’adresse e-mail saisie.',
-  over_email_send_rate_limit:'La limite d’envoi est atteinte. Attends avant de demander un autre message.',
+  over_email_send_rate_limit:'Beaucoup d’inscriptions en ce moment : l’e-mail n’est pas parti. '+(parCourriel?'Réessaie dans une heure.':'Entre avec Google ou Facebook, ou réessaie dans une heure.'),
   over_request_rate_limit:'Trop de tentatives. Réessaie plus tard.',
   otp_expired:'Ce code est incorrect ou expiré. Demande un nouveau code depuis le même écran.',
   weak_password:'Choisis un mot de passe plus robuste.',
@@ -107,6 +107,7 @@ function authError(e,mode){
  };
  if(Object.hasOwn(messages,e?.code))return messages[e.code];
  if(e?.status===429)return messages.over_request_rate_limit;
+ if(e?.status>=500&&['signup','recover','send-login','confirm'].includes(mode))return 'L’e-mail n’est pas parti. '+(parCourriel?'Réessaie plus tard.':'Entre avec Google ou Facebook, ou réessaie plus tard.');
  if(e?.status>=500)return 'Service temporairement indisponible. Aucun envoi confirmé.';
  if(e?.status===400&&mode==='signin')return 'Connexion refusée. Vérifie l’adresse et le mot de passe TURÂTH, ou utilise « Mot de passe oublié ? ».';
  if(e?.status===400||e?.status===422)return 'La demande a été refusée. Vérifie les informations saisies avant de réessayer.';

@@ -42,13 +42,14 @@ Une connexion est une adresse Internet : une box, un Wi-Fi, ou des milliers d'ab
 | Wirds téléchargés (`wirds-lu`) | 500 Mo | 800 Mo sur 30 jours | 10 Mo |
 | Longues réponses, comme la liste complète d'un grand Kamil (`etats-lu`) | 300 Mo | 1 Go par jour | 10 Mo |
 | Fil, recherche et publications de Tawfeex (`tawfeex-lu`) | 150 Mo | 3 Go sur 30 jours | 6 Mo |
+| Photos, voix et vidéos de Tawfeex (`tawfeex-photos`) | 500 Mo comptés | 5 Go sur 30 jours, freinés à 85 % | |
 
 - **Part gardée** : quand le total de tous est atteint, chaque connexion garde encore cela pour la journée. Personne n'est coupé par les autres.
 - **Un refus ne compte pas** : insister ne prend la part de personne.
 - **Les réponses courtes partent toujours** : ouvrir une fiche, suivre un Kamil, voir la page en cours. Un appareil au-delà du compte lit quand même.
 - **Vie privée** : l'adresse n'est jamais écrite. Il n'en reste qu'une empreinte, différente chaque jour, effacée dès les premières demandes du lendemain.
 
-Dans Tawfeex, **Moi › Santé de Tawfeex** montre toutes ces limites en pour cent, avec la place prise dans la base et par les fichiers.
+Dans Tawfeex, **Moi › Santé de Tawfeex** montre toutes ces limites en pour cent, avec la place prise dans la base et par les fichiers. Avec la formule Pro de Supabase, le bouton du même écran les relève toutes d'un geste : [le jour où il faut payer](CERCLE-OUVERT.md#le-jour-où-il-faut-payer).
 
 Le total des pages lues suit le quota de données du forfait gratuit : 5 Go par mois, à vérifier dans la page **Usage** de Supabase. Ce que consomment 300 personnes, mesuré sur une base d'essai :
 

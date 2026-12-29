@@ -206,7 +206,7 @@ export function memoire(store){
  const secours=new Map();
  const lire=(k,sinon)=>{try{const v=secours.has(k)?secours.get(k):JSON.parse(store.get(k)||'null');return v===null?sinon:v}catch{return sinon}},liste=k=>{const v=lire(k,[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
  const poser=(k,v)=>{const ok=store.set(k,v===null?null:JSON.stringify(v))!==false;if(ok)secours.delete(k);else secours.set(k,v);return ok};
- const V='turath.cercle.vus',S='turath.cercle.sujets',Q='turath.cercle.recherches',B='turath.cercle.brouillon',A='turath.cercle.accueil',R='turath.cercle.reglages',T='turath.cercle.reponses',N='turath.cercle.envoi',E='turath.cercle.etape',O='turath.cercle.bienvenue';
+ const V='turath.cercle.vus',S='turath.cercle.sujets',Q='turath.cercle.recherches',B='turath.cercle.brouillon',A='turath.cercle.accueil',R='turath.cercle.reglages',T='turath.cercle.reponses',N='turath.cercle.envoi',E='turath.cercle.etape',O='turath.cercle.bienvenue',G='turath.cercle.recus';
  const objet=k=>{const v=lire(k,null);return v&&typeof v==='object'&&!Array.isArray(v)?v:null},tenues=()=>{const v=lire(T,[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&typeof x.x==='string'):[]};
  return {
   vus:()=>liste(V),voir(id){const k=court(id),v=liste(V);if(v[0]!==k)poser(V,[k,...v.filter(x=>x!==k)].slice(0,400))},
@@ -221,6 +221,8 @@ export function memoire(store){
   tenir(qui,id,r){const reste=tenues().filter(x=>x.id!==id||x.qui!==qui);return poser(T,r?[{...r,qui,id},...reste].slice(0,10):reste.length?reste:null)},
   // L'étape où l'on attend un code par e-mail : l'adresse et l'écran, jamais le mot de passe. Un code ne vaut qu'une heure.
   etape(){const e=objet(E);return e&&typeof e.adresse==='string'&&['confirm','verify-login','reset'].includes(e.mode)&&Date.now()-e.le<36e5?e:null},attendre(e){return poser(E,e?{...e,le:Date.now()}:null)},
+  // Les fichiers déjà reçus sur cet appareil, en abrégé : le navigateur les garde, ils ne repassent pas par le réseau.
+  recus:()=>liste(G),poserRecus:l=>poser(G,l.slice(-1500)),
   accueilli:qui=>lire(O,'')===qui,accueillir:qui=>poser(O,qui),
   // qui vaut null quand la session attend le réseau : la dernière page reçue ici est la sienne.
   accueil(qui){const a=objet(A);return a&&(qui===null||a.qui===qui)&&Date.now()-a.le<5*864e5&&Array.isArray(a.v?.posts)?a.v:null},
@@ -228,7 +230,7 @@ export function memoire(store){
   reglages(){const r=objet(R)||{};return {theme:['clair','nuit'].includes(r.theme)?r.theme:'auto',texte:[0,1,2,3].includes(r.texte)?r.texte:0,eco:r.eco===true,ville:typeof r.ville==='string'?r.ville.slice(0,100):'',vente:typeof r.vente==='string'?r.vente.slice(0,100):''}},
   regler(r){return poser(R,{...this.reglages(),...r})},
   // À la déconnexion, tout ce qui parle de la personne part. L'apparence reste.
-  vider(){for(const k of [V,S,Q,B,A,T,N,E,O])poser(k,null);poser(R,{...this.reglages(),ville:'',vente:''})}
+  vider(){for(const k of [V,S,Q,B,A,T,N,E,O,G])poser(k,null);poser(R,{...this.reglages(),ville:'',vente:''})}
  };
 }
 
@@ -300,19 +302,27 @@ export function etal(c){
 export const AMORCES=c=>c.dn?['Est-ce encore disponible ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?']:c.r==='cours'||c.r==='services'?['Es-tu disponible cette semaine ?','Comment ça se passe ?','Dans quel quartier ?']:['Est-ce encore disponible ?','Le prix est-il ferme ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?'];
 
 // ---- La santé du serveur ---- Ce que la formule gratuite permet, et le moment où il faudra payer.
-const LIMITES={'tawfeex-lu':'Lecture de Tawfeex, ce mois-ci','wirds-lu':'Lecture des wirds, ce mois-ci','dollu-lu':'Lecture des Dollu, ce mois-ci','dollu-ecrit':'Pages des Dollu','kamil-new':'Kamils créés aujourd’hui','kamil-parts':'Parts de Kamil gardées','dollu-new':'Dollu créés aujourd’hui','seance-new':'Séances créées aujourd’hui','lignes':'Fiches gardées','appareils':'Appareils inscrits'};
+const LIMITES={'tawfeex-lu':'Lecture de Tawfeex, ce mois-ci','tawfeex-photos':'Photos, voix et vidéos chargées, ce mois-ci','wirds-lu':'Lecture des wirds, ce mois-ci','dollu-lu':'Lecture des Dollu, ce mois-ci','dollu-ecrit':'Pages des Dollu','kamil-new':'Kamils créés aujourd’hui','kamil-parts':'Parts de Kamil gardées','dollu-new':'Dollu créés aujourd’hui','seance-new':'Séances créées aujourd’hui','lignes':'Fiches gardées','appareils':'Appareils inscrits'};
 export function jauges(s){
  const j=(nom,pris,max,ecrit=nombre)=>({nom,pc:Math.min(100,Math.round(100*pris/max)),texte:ecrit(pris)+' sur '+ecrit(max)});
- const r=[j('Place dans la base',s.base,5e8,octets),j('Photos, voix et vidéos',s.fichiers.octets,s.fichiers_max,octets),j('Comptes actifs ce mois-ci',s.actifs_30j,50000)];
- for(const l of s.limites||[])if(LIMITES[l.quoi]&&l.max>0)r.push(j(LIMITES[l.quoi],Number(l.pris),Number(l.max),/-lu$|-ecrit$/.test(l.quoi)?octets:nombre));
+ const pro=s.formule==='pro',r=[j('Place dans la base',s.base,pro?8e9:5e8,octets),j('Photos, voix et vidéos',s.fichiers.octets,s.fichiers_max,octets),j('Comptes actifs ce mois-ci',s.actifs_30j,pro?100000:50000)];
+ if(s.trafic_max>0)r.push(j('Tout ce que la base envoie, ce mois-ci',Number(s.trafic),Number(s.trafic_max),octets));
+ for(const l of s.limites||[])if(LIMITES[l.quoi]&&l.max>0)r.push(j(LIMITES[l.quoi],Number(l.pris),Number(l.max),/-lu$|-ecrit$|-photos$/.test(l.quoi)?octets:nombre));
  for(const x of r)x.etat=x.pc>=85?'agir':x.pc>=60?'suivre':'calme';
  return r;
 }
+// Ce qu'un fichier pèse sur le réseau, d'après ses dimensions ou sa durée : le navigateur ne dit pas le poids de ce qui vient d'un autre site.
+export function poids(f,grand=false){
+ if(f.t==='v')return Math.round((f.s||1)*5300);
+ if(f.t==='f')return Math.round(Math.min(8e6,Math.max(1e6,(f.s||1)*3e5)));
+ const cote=grand?1280:560,w=f.w||cote,h=f.h||cote,r=Math.min(1,cote/Math.max(w,h));
+ return Math.round(w*h*r*r*(grand?.14:.16)*(/\.jpg$/.test((grand?f.g:f.p)||'')?1.5:1))+700;
+}
 export function quandPayer(s){
- const r=jauges(s),pire=r.reduce((a,b)=>b.pc>a.pc?b:a);
- if(pire.etat==='agir')return {etat:'agir',titre:'Il est temps d’agrandir',texte:pire.nom+' : '+pire.pc+fin+'% utilisés. Une formule payante de Supabase donne plus de place. Sinon, Tawfeex attend au lieu de facturer.'};
+ const r=jauges(s),pire=r.reduce((a,b)=>b.pc>a.pc?b:a),pro=s.formule==='pro',plein=pire.nom+' : '+pire.pc+fin+'% utilisés. '+(s.doigt?'Pour tout le monde, les photos attendent qu’on les touche. ':'');
+ if(pire.etat==='agir')return {etat:'agir',titre:'Il est temps d’agrandir',texte:plein+(pro?'Au-delà, Supabase facture l’excédent, ou s’arrête si son « Spend Cap » est resté en place.':'Prends la formule Pro dans Supabase, puis dis-le plus bas : toutes les limites se relèvent d’un geste.')};
  if(pire.etat==='suivre')return {etat:'suivre',titre:'À surveiller',texte:pire.nom+' : '+pire.pc+fin+'% utilisés. Reviens voir cette page chaque semaine.'};
- return {etat:'calme',titre:'La formule gratuite suffit',texte:'Rien n’approche de sa limite. Le plus rempli : '+pire.nom.toLowerCase()+', '+pire.pc+fin+'%.'};
+ return {etat:'calme',titre:pro?'La formule Pro suffit':'La formule gratuite suffit',texte:'Rien n’approche de sa limite. Le plus rempli : '+pire.nom.toLowerCase()+', '+pire.pc+fin+'%.'};
 }
 
 // ---- Le journal de l'administration, en phrases ----

@@ -27,10 +27,14 @@ create table if not exists turath_private.tawfeex_reglages(
 );
 alter table turath_private.tawfeex_reglages add column if not exists delai_jours smallint not null default 5 check(delai_jours between 3 and 60),
  add column if not exists fichiers_pris bigint not null default 0, -- la place que prenaient tous les fichiers au dernier relevé, leur nombre, et quand
- add column if not exists fichiers_nombre integer not null default 0,add column if not exists fichiers_vus timestamptz;
+ add column if not exists fichiers_nombre integer not null default 0,add column if not exists fichiers_vus timestamptz,
+ add column if not exists formule text not null default 'gratuite' check(formule in ('gratuite','pro')), -- celle de Supabase, dite depuis « Santé de Tawfeex »
+ add column if not exists trafic_octets bigint not null default 5000000000, -- ce qu'elle laisse sortir de la base en un mois, tous services compris
+ add column if not exists photos text not null default 'auto' check(photos in ('auto','doigt')); -- « doigt » : pour tout le monde, les photos attendent qu'on les touche
 insert into turath_private.tawfeex_reglages default values on conflict do nothing;
 insert into turath_private.garde_plafonds(quoi,un,tous,jours,garanti) values
- ('tawfeex-lu',150000000,3000000000,30,6000000) -- octets du fil, estimés après compression, soit 25 000 pages par connexion et par jour ; le reste du mois va aux Kamils, aux Dollu et aux wirds
+ ('tawfeex-lu',150000000,3000000000,30,6000000), -- octets du fil, estimés après compression, soit 25 000 pages par connexion et par jour ; le reste du mois va aux Kamils, aux Dollu et aux wirds
+ ('tawfeex-photos',500000000,5000000000,30,0) -- octets des photos, des voix et des vidéos : l'hébergeur les sert sans passer par la base, chaque appareil dit donc ce qu'il a reçu
 on conflict(quoi) do nothing;
 
 -- Un texte sans accents, sans signes de transcription ni voyelles arabes : « khassaide » trouve « Khassaïdes », « القران » trouve « القرآن ».
@@ -567,7 +571,9 @@ begin
    ||jsonb_build_object('marche',turath_private.tawfeex_lire('marche','{"n":8}',u)->'posts','themes',turath_private.tawfeex_lire('themes','{}',u));
   if u is not null then r:=r||jsonb_build_object('membres',turath_private.tawfeex_lire('membres','{"n":8}',u),'pouls',turath_private.tawfeex_lire('pouls','{}',u))
     ||jsonb_strip_nulls(jsonb_build_object('menage',nullif(turath_private.tawfeex_inutiles(u),'[]'::jsonb))); end if;
-  return r;
+  -- L'équipe voit monter ce qui se remplit sans avoir à ouvrir la page de santé.
+  if exists(select from turath_private.staff_roles s where s.user_id=u and s.role in ('admin','super_admin')) then r:=r||jsonb_build_object('plein',turath_private.tawfeex_plein()); end if;
+  return r||case when turath_private.tawfeex_au_doigt() then '{"doigt":true}'::jsonb else '{}'::jsonb end;
  elsif p_action='fil' then
   v_mode:=coalesce(d->>'mode','toi');
   if v_mode not in ('toi','recents','questions','sans-reponse','partages','suivis','gardes','auteur','miens') then raise exception 'mode' using errcode='22023'; end if;
@@ -1114,8 +1120,28 @@ begin
    'base',pg_database_size(current_database()),
    'fichiers',(select jsonb_build_object('n',count(*),'octets',coalesce(sum((o.metadata->>'size')::bigint),0)) from storage.objects o where o.bucket_id='tawfeex'),
    'fichiers_max',(select fichiers_octets from turath_private.tawfeex_reglages where seul),
-   'limites',v_limites,
+   'limites',v_limites,'trafic',turath_private.tawfeex_trafic(),'doigt',turath_private.tawfeex_au_doigt())
+   ||(select jsonb_build_object('trafic_max',g.trafic_octets,'formule',g.formule,'photos',g.photos) from turath_private.tawfeex_reglages g where g.seul)||jsonb_build_object(
    'orphelins',jsonb_array_length(turath_private.tawfeex_regir('orphelins','{}',u)));
+ elsif p_action='formule' then
+  -- Le jour où TURÂTH paie Supabase, un seul geste relève toutes les limites, celles des Kamils, des Dollu, des séances et des wirds comprises. Et l'inverse.
+  if coalesce(d->>'photos','auto') not in ('auto','doigt') or coalesce(d->>'nom','pro') not in ('gratuite','pro') or not (d ? 'photos' or d ? 'nom') then raise exception 'incomplet' using errcode='22023'; end if;
+  update turath_private.tawfeex_reglages set photos=coalesce(d->>'photos',photos) where seul;
+  if d ? 'nom' then
+   v_garder:=d->>'nom'='pro';
+   update turath_private.tawfeex_reglages set formule=d->>'nom',trafic_octets=case when v_garder then 250000000000 else 5000000000 end,
+    fichiers_octets=case when v_garder then 95000000000 else 950000000 end,membre_octets=case when v_garder then 500000000 else 60000000 end where seul;
+   if to_regclass('turath_private.garde_plafonds') is not null then
+    -- Par connexion et pour tous : la formule gratuite, puis la formule Pro. Une adresse partagée par tout un opérateur doit grandir avec le reste.
+    update turath_private.garde_plafonds l set un=case when v_garder then z.un_pro else z.un end,tous=case when v_garder then z.tous_pro else z.tous end from (values
+     ('tawfeex-lu',150000000,3000000000,1500000000,120000000000),('tawfeex-photos',500000000,5000000000,10000000000,240000000000),('dollu-lu',3500000000,3800000000,15000000000,60000000000),
+     ('wirds-lu',500000000,800000000,5000000000,20000000000),('etats-lu',300000000,1000000000,500000000,1500000000),('dollu-ecrit',100000000,200000000,500000000,2000000000),
+     ('kamil-parts',100000,500000,1000000,5000000),('lignes',40000,200000,400000,2000000),('appareils',30000,150000,300000,1500000),
+     ('kamil-new',200,5000,2000,50000),('dollu-new',150,3000,1500,30000),('seance-new',100,2000,1000,20000)) z(quoi,un,tous,un_pro,tous_pro) where z.quoi=l.quoi;
+   end if;
+  end if;
+  insert into turath_private.market_log(actor,action) values(u,case when d ? 'nom' then 'plan_'||(d->>'nom') else 'photos_'||(d->>'photos') end);
+  return 'true';
  elsif p_action='orphelins' then
   -- Ce que les téléphones n'ont pas effacé eux-mêmes : les fichiers d'un compte supprimé, et ceux d'un membre qui n'est pas revenu depuis.
   return coalesce((with utiles as materialized (select t.nom from turath_private.tawfeex_utiles t)
@@ -1126,6 +1152,37 @@ begin
  return null;
 end $$;
 
+-- Les photos, les voix et les vidéos reçues par un appareil, annoncées avec sa lecture suivante. Une annonce sur dix est comptée, pour dix.
+create or replace function turath_private.tawfeex_recu(p jsonb) returns void language plpgsql volatile security definer set search_path='' as $$
+declare v_part real:=(select g.part from turath_private.tawfeex_reglages g where g.seul); v bigint;
+begin
+ if jsonb_typeof(p) is distinct from 'number' or to_regclass('turath_private.garde_plafonds') is null then return; end if;
+ v:=least(12000000,greatest(0,p::text::numeric));
+ if v>0 and random()<v_part then perform turath_private.garde_passe('tawfeex-photos',ceil(v/v_part)::bigint); end if;
+end $$;
+-- Au-delà de sa formule, Supabase écrit un e-mail, laisse un délai, puis coupe tout jusqu'au mois suivant : la connexion, les Kamils et les Dollu aussi.
+-- À 85 % de leur part, les photos attendent donc qu'on les touche, pour tout le monde. Elles reviennent d'elles-mêmes quand les jours chargés sortent du mois.
+create or replace function turath_private.tawfeex_au_doigt() returns boolean language plpgsql stable security definer set search_path='' as $$
+begin
+ if (select g.photos='doigt' from turath_private.tawfeex_reglages g where g.seul) then return true; end if;
+ if to_regclass('turath_private.garde_plafonds') is null then return false; end if;
+ return coalesce((select turath_private.garde_pris(l.quoi,l.jours)>=0.85*l.tous from turath_private.garde_plafonds l where l.quoi='tawfeex-photos'),false);
+end $$;
+-- Ce que la base a envoyé depuis trente jours : le fil, les Dollu, les wirds, les longues listes.
+create or replace function turath_private.tawfeex_trafic() returns bigint language plpgsql stable security definer set search_path='' as $$
+begin
+ if to_regclass('turath_private.garde_totaux') is null then return 0; end if;
+ return coalesce((select sum(t.n) from turath_private.garde_totaux t where t.quoi like '%-lu' and t.jour>(now() at time zone 'utc')::date-30),0);
+end $$;
+-- Ce qui se remplit le plus, en pour cent de la formule : la base, les fichiers, tout ce que la base envoie, et chaque limite d'usage.
+create or replace function turath_private.tawfeex_plein() returns integer language plpgsql stable security definer set search_path='' as $$
+declare v numeric;
+begin
+ select greatest(pg_database_size(current_database())/case when g.formule='pro' then 8e9 else 5e8 end,g.fichiers_pris::numeric/g.fichiers_octets,turath_private.tawfeex_trafic()::numeric/g.trafic_octets) into v
+  from turath_private.tawfeex_reglages g where g.seul;
+ if to_regclass('turath_private.garde_etat') is not null then v:=greatest(v,(select max(e.pour_cent)/100 from turath_private.garde_etat e)); end if;
+ return round(100*v);
+end $$;
 -- Une réponse prête à partir. Quand une connexion ou tout le mois a dépassé sa part, la lecture attend : le reste de l'application n'est pas privé de réseau.
 create or replace function turath_private.tawfeex_rend(v jsonb) returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare l record; v_part real:=(select g.part from turath_private.tawfeex_reglages g where g.seul); v_poids bigint; v_moi bigint;
@@ -1135,7 +1192,7 @@ begin
  if not found then return v; end if;
  v_poids:=ceil(greatest(1,octet_length(v::text)/3)/v_part);
  select c.n into v_moi from turath_private.garde_connexions c where c.jour=(now() at time zone 'utc')::date and c.cle=turath_private.garde_cle() and c.quoi='tawfeex-lu';
- if coalesce(v_moi,0)+v_poids>(case when turath_private.garde_pris('tawfeex-lu',l.jours)+v_poids>l.tous then l.garanti else l.un end) then return '{"e":"busy"}'; end if;
+ if coalesce(v_moi,0)+v_poids>(case when turath_private.garde_pris('tawfeex-lu',l.jours)+v_poids>l.tous or turath_private.tawfeex_trafic()+v_poids>0.95*(select g.trafic_octets from turath_private.tawfeex_reglages g where g.seul) then l.garanti else l.un end) then return '{"e":"busy"}'; end if;
  if random()<v_part then perform turath_private.garde_passe('tawfeex-lu',v_poids); end if;
  return v;
 end $$;
@@ -1147,10 +1204,11 @@ begin
  -- Un compte exclu, fermé ou sans adresse confirmée lit comme un visiteur, et n'agit pas.
  if u is not null and not (turath_private.is_member() and exists(select from auth.users where id=u and email_confirmed_at is not null and deleted_at is null and (banned_until is null or banned_until<=now()))) then u:=null; end if;
  if p_action in ('accueil','fil','marche','un','reponses','repliques','chercher','semblables','themes','profil','reponses-de','membres','bloques','pouls','activite','vu','commandes','moi') then
+  perform turath_private.tawfeex_recu(p_data->'recu');
   return turath_private.tawfeex_rend(turath_private.tawfeex_lire(p_action,p_data,u));
  end if;
  if u is null then raise insufficient_privilege; end if;
- if p_action in ('a-relire','trancher','epingler','a-valider','valider','sante','orphelins') then v:=turath_private.tawfeex_regir(p_action,p_data,u);
+ if p_action in ('a-relire','trancher','epingler','a-valider','valider','sante','formule','orphelins') then v:=turath_private.tawfeex_regir(p_action,p_data,u);
  elsif p_action in ('publier','modifier','retirer','repondre','repliquer','retirer-reponse','retirer-replique','aimer','garder','utile','choisir','suivre','signaler','reserver','commande','ouvrir') then
   v:=turath_private.tawfeex_agir(p_action,p_data,u);
  end if;
@@ -1166,7 +1224,7 @@ revoke all on function turath_private.plat(text),turath_private.mots_rayon(text,
  turath_private.tawfeex_proches(text,uuid,uuid[],boolean,text),turath_private.tawfeex_recompte(uuid),turath_private.tawfeex_merite(uuid),turath_private.tawfeex_avertir(uuid,text,uuid,uuid,uuid),turath_private.tawfeex_apres(),
  turath_private.tawfeex_depot(),turath_private.tawfeex_joindre(jsonb,uuid,integer),turath_private.tawfeex_fichiers(jsonb),turath_private.tawfeex_cartes(uuid[],uuid,uuid[],boolean),
  turath_private.tawfeex_paroles(uuid[],uuid,uuid[]),turath_private.tawfeex_plaintes(uuid),turath_private.tawfeex_a_faire(uuid),turath_private.tawfeex_lire(text,jsonb,uuid),turath_private.tawfeex_agir(text,jsonb,uuid),turath_private.tawfeex_regir(text,jsonb,uuid),
- turath_private.tawfeex_rend(jsonb),turath_reader.tawfeex(text,jsonb),public.tawfeex(text,jsonb) from public,anon,authenticated;
+ turath_private.tawfeex_recu(jsonb),turath_private.tawfeex_au_doigt(),turath_private.tawfeex_trafic(),turath_private.tawfeex_plein(),turath_private.tawfeex_rend(jsonb),turath_reader.tawfeex(text,jsonb),public.tawfeex(text,jsonb) from public,anon,authenticated;
 grant execute on function turath_private.tawfeex_depot() to authenticated;
 -- Un membre enregistre lui-même son profil : l'index des noms doit pouvoir calculer le sien. Cette fonction ne lit rien, elle enlève des accents.
 grant execute on function turath_private.plat(text) to authenticated,service_role;
