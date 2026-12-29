@@ -79,7 +79,8 @@ do $$ declare q jsonb; v jsonb; f text; begin
  perform pg_temp.t('publier','{"k":"p","x":"Un texte seul, posé sur une page.","f":4,"droits":true}');
  perform pg_temp.moi(null); q:=jsonb_build_array(pg_temp.photo(1)); perform pg_temp.moi(1);
  v:=pg_temp.t('un',pg_temp.t('publier',jsonb_build_object('k','p','m',q,'f',3,'droits',true)))->'post';
- perform pg_temp.vrai(jsonb_array_length(v->'m')=1 and not (v->'m'->0) ? 'intrus' and not v ? 'f','photo gardée, champ inconnu écarté, pas de page sous une photo : '||v::text);
+ perform pg_temp.vrai(jsonb_array_length(v->'m')=1 and not (v->'m'->0) ? 'intrus' and v->>'f'='3','photo gardée, champ inconnu écarté, couleur choisie gardée : '||v::text);
+ v:=pg_temp.t('un',pg_temp.t('publier',jsonb_build_object('k','a','t','Un tapis','px',1000,'total',1000,'f',3,'droits',true)))->'post'; perform pg_temp.vrai(not v ? 'f','une annonce prend la couleur de son rayon : '||v::text);
  -- Les fichiers d'un autre, un fichier absent, deux fois le même, une adresse étrangère.
  perform pg_temp.moi(null); q:=jsonb_build_array(pg_temp.photo(2)); f:=pg_temp.fichier(1); perform pg_temp.moi(1);
  perform pg_temp.refuse('publier',jsonb_build_object('k','p','x','Texte','m',q,'droits',true),'medias');

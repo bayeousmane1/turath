@@ -814,7 +814,7 @@ begin
   if p_action='publier' then
    insert into turath_private.market_posts(author,title,body,topic,locality,question,net,margin,don,stock,rayon,etat,fond,medias,cle,state)
     values(u,v_t,v_x,v_s,v_v,v_k='q',v_net,v_marge,v_don,v_stock,case when v_k='a' then coalesce(d->>'r','divers') else '' end,
-     case when v_k='a' then coalesce(d->>'e','') else '' end,case when v_k='p' and v_m='[]'::jsonb then coalesce((d->>'f')::integer,0) else 0 end,v_m,v_cle,
+     case when v_k='a' then coalesce(d->>'e','') else '' end,case when v_k<>'a' then coalesce((d->>'f')::integer,0) else 0 end,v_m,v_cle,
      case when v_relire then 'pending' else 'published' end) returning * into p;
    insert into turath_private.market_log(actor,post,action,amount) values(u,p.id,'author_publish',v_marge);
    return jsonb_build_object('id',p.id,'et',p.state);
@@ -827,7 +827,7 @@ begin
   if v_neuf and p.verifie is not null then delete from turath_private.market_reactions where post=p.id and kind='report'; end if;
   update turath_private.market_posts set title=v_t,body=v_x,topic=v_s,locality=v_v,question=v_k='q',net=v_net,margin=v_marge,don=v_don,stock=v_stock,
    rayon=case when v_k='a' then coalesce(d->>'r',rayon) else rayon end,etat=case when v_k='a' then coalesce(d->>'e',etat) else etat end,
-   fond=case when v_k='p' and v_m='[]'::jsonb then coalesce((d->>'f')::integer,fond) else 0 end,medias=v_m,
+   fond=case when v_k<>'a' then coalesce((d->>'f')::integer,fond) else 0 end,medias=v_m,
    state=v_etat,comment=case when v_etat<>p.state then '' else comment end,epingle=case when v_etat='published' then epingle end,verifie=case when v_neuf then null else verifie end,
    -- Changer le nombre d'exemplaires n'est pas retoucher le texte.
    retouche=case when v_change and p.state in ('published','paused') then now() else retouche end,changed=now() where id=p.id;

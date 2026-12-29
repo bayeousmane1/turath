@@ -33,6 +33,11 @@ export function compte(n){
 export const nombre=n=>String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+$)/g,fin);
 export const francs=n=>nombre(n)+fin+'F'+fin+'CFA';
 export const prix=c=>c.dn?'À donner':francs(c.px);
+// Un prix tapé comme on l'écrit : « 12 500 », « 12.500 », « 12 500,00 F », « ١٢٥٠٠ ». Une virgule ou un point suivi d'un ou deux chiffres à la fin sépare des centimes, qu'on laisse. Rien à lire : null.
+export const latins=x=>String(x??'').replace(/[\u0660-\u0669\u06f0-\u06f9]/g,c=>String(c.charCodeAt(0)&15));
+export function montant(x){const n=Number(latins(x).trim().replace(/\s*(f|fr|francs?|f?\s*cfa|xof)\.?\s*$/i,'').replace(/[.,]\d{0,2}$/,'').replace(/\D/g,''));return n>0?n:null}
+// Ce que touche le vendeur et ce que paie l'acheteur, quand ce n'est pas la même chose.
+export const deuxPrix=(net,total)=>net>0&&total>net?['Tu touches '+francs(net),'L’acheteur paie '+francs(total)+', dont '+francs(total-net)+' pour TURÂTH']:null;
 // À l'écran, « : », « ! », « ? » et « ; » restent collés au mot qui précède, comme dans un livre.
 export const typo=t=>String(t??'').replace(/ (?=[:;!?»])/g,fin).replace(/« /g,'«'+fin);
 // Le franc CFA a une parité fixe : 1 euro vaut 655,957 francs.
@@ -82,8 +87,12 @@ export function dorer(texte,a,b){
 export const taille=texte=>{const n=Array.from(nu(texte)).length;return n<=34?1:n<=72?2:n<=130?3:n<=230?4:5};
 export const arabe=texte=>{const l=String(texte||'').match(/\p{L}/gu)||[];return l.length>0&&l.filter(c=>/[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/.test(c)).length>l.length/2};
 const INTERROGE=/^(?:qui|que|qu['’]|quoi|quand|quel(?:le)?s?|où|comment|pourquoi|combien|est-ce|peut-on|existe-t-il|y a-t-il|faut-il|dois-je|puis-je|quelqu['’]un|هل|كيف|ما|من|متى|أين|لماذا)(?=[\s'’]|$)/iu;
-// La phrase finit par « ? », ou commence comme une question sans autre ponctuation.
-export const question=texte=>{const t=String(texte||'').trim();return /[?؟]\s*$/.test(t)||(INTERROGE.test(t)&&t.length>12&&!/[.!…]$/.test(t))};
+const SALUT=/^(?:(?:as[- ]?)?sal[aâ]m(?:ou|u)?(?:[ -]+(?:al|aley|alay|ʿalay|3alay)\S*)?|bonjour|bonsoir|salut|السلام عليكم)(?:\s+(?:à )?tou(?:s|tes))?\s*[,.!:،]?\s*/iu;
+// La première phrase finit par « ? », salutation mise à part, ou le texte commence comme une question sans autre ponctuation. Un « ? » entre guillemets appartient à quelqu'un d'autre.
+export function question(texte){
+ const t=String(texte||'').trim(),sien=t.replace(/«[^»]*»|“[^”]*”/g,' ').trim().replace(SALUT,'');
+ return /^[^.!?؟…\n]*[?؟]/.test(sien)||/[?؟]\s*$/.test(t)||(INTERROGE.test(t)&&t.length>12&&!/[.!…]$/.test(t));
+}
 // Le premier passage devient le titre, le reste le texte : on écrit d'un seul tenant, sans remplir deux cases.
 export function partager(texte,max=140){
  const t=String(texte||'').replace(/\r/g,'').trim();
@@ -113,6 +122,10 @@ export function invitation(c,base){
 }
 export const prenom=nom=>String(nom||'').trim().split(/\s+/)[0]||'';
 export const recherche=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670ʾʿ‘’'`]/g,'').toLowerCase().trim();
+// Le mot cherché est aussi le nom d'un sujet ou d'un rayon : « livre » mène aux Livres. Deux lettres ne disent rien.
+const racine=x=>recherche(x).replace(/[sx]$/,''),proche=(mot,noms)=>{const q=racine(mot);return q.length<3?undefined:noms.find(([,nom])=>racine(nom)===q)||(q.length<4?undefined:noms.find(([,nom])=>racine(nom).startsWith(q)))};
+export const sujetDe=mot=>proche(mot,Object.keys(SUJETS).filter(s=>s!=='Autre').map(s=>[s,s]))?.[0]||'';
+export const rayonDe=mot=>proche(mot,Object.entries(RAYONS).map(([r,[nom]])=>[r,nom]))?.[0]||'';
 
 // ---- L'ordre d'une page du fil ----
 // Ce que le serveur classe reste en gros dans son ordre. Une publication déjà lue descend, un sujet choisi monte un peu ; jamais deux annonces de suite, ni deux fois le même auteur quand on peut l'éviter.
@@ -142,30 +155,40 @@ export function portes(themes=[],choisis=[]){
  return [...new Set(noms)].slice(0,14).map(s=>({s,icone:(SUJETS[s]||['page'])[0],ton:(SUJETS[s]||[0,ENCRES[somme(s)%7]])[1]}));
 }
 
-// ---- Ce qui reste sur l'appareil ----
+// ---- Ce qui reste sur l'appareil ---- Une écriture refusée (téléphone plein) ne se perd pas pour autant : elle vaut jusqu'à la fermeture, et l'écran le dit.
 export function memoire(store){
- const lire=(k,sinon)=>{try{const v=JSON.parse(store.get(k)||'null');return v===null?sinon:v}catch{return sinon}},liste=k=>{const v=lire(k,[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
- const poser=(k,v)=>store.set(k,v===null?null:JSON.stringify(v));
- const V='turath.cercle.vus',S='turath.cercle.sujets',Q='turath.cercle.recherches',B='turath.cercle.brouillon',A='turath.cercle.accueil',R='turath.cercle.reglages';
+ const secours=new Map();
+ const lire=(k,sinon)=>{try{const v=secours.has(k)?secours.get(k):JSON.parse(store.get(k)||'null');return v===null?sinon:v}catch{return sinon}},liste=k=>{const v=lire(k,[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
+ const poser=(k,v)=>{const ok=store.set(k,v===null?null:JSON.stringify(v))!==false;if(ok)secours.delete(k);else secours.set(k,v);return ok};
+ const V='turath.cercle.vus',S='turath.cercle.sujets',Q='turath.cercle.recherches',B='turath.cercle.brouillon',A='turath.cercle.accueil',R='turath.cercle.reglages',T='turath.cercle.reponses',N='turath.cercle.envoi',E='turath.cercle.etape',O='turath.cercle.bienvenue';
+ const objet=k=>{const v=lire(k,null);return v&&typeof v==='object'&&!Array.isArray(v)?v:null},tenues=()=>{const v=lire(T,[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&typeof x.x==='string'):[]};
  return {
   vus:()=>liste(V),voir(id){const k=court(id),v=liste(V);if(v[0]!==k)poser(V,[k,...v.filter(x=>x!==k)].slice(0,400))},
   sujets:()=>liste(S).filter(s=>s.length<=60).slice(0,12),choisir:s=>poser(S,s.slice(0,12)),
   recherches:()=>liste(Q).slice(0,8),chercher(q){q=String(q).trim().slice(0,100);if(q)poser(Q,[q,...liste(Q).filter(x=>recherche(x)!==recherche(q))].slice(0,8))},oublier:q=>poser(Q,q?liste(Q).filter(x=>x!==q):null),
-  brouillon(qui){const b=lire(B,null);return b&&b.qui===qui&&typeof b.texte==='string'?b:null},
-  garder(qui,b){poser(B,b&&(String(b.texte||'').trim()||b.px)?{...b,qui,le:Date.now()}:null)},
+  brouillon(qui){const b=objet(B);return b&&b.qui===qui&&typeof b.texte==='string'?b:null},
+  garder(qui,b){return poser(B,b&&(String(b.texte||'').trim()||b.px)?{...b,qui,le:Date.now()}:null)},
+  // Une publication en route : si l'application se ferme avant la réponse du serveur, on la retrouve avec la même clé, et elle ne part jamais en double.
+  parti(qui){const b=objet(N);return b&&b.qui===qui&&b.b?b:null},partir(qui,b){return poser(N,b?{...b,qui,le:Date.now()}:null)},
+  // Les dix dernières réponses commencées, chacune sous sa publication.
+  reponse:(qui,id)=>tenues().find(x=>x.id===id&&x.qui===qui)||null,
+  tenir(qui,id,r){const reste=tenues().filter(x=>x.id!==id||x.qui!==qui);return poser(T,r?[{...r,qui,id},...reste].slice(0,10):reste.length?reste:null)},
+  // L'étape où l'on attend un code par e-mail : l'adresse et l'écran, jamais le mot de passe. Un code ne vaut qu'une heure.
+  etape(){const e=objet(E);return e&&typeof e.adresse==='string'&&['confirm','verify-login','reset'].includes(e.mode)&&Date.now()-e.le<36e5?e:null},attendre(e){return poser(E,e?{...e,le:Date.now()}:null)},
+  accueilli:qui=>lire(O,'')===qui,accueillir:qui=>poser(O,qui),
   // qui vaut null quand la session attend le réseau : la dernière page reçue ici est la sienne.
-  accueil(qui){const a=lire(A,null);return a&&(qui===null||a.qui===qui)&&Date.now()-a.le<5*864e5&&Array.isArray(a.v?.posts)?a.v:null},
+  accueil(qui){const a=objet(A);return a&&(qui===null||a.qui===qui)&&Date.now()-a.le<5*864e5&&Array.isArray(a.v?.posts)?a.v:null},
   poserAccueil(qui,v){try{const s=JSON.stringify({qui,le:Date.now(),v});if(s.length<260000)store.set(A,s)}catch{}},
-  reglages(){const r=lire(R,{});return {theme:['clair','nuit'].includes(r.theme)?r.theme:'auto',texte:[0,1,2,3].includes(r.texte)?r.texte:0,eco:r.eco===true,ville:typeof r.ville==='string'?r.ville.slice(0,100):''}},
-  regler(r){poser(R,{...this.reglages(),...r})},
+  reglages(){const r=objet(R)||{};return {theme:['clair','nuit'].includes(r.theme)?r.theme:'auto',texte:[0,1,2,3].includes(r.texte)?r.texte:0,eco:r.eco===true,ville:typeof r.ville==='string'?r.ville.slice(0,100):'',vente:typeof r.vente==='string'?r.vente.slice(0,100):''}},
+  regler(r){return poser(R,{...this.reglages(),...r})},
   // À la déconnexion, tout ce qui parle de la personne part. L'apparence reste.
-  vider(){for(const k of [V,S,Q,B,A])store.set(k,null);poser(R,{...this.reglages(),ville:''})}
+  vider(){for(const k of [V,S,Q,B,A,T,N,E,O])poser(k,null);poser(R,{...this.reglages(),ville:'',vente:''})}
  };
 }
 
 // ---- L'activité, en phrases ----
 export function avis(x){
- const nom=x.nom||'Un membre',autres=n=>n>1?nom+' et '+pluriel(n-1,'autre'):nom,de={q:'ta question',a:'ton annonce'}[x.k]||'ta publication';
+ const nom=x.nom||'Un membre',autres=n=>n>1?nom+' et '+pluriel(n-1,'autre'):nom,de={q:'ta question',a:'ton annonce'}[x.k]||'ta publication',equipe='L’équipe de Tawfeex';
  switch(x.o){
   case 'aime':return {icone:'coeur',ton:'bordeaux',titre:autres(x.n||1),texte:(x.n>1?'aiment ':'aime ')+de};
   case 'reponse':return {icone:'repondre',ton:'emeraude',titre:nom,texte:x.k==='q'?'a répondu à ta question':'a commenté '+de,plus:x.n>1?pluriel(x.n,'réponse')+' en tout':''};
@@ -174,15 +197,50 @@ export function avis(x){
   case 'choisie':return {icone:'coche',ton:'ocre',titre:nom,texte:'a retenu ta réponse',or:true};
   case 'suivi':return {icone:'suivre',ton:'violet',titre:autres(x.n||1),texte:x.n>1?'te suivent':'te suit'};
   case 'demande':return {icone:'question',ton:'nuit',titre:nom,texte:'te demande de répondre'};
+  case 'note':return {icone:'etoile',ton:'ocre',titre:nom,texte:'t’a laissé un avis'+(x.n?' : '+x.n+' sur 5':''),or:x.n===5};
   case 'commande':{
-   const t={requested:x.achat?'Ta demande est envoyée':'souhaite réserver',accepted:x.achat?'a accepté ta réservation':'Réservation acceptée',delivered:x.achat?'a déclaré la remise. As-tu bien reçu ?':'Remise déclarée',completed:x.achat?'Remise confirmée. Donne ton avis':'a confirmé la remise',cancelled:'La réservation est annulée'}[x.et]||'Réservation';
-   return {icone:'marche',ton:'ocre',titre:nom,texte:t,commande:true};
+   const a=x.achat,co=x.co?'« '+x.co+' »':'',r=(texte,plus='',ton='ocre')=>({icone:'marche',ton,titre:nom,texte,plus,commande:true});
+   if(x.et==='requested')return a?r('a bien reçu ta demande'):x.rap?r('attend ta réponse depuis deux jours','Accepte ou refuse avant qu’elle ne s’annule.'):r('souhaite réserver');
+   if(x.et==='accepted')return x.mot==='pas-recu'?a?r('sait que tu n’as rien reçu'):r('dit n’avoir rien reçu',co,'corail'):x.mot==='corrige'?a?r('a corrigé : l’article n’est pas encore remis'):r('sait que la remise n’est pas faite'):a?r('a accepté ta réservation'):r('a une réservation acceptée');
+   if(x.et==='delivered')return a?x.rap?r('attend ta confirmation','As-tu bien reçu l’article ?'):r('a déclaré la remise. As-tu bien reçu ?'):r('doit confirmer la remise');
+   if(x.et==='completed')return a?r('t’a remis l’article. Donne ton avis'):r('a confirmé la remise');
+   if(x.et==='cancelled')return x.mot==='delai'?a?r('n’a pas répondu à temps','Ta demande s’est annulée : l’article est de nouveau libre.','canard'):r('n’a pas eu de réponse à temps','La demande s’est annulée : ton article est de nouveau libre.','canard')
+    :x.mot==='vendeur'?a?r('n’a pas donné suite à ta demande',co,'canard'):r('sait que tu as annulé'):x.mot==='acheteur'?a?r('sait que tu as annulé'):r('a annulé sa demande',co||'Ton article est de nouveau libre.','canard'):r('n’a plus de réservation avec toi','','canard');
+   return r('a une réservation avec toi');
   }
-  case 'relecture':return {icone:'bouclier',ton:x.et==='paused'?'corail':'emeraude',titre:'L’équipe de Tawfeex',texte:x.et==='paused'?'relit ta publication, elle est suspendue':x.et==='published'?'a relu ta publication':'a relu un de tes textes',plus:x.co||''};
+  case 'relecture':{
+   const quoi={reponse:'ta réponse',replique:'ta réaction'}[x.su]||de,co=x.co?'« '+x.co+' »':'',r=(texte,plus,ton,geste='')=>({icone:'bouclier',ton,titre:equipe,texte,plus,geste});
+   if(x.et==='offer')return r('propose un autre prix pour '+de,x.px?[...(deuxPrix(x.nt,x.px)||['Prix affiché : '+francs(x.px)])].join('. ')+'.':'','ocre','Voir le prix proposé');
+   if(x.et==='rejected')return x.su==='post'?r('n’a pas mis en ligne '+quoi,co,'corail','Corriger et renvoyer'):r('a retiré '+quoi,co,'corail');
+   if(x.et==='paused')return x.su==='post'?r('a suspendu '+quoi,co,'corail',co?'Corriger et renvoyer':''):r('relit '+quoi+', elle ne se voit plus pour l’instant',co,'corail');
+   if(x.et==='pending')return r('relit '+quoi+' avant de la mettre en ligne','','canard');
+   return r('a relu '+quoi+' : elle est en ligne',co,'emeraude');
+  }
  }
  return {icone:'cloche',ton:'emeraude',titre:nom,texte:''};
 }
 export const SITUATIONS={pending:'En relecture',offer:'Prix à confirmer',published:'En ligne',withdrawn:'Retirée',paused:'Suspendue',rejected:'Refusée',requested:'Demandée',accepted:'Acceptée',cancelled:'Annulée',delivered:'Remise à confirmer',completed:'Remise confirmée'};
+
+// ---- Une réservation ---- À qui de jouer, ce qui se passe ensuite, et les gestes possibles. « vd » : je vends.
+export const REFUS={vendeur:['Déjà vendu','Je ne le vends plus','Trop loin pour moi'],acheteur:['J’ai changé d’avis','J’ai trouvé ailleurs','Trop loin pour moi']};
+export function suivi(x){
+ const v=!!x.vd,nom=prenom(x.nom)||(v?'L’acheteur':'Le vendeur'),toi=!!x.toi,delai=n=>n>1?'Il reste '+n+' jours':n===1?'Il reste un jour':'Dernier jour',don=!!x.dn;
+ const geste=(faire,label,phrase,plus={})=>({faire,label,phrase,...plus}),r=(etape,titre,texte,...gestes)=>({etape,toi,titre,texte,gestes});
+ const annuler=geste('annuler','Annuler','L’exemplaire redevient disponible. '+nom+' verra ton motif.',{motifs:REFUS[v?'vendeur':'acheteur'],grave:true,contour:true});
+ switch(x.et){
+  case 'requested':return v?r(0,'Accepte ou refuse',nom+(don?' aimerait cet article. ':' souhaite l’acheter. ')+delai(x.j)+' pour répondre ; ensuite, la demande s’annule et l’article redevient libre.',
+    geste('accepter','Accepter','Tu confirmes que l’article est disponible et mis de côté. Vous convenez ensuite du lieu et du moment par message.'),geste('refuser','Refuser','L’exemplaire redevient disponible. '+nom+' verra ton motif.',{motifs:REFUS.vendeur,grave:true,contour:true}))
+   :r(0,'En attente de la réponse de '+nom,delai(x.j)+'. Sans réponse, ta demande s’annule toute seule.',annuler);
+  case 'accepted':return v?r(1,x.mot==='pas-recu'?nom+' n’a rien reçu':'Remets l’article',x.mot==='pas-recu'?'Entendez-vous par message, puis déclare la remise quand c’est vraiment fait.':'Convenez du lieu et du moment par message. Déclare la remise une fois l’article donné.',
+    geste('remettre','C’est remis',nom+' devra confirmer que l’article est bien arrivé.'),annuler)
+   :r(1,x.mot==='corrige'?'Pas encore remis, finalement':x.mot==='pas-recu'?nom+' sait que tu n’as rien reçu':'Acceptée : convenez de la remise',(don?'Écris à '+nom+' pour choisir le lieu et le moment.':'Écris à '+nom+' pour choisir le lieu et le moment. Paie seulement quand tu as l’article en main.'),annuler);
+  case 'delivered':return v?r(2,'En attente de '+nom,(x.rap?'Un rappel est parti. ':'')+nom+' doit confirmer que l’article est arrivé.',geste('corriger','Pas encore remis','La réservation revient à l’étape d’avant : l’article reste mis de côté.',{contour:true}))
+   :r(2,'As-tu bien reçu l’article ?',nom+' a déclaré la remise.',geste('recevoir','Oui, je l’ai','Confirme seulement si tu as l’article en main.'),geste('pas-recu','Je n’ai rien reçu',nom+' le saura et devra te répondre.',{motifs:['Rendez-vous manqué','Le colis n’est pas arrivé','Ce n’est pas le bon article'],contour:true}));
+  case 'completed':return r(3,v?'Vente confirmée':'Article reçu',v?nom+' a confirmé la remise.':x.av?'Ton avis aide les prochains acheteurs.':'Ton avis aidera les prochains acheteurs.');
+ }
+ const co=x.co?' « '+x.co+' »':'';
+ return r(-1,'Annulée',x.mot==='delai'?(v?'Restée sans réponse de ta part : ton article est de nouveau libre.':nom+' n’a pas répondu à temps.'):x.mot===(v?'vendeur':'acheteur')?'Tu as annulé.'+co:x.mot?nom+(v?' a annulé.':' n’a pas donné suite.')+co:'Cette réservation n’a plus cours.');
+}
 // Messages tout prêts sous une annonce.
 export const AMORCES=c=>c.dn?['Est-ce encore disponible ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?']:c.r==='cours'||c.r==='services'?['Es-tu disponible cette semaine ?','Comment ça se passe ?','Dans quel quartier ?']:['Est-ce encore disponible ?','Le prix est-il ferme ?','Où peut-on se retrouver ?','Peux-tu me montrer une autre photo ?'];
 
@@ -200,4 +258,14 @@ export function quandPayer(s){
  if(pire.etat==='agir')return {etat:'agir',titre:'Il est temps d’agrandir',texte:pire.nom+' : '+pire.pc+fin+'% utilisés. Une formule payante de Supabase donne plus de place. Sinon, Tawfeex attend au lieu de facturer.'};
  if(pire.etat==='suivre')return {etat:'suivre',titre:'À surveiller',texte:pire.nom+' : '+pire.pc+fin+'% utilisés. Reviens voir cette page chaque semaine.'};
  return {etat:'calme',titre:'La formule gratuite suffit',texte:'Rien n’approche de sa limite. Le plus rempli : '+pire.nom.toLowerCase()+', '+pire.pc+fin+'%.'};
+}
+
+// ---- Le journal de l'administration, en phrases ----
+const JOURNAL={'community_members:UPDATE':'Accès d’un membre changé','community_invites:ISSUE':'Invitation créée','community_invites:REVOKE':'Invitation révoquée','community_invites:CLAIM':'Invitation utilisée',
+ 'wird_catalog:SAVE':'Wird enregistré','wird_catalog:PUBLISH':'Wird publié, ou remis en brouillon','wird_catalog:REMOVE':'Wird supprimé','staff_roles:INSERT':'Rôle donné dans l’équipe','staff_roles:UPDATE':'Rôle changé dans l’équipe','staff_roles:DELETE':'Rôle retiré dans l’équipe',
+ 'fonds.submitted':'Document déposé','review.assigned':'Relecture confiée','review.revoked':'Relecture reprise'};
+const DECISIONS={scholar_reviews:'un profil de savant',listing_reviews:'une annonce de savant',report_reviews:'un signalement'},FAITS={INSERT:'Décision prise sur ',UPDATE:'Décision changée sur ',DELETE:'Décision effacée sur '};
+export function operation(action){
+ const nom=String(action||''),[table,quoi]=nom.split(':');
+ return JOURNAL[nom]||(DECISIONS[table]&&FAITS[quoi]?FAITS[quoi]+DECISIONS[table]:nom.startsWith('fonds.')?'Document relu':nom.replace(/[_:.]+/g,' ').trim()||'Opération');
 }
