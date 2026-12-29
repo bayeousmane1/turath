@@ -17,6 +17,7 @@ def descendre(v, ou, quoi, plus_de=0):
 
 def choix(v, ou=OPTIONS):
     """Ce que propose le menu d'une page."""
+    v.vrai("() => !document.querySelector('#tawfeex.passe,#tawfeex .part')")  # le temps que la page d'avant s'efface
     v.p.locator(ou).locator('visible=true').first.click(); v.attendre('dialog[open] .choix >> nth=0')
     return ' | '.join(re.sub(r'\s+', ' ', x) for x in v.p.locator('dialog[open] .choix').all_inner_texts())
 
