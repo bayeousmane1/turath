@@ -26,6 +26,7 @@ on:
       - server/client/assembler.py
       - server/client/*.css
       - server/client/*.mjs
+      - server/client/exemples/**
       - server/client/essai/petit.py
 permissions:
   contents: read

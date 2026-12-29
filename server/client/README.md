@@ -17,18 +17,19 @@ L'espace d'échange de TURÂTH : poser une question et y répondre, partager, ve
 | `community-api.mjs` | Tous les appels au serveur, et eux seuls |
 | `wird-file.mjs` | Le format d'un wird, vérifié avant tout envoi |
 | `tawfeex.css`, `community.css` | Le dessin, de jour et de nuit |
+| `exemples/` | Les images, les sons et le film des comptes d'exemple, faits pour TURÂTH |
 
 `community-config.mjs`, écrit au moment d'emballer, porte l'adresse du serveur et sa clé publique. Jamais de clé privée ici.
 
 ## Assembler
 
-`python3 assembler.py <dossier neuf>` réunit les quatorze fichiers. Trois programmes s'en servent : `../android/integrate_community.py` pour l'application, `../android/web/edition.py` pour l'iPhone, `../android/prepare_account_page.py` pour la page de compte. Ouverte telle quelle, `index.html` demande l'adresse d'un serveur d'essai.
+`python3 assembler.py <dossier neuf>` réunit les quatorze fichiers. Trois programmes s'en servent : `../android/integrate_community.py` pour l'application, `../android/web/edition.py` pour l'iPhone, `../android/prepare_account_page.py` pour la page de compte. Les deux premiers y ajoutent le dossier `exemples/`. Ouverte telle quelle, `index.html` demande l'adresse d'un serveur d'essai.
 
 Le client vise Chrome 109 et iOS 15.4 au moins. La page interdit tout script et tout style écrits dans le document, et ne parle qu'à un seul serveur.
 
 ## Le serveur
 
-Les règles sont dans la base, jamais dans le client : voir [`../sql/community-tawfeex.sql`](../sql/community-tawfeex.sql) et [le guide de Tawfeex](../../docs/CERCLE-OUVERT.md). Les anciennes fonctions restent en place : une version plus ancienne de l'application continue de marcher.
+Les règles sont dans la base, jamais dans le client : voir [`../sql/community-tawfeex.sql`](../sql/community-tawfeex.sql) et [le guide de Tawfeex](../../docs/CERCLE-OUVERT.md). Les anciennes fonctions restent en place : une version plus ancienne de l'application continue de marcher. Les comptes d'exemple et leurs textes viennent de [`../sql/community-tawfeex-exemples.sql`](../sql/community-tawfeex-exemples.sql).
 
 ## Essais
 

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createCommunityApi} from '../client/community-api.mjs';
 import {tawfeex} from './tawfeex.mjs';
+import {exemples} from './exemples.mjs';
 
 const config=JSON.parse(execFileSync('supabase',['status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}));
 const key=config.PUBLISHABLE_KEY||config.ANON_KEY;
@@ -188,6 +189,12 @@ await viewer.signIn(recipient,pw);await api.signIn(email,next);
 await tawfeex({vendeur:api,lecteur:viewer,visiteur:client(),
  lire:adresse=>fetch(adresse.replace('https://localtest.supabase.co','http://127.0.0.1:54321'),{redirect:'error',signal:AbortSignal.timeout(8000)}),
  detourner:async(f,action)=>{detour=f;try{return await action()}finally{detour=null}}});
+// Les comptes d'exemple, avec une administratrice qui a une vraie vérification en deux étapes.
+execFileSync('python3',['check_schema.py','exemples'],{stdio:'inherit'});
+const equipe=client(),adresse='equipe-'+randomBytes(8).toString('hex')+'@example.com',mot=pwd();
+await equipe.signUp(adresse,mot);await equipe.confirmEmail(adresse,await code('confirmation',adresse));await equipe.signIn(adresse,mot);
+execFileSync('python3',['check_schema.py','equipe',equipe.userId()],{stdio:'inherit'});
+await exemples({equipe,membre:viewer,visiteur:client(),nouveau:client()});
 await Promise.all([viewer.signOut(),api.signOut()]);
 // Les parcours finis, la base se vide et chaque module repasse ses propres contrôles.
 execFileSync('python3',['check_schema.py','controles'],{stdio:'inherit'});

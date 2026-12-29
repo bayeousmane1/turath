@@ -147,6 +147,13 @@ test('les vrais membres passent toujours devant les exemples, dans le fil comme 
  const c=R.cahier([...faux,...vrais],{n:8});assert.equal(c.length,8);assert.ok(c.slice(0,6).every(x=>!R.exemple(x.a)));assert.ok(c.slice(6).every(x=>R.exemple(x.a)));
  assert.equal(R.cahier(faux).length>0,true,'un jour sans membre montre au moins des exemples');
 });
+test('on s’adresse à chacun par son nom : le titre reste, la mention « Exemple » s’en va, un groupe garde le sien entier',()=>{
+ for(const [nom,dit] of [['Awa Ndiaye','Awa'],['Oustaz Idrissa Sall · Exemple','Oustaz Idrissa'],['Imam Souleymane Camara','Imam Souleymane'],['Serigne Fallou Mbaye','Serigne Fallou'],['Serigne Mbaye','Serigne'],
+  ['El Hadj Malick Sy','El Hadj Malick'],['El Hadji Diouf','El Hadji'],['Cheikh Tidiane Ba','Cheikh Tidiane'],['Cheikh Ba','Cheikh'],['Sokhna Mbodj · Exemple','Sokhna'],['Dahira du Jeudi · Exemple','Dahira du Jeudi'],
+  ['Dr. Aïda Fall','Dr. Aïda'],['M. Diop','M. Diop'],['  Fatou ','Fatou'],['Imam','Imam'],['',''],[null,'']])assert.equal(R.prenom(nom),dit,String(nom));
+ assert.equal(R.avis({o:'suivi',a:EX(3),nom:'Imam Souleymane Camara · Exemple'}).titre,'Imam Souleymane Camara');
+ assert.equal(R.avis({o:'suivi',a:MOI,nom:'Librairie · Exemple'}).titre,'Librairie · Exemple','le nom d’un vrai membre n’est jamais retouché');
+});
 test('un exemple partagé dit clairement que c’en est un',()=>{
  const x=(k,plus={})=>R.invitation({id:GRAINE(1),a:EX(3),k,t:'Table basse',x:'Belle',px:5000,v:'Dakar',nom:'Awa · Exemple',...plus},'https://exemple.invalid/t/').texte;
  assert.match(x('a'),/Rien n’est à vendre/);assert.ok(!/F\u202fCFA|Awa/.test(x('a')));assert.match(x('q'),/Un exemple de question/);assert.match(x('p'),/Un exemple de page/);

@@ -2,6 +2,8 @@
 
     check_schema.py            the schema of the first journeys, from an empty database
     check_schema.py tawfeex    what production has on top of it, then Tawfeex, on the same database
+    check_schema.py exemples   the example accounts, twice, with the real secret store and the real tables of the sign-in service
+    check_schema.py equipe ID  one confirmed account joins the team of this throwaway database
     check_schema.py controles  every module's own checks, once the journeys are over and everyone has left
 """
 from pathlib import Path
@@ -29,7 +31,18 @@ if sys.argv[1:]==['tawfeex']:
     run("notify pgrst, 'reload schema';")
     print('PASS Tawfeex on the hosted PostgreSQL: installed twice, rolled back and restored',flush=True)
     sys.exit()
+if sys.argv[1:]==['exemples']:
+    for _ in range(2):run(lire('community-tawfeex-exemples'))
+    print('PASS example accounts on the hosted PostgreSQL: installed twice',flush=True)
+    sys.exit()
+if sys.argv[1:2]==['equipe']:
+    qui,=sys.argv[2:]
+    assert re.fullmatch('[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}',qui)
+    run(f"insert into turath_private.staff_roles(user_id,role) select id,'admin' from auth.users where id='{qui}' and email_confirmed_at is not null;")
+    sys.exit()
 if sys.argv[1:]==['controles']:
+    # Retirés d'abord : les autres modules se contrôlent comme si les exemples n'avaient jamais existé.
+    run(lire('community-tawfeex-exemples-revert'))
     # Les contrôles comptent des fils entiers : ils veulent une base sans personne. Celle-ci naît et disparaît avec l'essai, et le leur dit.
     run("""begin;
 set local storage.allow_delete_query='true';
@@ -40,6 +53,10 @@ delete from auth.users;
 commit;""")
     for name in ['tawfeex','market','forum','open','reviews','ask','garde']:run("set turath.essai='oui';\n"+lire('check-'+name))
     print('PASS every rule of Tawfeex on the hosted PostgreSQL, and the earlier modules unchanged beside it',flush=True)
+    run(lire('community-tawfeex-exemples'))
+    run("set turath.essai='oui';\n"+lire('check-tawfeex-exemples'))
+    run(lire('community-tawfeex-exemples-revert'))
+    print('PASS every rule of the example accounts on the hosted PostgreSQL, then removed',flush=True)
     sys.exit()
 migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds','market','forum','practice']
 # The restricted admin-only deployment and the delegated pilot are alternatives.

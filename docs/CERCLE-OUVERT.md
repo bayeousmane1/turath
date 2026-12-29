@@ -49,6 +49,18 @@ Rien n'est effacé ni réécrit, et le fichier se relance sans risque. L'applica
 
 Pour revenir en arrière : `server/sql/community-tawfeex-revert.sql`, qui garde toutes les données ; relancer `community-tawfeex.sql` remet tout en marche.
 
+### Les comptes d'exemple
+
+Trente personnes inventées montrent à qui arrive ce qu'on peut faire ici : un enseignant qui présente son livre, une réflexion avec sa source, une question sur le soufisme, un calligraphe, un dahira, des artisans au Marché. Après `community-tawfeex.sql`, colle `server/sql/community-tawfeex-exemples.sql` puis **Run**.
+
+- **Tout le monde les voit**, avec la mention « Exemple ». Les vrais membres passent toujours devant : dans le fil, au Marché, dans la recherche et dans l'annuaire. Chacun peut les masquer pour soi, dans *Moi*, sous « Lecture ».
+- **Rien ne se mélange.** Un membre lit, aime et garde leurs publications. Il ne peut ni leur répondre, ni leur écrire, ni réserver chez eux. Eux n'agissent jamais avec un vrai membre, sauf l'administration qui les essaie.
+- **Seule l'administration s'y connecte.** Leur mot de passe naît dans la base et reste dans son coffre. Il n'est écrit ni dans l'application, ni dans ce dépôt.
+- **Ce qu'ils disent est vrai.** Versets, hadiths, dates et livres portent leur source. Aucun de ces comptes n'a la marque « Savant vérifié ».
+- **Leurs photos ne coûtent rien au serveur** : elles sont livrées avec l'application, et avec le site pour l'iPhone.
+
+Relancer le fichier les remet à neuf. Pour les retirer avec tout ce qu'ils ont écrit : `server/sql/community-tawfeex-exemples-revert.sql`. Les vrais membres gardent tout.
+
 ## 2. Retour de connexion vers l'application
 
 Dans Supabase, ouvre **Authentication › URL Configuration › Redirect URLs** et ajoute :
@@ -138,9 +150,32 @@ Tout est dans l'onglet **Moi**, sous « Équipe ». Ces lignes n'apparaissent qu
 | À valider | Les publications en attente, quand la relecture avant la mise en ligne est choisie. Pour une annonce, tu peux changer la marge : le nouveau prix est proposé à l'auteur, qui l'accepte ou non. Un refus demande un motif, que l'auteur lit et peut corriger. |
 | Règles et marge | Mise en ligne immédiate ou relue d'abord, et la marge sur les ventes |
 | Santé de Tawfeex | Ce qui se remplit, et le moment où il faudra payer |
+| Comptes d'exemple | Entrer dans l'un des trente comptes pour tout essayer, les cacher à tous ou les remettre à neuf |
 | Console d'administration | Membres, invitations, savants vérifiés, wirds, demandes de suppression |
 
 Le menu ⋯ d'une publication permet aussi de l'**épingler en haut du fil** pendant sept jours.
+
+### Tout essayer avec les comptes d'exemple
+
+1. Ouvre **Moi › Comptes d'exemple**. Chaque compte dit quoi essayer, et ce qui attend chez lui.
+2. Touche **Entrer**. Un bandeau doré dit chez qui tu es. Tu publies, réponds, réserves et écris à sa place.
+3. **Mon compte**, sur le bandeau, te ramène au tien, sans mot de passe ni nouveau code. Le nom, à droite, passe directement à un autre compte : pratique pour jouer l'acheteur puis le vendeur.
+4. **Remettre à neuf** efface tes essais : les trente comptes reviennent comme au premier jour.
+
+| Pour essayer | Entre chez |
+|---|---|
+| Accepter une réservation, répondre à un message | Oustaz Idrissa Sall |
+| Changer le nombre d'exemplaires, déclarer une remise | Oustaza Aïda Ndour |
+| Écrire une réflexion sur un fond de couleur, avec des mots dorés | Imam Souleymane Camara |
+| Choisir la meilleure réponse à sa question | Aminata Ly |
+| Dire qu'un colis n'est pas arrivé | Rokhaya Mbaye |
+| Changer un prix, puis mettre le nombre d'exemplaires à zéro | Alioune Faye |
+| Publier un album de photos | Coumba Niang |
+| Publier un message vocal | Modou Sarr |
+
+Dans la **Console d'administration**, la demande d'Oustaz Idrissa Sall permet d'essayer l'accord ou le refus de la marque « Savant vérifié ». Remettre à neuf la fait revenir.
+
+Pour ouvrir un de ces comptes sur un second téléphone, touche ⋯ à côté de lui : son adresse et le mot de passe se copient. Cette adresse n'appartient à aucune messagerie. Aucun e-mail n'en part et aucun n'y arrive.
 
 ### Le code à six chiffres
 

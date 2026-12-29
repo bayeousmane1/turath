@@ -6,7 +6,7 @@ Cette page est pour le propriétaire de l'application. Tout se fait dans Supabas
 
 ## Installer ou mettre à jour
 
-Tous les fichiers du tableau sont en place sur le serveur de TURÂTH : les fichiers 12 à 17 depuis le 28 décembre 2026, le dix-huitième depuis le 29 décembre 2026.
+Sur le serveur de TURÂTH, les fichiers 12 à 17 sont en place depuis le 28 décembre 2026, le dix-huitième depuis le 29 décembre 2026. Il a été complété depuis pour les comptes d'exemple : relance-le avant d'installer le dix-neuvième.
 
 1. Colle `server/sql/check-installed.sql`. Il donne la liste des fichiers dans l'ordre, avec « oui », « NON » (jamais installé) ou « à relancer » (une version plus ancienne est en place).
 2. Colle, l'un après l'autre et dans cet ordre, ceux qui ne sont pas à « oui » :
@@ -20,10 +20,11 @@ Tous les fichiers du tableau sont en place sur le serveur de TURÂTH : les fichi
 | 16 | `community-dollu.sql` | Mes Dollu et les distributions |
 | 17 | `community-seance.sql` | Séance de dahira |
 | 18 | `community-tawfeex.sql` | Les écrans de Tawfeex : fil, réponses, Marché, photos et voix. [Ce qu'il change](CERCLE-OUVERT.md#les-écrans-de-tawfeex) |
+| 19 | `community-tawfeex-exemples.sql` | Trente comptes d'exemple, pour que personne n'arrive dans un espace vide. Facultatif. [Ce qu'ils montrent](CERCLE-OUVERT.md#les-comptes-dexemple) |
 
 3. Relance `check-installed.sql` : « oui » partout.
 
-Ces sept fichiers se relancent sans rien perdre. Les Kamils, les Dollu, les séances, les wirds et les publications en cours continuent, et les applications déjà installées n'ont rien à changer. Si Supabase demande une confirmation, accepte : d'anciens compteurs, devenus inutiles, sont retirés. Si un fichier répond « Exécuter d'abord community-garde.sql », il n'a rien modifié : reprends l'ordre du tableau.
+Ces fichiers se relancent sans rien perdre. Le dernier remet les exemples à neuf : ce que l'équipe a essayé avec eux s'efface. Les Kamils, les Dollu, les séances, les wirds et les publications en cours continuent, et les applications déjà installées n'ont rien à changer. Si Supabase demande une confirmation, accepte : d'anciens compteurs, devenus inutiles, sont retirés. Si un fichier répond « Exécuter d'abord community-garde.sql », il n'a rien modifié : reprends l'ordre du tableau.
 
 ## Les limites
 
@@ -89,3 +90,4 @@ Une limite changée à la main reste, même quand `community-garde.sql` est rela
 - **Retirer les limites** : colle `community-garde-revert.sql`. Tout continue de marcher, sans limite, et rien n'est perdu. Pour les remettre, avec les valeurs du tableau ou celles de la formule Pro si elle est en cours : `community-garde.sql`.
 - **Reprendre la version d'avant** : recolle les anciens `community-ask.sql`, `community-kamil.sql`, `community-dollu.sql` et `community-seance.sql`, gardés dans l'historique du dépôt. Les données restent. `community-wird-catalog.sql` peut rester dans sa nouvelle version.
 - **Attention** : les fichiers `-revert.sql` des cinq autres (`ask`, `wird-catalog`, `kamil`, `dollu`, `seance`) **effacent leurs données**. `community-kamil-revert.sql`, par exemple, supprime tous les Kamils. Ils ne servent qu'à retirer un espace pour de bon. `community-tawfeex-revert.sql`, lui, garde tout : il remet seulement les anciens écrans.
+- **Retirer les comptes d'exemple** : `community-tawfeex-exemples-revert.sql`, toujours avant `community-tawfeex-revert.sql`. Eux seuls s'en vont, avec ce qu'ils ont écrit. Pour les cacher sans les retirer, un interrupteur suffit : *Moi › Comptes d'exemple › Visibles par tous*.
