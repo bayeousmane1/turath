@@ -185,8 +185,8 @@ def lancer():
 
 
 def revenir():
-    """Ramène l'application devant, à l'accueil, sans l'arrêter : un arrêt forcé lui retirerait ses rappels."""
-    shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
+    """Ramène l'application devant, à l'accueil, sans l'arrêter : un arrêt forcé lui retirerait ses rappels. Un écran resté par-dessus se ferme."""
+    shell('am', 'start', '-W', '--activity-clear-top', '--activity-single-top', '-n', PAQUET + '/org.turath.app.MainActivity')
     au_premier_plan('MainActivity')
     toucher('Accueil')
 
@@ -428,7 +428,7 @@ def exemples():
             if n.get('package') == PAQUET and centre(n):
                 bords = [int(x) for x in re.findall(r'-?\d+', n.get('bounds'))]
                 for d in dits(n):
-                    if d.startswith('Écouter la voix'):
+                    if d.startswith('Écouter Modou Sarr'):
                         bouton = bords
                     elif re.fullmatch(r'\d:\d\d', d):
                         temps = bords, int(d[0]) * 60 + int(d[2:])
@@ -500,7 +500,11 @@ def passage(faire, *a):
     try:
         faire(*a)
     except (AssertionError, RuntimeError, subprocess.SubprocessError) as e:
-        rates.append(f'{faire.__name__} : {e}')
+        # Ce qui a manqué d'abord compte plus que ce qui a manqué ensuite, en rangeant.
+        causes = [e]
+        while causes[-1].__context__:
+            causes.append(causes[-1].__context__)
+        rates.append(f'{faire.__name__} : ' + ' ; puis '.join(str(c) for c in reversed(causes)))
         print('RATÉ', rates[-1], flush=True)
         with suppress(Exception):
             capture('Rate-' + faire.__name__)
