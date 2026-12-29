@@ -59,7 +59,7 @@ Google déconseille les mots de prix ou de classement (« gratuit », « meilleu
 |---|---|
 | Règles de confidentialité | `https://bayeousmane1.github.io/turath/confidentialite/` |
 | Annonces | Non, aucune publicité |
-| Accès à l'application | Tout s'ouvre sans compte. Dans Tawfeex, publier, répondre, réserver et écrire en demandent un : donne à Google un compte d'essai, avec une adresse e-mail et un mot de passe créés pour cela. |
+| Accès à l'application | Tout s'ouvre sans compte. Dans Tawfeex, publier, répondre, réserver et écrire en demandent un : donne à Google un compte d'essai, avec une adresse e-mail et un mot de passe créés pour cela. Ajoute cette phrase : « Dans Tawfeex, les pages marquées Exemple ont été écrites par l'équipe au nom de personnes inventées ; rien ne s'y vend. » |
 | Public cible | 13 ans et plus. En dessous, Google applique des règles prévues pour les applications d'enfants. |
 | Application d'actualités, de santé, de finance, d'État | Non |
 | Identifiant publicitaire | Non : l'application n'en utilise pas |
