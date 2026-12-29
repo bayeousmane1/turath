@@ -21,7 +21,7 @@ from pathlib import Path
 ICI = Path(__file__).resolve().parent
 CONFIG = ICI.parent / 'android/community-config.mjs'
 FICHIERS = ('index.html', 'community.css', 'tawfeex.css', 'community-api.mjs', 'community-ui.mjs', 'tawfeex.mjs', 'tawfeex-ecrans.mjs', 'tawfeex-ecrire.mjs',
-            'tawfeex-art.mjs', 'tawfeex-regles.mjs', 'tawfeex-fichiers.mjs', 'wird-file.mjs')
+            'tawfeex-messages.mjs', 'tawfeex-art.mjs', 'tawfeex-regles.mjs', 'tawfeex-fichiers.mjs', 'wird-file.mjs')
 TITRE = '<title>TURÂTH · Tawfeex</title>'
 
 

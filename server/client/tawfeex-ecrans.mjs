@@ -178,7 +178,7 @@ export function poserEcrans(t){
    async function partir(){
     const x=z.value.trim();if(!x){z.focus();return}
     if(!await pouvoir('Connecte-toi pour écrire à '+R.prenom(c.nom)+'.',{membre:c.a,post:id,action:'ecrire',amorce:x}))return;
-    await o.envoyerMessage(c.a,x,propos(c));
+    await t.envoyerMessage(c.a,x,propos(c));
     el.replaceChildren(h('p',{class:'envoye'},icone('coche'),h('span',{},'Message envoyé à '+R.prenom(c.nom)+'.')),bt('Voir la conversation',()=>ecrire(c.a,c),'puce'));
    }
    f.addEventListener('submit',e=>{e.preventDefault();f.querySelector('button').click()});
@@ -252,10 +252,11 @@ export function poserEcrans(t){
   const prendre=s=>{o.closeSheets();fn(s)};
   o.sheet('Un sujet',[h('div',{class:'grille-arches'},Object.entries(R.SUJETS).map(([s,[ico,ton]])=>bt([img(A.arche(ton,ico,s===actuel),'ar'),h('span',{},s)],()=>prendre(s),s===actuel?'theme choisi':'theme',{'aria-pressed':String(s===actuel)}))),actuel?bt('Sans sujet',()=>prendre(''),'puce'):null],'tw-feuille haute');
  };
- t.mesSujets=fini=>{
+ t.mesSujets=(fini,arrive='')=>{
   const pris=new Set(m.sujets()),grille=h('div',{class:'grille-arches'});
   const peindre=()=>grille.replaceChildren(...Object.entries(R.SUJETS).filter(([s])=>s!=='Autre').map(([s,[ico,ton]])=>bt([img(A.arche(ton,ico,pris.has(s)),'ar'),h('span',{},s)],()=>{if(pris.has(s))pris.delete(s);else if(pris.size>=12)message('Douze sujets au plus.');else pris.add(s);m.choisir([...pris]);peindre()},pris.has(s)?'theme choisi':'theme',{'aria-pressed':String(pris.has(s))})));
-  peindre();const d=o.sheet('Mes sujets',[h('p',{class:'doux'},'Ceux que tu choisis passent en premier dans ton fil. Ce choix reste sur ton appareil.'),grille,bt('C’est bon',()=>o.closeSheets(),'bouton or')],'tw-feuille haute');d.addEventListener('close',()=>fini?.(),{once:true});
+  peindre();const d=o.sheet(arrive?'Bienvenue, '+arrive:'Mes sujets',[h('p',{class:'doux'},arrive?'Qu’est-ce qui t’intéresse ? Tes sujets passeront en premier dans ton fil. Tu pourras en changer quand tu veux.':'Ceux que tu choisis passent en premier dans ton fil. Ce choix reste sur ton appareil.'),grille,
+   h('div',{class:'choix-final'},arrive?bt('Plus tard',()=>o.closeSheets(),'bouton contour'):null,bt(arrive?'Voir mon fil':'C’est bon',()=>o.closeSheets(),'bouton or'))],'tw-feuille haute');d.addEventListener('close',()=>fini?.(),{once:true});
  };
 
  // ---- La page d'un membre ----

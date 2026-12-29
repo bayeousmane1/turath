@@ -301,7 +301,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   // La conversation déjà ouverte avec quelqu'un, ou rien. Elle ne se crée qu'au premier message.
   async findThread(other){const ids=[userId(),uuid(other)].sort();return (await select('direct_threads',{member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1}))[0]||null},
   async openThread(other){const ids=[userId(),uuid(other)].sort();if(ids[0]===ids[1])throw new Error('Conversation avec soi-même interdite');const q={member_low:'eq.'+ids[0],member_high:'eq.'+ids[1],limit:1};const existing=await select('direct_threads',q);if(existing.length)return one(existing);try{return one(await insert('direct_threads',{member_low:ids[0],member_high:ids[1]}));}catch(e){if(e.status===409)return one(await select('direct_threads',q));throw e;}},
-  messages:(threadId,cursor={})=>rpc('list_thread_messages',{p_thread:uuid(threadId),p_before:cursor.before?String(cursor.before):null,p_before_id:cursor.beforeId?uuid(cursor.beforeId):null,p_limit:50}),
+  messages:(threadId,cursor={})=>rpc('list_thread_messages',{p_thread:uuid(threadId),p_before:cursor.before?String(cursor.before):null,p_before_id:cursor.beforeId?uuid(cursor.beforeId):null,p_limit:Math.max(1,Math.min(50,cursor.n||50))}),
   searchMessages:(threadId,query)=>rpc('search_thread_messages',{p_thread:uuid(threadId),p_query:String(query).slice(0,200),p_limit:50}),
   markThreadRead:(threadId,messageId)=>rpc('mark_thread_read',{p_thread:uuid(threadId),p_through:uuid(messageId)}),
   async setThreadPrefs(threadId,input){const body={};if(typeof input.archived==='boolean')body.archived=input.archived;if(typeof input.muted==='boolean')body.muted=input.muted;const q={thread_id:'eq.'+uuid(threadId),user_id:'eq.'+userId()};const old=await select('thread_preferences',{...q,limit:1});if(old.length)return one(await update('thread_preferences',q,body));try{return one(await insert('thread_preferences',{thread_id:uuid(threadId),...body}));}catch(e){if(e.status!==409)throw e;return one(await update('thread_preferences',q,body));}},
@@ -330,6 +330,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    return select('account_removal_requests',{order:'requested_at.asc,user_id.asc',limit:100});
   },
   reviewRemoval:async id=>one(await update('account_removal_requests',{user_id:'eq.'+uuid(id),status:'eq.pending'},{status:'reviewing'})),
+  async courriel(){return String((await authed('/auth/v1/user')).email||'')},
   async mfaFactors(){const u=await authed('/auth/v1/user');return (u.factors||[]).filter(f=>f.factor_type==='totp').map(f=>({id:f.id,status:f.status,friendly_name:f.friendly_name}));},
   async discardPendingTotp(factorId){
    const f=(await this.mfaFactors()).find(x=>x.id===uuid(factorId));

@@ -27,8 +27,8 @@ public final class CommunityActivity extends Activity {
     private static final Set<String> ASSETS = Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
         "/assets/community/index.html", "/assets/community/community.css", "/assets/community/tawfeex.css",
         "/assets/community/community-api.mjs", "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs",
-        "/assets/community/tawfeex.mjs", "/assets/community/tawfeex-ecrans.mjs", "/assets/community/tawfeex-ecrire.mjs", "/assets/community/tawfeex-art.mjs",
-        "/assets/community/tawfeex-regles.mjs", "/assets/community/tawfeex-fichiers.mjs", "/assets/community/wird-file.mjs")));
+        "/assets/community/tawfeex.mjs", "/assets/community/tawfeex-ecrans.mjs", "/assets/community/tawfeex-ecrire.mjs", "/assets/community/tawfeex-messages.mjs",
+        "/assets/community/tawfeex-art.mjs", "/assets/community/tawfeex-regles.mjs", "/assets/community/tawfeex-fichiers.mjs", "/assets/community/wird-file.mjs")));
     private WebView web; private Button close;
     private String pendingScript; private boolean loaded, alive, leaving;
     static final String RETURN_SCHEME = "org.turath.cercle";

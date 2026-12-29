@@ -13,7 +13,7 @@ MODULES = 'foundation moderation-search invitations-rich-chat admin-console acco
 JETON = re.compile(r'essai-([0-9a-f-]{36})-(aal[12])$')
 CODE = '123456'        # le code que « l'e-mail » ou l'authentificateur donne toujours ici
 VERIFIE = {'id': str(uuid.UUID(int=7)), 'factor_type': 'totp', 'status': 'verified', 'friendly_name': 'Essai'}
-HTTP = {'42501': 403, '23505': 409, '42883': 404, '23503': 409, '40001': 500}
+HTTP = {'42501': 403, '23505': 409, '42883': 404, '23503': 409, 'P0001': 400, '22023': 400, '23514': 400}
 q = lambda v: 'null' if v is None else "'" + (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)).replace("'", "''") + "'"
 nom = lambda s: '"' + re.fullmatch(r'[a-z_]+', s).group() + '"'
 

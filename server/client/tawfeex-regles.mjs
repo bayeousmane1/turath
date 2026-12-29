@@ -127,6 +127,32 @@ const racine=x=>recherche(x).replace(/[sx]$/,''),proche=(mot,noms)=>{const q=rac
 export const sujetDe=mot=>proche(mot,Object.keys(SUJETS).filter(s=>s!=='Autre').map(s=>[s,s]))?.[0]||'';
 export const rayonDe=mot=>proche(mot,Object.entries(RAYONS).map(([r,[nom]])=>[r,nom]))?.[0]||'';
 
+// ---- Les messages ---- L'heure du jour, puis « hier », le jour de la semaine, enfin la date.
+const minuit=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),ecart=(d,m)=>Math.round((minuit(m)-minuit(d))/864e5),ecrire=(d,o)=>d.toLocaleDateString('fr-FR',o).replace(/(^|\s)1(?=\s)/,'$11er');
+export const heure=iso=>new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+export function quand(iso,m=new Date()){
+ const d=new Date(iso);if(Number.isNaN(d.getTime()))return '';const n=ecart(d,m);
+ return n<=0?heure(iso):n===1?'hier':n<7?ecrire(d,{weekday:'long'}):ecrire(d,{day:'numeric',month:'short',...(d.getFullYear()===m.getFullYear()?{}:{year:'numeric'})});
+}
+export function jour(iso,m=new Date()){
+ const d=new Date(iso),n=ecart(d,m);
+ return n<=0?'Aujourd’hui':n===1?'Hier':ecrire(d,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()===m.getFullYear()?{}:{year:'numeric'})});
+}
+// La référence d'un message : ce que la personne a écrit, puis la publication dont on parle et son adresse. Elle se relit telle quelle partout, même dans une version ancienne.
+export const PROPOS='À propos de « ';
+export const joindre=(ref,propos,base)=>[String(ref||'').trim(),propos?PROPOS+String(propos.titre||'').replace(/\s+/g,' ').trim().slice(0,140)+' »'+(base?'\n'+base+'?'+adresse(propos.id):''):''].filter(Boolean).join('\n').slice(0,1500);
+export function relire(reference){
+ const l=String(reference||'').split('\n'),lien=/\?([\w-]{21}[AQgw])$/.exec(l.at(-1)||''),id=lien?lireAdresse(lien[1]):'';
+ const fin=id?l.slice(0,-1):l,sujet=fin.at(-1)||'';
+ if(!sujet.startsWith(PROPOS)||!sujet.endsWith(' »'))return {ref:l.join('\n').trim(),titre:'',id:''};
+ return {ref:fin.slice(0,-1).join('\n').trim(),titre:sujet.slice(PROPOS.length,-2).trim(),id};
+}
+// Une adresse de Tawfeex collée dans un message : la publication s'ouvre ici, sans quitter la conversation.
+export function citee(texte,base){
+ if(!base)return '';const i=String(texte||'').indexOf(base+'?');if(i<0)return '';
+ return lireAdresse(/^[\w-]{22}(?![\w-])/.exec(texte.slice(i+base.length+1))?.[0]||'');
+}
+
 // ---- L'ordre d'une page du fil ----
 // Ce que le serveur classe reste en gros dans son ordre. Une publication déjà lue descend, un sujet choisi monte un peu ; jamais deux annonces de suite, ni deux fois le même auteur quand on peut l'éviter.
 export function meler(posts,{vus=[],sujets=[],dernier=null}={}){

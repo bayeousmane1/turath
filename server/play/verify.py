@@ -43,15 +43,17 @@ with ZipFile(sys.argv[1]) as archive:
     assert 'Ateliers du patrimoine'.encode() not in page and b'turath-regie-1' not in page
     assert b'window.open(' not in page and b'target="_blank"' not in page
     print('PASS books, single-file backup, Kamil, mushaf and Qibla in the release bundle')
-    # Tawfeex : les treize fichiers, un seul serveur, la clé publique seulement, et ses parties principales.
+    # Tawfeex : les quatorze fichiers, un seul serveur, la clé publique seulement, et ses parties principales.
     texte={n.rsplit('/',1)[1]:(dest/n).read_text(encoding='utf-8') for n in tawfeex}
-    assert len(texte)==13,sorted(texte)
+    assert len(texte)==14,sorted(texte)
     assert 'connect-src https://fsktclgccjayztlmorwy.supabase.co' in texte['index.html']
     assert 'sb_publishable_' in texte['community-config.mjs'] and not any('sb_secret_' in t for n,t in texte.items() if n!='community-api.mjs')
     assert all(f in texte['community-api.mjs'] for f in ('community_market','community_forum','discardPendingTotp'))
-    assert all(f in texte['community-ui.mjs'] for f in ('Annuler les essais inachevés','Bloquer','Compte et données','chatDrafts.clear()'))
+    assert all(f in texte['community-ui.mjs'] for f in ('Annuler les essais inachevés','Se déconnecter ?','Compte et données'))
+    # Une conversation se signale et se bloque ; en partant, rien de ce qu'on écrivait ne reste sur l'appareil.
+    assert all(f in texte['tawfeex-messages.mjs'] for f in ('Signaler ce message','Bloquer','brouillons.clear()'))
     assert all(f in texte['tawfeex.mjs']+texte['tawfeex-ecrans.mjs']+texte['tawfeex-ecrire.mjs'] for f in ('Signaler','Réserver','Demander une réponse','Santé de Tawfeex'))
-    print('PASS Tawfeex: thirteen files, one server, reporting, blocking, account requests and second factor')
+    print('PASS Tawfeex: fourteen files, one server, reporting, blocking, account requests and second factor')
     assert b'turath-wird-1' in page and b'const WirdSpace=' in page
     assert b'data:image/png;base64,iVBORw0KGgo' not in page
     print('PASS private reader present, no embedded personal pages')
