@@ -5,7 +5,7 @@ Les écrans eux-mêmes sont essayés sur le vrai SQL, avec « serveur.py »."""
 import json
 from urllib.parse import parse_qsl, urlparse
 
-MOI, AUTRE = '00000000-0000-4000-8000-0000000000aa', '00000000-0000-4000-8000-0000000000bb'
+MOI, AUTRE = '00000000-0000-4000-8000-00000000aaaa', '00000000-0000-4000-8000-00000000bbbb'
 ADRESSE, PASSE, SESSION = 'essai@example.invalid', 'mot-de-passe-essai', 'essai-' + MOI
 QUESTION = {'id': 'aabbccdd-eeff-0011-2233-445566778899', 'a': AUTRE, 'nom': 'Personne Essai', 'k': 'q', 't': 'Où faire relier un ancien cahier ?', 'x': 'Il a perdu sa couverture.', 'le': 1798000000}
 ANNONCE = {'id': 'aabbccdd-eeff-0011-2233-44556677889a', 'a': AUTRE, 'nom': 'Personne Essai', 'k': 'a', 't': 'Cahier relié, papier ivoire', 'x': 'Jamais servi.', 'le': 1798000500, 'r': 'livres', 'e': 'neuf',

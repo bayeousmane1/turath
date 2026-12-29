@@ -33,9 +33,9 @@ def peupler(s, vues=None, graine=7):
     for k, n in MEMBRES.items():
         qui = str(uuid.UUID(int=0xA000000000004000800000000000 + len(ids) + 1)); ids[k] = s.compte(f'{k}@example.test', qui=qui)
         if n:
-            s.psql(f"insert into turath_private.community_members(user_id) values('{qui}') on conflict do nothing")
-            s.table('POST', 'community_profiles', [], {'user_id': qui, 'display_name': n, 'bio': BIOS.get(k, ''), 'languages': ['Français', 'Wolof'], 'directory_visible': True}, qui, 'aal1', False)
-    s.psql(f"insert into turath_private.staff_roles(user_id,role) values('{ids['equipe']}','super_admin')")
+            # L'administrateur a son rôle et son profil, sans être entré par la porte des membres : c'est ainsi sur la base en ligne.
+            s.psql(f"insert into turath_private.staff_roles(user_id,role) values('{qui}','super_admin')" if k == 'equipe' else f"insert into turath_private.community_members(user_id) values('{qui}') on conflict do nothing")
+            s.table('POST', 'community_profiles', [], {'user_id': qui, 'display_name': n, 'bio': BIOS.get(k, ''), 'languages': ['Français', 'Wolof'], 'directory_visible': True}, qui, 'aal2' if k == 'equipe' else 'aal1', False)
     # Cheikh est un « savant vérifié » : sa demande, puis la décision de l'équipe.
     s.psql(f"insert into public.scholar_applications(user_id,specialties,evidence) values('{ids['cheikh']}','Restauration de documents','Vingt ans d’archives, essai'); insert into public.scholar_reviews(user_id,status,reason) values('{ids['cheikh']}','approved','Essai')")
 

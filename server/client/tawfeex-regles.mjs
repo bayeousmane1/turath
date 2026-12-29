@@ -183,7 +183,8 @@ export function meler(posts,{vus=[],sujets=[],dernier=null}={}){
  }
  return sortie;
 }
-export const court=id=>String(id||'').slice(0,8);
+// Les pages d'exemple ont toutes le même début : leur fin les distingue.
+export const court=id=>graine(id)?String(id).slice(-12):String(id||'').slice(0,8);
 // Les vrais membres d'abord, toujours ; les exemples ferment la marche, mêlés entre eux de la même façon.
 export function ordonner(posts,o={}){
  const vrais=meler(posts.filter(c=>!exemple(c.a)),o);
@@ -225,9 +226,9 @@ export function nomAlerte(x){
 
 // ---- Ce qui reste sur l'appareil ---- Une écriture refusée (téléphone plein) ne se perd pas pour autant : elle vaut jusqu'à la fermeture, et l'écran le dit.
 export function memoire(store){
- const secours=new Map();
- const lire=(k,sinon)=>{try{const v=secours.has(k)?secours.get(k):JSON.parse(store.get(k)||'null');return v===null?sinon:v}catch{return sinon}},liste=k=>{const v=lire(k,[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
- const poser=(k,v)=>{const ok=store.set(k,v===null?null:JSON.stringify(v))!==false;if(ok)secours.delete(k);else secours.set(k,v);return ok};
+ const secours=new Map(),ou=k=>store.place?.(k)||k;   // chaque compte a la sienne, comme sur l'appareil
+ const lire=(k,sinon)=>{try{const v=secours.has(ou(k))?secours.get(ou(k)):JSON.parse(store.get(k)||'null');return v===null?sinon:v}catch{return sinon}},liste=k=>{const v=lire(k,[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
+ const poser=(k,v)=>{const ok=store.set(k,v===null?null:JSON.stringify(v))!==false;if(ok)secours.delete(ou(k));else secours.set(ou(k),v);return ok};
  const V='turath.cercle.vus',S='turath.cercle.sujets',Q='turath.cercle.recherches',B='turath.cercle.brouillon',A='turath.cercle.accueil',R='turath.cercle.reglages',T='turath.cercle.reponses',N='turath.cercle.envoi',E='turath.cercle.etape',O='turath.cercle.bienvenue',G='turath.cercle.recus';
  const objet=k=>{const v=lire(k,null);return v&&typeof v==='object'&&!Array.isArray(v)?v:null},tenues=()=>{const v=lire(T,[]);return Array.isArray(v)?v.filter(x=>x&&typeof x.id==='string'&&typeof x.x==='string'):[]};
  // Effacer son texte n'efface pas celui d'une autre personne du même téléphone. Un texte commencé sans compte est à qui se connecte.

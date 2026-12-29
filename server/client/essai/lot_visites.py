@@ -7,9 +7,34 @@ IDRISSA, AWA, AMINATA, BABACAR = 1, 8, 10, 12
 CARTE = 'main .auth-screen'
 
 
+def rien_de_perdu(lot):
+    """Sur un petit téléphone : ce que l'administration avait commencé l'attend, un message comme une page et sa photo. Et le bandeau dit en entier chez qui l'on est."""
+    from peupler import image
+    s, ids, P = lot.s, lot.ids, lot.P; v = lot.ouvrir('equipe', aal='aal2', viewport={'width': 320, 'height': 640}); p = v.p
+    v.ouvre(P['humide']); v.toucher('.e-discussion .qui .nom >> nth=0'); v.toucher('.e-profil >> text="Écrire"'); v.attendre('.chat-compose'); v.ecrire('.chat-compose textarea[name=body]', 'Bonjour Awa, je voulais te dire'); v.accueil()
+    v.onglet('publier'); v.attendre('.e-publier .saisie'); v.ecrire('.e-publier .saisie', 'Une page et sa photo.'); p.set_input_files('.e-publier input[type=file]', image()); v.attendre('.e-publier .brouillon .piece'); v.retour(); v.accueil()
+    def page(): v.onglet('moi'); v.toucher('.e-moi >> text=Comptes d’exemple'); v.attendre('.compte-exemple >> nth=0')
+    page(); v.toucher(f'.compte-exemple[data-compte="{EX(IDRISSA)}"] >> text="Entrer"'); v.attendre('.visite'); v.attendre('.e-fil .page[data-post]')
+    # Le nom du compte se lit en entier ; un lecteur d'écran entend d'abord le bandeau, et ce que fait chacun de ses boutons.
+    assert p.evaluate("() => {const b=document.querySelector('.visite'),n=b.querySelector('button:last-child span');return document.body.firstElementChild===b&&n.textContent==='Oustaz Idrissa Sall'&&n.scrollWidth<=n.clientWidth+1&&innerWidth===320}"), p.evaluate("() => document.querySelector('.visite').outerHTML")
+    dits = p.evaluate("() => [...document.querySelectorAll('.visite button')].map(x=>x.getAttribute('aria-label'))"); assert dits == ['Revenir à mon compte', 'Compte d’exemple : Oustaz Idrissa Sall. Changer de compte'], dits; v.photo('petit-ecran')
+    # Chez lui, ni ce message ni cette page. Il en commence une à son tour, qui l'attendra aussi.
+    v.onglet('publier'); v.attendre('.e-publier .saisie'); assert not v.valeur('.e-publier .saisie') and not v.nb('.e-publier .brouillon .piece'); v.ecrire('.e-publier .saisie', 'Une réflexion d’Idrissa.'); v.retour(); v.accueil()
+    v.toucher('.visite button >> nth=0'); v.attendre('.compte-exemple >> nth=0'); v.accueil()
+    v.onglet('publier'); v.attendre('.e-publier .brouillon .piece'); assert v.valeur('.e-publier .saisie') == 'Une page et sa photo.'; v.photo('brouillon-retrouve'); v.retour(); v.accueil()
+    v.ouvre(P['humide']); v.toucher('.e-discussion .qui .nom >> nth=0'); v.toucher('.e-profil >> text="Écrire"'); v.attendre('.chat-compose'); assert v.valeur('.chat-compose textarea[name=body]') == 'Bonjour Awa, je voulais te dire'; v.photo('message-retrouve'); v.accueil()
+    # La demande de vérification inventée se dit inventée, et passe après les vraies.
+    s.psql(f"insert into public.scholar_applications(user_id,specialties,evidence) values('{ids['lamine']}','Reliure','Une vraie demande.')")
+    v.onglet('moi'); v.toucher('.e-moi >> text=Console d’administration'); v.attendre('main >> text=Demandes de certification'); v.attendre('main >> text=Exemple, demande inventée (Oustaz Idrissa Sall)'); t = v.lu('main'); assert t.index('Une vraie demande.') < t.index('Exemple, demande inventée'); v.quitter()
+
+
 def jouer(lot):
+    lot.s.exemples()
+    for f in PARTIES: f(lot)
+
+
+def essais(lot):
     s, ids, P = lot.s, lot.ids, lot.P
-    s.exemples()
     nombre = lambda q: int(s.psql(q))
     mail = lambda n: next(m for m, (i, _) in s.comptes.items() if i == EX(n))
 
@@ -35,7 +60,7 @@ def jouer(lot):
     v.onglet('messages'); v.toucher('.thread >> text=Aminata Ly'); v.attendre('.mail-qui .mention'); v.ecrire('.chat-compose textarea[name=body]', 'Envoie-les toutes.'); v.toucher('.chat-compose .mail-envoi'); v.attendre('.bubble.mine >> text=Envoie-les toutes.'); v.attendre('.bubble.mine .mail-etat >> text=Envoyé'); v.photo('repondre-a-aminata'); v.accueil()
 
     # Avec un vrai membre, rien à faire : ni réserver, ni répondre, et le serveur dit pourquoi.
-    v.ouvre(P['livre']); v.attendre('.e-annonce .quai >> text=Vendre le mien'); assert not v.nb('.e-annonce .quai >> text=/^(Réserver|Écrire)$/'); v.accueil()
+    v.ouvre(P['livre']); v.attendre('.e-annonce .quai >> text=Publier mon annonce'); assert not v.nb('.e-annonce .quai >> text=/^(Réserver|Écrire)$/'); v.accueil()
     lot.refuser(r'"aimer".*exemple'); v.ouvre(P['humide']); v.toucher('.e-discussion .sujet .gestes [aria-label^="Aimer"]'); v.dit('Un compte d’exemple n’agit qu’avec'); v.accueil()
     # Mais il peut répondre à l'équipe, son vrai compte : on essaie les deux côtés.
     sienne = lot.rpc('equipe', 'publier', k='q', t='Une question de l’équipe, pour essayer ?', x='', droits=True)['id']; v.ouvre(sienne); v.ecrire('.e-discussion .repondre textarea', 'Je vois ta question.'); v.toucher('.e-discussion [aria-label="Envoyer"]'); v.dit('Réponse publiée'); v.accueil()
@@ -78,3 +103,68 @@ def jouer(lot):
     # ---- Depuis un autre téléphone, avec l'adresse et le mot de passe copiés : le bandeau dit où l'on est ----
     v = lot.ouvrir(viewport={'width': 360, 'height': 640}, theme='dark'); p = v.p; v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); v.ecrire(f'{CARTE} [name=email]', mail(IDRISSA)); v.ecrire(f'{CARTE} [name=password]', s.comptes[mail(IDRISSA)][1]); v.toucher(f'{CARTE} >> text="Connexion"')
     v.attendre('.visite >> text=Exemple : Oustaz Idrissa Sall'); v.attendre('.e-fil .page[data-post]'); assert not v.nb('.visite button'); v.photo('connexion-directe'); v.onglet('moi'); v.attendre('.e-moi h1'); assert not v.nb('.e-moi >> text=Compte et données') and not v.nb('.e-moi >> text=Comptes d’exemple'); v.toucher('.e-moi >> text=Se déconnecter'); v.toucher('dialog[open] .choix-final >> text=Se déconnecter'); v.attendre('.e-fil >> text=Entrer'); assert not v.nb('.visite >> visible=true'); v.quitter()
+
+
+def croisements(lot):
+    """Réseau lent, gestes trop rapides, autre personne au même téléphone, téléphone plein : rien ne passe d'un compte à l'autre, et la session de l'administration n'est jamais perdue."""
+    s, ids = lot.s, lot.ids; REP, SIEN, QQ = '.e-discussion .repondre textarea', 'Mon brouillon à moi, long à écrire.', PAGE(203)
+    def page(v): v.onglet('moi'); v.toucher('.e-moi >> text=Comptes d’exemple'); v.attendre('.compte-exemple >> nth=0')
+    def entrer(v, n=AWA): v.toucher(f'.compte-exemple[data-compte="{EX(n)}"] >> text="Entrer"'); v.attendre('.visite'); v.attendre('.e-fil .page[data-post]')
+    def composer(v): v.toucher('#nav [data-tab=publier]'); v.attendre('.e-publier .saisie'); v.vrai("() => !document.querySelector('#tawfeex.passe,#tawfeex .part')")
+    def qui(v): return re.search(r'essai-([0-9a-f-]{36})', v.p.evaluate("localStorage.getItem('turath.cercle.keep')||''"))[1]
+    def cles(v, fin='.exemple'): return [k for k in v.p.evaluate('Object.keys(localStorage)') if k.endswith(fin)]
+    def lent(v, geste, encore=None):
+        """Le geste part, le réseau tarde ; on continue, puis la réponse arrive."""
+        lot.e.retenir = '/auth/v1/token'; geste()
+        for _ in range(60):
+            if lot.e.retenus: break
+            v.p.wait_for_timeout(50)
+        if encore: encore()
+        lot.e.relacher()
+    v = lot.ouvrir('equipe', aal='aal2'); p = v.p; p.evaluate("() => {localStorage.setItem('turath.cercle.reglages',JSON.stringify({vente:'Dakar'}))}"); p.reload(); v.attendre('.e-fil .page[data-post]')
+    composer(v); v.ecrire('.e-publier .saisie', SIEN); v.retour(); v.ouvre(QQ); v.ecrire(REP, 'Ma réponse commencée.'); v.accueil()
+
+    # Elle touche « Mon compte » et continue d'écrire chez l'exemple : ni son brouillon ni sa réponse ne changent.
+    page(v); entrer(v); composer(v); v.ecrire('.e-publier .saisie', 'Texte d’Awa.')
+    lent(v, lambda: v.toucher('.visite >> text=Mon compte'), lambda: p.locator('.e-publier .saisie >> visible=true').press_sequentially(' Et la suite.')); v.attendre('.compte-exemple >> nth=0'); p.wait_for_timeout(700)
+    composer(v); assert v.valeur('.e-publier .saisie') == SIEN, v.valeur('.e-publier .saisie'); v.retour()
+    entrer(v); v.ouvre(QQ); v.attendre(REP); assert not v.valeur(REP); v.ecrire(REP, 'Réponse d’Awa.')
+    lent(v, lambda: v.toucher('.visite >> text=Mon compte'), lambda: p.locator(REP + ' >> visible=true').press_sequentially(' Et la suite.')); v.attendre('.compte-exemple >> nth=0'); p.wait_for_timeout(700)
+    v.accueil(); v.ouvre(QQ); v.attendre(REP); assert v.valeur(REP) == 'Ma réponse commencée.', v.valeur(REP); v.accueil()
+
+    # Deux changements coup sur coup : le second attend, et la session de l'administration reste ouverte.
+    page(v); entrer(v); v.toucher('.visite button >> nth=1'); v.feuille('Changer de compte')
+    lent(v, lambda: v.toucher('dialog[open] >> text=Babacar Ndao'), lambda: (p.evaluate("() => document.querySelector('.visite button').click()"), v.dit('le changement de compte est en cours')))
+    v.vrai('n => document.querySelector(".visite button:last-child").textContent===n', 'Babacar Ndao'); assert qui(v) == EX(BABACAR); v.attendre('.e-fil .page[data-post]')
+
+    # La ville du Marché et le lieu de remise sont à chacun.
+    v.onglet('marche'); p.evaluate("() => {const k='turath.cercle.reglages',x=JSON.parse(localStorage.getItem(k));if(x.ville||x.vente)throw Error('lieux de l’administration : '+JSON.stringify(x));localStorage.setItem(k,JSON.stringify({...x,ville:'Touba',vente:'Kaolack'}))}")
+
+    # Le réseau coupe juste après le changement : le retour du téléphone ne ramène pas chez l'exemple.
+    composer(v); v.ecrire('.e-publier .saisie', 'Texte de Babacar.'); s.panne = lambda m, c: 'coupure' if 'community_access' in c else None
+    v.toucher('.visite >> text=Mon compte'); v.attendre('main >> text=Réessayer'); assert not v.retour() and not v.nb('.e-publier .saisie >> visible=true'); v.photo('coupure-au-retour'); s.panne = None
+    v.toucher('main >> text=Réessayer'); v.attendre('.compte-exemple >> nth=0'); assert qui(v) == ids['equipe'] and not cles(v)
+    x = p.evaluate("() => JSON.parse(localStorage.getItem('turath.cercle.reglages'))"); assert (x['ville'], x['vente']) == ('', 'Dakar'), x
+    composer(v); assert v.valeur('.e-publier .saisie') == SIEN; v.retour()
+
+    # Une réponse arrivée après coup ne dit rien à personne.
+    entrer(v); v.ouvre(QQ); lot.e.retenir = '/rpc/tawfeex'; v.toucher('.e-discussion .sujet .gestes button >> nth=0'); lot.e.retenir = ''; v.toucher('.visite >> text=Mon compte'); v.attendre('.compte-exemple >> nth=0')
+    p.evaluate("() => {window.mots=[];new MutationObserver(()=>{const x=document.getElementById('notice').textContent;if(x)mots.push(x)}).observe(document.getElementById('notice'),{childList:true,characterData:true,subtree:true})}"); lot.e.relacher(); p.wait_for_timeout(500); assert not p.evaluate('mots'), p.evaluate('mots')
+
+    # Téléphone plein : le chemin du retour ne tiendrait pas, on n'entre pas.
+    p.evaluate("() => {let b='x'.repeat(65536),i=0;for(;;)try{localStorage.setItem('livres.'+i++,b)}catch{if(b.length<2)break;b=b.slice(0,b.length>>1)}}")
+    v.toucher(f'.compte-exemple[data-compte="{EX(AWA)}"] >> text="Entrer"'); v.dit('Ton téléphone est plein'); assert qui(v) == ids['equipe'] and not v.nb('.visite >> visible=true'); v.photo('telephone-plein')
+    p.evaluate("() => {for(const k of Object.keys(localStorage))if(k.startsWith('livres.'))localStorage.removeItem(k)}")
+
+    # Une vraie membre se connecte là où l'essai était ouvert : ni bandeau, ni chemin vers le compte de l'administration.
+    entrer(v); m = next(m for m, (i, _) in s.comptes.items() if i == EX(AWA)); garder = s.comptes.pop(m); s.panne = lambda m, c: 401 if c.startswith('/rest') else None; lot.refuser('^40[01] ')
+    v.onglet('messages'); v.toucher('text=Me reconnecter'); s.panne = None; v.toucher('dialog[open] >> text=Se connecter avec mon e-mail')
+    v.ecrire(f'{CARTE} [name=email]', 'awa@example.test'); v.ecrire(f'{CARTE} [name=password]', s.comptes['awa@example.test'][1]); v.toucher(f'{CARTE} >> text="Connexion"'); v.attendre('#nav [data-tab=moi] img.em'); s.comptes[m] = garder
+    v.vrai("() => document.querySelector('.visite').hidden"); assert qui(v) == ids['awa'] and not cles(v) and not cles(v, 'cercle.moi'), p.evaluate('({...localStorage})'); v.photo('une-vraie-membre'); v.quitter()
+
+    # Sans « Rester connecté », application fermée pendant l'essai : il n'en reste rien au démarrage.
+    v = lot.ouvrir('equipe', aal='aal2'); p = v.p; page(v); p.evaluate("() => localStorage.setItem('turath.cercle.remember','0')"); entrer(v); composer(v); v.ecrire('.e-publier .saisie', 'Texte d’Awa.'); v.retour(); assert cles(v)
+    p.evaluate("() => localStorage.removeItem('turath.cercle.keep')"); p.reload(); v.attendre('.e-fil .page[data-post]'); assert not cles(v), cles(v); v.quitter()
+
+
+PARTIES = [essais, rien_de_perdu, croisements]

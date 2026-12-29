@@ -4,7 +4,7 @@ export function poserEcrans(t){
  const {o,h,R,A,m,cartes,lire,moi,bt,img,icone,texte,motif,cadre,sceau,qui,sous,choix,dire,recevoir,recues,page,ouvrir,retour,pouvoir,garder,boutonSuivre,ecrire,
   plusDe,etat,cliche,vue,album,agrandir,voixLigne,champ,rienIci,panne,retenter,discussion,echec,propos,libelle,rangee,interrupteur,motifs,chargerMoi,choisirVille,lie,nomme,nomSeul,precise,mention,modeles,montrerExemples,copier,enTete:entete,puce:pastille}=t,{message}=o;
  const pour=bp=>String(bp/100).replace('.',',')+' %';
- const oublier=t.oublierMoi;t.oublierMoi=()=>{oublier();comparer.clear();etals.clear()};
+ const oublier=t.oublierMoi;t.oublierMoi=garde=>{oublier(garde);comparer.clear();etals.clear()};
 
  // ---- Une liste qui s'allonge ---- charger(suite) rend {l,suite} ; « zone » reçoit les éléments.
  const enListe=el=>({vider:()=>el.replaceChildren(),ajouter:l=>el.append(...l),montrer:x=>el.replaceChildren(x)});
@@ -69,7 +69,7 @@ export function poserEcrans(t){
   const el=h('article',{class:'ligne-post','data-post':c.id,'data-auteur':c.a});
   el.append(...[h('span',{class:'vignette aplat','data-ton':ton},t.petite(f,A.gravure(ton,c.k==='a'?rayonDe(c)[1]:c.k==='q'?'question':voix?'micro':'plume'))),
    h('div',{},c.k==='a'?h('strong',{class:'px'},R.prix(c)):null,texte('b','',dit||'Une voix'),h('small',{},precise(c.a===moi()?'':c.a,[c.a===moi()?c.k==='a'&&(!c.et||c.et==='published')?R.etal(c):'':R.exemple(c.a)?R.sansMention(c.nom):c.nom,c.k==='q'?R.pluriel(c.n||0,'réponse'):c.n?R.pluriel(c.n,'commentaire'):'',R.age(c)].filter(Boolean).join(' · '))),etat(c)),
-   bt('',()=>c.k==='a'?t.annonce(c.id):discussion(c.id),'lien',{'aria-label':R.nu(dit)||'Voix'}),fin].filter(Boolean));
+   bt('',()=>c.k==='a'?t.annonce(c.id):discussion(c.id),'lien',{'aria-label':(R.nu(dit)||'Voix')+(R.exemple(c.a)?', exemple':'')}),fin].filter(Boolean));
   return el;
  }
 
@@ -106,7 +106,7 @@ export function poserEcrans(t){
      o.closeSheets();return changer({...g,min:a||null,max:b||null})}),'tw-feuille');
   }
   // Avant la première annonce d'exemple : rien n'est à vendre plus bas, et une place pour la sienne.
-  const montre=()=>modeles({k:'a',...(f.r?{r:f.r}:{})},'Des annonces pour t’inspirer','Celles marquées « Exemple » ne sont pas à vendre : elles montrent ce qu’une bonne annonce dit et fait voir.',[icone('plus'),'Vendre le mien']);
+  const montre=()=>modeles({k:'a',...(f.r?{r:f.r}:{})},'Des annonces pour t’inspirer','Celles marquées « Exemple » ne se réservent pas : elles montrent ce qu’une bonne annonce dit et fait voir.',[icone('plus'),'Publier mon annonce']);
   const vide=()=>choisis().length||poses()?rienIci('marche','Rien ici pour l’instant',choisis().length>1?'Enlève un choix pour en voir plus.':'Essaie un autre mot, ou un autre rayon.',h('div',{class:'rangee large'},choisis().map(([nom,x])=>pastille('fermer',nom,()=>changer(x),true,{'aria-label':'Enlever '+nom}))),versRayon(),bt('Tout voir',()=>changer({...vide0,v:''}),'bouton or'),aGuetter()?bt('Me prévenir s’il y en a',guetter,'bouton contour'):null)
    :rienIci('marche','Le Marché ouvre','Un livre, un chapelet, une tenue : le premier article peut être le tien.',bt('Vendre un article',()=>t.publier({k:'a'}),'bouton or'));
   const recharger=allonger(p,mos,pied,async apres=>{
@@ -115,18 +115,18 @@ export function poserEcrans(t){
    let dit=!!apres&&!!mos.el.querySelector('.modeles')||R.exemple(moi());
    return {l:recues(v.posts).flatMap(c=>!dit&&R.exemple(c.a)?(dit=true,[montre(),tuile(c)]):[tuile(c)]),suite:v.apres};
   },vide);
-  p.peindre=peindre;p.revenir=peindre;p.rafraichir=()=>recharger();
+  p.peindre=peindre;p.revenir=peindre;p.rafraichir=p.trier=()=>recharger();
   // Venir d'ailleurs avec un choix précis : les choix d'avant s'effacent.
   p.choisir=x=>{el.scrollTop=0;return changer({...vide0,v:f.v,...x})};
   el.append(h('div',{class:'etal aplat','data-ton':'ocre'},motif('etoiles'),h('div',{class:'tete'},h('h1',{},'Marché'),ville,bt([icone('plus'),'Vendre'],()=>t.publier({k:'a'}),'bouton or petit')),cherche,rayons),filtres,pres,mos.el,pied);
   t.tirer(el,()=>recharger());void recharger();return p;
  };
- // Comparer jusqu'à trois annonces, du prix le plus bas au plus haut. La note du vendeur se lit au passage.
+ // Comparer jusqu'à trois annonces, du prix le plus bas au plus haut. La note du vendeur se lit au passage. Un prix inventé vient après, et ne sert de repère à aucune vraie annonce.
  t.comparer=()=>{
   const zone=h('div',{class:'compare'});
   const peindre=()=>{
-   const l=[...comparer].map(id=>cartes.get(id)).filter(Boolean).sort((a,b)=>(a.px||0)-(b.px||0));
-   zone.replaceChildren(...(l.length?l.map((c,i)=>{const s=etals.get(c.id);return h('article',{class:'feuille'},h('div',{class:'cote'},h('strong',{class:'px'},R.prix(c)),i&&c.px>l[0].px?h('span',{class:'doux'},'+ '+R.nombre(c.px-l[0].px)+' F'):null,bt(icone('fermer'),()=>{comparer.delete(c.id);peindre();t.visible()?.peindre?.()},'rien plus',{'aria-label':'Retirer de la comparaison'})),texte('b','',c.t),
+   const l=[...comparer].map(id=>cartes.get(id)).filter(Boolean).sort((a,b)=>R.exemple(a.a)-R.exemple(b.a)||(a.px||0)-(b.px||0)),ecart=c=>(c.px||0)-(l.find(x=>R.exemple(x.a)===R.exemple(c.a)).px||0);
+   zone.replaceChildren(...(l.length?l.map(c=>{const s=etals.get(c.id);return h('article',{class:'feuille'},h('div',{class:'cote'},h('strong',{class:'px'},R.prix(c)),ecart(c)>0?h('span',{class:'doux'},'+ '+R.nombre(ecart(c))+' F'):null,bt(icone('fermer'),()=>{comparer.delete(c.id);peindre();t.visible()?.peindre?.()},'rien plus',{'aria-label':'Retirer de la comparaison'})),texte('b','',c.t),
     h('p',{class:'doux'},[R.exemple(c.a)?R.sansMention(c.nom)+' (exemple)':c.nom,c.v,c.e?R.ETATS[c.e]:'',c.st?R.pluriel(c.st,'exemplaire'):'Épuisé'].filter(Boolean).join(' · ')),s?.n?h('p',{class:'doux note-lue'},icone('etoile','plein'),String(s.note).replace('.',',')+' sur 5 · '+R.pluriel(s.n,'avis','avis')):null,bt('Voir l’annonce',()=>{o.closeSheets();return t.annonce(c.id)},'puce'))}):[h('p',{class:'doux'},'Ajoute deux ou trois annonces depuis leur menu « Comparer ».')]));
   };
   peindre();o.sheet('Comparer',[zone],'tw-feuille');
@@ -205,15 +205,15 @@ export function poserEcrans(t){
     deux?h('p',{class:'prudence deux-prix'},icone('etiquette'),h('span',{},h('b',{},deux[0]),h('br'),deux[1]+'.')):null,
     h('div',{class:'faits'},e?h('div',{},h('b',{},e),h('small',{},'état')):h('div',{},h('b',{},rayonDe(c)[0]),h('small',{},'rayon')),h('div',{},h('b',{dir:'auto'},c.v||'À préciser'),h('small',{},'lieu')),h('div',{},h('b',{},reste()?String(c.st):'Épuisé'),h('small',{},reste()?(c.st>1?'disponibles':'disponible'):'pour l’instant'))),
     c.x?texte('p','corps',c.x):null,parole?h('div',{class:'marges'},voixLigne(parole,'Écouter le vendeur')):null,c.am?bt([icone('photo'),t.premieres(c)],(x,b)=>t.anciennes(c,b),'puce marges'):null,
-    h('div',{class:'vendeur'},bt(img(A.embleme(c.a,c.nom),'em'),()=>t.profil(c.a),'rien',{'aria-label':'Page de '+c.nom,tabindex:'-1'}),bt([h('b',{},nomSeul(c.a,c.nom,c.sv)),h('small',{},precise(c.a,R.graine(c.id)?'Compte inventé':s?s.annonces>1?R.pluriel(s.annonces,'annonce')+' en vente':'Publiée '+(/^\d/.test(R.depuis(c.le))?'il y a ':'')+R.depuis(c.le):'…'))],()=>t.profil(c.a,'etal'),'rien nom'),
+    h('div',{class:'vendeur'},bt(img(A.embleme(c.a,c.nom),'em'),()=>t.profil(c.a),'rien',{'aria-label':'Page de '+R.sansMention(c.nom),tabindex:'-1'}),bt([h('b',{},nomSeul(c.a,c.nom,c.sv)),h('small',{},precise(c.a,R.graine(c.id)?'Compte inventé':s?s.annonces>1?R.pluriel(s.annonces,'annonce')+' en vente':'Publiée '+(/^\d/.test(R.depuis(c.le))?'il y a ':'')+R.depuis(c.le):'…'))],()=>t.profil(c.a,'etal'),'rien nom'),
      s?.n?bt([icone('etoile','plein'),String(s.note).replace('.',','),h('small',{},'('+s.n+')')],()=>o.avis(c.a,c.nom),'note',{'aria-label':'Note '+s.note+' sur 5, '+R.pluriel(s.n,'avis','avis')}):seul()?null:boutonSuivre(c.a,c.nom,c.sm,'puce')),
     seul()||!lie(c.a)||!reste()||!enVente()||com?null:mot,
-    h('p',{class:'prudence'},icone('bouclier'),h('span',{},R.exemple(c.a)&&!R.exemple(moi())?'Cette annonce est un exemple : rien n’est à vendre. Elle montre ce qu’une bonne annonce dit et fait voir.':'Paie seulement quand tu as l’article en main. Tawfeex n’encaisse rien et ne demande jamais d’argent.')),
+    h('p',{class:'prudence'},icone('bouclier'),h('span',{},R.exemple(c.a)&&!R.exemple(moi())?'Cette annonce est un exemple : il n’y a rien à réserver. Elle montre ce qu’une bonne annonce dit et fait voir.':'Paie seulement quand tu as l’article en main. Tawfeex n’encaisse rien et ne demande jamais d’argent.')),
     ...(c.et==='withdrawn'?[]:[h('div',{class:'titre-ligne'},h('h2',{},'Questions'+(c.n?' · '+R.compte(c.n):'')),lie(c.a)?bt([icone('plus'),'Poser une question'],()=>basculer(true),'puce'):null),fil.el]),
     v?.proches?.length?h('div',{},h('h2',{},'Dans le même rayon'),h('div',{class:'glisse offres'},recues(v.proches).map(t.offre))):null,v?t.autour(id):null].filter(Boolean));
    const parler=bt([icone('messages'),'Écrire'],()=>ecrire(c.a,c),'bouton contour'),voirRes=()=>fiche.querySelector('.mes-res')?.scrollIntoView({block:'center',behavior:t.calme()?'auto':'smooth'});
    quai.replaceChildren(...(seul()?c.et==='withdrawn'?[bt('Mes ventes',()=>t.reservations('ventes'),'bouton or')]:[bt([icone('modifier'),'Modifier'],()=>t.modifier(c),'bouton contour'),c.et==='offer'?bt('Accepter ce prix',async()=>{await o.api().market('publish',{id,total:c.px});message('Ton annonce est en ligne.');await charger()},'bouton or'):enVente()?bt(c.st?'Exemplaires : '+c.st:'Remettre en vente',()=>t.exemplaires(c),'bouton or'):null].filter(Boolean)
-    :!lie(c.a)?[bt([icone('plus'),'Vendre le mien'],()=>t.publier({k:'a',r:c.r}),'bouton or')]:[parler,com?bt(com.toi?'As-tu bien reçu ?':'Ma réservation',voirRes,'bouton or'):c.et==='withdrawn'?h('span',{class:'bouton fini'},'Retirée'):reste()?bt(c.dn?'Demander':'Réserver',reserver,'bouton or'):h('span',{class:'bouton fini'},'Épuisé')]));
+    :!lie(c.a)?[bt([icone('plus'),'Publier mon annonce'],()=>t.publier({k:'a',r:c.r}),'bouton or')]:[parler,com?bt(com.toi?'As-tu bien reçu ?':'Ma réservation',voirRes,'bouton or'):c.et==='withdrawn'?h('span',{class:'bouton fini'},'Retirée'):reste()?bt(c.dn?'Demander':'Réserver',reserver,'bouton or'):h('span',{class:'bouton fini'},'Épuisé')]));
   }
   async function reserver(){
    if(c&&!lie(c.a)){message(dire({raison:'exemple'}));return}
@@ -276,13 +276,13 @@ export function poserEcrans(t){
   function peindre(){
    const n=v.q+v.p,l=[['pub',R.compte(n),n>1?'publications':'publication'],['rep',R.compte(v.rp),v.rp>1?'réponses':'réponse'],['etal',R.compte(v.an),v.an>1?'annonces':'annonce']];
    if(!onglet)onglet=!n&&v.rp?'rep':!n&&v.an?'etal':'pub';
-   haut.replaceChildren(...[motif('rosace'),img(A.filigrane(),'astre-trait'),h('div',{class:'barre-haut'},bt(icone('retour'),retour,'rond verre',{'aria-label':'Retour'}),h('span',{}),v.moi?bt(icone('modifier'),()=>t.monProfil(),'rond verre',{'aria-label':'Modifier mon profil'}):bt(icone('points'),()=>options(),'rond verre',{'aria-label':'Options'})),
-    img(A.embleme(id,v.nom,true),'grand-em'),h('h1',{},nomme(id,v.nom,v.sv)),h('p',{class:'lieu'},v.sv?h('b',{},'Savant vérifié'):null,h('span',{},R.exemple(id)?'Une personne inventée, pour montrer':'Membre depuis '+new Date(v.depuis+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))),v.bio?h('p',{class:'bio',dir:'auto'},v.bio):null,
+   haut.replaceChildren(...[motif('rosace'),img(A.filigrane(),'astre-trait'),h('div',{class:'barre-haut'},bt(icone('retour'),retour,'rond verre',{'aria-label':'Retour'}),h('span',{}),v.moi?bt(icone('modifier'),()=>t.monProfil(),'rond verre',{'aria-label':'Modifier mon profil'}):t.signalable(id)?bt(icone('points'),()=>options(),'rond verre',{'aria-label':'Options'}):h('span',{})),
+    img(A.embleme(id,v.nom,true),'grand-em'),h('h1',{},nomme(id,v.nom,v.sv)),h('p',{class:'lieu'},v.sv?h('b',{},'Savant vérifié'):null,h('span',{},R.exemple(id)?'Un compte inventé, pour montrer':'Membre depuis '+new Date(v.depuis+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))),v.bio?h('p',{class:'bio',dir:'auto'},v.bio):null,
     h('p',{class:'chiffres'},...[v.ut?[h('b',{},R.compte(v.ut)),v.ut>1?' personnes aidées':' personne aidée']:null,v.ab?[h('b',{},R.compte(v.ab)),v.ab>1?' abonnés':' abonné']:null,v.nv?bt([icone('etoile','plein'),h('b',{},String(v.note).replace('.',',')),' · '+R.pluriel(v.nv,'avis','avis')],()=>o.avis(id,v.nom),'rien'):null].filter(Boolean).map(y=>h('span',{},y))),
     v.bq?bt('Débloquer',async()=>{await o.api().unblock(id);message('Blocage retiré.');await charger()},'bouton or'):v.moi?h('div',{class:'deux'},bt([icone('plume'),'Écrire'],()=>t.publier(),'bouton or'),bt('Mon espace',()=>t.aller('moi'),'bouton contour')):!lie(id)?h('div',{class:'deux'},bt([icone('modifier'),'Compléter ma page'],()=>t.monProfil(),'bouton or')):h('div',{class:'deux'},boutonSuivre(id,v.nom,v.sm,'bouton or'),v.ecrire||!moi()?bt([icone('messages'),'Écrire'],()=>ecrire(id,null),'bouton contour'):null)].filter(Boolean));
    onglets.replaceChildren(...l.map(([k,x,nom])=>bt([h('b',{},x),nom],()=>{if(k!==onglet){onglet=k;peindre();remplir()}},k===onglet?'ici':'',{role:'tab','aria-selected':String(k===onglet)})));
   }
-  const options=()=>o.sheet(v.nom,[choix('drapeau','Signaler ce membre',async()=>{if(await pouvoir('Connecte-toi pour signaler.',{membre:id}))t.signaler('membre',id,v.nom)}),!lie(id)?choix('oeil','Masquer les exemples',async()=>{retour();await montrerExemples(false)},'Sur cet appareil. Tu pourras les remettre dans Moi'):v.bq?null:choix('interdit','Bloquer '+R.prenom(v.nom),async()=>{if(await pouvoir('Connecte-toi pour bloquer un membre.',{membre:id}))t.bloquer(id,v.nom,retour)},'','grave')],'tw-feuille');
+  const options=()=>o.sheet(R.sansMention(v.nom),[t.signalable(id)?choix('drapeau','Signaler ce membre',async()=>{if(await pouvoir('Connecte-toi pour signaler.',{membre:id}))t.signaler('membre',id,v.nom)}):null,!lie(id)?!t.masquable(id)?null:choix('oeil','Masquer les exemples',()=>montrerExemples(false),'Sur cet appareil. Tu pourras les remettre dans Moi'):v.bq?null:choix('interdit','Bloquer '+R.prenom(v.nom),async()=>{if(await pouvoir('Connecte-toi pour bloquer un membre.',{membre:id}))t.bloquer(id,v.nom,retour)},'','grave')],'tw-feuille');
   function remplir(){
    const pied=h('div',{class:'pied-fil'}),nom=R.prenom(v.nom);p.plein=false;
    if(onglet==='rep'){
@@ -344,7 +344,7 @@ export function poserEcrans(t){
   const p=page('liste','Comptes bloqués'),l=h('div',{class:'lignes'});
   async function charger(){
    const v=await lire('bloques');
-   l.replaceChildren(...(v.length?v.map(x=>h('article',{class:'ligne-membre'},h('span',{class:'rien'},img(A.embleme(x.id,x.nom||'·'),'em'),h('span',{},h('b',{dir:'auto'},x.nom||'Compte fermé'),h('small',{},'Vous ne voyez plus vos publications ni vos messages.'))),bt('Débloquer',async()=>{await o.api().unblock(x.id);message('Blocage retiré.');await charger()},'puce',{'aria-label':'Débloquer '+(x.nom||'ce compte')}))):[rienIci('bouclier','Aucun compte bloqué','Tu peux bloquer un membre depuis sa page ou une de ses publications.')]));
+   l.replaceChildren(...(v.length?v.map(x=>h('article',{class:'ligne-membre'},h('span',{class:'rien'},img(A.embleme(x.id,x.nom||'·'),'em'),h('span',{},h('b',{dir:'auto'},R.sansMention(x.nom)||'Compte fermé'),h('small',{},'Vous ne voyez plus vos publications ni vos messages.'))),bt('Débloquer',async()=>{await o.api().unblock(x.id);message('Blocage retiré.');await charger()},'puce',{'aria-label':'Débloquer '+(R.sansMention(x.nom)||'ce compte')}))):[rienIci('bouclier','Aucun compte bloqué','Tu peux bloquer un membre depuis sa page ou une de ses publications.')]));
   }
   p.el.append(entete('Comptes bloqués'),l);p.rafraichir=()=>charger();ouvrir(p);l.append(...t.attentesLignes());charger().catch(x=>l.replaceChildren(panne(x,()=>charger())));return p;
  };
@@ -359,7 +359,7 @@ export function poserEcrans(t){
    let dit=!!de&&!!l.querySelector('.inter')||R.exemple(moi());
    return {l:x.flatMap(y=>!dit&&R.exemple(y.id)?(dit=true,[h('h2',{class:'inter'},'Des exemples, pour t’inspirer'),membre(y)]):[membre(y)]),suite:x.length===30?(de||0)+30:null}},()=>q.value.trim()?rienIci('famille','Personne à ce nom','Vérifie l’orthographe. Seuls les membres qui montrent leur profil apparaissent.'):rienIci('famille','Personne pour ce choix','Seuls les membres qui montrent leur profil apparaissent.'));
   q.addEventListener('input',()=>{clearTimeout(minuterie);minuterie=setTimeout(recharger,350)});
-  p.el.append(entete('Annuaire'),h('div',{class:'cherche'},icone('recherche'),q),tris,l,pied);p.rafraichir=()=>recharger();ouvrir(p);void recharger();return p;
+  p.el.append(entete('Annuaire'),h('div',{class:'cherche'},icone('recherche'),q),tris,l,pied);p.rafraichir=p.trier=()=>recharger();ouvrir(p);void recharger();return p;
  };
 
  // ---- Mes listes ----
@@ -396,8 +396,8 @@ export function poserEcrans(t){
  t.alerte=x=>o.alertes.ajouter(x);
  t.nouvelles=async()=>(await Promise.all(o.alertes.lister().map(async x=>{
   try{
-   const depuis=Date.parse(x.seen)/1000,k=MODES[x.mode],s=x.topic,v=x.mode==='books'?await lire('marche',{...x.f,q:x.query,n:20}):x.query?await lire('chercher',{q:x.query,k,s,n:20}):await lire('fil',{mode:'recents',s,k,n:20});
-   return {x,n:v.proches?0:(v.posts||[]).filter(c=>c.le>depuis&&c.a!==moi()&&(!R.exemple(c.a)||R.exemple(moi()))).length};
+   const depuis=Date.parse(x.seen)/1000,k=MODES[x.mode],s=x.topic,v=x.mode==='books'?await lire('marche',{...x.f,q:x.query,n:20,ex:0}):x.query?await lire('chercher',{q:x.query,k,s,n:20,ex:0}):await lire('fil',{mode:'recents',s,k,n:20,ex:0});
+   return {x,n:v.proches?0:(v.posts||[]).filter(c=>c.le>depuis&&c.a!==moi()).length};
   }catch{return {x,n:0}}
  }))).filter(r=>r.n);
 
@@ -429,6 +429,7 @@ export function poserEcrans(t){
   q.addEventListener('input',()=>{clearTimeout(minuterie);peindre();minuterie=setTimeout(()=>void recharger(),400)});
   const f=h('form',{class:'cherche',role:'search'},icone('recherche'),q);f.addEventListener('submit',e=>{e.preventDefault();q.blur();void lancer()});
   p.el.append(h('div',{class:'tete simple'},bt(icone('retour'),retour,'rond',{'aria-label':'Retour'}),f),sortes,gens,pres,accueil,l,pied);p.quitter=()=>{if(q.value.trim().length>1)m.chercher(q.value)};
+  p.trier=()=>{if(q.value.trim()||s)return recharger()};
   peindre();ouvrir(p);if(q0||s)void recharger();else q.focus({preventScroll:true});return p;
  };
 
@@ -442,7 +443,7 @@ export function poserEcrans(t){
   function reglages(){
    const r=m.reglages(),ici=R.exemple(moi());
    return h('section',{class:'bloc'},h('h2',{},'Lecture'),segment('Apparence',[['auto','Auto'],['clair','Jour'],['nuit','Nuit']],r.theme,v=>{m.regler({theme:v});t.habiller()}),segment('Taille du texte',[0,1,2,3].map(n=>[n,h('span',{class:'a'+n,'aria-label':['Normale','Grande','Très grande','La plus grande'][n]},'A')]),r.texte,v=>{m.regler({texte:v});t.habiller()}),
-    interrupteur('Économiser mes données','Les photos se chargent quand tu les touches.',r.eco,v=>{m.regler({eco:v});t.habiller()}),ici?null:interrupteur('Montrer les exemples','Des comptes inventés, marqués « Exemple », pour donner des idées.',r.exemples,v=>montrerExemples(v)),rang('etoile','Mes sujets',()=>t.mesSujets(()=>{t.accueil()?.peindre();if(t.accueil())t.accueil().le=0}),m.sujets().join(', ')||'Choisis ce qui passe en premier dans ton fil'),rang('lieu','Ma ville',()=>choisirVille(r.ville,v=>{m.regler({ville:v});peindre()}),r.ville||'Pour le Marché'));
+    interrupteur('Économiser mes données','Les photos se chargent quand tu les touches.',r.eco,v=>{m.regler({eco:v});t.habiller()}),ici||t.exemplesCaches()?null:interrupteur('Montrer les exemples','Des comptes inventés, marqués « Exemple », pour donner des idées.',r.exemples,v=>montrerExemples(v)),rang('etoile','Mes sujets',()=>t.mesSujets(()=>{t.accueil()?.peindre();if(t.accueil())t.accueil().le=0}),m.sujets().join(', ')||'Choisis ce qui passe en premier dans ton fil'),rang('lieu','Ma ville',()=>choisirVille(r.ville,v=>{m.regler({ville:v});peindre()}),r.ville||'Pour le Marché'));
   }
   function peindre(){
    const uid=moi(),pr=o.profil(),x=t.compte(),essai=R.exemple(uid);
@@ -530,8 +531,8 @@ export function poserEcrans(t){
  // Les comptes d'exemple : les montrer ou les cacher à tous, entrer dans l'un d'eux pour l'essayer, effacer ce qu'on y a fait.
  t.exemples=()=>{
   const p=page('liste','Comptes d’exemple'),l=h('div',{class:'corps-moi'});let v=null;
-  const agir=async faire=>{v=await lire('exemples',{faire});peindre()};
-  const plus=x=>o.sheet(x.nom,[choix('personne','Voir sa page',()=>t.profil(x.id)),choix('lettre','Copier son adresse',()=>copier(x.m,'Adresse copiée.'),'Pour entrer depuis un autre téléphone, par « Se connecter »'),choix('cadenas','Copier le mot de passe',()=>copier(v.cle,'Mot de passe copié.'),'Le même pour tous. Garde-le pour toi')],'tw-feuille');
+  const agir=async faire=>{v=await lire('exemples',{faire});if(faire==='neuf')t.oublierExemples();peindre();t.relireListes()};
+  const plus=x=>o.sheet(R.sansMention(x.nom),[choix('personne','Voir sa page',()=>t.profil(x.id)),choix('lettre','Copier son adresse',()=>copier(x.m,'Adresse copiée.'),'Pour entrer depuis un autre téléphone, par « Se connecter »'),choix('cadenas','Copier le mot de passe',()=>copier(v.cle,'Mot de passe copié.'),'Le même pour tous. Garde-le pour toi')],'tw-feuille');
   const attend=x=>[x.toi?R.pluriel(x.toi,'réservation')+' à traiter':'',x.msg?R.pluriel(x.msg,'message')+' à lire':''].filter(Boolean);
   const compte=x=>h('article',{class:'feuille compte-exemple','data-compte':x.id},
    h('div',{class:'cote'},img(A.embleme(x.id,x.nom),'em'),h('div',{},h('b',{dir:'auto'},x.nom),h('small',{class:'doux'},x.ville)),bt('Entrer',()=>o.endosser(x,v),'bouton or petit',{'aria-label':'Entrer comme '+x.nom}),bt(icone('points'),()=>plus(x),'rien plus',{'aria-label':'Autres choix pour '+x.nom})),

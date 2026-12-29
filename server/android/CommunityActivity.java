@@ -187,6 +187,20 @@ public final class CommunityActivity extends Activity {
         return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",
             Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
+    // One can move inside a sound or a film: the page asks for a part and the answer names it. The stream stays whole, the WebView skips to that part by itself.
+    private static WebResourceResponse partial(WebResourceResponse whole,String range){
+        if(whole.getData()==null)return whole;
+        java.util.Map<String,String> h=new java.util.HashMap<>();h.put("Accept-Ranges","bytes");
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("bytes=(\\d{1,9})-(\\d{0,9})").matcher(range==null?"":range);
+        try{
+            int size=whole.getData().available(),from=m.matches()?Integer.parseInt(m.group(1)):size;
+            if(from<size){
+                int to=m.group(2).isEmpty()?size-1:Math.min(size-1,Integer.parseInt(m.group(2)));
+                h.put("Content-Range","bytes "+from+"-"+to+"/"+size);whole.setStatusCodeAndReasonPhrase(206,"Partial Content");
+            }
+        }catch(java.io.IOException e){}
+        whole.setResponseHeaders(h);return whole;
+    }
     @Override public void onCreate(Bundle b){
         // The page follows the theme of this screen (prefers-color-scheme): the one TURÂTH has, or the phone's when a link opened Tawfeex.
         final boolean night=getIntent().getBooleanExtra("nuit",(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
@@ -224,6 +238,7 @@ public final class CommunityActivity extends Activity {
                     if(response==null)return denied();
                     if(u.getPath().endsWith(".mjs"))response.setMimeType("text/javascript");
                     if(u.getPath().endsWith(".m4a"))response.setMimeType("audio/mp4");
+                    if(u.getPath().endsWith(".m4a")||u.getPath().endsWith(".mp4"))return partial(response,r.getRequestHeaders().get("Range"));
                     return response;
                 }
                 return apiRequest(u,r.getMethod(),r.isForMainFrame())?null:denied();

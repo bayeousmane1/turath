@@ -92,6 +92,10 @@ test('l’ordre du fil : jamais deux annonces de suite, l’épinglé en tête, 
  // Quand il n'y a que des annonces, ou qu'un seul auteur, tout reste là.
  assert.equal(R.meler([1,2,3].map(n=>post(n,{k:'a'}))).length,3);assert.equal(R.meler([1,2,3].map(n=>post(n,{a:'un'}))).length,3);assert.deepEqual(R.meler([]),[]);
 });
+test('un exemple déjà lu laisse la place aux autres, comme une vraie page',()=>{
+ const l=[1,2,3,4,5,6,7,8].map(n=>post(0,{id:'00000000-0000-4000-8001-'+String(300+n).padStart(12,'0'),a:'00000000-0000-4000-8000-'+String(n).padStart(12,'0')})),vus=[R.court(l[0].id)];
+ assert.equal(new Set(l.map(c=>R.court(c.id))).size,8);assert.ok(R.ordonner(l,{vus}).indexOf(l[0])>3);assert.notEqual(R.cahier(l,{vus})[0],l[0]);
+});
 test('le cahier du jour a une fin : vingt pages au plus, sans doublon, quatre annonces au plus',()=>{
  const l=Array.from({length:60},(_,i)=>post(i,{k:i%2?'a':'p'})),r=R.cahier([...l,...l]);
  assert.equal(r.length,20);assert.equal(new Set(r.map(x=>x.id)).size,20);assert.ok(r.filter(x=>x.k==='a').length<=4);assert.deepEqual(R.cahier([]),[]);
@@ -112,6 +116,11 @@ test('ce qui reste sur l’appareil : à chacun son brouillon, et tout part à l
  // Un contenu abîmé ne bloque rien.
  for(const k of ['vus','sujets','recherches','brouillon','accueil','reglages'])d.set('turath.cercle.'+k,'{');
  assert.deepEqual([m.vus(),m.sujets(),m.recherches(),m.brouillon('a'),m.accueil('a'),m.reglages().theme],[[],[],[],null,null,'auto']);
+});
+test('téléphone plein pendant l’essai d’un exemple : ce qui n’a pas pu s’écrire reste à chacun',()=>{
+ const d=new Map();let chez=false,plein=false;const place=k=>chez?k+'.exemple':k,m=R.memoire({place,get:k=>d.get(place(k))??null,set:(k,v)=>{if(plein&&v!==null)return false;v===null?d.delete(place(k)):d.set(place(k),v);return true}});
+ m.garder('a',{texte:'Mon texte'});chez=plein=true;assert.equal(m.brouillon('a'),null);assert.equal(m.garder('ex',{texte:'Celui de l’exemple'}),false);assert.equal(m.brouillon('ex').texte,'Celui de l’exemple');
+ chez=plein=false;assert.equal(m.brouillon('a').texte,'Mon texte');assert.equal(m.brouillon('ex'),null);
 });
 test('une publication en route, une réponse commencée et le code attendu se retrouvent après une fermeture',()=>{
  const d=new Map(),neuve=()=>R.memoire({get:k=>d.get(k)??null,set:(k,v)=>v===null?d.delete(k):d.set(k,v)});let m=neuve();

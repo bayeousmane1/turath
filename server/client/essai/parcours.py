@@ -11,7 +11,7 @@ from pathlib import Path
 from ecrans import PATIENCE
 
 # Les plus longs d'abord.
-LOTS = ['solide', 'visites', 'compte', 'exemples', 'vente', 'messages', 'lire', 'reprise', 'marche', 'repondre', 'publier', 'tailles', 'equipe', 'autour']
+LOTS = ['solide', 'visites', 'compte', 'exemples', 'melange', 'vente', 'messages', 'lire', 'reprise', 'marche', 'repondre', 'publier', 'tailles', 'equipe', 'autour']
 # Ce que chaque écran doit respecter, quel que soit le parcours.
 CONTROLE = r"""() => {
  const L=innerWidth,H=innerHeight,dit=[],boites=new Map(),boite=x=>boites.get(x)||(boites.set(x,x.getBoundingClientRect()),boites.get(x));
@@ -34,6 +34,10 @@ CONTROLE = r"""() => {
  const t=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  for(let n;n=t.nextNode();)if(/\[object|\bundefined\b|\bNaN\b|\bnull\b|\bInvalid Date\b/.test(n.data)&&!n.parentElement.closest('script,style')&&vu(n.parentElement))dit.push('texte cassé : '+n.data.slice(0,90));
  for(const i of document.images)if(vu(i)&&i.getAttribute('src')&&i.complete&&!i.naturalWidth)dit.push('image perdue : '+i.src.slice(0,90));
+ // Un compte d'exemple se reconnaît à sa pastille : la mention gardée dans son nom ne se lit jamais telle quelle, ni à l'œil ni à l'oreille.
+ for(const x of document.querySelectorAll('#tawfeex .ecran:not([hidden]) *,main *,dialog[open],dialog[open] *,.visite,.visite *,#notice *'))if(vu(x)){
+  const lu=[...x.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join('')+'|'+['aria-label','title','alt','placeholder'].map(k=>x.getAttribute(k)||'').join('|');if(/·\s*Exemple/.test(lu))dit.push('mention brute : '+lu.slice(0,110));
+ }
  return [...new Set(dit)];
 }"""
 # Les images de l'écran sont là, et rien ne glisse plus.

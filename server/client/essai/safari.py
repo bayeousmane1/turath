@@ -2,9 +2,9 @@
 
     TAWFEEX_PG=postgres://essai:essai@127.0.0.1:5432/postgres python3 safari.py <captures>
 
-Il faut « webkit2gtk-driver » et « xvfb ». Le navigateur passe par un relais local : rien ne sort de la machine.
+Il faut « webkit2gtk-driver », « xvfb », et « gstreamer1.0-libav » pour les sons et le film. Le navigateur passe par un relais local : rien ne sort de la machine.
 """
-import base64, http.server, json, mimetypes, os, re, sys, threading, time
+import base64, contextlib, http.server, json, mimetypes, os, re, sys, threading, time
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -32,10 +32,16 @@ class Safari:
         class Site(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 nom = self.path.split('?')[0].lstrip('/') or 'index.html'
-                self.send_response(200 if nom in f else 404)
-                corps = f.get(nom, b'')
-                self.send_header('content-type', SORTES.get(nom.rsplit('.', 1)[-1]) or (mimetypes.guess_type(nom)[0] or 'text/plain') + '; charset=utf-8')
-                self.end_headers(); self.wfile.write(corps if isinstance(corps, bytes) else corps.encode())
+                corps = f.get(nom, b''); corps = corps if isinstance(corps, bytes) else corps.encode()
+                # Comme le vrai site : un son ou un film se demande par morceaux.
+                m = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('range') or ''); de = int(m[1]) if m else 0; a = min(len(corps), int(m[2]) + 1 if m and m[2] else len(corps))
+                self.send_response(404 if nom not in f else 206 if m else 200)
+                if m: self.send_header('content-range', f'bytes {de}-{a - 1}/{len(corps)}')
+                sorte = SORTES.get(nom.rsplit('.', 1)[-1]) or mimetypes.guess_type(nom)[0] or 'text/plain'
+                self.send_header('content-type', sorte if sorte.startswith(('audio', 'video', 'image')) else sorte + '; charset=utf-8')
+                self.send_header('accept-ranges', 'bytes'); self.send_header('content-length', str(a - de))
+                self.end_headers()
+                with contextlib.suppress(ConnectionError): self.wfile.write(corps[de:a])
 
             def log_message(self, *a): pass
         self.http = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)
@@ -112,6 +118,17 @@ def jouer(v):
     # ---- Une publication partagée, ouverte par quelqu'un qui n'a pas TURÂTH ----
     code = base64.urlsafe_b64encode(bytes.fromhex(P['calli'].replace('-', ''))).decode().rstrip('=')
     v.ouvrir(adresse='?p=' + code); v.attendre('.e-annonce h1, .e-discussion .sujet'); v.attendre('.autour', 'Tawfeex fait partie de TURÂTH'); v.photo('partage')
+
+    # ---- Les comptes d'exemple : leurs images viennent du site, leurs sons et leur film se lisent et se parcourent ----
+    v.s.exemples(); v.ouvrir('khady'); v.attendre('.e-fil .page:not(.attente)')
+    for n in (219, 313, 217):
+        js('window.turathOuvre(arguments[0])', f'00000000-0000-4000-8001-{n:012d}'); v.attendre('.e-discussion .mention', 'Exemple')
+        if n == 217:
+            v.toucher('.e-discussion .film .jouer'); v.vrai("(()=>{const f=document.querySelector('.e-discussion video');return !!f&&f.currentTime>.3&&f.videoWidth>0})()")
+        else:
+            lu = "+getComputedStyle(document.querySelector('.e-discussion .sujet [data-voix]')).getPropertyValue('--p')"
+            v.toucher('.e-discussion .sujet .jouer'); v.vrai(lu + '>.02'); v.toucher('.e-discussion .sujet .vocale .ligne'); v.vrai(lu + '>.45')
+        v.photo(f'exemple-{n}'); v.retour()
 
 
 if __name__ == '__main__':

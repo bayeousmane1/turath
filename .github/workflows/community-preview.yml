@@ -43,7 +43,7 @@ jobs:
         run: |
           python3 server/client/assembler.py preview
           cd preview
-          sha256sum * > ../SHA256SUMS.txt
+          find * -type f -exec sha256sum {} + > ../SHA256SUMS.txt
           mv ../SHA256SUMS.txt .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

@@ -4,7 +4,7 @@ export function poserMessages(t){
  const {o,h,R,A,bt,img,icone,choix,page,ouvrir,retour,moi,lire,champ,rienIci,panne,echec}=t,message=o.message,api=()=>o.api();
  const PAGE=50,REFUSE='Cette personne ne peut pas recevoir ton message.';
  const listes=[null,null],salles=new Map(),brouillons=new Map(),rapides=new Map();
- let racine=null,connu=0,battement=null,tic=0,occupe=false,chez='';
+ let racine=null,connu=0,battement=null,tic=0,occupe=false,chez='',enVol=0;
  const autre=f=>f.member_low===moi()?f.member_high:f.member_low,cle=qui=>moi()+'|'+qui,mien=m=>m.sender_id===moi();
  const large=()=>document.body.classList.contains('deux'),ecran=()=>{const p=t.actif()?t.visible():null;return p?.messagerie?p:null},vue=()=>ecran()?.vue||null;
  const bref=(x,n)=>{x=String(x||'').replace(/\s+/g,' ').trim();return x.length>n?x.slice(0,n).replace(/\s+\S*$/,'')+'…':x};
@@ -13,14 +13,20 @@ export function poserMessages(t){
 
  // ---- Ce que l'on sait d'une conversation ---- Gardé le temps de la visite : la rouvrir ne fait pas attendre.
  function vider(){listes[0]=listes[1]=null;salles.clear();brouillons.clear();rapides.clear();connu=0;membres=[]}
- const verifier=()=>{const x=moi();if(x&&x!==chez){if(chez)vider();chez=x}};
+ // D'un compte à l'autre, ce qui était commencé ou pas encore parti se range à part, sous son compte, et attend son retour. Ce qu'on avait lu se relira.
+ const rangs=new Map(),SACS=[salles,brouillons,rapides];
+ function ranger(){
+  for(const [k,s] of salles)if(s.envois.length){s.m.clear();s.lus.clear();Object.assign(s,{fil:'',pret:false,suite:false,le:0})}else salles.delete(k);
+  if(chez)rangs.set(chez,SACS.map(x=>[...x]));vider();
+ }
+ const verifier=()=>{const x=moi();if(!x||x===chez)return;if(chez)vider();chez=x;(rangs.get(x)||[]).forEach((l,i)=>{for(const [k,v] of l)SACS[i].set(k,v)});rangs.delete(x)};
  function salle(qui,nom=''){
   verifier();const k=cle(qui);let s=salles.get(k);
   if(!s){
    s={qui,nom:'',fil:'',m:new Map(),lus:new Set(),envois:[],file:Promise.resolve(),suite:false,pret:false,vu:'',neuf:'',nouveaux:0,le:0,archive:null,bloque:false};salles.set(k,s);
    if(salles.size>20)for(const [i,x] of salles)if(x!==s&&x!==vue()?.s&&!x.envois.length&&!brouillons.get(i)?.x.trim()){salles.delete(i);break}
   }
-  if(nom)s.nom=nom;return s;
+  if(nom)s.nom=R.sansMention(nom);return s;
  }
  function brouillon(qui){const k=cle(qui);if(!brouillons.has(k))brouillons.set(k,{x:'',ref:'',propos:null,reponse:null});return brouillons.get(k)}
  const ordre=s=>[...s.m.values()].sort((a,b)=>a.created_at<b.created_at?-1:a.created_at>b.created_at?1:a.id<b.id?-1:1);
@@ -49,9 +55,12 @@ export function poserMessages(t){
  // ---- Envoyer ---- La conversation se crée au premier message, jamais avant. La même clé repart à chaque essai : le serveur n'en garde qu'un.
  const raison=x=>x?.status===403?REFUSE:x?.code==='P0001'?'Tu envoies beaucoup de messages. Attends une minute, puis réessaie.':t.dire(x);
  async function poster(s,texte,cleEnvoi,reference,reponse=null){
-  if(!s.fil)s.fil=(await api().openThread(s.qui)).id;
-  const m=await api().send(s.fil,texte,cleEnvoi,{reference,replyTo:reponse});
-  s.m.set(m.id,m);return m;
+  enVol++;
+  try{
+   if(!s.fil)s.fil=(await api().openThread(s.qui)).id;
+   const m=await api().send(s.fil,texte,cleEnvoi,{reference,replyTo:reponse});
+   s.m.set(m.id,m);return m;
+  }finally{enVol--}
  }
  // La conversation remonte en tête de liste. Si elle n'y était pas, on relit la liste ; archivée, elle en sort.
  async function remonter(s,m){
@@ -232,7 +241,7 @@ export function poserMessages(t){
   async function charger(){
    try{
     const [,bl,p]=await Promise.all([relever(s),api().blocks(),s.nom?null:lire('profil',{id:s.qui}).catch(()=>null)]);s.le=Date.now();if(fini)return;
-    if(p?.nom)s.nom=p.nom;s.bloque=bl.some(x=>x.blocked_id===s.qui);nommer();peindreBas();
+    if(p?.nom)s.nom=R.sansMention(p.nom);s.bloque=bl.some(x=>x.blocked_id===s.qui);nommer();peindreBas();
     const n=s.nouveaux,l=ordre(s).filter(m=>!mien(m));if(n){s.neuf=l.at(-Math.min(n,l.length))?.id||'';s.nouveaux=0}
     peindre();const d=n&&noeuds.get('neuf');if(d?.isConnected&&d.offsetTop<log.scrollTop){log.scrollTop=d.offsetTop-10;colle=aFond();if(!colle){saut.lastChild.textContent='Derniers messages';saut.hidden=false}}
     void marquer();
@@ -284,7 +293,7 @@ export function poserMessages(t){
   // Les premières remplacent les anciennes ; les pages déjà ouvertes plus bas restent.
   const base=plus||L.pages>1?L.l:[];L.l=[...new Map([...base,...l].map(f=>[f.id,f])).values()].sort((x,y)=>x.last_at<y.last_at?1:-1);
   if(plus)L.pages++;if(plus||L.pages===1)L.suite=l.length===PAGE;L.le=Date.now();listes[a]=L;
-  for(const f of l){const s=salles.get(cle(autre(f)));if(s){s.fil=f.id;s.archive=f.archived;if(f.peer_name)s.nom=f.peer_name}}
+  for(const f of l){const s=salles.get(cle(autre(f)));if(s){s.fil=f.id;s.archive=f.archived;if(f.peer_name)s.nom=R.sansMention(f.peer_name)}}
   const v=vue(),f=v&&l.find(f=>f.id===v.s.fil);if(f&&v.s.vu&&ordre(v.s).filter(m=>!mien(m)).at(-1)?.id===v.s.vu)f.unread=0;
  }
  const rafraichirListe=async()=>{try{await recevoir(archives);if(!archives&&!listes[0].l.length&&!listes[1])await recevoir(1);if(racine){racine.panne?.remove();racine.panne=null}}catch(x){if(!listes[archives]&&racine){racine.panne=panne(x,()=>rafraichirListe());racine.signe='';racine.liste.replaceChildren(racine.panne);return}message(t.dire(x))}peindreListe()};
@@ -339,5 +348,8 @@ export function poserMessages(t){
   return p;
  };
 
- const oublier=t.oublierMoi;t.oublierMoi=()=>{oublier();dormir();vider();chez=''};
+ const oublier=t.oublierMoi;t.oublierMoi=garde=>{oublier(garde);dormir();if(garde)ranger();else{rangs.clear();vider()}chez=''};
+ // Les exemples repartent de zéro : leurs conversations n'existent plus.
+ t.oublierExemples=()=>{for(const [k,s] of salles)if(R.exemple(s.qui))salles.delete(k);listes[0]=listes[1]=null};
+ const chemin=t.enChemin;t.enChemin=()=>chemin()||(enVol?'Un message est en train de partir. Attends un instant.':'');
 }

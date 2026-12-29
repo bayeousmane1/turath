@@ -28,7 +28,7 @@ def jouer(lot):
     s.panne = lambda m, c: 'coupure'
     a.toucher(envoyer); a.attendre('.bubble.manque >> text=Pas parti'); a.photo('pas-parti'); a.toucher('.bubble.manque >> text=Réessayer'); a.attendre('.bubble.manque >> text=Pas parti')
     a.retour(); a.attendre('.thread >> text=Pas parti · Je passe demain'); a.toucher('.thread >> nth=0')
-    s.panne = None; p.evaluate("dispatchEvent(new Event('online'))"); a.vrai("() => !document.querySelector('.bubble.manque')"); a.attendre('.bubble.mine >> text=Je passe demain matin.'); assert nombre("select count(*) from public.direct_messages where body='Je passe demain matin.'") == 1
+    s.panne = None; p.evaluate("dispatchEvent(new Event('online'))"); a.attendre('.bubble.mine[data-quoi=envoye] >> text=Je passe demain matin.'); assert not a.nb('.bubble.manque') and nombre("select count(*) from public.direct_messages where body='Je passe demain matin.'") == 1
 
     # ---- L'autre personne : non lu, le trait des nouveaux, répondre à un message précis, référence ----
     c = lot.ouvrir('cheikh'); q = c.p; c.vrai("() => /2/.test(document.querySelector('#nav [data-tab=messages]').getAttribute('aria-label')+document.querySelector('#nav [data-tab=messages]').textContent)")

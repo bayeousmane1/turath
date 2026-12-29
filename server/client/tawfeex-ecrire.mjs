@@ -12,8 +12,13 @@ export function poserEcriture(t){
  // Les fichiers que plus rien ne montre s'effacent à l'ouverture. Ceux de cette visite attendent peut-être encore de partir.
  t.menage=l=>{const x=(l||[]).filter(n=>!F.deposes.has(n));if(x.length)void o.api().effacer(x).catch(()=>{})};
  t.total=net=>net+Math.floor((net*(compte?.bp||0)*2+10000)/20000);
+ // Un écran où l'on écrit est à qui l'a ouvert : si un autre compte prend la place, il ne garde plus rien. Ouvert sans compte, il est à qui se connecte.
+ const deQui=()=>{const de=auteur();return ()=>!!de&&auteur()!==de};
  const directe=px=>compte?.policy==='instant'||compte?.policy==='notes'&&!px;
- t.oublierMoi=()=>{compte=null;enCours=null;tenus.clear();envoi?.arret?.abort();envoi=null;peindreLigne()};
+ t.oublierMoi=garde=>{
+  if(garde){if(enCours&&enCoursDe)attente.set(enCoursDe,enCours)}else{attente.clear();tenus.clear()}
+  compte=null;enCours=null;envoi?.arret?.abort();envoi=null;peindreLigne();
+ };
  t.choisirVille=(actuelle,fn)=>{
   const i=h('input',{type:'text',maxlength:100,value:actuelle||'',placeholder:'Une ville, un quartier','aria-label':'Ville',autocomplete:'address-level2'});
   const prendre=v=>{o.closeSheets();fn(v.trim())};
@@ -59,7 +64,7 @@ export function poserEcriture(t){
  // Ce qu'on écrivait, par publication : avec ses photos tant que l'application est ouverte, et sans elles sur l'appareil (les dix dernières).
  const tenus=new Map(),enRoute=new Map(),sien=k=>auteur()+'|'+k;
  t.quaiReponse=(carte,fini,quitte=()=>{})=>{
-  let cible=null,cote=null,rec=null,occupe=false,cle='',cleReaction='',minuterie;const pieces=[],id=()=>carte()?.id;
+  let cible=null,cote=null,rec=null,occupe=false,cle='',cleReaction='',minuterie;const pieces=[],id=()=>carte()?.id,parti=deQui();
   const z=champ({maxlength:3000,placeholder:'Ta réponse…','aria-label':'Ta réponse',enterkeyhint:'enter'}),source=h('input',{type:'text',maxlength:360,placeholder:'Ouvrage, page ou lien de ta source','aria-label':'Ta source',hidden:true}),vues=vignettes(pieces,3,()=>{peindre();retenir()}),viseur=h('div',{class:'viseur',hidden:true}),zone=h('div',{class:'zone-voix'}),avance=h('i',{class:'avance','aria-hidden':'true'});
   const fichier=h('input',{type:'file',multiple:true,accept:IMAGES,hidden:true,tabindex:'-1','aria-hidden':'true'});
   fichier.addEventListener('change',async()=>{const l=[...fichier.files];fichier.value='';el.classList.add('occupe');try{await joindre(l,pieces,3)}finally{el.classList.remove('occupe');vues.peindre();peindre();retenir()}});
@@ -71,16 +76,16 @@ export function poserEcriture(t){
   function peindre(){
    const c=carte(),q=c?.k==='q',v=!!cible,a=pret(),ouvert=el.classList.contains('ouvert');
    z.maxLength=v?1000:3000;z.placeholder=v?'Réagis à '+R.prenom(cible.nom)+'…':q?'Ta réponse…':c?.k==='a'?'Ta question au vendeur…':'Ton commentaire…';z.setAttribute('aria-label',z.placeholder.replace('…',''));
-   viseur.hidden=!v;if(v)viseur.replaceChildren(icone('repondre'),h('span',{},'Tu réagis à '+cible.nom),bt(icone('fermer'),()=>reposer(),'rien plus',{'aria-label':'Ne plus réagir à cette réponse'}));
+   viseur.hidden=!v;if(v)viseur.replaceChildren(icone('repondre'),h('span',{},'Tu réagis à '+R.sansMention(cible.nom)),bt(icone('fermer'),()=>reposer(),'rien plus',{'aria-label':'Ne plus réagir à cette réponse'}));
    outils.hidden=!ouvert||v;micro.hidden=a||v||!F.microPossible()||!!rec;part.hidden=!a&&!v&&F.microPossible()||!!rec;part.disabled=!a||occupe;if(v)source.hidden=true;
   }
   // Une réaction est courte et se lit tout de suite : la réponse commencée est mise de côté, puis revient telle quelle.
   function retenir(){
-   const k=id();if(!k||cible)return;
+   const k=id();if(!k||cible||parti())return;
    if(pret()||source.value.trim()){cle||=cleNeuve();tenus.set(sien(k),{x:z.value,c:source.value,cle,pieces:[...pieces]})}else{tenus.delete(sien(k));cle=''}
    clearTimeout(minuterie);minuterie=setTimeout(()=>inscrire(k),400);
   }
-  function inscrire(k){clearTimeout(minuterie);minuterie=0;const g=tenus.get(sien(k));m.tenir(auteur(),k,g&&(g.x.trim()||g.c.trim())?{x:g.x,c:g.c,cle:g.cle,n:g.pieces.length}:null)}
+  function inscrire(k){clearTimeout(minuterie);minuterie=0;if(parti())return;const g=tenus.get(sien(k));m.tenir(auteur(),k,g&&(g.x.trim()||g.c.trim())?{x:g.x,c:g.c,cle:g.cle,n:g.pieces.length}:null)}
   function viser(r){
    if(!cible){retenir();cote={x:z.value,c:source.value,pieces:[...pieces]};pieces.length=0;z.value=source.value='';montrerPieces()}
    cible=r;cleReaction=cleNeuve();el.classList.add('ouvert');peindre();z.focus();
@@ -138,11 +143,13 @@ export function poserEcriture(t){
  };
 
  // ---- Écrire et publier ---- On écrit sur la page elle-même, telle qu'elle paraîtra : la couleur qu'on voit est celle qui sera publiée.
- let enCours=null,enCoursDe='',perdues=0;
+ // Une page commencée est à son auteur : celle d'un autre compte attend à part, avec ses photos.
+ let enCours=null,enCoursDe='',perdues=0;const attente=new Map();
  const neuf=()=>({k:'',texte:'',titre:'',detail:'',s:'',r:'',e:'',v:m.reglages().vente,px:'',dn:false,st:1,f:0,encre:R.ENCRES[Math.floor(Math.random()*7)],motif:R.DECORS[Math.floor(Math.random()*2)],cle:cleNeuve(),pieces:[]});
  const ecrit=b=>!!(b.texte.trim()||b.titre.trim()||b.detail.trim()||b.px);
  t.publier=(x={})=>{
   if(enCours&&enCoursDe&&enCoursDe!==auteur())enCours=null;
+  if(!enCours&&attente.has(auteur())){enCours=attente.get(auteur());attente.delete(auteur())}
   if(!enCours){const g=m.brouillon(auteur())||m.brouillon('');enCours={...neuf(),...(g?.b||{}),pieces:[]};perdues=g?.n||0}
   enCoursDe=auteur();
   // « Poser la question » après une recherche : les mots cherchés sont déjà là, sauf si un texte attendait.
@@ -160,7 +167,9 @@ export function poserEcriture(t){
    pieces:(c.m||[]).map(d=>({t:d.t,s:d.s,o:d.o,w:d.w,h:d.h,c:d.c,url:o.api().adresse(d.t==='f'?d.a:d.p),depot:d,depuis:true}))},{edit:c});
  };
  function composer(b,x){
-  t.oterPages('publier');const edit=x.edit||null,p=page('publier',edit?'Modifier':'Écrire'),el=p.el;if(x.k)b.k=x.k;if(x.s)b.s=x.s;if(x.r&&!b.r)b.r=x.r;
+  t.oterPages('publier');const parti=deQui(),edit=x.edit||null,p=page('publier',edit?'Modifier':'Écrire'),el=p.el;
+  // Un texte commencé garde sa nature et son sujet, d'où qu'on vienne. L'annonce a ses propres cases : on y passe sans rien changer au texte.
+  const vierge=!R.nu(b.texte).trim();if(x.k&&(x.k==='a'||b.k==='a'||vierge))b.k=x.k;if(x.s&&vierge)b.s=x.s;if(x.r&&!b.r)b.r=x.r;
   let panneau='',rec=null,vol=0,proches=[],enTrain=false;
   const genre=p.genre=()=>b.k||(R.question(b.texte)?'q':'p'),annonce=()=>genre()==='a',montant=()=>R.montant(b.px)||0;
   const ton=()=>annonce()?R.encre({k:'a',r:b.r}):b.f?R.ENCRES[(b.f-1)%8]:R.SUJETS[b.s]?R.SUJETS[b.s][1]:b.encre,decor=()=>annonce()?'rosace':b.f?R.DECORS[Math.floor((b.f-1)/8)]:genre()==='q'?'rosace':b.motif;
@@ -191,7 +200,7 @@ export function poserEcriture(t){
   let minuterie;
   function retenir(){if(edit)return;clearTimeout(minuterie);gardee.textContent='';minuterie=setTimeout(ecrireBrouillon,500)}
   function ecrireBrouillon(){
-   clearTimeout(minuterie);if(edit||p.parti)return true;
+   clearTimeout(minuterie);if(edit||p.parti||parti())return true;
    const {pieces,...reste}=b,plein=ecrit(b),ok=m.garder(auteur(),plein?{texte:b.texte||b.titre||b.detail,px:b.px,n:pieces.length,b:reste}:null);
    gardee.textContent=!plein?'':!ok?'Téléphone plein':pieces.length?'Texte gardé':'Gardé';return ok;
   }
@@ -383,4 +392,6 @@ export function poserEcriture(t){
   ligne.dataset.etat=envoi?.etat||'reste';
  }
  t.pageVue=peindreLigne;t.partEncore=()=>envoi?.etat==='part';
+ // Ce qui empêche de changer de compte tout de suite : rien ne doit partir sous un autre nom, ni perdre ses photos.
+ t.enChemin=()=>envoi?.etat==='part'?'Une publication est en train de partir. Attends qu’elle soit en ligne.':envoi?.etat==='rate'?'Une publication n’est pas partie. Reprends-la d’abord, pour ne pas perdre ses photos.':enRoute.size?'Une réponse est en train de partir. Attends un instant.':'';
 }

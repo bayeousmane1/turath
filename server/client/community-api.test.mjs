@@ -291,6 +291,16 @@ test('un renouvellement en cours au moment du passage : c’est le jeton neuf qu
  x.jeton=r=>r.params.get('grant_type')==='refresh_token'?new Promise(f=>{livrer=()=>f(response({access_token:'token2',refresh_token:'refreshneuf00',expires_in:3600,user:{id:a}}))}):response({access_token:'tokenexemple',refresh_token:'refreshexemple',expires_in:3600,user:{id:EX}});
  const lecture=x.api.access().catch(()=>{});await new Promise(f=>setTimeout(f,5));const p=x.api.passer({email:'e@essai.invalid',password:'x'});await new Promise(f=>setTimeout(f,5));livrer();const r=await p;await lecture;assert.equal(r.avant,'refreshneuf00');assert.equal(x.api.userId(),EX);x.jeton=bon;
 });
+test('une réponse destinée au compte qu’on vient de quitter ne dit rien ; deux refus ensemble disent la même chose',async()=>{
+ // Le geste part, on change de compte, puis le serveur répond ou refuse : dans les deux cas, ce n'est plus pour personne.
+ for(const fin of [()=>response({ok:true}),()=>response({code:'42501'},403),()=>response({},401)]){
+  const x=serveur();await x.api.signIn('a@example.invalid','not-real');let livrer;x.reste=()=>new Promise(f=>{livrer=()=>f(fin())});const geste=x.api.tawfeex('aimer',{});await new Promise(f=>setTimeout(f,5));
+  x.jeton=()=>response({access_token:'tokenexemple',refresh_token:'refreshexemple',expires_in:3600,user:{id:EX}});await x.api.passer({email:'e@essai.invalid',password:'x'});livrer();await assert.rejects(geste,/^Error: Session terminée$/);
+ }
+ // La session est finie sur le serveur : les deux demandes le disent, aucune ne parle d'autre chose.
+ const y=serveur();await y.api.signIn('a@example.invalid','not-real');y.jeton=()=>response({},400);y.reste=()=>response({},401);
+ const l=await Promise.allSettled([y.api.access(),y.api.profile()]);assert.deepEqual(l.map(r=>r.reason?.code),['session','session']);assert.equal(y.gardee,null);
+});
 test('un compte d’exemple garde sa mention, quel que soit le nom choisi ; un vrai nom ne change pas',async()=>{
  const x=serveur(),entree={directory_visible:true,languages:['Français'],bio:''},recu=[];x.jeton=()=>response({access_token:'t',refresh_token:'refreshexemple',expires_in:3600,user:{id:EX}});await x.api.signIn('e@essai.invalid','x');
  let ligne=null;x.reste=r=>{if(r.method==='GET')return response(ligne?[ligne]:[]);recu.push(r.body.display_name);ligne={user_id:EX,...ligne,...r.body};return response([ligne])};

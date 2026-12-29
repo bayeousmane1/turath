@@ -22,7 +22,7 @@ def jouer(lot):
     s, ids, P, e = lot.s, lot.ids, lot.P, lot.e
     s.exemples()
     nombre = lambda q: int(s.psql(q))
-    vues = lambda qui=None, **d: lot.rpc(qui, 'fil', mode='recents', n=30, **d)['posts']
+    vues = lambda qui=None, **d: lot.rpc(qui, 'fil', mode='recents', n=30, ex=1, **d)['posts']
 
     # ---- Un visiteur ouvre Tawfeex : les vraies pages, puis l'invitation, puis les exemples, sans date et avec leur mention ----
     v = lot.ouvrir(); p = v.p
@@ -35,7 +35,7 @@ def jouer(lot):
     # Une question d'exemple : tout se lit, personne n'attend de réponse ; on propose de poser la sienne.
     v.ouvre(PAGE(301)); v.attendre('.e-discussion .rep'); v.attendre('.e-discussion .quai >> text=Poser ma question'); assert not v.nb('.e-discussion .repondre >> visible=true') and not v.nb('.e-discussion .suivre-haut'); v.photo('question')
     assert not p.evaluate("() => [...document.querySelectorAll('.e-discussion .rep')].some(x=>!x.querySelector('.mention'))")
-    v.toucher('.e-discussion .qui .nom >> nth=0'); v.attendre('.e-profil h1 .mention'); v.attendre('.e-profil .tuile'); assert v.nb('.e-profil >> text=/^(Suivre|Écrire)$/') == 0; v.attendre('.e-profil >> text=Compléter ma page'); v.attendre('.e-profil >> text=Une personne inventée, pour montrer'); v.photo('profil')
+    v.toucher('.e-discussion .qui .nom >> nth=0'); v.attendre('.e-profil h1 .mention'); v.attendre('.e-profil .tuile'); assert v.nb('.e-profil >> text=/^(Suivre|Écrire)$/') == 0; v.attendre('.e-profil >> text=Compléter ma page'); v.attendre('.e-profil >> text=Un compte inventé, pour montrer'); v.photo('profil')
     v.accueil()
 
     # Le Marché : rien à réserver chez un compte inventé, et la phrase le dit.
@@ -43,7 +43,7 @@ def jouer(lot):
     o = p.evaluate(ORDRE, '.e-marche'); assert o.count('|') == 1 and 'e' not in o.split('|')[0] and 'v' not in o.split('|')[1], o
     p.evaluate("() => {document.querySelector('.e-marche .modeles').scrollIntoView({block:'start'});document.querySelector('.e-marche').scrollTop-=90}"); v.photo('marche')
     assert not p.evaluate("() => [...document.querySelectorAll('.e-marche .tuile[data-auteur^=\"00000000-0000-4000-8000-\"]')].some(x=>!x.querySelector('.badge.exemple')||!/, exemple$/.test(x.querySelector('.lien').getAttribute('aria-label')))")
-    v.ouvre(PAGE(101)); v.attendre('.e-annonce .quai >> text=Vendre le mien'); v.attendre('.e-annonce >> text=/rien n.est à vendre/'); assert v.nb('.e-annonce .quai button >> visible=true') == 1 and not v.nb('.e-annonce .mot-rapide'); v.photo('annonce'); v.accueil()
+    v.ouvre(PAGE(101)); v.attendre('.e-annonce .quai >> text=Publier mon annonce'); v.attendre('.e-annonce >> text=/rien à réserver/'); assert v.nb('.e-annonce .quai button >> visible=true') == 1 and not v.nb('.e-annonce .mot-rapide'); v.photo('annonce'); v.accueil()
 
     # Chercher : les exemples se trouvent aussi, après les vrais.
     v.toucher('.e-fil [aria-label="Rechercher"]'); v.ecrire('.e-recherche input', 'livre'); v.attendre('.e-recherche .ligne-post .mention'); l = p.evaluate("() => [...document.querySelectorAll('.e-recherche .ligne-post')].map(x=>/^00000000-0000-4000-8000-/.test(x.dataset.auteur)?'e':'v').join('')"); assert 'ev' not in l and 'v' in l, l; v.accueil()
@@ -75,9 +75,9 @@ def jouer(lot):
         v.toucher('.corps-moi label >> text=Visibles par tous'); v.vrai('oui => {const i=[...document.querySelectorAll(".corps-moi label")].find(x=>x.textContent.startsWith("Visibles par tous")).querySelector("input");return i.checked===oui&&!i.disabled}', oui)
     assert '· Exemple' not in v.lu('.e-liste') and '@' not in v.lu('.e-liste'); v.toucher('.compte-exemple [aria-label="Autres choix pour Awa Ndoye"]'); v.toucher('dialog[open] >> text=Copier son adresse'); v.dit('Adresse copiée'); mail = p.evaluate('navigator.clipboard.readText()'); assert s.comptes[mail][0] == EX(8)
     v.toucher('.compte-exemple [aria-label="Autres choix pour Awa Ndoye"]'); v.toucher('dialog[open] >> text=Copier le mot de passe'); v.dit('Mot de passe copié'); assert p.evaluate('navigator.clipboard.readText()') == s.comptes[mail][1]
-    basculer(False); assert all(not x['a'].startswith('00000000-0000-4000-8000-') for x in lot.rpc(None, 'accueil', n=30)['posts']) and lot.rpc(None, 'un', id=PAGE(301)).get('absent')
+    basculer(False); assert all(not x['a'].startswith('00000000-0000-4000-8000-') for x in lot.rpc(None, 'accueil', n=30, ex=1)['posts']) and lot.rpc(None, 'un', id=PAGE(301)).get('absent')
     w = lot.ouvrir(); descendre(w, '.e-fil', "e.querySelector('.pied-fil').textContent.includes('Tu as tout lu')"); assert set(w.p.evaluate(ORDRE, '.e-fil')) == {'v'}; w.quitter()
-    basculer(True); assert any(x['a'].startswith('00000000-0000-4000-8000-') for x in lot.rpc(None, 'fil', mode='recents', n=30, apres=lot.rpc(None, 'fil', mode='recents', n=30)['apres'])['posts'] + vues()); v.quitter()
+    basculer(True); assert any(x['a'].startswith('00000000-0000-4000-8000-') for x in vues(apres=lot.rpc(None, 'fil', mode='recents', n=30, ex=1)['apres']) + vues()); v.quitter()
     # Un administrateur sans son code à six chiffres, un modérateur ou un membre n'obtiennent ni la page ni le mot de passe.
     for qui, aal in (('awa', 'aal1'), ('equipe', 'aal1')):
         try: s.rpc('tawfeex', {'p_action': 'exemples', 'p_data': {}}, ids[qui], aal); raise AssertionError('ouvert à ' + qui)

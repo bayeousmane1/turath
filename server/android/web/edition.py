@@ -125,13 +125,12 @@ def tawfeex(base, web, site):
 def sceller(web, version):
     """Écrit le mode hors connexion : la liste de tous les fichiers de l'édition, chacun avec son empreinte."""
     (web / 'sw.js').unlink(missing_ok=True)
-    fichiers = {}
+    fichiers, images = {}, {}
     for f in sorted(web.rglob('*')):
         if f.is_file():
             nom = f.relative_to(web).as_posix()
             assert re.fullmatch(r'[A-Za-z0-9._/-]+', nom) and not nom.startswith(('.', '_')), nom
-            if not nom.startswith(EXEMPLES):
-                fichiers[nom] = empreinte(f.read_bytes())
+            (images if nom.startswith(EXEMPLES) else fichiers)[nom] = empreinte(f.read_bytes())
     coeur = COEUR + TAWFEEX
     assert all(n in fichiers for n in coeur)
     tout = empreinte(json.dumps(fichiers, sort_keys=True).encode())
@@ -139,7 +138,8 @@ def sceller(web, version):
     sw = once(sw, "'__VERSION__'", json.dumps(version + '+' + tout))
     sw = once(sw, '__COEUR__', json.dumps(coeur))
     sw = once(sw, '__FICHIERS__', json.dumps(fichiers, sort_keys=True, separators=(',', ':')))
-    (web / 'sw.js').write_text(sw, encoding='utf-8')
+    # Les images des exemples ne se gardent pas d'avance sur le téléphone : leurs empreintes, en dernière ligne, servent au seul contrôle.
+    (web / 'sw.js').write_text(sw + '// images ' + json.dumps(images, sort_keys=True) + '\n', encoding='utf-8')
     return fichiers
 
 
@@ -206,6 +206,8 @@ def verifier(web, essai=False, ancienne=False):
     presents = {f.relative_to(web).as_posix(): f for f in web.rglob('*') if f.is_file()}
     images = {n: presents.pop(n).read_bytes() for n in list(presents) if n.startswith(EXEMPLES)}
     assert ancienne or images == {'tawfeex/' + n: o for n, o in assembler.exemples().items()}, 'images des comptes d’exemple'
+    notees = re.search(r'^// images (.*)$', sw, re.M)
+    assert {n: empreinte(o) for n, o in images.items()} == json.loads(notees[1] if notees else '{}'), 'images des comptes d’exemple abîmées ou manquantes'
     assert set(presents) == set(fichiers) | {'sw.js'}, sorted(set(presents) ^ (set(fichiers) | {'sw.js'}))[:8]
     octets = 0
     for nom, attendu in fichiers.items():

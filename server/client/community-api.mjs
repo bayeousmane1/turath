@@ -97,8 +97,12 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   const gen=epoch,jeton=session.access;let data;
   try{data=await raw(path,{...opts,token:jeton})}
   catch(e){
+   // On a changé de compte ou l'on est sorti entre-temps : ce refus n'est plus pour personne.
+   if(gen!==epoch&&(session||adieu>gen))throw new Error('Session terminée');
+   if(e?.status!==401)throw e;
+   // Une autre demande, refusée en même temps, vient de constater que la session est finie.
+   if(gen!==epoch)throw new ApiError(401,'session');
    // Le serveur ne reconnaît plus ce jeton : rien n'a été fait. On le renouvelle une fois, puis on redemande.
-   if(e?.status!==401||gen!==epoch)throw e;
    if(session.access===jeton)await refresh();
    if(gen!==epoch)throw new Error('Session terminée');
    data=await raw(path,{...opts,token:session.access});

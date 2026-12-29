@@ -18,6 +18,8 @@ const p=(s,cls)=>h('p',{class:cls},s),card=(...c)=>h('section',{class:'card'},c)
 const empty=s=>h('div',{class:'empty'},s);
 // Un mot en bas de l'écran, au-dessus de tout, même d'une feuille ouverte.
 function message(text){
+ // Une réponse destinée au compte qu'on vient de quitter : elle n'a plus rien à dire à personne.
+ if(text==='Session terminée')return;
  // Sans « popover » (avant Chrome 114 et iOS 17), une feuille ouverte cacherait le mot : il se pose dedans.
  if(!notice.showPopover)([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(notice);
  notice.textContent=typo(text);try{notice.hidePopover?.();if(text)notice.showPopover?.()}catch{}
@@ -291,8 +293,8 @@ const KEEP='turath.cercle.keep',REMEMBER='turath.cercle.remember',PKCE='turath.c
 const MOI='turath.cercle.moi';let mien=null;
 // Pendant ce temps, ce qui parle de la personne (lectures, sujets, brouillon, alertes…) va à part : elle retrouve le sien intact. L'apparence est la même partout.
 const PERSO=new Set(['vus','sujets','recherches','brouillon','accueil','reponses','envoi','etape','bienvenue','alerts'].map(x=>'turath.cercle.'+x)),place=k=>mien&&PERSO.has(k)?k+'.exemple':k;
-const store={get(k){try{return localStorage.getItem(place(k))}catch{return null}},set(k,v){try{if(v===null)localStorage.removeItem(place(k));else localStorage.setItem(place(k),v);return true}catch{return false}}};
-try{const x=JSON.parse(store.get(MOI)||'null');if(typeof x?.refresh==='string')mien={refresh:x.refresh,id:String(x.id||''),nom:String(x.nom||'')}}catch{}
+const store={place,get(k){try{return localStorage.getItem(place(k))}catch{return null}},set(k,v){try{if(v===null)localStorage.removeItem(place(k));else localStorage.setItem(place(k),v);return true}catch{return false}}};
+try{const x=JSON.parse(store.get(MOI)||'null');if(typeof x?.refresh==='string')mien={refresh:x.refresh,id:String(x.id||''),nom:String(x.nom||''),lieux:x.lieux||null}}catch{}
 // Les alertes de recherche : sur cet appareil seulement, dix au plus, effacées à la déconnexion.
 const ALERTS='turath.cercle.alerts';
 const savedAlerts=()=>{try{return R.alertes(JSON.parse(store.get(ALERTS)||'[]'))}catch{return []}};
@@ -315,6 +317,8 @@ function alertsMenu(){
 }
 const remember=()=>store.get(REMEMBER)!=='0';
 function keepSession(s){
+ // Une session s'ouvre, et ce n'est pas celle d'un exemple : l'essai est fini, par quelque chemin qu'on soit arrivé.
+ if(s&&mien&&!R.exemple(api.userId()))quitterVisite();
  store.set(KEEP,s&&remember()?s.refresh:null);
  if(!s&&access&&!depart){access=null;profile=null;peindreVisite();if(tw.actif()){tw.compter(null);tw.peindreBarre()}}
 }
@@ -322,18 +326,27 @@ const onAndroid=()=>location.hostname==='community.turath.invalid';
 // ---- Dans un compte d'exemple ----
 // Ce qu'un exemple a laissé sur l'appareil ne sert à personne d'autre.
 const effacerVisite=()=>{for(const k of PERSO)try{localStorage.removeItem(k+'.exemple')}catch{}};
-const quitterVisite=()=>{effacerVisite();mien=null;store.set(MOI,null);peindreVisite()};
+const quitterVisite=()=>{const la=mien?.lieux;effacerVisite();mien=null;store.set(MOI,null);if(la)tw.memoire.regler(la);peindreVisite()};
+// Application fermée en plein essai, sans « Rester connecté » : rien n'en reste au démarrage suivant.
+if(!mien)effacerVisite();
 let connus=[];   // les comptes et leur mot de passe, lus dans la page de l'équipe : en mémoire seulement
-const visite=h('div',{class:'visite',role:'region','aria-label':'Compte d’exemple',hidden:true});document.body.append(visite);
+const visite=h('div',{class:'visite',role:'region','aria-label':'Compte d’exemple',hidden:true});document.body.prepend(visite);
 function peindreVisite(){
- const la=!!mien||!!api?.signedIn()&&R.exemple(api.userId()),nom=profile?.display_name||'Compte d’exemple';
+ const la=!!mien||!!api?.signedIn()&&R.exemple(api.userId()),nom=R.sansMention(profile?.display_name)||'Compte d’exemple';
  visite.hidden=!la;document.body.classList.toggle('en-exemple',la);if(!la)return visite.replaceChildren();
- visite.replaceChildren(...(mien?[button([icone('retour'),h('span',{},'Mon compte')],()=>revenir()),button([h('span',{dir:'auto'},nom),icone('bas')],changerExemple)]:[h('p',{},icone('famille'),h('span',{dir:'auto'},'Exemple : '+nom))]));
+ const autre=button([h('span',{dir:'auto'},nom),icone('bas')],changerExemple);autre.setAttribute('aria-label','Compte d’exemple : '+nom+'. Changer de compte');
+ const siens=button([icone('retour'),h('span',{},'Mon compte')],()=>revenir());siens.setAttribute('aria-label','Revenir à mon compte');
+ visite.replaceChildren(...(mien?[siens,autre]:[h('p',{},icone('famille'),h('span',{dir:'auto'},'Exemple : '+nom))]));
 }
-const occupe=()=>{if(tw.partEncore())throw Error('Une publication est en train de partir. Attends qu’elle soit en ligne.')};
+// Un seul changement à la fois : deux demandes croisées fermeraient la session de l'administration elle-même.
+let passe=false;
+const occupe=()=>{const x=passe?'Un instant : le changement de compte est en cours.':tw.enChemin();if(x)throw Error(x)};
+const passer=async(...x)=>{passe=true;try{return await api.passer(...x)}finally{passe=false}};
+// Sans place pour garder le chemin du retour, on n'entre pas : il se perdrait à la fermeture de l'application.
+const placeDuRetour=()=>{const ok=store.set(MOI,'x'.repeat(900));store.set(MOI,null);return ok};
 // Un autre compte vient de s'ouvrir : rien de ce que l'écran montrait n'est à lui.
 async function changerDeCompte(puis=null){
- closeSheets();message('');seq++;pendingIntent=null;bienvenue='';suspendue=false;access=null;profile=null;aQui='';mailWait.clear();tw.changer();peindreVisite();
+ closeSheets();message('');seq++;pendingIntent=null;bienvenue='';suspendue=false;access=null;profile=null;aQui='';mailWait.clear();tw.changer(true);peindreVisite();
  route='attente';vieux();nav.hidden=true;main.replaceChildren(p('Un instant…','muted'));const visiteDe=seq;
  try{await enter()}
  catch(e){if(seq===visiteDe)main.replaceChildren(card(p(explain(e)),button('Réessayer',()=>changerDeCompte(puis))));return}
@@ -341,20 +354,23 @@ async function changerDeCompte(puis=null){
 }
 async function endosser(x,liste=null){
  occupe();if(liste?.comptes)connus=liste.comptes.map(y=>({...y,cle:liste.cle}));
+ if(!mien&&remember()&&!placeDuRetour())throw Error('Ton téléphone est plein : le chemin du retour ne serait pas gardé. Libère un peu de place, puis réessaie.');
  const cle=x.cle||liste?.cle,nom=profile?.display_name||'';let r;
- try{r=await api.passer({email:x.m,password:cle},{fermer:!!mien})}
+ try{r=await passer({email:x.m,password:cle},{fermer:!!mien})}
  catch(e){throw e?.status===400?Error('Ce compte ne s’ouvre pas. Touche « Remettre à neuf » dans la page des exemples, puis réessaie.'):e}
- if(mien)effacerVisite();else mien={refresh:r.avant,id:aQui,nom};
+ // La ville du Marché et le lieu de remise sont à chacun : les siens l'attendent, l'exemple part sans.
+ if(mien)effacerVisite();else{const {ville,vente}=tw.memoire.reglages();mien={refresh:r.avant,id:aQui,nom,lieux:{ville,vente}}}
+ tw.memoire.regler({ville:'',vente:''});
  if(remember())store.set(MOI,JSON.stringify(mien));
- await changerDeCompte();
+ await changerDeCompte(()=>message('Compte ouvert : '+(R.sansMention(profile?.display_name)||R.sansMention(x.nom))+'.'));
 }
 // Revenir au sien. Sa session n'a pas bougé ; si le serveur ne la reconnaît plus, il faut se reconnecter.
 async function revenir(){
  occupe();if(!mien)return;
- try{await api.passer({refresh:mien.refresh},{fermer:true})}
+ try{await passer({refresh:mien.refresh},{fermer:true})}
  catch(e){
   if(![400,401,403].includes(e?.status))throw e;
-  quitterVisite();depart=true;try{await api.signOut()}catch{}finally{depart=false}store.set(KEEP,null);tw.changer();guest();
+  quitterVisite();depart=true;try{await api.signOut()}catch{}finally{depart=false}store.set(KEEP,null);tw.changer(true);guest();
   return login('signin','','Ta connexion a expiré pendant l’essai. Reconnecte-toi à ton compte.');
  }
  quitterVisite();const wird=!!pendingWird;await changerDeCompte(wird?null:async()=>{await tw.aller('moi');equipe(()=>tw.exemples(),true)});
@@ -362,7 +378,7 @@ async function revenir(){
 function changerExemple(){
  const autres=connus.filter(x=>x.id!==api.userId());
  sheet('Changer de compte',[button([icone('retour'),mien.nom?'Revenir à '+mien.nom:'Revenir à mon compte'],revenir,'bouton or'),
-  ...(autres.length?autres.map(x=>button([h('img',{class:'em',src:embleme(x.id,x.nom),alt:''}),h('span',{},h('strong',{dir:'auto'},x.nom),x.essai?h('small',{},x.essai):null)],()=>endosser(x),'choix qui-exemple')):[p('Pour entrer dans un autre exemple, passe par ton compte : « Moi », puis « Comptes d’exemple ».','doux')])],'tw-feuille haute');
+  ...(autres.length?autres.map(x=>button([h('img',{class:'em',src:embleme(x.id,x.nom),alt:''}),h('span',{},h('strong',{dir:'auto'},R.sansMention(x.nom)),x.essai?h('small',{},x.essai):null)],()=>endosser(x),'choix qui-exemple')):[p('Pour entrer dans un autre exemple, passe par ton compte : « Moi », puis « Comptes d’exemple ».','doux')])],'tw-feuille haute');
 }
 // Relire, valider et régler demandent le code à six chiffres : on le demande une fois, puis on va où l'on allait.
 function equipe(ouvrir,gerer=false){if(access?.can_review||!gerer&&access?.can_moderate)return ouvrir();suiteEquipe=ouvrir;void show('admin')}
@@ -424,7 +440,6 @@ const finie=e=>[400,401,403].includes(e?.status);
 async function reprendreSession(){
  try{await api.resume(store.get(KEEP)||mien?.refresh||'')}
  catch(e){if(!mien||!finie(e))throw e;await api.resume(mien.refresh)}
- if(mien&&!R.exemple(api.userId()))quitterVisite();
 }
 function renouer(){
  if(!suspendue)return Promise.resolve(false);
@@ -640,12 +655,13 @@ function closeSheets(){for(const d of document.querySelectorAll('dialog.mobile-s
 // Seller reviews: stars, a summary line that opens the list, and the form for a completed purchase.
 const starText=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 async function sellerReviews(seller,name){
+ const invente=R.exemple(seller);name=R.sansMention(name);
  const r=await api.reviews('seller',{seller});
  if(!r?.count){message('Pas encore d’avis sur ce vendeur.');return}
  const avg=Number(r.average).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
- sheet('Avis sur '+name,[
+ sheet('Avis sur '+name,[invente?p('Un compte et des avis inventés, pour montrer.','muted'):null,
   h('p',{class:'mk-rating-sum'},h('strong',{},avg),' sur 5 · '+r.count+' avis'),
-  ...r.items.map(x=>card(row(h('span',{class:'mk-stars','aria-label':x.stars+' sur 5'},starText(x.stars)),p(x.display_name+(x.mine?' (toi)':'')+' · '+new Date(x.created).toLocaleDateString('fr-FR'),'muted')),x.body?p(x.body):null)),
+  ...r.items.map(x=>card(row(h('span',{class:'mk-stars','aria-label':x.stars+' sur 5'},starText(x.stars)),p(R.sansMention(x.display_name)+(x.mine?' (toi)':'')+(invente?'':' · '+new Date(x.created).toLocaleDateString('fr-FR')),'muted')),x.body?p(x.body):null)),
   p('Seuls les acheteurs dont la remise est confirmée peuvent laisser un avis.','muted')],'tw-feuille');
 }
 // Ask up to five members to answer a question; they see it in their Activité.
@@ -661,13 +677,13 @@ function askSheet(x){
    if(mine!==ticket)return;
    list.replaceChildren(...(rows.length?rows.map(m=>{
     const b=button(m.asked?'Demandé':'Demander',async()=>{
-     try{await api.ask('ask',{post:x.id,target:m.user_id});const done=button('Demandé',()=>{});done.disabled=true;b.replaceWith(done);message('Demande envoyée à '+m.display_name+'.');}
+     try{await api.ask('ask',{post:x.id,target:m.user_id});const done=button('Demandé',()=>{});done.disabled=true;b.replaceWith(done);message('Demande envoyée à '+R.sansMention(m.display_name)+'.');}
      catch(e){message(why(e))}
     });
     b.disabled=!!m.asked;
-    return h('div',{class:'ask-row'},mono(m.display_name,m.user_id),h('div',{},h('strong',{},m.display_name),p([m.scholar?'Savant vérifié':'',m.followed?'Tu suis':''].filter(Boolean).join(' · ')||'Membre','muted')),b);
+    return h('div',{class:'ask-row'},mono(m.display_name,m.user_id),h('div',{},h('strong',{},R.sansMention(m.display_name)),p([R.exemple(m.user_id)?'Exemple':'',m.scholar?'Savant vérifié':'',m.followed?'Tu suis':''].filter(Boolean).join(' · ')||'Membre','muted')),b);
    }):[empty('Aucun membre à proposer pour cette recherche.')]));
-  }catch(e){if(mine===ticket)list.replaceChildren(p(why(e),'inline-error'))}
+  }catch(e){if(mine===ticket)list.replaceChildren(p(e?.status===403?'Cette question ne reçoit plus de demande.':why(e),'inline-error'))}
  };
  let timer;search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(paint,250)});
  sheet('Demander une réponse',[p('Cinq personnes au plus. Elles le verront dans leur Activité.','muted'),search,list],'tw-feuille');

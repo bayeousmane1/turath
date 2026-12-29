@@ -1,7 +1,9 @@
 """L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels ; et l'on peut
 revenir au précédent, sans rien perdre non plus. « TURÂTH Essai », lui, s'installe à côté et ne touche à rien. Puis chaque passage entre la page et
-Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, catalogue des wirds, Tawfeex. Ni compte, ni réseau, ni son.
+Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, catalogue des wirds, Tawfeex. Ni compte, ni réseau, ni son ;
+le réseau ne s'ouvre qu'une fois, pour lire Tawfeex comme n'importe quel visiteur.
 Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [TURATH-Essai.apk]   (jamais sur un appareil réel)"""
+import base64
 import os
 import re
 import struct
@@ -157,6 +159,17 @@ def couper():
         if re.search(r'Active default network:\s*none', shell('dumpsys', 'connectivity')):
             return
     raise RuntimeError('Le réseau de l’émulateur ne se coupe pas')
+
+
+def connecter():
+    for _ in range(20):
+        shell('cmd', 'connectivity', 'airplane-mode', 'disable')
+        shell('svc', 'wifi', 'enable')
+        shell('svc', 'data', 'enable')
+        time.sleep(1.5)
+        if re.search(r'Active default network:\s*\d', shell('dumpsys', 'connectivity')):
+            return
+    raise RuntimeError('Le réseau de l’émulateur ne revient pas')
 
 
 def accueil(essais):
@@ -400,6 +413,56 @@ def cercle():
     print('PASS Tawfeex sans compte ni réseau : onglets, brouillon gardé, feuille d’entrée, écran tourné, retour pas à pas', flush=True)
 
 
+def exemples():
+    """Avec le réseau, comme un visiteur : la voix d'un compte d'exemple se lit, un doigt sur l'onde l'avance au lieu de la reprendre au début, et le film se lit."""
+    def ouvrir(n, titre):
+        code = base64.urlsafe_b64encode(bytes.fromhex(f'00000000000040008001{n:012d}')).decode().rstrip('=')
+        shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', f"'org.turath.cercle://publication?p={code}'", PAQUET)
+        au_premier_plan('CommunityActivity')
+        return chercher(titre, essais=14)
+
+    def rangee():
+        """Le bouton de la voix et le temps qu'elle affiche : leurs bords et leurs mots."""
+        bouton = temps = None
+        for n in ecran().iter('node'):
+            if n.get('package') == PAQUET and centre(n):
+                bords = [int(x) for x in re.findall(r'-?\d+', n.get('bounds'))]
+                for d in dits(n):
+                    if d.startswith('Écouter la voix'):
+                        bouton = bords
+                    elif re.fullmatch(r'\d:\d\d', d):
+                        temps = bords, int(d[0]) * 60 + int(d[2:])
+        assert bouton and temps, 'La voix ne s’affiche pas'
+        return bouton, temps
+    connecter()
+    try:
+        if not ouvrir(219, 'Pour ceux qui sont loin'):
+            dire_ecran()
+            print('NON FAIT voix des comptes d’exemple : ils sont masqués, retirés, ou le serveur ne répond pas', flush=True)
+            return
+        affiche('Exemple', 'La mention « Exemple » manque')
+        bouton, (temps, entier) = rangee()
+        x, y = (bouton[0] + bouton[2]) // 2, (bouton[1] + bouton[3]) // 2
+        shell('input', 'tap', x, y)
+        time.sleep(2)
+        shell('input', 'tap', bouton[2] + round((temps[0] - bouton[2]) * .6), y)
+        time.sleep(1.5)
+        shell('input', 'tap', x, y)  # en pause, l'écran se lit
+        time.sleep(1)
+        la = rangee()[1][1]
+        capture('09-Tawfeex-voix')
+        assert entier * .5 <= la < entier, f'Un doigt aux six dixièmes d’une voix de {entier} s la mène à {la} s'
+        assert ouvrir(217, 'Il n’avait pas tourné depuis 1987'), 'Le film d’un compte d’exemple ne s’ouvre pas'
+        toucher('Lire la vidéo')
+        time.sleep(2.5)
+        capture('09-Tawfeex-film')
+        assert not chercher('Cette vidéo ne se lit pas', essais=1), 'Le film ne se lit pas'
+        print(f'PASS comptes d’exemple lus en ligne : la voix avance où l’on touche ({la} s sur {entier}), le film se lit', flush=True)
+    finally:
+        couper()
+        revenir()
+
+
 def tailles():
     """L'accueil aux quatre tailles, peint une seule fois."""
     fermer()
@@ -520,7 +583,7 @@ try:
     assert 'DEBUGGABLE' not in drapeaux and 'TEST_ONLY' not in drapeaux, drapeaux
     lancer()
     retrouver()
-    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, sans_panne, tailles, sans_panne):
+    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, exemples, sans_panne, tailles, sans_panne):
         passage(faire)
     assert not rates, ' ; '.join(rates)
 finally:
