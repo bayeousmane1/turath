@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify-bundle:
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -48,10 +48,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Parcourir les pages extraites du bundle sans contacter le serveur public
+      - name: Parcourir les pages extraites du bundle, à la taille d'un téléphone, sans contacter le serveur public
         run: |
-          python3 -m pip install playwright==1.52.0
+          python3 -m pip install playwright==1.52.0 numpy==2.5.3
           python3 -m playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg
+          # Les polices d'un téléphone, comme dans la compilation (edition/polices-essai.conf).
+          polices="${XDG_DATA_HOME:-$HOME/.local/share}/turath-polices"
+          mkdir -p "$polices"
+          (cd "$polices" && apt-get download -qq fonts-roboto-unhinted fonts-noto-core && for d in *.deb; do dpkg -x "$d" .; done)
           python3 server/android/prepare_account_page.py account-page
-          python3 server/android/test_edition.py release-assets checks account-page
+          python3 server/android/test_edition.py release-assets checks account-page 360x760
           echo 'Vérifications locales du bundle uniquement. Aucun dépôt dans Play Console.' >> "$GITHUB_STEP_SUMMARY"

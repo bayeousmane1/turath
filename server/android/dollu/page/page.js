@@ -17,7 +17,7 @@ function fermer(){if(vue){vue.fermer();vue=null}sommeil()}
 function entree(message){
  fermer();document.title='Dollu partagé';document.getElementById('pg-quoi').textContent='Dollu partagé';
  app.innerHTML='<div class="pg-entree"><h2>Ouvrir un partage</h2><p>'+DolluVues.esc(message||'Écrivez le code de 6 signes reçu avec le lien ou le QR.')+'</p>'
-  +'<form><input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code du partage" required><button class="dl-or">Ouvrir '+DolluVues.ic('fleche',17)+'</button></form></div>';
+  +'<form><input name="c" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code du partage" required><button class="dl-or">Ouvrir '+DolluVues.ic('fleche',17)+'</button></form></div>';
  app.querySelector('form').addEventListener('submit',function(e){
   e.preventDefault();var c=String(e.target.c.value).toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!D.code(c)){avis('Ce code n’a pas la bonne forme : 6 lettres ou chiffres.');return}

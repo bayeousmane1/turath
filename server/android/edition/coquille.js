@@ -141,55 +141,124 @@ async function partager(texte,titre='TURÂTH'){
 }
 
 /* Une feuille prend un pas d'historique en s'ouvrant : le retour arrière d'Android la referme, au lieu de quitter l'écran qui est dessous.
-   Elle rend ce pas en se refermant, et ce retour-là n'est pas immédiat. Trois cas en découlent, tous réglés ici, pour toutes les feuilles :
-   - on change d'écran avant qu'il arrive : il ramène à l'écran d'avant, et l'on retourne aussitôt là où l'on allait ;
-   - la feuille se rouvre avant qu'il arrive : elle reste ouverte, et reprend son pas ;
-   - la feuille s'est refermée en changeant d'écran : son pas est resté derrière, et le retour arrière le saute. */
-function pasDeFeuille(cle,boite){
-  let pris=false,adresse='',attendu=false,parti='',garde=false,oubli=0;
-  const ici=()=>!!(history.state&&history.state[cle]);
-  const poser=()=>{try{history.pushState({...(history.state||{}),[cle]:1},'');pris=true;adresse=location.hash}catch{pris=false}};
-  const rendu=()=>{attendu=false;parti='';clearTimeout(oubli)};
-  const reculer=()=>{attendu=true;parti='';clearTimeout(oubli);oubli=setTimeout(rendu,4000);history.back()};
-  addEventListener('popstate',()=>{
-    if(attendu){
-      // Un autre écran s'ouvre pendant que le retour est en route : on retient lequel.
-      if(location.hash!==adresse){parti=location.hash;return}
-      const vers=parti;rendu();
-      if(vers){location.hash=vers;return}
-      if(garde){garde=false;if(boite.open){if(!ici())poser();return}}
+   Elle rend ce pas en se refermant, et ce retour-là n'est pas immédiat. Un seul gardien tient donc les pas de toutes les feuilles :
+   - une feuille en ouvre une autre : la seconde reprend le pas de la première, sans aucun retour ;
+   - elle mène à un autre écran : son pas reste derrière, et le retour arrière le saute ;
+   - un autre écran s'ouvre pendant qu'un retour est en chemin : il ramène à l'écran d'avant, et l'on retourne aussitôt là où l'on allait ;
+   - une feuille s'ouvre pendant qu'un retour, ou un changement d'écran, est en chemin : elle reste ouverte, et prend son pas à l'arrivée ;
+   - deux feuilles sont l'une sur l'autre : le retour arrière ne referme que celle du dessus.
+   Le pas d'une feuille porte son nom, et « dessus » dit à laquelle est celui où l'on se trouve. */
+const pasDeFeuille=(()=>{
+  const toutes=[];let chemin=null,tri=0,rang=0,connue=location.hash;
+  const etat=()=>history.state||{},pied=()=>etat().dessus&&(toutes.find(f=>f.cle===etat().dessus)||{cle:etat().dessus,boite:{open:false}});
+  // Un autre écran s'ouvre, et la coque ne l'a pas encore numéroté : elle effacerait un pas pris maintenant.
+  const naissant=()=>location.hash!==connue&&!Number.isInteger(etat().pas);
+  // Celles qui attendent leur pas, dans l'ordre où elles se sont ouvertes : la dernière sera au-dessus.
+  const attendues=()=>toutes.filter(f=>f.attend&&f.boite.open).sort((a,b)=>a.rang-b.rang);
+  function poser(f){
+    const s={...etat()},p=pied(),nouveau=!p||p!==f&&p.boite.open,reste=nouveau&&s[f.cle];
+    f.attend=false;delete s[f.cle];
+    if(!nouveau){p.pris=false;delete s[p.cle]}  // le pas d'une feuille refermée est sous nos pieds : celle-ci le reprend
+    try{
+      if(reste)history.replaceState(s,'');  // un ancien pas de la même feuille ne doit pas la tenir ouverte
+      history[nouveau?'pushState':'replaceState']({...s,[f.cle]:1,dessus:f.cle},'');f.pris=true;f.adresse=location.hash;
+    }catch{f.pris=false}
+  }
+  function partir(){clearTimeout(tri);chemin={adresse:location.hash,pas:etat().dessus,vers:'',oubli:setTimeout(()=>{chemin=null;suite()},4000)};history.back()}
+  /* Le retour arrière, ou un autre écran : une feuille dont le pas n'est plus là se referme. Celle qui vient de s'ouvrir ici, et attend le sien, reste. */
+  function refermer(){
+    for(const f of toutes)if(!etat()[f.cle]){
+      f.pris=false;if(f.attend&&f.adresse===location.hash)continue;
+      f.attend=false;if(f.boite.open)f.boite.close();
     }
-    garde=false;
-    if(boite.open){pris=false;boite.close()}
-    else if(ici())history.back();
+  }
+  /* Rien n'est en chemin : une feuille qui attendait prend son pas ; sinon, le pas d'une feuille refermée se saute. */
+  function suite(essai=0){
+    if(chemin)return;
+    const l=attendues(),p=pied();
+    if(l.length&&naissant()&&essai<5)setTimeout(suite,40,essai+1);
+    else if(l.length)l.forEach(poser);
+    else if(p&&!p.boite.open&&!p.pris)partir();
+  }
+  addEventListener('popstate',()=>{
+    if(chemin){
+      if(location.hash!==chemin.adresse){chemin.vers=location.hash;return}
+      if(etat().dessus===chemin.pas)return;  // toujours sur le pas à quitter : un appui sur l'onglet où l'on est déjà, et non l'arrivée
+      const {vers}=chemin;clearTimeout(chemin.oubli);chemin=null;
+      if(vers){
+        const a=suites.get(location.hash);if(a&&!tenu())garder.suivre(a);  // l'écran que l'on quitte, lui, garde l'adresse où il en était
+        connue='';location.hash=vers;return;  // l'autre renaît : la coque va le numéroter de nouveau
+      }
+    }
+    refermer();suite();
   });
   addEventListener('hashchange',()=>{
-    if(attendu){if(location.hash!==adresse)parti=location.hash;return}
-    pris=false;if(boite.open)boite.close();
+    connue=location.hash;
+    if(chemin){if(location.hash!==chemin.adresse)chemin.vers=location.hash;return}
+    refermer();setTimeout(suite);
   });
-  return {
-    /* La feuille s'ouvre. */
-    prendre(){
-      if(attendu)garde=true;
-      else try{const s=history.state;if(s&&s[cle]){const r={...s};delete r[cle];history.replaceState(r,'')}}catch{}
-      poser();
-    },
-    /* La feuille vient de se refermer d'elle-même : son pas est rendu, si l'on est resté sur le même écran. */
-    rendre(){if(!pris)return;pris=false;if(location.hash===adresse&&ici())reculer()},
-    /* Refermer en revenant d'un pas. Faux s'il n'y a pas de pas à rendre : la feuille se referme alors sur place. */
-    reculer(){if(!pris||location.hash!==adresse||!ici())return false;reculer();return true}
+  const garder=(cle,boite)=>{
+    const f={cle,boite,pris:false,attend:false,adresse:''};toutes.push(f);
+    return {
+      /* La feuille s'ouvre. */
+      prendre(){
+        if(!chemin&&!naissant()&&!attendues().length)return poser(f);
+        f.attend=true;f.rang=++rang;f.adresse=location.hash;if(!chemin)setTimeout(suite,40);
+      },
+      /* La feuille vient de se refermer. Son pas est rendu un instant après, s'il est toujours sous nos pieds : une autre feuille a pu le reprendre, un autre écran s'ouvrir. */
+      rendre(){
+        if(boite.open)return;  // déjà rouverte
+        f.attend=false;if(!f.pris)return;
+        clearTimeout(tri);tri=setTimeout(()=>{
+          const p=pied();for(const x of toutes)if(!x.boite.open)x.pris=false;
+          if(!chemin&&p&&!p.boite.open&&p.adresse===location.hash)partir();
+        });
+      }
+    };
   };
-}
+  /* L'adresse d'un écran qui avance sans qu'on le quitte : dans le Coran, elle suit le verset.
+     Tant que le pas d'une feuille est tenu, elle attend : ce pas est à l'adresse où il a été pris, et c'est là qu'il est rendu.
+     Un autre écran s'ouvre avant : « suites » garde l'adresse qui attendait, et le retour y ramène, au lieu de revenir en arrière dans la lecture. */
+  const suites=new Map(),tenu=()=>toutes.some(f=>etat()[f.cle]);
+  // Ce retour arrive d'abord sur le pas resté derrière, puis le saute ; l'écran se redessine une fois ou deux en chemin.
+  let revenu='';
+  // Le pas rendu, l'adresse rattrape l'écran, une fois ce retour fini : chaque feuille l'a d'abord reconnu à l'adresse où elle avait pris son pas.
+  const rattraper=()=>setTimeout(()=>{const a=suites.get(location.hash);if(a&&!tenu())garder.suivre(a)});
+  addEventListener('popstate',()=>{if(tenu()&&suites.has(location.hash))revenu=location.hash;rattraper()});
+  addEventListener('hashchange',()=>{if(location.hash!==revenu)revenu='';rattraper()});
+  /* L'écran est maintenant à cette adresse. */
+  garder.suivre=(adresse,s=history.state)=>{
+    if(tenu())return void suites.set(location.hash,adresse);
+    // Plus rien n'attend, ni à l'adresse que l'on quitte, ni à celle où l'on arrive : ce qui y attendait date d'une autre visite.
+    suites.delete(location.hash);history.replaceState(s,'',adresse);suites.delete(location.hash);
+    connue=location.hash;if(chemin&&chemin.vers)chemin.vers=connue;  // ce n'est pas un autre écran qui s'ouvre
+  };
+  /* L'adresse à montrer quand un écran se dessine : la sienne, ou celle où il en était quand on l'a quitté. */
+  garder.reprise=()=>{
+    const h=location.hash,a=(tenu()||revenu===h)&&suites.get(h);
+    if(!a)suites.delete(h);
+    return a||h;
+  };
+  /* La page s'ouvre. Si Android l'avait fermée une feuille ouverte, on revient sur le pas de cette feuille, qui n'est plus là :
+     il se rend aussitôt, sinon le premier retour arrière semblerait ne rien faire. */
+  garder.demarrer=()=>{try{Object.keys(etat()).some(k=>k!=='pas')?history.back():history.replaceState({pas:0},'')}catch{}};
+  /* Chaque écran reçoit un numéro à sa naissance. Vrai s'il l'avait déjà : on y revient. Un pas de feuille resté derrière garde sa marque. */
+  let numero=0;
+  garder.numeroter=()=>{
+    const s=history.state;if(Number.isInteger(s?.pas))return true;
+    try{history.replaceState({...(s?.dessus&&s),pas:++numero},'')}catch{}
+    return false;
+  };
+  return garder;
+})();
 
 /*@@MODULES@@*/
 
 /* On revient à la page précédente là où on l'avait laissée ; une page ouverte par un lien commence en haut. */
 const places=new Map();
-let pas=0;
 addEventListener('hashchange',ev=>{
-  const avant=new URL(ev.oldURL).hash,retour=Number.isInteger(history.state?.pas);
+  const avant=new URL(ev.oldURL).hash,retour=pasDeFeuille.numeroter();
   places.set(avant,scrollY);
-  if(!retour)try{history.replaceState({pas:++pas},'')}catch{}
   fermerMenu();route();main.focus({preventScroll:true});
   const y=retour?places.get(location.hash)||0:0;
   scrollTo(0,y);
@@ -205,7 +274,7 @@ async function demarrer(){
   Quran.feuilles(pasDeFeuille);
   for(const f of tous('avant'))await f();
   pret=true;
-  try{history.replaceState({pas},'')}catch{}
+  pasDeFeuille.demarrer();
   route();
   if(!nativeEdition&&/^https?:$/.test(location.protocol)){
     const l=document.createElement('link');l.rel='manifest';l.href='./manifest.webmanifest';document.head.append(l);

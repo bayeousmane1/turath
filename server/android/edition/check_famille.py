@@ -95,6 +95,8 @@ def check_feuilles(page,entry,width):
         feuille('ville de la Qibla','.qb-sheet',lambda:page.locator('.qb').get_by_role('button',name='Choisir une ville').click(),z)
         page.evaluate("location.hash='#prieres'")
         feuille('ville des heures de prière','#pr-boite',toucher('#pr-page [data-pr=ville]'),z)
+        page.evaluate("location.hash='#ecoute'")
+        feuille('sourates à écouter','.ec-feuille',toucher('[data-ec="feuille:ajout:sourates"]'),z,'#ec-rangs .ec-r-nom')
         page.evaluate("location.hash='#douas'")
         page.locator('#do-page [data-do=commencer],#do-page [data-do=ecrire]').first.wait_for()
         if page.locator('#do-page [data-do=commencer]').count():page.locator('#do-page [data-do=commencer]').click()
@@ -163,13 +165,29 @@ def check_coran_agrandi(page,entry,width):
     page.locator('.ql-bandeau h1').wait_for()
     mal=page.evaluate(BRISES,'.ql .ql-bandeau h1')
     assert not mal,('bandeau de la sourate',width,mal)
-    # À taille normale sur un téléphone étroit, la petite ligne d'une sourate revient à la ligne au lieu de finir par « … ».
+    # À taille normale, la petite ligne d'une sourate (« La vache · Médinoise · 286 v. ») se lit en entier, à la taille de cet écran comme sur le téléphone le plus étroit.
     page.goto(entry+'#affichage')
     page.locator('input[name=lv-zoom][value="1"]').check()
-    taille=page.viewport_size
-    page.set_viewport_size({'width':320,'height':640})
     page.evaluate("location.hash='#quran'")
     page.locator('.q-row').first.wait_for()
+    mal=page.evaluate(TRONQUES,'.q-row small')
+    assert not mal,('liste des sourates',width,mal)
+    # Une sourate trouvée par son nom se lit en entier aussi ; un verset trouvé garde une seule ligne de traduction.
+    page.locator('#q-search').fill('la')
+    page.locator('#q-catalog h2~h2~.q-row').first.wait_for()
+    mal=page.evaluate(TRONQUES,'.q-row:has(~h2) small')
+    lignes=page.evaluate("Math.max(...[...document.querySelectorAll('#q-catalog h2~h2~.q-row small')].map(e=>Math.round(e.clientHeight/parseFloat(getComputedStyle(e).lineHeight))))")
+    page.locator('#q-search').fill('')
+    assert not mal and lignes==1,('sourates et versets trouvés',width,mal,lignes)
+    page.evaluate("location.hash='#dollu'")
+    page.locator('.dl-tete h1').wait_for()
+    mal=page.evaluate(TRONQUES,'.dl-tete h1')
+    assert not mal,('titre de Mes Dollu',width,mal)
+    page.evaluate("location.hash='#quran'")
+    page.locator('.q-row').first.wait_for()
+    taille=page.viewport_size
+    page.set_viewport_size({'width':320,'height':640})
+    page.wait_for_timeout(150)
     mal=page.evaluate(TRONQUES,'.q-row small')
     page.set_viewport_size(taille)
     assert not mal,('liste des sourates à 320',mal)
@@ -245,7 +263,7 @@ def check_touches_agrandies(page,entry,width):
 
 # Les mots d'une page dont les lettres se répartissent sur plusieurs lignes (un mot caché à l'écran ne compte pas).
 MOTS="""()=>{const vus=[],m=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),g=document.createRange();
- while(m.nextNode()){const n=m.currentNode,e=n.parentElement;if(!e||!e.checkVisibility()||e.closest('script,style,svg,dialog:not([open]),[aria-hidden=true]')||e.closest('.dg-nom')?.offsetWidth<3)continue;
+ while(m.nextNode()){const n=m.currentNode,e=n.parentElement;if(!e||!e.checkVisibility()||e.closest('script,style,svg,dialog:not([open]),[aria-hidden=true]')||e.closest('.dg-nom,.qb-live')?.offsetWidth<3)continue;
   for(const x of n.data.matchAll(/[\\p{L}\\p{N}’']{3,}/gu)){g.setStart(n,x.index);g.setEnd(n,x.index+x[0].length);
    if(new Set([...g.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>Math.round(r.top))).size>1)vus.push(x[0])}}
  return [...new Set(vus)].slice(0,8)}"""
@@ -273,6 +291,10 @@ def check_affichage(page,entry,width,capture):
         assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),(h,'agrandi',page.evaluate('document.scrollingElement.scrollWidth'),width)
         assert not page.evaluate(COUPES),(h,'agrandi',width,page.evaluate(COUPES))
         assert not page.evaluate(MOTS),(h,'mots coupés, agrandi',width,page.evaluate(MOTS))
+    # Un message long garde sa marge des deux côtés, au lieu de toucher le bord de l'écran.
+    bords=page.evaluate("""(()=>{const s=document.querySelector('#status'),avant=s.textContent;s.textContent='« Matlabu Shifâ » ajouté : 3 pages, à la suite des autres textes de ce Dollu.';
+      const r=s.getBoundingClientRect();s.textContent=avant;return [r.width,r.left,innerWidth-r.right]})()""")
+    assert bords[0]>120 and min(bords[1:])>=8,('message agrandi',width,bords)
     check_feuilles(page,entry,width)
     check_coran_agrandi(page,entry,width)
     check_touches_agrandies(page,entry,width)
@@ -280,4 +302,16 @@ def check_affichage(page,entry,width,capture):
     page.locator('input[name=lv-zoom][value="1"]').check()
     page.locator('input[name=lv-contrast]').uncheck()
     assert not page.evaluate("document.documentElement.classList.contains('lv-zoom')")
+    # Un téléphone réglé en grands caractères multiplie chaque taille de lettres, et la page le mesure en s'ouvrant : elle prend alors le rangement
+    # de l'affichage agrandi, sans rien agrandir elle-même. Un réglage à peine plus grand ne change rien.
+    page.add_init_script("""try{const fois=Number(sessionStorage.getItem('essai.texte')),vrai=getComputedStyle;
+      if(fois)window.getComputedStyle=(e,p)=>e.style?.fontSize==='100px'?{fontSize:100*fois+'px'}:vrai(e,p)}catch{}""")
+    for fois,grand in ((1.3,True),(1.15,False)):
+        page.evaluate(f"sessionStorage.setItem('essai.texte','{fois}')")
+        page.reload()
+        vu=page.evaluate("(()=>{const h=document.documentElement;return [h.classList.contains('lv-zoom'),h.style.getPropertyValue('--lv-zoom'),h.style.getPropertyValue('--lv-texte')]})()")
+        assert vu==[grand,'1',str(fois)],('grands caractères du téléphone',fois,vu)
+    page.evaluate("sessionStorage.removeItem('essai.texte')")
+    page.reload()
+    assert not page.evaluate("document.documentElement.classList.contains('lv-zoom')||!!document.documentElement.style.getPropertyValue('--lv-texte')")
     print('PASS low vision display',width)

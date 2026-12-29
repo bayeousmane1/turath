@@ -112,6 +112,7 @@ dialog.ec-feuille::backdrop{background:#04170fa6}
 .ec-onglets button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:600}
 .ec-onglets button[aria-selected=true]{background:var(--panel);color:var(--accent);box-shadow:0 1px 4px #0000001f}
 .ec-cherche{display:block}
+.ec-cherche input{text-overflow:ellipsis}
 :is(.ec-cherche,.ec-champ) input{width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:inherit;font-size:1rem}
 .ec-champ{display:grid;gap:6px;margin-bottom:4px}
 .ec-champ span{font-weight:600}
@@ -178,7 +179,7 @@ html.lv-zoom body.ec-grand .status{max-width:min(90%,540px)}
 .ec-plein .ec-scene .ec-titre{font-size:clamp(1.9rem,7vmin,3.4rem)}
 .ec-plein .ec-sous{color:#e6efe9;font-size:clamp(1.05rem,3.6vmin,1.5rem)}
 .ec-plein .ec-avance{width:min(100%,560px);height:7px;margin-top:2.4vh}
-.ec-plein{--ec-c:clamp(72px,21vmin,124px);--ec-j:clamp(112px,33vmin,188px)}
+.ec-plein .ec-scene{--ec-c:clamp(72px,21vmin,124px);--ec-j:clamp(112px,33vmin,188px)}
 .ec-plein .ec-touches{gap:clamp(10px,4vw,56px);margin-top:3vh}
 .ec-plein .ec-cote{width:var(--ec-c);height:var(--ec-c)}
 .ec-plein .ec-jouer{width:var(--ec-j);height:var(--ec-j)}
@@ -202,10 +203,12 @@ body.ec-repos .ec-plein .ec-scene>.ec-touches{opacity:.66}
  .ec-plein .ec-alerte{grid-area:alerte}
  .ec-plein .ec-touches{grid-area:touches;align-self:center;margin:0}
  .ec-plein .ec-reglages{grid-area:reglages;justify-content:flex-start;margin-top:1vh}
- .ec-plein{--ec-c:clamp(70px,22vh,104px);--ec-j:clamp(104px,34vh,150px)}
+ .ec-plein .ec-scene{--ec-c:clamp(70px,22vh,104px);--ec-j:clamp(104px,34vh,150px)}
  .ec-plein .ec-puce{min-height:46px}
 }
 @media(max-width:380px){.ec:not(.ec-plein) .ec-cote{width:min(64px,25%)}.ec:not(.ec-plein) .ec-jouer{width:min(96px,36%)}.ec:not(.ec-plein) .ec-ar{font-size:2rem}.ec:not(.ec-plein) .ec-scene .ec-titre{font-size:1.45rem}}
 @media(prefers-reduced-motion:reduce){.ec-jouer::after,.ec-s-attente{animation:none!important}.ec-avance i,.ec-plein .ec-scene>*{transition:none!important}}
 html.lv-zoom :is(.ec-portes,.ec-rayon) strong{white-space:normal;overflow:visible}html.lv-zoom :is(.ec-portes,.ec-rayon) button{flex-wrap:wrap}html.lv-zoom :is(.ec-portes,.ec-rayon) span{flex:1 1 88px}
 html.lv-zoom .ec-rayon{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
+/* Affichage agrandi sur un téléphone, « Ajouter à l'écoute » : le nom de la sourate a toute la largeur ; en dessous, l'arabe et les deux boutons. */
+@media(max-width:520px){html.lv-zoom .ec-f-tete{grid-template-columns:minmax(0,1fr)}html.lv-zoom .ec-onglets{gap:2px}html.lv-zoom .ec-onglets button{flex:auto;padding:0 3px}html.lv-zoom .ec-rangs li{flex-wrap:wrap}html.lv-zoom .ec-r-nom{flex:1 0 100%}html.lv-zoom .ec-rangs li>i{flex:1;max-width:none}}

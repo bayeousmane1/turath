@@ -201,7 +201,7 @@ const Kamil=(()=>{
     const l=mem.liste.slice().sort((a,b)=>(a.K&&a.K.z||a.fini?1:0)-(b.K&&b.K.z||b.fini?1:0)||b.le-a.le);
     poser(entete('Khatm Kamil','#home')+`<div class="km-c"><section class="k-hero km-une">${KV.coins()}<div><p class="k-puce">Le Coran en assemblée</p><h2>Un Coran complet, lu tous ensemble</h2><p>Chacun scanne le QR Code, prend une part et la lit. Sans application, sans compte.</p><a class="k-or km-b" href="#kamil/nouveau">${ic('plus')} Nouveau Kamil</a></div>${KV.badge('ختم','grand')}</section>
       ${l.length?`<h2 class="k-sec">Mes Kamils</h2><ul class="k-liste">${l.map(e=>{const a=apercu(e);return `<li><a class="k-carte" href="#kamil/${e.c}">${KV.anneau(a.pct)}<span class="k-ct"><b>${esc(e.K?e.K.t:e.c)}</b><small>${a.ligne}</small><small>${e.fini?'Effacé du serveur':a.etat} · ${e.adm?'organisateur':'lecteur'} · ${e.net==='local'?'sans Internet':'en ligne'}</small></span>${KV.FLECHE}</a></li>`}).join('')}</ul>`:''}
-      <h2 class="k-sec">Rejoindre un Kamil</h2><form class="km-code" id="km-joindre"><label for="km-c">Code à six signes affiché sous le QR</label><div><input id="km-c" name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="k-vert">Rejoindre</button></div></form>
+      <h2 class="k-sec">Rejoindre un Kamil</h2><form class="km-code" id="km-joindre"><label for="km-c">Code à six signes affiché sous le QR</label><div><input id="km-c" name="c" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="k-vert">Rejoindre</button></div></form>
       <h2 class="k-sec">En trois gestes</h2><ol class="km-gestes"><li>${KV.badge(1)}<span><b>Créez</b>Un titre, la riwaya, le découpage : le QR Code s’affiche aussitôt.</span></li><li>${KV.badge(2)}<span><b>Montrez le QR</b>Plein écran, imprimé à l’entrée, sur une télé ou envoyé par WhatsApp.</span></li><li>${KV.badge(3)}<span><b>Suivez en direct</b>Chaque part prise puis lue s’allume ici. Personne ne lit deux fois la même.</span></li></ol></div>`);
   }
   async function joindre(c){
@@ -660,7 +660,7 @@ const Kamil=(()=>{
   // Les deux boutons s'effacent d'eux-mêmes ; un appui sur l'écran les ramène.
   function reveiller(){const b=$('.km-tv-b');if(!b)return;b.classList.remove('km-cache');clearTimeout(repos);repos=setTimeout(()=>b.classList.add('km-cache'),6000)}
   for(const x of['pointerdown','keydown'])document.addEventListener(x,()=>{if(vue==='tv'&&root)reveiller()});
-  const surTele=()=>feuille(`<h2>Afficher sur une télé</h2>${bt('diffuser',ic('tv')+' Recopier cet écran','k-or')}<p>Smart View, Chromecast ou un câble HDMI conviennent.</p>${adresse()?`<p>Ou ouvrez cette adresse dans le navigateur de la télé :</p><p class="km-adr" dir="ltr">${esc(court(adresse()))}/#${k.c}/tv</p>`:''}${bt('fermer','Fermer','km-lien')}`);
+  const surTele=()=>feuille(`<h2>Afficher sur une télé</h2>${bt('diffuser',ic('tv')+' Recopier cet écran','k-or')}<p>Smart View, Chromecast ou un câble HDMI conviennent.</p>${adresse()?`<p>Ou ouvrez cette adresse dans le navigateur de la télé :</p><p class="km-adr" dir="ltr">${esc(court(adresse())).replace(/[./]/g,'$&<wbr>')}/<wbr>#${k.c}/<wbr>tv</p>`:''}${bt('fermer','Fermer','km-lien')}`);
   function peindreTV(){
     const K=k.K,T=KC.tour(K,tourChoisi()),l=lien();
     // Réseau perdu : la phrase prend la place de la fin estimée, et l'anneau lui laisse un peu de hauteur.

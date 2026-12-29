@@ -2,6 +2,7 @@
 .dl{max-width:860px;margin:0 auto;padding-bottom:28px}
 .dl-tete{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 .dl-tete h1{flex:1;min-width:0;margin:0;font-family:Georgia,'Noto Serif',serif;font-size:clamp(1.350rem,5vw,1.800rem);color:var(--dl-encre);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:380px){html:not(.lv-zoom) .dl-tete{gap:7px}html:not(.lv-zoom) .dl-tete h1{font-size:1.300rem}}
 html.lv-zoom .dl-tete{flex-wrap:wrap}
 html.lv-zoom .dl-tete h1{flex-basis:40%;white-space:normal}
 .dl-rond{flex:none;width:48px;height:48px;border-radius:13px;border:1px solid var(--dl-or);background:var(--dl-carte);color:var(--dl-encre);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(120,90,20,.1)}
@@ -66,6 +67,6 @@ a.dl-texte,button.dl-texte{cursor:pointer}
 .dl-code{text-align:center;font:700 1.900rem/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;margin:0 0 6px!important;color:var(--dl-encre)}
 .dl-lien{text-align:center;color:var(--dl-gris);font-size:.9rem;overflow-wrap:anywhere}
 .dl-deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
-@media(max-width:430px){html.lv-zoom .dl-dialogue .dl-texte .dl-rosette{display:none}.dl-texte>.dl-ordre{flex:1 0 100%;justify-content:flex-end}.dl-jours span{width:38px;height:38px;font-size:.98rem}.dl-plan{padding:16px 8px}.dl-plan-bas,.dl-prochain{padding-inline:8px}.dl-heros{padding:22px 18px 20px}.dl-pilule{padding:8px 12px}.dl-long,.dl-segment a .dl-ic{display:none}.dl-segment a{font-size:.93rem}.dl-q-tete,.dl-texte{padding:12px}}
+@media(max-width:430px){html.lv-zoom .dl-dialogue .dl-texte .dl-rosette{display:none}.dl-texte>.dl-ordre{flex:1 0 100%;justify-content:flex-end}.dl-jours button{min-width:0}.dl-jours span{width:min(38px,100%);height:auto;aspect-ratio:1;font-size:.98rem}.dl-plan{padding:16px 8px}.dl-plan-bas,.dl-prochain{padding-inline:8px}.dl-heros{padding:22px 18px 20px}.dl-pilule{padding:8px 12px}.dl-long,.dl-segment a .dl-ic{display:none}.dl-segment a{font-size:.93rem}.dl-q-tete,.dl-texte{padding:12px}}
 @media(min-width:1000px){.dl-liste,.dl-textes{grid-template-columns:1fr 1fr;align-items:start}.dl-q.dl-ouvert{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.dl-suivre input,.dl-suivre input::after{transition:none}}

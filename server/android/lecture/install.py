@@ -38,7 +38,7 @@ def gestes(s):
              "if(!Number.isInteger(num)||num<1||num>s.count){$('#q-aller-dit').textContent=`Cette sourate compte ${s.count} verset${s.count>1?'s':''}.`;return}"
              "$('#q-modal')?.close();go(s.start+num-1)}else if(ev.target.id==='q-clips-form'){")
     # Le bouton du bas porte sa destination : la suite de la sourate, ou la sourate voisine à son premier verset.
-    s = once(s, "else if(a==='range-prev')go(rangeStart-1);else if(a==='range-next')go(rangeEnd+1);", "else if(a==='range-prev'||a==='range-next'){fiche=false;go(i)}")
+    s = once(s, "else if(a==='range-prev')go(rangeStart-1);else if(a==='range-next')go(rangeEnd+1);", "else if(a==='range-prev'||a==='range-next'){fermerFiche();go(i)}")
     # Dans une page de texte, toucher un verset ouvre sa fiche sans quitter la page.
     s = once(s, "else if(a==='page-verse')go(i);", "else if(a==='page-verse')ficher(i);else if(a==='fiche-fermer')fermerFiche();")
     # Sans récitant choisi, le premier appui sur « Écouter » le demande, puis lance le verset voulu.

@@ -477,7 +477,7 @@ function cherche(mots){
 }
 const garde={
  lire(){const x=lire();return C.change(x)?{...x,filtre:'tous'}:null},
- dire(x){const n=C.net(x),t=C.TRADITIONS.filter(y=>n.traditions[y.id]).length;return 'Calendrier : '+pl(t,'tradition','traditions')+(n.perso.length?', '+pl(n.perso.length,'date à toi','dates à toi'):'')},
+ dire(x){const n=C.net(x),t=C.TRADITIONS.filter(y=>n.traditions[y.id]).length;return 'Calendrier : '+([t&&pl(t,'tradition','traditions'),n.perso.length&&pl(n.perso.length,'date à toi','dates à toi')].filter(Boolean).join(', ')||'tes réglages')},
  rendre(x){garder(C.reunir(lire(),x))}
 };
 // À chaque ouverture de l'application, Android reçoit les rappels de l'année qui vient : la liste avance avec le temps.

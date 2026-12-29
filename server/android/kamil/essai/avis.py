@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Les notifications du Khatm Kamil, les rappels du Dollu, du carnet de douas et du calendrier, les heures de prière et leur widget, l'écoute écran éteint
-(qaṣâ’id, Écoute & Trajet), les fichiers enregistrés par la page et ceux que l'on partage vers l'application, le catalogue des wirds, l'écran de Tawfeex, exécutés sur Android 15 : les vrais
+(qaṣâ’id, Écoute & Trajet), les fichiers enregistrés par la page et ceux que l'on partage vers l'application, le catalogue des wirds, l'accord du micro, l'écran de Tawfeex, exécutés sur Android 15 : les vrais
 fichiers Java de l'application, et les vrais dessins du widget. Le Kamil et le catalogue y parlent à des serveurs d'essai ; le reste ne quitte pas l'appareil.
 
 Android tourne ici dans une machine Java (Robolectric). Il faut Java 17, Maven, Node, et l'outil aapt2 pour les dessins du widget : celui du SDK Android
@@ -29,6 +29,7 @@ QIBLA = KAMIL.parent / 'qibla'
 EDITION = KAMIL.parent / 'edition'
 STUDIO = KAMIL.parent / 'studio'
 WIRD = KAMIL.parent / 'wird'
+APPRENDRE = KAMIL.parent / 'apprendre'
 ARGS = [x for x in sys.argv[1:] if not x.startswith('--')]
 PORT = int(ARGS[0]) if ARGS else 8931
 SEULE = '--priere' in sys.argv
@@ -188,6 +189,8 @@ def main():
         shutil.copy(EDITION / 'MoteurPanneauTest.java', app)
         shutil.copy(STUDIO / 'StudioRecevoirTest.java', app)
         shutil.copy(WIRD / 'WirdCatalogueTest.java', app)
+        shutil.copy(APPRENDRE / 'MicroAccord.java', app)
+        shutil.copy(APPRENDRE / 'MicroAccordTest.java', app)
         shutil.copy(KAMIL.parent / 'CommunityActivity.java', app)
         shutil.copy(KAMIL.parent / 'CommunityActivityTest.java', app)
         chemin = os.pathsep.join([str(classes), cp, str(jar)])
@@ -204,13 +207,13 @@ def main():
             assert serveur.stdout.readline().strip() == 'pret'
             lancer(*java, f'-Dessai=http://127.0.0.1:{PORT}', '-cp', chemin, 'org.junit.runner.JUnitCore', 'org.turath.app.KamilAvisTest', 'org.turath.app.DolluRappelTest',
                    'org.turath.app.QasaidServiceTest', 'org.turath.app.EcouteServiceTest', 'org.turath.app.DouasRappelTest', 'org.turath.app.CalendrierRappelTest', 'org.turath.app.ReaderExportTest',
-                   'org.turath.app.StudioRecevoirTest', 'org.turath.app.MoteurPanneauTest', 'org.turath.app.WirdCatalogueTest', 'org.turath.app.CommunityActivityTest')
+                   'org.turath.app.StudioRecevoirTest', 'org.turath.app.MoteurPanneauTest', 'org.turath.app.WirdCatalogueTest', 'org.turath.app.MicroAccordTest', 'org.turath.app.CommunityActivityTest')
         finally:
             serveur.terminate()
             sortie = heures.communicate()[0]
             print(sortie)
         assert heures.returncode == 0, 'les heures de prière ont échoué'
-    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, heures de prière et widget, écoute écran éteint, fichiers enregistrés et partagés, catalogue des wirds, écran de Tawfeex sur Android 15 ({time.time() - t0:.0f} s)')
+    print(f'PASS notifications du Khatm Kamil, rappels du Dollu, du carnet de douas et du calendrier, heures de prière et widget, écoute écran éteint, fichiers enregistrés et partagés, catalogue des wirds, accord du micro, écran de Tawfeex sur Android 15 ({time.time() - t0:.0f} s)')
 
 
 if __name__ == '__main__':

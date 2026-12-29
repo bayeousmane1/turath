@@ -118,7 +118,10 @@ def agrandissement(css):
     n'y grossit pas avec la page, sauf dans une taille de lettres ; une part de conteneur (cqw), elle, y grossit deux fois dans une taille de
     lettres ; et un seuil de conteneur s'y compare à la largeur agrandie. Chaque part reçoit donc son facteur, et chaque règle de conteneur
     une copie par taille, de même poids. ponts.js mesure comment compte le navigateur, puis donne le facteur et la taille ; là où il compte
-    comme Android, et toujours en taille normale, chaque règle vaut ce qu'elle valait."""
+    comme Android, et toujours en taille normale, chaque règle vaut ce qu'elle valait. Une scène plein écran qui défait l'agrandissement
+    (l'écran TV du Kamil, le mur des prières…) reprend des parts de fenêtre sans facteur."""
+    css, scenes = re.subn(r'zoom:calc\(1 ?/ ?var\(--lv-zoom,1\)\)', r'\g<0>;--lv-fois:1', css)
+    assert scenes, 'aucune scène plein écran'
     a_part = r'''url\(\s*"(?:\\.|[^"\\])*"\s*\)|url\(\s*'(?:\\.|[^'\\])*'\s*\)|url\([^)"']*\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[\w-]+[^{;]*[{;]'''
     lettres = r'(?<![\w-])(?:font|font-size|line-height):[^;{}]*'
     fenetre = r'(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:[dsl]?v[wh]|vmin|vmax)\b'

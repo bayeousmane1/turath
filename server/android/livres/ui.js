@@ -123,7 +123,7 @@ const Livres=(()=>{
     if(p.arabe)f.arabe=p.arabe;if(p.vignette)f.vignette=p.vignette;if(p.tailles)f.tailles=p.tailles;
     await M.ajouter(f,p.type==='texte'?p.passages:null,p.fichiers);
     navigator.storage?.persist?.().catch(()=>{});
-    fiches.set(id,f);projet=null;demande=null;colle='';location.replace('#livres/'+id);
+    fiches.set(id,f);projet=null;demande=null;colle='';const ici='#livres/'+id;if(range())ouverte=ici;location.replace(ici);
   }
 
   /* ---- Lire ---- */
@@ -394,6 +394,10 @@ const Livres=(()=>{
     vignettes(zone);
   }
 
+  /* Les livres ouverts depuis l'étagère, par numéro d'écran : elle est juste derrière eux, même quand on les quitte un moment et qu'on y revient. */
+  let ouverte='';
+  const rangs=new Map(),range=()=>rangs.get(history.state?.pas)===location.hash;
+
   /* ---- Les gestes ---- */
   const actes={
     coller,autre(){projet=null;tour++;if($('#lr-coller'))colle='';$('#lr-projet').replaceChildren();$('#lr-choix').hidden=false},
@@ -410,11 +414,13 @@ const Livres=(()=>{
     vitesse(_,b){const v=[1,1.25,1.5,.75],a=lecture.audio;a.playbackRate=v[(v.indexOf(a.playbackRate)+1)%v.length];b.textContent=String(a.playbackRate).replace('.',',')+'×'},
     async 'sans-audio'(){const f=lecture.f;lecture.audio?.pause();lecture.audio=null;delete f.audio;await M.oter(f,'audio');$('#lr-audio').replaceChildren();modifier()},
     supprimer(){$('#lr-sur').innerHTML=`<div class="lr-sur"><p>Supprimer « ${e(lecture.f.titre)} » ? Ses signets et ses notes partent aussi.</p><div class="t-control">${bouton('oublier:'+lecture.f.id,'corbeille','Supprimer','lr-oui')}<button type="button" data-lr="modifier">Garder</button></div></div>`;$('#lr-sur').scrollIntoView({block:'nearest'})},
-    async oublier(id){await M.supprimer(id);fiches.delete(id);if(lecture)lecture.change=false;location.replace('#livres');notice('Livre supprimé.')}
+    // La feuille rend d'abord son pas, puis on retrouve l'étagère d'où l'on venait ; ouvert d'ailleurs, le livre lui laisse sa place. Retour ne ramène pas à un livre qui n'est plus là.
+    async oublier(id){await M.supprimer(id);fiches.delete(id);if(lecture)lecture.change=false;const partir=()=>{if(range())history.back();else if(location.hash.startsWith('#livres/'+id))location.replace('#livres')};history.state?.livres?addEventListener('popstate',partir,{once:true}):partir();fermer();notice('Livre supprimé.')}
   };
   // Seules nos propres phrases sont montrées : une erreur du moteur est en anglais et ne dit rien au lecteur.
   const signaler=err=>{if(err)notice(err.name==='Error'&&err.message||'Cela n’a pas marché. Réessaie.')};
   main.addEventListener('click',ev=>{
+    const lien=ev.target.closest('a[href^="#livres/"]');if(lien&&location.hash==='#livres')ouverte=lien.getAttribute('href');
     const b=ev.target.closest('[data-lr]');
     if(b){
       const [nom,...x]=b.dataset.lr.split(':');
@@ -467,6 +473,8 @@ const Livres=(()=>{
     if(p!=='livres'||id!=='ajouter')demande=null;
     if(premier){premier=false;reprendre().catch(()=>{})}
     if(p==='home'&&!Famille.on())accueil().catch(()=>{});
+    if(ouverte===location.hash)rangs.set(history.state?.pas,ouverte);
+    ouverte='';
     if(p!=='livres')return;
     if(!id)charger().then(etagere).catch(err=>{const z=$('#lr-etagere');if(z)z.innerHTML=`<p class="lr-erreur" role="alert">${e(err.message)}</p>`});
     else if(id!=='ajouter')ouvrir(id,Number(ecran().suite[1])).catch(signaler);

@@ -109,6 +109,10 @@ jobs:
         run: |
           pip install playwright==1.52.0
           python -m playwright install --with-deps chromium
+          # Les polices d'un téléphone, à part : seule la recette de l'application s'en sert (edition/polices-essai.conf).
+          polices="${XDG_DATA_HOME:-$HOME/.local/share}/turath-polices"
+          mkdir -p "$polices"
+          (cd "$polices" && apt-get download -qq fonts-roboto-unhinted fonts-noto-core && for d in *.deb; do dpkg -x "$d" .; done)
           python browser_prayer.py
       - name: Khatm Kamil, page des participants et serveur Wi-Fi local
         working-directory: server/android/kamil

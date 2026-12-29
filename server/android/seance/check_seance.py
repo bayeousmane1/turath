@@ -470,6 +470,17 @@ def check_seance(browser, route, entry, width, height, capture):
         lisible(p, '.sn-raccourci', (theme, 'accueil de l’application', width))
     poser_theme(p, THEMES[0])
     capture(p, f'sn-maison-{width}')
+    # Une étape lancée puis oubliée ne reste pas « en ce moment » : treize heures après le dernier geste, l'accueil et la liste n'en parlent plus.
+    vieillir = "h=>{const m=JSON.parse(localStorage.getItem('turath.seance.1'));for(const x of m.miennes)x.maj-=h*36e5;localStorage.setItem('turath.seance.1',JSON.stringify(m))}"
+    for heures, encore in ((11, True), (2, False)):
+        js(vieillir, heures)
+        p.reload()
+        p.wait_for_selector('.daily-hero')
+        assert ('En ce moment' in p.locator('#main').inner_text()) == encore, (heures, encore)
+    aller('#seance', "!!document.querySelector('#sn-miennes .sn-carte')")
+    assert 'En ce moment' not in texte('#sn-miennes')
+    js(vieillir, -13)
+    p.reload()
     aller('#trouver', "!!document.querySelector('#t-query')")
     p.fill('#t-query', 'jardins')
     assert attendre(p, f"!!document.querySelector('#t-out a[href=\"#seance/{ident}\"]')"), texte('#t-out')

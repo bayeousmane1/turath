@@ -43,7 +43,8 @@ def place_gardee(browser, route, entry, width, height):
     page.goto(entry + '#kamil')
     bornes = json.loads((HERE / 'bornes.json').read_text())['hafs']['juz']
     code = page.evaluate('d=>__km.serveur("new",d)', {'admin': jeton('chef'), 't': 'Kamil du Daara', 'r': 'h', 'm': 'juz', 's': bornes, 'g': 1, 'i': 0})['c']
-    page.locator('#km-c').fill(code)
+    # Un code lu à voix haute s'écrit souvent « ABC DEF » : l'espace ne compte pas, et la dernière lettre a sa place.
+    page.locator('#km-c').press_sequentially(code[:3] + ' ' + code[3:])
     page.get_by_role('button', name='Rejoindre').click()
     page.locator('.km [data-k="prendre"]').first.click()
     page.wait_for_selector('#km-texte [data-i]')
@@ -209,6 +210,11 @@ def check_kamil(browser, route, entry, width, height, capture):
     assert re.sub('\\s*۝[٠-٩]+\\s*$', '', lu).strip() == attendu.strip(), (lu[:80], attendu[:80])
     taille = page.evaluate("getComputedStyle(document.querySelector('#km-texte [data-i]')).fontSize")
     geste('taille:1')
+    # Le mot le plus long du Coran (4:75) fait 5,07 fois la hauteur des lettres : il tient sur une ligne, à la plus grande taille et en affichage agrandi.
+    if width < 500:
+        page.evaluate("()=>{const h=document.documentElement;h.classList.add('lv-zoom');h.style.setProperty('--lv-zoom','1.5');const t=document.querySelector('#km-texte').dataset;window.__t0=t.t;t.t=6}")
+        assert page.evaluate("(()=>{const e=document.querySelector('.kl-texte');return e.clientWidth/parseFloat(getComputedStyle(e).fontSize)})()") > 5.1
+        page.evaluate("()=>{const h=document.documentElement;h.classList.remove('lv-zoom');h.style.removeProperty('--lv-zoom');document.querySelector('#km-texte').dataset.t=__t0}")
     assert page.evaluate("getComputedStyle(document.querySelector('#km-texte [data-i]')).fontSize") != taille
     vue('lire')
     geste('termine')

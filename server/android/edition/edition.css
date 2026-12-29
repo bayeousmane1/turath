@@ -244,7 +244,7 @@ body[data-space=direct] .live-shell summary{color:#f4dfb1;min-height:44px;paddin
 .live-shell .t-adjust{margin:0 auto 10px;padding:8px 14px;border:1px solid #42675e;border-radius:14px}
 .live-reader-focus .t-adjust,.live-prayer .t-adjust,.live-prayer .t-meter:not([hidden]){display:none}
 body[data-space=direct] .live-reader-tools{justify-content:center}
-body[data-space=direct] .live-reader-tools button{border-radius:24px;padding:10px 15px}
+body[data-space=direct] .live-reader-tools button{min-width:44px;border-radius:24px;padding:10px 15px}
 body[data-space=direct] .live-controls{flex-wrap:wrap}
 body[data-space=direct] .live-shell:not(.live-active) .live-reader-tools{margin-bottom:8px}
 body[data-space=direct] .live-shell .live-empty{padding-block:15px;margin-bottom:10px}

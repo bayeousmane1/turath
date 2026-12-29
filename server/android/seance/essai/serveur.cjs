@@ -2,7 +2,7 @@
    /coupe?1 simule une coupure de réseau, /coupe?0 la rétablit. /k/ et /d/ tiennent lieu des pages du Kamil et du Dollu. */
 const http=require('http'),fs=require('fs'),path=require('path'),C=require('../coeur.js'),Q=C.serveur,SITE=path.resolve(__dirname,'../../../../docs/s');
 const salles={},par={},vus={};let coupe=false,n=0;
-const CODES=['SNA234','SNB345','SNC456','SND567','SNE678','SNF789','SNG892','SNH923'];
+const CODES=['SNA234','SNB345','SNC456','SND567','SNE678','SNF789','SNG892','SNH923','SNJ234','SNK345'];
 function api(a,d){
  const la=c=>(vus[c]||new Set()).size;
  if(a==='new'){if(par[d.admin])return{...Q.etat(salles[par[d.admin]],true),vus:la(par[d.admin])};const s=Q.creer(d,CODES[n]);if(s.e)return s;n++;salles[s.c]=s;par[d.admin]=s.c;return{...Q.etat(s,true),vus:0}}

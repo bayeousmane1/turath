@@ -109,7 +109,7 @@ const miennes=(e=1)=>{const p=(S.file||[]).map(f=>f.d.n+':'+f.d.a);return(S.k&&S
 function dessiner(){
  if(tv)return tele();
  if(vue==='lecture')return dessinerLecture();
- if(vue==='absent'||!code)return cadre('absent',`<main class="seul">${KV.badge('ق','grand')}<h1>Khatm Kamil</h1>${code&&vue==='absent'?`<p>${t('absent')}</p>`:''}<form id="saisie"><label>${t('code')}<input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required></label><button class="k-or">${t('ouvrir')}</button></form></main>`);
+ if(vue==='absent'||!code)return cadre('absent',`<main class="seul">${KV.badge('ق','grand')}<h1>Khatm Kamil</h1>${code&&vue==='absent'?`<p>${t('absent')}</p>`:''}<form id="saisie"><label>${t('code')}<input name="c" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required></label><button class="k-or">${t('ouvrir')}</button></form></main>`);
  const k=S.k;
  // Ouverture qui dure : au bout de quelques secondes la page dit pourquoi et propose de réessayer, au lieu de tourner sans un mot.
  if(!k){cadre('charge',`<main class="seul"><div class="tourne">${KV.badge('')}</div><div id="patience" aria-live="polite"></div></main>`);return zone('patience',lent?`<p>${t(echec>0?'reseau':'foule')}</p>${bouton('reessayer',t('reessayer'),'k-contour')}`:'<p>Khatm Kamil</p>')}

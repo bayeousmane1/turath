@@ -66,12 +66,12 @@ test('quand : une date, ou la prochaine fois d’un rendez-vous de chaque semain
  assert.equal(S.quand(base({d:'',j:5}),new Date(2026,11,31,23,59).getTime()).jour,'2027-01-01');
  assert.equal(S.quand(base({d:''}),jeudi),null);
 });
-test('l’étape en cours s’efface une fois la date passée',()=>{
+test('l’étape en cours s’efface trois jours après la date',()=>{
  const f=base({d:'2026-12-31'}),id=f.e[1].id,le=(j,h,m)=>new Date(2026,11,j,h,m).getTime();
  assert.equal(S.encours(f,id,le(30,20,0)),1);assert.equal(S.encours(f,id,le(31,23,59)),1);
- // Une veillée qui passe minuit garde son étape ; le lendemain midi, elle est finie, même si personne ne l’a dit.
- assert.equal(S.encours(f,id,le(32,0,30)),1);assert.equal(S.encours(f,id,le(32,11,59)),1);
- assert.equal(S.encours(f,id,le(32,12,1)),-1);assert.equal(S.encours(f,id,le(41,20,0)),-1);
+ // Une veillée qui passe minuit, ou une rencontre de plusieurs jours, garde son étape ; ensuite elle est finie, même si personne ne l’a dit.
+ assert.equal(S.encours(f,id,le(32,0,30)),1);assert.equal(S.encours(f,id,le(33,15,0)),1);assert.equal(S.encours(f,id,le(34,23,59)),1);
+ assert.equal(S.encours(f,id,le(35,0,1)),-1);assert.equal(S.encours(f,id,le(41,20,0)),-1);
  assert.equal(S.encours(f,'',le(31,21,0)),-1);
  // Chaque semaine, ou sans date : rien ne permet de dire qu’elle est finie.
  assert.equal(S.encours(base({d:'',j:4}),id,le(41,20,0)),1);assert.equal(S.encours(base({d:''}),id,le(41,20,0)),1);

@@ -146,6 +146,11 @@ def check_dollu(browser, route, entry, width, height, capture):
     for j in (5, 0):
         p.locator(f'#dl [data-do="jour"][data-j="{j}"]').click()
         assert attendre(p, f"document.querySelector('#dl [data-do=jour][data-j=\"{j}\"]').getAttribute('aria-pressed')==='true'")
+    if width < 500:
+        # Sur le plus petit des téléphones, les sept jours tiennent encore d'un bord à l'autre.
+        p.set_viewport_size(dict(width=320, height=height))
+        tient('les sept jours, à 320 px de large')
+        p.set_viewport_size(dict(width=width, height=height))
     geste('heures')
     p.fill('#dl-dialogue input[name=h0]', '06:00')
     p.fill('#dl-dialogue input[name=h1]', '20:30')
@@ -290,6 +295,16 @@ def check_dollu(browser, route, entry, width, height, capture):
     geste('nouvelle', n=0)
     p.fill('#dl-dialogue input[name=t]', 'Partage du cercle')
     p.locator('#dl-dialogue form button').click()
+    p.wait_for_selector('#dl-dialogue [data-form="titre"]')
+    # La feuille « Ajouter » s'ouvre sur la distribution qui vient de naître. Retour la referme et y reste ; un second revient à la liste.
+    neuve = js('location.hash')
+    assert neuve.startswith('#dollu/partages/') and texte('.dl-heros h2') == 'Partage du cercle', (neuve, texte('.dl-heros'))
+    retour(p, '#dl-dialogue')
+    p.go_back()
+    assert attendre(p, "location.hash==='#dollu/partages'")
+    p.goto(entry + neuve)
+    p.wait_for_selector('.dl-heros')
+    geste('ajouter')
     # Un titre seul, à réciter 4 fois ; puis un PDF, 3 fois.
     p.wait_for_selector('#dl-dialogue [data-form="titre"]')
     for _ in range(3):
@@ -417,6 +432,15 @@ def check_dollu(browser, route, entry, width, height, capture):
     p.reload()
     p.wait_for_selector('.dl-heros')
     assert 'Veillée du quartier' in texte('.dl-heros') and '1 / 5 récitations' in texte('.dl-heros')
+    # Une distribution de plus : c'est elle que l'on voit, et non la première.
+    p.goto(entry + '#dollu/partages')
+    geste('nouvelle', n=0)
+    p.fill('#dl-dialogue input[name=t]', 'Soirée de clôture')
+    p.locator('#dl-dialogue input[value="local"]').check()
+    p.locator('#dl-dialogue form button').click()
+    p.wait_for_selector('#dl-dialogue [data-form="titre"]')
+    assert attendre(p, "document.querySelector('.dl-heros h2').textContent==='Soirée de clôture'") and js('location.hash').startswith('#dollu/partages/')
+    retour(p, '#dl-dialogue')
     p.goto(entry + '#dollu')
     p.wait_for_selector('.dl-heros h2')
     assert 'Recueil <b>du</b> jeudi' == texte('.dl-heros h2') and texte('#dl .dl-heures') == '06:00 · 20:30'

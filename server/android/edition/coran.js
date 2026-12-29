@@ -20,19 +20,17 @@ function ambiance(){return state.prefs.theme==='auto'?document.documentElement.d
 function teindre(){for(const x of document.querySelectorAll('#quran-space,#q-modal')){x.classList.remove('q-night','q-ivory','q-emerald','q-lapis');x.classList.add('q-'+ambiance())}}
 /* Une feuille ouverte prend un pas d'historique : le retour arrière d'Android la referme, au lieu de quitter la sourate.
    Elle renaît à chaque écran : on la retrouve par son nom. Dans le Mushaf, elle s'ouvre sur la fiche du verset, qui a déjà son pas : elle n'en prend pas. */
-let pasF=null,sous=null;
+let pasF=null,pasV=null,gardien=null;
 function feuilles(pasDeFeuille){
- pasF=pasDeFeuille('coran',{get open(){return !!$('#q-modal')?.open},close(){$('#q-modal')?.close()}});
+ gardien=pasDeFeuille;
+ pasF=gardien('coran',{get open(){return !!$('#q-modal')?.open},close(){$('#q-modal')?.close()}});
  document.addEventListener('close',ev=>{if(ev.target.id==='q-modal')pasF.rendre()},true);
- // Le pas rendu, l'adresse rattrape le verset où la lecture est arrivée entre-temps. Elle attend la fin de ce retour :
- // toute feuille, même créée plus tard (la carte à partager), le reconnaît d'abord à l'adresse où elle avait pris son pas, et se referme.
- addEventListener('popstate',()=>setTimeout(()=>{if(reader&&sous===location.hash&&!tenu()){sous=null;adresser()}}));
- addEventListener('hashchange',()=>{sous=null});
+ // Affichage « Page » : la fiche d'un verset se referme elle aussi au retour arrière, au lieu de quitter la sourate.
+ pasV=gardien('fiche',{get open(){return fiche},close(){fermerFiche()}});
 }
-/* L'adresse suit le verset. Tant qu'un pas est tenu au-dessus du lecteur (une feuille, une carte à partager, le menu), elle attend :
-   ce pas est à l'adresse où il a été pris, et c'est là qu'il est rendu. */
-const tenu=()=>['coran','carte','menu'].some(k=>history.state?.[k]);
-function adresser(etat=history.state){if(tenu())sous=location.hash;else history.replaceState(etat,'','#quran/'+vAt(selected).key)}
+/* L'adresse suit le verset ; le même gardien la fait attendre tant qu'une feuille est ouverte, et la retrouve au retour d'un autre écran. */
+const adresser=etat=>gardien.suivre('#quran/'+vAt(selected).key,etat);
+const repris=id=>location.hash==='#quran/'+id?gardien.reprise().slice(7):id;
 /* Ce que la coque demande au Coran : où l'on en est, ce que l'on a gardé, ce que l'on cherche. */
 function reading(){let started=false;try{started=!!localStorage.getItem(key)}catch{}return {current:vKey(state.last),corpus:getCorpus(),started}}
 function recherche(mots){const c=getCorpus(),q=mots.trim(),l=Q.latin(q),a=/\p{Script=Arabic}/u.test(q)&&Q.norm(q);return {sourates:c.data.surahs.filter(s=>String(s.id)===q||l&&Q.latin(s.name+' '+s.fr).includes(l)||a&&Q.norm(s.ar).includes(a)).slice(0,12),versets:c.search(q,80)}}

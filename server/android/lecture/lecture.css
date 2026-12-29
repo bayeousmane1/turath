@@ -73,11 +73,12 @@
 .ql .q-verse .ql-pause,.ql .q-playing:not(.ql-en-pause) .ql-lire{display:none}
 .ql .q-playing:not(.ql-en-pause) .ql-pause{display:grid}
 @media(hover:hover){.ql .q-verse-gestes button:hover,.ql .ql-rond:hover{background:var(--q-strong)}}
-.ql .q-ar{margin:8px 0 4px!important;color:var(--q-ink);font-family:TC,"Scheherazade New","Noto Naskh Arabic","Amiri",serif;font-size:min(var(--q-size),11.4vw);line-height:2.05;text-align:center;text-wrap:pretty;letter-spacing:0}
+/* À la plus grande taille aussi, un mot du Coran reste entier : le plus long (4:75, « وَٱلْمُسْتَضْعَفِينَ ») fait 5,07 fois la hauteur des lettres, et tient dans la ligne. */
+.ql .q-ar{margin:8px 0 4px!important;color:var(--q-ink);font-family:TC,"Scheherazade New","Noto Naskh Arabic","Amiri",serif;font-size:min(var(--q-size),11.4vw,(100vw/var(--lv-zoom,1) - 2*clamp(14px,3.4vw,30px) - 2*clamp(8px,2.6vw,22px) - 6px)/(5.15*var(--lv-texte,1)));line-height:2.05;text-align:center;text-wrap:pretty;letter-spacing:0}
 .ql .q-ayah-number{color:var(--q-gold);white-space:nowrap}
 /* Sur un téléphone, la même taille choisie s'affiche un peu plus fin : la basmala tient sur une ligne. */
-@media(max-width:430px){.ql .q-verse .q-ar{font-size:calc(var(--q-size)*.92)}}
-@media(max-width:375px){.ql .q-verse .q-ar{font-size:calc(var(--q-size)*.86)}}
+@media(max-width:430px){.ql .q-verse .q-ar{font-size:min(var(--q-size)*.92,(100vw/var(--lv-zoom,1) - 54px)/(5.2*var(--lv-texte,1)))}}
+@media(max-width:375px){.ql .q-verse .q-ar{font-size:min(var(--q-size)*.86,(100vw/var(--lv-zoom,1) - 54px)/(5.2*var(--lv-texte,1)))}}
 .ql .q-fr{max-width:37em;margin:4px auto 0!important;color:var(--q-ink);color:color-mix(in srgb,var(--q-ink) 86%,var(--q-bg));font-size:1.02rem;font-weight:450;line-height:1.65;text-align:center;text-wrap:pretty}
 .ql .q-ph{max-width:37em;margin:8px auto 0!important;text-align:center}
 /* Les deux gestes du verset courant chevauchent le bas de sa carte : rien ne bouge quand on change de verset. */
@@ -97,8 +98,10 @@
 
 /* La page de texte, à la façon d'une page du mushaf. */
 .ql .q-page-text{margin:6px 0 30px;padding:16px clamp(12px,3.6vw,26px);border:1px solid var(--q-line);border-radius:20px;background:var(--q-panel);line-height:2.25;text-align:justify}
-.ql .q-page-text button{display:inline;min-height:0;padding:0 3px;border:0;border-radius:8px;background:none;color:var(--q-ink);font:400 min(var(--q-size),10.4vw)/2.25 TC,"Scheherazade New","Noto Naskh Arabic","Amiri",serif;text-align:right}
+.ql .q-page-text button{display:inline;min-height:0;padding:0 3px;border:0;border-radius:8px;background:none;color:var(--q-ink);font:400 min(var(--q-size),10.4vw,(100vw/var(--lv-zoom,1) - 2*clamp(14px,3.4vw,30px) - 2*clamp(12px,3.6vw,26px) - 10px)/(5.15*var(--lv-texte,1)))/2.25 TC,"Scheherazade New","Noto Naskh Arabic","Amiri",serif;text-align:right}
 .ql .q-page-text .q-page-active{background:var(--q-strong);color:var(--q-accent)}
+/* À côté du menu, la ligne a 230 px de moins. */
+@media(min-width:901px){.ql .q-ar{font-size:min(var(--q-size),(100vw/var(--lv-zoom,1) - 230px - 2*clamp(14px,3.4vw,30px) - 2*clamp(8px,2.6vw,22px) - 6px)/(5.15*var(--lv-texte,1)))}.ql .q-page-text button{font-size:min(var(--q-size),(100vw/var(--lv-zoom,1) - 230px - 2*clamp(14px,3.4vw,30px) - 2*clamp(12px,3.6vw,26px) - 10px)/(5.15*var(--lv-texte,1)))}}
 .ql .q-page-text button span{color:var(--q-gold);font-size:1em}
 .ql .q-page-chapter{margin:.4rem 0;padding:.3rem .5rem;border-block:1px solid var(--ql-or);color:var(--q-gold);font:400 1.5rem/1.7 TC,"Scheherazade New","Noto Naskh Arabic",serif;text-align:center}
 .ql .q-page-chapter p{margin:0;color:var(--q-gold);font-size:1.25rem}
@@ -109,7 +112,7 @@
 .ql[data-mode=page] .q-verse .q-ar{display:none}
 .ql[data-mode=page] .q-verse{padding-bottom:14px}
 .ql[data-mode=page] .q-verse-actions{position:static;margin:14px 0 0}
-.ql .ql-fermer{display:none}
+.ql .q-verse-gestes .ql-fermer{display:none}
 .ql.ql-apercu .q-verse{position:sticky;bottom:calc(var(--ql-barre) + var(--ql-lecteur));z-index:10;max-height:calc(min(44dvh,420px)/var(--lv-zoom,1));overflow:auto;overscroll-behavior:contain;background:var(--q-panel);border-color:var(--q-line);border-left-color:var(--q-accent);box-shadow:0 -14px 40px -18px var(--ql-ombre),0 18px 36px -28px var(--ql-ombre);animation:ql-monte .22s ease-out}
 .ql.ql-apercu .q-verse .ql-fermer{display:grid}
 .ql.ql-apercu .q-page-text button{scroll-margin-bottom:calc(var(--ql-fiche,min(44dvh,420px)) + var(--ql-barre) + var(--ql-lecteur) + 14px)}
@@ -180,7 +183,7 @@ body:has(.ql-pied) .status{bottom:calc(152px + env(safe-area-inset-bottom))!impo
 @media(min-width:901px){body:has(.ql-pied) .status{bottom:110px!important}}
 
 /* Écoute immersive : trois grands versets, celui que l'on entend au milieu. */
-.ql .q-immersive-card .q-ar{font-size:clamp(31px,7vw,56px)}
+.ql .q-immersive-card .q-ar{font-size:min(clamp(31px,7vw,56px),(100vw/var(--lv-zoom,1) - 60px)/(5.15*var(--lv-texte,1)))}
 
 /* Les feuilles : la sourate, l'affichage, l'écoute, le récitant. Elles montent du bas sur un téléphone. */
 .q-modal:has(.ql-feuille){width:min(560px,100%);max-width:100%}

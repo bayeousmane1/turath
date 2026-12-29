@@ -17,11 +17,13 @@ import threading
 import time
 import http.server
 from pathlib import Path
+from types import SimpleNamespace
 
 ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'livres'), str(ICI.parent / 'lecture'), str(ICI.parent / 'edition')]
 import edition  # noqa: E402
 from check_famille import MOTS, RUBRIQUES  # noqa: E402
+from check_feuilles import PAGE as FEUILLES, check_feuilles  # noqa: E402
 from check_lecture import RANGE  # noqa: E402
 from check_livres import pdf  # noqa: E402
 from check_web import Site  # noqa: E402
@@ -56,7 +58,7 @@ def main(args):
     if captures:
         captures.mkdir(parents=True, exist_ok=True)
     assert shutil.which('WebKitWebDriver') and shutil.which('Xvfb'), 'Il manque le moteur de Safari : apt-get install webkit2gtk-driver xvfb'
-    web, cadre = base / 'web-essai-webkit', base / 'web-essai-cadre'
+    web, cadre, petite = base / 'web-essai-webkit', base / 'web-essai-cadre', base / 'web-essai-feuilles'
     serveur = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)
     site = f'http://127.0.0.1:{serveur.server_address[1]}/'
     edition.construire(base, site, web)
@@ -266,6 +268,18 @@ def main(args):
         v = w.js(VU)
         assert not v['err'] and not v['csp'] and v['large'] <= 1, ('l’écran de la mosquée', v)
         photo('prieres-mosquee')
+        # Un écran fait pour être lu de loin a ses propres tailles : agrandi ou non, tout y reste au même endroit.
+        def mur():
+            w.js("location.hash='#prieres/ecran'")
+            w.attendre("!!document.querySelector('#pr-mur #pr-montre')")
+            time.sleep(.6)
+            return w.js("return ['#pr-mur','.pr-mur ol','.pr-mur li:last-child','.pr-mur-b'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})")
+        avant = mur()
+        agrandir('1.5')
+        apres = mur()
+        photo('prieres-mosquee-agrandie')
+        agrandir('1')
+        assert all(abs(a - b) <= 2 for x, y in zip(avant, apres) for a, b in zip(x, y)), ('l’écran de la mosquée en affichage agrandi', avant, apres)
         w.js("location.hash='#prieres'")
         w.attendre("!!document.querySelector('#pr-jour')")
         # Le ciel est un dessin SVG posé sur une toile : si ce moteur la disait « souillée », aucune image ne pourrait en sortir.
@@ -283,6 +297,7 @@ def main(args):
         v = w.js(VU)
         assert not v['err'] and not v['csp'], ('l’image des heures', v)
         w.js("document.querySelector('.ca-feuille [data-ca=fermer]').click()")
+        lieu = w.js("return localStorage.getItem('turath.prieres.1')")
         w.js("localStorage.removeItem('turath.prieres.1');localStorage.removeItem('turath.prieres.vu')")
 
         # ── Hors connexion : le mode se met en place et tout finit rangé, fichier par fichier ──
@@ -303,7 +318,7 @@ def main(args):
         (cadre / 'index.html').write_text('<!doctype html><meta charset="utf-8"><title>iPhone</title><style>body{margin:0}iframe{display:block;border:0;width:390px;height:763px}</style>'
                                           '<iframe id="tel" src="/app/"></iframe>', encoding='utf-8')
         Site.racines['/cadre/'] = cadre
-        w.js("localStorage.setItem('turath.affichage.1',JSON.stringify({zoom:1.5}))")
+        w.js("localStorage.setItem('turath.affichage.1',JSON.stringify({zoom:1.5}));localStorage.setItem('turath.prieres.1',arguments[0])", lieu)
         w.aller(site + 'cadre/')
         w.s('POST', '/frame', {'id': w.s('POST', '/element', {'using': 'css selector', 'value': '#tel'})})
         w.attendre("!!document.querySelector('#main h1,#main h2')&&!!window.TurathWeb&&document.documentElement.classList.contains('lv-zoom')")
@@ -318,6 +333,33 @@ def main(args):
                   return{bas:B('.live-garde').bottom-B('.mobile-nav').top,mot:Math.max(...[...r.getClientRects()].map(x=>x.width))/m.getBoundingClientRect().width}""")
                 assert abs(g['bas']) <= 8 and g['mot'] < .85, ('Direct, affichage agrandi sur iPhone', g)
                 photo('direct-agrandi')
+            if rubrique == 'prieres':  # sans cloche ici : toutes les heures du jour s'arrêtent au même bord, le lever du soleil aussi
+                bords = w.js("return [...document.querySelectorAll('.pr-l-heure')].map(e=>{const r=document.createRange();r.selectNodeContents(e);return Math.round(r.getBoundingClientRect().right)})")
+                assert len(bords) >= 6 and max(bords) - min(bords) <= 1, ('heures de prière, affichage agrandi sur iPhone', bords)
+        # « Écoute & Trajet » en grand écran a ses propres tailles : agrandi ou non, ses trois boutons restent ronds et de la même taille.
+        w.js("location.hash='#ecoute'")
+        w.attendre("!!document.querySelector('.ec-une [data-ec=\"feuille:ajout:sourates\"]')")
+        w.js(toucher, '.ec-une [data-ec="feuille:ajout:sourates"]')
+        w.attendre("!!document.querySelector('#ec-feuille [data-ec=\"ajout-s:112\"]')")
+        w.js(toucher, '#ec-feuille [data-ec="ajout-s:112"]')
+        def volant():
+            w.js("location.hash='#ecoute/grand'")
+            w.attendre("!!document.querySelector('.ec-plein .ec-jouer')&&!document.querySelector('dialog[open]')")
+            time.sleep(.5)
+            return w.js("return [...document.querySelectorAll('.ec-plein .ec-touches button')].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height].map(Math.round)})")
+        agrandis = volant()
+        photo('ecoute-agrandie')
+        agrandir('1')
+        normaux = volant()
+        assert len(agrandis) == 3 and all(abs(l - h) <= 1 for l, h in agrandis) and all(abs(a - b) <= 2 for x, y in zip(agrandis, normaux) for a, b in zip(x, y)), ('Écoute & Trajet, affichage agrandi sur iPhone', agrandis, normaux)
+        w.s('POST', '/frame', {'id': None})
+
+        # ── Les feuilles et le retour arrière : le geste de l'iPhone qui revient d'un écran referme la feuille du dessus, et rien d'autre ──
+        petite.mkdir(exist_ok=True)
+        (petite / 'index.html').write_text(FEUILLES, encoding='utf-8')
+        Site.racines['/feuilles/'] = petite
+        check_feuilles(SimpleNamespace(goto=w.aller, evaluate=lambda c: w.js('return ' + c), wait_for_timeout=lambda ms: time.sleep(ms / 1000)),
+                       lambda n: f'{site}feuilles/?{n}', 25)
         moyens = w.js(MOYENS)
         print('moteur :', w.caps.get('browserName'), w.caps.get('browserVersion'), '| fenêtre :', largeur, 'px')
         print('moyens de ce moteur sur Linux (ceux de l’iPhone diffèrent) :', json.dumps(moyens, ensure_ascii=False, sort_keys=True))
@@ -327,6 +369,7 @@ def main(args):
         serveur.shutdown()
         shutil.rmtree(web, ignore_errors=True)
         shutil.rmtree(cadre, ignore_errors=True)
+        shutil.rmtree(petite, ignore_errors=True)
 
 
 if __name__ == '__main__':

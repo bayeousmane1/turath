@@ -34,7 +34,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Livres et khassaïdes** | Tes textes à toi : PDF, Word, EPUB, texte ou photos de pages. Lecture simple, signets, notes, récitation jointe. |
 | **Favoris et notes** | Tout ce que tu as gardé au même endroit, et un seul fichier pour sauvegarder ou restaurer. |
 | **Tawfeex** | L'espace d'échanges : questions et réponses classées par utilité, partages en photo, en voix ou en vidéo, Marché par rayons, messages, avis, modération. On y lit sans compte. |
-| **Accessibilité** | Affichage basse vision, mode familial, comptage avec les touches de volume. |
+| **Accessibilité** | Affichage basse vision, taille de police du téléphone suivie, mode familial, comptage avec les touches de volume. |
 
 ![Khatm Kamil : le QR code, le suivi de l'organisateur, les parts libres et la lecture d'un participant](docs/images/kamil.jpg)
 

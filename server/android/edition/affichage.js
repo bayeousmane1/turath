@@ -6,10 +6,20 @@ const Affichage=(()=>{
       return {zoom:SIZES.some(([v])=>v===x.zoom)?x.zoom:1,contrast:!!x.contrast,bold:!!x.bold};
     }catch{return {zoom:1,contrast:false,bold:false}}
   }
+  /* Un téléphone réglé en grands caractères grossit les lettres de la page sans agrandir le reste : il y a moins de place pour les
+     mêmes mots. On mesure de combien, une fois. Les écrans prennent alors le rangement de l'affichage agrandi, et les plus grandes
+     lettres du Coran en tiennent compte, pour que chaque mot y reste entier (lecture.css, kamil.css). */
+  const TEXTE=(()=>{
+    const h=document.documentElement,e=document.createElement('i');
+    e.style.fontSize='100px';h.append(e);
+    const fois=Math.round(parseFloat(getComputedStyle(e).fontSize))/100;
+    e.remove();return fois||1;
+  })();
   function apply(v=read()){
     const h=document.documentElement;
     h.style.setProperty('--lv-zoom',String(v.zoom));
-    h.classList.toggle('lv-zoom',v.zoom!==1);
+    if(TEXTE>1)h.style.setProperty('--lv-texte',String(TEXTE));
+    h.classList.toggle('lv-zoom',v.zoom!==1||TEXTE>=1.25);
     h.classList.toggle('lv-contrast',v.contrast);
     h.classList.toggle('lv-bold',v.bold);
   }

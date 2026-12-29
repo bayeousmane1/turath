@@ -28,10 +28,22 @@ def app(s):
 
 
 def voix(s):
-    """Le micro de l'Apprentissage : un découpage aux respirations, l'heure de chaque fenêtre et de chaque mot. Le Direct ne change pas."""
-    s = once(s, 'session=new Session(reply);', 'session=new Session(reply,obj.optBoolean("suivi",false));')
-    # Le bouton ne s'appelle « Démarrer » que dans le Direct.
-    s = once(s, 'puis appuie de nouveau sur Démarrer.', 'puis touche de nouveau le bouton.')
+    """Le micro : l'accord au premier appui ; et pour l'Apprentissage, un découpage aux respirations, l'heure de chaque fenêtre et de chaque mot."""
+    # Le premier appui : Android demande l'accord, et l'écoute part d'elle-même au oui (voir MicroAccord).
+    s = once(s, 'if(activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){activity.requestPermissions('
+                'new String[]{Manifest.permission.RECORD_AUDIO},62);send(reply,"error","Autorise le microphone, puis appuie de nouveau sur Démarrer.",false);return;}',
+             'final boolean suivi=obj.optBoolean("suivi",false);'
+             'if(!accord.donne()){accord.demander(()->{if(onLive())ouvrir(reply,suivi);else send(reply,"end","",false);},m->send(reply,"error",m,false));return;}')
+    s = once(s, 'if(session!=null){send(reply,"error","Une session est déjà active.",false);return;}', 'ouvrir(reply,suivi);')
+    s = once(s, 'session=new Session(reply);web.setKeepScreenOn(true);session.start();', '')
+    s = once(s, 'if("stop".equals(action)){stop();return;}', 'if("stop".equals(action)){accord.oublier();stop();return;}')
+    s = once(s, 'if("finish".equals(action)){', 'if("finish".equals(action)){accord.oublier();')
+    s = once(s, 'public NativeQuranVoice(Activity a,WebView w){activity=a;web=w;}',
+             'private final MicroAccord accord;\n    public NativeQuranVoice(Activity a,WebView w){activity=a;web=w;accord=new MicroAccord(a);}\n'
+             '    void permission(int req){accord.permission(req);}\n'
+             '    private void ouvrir(JavaScriptReplyProxy reply,boolean suivi){\n'
+             '        if(session!=null){send(reply,"error","Une session est déjà active.",false);return;}\n'
+             '        session=new Session(reply,suivi);web.setKeepScreenOn(true);session.start();\n    }')
     s = once(s, 'Session(JavaScriptReplyProxy r){reply=r;}', 'final boolean suivi; Session(JavaScriptReplyProxy r,boolean s){reply=r;suivi=s;}')
     s = once(s, 'AudioWindow window=new AudioWindow();', 'AudioWindow window=new AudioWindow();if(suivi)window=new SuiviWindow();')
     s = once(s, 'if(running.get())reportResult(this,text,chunk,android.os.SystemClock.elapsedRealtime()-t0);',
@@ -59,8 +71,9 @@ def fenetre(s):
 
 
 def activite(s):
-    """Les récitants de l'Apprentissage : sept voix en Hafs, trois en Warsh, un fichier par verset et rien d'autre."""
+    """La réponse à la question du micro ; et les récitants de l'Apprentissage : sept voix en Hafs, trois en Warsh, un fichier par verset et rien d'autre."""
     avant = '("verses.quran.foundation".equals(u.getHost())&&u.getPath().matches("/(Alafasy/mp3|AbdulBaset/Mujawwad/mp3)/[0-9]{6}\\\\.mp3"))'
+    s = once(s, 'super.onRequestPermissionsResult(req,names,grants);', 'super.onRequestPermissionsResult(req,names,grants);if(quranVoice!=null)quranVoice.permission(req);')
     return once(s, avant, f'("verses.quran.foundation".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("/({VOIX_HAFS})/[0-9]{{6}}\\\\.mp3"))'
                 f'||("everyayah.com".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("/data/warsh/({VOIX_WARSH})/[0-9]{{6}}\\\\.mp3"))')
 
@@ -68,14 +81,14 @@ def activite(s):
 def main():
     root = Path(sys.argv[1]).resolve()
     assert (root / 'dist/kamil/site/t/w01.txt').is_file(), 'Le Khatm Kamil (textes du Coran) doit être posé avant.'
-    for nom in ('SuiviWindow.java', 'SuiviWindowTest.java'):
+    for nom in ('SuiviWindow.java', 'SuiviWindowTest.java', 'MicroAccord.java'):
         shutil.copyfile(HERE / nom, root / nom)
     for nom, change in {
         'app.js': app,
         'NativeQuranVoice.java': voix,
         'AudioWindow.java': fenetre,
         'MainActivity.java': activite,
-        'android-project.py': lambda s: once(s, "'AudioWindow.java',", "'AudioWindow.java','SuiviWindow.java',"),
+        'android-project.py': lambda s: once(s, "'AudioWindow.java',", "'AudioWindow.java','SuiviWindow.java','MicroAccord.java',"),
         'template.html': lambda s: once(s, f"media-src 'self' blob: {HAFS[:-1]};", f"media-src 'self' blob: {HAFS[:-1]} {WARSH};"),
         'style.css': lambda s: s + (HERE / 'apprendre.css').read_text(encoding='utf-8'),
         'QURAN-SOURCES.md': lambda s: s + (HERE / 'SOURCES.md').read_text(encoding='utf-8'),

@@ -23,6 +23,17 @@ SOUS_LA_BASMALA = """(()=>{const e=document.querySelector('.q-basmala'),s=getCom
  c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;c.direction='rtl';
  pied.style.display='inline-block';e.append(pied);const ligne=pied.getBoundingClientRect().bottom;pied.remove();
  return document.querySelector('#q-passages .q-verse').getBoundingClientRect().top-ligne-c.measureText(e.textContent).actualBoundingBoxDescent})()"""
+# À « Maximum », avec les plus grandes lettres : les mots du Coran coupés en deux lignes, ou qui sortent de l'écran.
+# Une fois sur un téléphone ordinaire, une fois sur un téléphone réglé en grands caractères, où Android multiplie chaque taille de lettres.
+COUPES = r"""[1,1.3].flatMap(fois=>{const h=document.documentElement,q=document.querySelector('#quran-space'),avant=[h.style.getPropertyValue('--lv-zoom'),q.style.getPropertyValue('--q-size')],l=[],g=document.createRange();
+ h.style.setProperty('--lv-zoom','1.5');q.style.setProperty('--q-size','68px');h.style.setProperty('--lv-texte',fois);
+ const lettres=fois>1?[...q.querySelectorAll('.q-ar,.q-page-text button')].map(e=>[e,parseFloat(getComputedStyle(e).fontSize)*fois]):[];for(const [e,t] of lettres)e.style.setProperty('font-size',t+'px','important');
+ const m=document.createTreeWalker(q,NodeFilter.SHOW_TEXT);
+ while(m.nextNode()){const n=m.currentNode;if(!n.parentElement.checkVisibility())continue;
+  for(const x of n.data.matchAll(/\p{Script=Arabic}\S+/gu)){g.setStart(n,x.index);g.setEnd(n,x.index+x[0].length);const r=[...g.getClientRects()].filter(r=>r.width);
+   if(r.some(a=>Math.abs(a.top+a.bottom-r[0].top-r[0].bottom)>Math.max(a.height,r[0].height)||a.left<0||a.right>innerWidth))l.push(x[0])}}
+ for(const [e] of lettres)e.style.removeProperty('font-size');h.style.removeProperty('--lv-texte');
+ h.style.setProperty('--lv-zoom',avant[0]);q.style.setProperty('--q-size',avant[1]);return l})"""
 # Le texte arabe d'une carte, sans le signe de fin de verset que la page ajoute.
 ARABE = "e=>e.querySelector('.q-ar').firstChild.textContent.trim()"
 # Le réglage « À la fin du verset », tel que la feuille « Écoute » le montre : chaque choix, et celui qui est pris.
@@ -60,6 +71,7 @@ def check_lecture(browser, route, entry, width, height, capture):
     texte = lambda s: ' '.join(p.locator(s).first.text_content().split())
     prefs = lambda: js(f"JSON.parse(localStorage.getItem('{GARDE}')).prefs")
     courant = lambda: js("document.querySelector('.q-verse.q-current .q-verse-ref b')?.textContent||''")
+    fiche = lambda cle: f"document.querySelector('.ql').classList.contains('ql-apercu')&&document.querySelector('.q-verse.q-current .q-verse-ref b')?.textContent==='{cle}'"
     lu = lambda: js("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent||''")
 
     def demandee(n, derniere=False):
@@ -396,6 +408,7 @@ def check_lecture(browser, route, entry, width, height, capture):
     # Sous la page, la fiche du verset courant : le sens et les gestes, sans redire l'arabe.
     assert js("document.querySelectorAll('#q-passages .q-verse').length") == 1 and courant() == '2:3'
     assert js("getComputedStyle(document.querySelector('.q-verse .q-ar')).display") == 'none' and not js("document.querySelector('.ql').classList.contains('ql-apercu')")
+    assert not js("[...document.querySelectorAll('.ql-fermer')].some(e=>e.checkVisibility())"), 'aucune croix tant qu’aucune fiche n’est ouverte'
     tient('page de texte')
     js("document.querySelector('.q-page-text').temoin=3;scrollTo(0,0)")
     p.locator('.q-page-text [data-i="12"]').click()
@@ -417,10 +430,37 @@ def check_lecture(browser, route, entry, width, height, capture):
     p.locator('.q-page-text [data-i="12"]').click()
     attendre("!document.querySelector('.ql').classList.contains('ql-apercu')")
     p.locator('.q-page-text [data-i="11"]').click()
-    attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:4'")
+    attendre(fiche('2:4'))
     p.locator('.q-verse.q-current [data-q=fiche-fermer]').click()
-    attendre("!document.querySelector('.ql').classList.contains('ql-apercu')")
+    attendre("!document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:4'")
     assert courant() == '2:4'
+    # Le retour arrière referme la fiche, et rien d'autre : la page reste là, au verset où la fiche en était.
+    pose(p)
+    p.locator('.q-page-text [data-i="9"]').click()
+    attendre(fiche('2:2'))
+    p.locator('.q-page-text [data-i="12"]').click()
+    attendre(fiche('2:5'))
+    p.locator('.q-verse.q-current [data-q=explain]').click()
+    attendre("document.querySelector('#q-modal').open")
+    p.go_back()
+    attendre("!document.querySelector('#q-modal').open")
+    p.wait_for_timeout(150)
+    assert js(fiche('2:5')), 'Retour ne referme que l’explication'
+    p.go_back()
+    attendre("!document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/2:5'")
+    assert courant() == '2:5' and js("document.querySelector('.q-page-text').temoin") == 3, 'Retour ne referme que la fiche'
+    # Un autre écran s'ouvre pendant qu'elle est là : au retour, la page revient à ce verset, fiche refermée, en un seul appui.
+    p.locator('.q-page-text [data-i="9"]').click()
+    attendre(fiche('2:2'))
+    p.locator('.q-page-text [data-i="11"]').click()
+    attendre(fiche('2:4'))
+    js("location.hash='carnet'")
+    attendre("!document.querySelector('.ql')")
+    p.go_back()
+    attendre("!!document.querySelector('.ql[data-mode=page]')&&!document.querySelector('.ql').classList.contains('ql-apercu')&&!history.state?.fiche&&location.hash==='#quran/2:4'")
+    assert courant() == '2:4'
+    pose(p)
+    js("document.querySelector('.q-page-text').temoin=3")
     # L'écoute éclaire le verset lu dans la page, sans la refaire, et la fiche le suit.
     p.locator('.q-page-text [data-i="11"]').click()
     attendre("document.querySelector('.ql').classList.contains('ql-apercu')")
@@ -459,7 +499,7 @@ def check_lecture(browser, route, entry, width, height, capture):
     # Le verset d'avant, lisible au-dessus : sa fiche remplace l'autre, et la page ne bouge pas.
     y = js('scrollY')
     p.locator(f'.q-page-text [data-i="{court - 1}"]').click()
-    attendre("document.querySelector('.ql').classList.contains('ql-apercu')&&location.hash==='#quran/114:3'")
+    attendre(fiche('114:3'))
     immobile()
     assert js(RANGE) and js('scrollY') == y, ('verset déjà lisible : la page ne bouge pas', y, js('scrollY'), js(PLACE))
     # Un verset plus haut que la place libre : il est pris à son début, sous l'en-tête, et sa fin se lit en faisant défiler.
@@ -470,9 +510,11 @@ def check_lecture(browser, route, entry, width, height, capture):
     immobile()
     g = js(PLACE)
     assert abs(g['haut'] - g['tete'] - 30) <= 2 and g['bas'] > g['fiche'], ('verset long pris à son début', g)
-    p.locator('.q-verse.q-current [data-q=fiche-fermer]').click()
-    attendre("!document.querySelector('.ql').classList.contains('ql-apercu')")
-    ouvrir('2:6', 'page')
+    # L'affichage change, la fiche encore ouverte : elle s'en va avec la page, et le retour arrière ne garde rien d'elle.
+    disposition('verse')
+    pose(p)
+    assert not js("!!document.querySelector('.ql-apercu')||!!history.state?.fiche") and js('location.hash') == '#quran/2:282'
+    ouvrir('2:6')
 
     # ---- Un seul verset à la fois ----
     disposition('focus')
@@ -544,6 +586,25 @@ def check_lecture(browser, route, entry, width, height, capture):
     assert not js(DEBORDE), ('agrandi', js(DEBORDE))
     if entier:
         vue('agrandi')
+    # Le mot le plus long du Coran (4:75, « wa-l-mustaḍʿafîna ») reste entier, jusque sur le plus petit des téléphones.
+    if width < 500:
+        for mode in ('page', 'focus', 'verse'):
+            disposition(mode)
+            ouvrir('4:75', mode)
+            for large in (320, width):
+                p.set_viewport_size(dict(width=large, height=height))
+                image()
+                assert not js(COUPES), (mode, large, js(COUPES))
+    elif width == 800:
+        # Et partout ailleurs : téléphone couché, petite tablette, menu ouvert à côté du texte.
+        for mode in ('page', 'focus', 'verse'):
+            disposition(mode)
+            ouvrir('4:75', mode)
+            for large, haut in ((600, 960), (915, 412), (1024, 768)):
+                p.set_viewport_size(dict(width=large, height=haut))
+                image()
+                assert not js(COUPES), (mode, large, js(COUPES))
+        p.set_viewport_size(dict(width=width, height=height))
     js("location.hash='#affichage'")
     attendre("!!document.querySelector('input[name=lv-zoom]')")
     p.locator('input[name=lv-zoom][value="1"]').check()

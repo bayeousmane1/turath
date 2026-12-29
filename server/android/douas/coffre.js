@@ -103,7 +103,7 @@ function porte(rangement,horloge=()=>Date.now()){
   return m.intentions.length||m.moments.length>C.FIXES.length||m.moments.some(x=>x.heure)?{v:1,carnet:m}:null;
  }
  const recevable=x=>!!x&&typeof x==='object'&&x.v===1&&(valable(x.coffre)||!!x.carnet&&typeof x.carnet==='object'&&!Array.isArray(x.carnet));
- const dire=x=>!recevable(x)?'':x.coffre?'Carnet de douas : fermé par un code':'Carnet de douas : '+C.resume(x.carnet);
+ const dire=x=>!recevable(x)?'':x.coffre?'Carnet de douas : fermé par un code':'Carnet de douas : '+(C.resume(x.carnet)||'tes moments');
  const attente=()=>{const x=lu(ATTENTE);return recevable(x)?{chiffre:!!x.coffre}:null};
  /* Restaurer : un carnet lisible rejoint tout de suite un carnet ouvert. Sinon il attend, sans rien remplacer, que la porte s'ouvre ou que son code soit donné. */
  async function recevoir(x){

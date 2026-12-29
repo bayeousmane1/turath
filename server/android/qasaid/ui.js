@@ -1284,7 +1284,7 @@ async function carnet(){
 }
 const garde={
  lire:()=>Object.keys(mem.q).length?mem:null,
- dire:x=>{const n=Object.keys(C.memoire(x).q).length;return `Qaṣâ’id : ta place dans ${V.pl(n,'qaṣîda','qaṣâ’id')}`},
+ dire:x=>{const n=Object.keys(C.memoire(x).q).length;return n?`Qaṣâ’id : ta place dans ${V.pl(n,'qaṣîda','qaṣâ’id')}`:''},
  rendre(x){
   mem=C.reunir(mem,x);retenir();if(pret)noterIci();else oublier(CLE_ICI);
   if(son){son.vitesse(mem.regles.vitesse);son.regler({fois:reglesIci().fois,sans:mem.regles.sans===true})}

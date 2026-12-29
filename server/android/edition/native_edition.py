@@ -90,6 +90,9 @@ def install(app):
     for before,after in [
         ('private WebView web;', 'private WebView web; private final ReaderExport libraryExport=new ReaderExport(this);'),
         ('quranVoice.install();','quranVoice.install();libraryExport.install(web);'),
+        # Les grands caractères du téléphone grossissent les lettres de la page : on les suit jusqu'à une fois et demie, la plus grande taille où
+        # chaque écran a été vérifié. Au-delà, « Affichage », dans les paramètres, agrandit tout l'écran.
+        ('WebSettings s=web.getSettings();','WebSettings s=web.getSettings();s.setTextZoom(Math.min(150,s.getTextZoom()));'),
         ('super.onActivityResult(req,result,data);','super.onActivityResult(req,result,data);if(libraryExport.result(req,result,data))return;'),
         ('protected void onDestroy(){','protected void onDestroy(){libraryExport.close();'),
         ('protected void onResume(){super.onResume();','protected void onResume(){super.onResume();enVue=true;if(pageMorte){pageMorte=false;root.post(this::rouvrir);}'),

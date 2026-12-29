@@ -6,6 +6,8 @@ import os, subprocess, sys
 from wird.check_wird import check_wird
 from edition.check_famille import check_famille,check_affichage
 from edition.check_coque import check_coque
+from edition.check_feuilles import dans_chromium as feuilles_au_hasard
+from edition.check_remplis import polices,surveiller
 from tafsir.check_tafsir import check_tafsir
 from qibla.check_qibla import check_qibla
 from kamil.check_kamil import check_kamil,check_kamil_lecteurs,check_kamil_prises,check_kamil_themes
@@ -108,9 +110,11 @@ def check_menu(page):
         assert page.evaluate('location.hash')==neuf,(vieux,page.evaluate('location.hash'))
     page.evaluate("location.hash='#home'")
 
+polices()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
     for width,height in [tuple(map(int,sys.argv[4].split('x')))]:
+        agrandis=surveiller(browser) if width==360 else []
         page=browser.new_page(viewport={'width':width,'height':height},locale='fr-FR',service_workers='block',has_touch=True)
         page.set_default_timeout(6000)
         errors=[]
@@ -126,6 +130,7 @@ with sync_playwright() as pw:
         check_garde(browser,route,entry,width,height,capture)
         check_arrivee(browser,route,entry,width,height,capture)
         check_coque(browser,route,entry,width,height,capture)
+        if width==393:feuilles_au_hasard(browser)
         check_livres(browser,route,entry,width,height,capture)
         check_patrimoine(browser,route,entry,width,height,capture)
         check_oeuvres(browser,route,entry,width,height,capture)
@@ -248,6 +253,7 @@ with sync_playwright() as pw:
         expect(page.get_by_role('button',name='Accéder à mes données')).to_be_visible()
         capture(page,f'Compte-{width}')
         assert not errors,errors
+        assert not agrandis,agrandis
         print('PASS reader and Circle viewport',width,flush=True)
         page.close()
     browser.close()

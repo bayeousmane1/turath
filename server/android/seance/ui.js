@@ -59,8 +59,10 @@ function pastille(q){
  const d=new Date(q.jour+'T12:00:00'),dire=o=>new Intl.DateTimeFormat('fr-FR',o).format(d).replace('.','');
  return q.sorte==='semaine'?`<span class="sn-date"><b>${esc(dire({weekday:'short'}))}</b><small>hebdo</small></span>`:`<span class="sn-date"><b>${d.getDate()}</b><small>${esc(dire({month:'short'}))}</small></span>`
 }
+// L'étape en cours, telle que l'accueil l'annonce : jusqu'à douze heures après le dernier geste. Une étape oubliée ne reste pas affichée toute la semaine.
+const vive=(x,t)=>t-x.maj<432e5?C.encours(x.f,x.cur,t):-1;
 function carte(h,x,note,t){
- const f=x.f,q=C.quand(f,t),i=C.encours(f,x.cur,t),sous=[C.direQuand(f,t,'fr',MOTS),f.g].filter(Boolean).join(' · '),vif=i>=0||q?.aujourdhui;
+ const f=x.f,q=C.quand(f,t),i=vive(x,t),sous=[C.direQuand(f,t,'fr',MOTS),f.g].filter(Boolean).join(' · '),vif=i>=0||q?.aujourdhui;
  const etat=i>=0?'En ce moment : '+f.e[i].t:q?.aujourdhui?'Aujourd’hui':note;
  return `<a class="sn-carte" href="${h}">${pastille(q)}<span class="sn-c-nom"><strong dir="auto">${esc(f.t)}</strong>${sous?`<small>${esc(sous)}</small>`:''}${etat?`<em${vif?' class="sn-vif"':''}>${esc(etat)}</em>`:''}</span>${ic('fleche',18)}</a>`
 }
@@ -375,9 +377,9 @@ function mount(p){
 }
 /* Tout en haut de l'accueil de l'application : la séance du jour ou celle qui est en cours, s'il y en a une. */
 function raccourci(){
- const t=Date.now(),l=[...M.miennes().map(x=>['#seance/'+x.id,x]),...M.recues().map(x=>['#seance/voir/'+x.c,x])].filter(([,x])=>C.encours(x.f,x.cur,t)>=0||C.quand(x.f,t)?.aujourdhui);
+ const t=Date.now(),l=[...M.miennes().map(x=>['#seance/'+x.id,x]),...M.recues().map(x=>['#seance/voir/'+x.c,x])].filter(([,x])=>vive(x,t)>=0||C.quand(x.f,t)?.aujourdhui);
  if(!l.length)return'';
- const [h,x]=l.find(([,y])=>C.encours(y.f,y.cur,t)>=0)||l[0],i=C.encours(x.f,x.cur,t);
+ const [h,x]=l.find(([,y])=>vive(y,t)>=0)||l[0],i=vive(x,t);
  return `<a class="sn-raccourci" href="${h}">${pastille(C.quand(x.f,t))}<span class="sn-c-nom"><strong dir="auto">${esc(x.f.t)}</strong><small dir="auto">${esc(i>=0?'En ce moment : '+x.f.e[i].t:'Séance d’aujourd’hui'+(x.f.h?' · '+x.f.h:''))}</small></span>${ic('fleche',18)}</a>`
 }
 const plier=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

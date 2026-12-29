@@ -295,14 +295,14 @@ def entree(phone):
 
 
 def passee(phone):
-    """Une séance dont la date est passée n'est plus « en ce moment », même si l'organisateur a oublié de la terminer."""
-    for jour, encore in (('2026-12-31', True), ('2026-12-21', False)):
+    """Une séance dont la date est passée n'est plus « en ce moment », même si l'organisateur a oublié de la terminer ; celle de plusieurs jours l'est encore le lendemain."""
+    for jour, encore, agenda in (('2026-12-31', True, True), ('2026-12-30', True, False), ('2026-12-21', False, False)):
         admin = jeton('passee' + jour)
         code = api('new', admin=admin, f={**FICHE, 'd': jour})['c']
         assert api('cur', c=code, admin=admin, id='kamil00001')['cur'] == 'kamil00001'
         page = phone('#' + code)
         page.wait_for_selector('.sn-fiche')
-        assert bool(page.locator('.sn-moment').count()) == encore and bool(page.locator('[data-sn=agenda]').count()) == encore, (jour, texte(page, '#app'))
+        assert bool(page.locator('.sn-moment').count()) == encore and bool(page.locator('[data-sn=agenda]').count()) == agenda, (jour, texte(page, '#app'))
         assert ('En ce moment' in page.locator('#app').inner_text() or 'EN CE MOMENT' in page.locator('#app').inner_text()) == encore
         assert page.locator('.sn-e.sn-fait').count() == int(encore) and page.locator('[data-sn=partager]').count() == 1
         capture(page, 'passee-' + jour)

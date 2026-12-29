@@ -132,7 +132,7 @@ def etals(v):
     """Le Marché : ses rayons sur une tablette, deux rangées d'annonces sur un téléphone."""
     v.onglet('marche')
     v.attendre('.e-marche .tuile')
-    v.vrai("""() => {const e=document.querySelector('.e-marche'),y=e.querySelector('.tuile').getBoundingClientRect().top;if(innerHeight>innerWidth)e.scrollTop+=y-24;return true}""")
+    v.vrai("""() => {const e=document.querySelector('.e-marche'),y=e.querySelector('.tuile').getBoundingClientRect().top;if(innerHeight>innerWidth)e.scrollTop+=y-38;return true}""")
 
 
 # L'ordre est celui de la fiche : le Play Store garde huit images pour un téléphone, les huit premières.

@@ -33,10 +33,12 @@ function glisse(){return matchMedia('(prefers-reduced-motion:reduce)').matches?'
 /* Affichage « Page » : toucher un verset ouvre sa fiche (le sens et les gestes) au-dessus du lecteur, sans quitter la page ; le toucher encore la referme. */
 function ficher(i){
  if(i===selected&&fiche){fermerFiche();return}
+ const neuve=!fiche;
  fiche=true;choisir(i);$('#quran-space .ql')?.classList.add('ql-apercu');
+ if(neuve)pasV?.prendre();
  requestAnimationFrame(()=>degager());
 }
-function fermerFiche(){fiche=false;$('#quran-space .ql')?.classList.remove('ql-apercu')}
+function fermerFiche(){if(!fiche)return;fiche=false;$('#quran-space .ql')?.classList.remove('ql-apercu');pasV?.rendre()}
 /* Le verset de la fiche reste lisible entre l'en-tête et elle. Le choix se fait ici, et non avec « nearest » :
    tous les moteurs ne comptent pas la marge de défilement pour décider s'il faut bouger. Le navigateur fait ensuite défiler,
    avec pour marges la hauteur réelle de l'en-tête et celle de la fiche. Rend vrai si la fiche est là. */
@@ -163,7 +165,7 @@ function setPref(k,val){
  if(permis[k]&&!permis[k].includes(val))return;
  if([...vues,'follow'].includes(k))val=!!val;
  if(vues.includes(k)&&!val&&!vues.some(a=>a!==k&&p[a])){const dit=$('#q-prefs-dit'),c=$(`#q-modal [data-qp="${k}"]`),m='Garde au moins un des trois affichages.';if(c)c.checked=true;if(dit)dit.textContent=m;else n(m);return}
- p[k]=val;save();if(k==='speed'&&audio)audio.playbackRate=val;if(k==='layout')fiche=false;
+ p[k]=val;save();if(k==='speed'&&audio)audio.playbackRate=val;if(k==='layout')fermerFiche();
  const box=$('#quran-space'),d=$('#q-modal');
  if(reader){
   if(k==='size')box?.style.setProperty('--q-size',val+'px');

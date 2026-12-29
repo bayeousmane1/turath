@@ -261,7 +261,7 @@ function entry(b,d,k){return mem.entries[C.key(b.id,d,k)]}
     ${mem.track?`<div class="wr-line"><h3>Ma semaine</h3>${btn('tab','Mon suivi '+ic('right',15),'log','plain')}</div>${calendar(b,day)}`:''}
     <div class="wr-line"><h3>Mon recueil</h3></div>
     <div class="wr-block wr-copy"><b>${badge(b)}</b><p>${e(b.time||b.about||b.source)}</p><div class="wr-line">${btn('info',ic('book',18)+' Repères et source',b.id,'plain')}${btn('browse','Lire',b.id,'line')}</div></div>
-    ${mem.track?'':'<p class="wr-foot">Lecture seule : rien n’est conservé après la séance. '+btn('choose-open','Changer de mode','','plain')+'</p>'}`;
+    ${mem.track?'':'<p class="wr-foot">Lecture seule : ni calendrier ni historique. '+btn('choose-open','Changer de mode','','plain')+'</p>'}`;
  }
  function journal(){
    if(!book(mem.selected))return '<h1>Mon suivi</h1><p>Choisis un wird pour ouvrir son carnet.</p>'+btn('tab','Voir les wirds','shelf','main');

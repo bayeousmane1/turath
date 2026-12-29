@@ -241,7 +241,7 @@ function reunir(ici,venue){
 }
 const patience=n=>n<5?0:Math.min(300,30*2**(n-5))*1000;
 const pl=(n,un,des)=>n+' '+(n>1?des:un);
-const resume=m=>{const c=compter(net(m));return pl(c.cours,'intention','intentions')+(c.exaucees?', '+pl(c.exaucees,'exaucée','exaucées'):'')};
+const resume=m=>{const c=compter(net(m));return !c.cours?c.exaucees?pl(c.exaucees,'intention exaucée','intentions exaucées'):'':pl(c.cours,'intention','intentions')+(c.exaucees?', '+pl(c.exaucees,'exaucée','exaucées'):'')};
 
 return {MAX,TEXTE,MERCI,NOM,MOMENTS,POUR,FIXES,JOURS,VERROUS,DISCRET,PHRASE,propre,ligne,heure,verset,date,jour,ecart,quand,repere,net,vide,ajouter,changer,oter,exaucer,ranger,reprendre,
  enCours,duMoment,nomPour,trouver,leMoment,parPour,passees,compter,deplacer,plier,chercher,momentAjouter,momentChanger,momentOter,aujourdhui,duJour,dateDerriere,enCeMoment,prochain,instant,quels,rappels,agenda,agendaDate,reunir,patience,pl,resume};

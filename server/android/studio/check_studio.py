@@ -328,6 +328,7 @@ def check_studio(browser, route, entry, width, height, capture):
     p.fill('#st-v-note', 'Reprendre plus lentement <script>')
     geste('epingle-ok')
     p.wait_for_selector('.st-correction')
+    assert re.search(r'/retours$', p.evaluate('location.hash')), p.evaluate('location.hash')
     assert texte('.st-correction h3') == 'Djeuwrign · Refrain' and 'lié à la page 2' in texte('.st-correction .st-qui small')
     assert texte('.st-correction .st-mot') == 'Reprendre plus lentement <script>'
     assert texte('.st-onglets a >> nth=2') == 'Djeuwrign (1)' and p.locator('.st-onglets .st-point').count() == 1
@@ -467,7 +468,7 @@ def check_studio(browser, route, entry, width, height, capture):
     p.evaluate("location.hash='parametres'")
     p.locator('#rg-fichier').set_input_files({'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': copie.encode()})
     p.wait_for_selector('.rg-venu')
-    assert '1 répétition(s) sans les sons ni les pages' in p.locator('.rg-venu').inner_text(), p.locator('.rg-venu').inner_text()
+    assert '1 répétition sans les sons ni les pages' in p.locator('.rg-venu').inner_text(), p.locator('.rg-venu').inner_text()
     p.locator('.rg-venu').get_by_role('button', name='Restaurer').click()
     p.wait_for_selector('.rg-ok')
     p.evaluate("location.hash='studio'")

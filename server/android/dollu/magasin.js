@@ -35,7 +35,7 @@ async function appareil(){let d=await reglage('dev');if(!C.jeton(d)){d=C.secret(
 /* La sauvegarde en un seul fichier garde les Dollu et leur planning, pas les pages ni les partages en cours. */
 const garde={
  lire:async()=>({dollus:(await dollus()).map(d=>({...d,partage:null}))}),
- dire:d=>(d?.dollus?.length||0)+' Dollu sans leurs pages',
+ dire:d=>{const n=d?.dollus?.length||0;return n?n+' Dollu sans '+(n>1?'leurs':'ses')+' pages':''},
  async rendre(d){for(const x of d?.dollus||[]){const v=C.verifier(x);if(v&&!(await dollu(v.id)))await sauver({...v,partage:null,vide:true})}}
 };
 return{dollus,dollu,sauver,salles,salle,sauverSalle,oter,menage,page,poserPage,reglage,regler,appareil,garde}

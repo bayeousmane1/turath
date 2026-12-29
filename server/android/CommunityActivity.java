@@ -220,6 +220,8 @@ public final class CommunityActivity extends Activity {
         web.setBackgroundColor(night?0xff04120d:0xfff8f3e6);
         web.postDelayed(()->{if(!alive)close.setVisibility(View.VISIBLE);},4000);
         WebSettings settings=web.getSettings();
+        // The phone's large text: followed up to the size at which every price and every name still fits. Beyond it, the page has its own text sizes.
+        settings.setTextZoom(Math.min(130,settings.getTextZoom()));
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);

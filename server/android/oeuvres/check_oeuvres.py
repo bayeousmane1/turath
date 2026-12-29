@@ -358,7 +358,7 @@ def check_oeuvres(browser, route, entry, width, height, capture):
     p.evaluate("location.hash='parametres'")
     p.locator('#rg-fichier').set_input_files({'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': copie.encode()})
     p.wait_for_selector('.rg-venu')
-    assert '2 œuvre(s) sans les sons' in p.locator('.rg-venu').inner_text(), p.locator('.rg-venu').inner_text()
+    assert '2 œuvres sans les sons' in p.locator('.rg-venu').inner_text(), p.locator('.rg-venu').inner_text()
     p.locator('.rg-venu').get_by_role('button', name='Restaurer').click()
     p.wait_for_selector('.rg-ok')
     p.evaluate("location.hash='oeuvres'")

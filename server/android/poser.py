@@ -21,6 +21,52 @@ def lancer(*commande, **env):
     subprocess.run([str(x) for x in commande], check=True, env={**os.environ, **env})
 
 
+# Une mesure nommée est un fond, sauf celle-ci : elle borde des cartes de la couleur du panneau, où elle se perdrait.
+BORDS = {'--oe-fin': 'var(--line)'}
+
+
+def replis(css):
+    """Les couleurs mêlées (color-mix) manquent aux moteurs web 109 et 110, que l'application accepte : un bord ou un fond y disparaîtrait.
+    La règle garde donc une couleur simple (la plus présente pour un fond, la première pour le reste) ; la vraie vient aussitôt après, sous une
+    condition que ces deux moteurs ignorent. La suite de la règle y est recopiée : l'ordre des déclarations ne change pour personne."""
+    mele = 'color-mix(in srgb,'
+
+    def simple(valeur, fond):
+        while mele in valeur:
+            d = valeur.index(mele)
+            parts, niveau, i = [''], 0, d + len(mele)
+            while niveau or valeur[i] != ')':
+                c = valeur[i]
+                niveau += (c == '(') - (c == ')')
+                if c == ',' and not niveau:
+                    parts.append('')
+                else:
+                    parts[-1] += c
+                i += 1
+            premiere, part = re.fullmatch(r'(.+?) ([\d.]+)%', parts[0]).groups()
+            valeur = valeur[:d] + (parts[1] if fond and float(part) < 40 else premiere) + valeur[i + 1:]
+        return valeur
+
+    sortie, fin, vues = [], 0, 0
+    for m in re.finditer(r'([^{}]*)\{([^{}]*color-mix\([^{}]*)\}', css):
+        assert 'url(' not in m[2], m[2][:120]
+        gardees, suite = [], None
+        for n, d in enumerate(lignes := m[2].split(';')):
+            nom, _, valeur = d.partition(':')
+            if mele in valeur:
+                suite = lignes[n:] if suite is None else suite
+                vues += valeur.count(mele)
+                d = nom + ':' + (BORDS.get(nom.strip()) or simple(valeur, 'background' in nom or nom.strip().startswith('--')))
+                if gardees and gardees[-1].strip() == d.strip():
+                    continue
+            gardees.append(d)
+        selecteurs = re.sub(r'/\*.*?\*/', '', m[1], flags=re.S).strip()
+        sortie += [css[fin:m.start(2)], ';'.join(gardees), '}@supports (color:color-mix(in srgb,red,blue)){', selecteurs, '{', ';'.join(suite), '}}']
+        fin = m.end()
+    assert vues and vues == css.count('color-mix('), ('une couleur mêlée d’une autre écriture', vues, css.count('color-mix('))
+    return ''.join(sortie) + css[fin:]
+
+
 def main():
     racine = Path(sys.argv[1]).resolve()
     if '--essais' in sys.argv:
@@ -70,6 +116,8 @@ def main():
     lancer(sys.executable, ICI / 'seance/build_page.py', '--verifie')
     for nom in RUBRIQUES:
         lancer(sys.executable, ICI / nom / 'install.py', racine)
+    styles = racine / 'style.css'
+    styles.write_text(replis(styles.read_text(encoding='utf-8')), encoding='utf-8')
     shutil.copyfile(ICI / 'droits/NOTICES.txt', racine / 'NOTICES.txt')
     # Ce qui réduit le code et les styles : deux outils aux versions figées par package-lock.json, installés sans exécuter aucun de leurs scripts.
     shutil.copytree(ICI / 'outils', racine / 'outils', dirs_exist_ok=True, ignore=shutil.ignore_patterns('node_modules', '__pycache__'))

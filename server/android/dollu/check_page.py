@@ -113,7 +113,8 @@ def repartition(phone, images):
     assert 'Ce partage est terminé, ou le code est faux.' in texte(awa, '.dl-fin-salle')
     awa.locator('[data-dl="sortir"]').tap()
     awa.wait_for_selector('.pg-entree input')
-    awa.fill('.pg-entree input', code.lower())
+    awa.fill('.pg-entree input', '')
+    awa.locator('.pg-entree input').press_sequentially(code[:3].lower() + ' ' + code[3:].lower())      # « abc def » : comme on le dicte
     awa.locator('.pg-entree button').tap()
     awa.wait_for_selector('.dl-q')
     assert awa.title() == 'Partage du cercle' and '0 / 7 récitations' in texte(awa, '.dl-heros') and not awa.locator('#app u').count()

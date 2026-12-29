@@ -73,8 +73,8 @@ function quand(f,maintenant){
  if(f.j>=0){const d=midi(auj),ecart=(f.j-d.getDay()+7)%7;d.setDate(d.getDate()+ecart);return{sorte:'semaine',jour:jourLocal(d),aujourdhui:ecart===0,passe:false}}
  return null;
 }
-// Une séance datée d'hier ou d'avant n'a plus d'étape en cours ; une veillée qui passe minuit garde la sienne jusqu'à midi.
-const encours=(f,cur,t)=>{const q=quand(f,t-432e5);return q&&q.passe?-1:rang(f,cur)};
+// Une étape lancée se montre jusqu'à trois jours après la date : une ziarra ou un gamou dure plus d'un soir.
+const encours=(f,cur,t)=>{const q=quand(f,t-2592e5);return q&&q.passe?-1:rang(f,cur)};
 /* La date en clair, dans la langue demandée. mots.chaque(jour) dit « Chaque jeudi ». */
 function direQuand(f,maintenant,langue,mots){
  const q=quand(f,maintenant);

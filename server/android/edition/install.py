@@ -63,6 +63,8 @@ def quran(s):
         s = once(s, avant, avant.rsplit('+', 1)[0] + '+ambiance()')
     # Retour referme la feuille ouverte au lieu de quitter l'écran : elle prend un pas d'historique, sous lequel l'adresse du verset attend.
     s = once(s, 'if(!d.open)d.showModal()}', "if(!d.open){d.showModal();if(pasF&&$('#quran-space'))pasF.prendre()}}")
+    # Au retour sur une page quittée pendant qu'une feuille ou la fiche d'un verset était là, la lecture reprend au verset atteint (coran.js).
+    s = once(s, 'function render(id){getCorpus();reader=', 'function render(id){getCorpus();id=repris(id);reader=')
     ecrit = "history.replaceState(null,'','#quran/'+v.key);"
     assert s.count(ecrit) == 2, s.count(ecrit)
     s = s.replace(ecrit, 'adresser(null);')

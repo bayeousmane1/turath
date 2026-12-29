@@ -57,7 +57,7 @@ def juste(page):
 
 # Une feuille refermée rend son pas d'historique, et ce retour n'est pas immédiat (pasDeFeuille, dans la coque).
 # Une personne ne peut rien faire dans cet intervalle, un essai si : avant de poursuivre, il attend que le retour soit arrivé.
-POSE = "!!document.querySelector('dialog[open]')||!['douas','douasLire','ecoute','carte','qasaid','calendrier','priere','oeuvres','atelier','coran','menu','livres','dollu','seance','studio','qibla','wird'].some(k=>(history.state||{})[k])"
+POSE = "!!document.querySelector('dialog[open],.ql-apercu')||!['douas','douasLire','ecoute','carte','qasaid','calendrier','priere','oeuvres','atelier','coran','fiche','menu','livres','dollu','seance','studio','qibla','wird'].some(k=>(history.state||{})[k])"
 
 
 def pose(page):
@@ -66,10 +66,12 @@ def pose(page):
 
 def ecriture_tardive(page):
     """L'écriture arabe arrive après le texte et change la hauteur de la page. Le moteur de l'iPhone ne garde pas la place de lui-même : la page est mise dans le même cas.
+    En attendant, les mots sont plus écartés : la hauteur change ainsi franchement, quelles que soient les polices de la machine d'essai.
     À appeler avant d'ouvrir la page, sans attendre son chargement complet ; rend le geste qui fait arriver l'écriture."""
     retenues = []
     page.route('**/coran.woff2', lambda r: retenues.append(r))
-    page.add_init_script("addEventListener('DOMContentLoaded',()=>{document.body.style.overflowAnchor='none'})")
+    page.add_init_script("""addEventListener('DOMContentLoaded',()=>{document.body.style.overflowAnchor='none'});
+      new MutationObserver((_,o)=>{if(document.documentElement){o.disconnect();document.documentElement.style.wordSpacing='.6em'}}).observe(document,{childList:true})""")
 
     def arriver():
         for _ in range(60):
@@ -77,6 +79,7 @@ def ecriture_tardive(page):
                 break
             page.wait_for_timeout(100)
         assert retenues and not page.evaluate("document.fonts.check('1em TC','بسم')"), 'l’écriture est demandée, et n’est pas encore là'
+        page.evaluate("document.documentElement.style.wordSpacing=''")
         while retenues:
             retenues.pop().fallback()
         attendre(page, "document.fonts.check('1em TC','بسم')")

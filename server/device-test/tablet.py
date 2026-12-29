@@ -305,18 +305,36 @@ def essayer_rappel():
     print('PASS un rappel d’essai arrive en notification', flush=True)
 
 
+def repondre(bouton):
+    """Répond à la question d'Android. Ses boutons se reconnaissent à leur identifiant, le même dans toutes les langues."""
+    for _ in range(16):
+        with suppress(ET.ParseError, subprocess.CalledProcessError):
+            for n in ecran().iter('node'):
+                if n.get('resource-id', '').endswith(':id/' + bouton) and centre(n):
+                    shell('input', 'tap', *centre(n))
+                    time.sleep(.8)
+                    return
+        time.sleep(.5)
+    dire_ecran()
+    raise AssertionError('Android ne pose pas sa question : ' + bouton)
+
+
 def ecouter():
-    """Le moteur d'écoute, son modèle et le micro s'ouvrent et se referment. L'émulateur est muet : rien n'est dit de la reconnaissance."""
-    shell('pm', 'grant', PAQUET, 'android.permission.RECORD_AUDIO')
+    """Le moteur d'écoute, son modèle et le micro s'ouvrent et se referment. L'émulateur est muet : rien n'est dit de la reconnaissance.
+    Au premier appui, Android demande l'accord : au refus, la page dit quoi faire ; au oui, l'écoute part d'elle-même, sans second appui."""
     toucher('Direct')
     toucher('Démarrer')
+    repondre('permission_deny_button')
+    affiche('Autorise le microphone', 'Le refus du micro n’est pas dit')
+    toucher('Démarrer')
+    repondre('permission_allow_foreground_only_button')
     affiche('Arrêter', 'Le moteur d’écoute ou le micro ne démarre pas', essais=25)
     time.sleep(4)
     affiche('Arrêter', 'L’écoute s’est arrêtée seule')
     capture('06-Ecoute')
     toucher('Arrêter')
     affiche('Démarrer', 'Le micro reste ouvert', essais=15)
-    print('PASS moteur d’écoute chargé, démarré, arrêté', flush=True)
+    print('PASS micro demandé une fois, puis moteur d’écoute chargé, démarré, arrêté', flush=True)
 
 
 def lire_pdf():
@@ -528,6 +546,50 @@ def tailles():
     print('PASS accueil aux quatre tailles', flush=True)
 
 
+def hauteur(nom):
+    """La hauteur d'une ligne de texte de la page, en points d'écran. Android lit un texte tel qu'il s'affiche, donc parfois en capitales."""
+    nom = nom.casefold()
+    for _ in range(12):
+        with suppress(ET.ParseError, subprocess.CalledProcessError):
+            for n in ecran().iter('node'):
+                if n.get('package') == PAQUET and nom in [t.casefold() for t in dits(n)]:
+                    _, haut, _, bas = map(int, re.findall(r'-?\d+', n.get('bounds')))
+                    if bas > haut:
+                        return bas - haut
+        time.sleep(.6)
+    raise RuntimeError('Texte attendu : ' + nom)
+
+
+def grands_caracteres():
+    """Un téléphone réglé en grands caractères, comme chez beaucoup d'aînés. Les lettres de l'application suivent, jusqu'à une fois et demie :
+    au-delà, c'est « Affichage » qui agrandit tout l'écran."""
+    lignes = {}
+    try:
+        # La hauteur pour laquelle toucher() fait défiler un menu.
+        shell('wm', 'size', '480x1280')
+        for echelle in ('1.0', '1.3', '2.0'):
+            shell('settings', 'put', 'system', 'font_scale', echelle)
+            time.sleep(2)
+            fermer()
+            lancer()
+            capture('11-Accueil-lettres-' + echelle)
+            toucher('Reprendre')
+            time.sleep(1.5)
+            capture('11-Coran-lettres-' + echelle)
+            revenir()
+            aller('Affichage')
+            lignes[echelle] = hauteur('Accessibilité')
+    finally:
+        shell('settings', 'put', 'system', 'font_scale', '1.0')
+        shell('wm', 'size', '800x1280')
+        time.sleep(2)
+        fermer()
+        lancer()
+    grand, tres_grand = (lignes[e] / lignes['1.0'] for e in ('1.3', '2.0'))
+    assert 1.15 < grand < 1.45 and 1.35 < tres_grand < 1.65, ('Les lettres ne suivent pas le téléphone', lignes)
+    print(f'PASS téléphone réglé en grands caractères : une ligne de {lignes["1.0"]} points en prend {lignes["1.3"]}, puis {lignes["2.0"]}', flush=True)
+
+
 def sans_panne():
     """Ni arrêt brutal, ni classe ou fonction que la réduction du code aurait retirée."""
     assert PAQUET not in adb('logcat', '-d', '-b', 'crash').decode(errors='replace'), adb('logcat', '-d', '-b', 'crash').decode(errors='replace')[-3000:]
@@ -631,7 +693,7 @@ try:
     assert 'DEBUGGABLE' not in drapeaux and 'TEST_ONLY' not in drapeaux, drapeaux
     lancer()
     retrouver()
-    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, moteur_arrete, exemples, sans_panne, tailles, sans_panne):
+    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, moteur_arrete, exemples, sans_panne, grands_caracteres, tailles, sans_panne):
         passage(faire)
     assert not rates, ' ; '.join(rates)
 finally:

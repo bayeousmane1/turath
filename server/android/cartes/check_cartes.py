@@ -3,7 +3,7 @@ Android est joué par la page. Le verset est celui du lecteur de l'application ;
 import base64
 import struct
 
-from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
+from controles import THEMES, attendre as patienter, lisible, pose, poser_theme, retour
 
 # Android, joué par la page : il reçoit les images une à une, puis la demande d'envoi ou d'enregistrement.
 PONT = """window.__cartes={images:{},ops:[]};
@@ -269,6 +269,15 @@ def check_cartes(browser, route, entry, width, height, capture):
     p.locator('.ca-feuille [data-ca=fermer]').click()
     attendre("!document.querySelector('.ca-feuille').open")
     pose(p)
+    # La carte a repris le pas de la feuille du passage : Retour la referme et laisse le livre ; un second Retour quitte le livre, sans appui perdu.
+    livre = js('location.hash')
+    p.locator('.lr-p .lr-num').nth(1).click()
+    p.locator('#lr-feuille [data-lr=image]').click()
+    pret()
+    retour(p, '.ca-feuille')
+    assert js('location.hash') == livre and not js("document.querySelector('#lr-feuille').open")
+    p.go_back()
+    attendre(f'location.hash!=={livre!r}')
 
     # ---- Un vers d'une œuvre : ses deux hémistiches, chacun sur sa ligne ----
     p.goto(entry + '#oeuvres')

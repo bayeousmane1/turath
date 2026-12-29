@@ -1,6 +1,8 @@
 """L'Apprentissage dans la page livrée : choisir un passage, écouter, réciter au micro, se faire souffler, réviser, régler.
 Le micro et les récitants sont remplacés par des doublures : les fenêtres du micro viennent de vraies récitations (essais/seances.json)."""
+import re
 import json
+import subprocess
 from pathlib import Path
 
 from controles import THEMES, attendre, lisible, poser_theme
@@ -207,6 +209,18 @@ def check_apprendre(browser, route, entry, width, height, capture):
     page.get_by_role('button', name='Toucher encore pour tout effacer').click()
     assert page.evaluate(MEMOIRE)['versets'] == {}
     page.goto(entry + '#parametres')
+    page.locator('#rg-fichier').set_input_files({'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': copie.encode()})
+    expect(page.locator('.rg-venu')).to_contain_text('Apprentissage : 45 versets suivis')
+    dit = page.locator('.rg-venu ul').inner_text()
+    assert not re.search(r'(?<!\d)0 ', dit), ('la sauvegarde dit ce qu’elle contient, et rien de ce qu’elle ne contient pas', dit)
+    # Une rubrique dont une partie est vide ne la cite pas non plus. Les règles de l'application composent elles-mêmes ce fichier.
+    autre = subprocess.run(['node', '-e', """const D=require('./douas/coeur.js'),C=require('./calendrier/coeur.js'),un=D.ajouter(D.vide(),{t:'x'},Date.now());
+      require('./edition/sauvegarde.js').composer({ecoute:{file:[{t:'s',s:1}],listes:[]},douas:{v:1,carnet:D.exaucer(un.m,un.id,'',Date.now()).m},calendrier:C.basculer(C.vide(),'islam')})
+       .then(t=>process.stdout.write(t))"""], cwd=Path(__file__).resolve().parents[1], check=True, capture_output=True).stdout
+    page.locator('#rg-fichier').set_input_files({'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': autre})
+    expect(page.locator('.rg-venu')).to_contain_text('Écoute')
+    dit = page.locator('.rg-venu ul').inner_text()
+    assert sorted(dit.split('\n')) == ['Calendrier : tes réglages', 'Carnet de douas : 1 intention exaucée', 'Écoute : 1 piste à suivre'], dit
     page.locator('#rg-fichier').set_input_files({'name': 'TURATH-sauvegarde.json', 'mimeType': 'application/json', 'buffer': copie.encode()})
     expect(page.locator('.rg-venu')).to_contain_text('Apprentissage : 45 versets suivis')
     page.locator('.rg-venu').get_by_role('button', name='Restaurer').click()

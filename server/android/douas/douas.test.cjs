@@ -316,7 +316,9 @@ test('restaurer ajoute sans rien effacer',()=>{
  assert.deepEqual(C.reunir(r,venue),r);
  // Une heure déjà choisie ici n'est pas remplacée par celle de la sauvegarde.
  assert.equal(C.reunir(C.momentChanger(ici,'fajr',{heure:'06:00'}).m,venue).moments[0].heure,'06:00');
- assert.equal(C.resume(r),'6 intentions');assert.equal(C.resume(C.exaucer(r,'aaaaaa01','',T).m),'5 intentions, 1 exaucée');assert.equal(C.resume(null),'0 intention');
+ assert.equal(C.resume(r),'6 intentions');assert.equal(C.resume(C.exaucer(r,'aaaaaa01','',T).m),'5 intentions, 1 exaucée');
+ // Rien n'est cité qui n'y soit pas.
+ const une=C.ajouter(C.vide(),{t:'x'},T);assert.equal(C.resume(C.exaucer(une.m,une.id,'',T).m),'1 intention exaucée');assert.equal(C.resume(null),'');
 });
 
 test('après des codes faux, la porte fait attendre',()=>{

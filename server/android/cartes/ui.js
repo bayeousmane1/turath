@@ -57,7 +57,6 @@ function ouvrirBoite(){
   });
   boite.addEventListener('close',()=>{
    tour++;x=null;clearTimeout(saisie);saisie=0;boite.replaceChildren();if(atelier){atelier.width=atelier.height=0;atelier=null}
-   // Refermée sans passer par le retour arrière (touche Échap, texte seul) : on rend le pas d'historique pris à l'ouverture.
    pasC.rendre()
   });
   // Le retour arrière d'Android referme la feuille et laisse l'écran de lecture en place ; un changement d'écran ne la laisse pas ouverte.
@@ -66,17 +65,12 @@ function ouvrirBoite(){
  }
  return boite
 }
-/* Ouvrir prend un pas d'historique, pour que le retour arrière referme la feuille ; fermer le rend. */
 function montrer(){
  if(boite.open)return;
  boite.showModal();
  pasC.prendre();
 }
-function fermer(){
- if(!boite||!boite.open)return;
- // Si la lecture a changé de verset pendant ce temps, on ne revient pas en arrière : la feuille se referme sur place.
- if(!pasC.reculer())boite.close()
-}
+function fermer(){if(boite?.open)boite.close()}
 const puces=(nom,liste,actuel)=>Object.entries(liste).map(([id,o])=>`<label class="ca-puce"><input type="radio" name="${nom}" value="${id}"${id===actuel?' checked':''}><span>${e(o.nom)}</span></label>`).join('');
 // Les couleurs se choisissent sur une pastille : son nom est dit, pas écrit.
 const teintes=(liste,actuel)=>Object.entries(liste).map(([id,o])=>`<label class="ca-puce ca-teinte ca-t-${id}"><input type="radio" name="ca-s" value="${id}" aria-label="${e(o.nom)}"${id===actuel?' checked':''}><span></span></label>`).join('');

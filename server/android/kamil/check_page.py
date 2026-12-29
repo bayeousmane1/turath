@@ -203,6 +203,13 @@ def reading(browser, phone):
     winner.click('.fe [data-f="t+"]')
     winner.click('.fe [data-f=nuit]')
     capture(winner, 'reglages')
+    # Le mot le plus long du Coran (4:75) fait 5,07 fois la hauteur des lettres : il tient sur une ligne à toutes les tailles, sur le plus petit des téléphones.
+    ecran = winner.viewport_size
+    winner.set_viewport_size(dict(width=320, height=ecran['height']))
+    for _ in range(6):
+        winner.click('.fe [data-f="t+"]')
+        assert winner.evaluate("(()=>{const e=document.querySelector('.kl-texte');return e.clientWidth/parseFloat(getComputedStyle(e).fontSize)})()") > 5.1
+    winner.set_viewport_size(ecran)
     winner.click('.fe [data-f=ok]')
     winner.click('[data-f=fini]')
     winner.click('.fe [data-f=oui]')
@@ -299,7 +306,7 @@ def reading(browser, phone):
     d.goto(f'http://127.0.0.1:{PORT}/#ZZZZZZ')
     until(d, "document.body.textContent.includes('n’existe pas')")
     code, admin, starts = kamil(title='Kamil <b>de la</b> nuit "7"')
-    d.fill('input[name=c]', code.lower())
+    d.locator('input[name=c]').press_sequentially(code[:3].lower() + ' ' + code[3:].lower())      # « abc def » : comme on le dicte
     d.click('#saisie button')
     d.wait_for_selector('.k-carte')
     assert d.inner_text('h1') == 'Kamil <b>de la</b> nuit "7"'

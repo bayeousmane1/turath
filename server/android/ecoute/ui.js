@@ -518,7 +518,7 @@ function cherche(motsCherches){
 }
 const garde={
  lire(){pret();const m=son.memoire;return m.file.length||m.listes.length?{file:m.file,i:m.i,voix:m.voix,repete:m.repete,listes:m.listes}:null},
- dire:x=>{pret();const m=C.memoire(x,comptes);return `Écoute : ${pl(m.listes.length,'liste gardée','listes gardées')}, ${pl(m.file.length,'piste','pistes')} à suivre`},
+ dire:x=>{pret();const m=C.memoire(x,comptes),l=[m.listes.length&&pl(m.listes.length,'liste gardée','listes gardées'),m.file.length&&pl(m.file.length,'piste','pistes')+' à suivre'].filter(Boolean);return l.length?'Écoute : '+l.join(', '):''},
  rendre(x){pret();son.ajuster(C.reunir(son.memoire,x,comptes))}
 };
 ajouter('ecoute',{nom:'Écoute & Trajet',page:()=>'<section class="t-page ec" id="ec-page"></section>',mount,avant:async()=>{pret()},accueil,cherche,garde});

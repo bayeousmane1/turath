@@ -504,8 +504,11 @@ dialog.tw-feuille::backdrop{background:rgba(3,12,9,.6);backdrop-filter:none}dial
  .barre .bosse{display:none}.barre>.publier{justify-content:center;padding:0}.barre .astre,body:is([data-page=annonce],[data-page=discussion]) #nav .astre{position:static;width:32px;height:32px;margin:0;box-shadow:none}
  .haut-cahier{justify-content:flex-start;gap:10px}.marge{gap:6px;bottom:14px}.grain{width:46px;height:46px}.marge button{gap:0}
  .repondre{padding:5px 12px}.quai{padding-block:5px}.quai>.bouton{min-height:44px}.portes{padding-bottom:36px}.mail-rail>.cherche{margin-bottom:9px}.mail-tri{padding-top:9px}
- .e-marche>.etal{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
- .e-marche>:is(.filtres,.mosaique){padding-inline:max(14px,env(safe-area-inset-left,0px)) max(14px,env(safe-area-inset-right,0px))}
+ /* l'encoche d'un iPhone couché : les fonds vont jusqu'aux bords ; les mots, les boutons et les photos restent en deçà */
+ .ecran{--gauche:env(safe-area-inset-left,0px);--droite:env(safe-area-inset-right,0px)}
+ .e-marche>.etal,.corps-profil{padding-inline:var(--gauche) var(--droite)}
+ .e-marche>.filtres,.e-marche .mosaique,.mail-rail .tete,.mail-tri,.mail-list,.mail-find-panel,.chatlist,.e-profil .barre-haut{padding-inline:max(14px,var(--gauche)) max(14px,var(--droite))}
+ .mail-rail>.cherche{margin-inline:max(14px,var(--gauche)) max(14px,var(--droite))}.mail-head,.chat-compose{padding-inline:max(9px,var(--gauche)) max(9px,var(--droite))}
 }
 @media (min-width:700px){
  .e-fil>*,.e-discussion>*{border-inline:0}.page,.double,.rayon{border-radius:30px 30px 0 0}.offre,.offre .vue{width:168px}.offre .vue{height:136px}

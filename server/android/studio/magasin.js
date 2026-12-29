@@ -39,7 +39,7 @@ async function dupliquer(id){
 /* La sauvegarde en un seul fichier garde le travail (zones, coupes, notes, états), pas les sons ni les pages. */
 const garde={
  lire:async()=>({projets:await liste()}),
- dire:d=>(d?.projets?.length||0)+' répétition(s) sans les sons ni les pages',
+ dire:d=>{const n=d?.projets?.length||0;return n?n+(n>1?' répétitions':' répétition')+' sans les sons ni les pages':''},
  async rendre(d){for(const x of d?.projets||[])await sauver(C.verifier(x))}
 };
 return {liste,lire,sauver,poser,fichier,presents,oter,supprimer,dupliquer,garde}

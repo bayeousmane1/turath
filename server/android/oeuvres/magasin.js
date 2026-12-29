@@ -148,7 +148,7 @@ function reunir(a,x,recu){
  if(Array.isArray(relire)){const l=relire.filter(r=>Array.isArray(r)&&ok(r[0])&&typeof r[1]==='string').map(([i,...r])=>[i,...r.slice(0,2).map(s=>String(s).slice(0,600))]);if(l.length)b.relire=l}
  C.verifier(b.f);return b
 }
-const garde={lire:async()=>({oeuvres:await liste()}),dire:d=>(d?.oeuvres?.length||0)+' œuvre(s) sans les sons',
+const garde={lire:async()=>({oeuvres:await liste()}),dire:d=>{const n=d?.oeuvres?.length||0;return n?n+(n>1?' œuvres':' œuvre')+' sans les sons':''},
 /* Une œuvre refusée n'empêche pas les autres de revenir. Rend ce qu'il faut en dire : les textes d'ici qui n'ont pas changé, tous nommés. */
 async rendre(d){
  const siens=[];let refus;

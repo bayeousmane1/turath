@@ -9,7 +9,7 @@
 
 /* L'en-tête : le retour, le nom, les sessions et les réglages. */
 body[data-space=direct] .live-shell .live-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:2px 0 8px;letter-spacing:0;container-type:inline-size}
-.live-head .dg-nom{grid-column:2;min-width:0;text-align:center;font-size:clamp(11.500px,3.850cqw,19px);font-weight:800;letter-spacing:.170em;color:#e6c98a;white-space:nowrap}
+.live-head .dg-nom{grid-column:2;min-width:0;text-align:center;font-size:calc(clamp(11.500px,3.850cqw,19px)/var(--lv-texte,1));font-weight:800;letter-spacing:.170em;color:#e6c98a;white-space:nowrap}
 .dg-nom b{font-weight:inherit}.dg-nom i{font-style:normal}
 .live-head>.dg-rond{grid-column:1;justify-self:start}
 .live-head .dg-outils{grid-column:3;justify-self:end;display:flex;gap:10px}
@@ -57,7 +57,7 @@ body[data-space=direct] .live-shell.live-garde .live-orbit{position:relative;z-i
  box-shadow:0 0 0 1px #5d441699,0 calc(var(--dg-w)*.036) calc(var(--dg-w)*.100) #000000a6,0 0 calc(var(--dg-w)*.210) #f3d18a57}
 .live-shell.live-garde .live-orbit::before,.live-shell.live-garde .live-orbit::after{inset:calc(var(--dg-w)*-.004);border:2px solid #ecd092}
 body[data-space=direct] .live-shell.live-garde .live-mic{position:relative;width:calc(var(--dg-w)*.440);height:calc(var(--dg-w)*.440);min-height:0;gap:calc(var(--dg-w)*.012);border:0;border-radius:50%;color:#0a3a2e;
- font-size:clamp(11.500px,calc(var(--dg-w)*.062),34px);font-weight:800;letter-spacing:.010em;white-space:nowrap;
+ font-size:calc(clamp(11.500px,var(--dg-w)*.062,34px)/var(--lv-texte,1));font-weight:800;letter-spacing:.010em;white-space:nowrap;
  background:radial-gradient(circle at 36% 22%,#fff9e2 0,#f8e0a4 30%,#e2bc70 62%,#bd8f3e 100%);
  box-shadow:inset 0 calc(var(--dg-w)*-.018) calc(var(--dg-w)*.040) #91692694,inset 0 calc(var(--dg-w)*.010) calc(var(--dg-w)*.028) #fffbe9d9,inset 0 0 0 1px #8f6a2266;
  transition:transform .160s ease;-webkit-tap-highlight-color:transparent}
@@ -71,7 +71,7 @@ body[data-space=direct] .live-shell.live-garde .live-mic{position:relative;width
 .dg-indice.dg-alerte{color:#ffdcae}.dg-indice.dg-alerte svg{display:none}
 body[data-space=direct] .live-shell button.dg-lien{order:2;align-self:center;min-height:44px;margin:2px auto 0;padding:0 14px;border:0;background:none;color:#ecd398;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
 .live-shell.live-garde>.dg-modes{order:3;display:flex;align-items:stretch;align-self:center;margin:clamp(10px,var(--dg-h)*.024,22px) auto clamp(14px,var(--dg-h)*.046,44px);padding:5px;max-width:100%;border-radius:99px;background:#0b392dd9;border:1px solid #d8b6724d;box-shadow:0 14px 34px #00000059,inset 0 1px 0 #ffffff12}
-body[data-space=direct] .live-shell .dg-modes .dg-mode{position:relative;display:flex;align-items:center;gap:clamp(6px,2.400cqw,9px);min-height:52px;padding:0 clamp(9px,4.700cqw,26px);border:0;border-radius:99px;background:none;color:#f4f0e3;font-size:clamp(13.500px,4.600cqw,18px);font-weight:600;text-decoration:none;white-space:nowrap}
+body[data-space=direct] .live-shell .dg-modes .dg-mode{position:relative;display:flex;align-items:center;gap:clamp(6px,2.400cqw,9px);min-height:52px;padding:0 clamp(9px,4.700cqw,26px);border:0;border-radius:99px;background:none;color:#f4f0e3;font-size:calc(clamp(13.500px,4.600cqw,18px)/var(--lv-texte,1));font-weight:600;text-decoration:none;white-space:nowrap}
 .dg-modes .dg-mode svg{flex:none;width:22px;height:22px;color:#e4c582}
 .dg-modes .dg-mode+.dg-mode::before{content:"";position:absolute;left:-1px;top:26%;bottom:26%;width:1px;background:#d8b67240}
 body[data-space=direct] .live-shell .dg-modes .dg-mode[aria-pressed=true]{background:linear-gradient(150deg,#f8e4b0,#dab56a);color:#0a3a2e}
@@ -85,7 +85,7 @@ body[data-space=direct] .live-shell:not(.live-garde):not(.live-active):not(.live
 .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) #live-current:not(.dg-alerte){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) #live-current.dg-alerte{margin:12px auto 0;max-width:36ch;text-align:center;color:#ffdcae;font-size:15px;line-height:1.350}
 body[data-space=direct] .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-orbit{padding:4px;border:0;background:conic-gradient(from 200deg,#fff3cc,#b98a36 16%,#f6dfa4 30%,#9c7426 48%,#f9e7b6 62%,#b98a36 80%,#fff3cc);box-shadow:0 12px 30px #00000080,0 0 46px #f3d18a40}
-body[data-space=direct] .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-mic{width:112px;height:112px;gap:4px;font-size:15px;font-weight:800;color:#0a3a2e;background:radial-gradient(circle at 36% 22%,#fff9e2 0,#f8e0a4 30%,#e2bc70 62%,#bd8f3e 100%);box-shadow:inset 0 -5px 12px #91692694,inset 0 3px 9px #fffbe9d9}
+body[data-space=direct] .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-mic{width:112px;height:112px;gap:4px;font-size:calc(15px/var(--lv-texte,1));font-weight:800;color:#0a3a2e;background:radial-gradient(circle at 36% 22%,#fff9e2 0,#f8e0a4 30%,#e2bc70 62%,#bd8f3e 100%);box-shadow:inset 0 -5px 12px #91692694,inset 0 3px 9px #fffbe9d9}
 .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-mic svg{width:32px;height:32px}
 .live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-orbit::before,.live-shell:not(.live-garde):not(.live-active):not(.live-prayer) .live-orbit::after{inset:-2px}
 /* Sous un verset retrouvé : « Lire le verset » et « Apprendre ce passage » se touchent du doigt comme le bouton voisin. */
