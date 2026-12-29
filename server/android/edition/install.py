@@ -123,6 +123,9 @@ def messages(s):
         'Identification textuelle, pas une vérification de prononciation.': 'TURÂTH reconnaît les mots, pas la prononciation.',
         'Candidat à vérifier': 'À vérifier',
         'Candidat à confirmer': 'À confirmer',
+        'Métadonnées, 100 fichiers et 60 Mio maximum requis.': 'Remplis les trois lignes et choisis de 1 à 100 fichiers, 60 Mo au plus en tout. Un fichier vide ne compte pas.',
+        'Noms SSSAAA valides et uniques requis.': 'Renomme chaque fichier avec six chiffres, la sourate puis le verset : 001001.mp3 est le premier verset du Coran.',
+        'Récitations locales conservées. Vérifier la correspondance avec le texte.': 'C’est gardé. Écoute un verset pour vérifier que c’est le bon.',
         'exportez les données du navigateur avant modification.': 'fais une sauvegarde dans les Paramètres avant de continuer.',
     }.items():
         s = once(s, avant, apres)

@@ -33,9 +33,10 @@ def docx():
 
 
 def epub():
+    """Un petit livre dont une adresse interne est mal écrite (« 50% ») : il s'ouvre quand même."""
     return archive(**{
         'META-INF__container.xml': '<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/livre.opf"/></rootfiles></container>',
-        'OEBPS__livre.opf': '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Le puits</dc:title><dc:creator>Auteur d’essai</dc:creator></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>',
+        'OEBPS__livre.opf': '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Le puits</dc:title><dc:creator>Auteur d’essai</dc:creator></metadata><manifest><item id="p" href="50%.xhtml" media-type="application/xhtml+xml"/><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="p"/><itemref idref="a"/></spine></package>',
         'OEBPS__a.xhtml': '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>x</title></head><body><h1>Chapitre un</h1><p>Le puits est au bout du chemin.</p><p>Son eau est claire.</p><script>document.title="exécuté"</script></body></html>',
     })
 
@@ -138,6 +139,24 @@ def check_livres(browser, route, entry, width, height, capture):
     feuille.get_by_role('button', name='Note').click()
     page.locator('#lr-note textarea').fill('À relire <b>demain</b>')
     page.locator('#lr-note').get_by_role('button', name='Garder').click()
+    expect(page.locator('.lr-note')).to_have_text('À relire <b>demain</b>')
+    # Une note commencée se garde quand la feuille se ferme sans « Garder ». Un champ vidé n'efface rien : « Effacer la note » le fait.
+    premiere = page.locator('.lr-note').first
+    for mots in ('Commencée puis quittée', ''):
+        lignes.nth(0).locator('.lr-x').click()
+        feuille.get_by_role('button', name='Ma note' if not mots else 'Note').click()
+        page.locator('#lr-note textarea').fill(mots)
+        page.keyboard.press('Escape')
+        expect(feuille).to_be_hidden()
+        expect(page.locator('.lr-note')).to_have_count(2)
+        expect(premiere).to_have_text('Commencée puis quittée')
+        if mots:
+            expect(page.locator('#status')).to_have_text('Note gardée.')
+            page.reload()
+            expect(premiere).to_have_text('Commencée puis quittée')
+    lignes.nth(0).locator('.lr-x').click()
+    feuille.get_by_role('button', name='Ma note').click()
+    feuille.get_by_role('button', name='Effacer la note').click()
     expect(page.locator('.lr-note')).to_have_text('À relire <b>demain</b>')
     page.get_by_role('button', name='Taille du texte').click()
     feuille.get_by_label('Traduction').uncheck()

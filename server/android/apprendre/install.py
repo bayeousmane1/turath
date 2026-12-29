@@ -30,6 +30,8 @@ def app(s):
 def voix(s):
     """Le micro de l'Apprentissage : un découpage aux respirations, l'heure de chaque fenêtre et de chaque mot. Le Direct ne change pas."""
     s = once(s, 'session=new Session(reply);', 'session=new Session(reply,obj.optBoolean("suivi",false));')
+    # Le bouton ne s'appelle « Démarrer » que dans le Direct.
+    s = once(s, 'puis appuie de nouveau sur Démarrer.', 'puis touche de nouveau le bouton.')
     s = once(s, 'Session(JavaScriptReplyProxy r){reply=r;}', 'final boolean suivi; Session(JavaScriptReplyProxy r,boolean s){reply=r;suivi=s;}')
     s = once(s, 'AudioWindow window=new AudioWindow();', 'AudioWindow window=new AudioWindow();if(suivi)window=new SuiviWindow();')
     s = once(s, 'if(running.get())reportResult(this,text,chunk,android.os.SystemClock.elapsedRealtime()-t0);',

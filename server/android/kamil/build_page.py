@@ -35,6 +35,8 @@ def build():
     js = '\n'.join(compact((HERE / name).read_text(encoding='utf-8')) for name in
                    ('page/langues.js', 'commun.js', 'qr.js', 'vues.js', 'page/page.js'))
     js = re.sub(r"\nif\(typeof module!=='undefined'\)module\.exports=\w+;", '', js)
+    # Un saut de ligne après « ; », « { » ou « , » ne sépare rien : même programme, page plus légère. Jamais après « } ».
+    js = re.sub(r'(?<=[;{,])\n', '', js)
     js = js.replace('__API__', config['url'] + '/rest/v1/rpc/community_kamil').replace('__CLE__', config['key'])
     css = compact(''.join((HERE / name).read_text(encoding='utf-8') + '\n' for name in ('vues.css', 'page/page.css')), css=True)
     for banned in ('eval(', 'new Function', 'document.write', ' style="', '?.', '??', '__'):

@@ -7,7 +7,7 @@ fr:{langue:'fr',sens:'ltr',sigle:'FR',nom:'Français',seance:'Séance',moment:'E
  q:['Distribution Qaṣâ’id','Choisir la qaṣîda à réciter','Ouvrir la distribution'],
  attente:'Le lien sera ajouté ici dès qu’il sera prêt.',agenda:'Ajouter à mon agenda',partager:'Partager',passer:function(t){return'Passer à : '+t},
  virgule:', ',unLien:' : un seul lien, sans application.',
- entreeT:'Ouvrir une séance',entreeP:'Écris le code de 6 signes reçu avec le lien ou le QR Code.',incomplet:'Ce lien est incomplet. Écris le code de 6 signes.',forme:'Ce code n’a pas la bonne forme : 6 lettres ou chiffres.',codeL:'Code de la séance',
+ entreeT:'Ouvrir une séance',entreeP:'Écrivez le code de 6 signes reçu avec le lien ou le QR Code.',incomplet:'Ce lien est incomplet. Écrivez le code de 6 signes.',forme:'Ce code n’a pas la bonne forme : 6 lettres ou chiffres.',codeL:'Code de la séance',
  ouverture:'Ouverture…',disparueT:'Cette séance n’existe plus',disparueP:'Son organisateur l’a supprimée, ou le code est faux.',autre:'Ouvrir une autre séance',
  panneT:'Pas de connexion',panneP:'La séance s’ouvrira dès qu’Internet reviendra.',reessayer:'Réessayer',ancienne:'Pas de connexion : voici la dernière version reçue.',copie:'Lien copié.',
  pied:'Cette page se met à jour toute seule pendant la séance.'},

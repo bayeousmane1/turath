@@ -90,7 +90,7 @@ const LivresFormats=(()=>{
     const corps=d.getElementsByTagNameNS('*','body')[0];
     return corps?blocs(corps):[];
   }
-  const relier=(base,lien)=>{const pile=base.split('/').slice(0,-1);for(const x of decodeURIComponent(lien.split('#')[0]).split('/'))if(x==='..')pile.pop();else if(x&&x!=='.')pile.push(x);return pile.join('/')};
+  const relier=(base,lien)=>{const pile=base.split('/').slice(0,-1);let l=lien.split('#')[0];try{l=decodeURIComponent(l)}catch{}for(const x of l.split('/'))if(x==='..')pile.pop();else if(x&&x!=='.')pile.push(x);return pile.join('/')};
   async function epub(z){
     const racine=tous(xml(await z.lire('META-INF/container.xml')),'rootfile')[0]?.getAttribute('full-path');refuser(racine);
     const d=xml(await z.lire(racine)),objets=new Map(tous(d,'item').map(x=>[x.getAttribute('id'),x])),out=[];

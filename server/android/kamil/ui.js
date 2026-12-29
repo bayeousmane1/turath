@@ -5,7 +5,7 @@ const Kamil=(()=>{
   const TITRES=['Grand Kamil du Daara','Kamil du Magal','Kamil du Gamou','Kamil de Ramadan','Kamil de la famille'];
   const ERREURS={code:'Ce Kamil n’existe plus.',admin:'Cet appareil n’est pas l’organisateur de ce Kamil.',closed:'Ce Kamil est clos.',paused:'La distribution est en pause.',many:'Vous avez déjà dix parts en cours. Terminez-en une d’abord.',
     taken:'Cette part vient d’être prise. Choisissez-en une autre.',none:'Toutes les parts sont prises.',lost:'Cette part ne vous est plus attribuée.',busy:'Le service est très demandé en ce moment. Réessayez un peu plus tard.',trop:'Trop de Kamils créés en ce moment. Choisissez « Sans Internet », ou réessayez plus tard.',
-    bad:'Demande refusée : vérifiez le titre (pas de lien) et le découpage.',nom:'L’organisateur demande votre nom.',appli:'Aucune application de cet appareil ne peut le faire.',pont:'Cette fonction demande l’application Android.',reseau:'Pas de réseau. Nouvel essai…',wifi:'Le Wi-Fi du Kamil n’a pas pu démarrer.'};
+    bad:'Demande refusée : vérifiez le titre (pas de lien) et le découpage.',nom:'L’organisateur demande votre nom.',appli:'Aucune application de cet appareil ne peut le faire.',pont:'Cette fonction demande l’application Android.',reseau:'Pas de réseau. Réessayez dans un instant.',wifi:'Le Wi-Fi du Kamil n’a pas pu démarrer.'};
   const MOTS={kamil:'Kamil n°',hafs:'Hafs',warsh:'Warsh',hors:'Hors ligne',direct:'En direct',complet:'Le Kamil est complet',lecteurs:n=>n+(n>1?' lecteurs':' lecteur'),tele:'Scannez pour prendre une part',
     scanner:'Scannez avec l’appareil photo. Sans application, sans compte.',ou:'ou ouvrez',etats:['Libres','En lecture','Terminées'],fin:'Fin estimée vers',libre:'libre',encours:'en lecture',termine:'terminé'};
   const mot=(c,n)=>typeof MOTS[c]==='function'?MOTS[c](n):MOTS[c];
@@ -291,7 +291,7 @@ const Kamil=(()=>{
   const depuis=t=>(Date.now()-t)/1000;
   const infos=(n,a)=>{const s=k.adm&&suivi(k),w=s&&s.who&&s.who[n+':'+a],g=w&&s.gens[w.no];return w?{no:w.no,seul:w.seul,nom:g?g.nom:w.nom,pris:depuis(w.pris),vu:w.vu<0?-1:depuis(Math.max(w.vu,g?g.vu:0)),pos:w.pos}:null};
   const nomDe=p=>p.no&&p.no===k.K.no?'Vous':p.nom?`<bdi>${esc(p.nom)}</bdi>`:p.no?'Lecteur '+p.no:p.sans||p.vu===-1?'Personne sans téléphone':'Un lecteur';
-  const heure=t=>{const d=new Date(t),h=d.toLocaleTimeString('fr-FR',{hour:'numeric',minute:'2-digit'}).replace(/^0/,'').replace(':',' h ');return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+', '+h};
+  const heure=t=>{const d=new Date(t),h=d.toLocaleTimeString('fr-FR',{hour:'numeric',minute:'2-digit'}).replace(/^0(?=\d)/,'').replace(':',' h ');return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+', '+h};
   /* Fin estimée : ce qui reste à lire, partagé entre ceux qui lisent en ce moment. */
   function finEstimee(){
     const K=k.K,l=KC.parts(K),m=x=>KC.poids(K.r,x.a,x.b)/KC.VITESSE,cours=l.filter(x=>x.st===1);
@@ -304,7 +304,7 @@ const Kamil=(()=>{
     if(!root)return;
     if(vue==='nouveau')return peindreNouveau();
     if(!k)return;
-    if(!k.K){if(vue==='tableau')zone('hero',`<p class="km-doux">${echec?ERREURS.reseau:'Ouverture du Kamil…'}</p>`);return}
+    if(!k.K){if(vue==='tableau')zone('hero',`<p class="km-doux">${echec?'Pas de réseau. Nouvel essai…':'Ouverture du Kamil…'}</p>`);return}
     ({tableau:peindreTableau,qr:peindreQR,tv:peindreTV,lire:peindreLecture,lecteurs:peindreLecteurs,affiche:()=>{}})[vue]();
     bandeau();
   }

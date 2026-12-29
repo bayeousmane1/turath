@@ -82,6 +82,11 @@ def lecture(s):
              "if(!(p.v>=2)&&state.prefs.theme==='night')state.prefs.theme='auto';if(!(p.v>=3)&&state.prefs.mode==='verse')state.prefs.mode='chain';")
     # L'application tutoie : la feuille « Note privée » aussi.
     s = once(s, '<label>Votre note<textarea id="q-note-input"', '<label>Ta note<textarea id="q-note-input"')
+    # Ce qui s'écrit dans la note se garde de soi-même : fermer la feuille ne perd rien. Un champ vidé n'efface rien : « Enregistrer » le fait.
+    s = once(s, "const t=ev.target;if(t.id==='q-search'){",
+             "const t=ev.target;if(t.id==='q-note-input'){const avant=t.defaultValue.trim(),v=t.value.trim()||avant;noteEcrite=v!==avant;if(v)state.notes[dialogKey]=v;else delete state.notes[dialogKey];clearTimeout(notePrevue);notePrevue=setTimeout(save,400)}else if(t.id==='q-search'){")
+    s = once(s, "if(a==='save-note'){", "if(a==='save-note'){noteEcrite=false;clearTimeout(notePrevue);")
+    s = once(s, "document.addEventListener('submit',ev=>{", "document.addEventListener('close',ev=>{if(ev.target.id==='q-modal'&&noteEcrite){noteEcrite=false;clearTimeout(notePrevue);if(save())n('Note gardée.')}},true);document.addEventListener('submit',ev=>{")
     # Le défilement fait avancer le repère de lecture, seulement quand c'est la personne qui fait défiler.
     s = once(s, "document.addEventListener('click',click);",
              "document.addEventListener('click',click);for(const e of ['wheel','touchmove','keydown'])addEventListener(e,()=>{gesteRecent=performance.now()},{passive:true,capture:true});"

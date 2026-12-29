@@ -83,7 +83,7 @@ const zone=(p,id)=>p.zones.find(z=>z.id===id)||null;
 
 /* ---- Silences : pour proposer des coupes et des zones ---- */
 function silences(niveaux,pas,{seuil=.045,min=1200,marge=140}={}){
- const max=Math.max(1,...niveaux),r=[];let d=-1;
+ const max=niveaux.reduce((m,v)=>v>m?v:m,1),r=[];let d=-1;
  for(let i=0;i<=niveaux.length;i++){
   const calme=i<niveaux.length&&niveaux[i]/max<seuil;
   if(calme&&d<0)d=i;
@@ -182,8 +182,25 @@ function wav(canaux,taux){
  const n=canaux[0]?.length||0,k=canaux.length||1,o=new Uint8Array(44+n*k*2),d=new DataView(o.buffer),mot=(p,s)=>{for(let i=0;i<4;i++)o[p+i]=s.charCodeAt(i)};
  mot(0,'RIFF');d.setUint32(4,36+n*k*2,true);mot(8,'WAVE');mot(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,k,true);
  d.setUint32(24,taux,true);d.setUint32(28,taux*k*2,true);d.setUint16(32,k*2,true);d.setUint16(34,16,true);mot(36,'data');d.setUint32(40,n*k*2,true);
- for(let i=0,p=44;i<n;i++)for(let c=0;c<k;c++,p+=2){const v=borne(canaux[c][i],-1,1);d.setInt16(p,v<0?v*32768:v*32767,true)}
+ for(let i=0,p=44;i<n;i++)for(let c=0;c<k;c++,p+=2)d.setInt16(p,entier(canaux[c][i]),true);
  return o
+}
+const entier=v=>{v=borne(v,-1,1);return v<0?v*32768:v*32767};
+/* Le même montage, reçu morceau par morceau : le WAV se remplit au fur et à mesure, sans tenir tout le son en mémoire. */
+function monteur(segs,taux,longueur,fondu=FONDU){
+ const f=Math.max(1,Math.round(fondu*taux/1000)),l=segs.map(([a,b])=>[Math.round(a*taux/1000),Math.min(longueur,Math.round(b*taux/1000))]).filter(([a,b])=>b>a);
+ let n=0;for(const x of l){x.push(n);n+=x[1]-x[0]}
+ const o=new Uint8Array(44+n*2),d=new DataView(o.buffer);o.set(wav([new Float32Array(0)],taux));d.setUint32(4,36+n*2,true);d.setUint32(40,n*2,true);
+ return {
+  utile:(a,b)=>l.some(x=>x[0]<b&&x[1]>a),
+  poser(m,de){
+   for(const [a,b,ou] of l){
+    const g=Math.min(f,(b-a)>>1),fin=Math.min(b,de+m.length);
+    for(let i=Math.max(a,de);i<fin;i++){const x=i-a,y=b-1-i;d.setInt16(44+(ou+x)*2,entier(m[i-de]*(x<g?x/g:1)*(y<g?y/g:1)),true)}
+   }
+  },
+  fin:()=>o
+ }
 }
 
 /* ---- Paquet d'un projet : un ZIP sans compression, que tout appareil sait ouvrir ---- */
@@ -209,7 +226,7 @@ function dezipper(o){
  let f=o.length-22;while(f>=0&&d.getUint32(f,true)!==0x06054b50)f--;
  if(f<0)throw Error('Ce fichier n’est pas un projet du Studio.');
  let p=d.getUint32(f+16,true);const n=d.getUint16(f+10,true);
- if(n>80)throw Error('Ce paquet contient trop de fichiers.');
+ if(n>300)throw Error('Ce paquet contient trop de fichiers.');      // au plus : 60 pages, la référence, 200 vocaux et la fiche
  for(let i=0;i<n;i++){
   if(p+46>o.length||d.getUint32(p,true)!==0x02014b50)throw Error('Ce paquet est abîmé.');
   const methode=d.getUint16(p+10,true),somme=d.getUint32(p+16,true),taille=d.getUint32(p+24,true),ln=d.getUint16(p+28,true),lx=d.getUint16(p+30,true),lc=d.getUint16(p+32,true),ou=d.getUint32(p+42,true);
@@ -278,7 +295,7 @@ const resume=p=>[p.pages?p.pages+(p.pages>1?' pages':' page'):'',p.duree?duree(l
 const fichierNom=s=>plier(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'repetition';
 
 return {SCHEMA,VITESSES,ETATS,NOMS_ETATS,ZONES_COURANTES,FONDU,POINTS,borne,texte,plier,cle,coupes,segments,montage,longueur,suite,versMontage,versSource,historique,
- zoneA,nomLibre,poserZone,oterZone,zone,silences,zonesProposees,niveaux,zoomMax,cran,cadrer,poserIci,graduation,crete,fin10,suivreVoix,ecrire64,lire64,extrait,monter,wav,zipper,dezipper,neuf,verifier,fichiers,essai,retour,
+ zoneA,nomLibre,poserZone,oterZone,zone,silences,zonesProposees,niveaux,zoomMax,cran,cadrer,poserIci,graduation,crete,fin10,suivreVoix,ecrire64,lire64,extrait,monter,monteur,wav,zipper,dezipper,neuf,verifier,fichiers,essai,retour,
  etatSuivant,attente,retourDe,dernierEssai,mmss,duree,legende,resume,fichierNom}
 })();
 if(typeof module==='object')module.exports=StudioCoeur;

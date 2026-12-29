@@ -565,6 +565,20 @@ def check_lecture(browser, route, entry, width, height, capture):
     p.locator('#q-modal [data-q=save-note]').click()
     attendre("!document.querySelector('#q-modal')?.open")
     assert texte('#status') == 'Note privée enregistrée.' and js(LISIBLE)['dessus'], texte('#status')
+    # Fermer la feuille sans « Enregistrer » garde la note commencée. Un champ vidé n'efface rien ; « Enregistrer » un champ vide, si.
+    notes = "JSON.parse(localStorage.getItem('%s')).notes['1:2']" % GARDE
+    for mots, bouton in (('Une note commencée', ''), ('', ''), ('', 'save-note')):
+        p.locator('.q-verse.q-current [data-q=note]').click()
+        attendre("!!document.querySelector('#q-note-input')")
+        p.fill('#q-note-input', mots)
+        if bouton:
+            p.locator(f'#q-modal [data-q={bouton}]').click()
+        else:
+            p.keyboard.press('Escape')
+        attendre("!document.querySelector('#q-modal')?.open")
+        if mots:
+            assert texte('#status') == 'Note gardée.', texte('#status')
+        assert js(notes) == (None if bouton else 'Une note commencée'), (mots, bouton, js(notes))
 
     # ---- Sans réseau : le lecteur dit qu'il attend, puis pourquoi le son n'est pas venu et quoi faire, en français ----
     retenues = []

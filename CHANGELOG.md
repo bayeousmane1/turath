@@ -387,6 +387,16 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Affichage agrandi : « Explication », « Note » et les titres du Coran, du Calendrier et des Heures de prière gardent des mots entiers sur un téléphone.
 - Recherche d'un mot : jusqu'à quatre-vingts versets au lieu de quatorze, et leur nombre est dit.
 - Accueil, un jour de séance : la carte de la séance ne touche plus la suivante. Paramètres : la sauvegarde dit qu'un Khatm Kamil en cours se mène depuis l'appareil qui l'a créé.
+- Studio, longs enregistrements : un chant d'une heure s'ouvre avec son onde, se coupe et s'exporte sur un petit téléphone. Le son se lit minute par minute (MP3, M4A, AAC, WAV, vocaux WhatsApp), au lieu d'être déplié d'un seul coup en mémoire.
+- Studio : un essai en cours n'est plus jeté quand on change d'onglet ou d'écran. Il est gardé, le micro se ferme, et un message le dit. Supprimer la répétition pendant un essai referme aussi le micro.
+- Studio : une répétition tient soixante photos ou PDF. Au-delà, l'ajout est refusé d'avance et dit quoi faire, au lieu de perdre les pages en trop. Un double appui sur « Créer la répétition » n'en crée qu'une.
+- Coran et Livres : une note se garde pendant qu'on l'écrit. Fermer la feuille sans toucher « Enregistrer » ne la perd plus ; un champ vidé par erreur n'efface rien.
+- Œuvres : le texte s'ouvre même quand l'appareil ne sait pas lire l'enregistrement joint.
+- Écoute & Trajet : la pause du casque arrête aussi un son qui attendait le réseau, et rien ne repart tout seul. Le petit lecteur passe au-dessus des barres du bas, sans couvrir leurs boutons.
+- Khatm Kamil : quand il est clos pendant une lecture, la page de l'invité ne dit plus « Votre lecture est comptée ». Sur un réseau faible, elle ne montre plus qu'une phrase à la fois. Un code mal tapé le dit, sur le téléphone comme sur la télévision. Passé minuit, la fin estimée se lit « vers 0 h 18 ».
+- Dollu et Distribution, chez les invités : une coupure de réseau s'affiche, et le nom déjà écrit reste dans son champ quand les chiffres changent.
+- Séance de dahira : une séance passée n'est plus annoncée « En ce moment », et ne propose plus l'agenda. Si la réponse se perd pendant la création du lien, l'heure et le lieu corrigés ensuite arrivent bien aux invités. Les pages des invités vouvoient partout.
+- Messages plus utiles quand le micro est refusé, quand les fichiers de la récitation manquent, ou quand un livre EPUB contient une adresse mal écrite.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.

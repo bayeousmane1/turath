@@ -56,7 +56,7 @@ function mount(p){
 }
 function fermerProjet(){
  if(!x)return;
- clearTimeout(minuteur);x.micro?.m?.annuler();clearInterval(x.micro?.horloge);x.lect.fermer();x.aux.fermer();x.vues?.disconnect();
+ clearTimeout(minuteur);arreterTest();x.lect.fermer();x.aux.fermer();x.vues?.disconnect();
  for(const d of x.docs.values())try{d.fermer()}catch{}
  M.sauver(x.p).catch(()=>{});x=null;fermerDialogue()
 }
@@ -70,7 +70,7 @@ async function ouvrir(a,b){
   await charger(p);if(moi!==jeton)return
  }
  x.onglet=['couper','retours'].includes(b)?b:'repeter';
- if(x.micro)arreterTest(true);
+ if(x.micro)arreterTest();
  x.lect.pause();x.aux.pause();projet();
  if(aPoser.length&&x.onglet==='retours')epingler()
 }
@@ -118,9 +118,10 @@ function nouveau(){
 }
 const garderSaisie=()=>{if(brouillon&&$('#st-titre')){brouillon.titre=$('#st-titre').value;brouillon.kourel=$('#st-kourel').value}};
 /* Les pages : un PDF compte ses pages, une photo en vaut une. */
-async function lirePages(fichiers){
+async function lirePages(fichiers,deja=0){
+ if(deja+fichiers.length>60)throw Error('Une répétition tient 60 photos ou PDF au plus. Réunis tes photos dans un PDF, puis ajoute-le.');
  const r=[];
- for(const f of [...fichiers].slice(0,60)){
+ for(const f of fichiers){
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
    const b=f.type?f:new Blob([f],{type:'application/pdf'}),d=await LivresPlanches.pdf(b);
    r.push({blob:b,nom:f.name,pages:d.n,forme:d.taille(0).map(Math.round)});d.fermer()
@@ -133,18 +134,24 @@ async function lirePages(fichiers){
  return r
 }
 const poserPages=async l=>{const r=[];for(const f of l)r.push({...await M.poser(f.blob,f.nom),type:f.blob.type||'application/pdf',pages:f.pages,forme:f.forme});return r};
+// Un long enregistrement prend du temps : on dit où l'on en est.
+const avance=mot=>f=>notice(f<1?mot+'… '+Math.round(f*100)+' %':'');
+const SANS_ONDE='Enregistrement long : il s’écoute, se répète et se coupe, mais son onde n’est pas dessinée sur cet appareil.';
 async function lireSon(f){
  if(!f)throw Error('Aucun son choisi.');
- const a=await S.analyser(f);return {blob:f,nom:f.name||'audio',...a}
+ const a=await S.analyser(f,C.POINTS,avance('Écoute de l’enregistrement'));if(a.long)notice(SANS_ONDE);return {blob:f,nom:f.name||'audio',...a}
 }
 async function creer(){
  garderSaisie();const b=brouillon;
  if(!b.titre.trim()){$('#st-titre').focus();throw Error('Donne un nom à cette répétition.')}
  if(!b.pages.length&&!b.audio)throw Error('Ajoute au moins la qaṣîda ou l’audio de référence.');
- const p=C.neuf(b.titre);p.kourel=C.texte(b.kourel,60);
- p.feuilles=await poserPages(b.pages);p.pages=p.feuilles.reduce((n,f)=>n+f.pages,0);
- if(b.audio){p.audio=await M.poser(b.audio.blob,b.audio.nom);p.duree=b.audio.duree;p.onde=b.audio.onde;p.b=Math.min(p.duree,20000)}
- await M.sauver(C.verifier(p));brouillon=null;location.hash='studio/'+p.id
+ if(b.part)return;b.part=true;notice('Je prépare la répétition…');      // un second appui pendant la copie ne crée rien de plus
+ try{
+  const p=C.neuf(b.titre);p.kourel=C.texte(b.kourel,60);
+  p.feuilles=await poserPages(b.pages);p.pages=p.feuilles.reduce((n,f)=>n+f.pages,0);
+  if(b.audio){p.audio=await M.poser(b.audio.blob,b.audio.nom);p.duree=b.audio.duree;p.onde=b.audio.onde;p.b=Math.min(p.duree,20000)}
+  await M.sauver(C.verifier(p));brouillon=null;notice('Répétition prête.');location.hash='studio/'+p.id
+ }finally{b.part=false}
 }
 
 /* ---------- Une répétition ---------- */
@@ -533,13 +540,14 @@ function validerZone(id){
  fermerDialogue();activer(n.id)
 }
 /* Les passages chantés entre deux silences, proposés d'un coup : il reste à les nommer. */
+const LONG='Cet appareil ne peut pas chercher les silences d’un enregistrement aussi long';
 async function niveauxSon(){
- if(!x.niveaux){notice('Écoute de l’enregistrement…');const a=await S.analyser(await M.fichier(x.p.audio.id));x.niveaux=a}
+ if(!x.niveaux){notice('Écoute de l’enregistrement…');const a=await S.analyser(await M.fichier(x.p.audio.id),C.POINTS,avance('Écoute de l’enregistrement'));x.niveaux=a}
  return x.niveaux
 }
 async function proposer(){
  const p=x.p,a=await niveauxSon(),l=C.zonesProposees(p.duree,C.silences(a.niveaux,a.pas,{min:900}));
- if(l.length<2)return notice('Pas de silence net entre les passages : marque-les avec A et B.');
+ if(l.length<2)return notice(a.long?LONG+' : marque les passages avec A et B.':'Pas de silence net entre les passages : marque-les avec A et B.');
  l.forEach(([d,f],i)=>C.poserZone(p,{nom:'Passage '+(i+1),a:d,b:f,page:ici().page}));
  await sauver();zones();notice(l.length+' passages proposés : touche-en un pour l’écouter, puis renomme-le.')
 }
@@ -577,17 +585,22 @@ async function tester(){
  if(p.oreille){x.lect.regler({boucle:null,stop:z?z.b:p.b,volume:.350});x.lect.jouer(z?z.a:p.a).catch(()=>{})}
  k.horloge=setInterval(()=>{if(x!==moi||x.micro!==k)return clearInterval(k.horloge);majTest();const b=$('[data-st="tester"]');if(b)b.style.setProperty('--niveau',k.m.niveau().toFixed(2));if(Date.now()-k.debut>600000)arreterTest()},120)
 }
-async function arreterTest(abandon){
+async function arreterTest(){
  const k=x?.micro;if(!k||k.fin)return;k.fin=true;clearInterval(k.horloge);
  const moi=x;x.lect.pause();reglerLecteur();
  const rendre=()=>{if(moi.micro===k)moi.micro=null;if(moi===x){majTest();const v=$('#st-voile');if(v)v.hidden=true}};
- if(!k.m||!k.debut||abandon){k.m?.annuler();return rendre()}
+ if(!k.m||!k.debut){k.m?.annuler();return rendre()}
  if(Date.now()-k.debut<900){k.m.annuler();rendre();return notice('Essai trop court : chante au moins une seconde.')}
  notice('Je garde ton essai…');
  try{
-  const w=await S.versWav(await k.m.arreter()),f=await M.poser(w.blob,'essai.wav'),v=C.essai(moi.p,k.zone,f,w.duree,w.onde);
-  await M.sauver(moi.p);rendre();
-  if(moi===x){notice('Essai n° '+v.n+' gardé. Compare-le à la référence.');location.hash='studio/'+moi.p.id+'/retours'}
+  const w=await S.versWav(await k.m.arreter()),f=await M.poser(w.blob,'essai.wav');
+  // On a pu partir, et même revenir, pendant la préparation : l'essai rejoint la répétition à l'écran si c'est la même, sinon la sienne.
+  const la=x&&x.p.id===moi.p.id?x:moi,v=C.essai(la.p,k.zone,f,w.duree,w.onde);
+  la.essai=v.id;      // c'est lui que l'on compare et que l'on envoie, même après en avoir regardé un autre
+  await M.sauver(la.p);rendre();
+  if(la!==x)return notice('Essai n° '+v.n+' gardé dans « '+la.p.titre+' ».');
+  notice('Essai n° '+v.n+' gardé. Compare-le à la référence.');
+  if(x.onglet==='retours')projet();else if(x===moi&&x.onglet==='repeter')location.hash='studio/'+la.p.id+'/retours'
  }catch(err){rendre();erreur(err)}
 }
 
@@ -626,13 +639,13 @@ function noterMontage(){const p=x.p;p.coupes=C.coupes(p.duree,p.coupes);if(x.his
 function remonter(e2){if(!e2)return;Object.assign(x.p,e2);x.sel=null;sauverBientot();majMontage()}
 async function silences(){
  const p=x.p,a=await niveauxSon(),l=C.silences(a.niveaux,a.pas).filter(([d,f])=>C.suite(C.montage(p),d)===d||C.suite(C.montage(p),f-1)===f-1);
- if(!l.length)return notice('Aucun long silence à couper.');
+ if(!l.length)return notice(a.long?LONG+' : coupe-les à la main.':'Aucun long silence à couper.');
  p.coupes=[...p.coupes,...l];noterMontage();notice(`${l.length} silence${l.length>1?'s':''} coupé${l.length>1?'s':''} (${C.duree(l.reduce((n,[d,f])=>n+f-d,0))}). « Annuler » les rétablit.`)
 }
 async function exporter(){
  const p=x.p,segs=C.montage(p);if(!segs.length)throw Error('Il ne reste rien à exporter.');
  notice('Préparation de l’audio nettoyé…');
- const b=await S.rendre(await M.fichier(p.audio.id),segs),par=await S.envoyer(b,C.fichierNom(p.titre)+'-nettoye.wav',p.titre+' · audio nettoyé',false);
+ const b=await S.rendre(await M.fichier(p.audio.id),segs,avance('Préparation de l’audio nettoyé')),par=await S.envoyer(b,C.fichierNom(p.titre)+'-nettoye.wav',p.titre+' · audio nettoyé',false);
  notice(par==='fichier'?'L’audio nettoyé est téléchargé.':par?'Choisis où garder ou envoyer l’audio nettoyé.':'')
 }
 
@@ -789,11 +802,11 @@ async function changerSon(f){
  if(!meme){p.debut=0;p.fin=null;p.coupes=[]}
  if(ancien)await M.oter([ancien.id]);
  const q=C.verifier(p);await M.sauver(q);fermerProjet();
- notice(meme?'Audio de référence remplacé.':'Audio remplacé. Les coupes ont été remises à zéro : vérifie tes passages.');
+ notice(a.long?SANS_ONDE:meme?'Audio de référence remplacé.':'Audio remplacé. Les coupes ont été remises à zéro : vérifie tes passages.');
  await ouvrir(q.id,'')
 }
 async function changerPages(fichiers,remplace){
- const p=x.p,l=await poserPages(await lirePages(fichiers)),anciens=remplace||!aPages()?p.feuilles.map(f=>f.id):[];
+ const p=x.p,l=await poserPages(await lirePages(fichiers,remplace||!aPages()?0:p.feuilles.length)),anciens=remplace||!aPages()?p.feuilles.map(f=>f.id):[];
  for(const d of x.docs.values())try{d.fermer()}catch{}
  x.docs.clear();
  p.feuilles=anciens.length?l:[...p.feuilles,...l];p.pages=p.feuilles.reduce((n,f)=>n+f.pages,0);p.page=C.borne(p.page,1,p.pages);if(anciens.length)p.vue=0;
@@ -808,7 +821,7 @@ const actions={
  async dupliquer(id){fermerDialogue();const n=await M.dupliquer(id);if(n){notice('Copie créée : « '+n.titre+' ».');if(x)location.hash='studio/'+n.id;else ouvrir('','')}},
  async supprimer(id,b){
   if(b.dataset.sur!=='1'){b.dataset.sur='1';b.textContent='Toucher encore pour tout effacer : pages, sons et essais';return}
-  fermerDialogue();if(x?.p.id===id){clearTimeout(minuteur);const v=x;x=null;v.lect.fermer();v.aux.fermer()}
+  fermerDialogue();if(x?.p.id===id){clearTimeout(minuteur);const v=x;x=null;v.micro?.m?.annuler();clearInterval(v.micro?.horloge);v.lect.fermer();v.aux.fermer()}
   await M.supprimer(id);notice('Répétition supprimée.');if(location.hash==='#studio')ouvrir('','');else location.hash='studio'
  },
  zoom(){x.vue=x.vue>=2.300?1:x.vue>=1.500?2.400:1.600;largeurPages()},

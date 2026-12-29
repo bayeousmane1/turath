@@ -339,10 +339,23 @@ def sons_seuls(e):
     assert [t['nom'] for t in e.garde('Le seau')['f']['pistes']] == ['Kurel', 'Camille']
 
 
+def son_illisible(e):
+    """Un enregistrement que cet appareil ne sait pas lire : le texte de l'œuvre s'ouvre quand même, et la page le dit."""
+    p = e.p
+    p.evaluate("""()=>new Promise((ok,non)=>{const r=indexedDB.open('turath-oeuvres-1');r.onerror=()=>non(r.error);r.onsuccess=()=>{
+      const t=r.result.transaction('sons','readwrite'),s=t.objectStore('sons'),k=s.getAllKeys();k.onsuccess=()=>k.result.forEach(x=>s.put(new Blob(['illisible'],{type:'audio/wav'}),x));
+      t.oncomplete=()=>{r.result.close();ok()};t.onabort=()=>non(t.error)}})""")
+    e.aller('oeuvres')
+    p.locator('.oe-ligne a', has_text='La corde').click()
+    p.wait_for_selector('#oe-v0')
+    assert p.locator('#oe-v2').count() == 1 and e.lire('#oe-v0'), e.lire('#oe-page')
+    e.dit('Ce son est illisible.', '#status')
+
+
 def check_incidents(browser, route, entry, width, height, capture):
     e = Ecran(browser, route, entry, width, height, capture)
     e.p.goto(entry + '#oeuvres/ajouter')
-    for scene in en_partant, retouchee, revenue, feuilles, pleine, clavier, sons_seuls:
+    for scene in en_partant, retouchee, revenue, feuilles, pleine, clavier, sons_seuls, son_illisible:
         scene(e)
     assert not e.erreurs, e.erreurs
     e.p.close()

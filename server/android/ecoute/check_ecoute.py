@@ -23,11 +23,13 @@ class Recitants:
     """Les deux sites des récitants, joués par l'essai."""
 
     def __init__(self):
-        self.demandes, self.manque, self.coupe, self.son = [], set(), False, silence(260)
+        self.demandes, self.manque, self.coupe, self.muet, self.retenues, self.son = [], set(), False, False, [], silence(260)
 
     def repondre(self, r):
         u = r.request.url
         self.demandes.append(u)
+        if self.muet:
+            return self.retenues.append(r)
         if self.coupe:
             return r.abort('internetdisconnected')
         if u.rsplit('/', 1)[1][:6] in self.manque:
@@ -75,6 +77,11 @@ DEBORDE = """()=>{const l=innerWidth;
  const o=[...document.querySelectorAll('#ec-page *,#ec-feuille *,#ec-mini *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>l+1});
  if(!o.length&&document.documentElement.scrollWidth<=l+1)return null;
  return o.filter(e=>!o.some(x=>x!==e&&e.contains(x))).slice(0,5).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' « '+e.textContent.trim().slice(0,24)+' »')}"""
+
+
+# Les boutons d'une barre du bas que le petit lecteur recouvre.
+COUVERTS = """barre=>{const m=document.querySelector('#ec-mini').getBoundingClientRect();
+ return [...document.querySelectorAll(barre+' button,'+barre+' a,'+barre+' input')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.bottom>m.top+1&&r.top<m.bottom-1&&r.right>m.left&&r.left<m.right}).map(e=>e.getAttribute('aria-label')||e.textContent.trim())}"""
 
 
 def check_ecoute(browser, route, entry, width, height, capture):
@@ -481,6 +488,13 @@ def check_ecoute(browser, route, entry, width, height, capture):
     assert dits()[-1]['etat'] == 'pause'
     p.locator('#ec-mini [data-ec="basculer"]').click()
     attendre("document.querySelector('#ec-mini [data-ec=\"basculer\"]').getAttribute('aria-label')==='Mettre en pause'")
+    # Là où l'écran a déjà sa barre en bas, il passe au-dessus d'elle : tous les boutons restent sous le doigt.
+    for fragment, barre in (('oeuvres/essai-route', '.oe-barre'), ('oeuvres/essai-route/caler', '.oe-atelier'), ('oeuvres/essai-route/texte', '.oe-agir'), ('qibla', '.qb-tabs')):
+        ouvrir(fragment)
+        attendre(f"!!document.querySelector('{barre} button,{barre} a')&&!!document.querySelector('#ec-mini>a')")
+        assert not js(COUVERTS, barre), (fragment, js(COUVERTS, barre))
+        dedans = js("(()=>{const r=document.querySelector('#ec-mini').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")
+        assert dedans, (fragment, 'le petit lecteur sort de l’écran')
     ouvrir('quran/live-intelligent')
     attendre("!document.querySelector('#ec-mini>a')")
     attendre("TurathEcoute.dits.at(-1).etat!=='lecture'")
@@ -609,6 +623,41 @@ def check_ecoute(browser, route, entry, width, height, capture):
     geste('basculer')
     devient('pause')
     tient('son absent')
+
+    if entier:
+        # ---- Le dernier son de la liste manque : celui qu'on quitte se tait, comme l'écran le dit ----
+        js("""([octets,livre])=>new Promise((ok,non)=>{const r=indexedDB.open('turath-livres-1');r.onsuccess=()=>{const t=r.result.transaction('fichiers','readwrite');
+          t.objectStore('fichiers').put({type:'audio/wav',octets:Uint8Array.from(atob(octets),c=>c.charCodeAt(0)).buffer},[livre,'audio',0,0]);t.oncomplete=()=>{r.result.close();ok()};t.onabort=()=>non(t.error)};r.onerror=()=>non(r.error)})""",
+           [base64.b64encode(silence(30000)).decode(), LIVRE])
+        liste = garde()
+        js("([s,l])=>localStorage.setItem('turath.ecoute.1',JSON.stringify({...s,file:[{t:'l',id:l},s.file.find(x=>x.t==='o')],i:0,ou:null}))", [liste, LIVRE])
+        p.reload()
+        attendre("document.querySelectorAll('#ec-file li').length===2")
+        geste('basculer')
+        devient('lecture')
+        geste('suivant')
+        devient('fini')
+        assert js("__sons.every(a=>a.paused)"), 'la liste est terminée, et un son continue'
+
+        # ---- Un réseau qui ne répond plus : après trois minutes, la pause est une vraie pause, même quand il revient ----
+        js("s=>localStorage.setItem('turath.ecoute.1',JSON.stringify({...s,file:[{t:'s',s:112,de:1,a:4}],i:0,ou:null}))", liste)
+        p.clock.install()
+        p.reload()
+        attendre("document.querySelectorAll('#ec-file li').length===1")
+        voix.muet = True
+        geste('basculer')
+        for _ in range(16):
+            p.clock.run_for(15000)
+        devient('pause')
+        assert voix.retenues, 'aucune demande n’est restée sans réponse'
+        voix.muet = False
+        for r in voix.retenues:
+            try:
+                r.fulfill(status=200, headers={'content-type': 'audio/wav', 'cache-control': 'no-store'}, body=voix.son)
+            except Exception:
+                pass  # une demande que la page a déjà abandonnée
+        p.wait_for_timeout(600)
+        assert js("__sons.every(a=>a.paused)") and etat() == 'pause', 'le réseau revient : le son repart sans qu’on le demande'
 
     # ---- Chaque thème reste lisible ----
     ouvrir('ecoute')

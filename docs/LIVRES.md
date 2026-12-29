@@ -24,6 +24,8 @@ R: un refrain
 
 Pendant la lecture, un appui sur un passage ouvre le signet, la note, la copie et l'envoi. On peut chercher un mot avec ou sans voyelles, régler la taille, masquer la phonétique ou la traduction, joindre une récitation et reprendre là où l'on s'était arrêté.
 
+Une note se garde pendant qu'on l'écrit, même si l'on ferme la feuille sans toucher « Garder ». Un champ vidé puis fermé n'efface rien : pour effacer, il y a « Effacer la note ».
+
 Le livre reste sur l'appareil : rien n'est envoyé. TURÂTH ne fournit aucun khassida lui-même et ne garantit pas les textes ajoutés.
 
 Les textes ajoutés avec les versions précédentes rejoignent l'étagère à la première ouverture, avec leurs notes et leur enregistrement. Les anciennes bases ne sont pas effacées.

@@ -141,8 +141,12 @@ dialog.ec-feuille::backdrop{background:#04170fa6}
 .ec-m-fin{width:44px;height:44px;background:none;color:#ead9ae}
 body:has(#ec-mini>a) #oe-mini{display:none}
 body:has(#ec-mini>a) .status{bottom:calc(152px + env(safe-area-inset-bottom))!important;z-index:31}
+/* Là où l'écran a déjà sa barre en bas (une œuvre, « Caler le son », « Corriger le texte », la Qibla), il passe au-dessus d'elle. */
+body:has(:is(.oe-agir,.qb-tabs)) #ec-mini{bottom:calc(150px + env(safe-area-inset-bottom))}
+body:has(.oe-barre) #ec-mini{bottom:calc(196px + env(safe-area-inset-bottom))}
+body:has(.oe-atelier) #ec-mini{bottom:calc(366px + env(safe-area-inset-bottom))}
 @media(max-width:900px){body:has(#ec-mini>a) .shell .workspace>main{padding-bottom:196px}}
-@media(min-width:901px){#ec-mini{left:246px;right:24px;bottom:18px}body:has(#ec-mini>a) .status{bottom:90px!important}body:has(#ec-mini>a) .shell .workspace>main{padding-bottom:110px}}
+@media(min-width:901px){#ec-mini{left:246px;right:24px;bottom:18px}body:has(#ec-mini>a) .status{bottom:90px!important}body:has(:is(.oe-agir,.qb-tabs)) #ec-mini{bottom:98px}body:has(.oe-barre) #ec-mini{bottom:142px}body:has(.oe-atelier) #ec-mini{bottom:310px}body:has(#ec-mini>a) .shell .workspace>main{padding-bottom:110px}}
 @media(min-width:700px){dialog.ec-feuille{margin:auto;border-bottom:1px solid var(--line);border-radius:24px}}
 
 /* ---- Sur l'accueil ---- */

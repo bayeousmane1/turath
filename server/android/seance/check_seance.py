@@ -181,8 +181,23 @@ def check_seance(browser, route, entry, width, height, capture):
     vue('avant-partage')
 
     # ── Partager : un code, un lien, un QR ──
+    # Le lien est créé, mais la réponse se perd ; l'heure et le lieu sont corrigés avant de réessayer : ce sont eux que les invités doivent lire.
+    def corriger(heure, lieu):
+        aller(f'#seance/{ident}/modifier', "!!document.querySelector('.sn-forme')")
+        p.fill('.sn-forme [name=h]', heure)
+        p.fill('.sn-forme [name=l]', lieu)
+        enregistrer()
+        assert attendre(p, f"location.hash==='#seance/{ident}'&&!!document.querySelector('[data-do=publier]')")
+    corriger('20:15', 'Ancien lieu')
+    js("(()=>{const f=__serveur;window.__serveur=(a,d)=>{const r=f(a,d);if(a!=='new')return r;window.__serveur=f;return{e:'reseau'}}})()")
+    geste('publier')
+    assert attendre(p, "Object.keys(__srv.salles).length===1&&!document.querySelector('[data-do=publier]').disabled")
+    assert not p.locator('#sn-dialogue .sn-qr').count() and garde()['miennes'][0]['c'] == ''
+    corriger('21:00', 'Salle du marché')
     geste('publier')
     assert attendre(p, "!!document.querySelector('#sn-dialogue .sn-qr svg')")
+    assert attendre(p, "__srv.salles.SNA234.f.h==='21:00'&&__srv.salles.SNA234.f.l==='Salle du marché'"), js('__srv.salles.SNA234.f')
+    assert attendre(p, "!JSON.parse(localStorage.getItem('turath.seance.1')).miennes[0].sale")
     code = texte('#sn-dialogue .sn-code')
     assert code == 'SNA234' and texte('#sn-dialogue .sn-lien') == 'bayeousmane1.github.io/turath/s/#SNA234'
     assert js("Object.keys(__srv.salles).join()") == 'SNA234' and garde()['miennes'][0]['c'] == code

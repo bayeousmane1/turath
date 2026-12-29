@@ -1,4 +1,4 @@
-const test=require('node:test'),a=require('node:assert/strict'),C=require('./coeur.js');
+const test=require('node:test'),a=require('node:assert/strict'),C=require('./coeur.js'),T=require('./tranches.js');
 const projet=()=>{const p=C.neuf('Le jardin au matin');p.audio={id:'abcdef12',nom:'jardin.wav',type:'audio/wav',octets:9};p.duree=120000;p.feuilles=[{id:'feuille01',nom:'jardin.pdf',type:'application/pdf',octets:5,pages:6,forme:[3,4]}];p.pages=6;return p};
 
 test('passages gardés : sans coupe, une coupe, plusieurs',()=>{
@@ -150,4 +150,59 @@ test('la ligne suit la voix entre les passages liés à une page', ()=>{
  a.deepEqual(C.suivreVoix([{a:0,b:5,page:1,ligne:.500},{a:700000,b:800000,page:2,ligne:.100}],350000),{page:1,ligne:.500});
  a.deepEqual(C.suivreVoix([{a:0,b:5,page:2}],3,.450),{page:2,ligne:.450});
  const n=C.neuf('x');a.equal(n.vue,0);a.equal(C.verifier({...n,pages:0,vue:7}).vue,0);
+});
+
+// ---- Un long enregistrement, lu tranche par tranche. Les sons sont fabriqués ici, bloc par bloc : seule leur charpente compte.
+const joindre=(...l)=>Uint8Array.from(l.flatMap(x=>[...x])),lettres=t=>[...t].map(c=>c.charCodeAt(0));
+const blocMp3=k=>joindre([255,251,0x90,0x64],Array(413).fill(k%200)); // 128 kbit/s, 44,1 kHz : 417 octets, 1 152 échantillons
+const blocAac=k=>joindre([255,241,0x50,0x80,(100>>3)&255,((100&7)<<5)|31,252],Array(93).fill(k%200)); // 44,1 kHz, 100 octets, 1 024 échantillons
+const vrac=(n,f)=>joindre(...Array.from({length:n},(_,k)=>f(k)));
+/** Les tranches couvrent tout, dans l'ordre, sans trou ni redite, et chacune décode un peu plus que ce qu'elle donne. */
+function couvre(s,taux,secondes){
+ const l=T.tranches(s,taux,secondes),fin=Math.round(s.duree/1000*taux);
+ a.equal(l[0].de,0);a.ok(Math.abs(l.at(-1).a-fin)<=1,`${l.at(-1).a} / ${fin}`);
+ l.forEach((x,i)=>{a.ok(x.a>x.de&&x.d<=x.de&&x.f>=x.a);if(i){a.equal(x.de,l[i-1].a);a.ok(x.d<x.de,'un peu d’élan avant chaque raccord')}});
+ return l
+}
+test('MP3 : étiquette, fiche de tête et octets abîmés ne trompent pas le découpage',()=>{
+ const sec=1152/44100*1000,nu=T.lire(vrac(9000,blocMp3));
+ a.equal(nu.n,9000);a.ok(Math.abs(nu.duree-9000*sec)<1);
+ const l=couvre(nu,32000,60);a.equal(l.length,4);
+ // Chaque tranche est une suite de blocs entiers.
+ a.equal(l[1].octets().length%417,0);a.deepEqual([...l[1].octets().slice(0,4)],[255,251,0x90,0x64]);
+ const id3=joindre(lettres('ID3'),[4,0,0,0,0,3,0],Array(384).fill(255));
+ const fiche=blocMp3(0);fiche.set(joindre(lettres('Info'),[0,0,0,0],lettres('LAME3.100'),Array(12).fill(0),[0x24,0x00,0x00]),36);
+ const s=T.lire(joindre(id3,fiche,vrac(9000,blocMp3)));
+ a.equal(s.n,9000,'la fiche ne s’entend pas');a.equal(s.saut,576+529);
+ const troue=vrac(9000,blocMp3);troue.fill(7,417*4000,417*4000+300);
+ a.ok(Math.abs(T.lire(troue).n-8999)<=1);
+});
+test('AAC, WAV et vocal WhatsApp se découpent aussi',()=>{
+ const x=T.lire(vrac(9000,blocAac));a.equal(x.n,9000);a.ok(Math.abs(x.duree-9000*1024/44.1)<1);couvre(x,8000,60);
+ const v=T.lire(C.wav([new Float32Array(16000*200).fill(.25)],16000));
+ a.equal(Math.round(v.duree),200000);const lw=couvre(v,8000,60);a.equal(lw.length,4);
+ a.deepEqual(lettres('RIFF'),[...lw[2].octets().slice(0,4)]);
+ // Une page OGG : en-tête de 27 octets, une table, puis les données ; elle dit l'heure de sa fin.
+ const page=(g,corps)=>{const t=[];let n=corps.length;while(n>=255){t.push(255);n-=255}t.push(n);const h=new Uint8Array(27),d=new DataView(h.buffer);h.set(lettres('OggS'));d.setBigInt64(6,BigInt(g),true);d.setUint32(14,77,true);h[26]=t.length;return joindre(h,t,corps)};
+ const tete=joindre(lettres('OpusHead'),[1,1],[312&255,312>>8],[128,187,0,0],[0,0],[0]);
+ const vocal=joindre(page(0,tete),page(0,lettres('OpusTags')),vrac(400,k=>page(48000*(k+1),Array(300).fill(k%200))));
+ const y=T.lire(vocal);a.equal(y.n,400);a.equal(y.saut,312);a.ok(Math.abs(y.duree-(400000-312/48))<1);
+ const ly=couvre(y,32000,60);a.deepEqual([...ly[3].octets().slice(28,36)],lettres('OpusHead'),'les pages de tête repartent avec chaque tranche');
+});
+test('un fichier qui ne se découpe pas est rendu au décodage entier',()=>{
+ for(const o of [new Uint8Array(0),new Uint8Array(5000),Uint8Array.from(lettres('OggS')),Uint8Array.from(lettres('RIFF....WAVE')),vrac(20,blocMp3),joindre([0,0,0,24],lettres('ftypM4A '),Array(400).fill(0))])a.equal(T.lire(o),null);
+});
+test('le montage d’un long son se remplit morceau par morceau, comme d’un seul coup',()=>{
+ const taux=8000,son=Float32Array.from({length:taux*30},(_,i)=>Math.sin(i/9)*.5),segs=[[500,7000],[9000,9400],[12000,29000]];
+ const entier=C.wav(C.monter([son],taux,segs),taux),m=C.monteur(segs,taux,son.length);
+ for(let i=0;i<son.length;i+=7001){const b=Math.min(son.length,i+7001);if(m.utile(i,b))m.poser(son.subarray(i,b),i)}
+ a.equal(Buffer.compare(Buffer.from(m.fin()),Buffer.from(entier)),0);
+});
+test('un niveau par vingtième de seconde, même pour deux heures de son',()=>{
+ const n=new Uint8Array(360000).fill(90);for(let i=0;i<n.length;i+=500)n.fill(0,i,i+60);
+ a.ok(C.silences(n,20).length>100);
+});
+test('un paquet de soixante pages et de dizaines de vocaux s’envoie et se relit',()=>{
+ const paquet=n=>joindre(...C.zipper(Array.from({length:n},(_,i)=>[`f${i}.bin`,Uint8Array.of(i&255)])));
+ a.equal(C.dezipper(paquet(140)).size,140);a.throws(()=>C.dezipper(paquet(301)),/trop de fichiers/);
 });

@@ -10,6 +10,7 @@ import zipfile
 
 from controles import THEMES, attendre, lisible, poser_theme
 from livres.check_livres import pdf, png
+from studio.check_tranches import check_tranches
 
 NOM_PERMIS = re.compile(r'[a-z0-9][a-z0-9-]{0,59}\.(wav|zip)')  # la même règle que StudioRegles.bonNom
 
@@ -499,6 +500,9 @@ def check_studio(browser, route, entry, width, height, capture):
     tient()
     p.close()
     check_studio_pont(browser, route, entry, width, height, capture)
+    check_studio_garde(browser, route, entry, width, height, capture)
+    if width == 393:
+        check_tranches(browser)
 
 
 def check_studio_pont(browser, route, entry, width, height, capture):
@@ -587,5 +591,81 @@ def check_studio_pont(browser, route, entry, width, height, capture):
     attendre(p, '!!window.__envoi?.fini')
     envoi = p.evaluate('__envoi')
     assert envoi['nom'] == 'repetition-essai-du-pont.zip' and NOM_PERMIS.fullmatch(envoi['nom']) and envoi['octets'] > 20000, envoi
+    tient()
+    p.close()
+
+
+# Le micro joué par la page, dont on peut voir s'il est resté ouvert ; et la plus longue durée décodée d'un seul coup.
+TEMOINS = """()=>{const f=navigator.mediaDevices.getUserMedia;window.__flux=[];
+  navigator.mediaDevices.getUserMedia=async(...a)=>{const d=await f(...a);__flux.push(d);return d};
+  const P=BaseAudioContext.prototype,v=P.decodeAudioData;window.__long=0;P.decodeAudioData=function(...a){return v.apply(this,a).then(r=>{__long=Math.max(__long,r.duration);return r})}}"""
+
+
+def check_studio_garde(browser, route, entry, width, height, capture):
+    """Rien ne se perd et rien ne se double : l'essai en cours quand on part, le micro, le double appui, la soixante et unième page, l'heure de chant."""
+    p, geste, tient = ouvrir(browser, route, width, height)
+    texte = lambda s: ' '.join(p.locator(s).first.text_content().split())
+    dit = lambda mots: attendre(p, f"document.querySelector('#status').textContent.includes({json.dumps(mots)})", 9000)
+    photo = lambda i: {'name': f'photo{i}.png', 'mimeType': 'image/png', 'buffer': png(20, 30, (250, 244, 230))}
+    chante = "/^00:0[1-9]/.test(document.querySelector('#st-test-mot')?.textContent)"
+    p.goto(entry + '#studio/nouveau')
+    p.wait_for_selector('#st-titre')
+    p.evaluate(MICRO)
+    p.evaluate(TEMOINS)
+
+    # Dix minutes de chant : la page n'en décode jamais plus d'une minute et demie à la fois, et l'onde est bien là.
+    p.fill('#st-titre', 'La longue qasida')
+    b = io.BytesIO()
+    with wave.open(b, 'wb') as w:
+        w.setparams((1, 1, 8000, 0, 'NONE', ''))
+        w.writeframes(bytes(128 + int(80 * math.sin(k / 5) * math.sin(k / 9000)) for k in range(80000)) * 60)
+    p.locator('[data-fichier="audio-neuf"]').set_input_files({'name': 'veillee.wav', 'mimeType': 'audio/wav', 'buffer': b.getvalue()})
+    p.wait_for_selector('.st-etape.st-fait', timeout=30000)
+    assert 'veillee.wav · 10 min' in texte('.st-etape.st-fait') and 50 < p.evaluate('__long') < 90, (texte('.st-etape.st-fait'), p.evaluate('__long'))
+    p.locator('[data-fichier="pages-neuf"]').set_input_files([photo(1), photo(2)])
+    attendre(p, "document.querySelectorAll('.st-etape.st-fait').length===2")
+
+    # Deux appuis coup sur coup sur « Créer » : une seule répétition.
+    p.evaluate("()=>{const b=document.querySelector('[data-st=\"creer\"]');b.click();b.click()}")
+    p.wait_for_selector('#st-console')
+    dit('Répétition prête.')
+    ici = p.evaluate('location.hash')
+    p.evaluate("location.hash='studio'")
+    p.wait_for_selector('.st-projet')
+    p.wait_for_timeout(300)
+    assert p.locator('.st-projet').count() == 1, 'deux appuis ont créé deux répétitions'
+
+    # Soixante photos au plus : au-delà, l'ajout est refusé d'avance, avec quoi faire. Rien ne disparaît à la réouverture.
+    p.evaluate("h=>{location.hash=h}", ici[1:])
+    p.wait_for_selector('#st-console')
+    geste('ajouter')
+    p.locator('#st-dialogue [data-fichier="pages"]').set_input_files([photo(i) for i in range(59)])
+    dit('Une répétition tient 60 photos ou PDF au plus.')
+    assert '/ 2' in texte('#st-badge'), texte('#st-badge')
+    p.keyboard.press('Escape')
+    attendre(p, "!document.querySelector('#st-dialogue')")
+
+    # On chante, puis on part, ou l'on change d'onglet, sans avoir arrêté : l'essai est gardé, le micro se ferme, et on le dit.
+    for n, (partir, mots) in enumerate((("location.hash='home'", 'Essai n° 1 gardé dans « La longue qasida ».'), ("document.querySelectorAll('.st-onglets a')[1].click()", 'Essai n° 2 gardé')), 1):
+        p.evaluate("h=>{location.hash=h}", ici[1:])
+        p.wait_for_selector('#st-console')
+        geste('tester')
+        attendre(p, chante, 9000)
+        p.evaluate(partir)
+        dit(mots)
+        assert p.evaluate("__flux.every(f=>f.getTracks().every(t=>t.readyState==='ended'))"), 'le micro est resté ouvert'
+        p.evaluate("h=>{location.hash=h}", ici[1:] + '/retours')
+        attendre(p, "document.querySelector('.st-moi .st-vocal-texte small')?.textContent.includes('Mon essai n° %d')" % n)
+
+    # Supprimer la répétition pendant qu'on chante referme aussi le micro.
+    p.evaluate("h=>{location.hash=h}", ici[1:])
+    p.wait_for_selector('#st-console')
+    geste('tester')
+    attendre(p, chante, 9000)
+    p.locator('#st [data-st^="menu:"], #st [data-st="reglages"]').first.click()
+    p.locator('#st-dialogue [data-st^="supprimer:"]').click()
+    p.locator('#st-dialogue [data-st^="supprimer:"]').click()
+    attendre(p, "location.hash==='#studio'&&!document.querySelector('.st-projet')")
+    attendre(p, "__flux.every(f=>f.getTracks().every(t=>t.readyState==='ended'))")
     tient()
     p.close()

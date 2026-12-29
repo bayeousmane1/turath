@@ -31,6 +31,12 @@ def build():
     js = '\n'.join(compact((HERE / name).read_text(encoding='utf-8')) for name in ('coeur.js', 'vues.js', 'invite.js', 'page/page.js'))
     js = re.sub(r"\nif\(typeof module!=='undefined'\)module\.exports=\w+;", '', js)
     js = js.replace('__API__', config['url'] + '/rest/v1/rpc/community_dollu').replace('__CLE__', config['key'])
+    # invite.js et vues.js servent aussi l'application, qui tutoie : la page des invités, elle, dit « vous ».
+    for tu, vous in (('Vérifie Internet, puis réessaie.', 'Vérifiez Internet, puis réessayez.'), ('Réessaie plus tard.', 'Réessayez plus tard.'), ('Choisis-en $', 'Choisissez-en $'),
+                     ('pour toi.', 'pour vous.'), ('Combien de fois prends-tu ?', 'Combien de fois prenez-vous ?'), ('Ton nom (facultatif', 'Votre nom (facultatif'),
+                     ('Ta part : ', 'Votre part : '), ('Ta part est terminée', 'Votre part est terminée'), ('Tu prends tout ce qui reste.', 'Vous prenez tout ce qui reste.'), ('tu suis la page du guide', 'vous suivez la page du guide')):
+        assert js.count(tu) == 1, tu
+        js = js.replace(tu, vous)
     css = compact(''.join((HERE / name).read_text(encoding='utf-8') + '\n' for name in ('vues.css', 'page/page.css')), css=True)
     # Ni écriture récente du langage (vieux navigateurs), ni style en ligne (refusé par la politique de sécurité).
     for banned in ('eval(', 'new Function', 'document.write', ' style="', '?.', '??', '__'):

@@ -30,8 +30,8 @@ function ouvrir(racine,o){
   L=V.lecteur(racine,{total,page:E.k==='d'?s.page:1,nuit:o.nuit&&o.nuit(),
    ou:g=>{const r=D.resoudre(B,g);return{titre:r.texte.titre,locale:r.locale,sur:r.texte.pages}},
    donner:g=>{const r=D.resoudre(B,g);return page(r.texte.id,r.locale)},
-   surPage:g=>{if(E.k==='d'){s=D.suivi.tourner(s,g,total);L.suivre(s)}if(o.surPage)o.surPage(g)},
-   revenir:()=>{s=D.suivi.revenir(s);L.aller(s.page);L.suivre(s)},
+   surPage:g=>{if(E.k==='d'){s=D.suivi.tourner(s,g,total);L.suivre(s,rate>1)}if(o.surPage)o.surPage(g)},
+   revenir:()=>{s=D.suivi.revenir(s);L.aller(s.page);L.suivre(s,rate>1)},
    surNuit:n=>{if(o.surNuit)o.surNuit(n)},
    quitter:()=>{if(E.k==='q'){L.fermer();L=null;lu=null;dessiner();releve()}else o.quitter()}});
   if(E.k==='d')L.suivre(s);
@@ -42,11 +42,12 @@ function ouvrir(racine,o){
   if(E.k==='d'){lire();return}
   // Pendant qu'un nom s'écrit, la liste ne bouge pas sous les doigts.
   const champ=document.activeElement;if(champ&&champ.matches&&champ.matches('[data-nom]')&&racine.contains(champ))return;
-  const b=D.bilan(E);
-  racine.innerHTML=`<div class="dl-salle">${V.heros(E,{local:o.local,sous:o.sous,actions:o.actions?o.actions(E):''})}
+  const b=D.bilan(E),z=o.local?null:racine.querySelector('.dl-ouvert [data-nom]'),ecrit=z?z.value:null;
+  racine.innerHTML=`<div class="dl-salle">${rate>1?'<p class="dl-note" role="status">Réseau coupé · ces chiffres se remettront à jour tout seuls.</p>':''}${V.heros(E,{local:o.local,sous:o.sous,actions:o.actions?o.actions(E):''})}
    <div class="dl-rubrique"><h3>Qaṣâ’id à répartir</h3><button class="dl-filtre" data-dl="libres" aria-pressed="${libres}">${V.ic('coche',15)} Libres uniquement</button></div>
    <div class="dl-liste">${V.repartition(E,{ouvert,compte,libres,nom:o.nom?o.nom():'',local:o.local})}</div>
    ${b.complet?`<p class="dl-accompli">${V.ic('coche',18)} Toutes les récitations sont terminées.</p>`:''}</div>`;
+  const y=racine.querySelector('.dl-ouvert [data-nom]');if(y&&ecrit!==null)y.value=ecrit;
   V.mesurer(racine);
  }
  function recu(r){
@@ -62,12 +63,14 @@ function ouvrir(racine,o){
   }
   if(r.textes)dessiner();
  }
+ // Réseau coupé, ou revenu : l'écran le dit.
+ const coupure=()=>{if(L)L.suivre(s,rate>1);else if(E.k==='q')dessiner()};
  async function releve(){
   clearTimeout(minuteur);if(!vivant)return;
   if(!document.hidden){
    const r=await appel('get',E?{v:E.v}:{});if(!vivant)return;
    if(r.e==='gone'||r.e==='bad'){fin(mot(r.e));return}
-   if(r.e){if(!E&&++rate>1){fin(r.m||mot(r.e),true);return}}else recu(r);
+   if(r.e){if(++rate>1&&!E){fin(r.m||mot(r.e),true);return}if(rate===2)coupure()}else{const c=rate>1;recu(r);if(c)coupure()}
   }
   // Plus la salle est pleine, plus les appareils espacent leurs demandes.
   const la=E&&E.la||0;

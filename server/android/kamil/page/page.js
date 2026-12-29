@@ -49,7 +49,7 @@ async function vider(){
   const f=S.file[0],r=await api(f.a,Object.assign({dev},f.d,vu()));
   // Serveur très demandé : la demande attendra son tour, sans retenir les suivantes.
   if(r.e==='busy'){sature=1;S.file.push(S.file.shift());return garder()}
-  sature=0;S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e})}else if(!r.e)recevoir(r);else if(r.e==='lost'){if(!f.s)avis(t('deja'))}else if(r.e==='nom')S.qui=0;
+  sature=0;S.file.shift();if(r.e==='closed'||r.e==='code'){S.file=[];recevoir({e:r.e});if(vue==='merci')vue='choix'}else if(!r.e)recevoir(r);else if(r.e==='lost'){if(!f.s)avis(t('deja'))}else if(r.e==='nom')S.qui=0;
   garder();
  }
 }
@@ -120,7 +120,9 @@ function dessiner(){
  // Sans part libre, le nom ne sert encore à rien : il n'est demandé que lorsqu'une part se libère.
  // La fiche n'est pas retirée à celui qui est en train d'y écrire : la dernière part peut partir pendant qu'il écrit son nom.
  zone('qui',sansNom()&&(m.length||d3.length||k.o&&(ici.length||(document.activeElement.form||0).id))?fiche(k):'');
- zone('fil',(k.ap?`<div class="k-signe"><p><b>${t(S.rf?'refusee':'signe')}</b>${k.ap[1]?`<span dir="auto">${esc(k.ap[1])}</span>`:''}</p>${bouton('signe',t('repondre'),'k-or')}</div>`:'')+((S.file||[]).some(f=>f.d.n)?`<p class="k-note">${t(echec<0||!echec&&sature?'foule':'attente')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2><p>${S.mot||t('compte')}</p>${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+d3.map(x=>`<section class="k-dem">${KV.badge(x.u+1)}<div><h2>${t('maDemande')}</h2><p><b>${KC.titre(k,x.a,x.b,lang)}</b> · <bdi>${KC.portee(k.r,x.a,x.b,lang).noms}</bdi></p><p class="k-doux">${t('patience')}</p><button type="button" class="k-lien" data-f="retirer" data-n="${x.n}" data-a="${x.a}">${t('retirer')}</button></div></section>`).join('')+(m.length?`<h2 class="k-sec">${t('mienne')}${k.i?S.qui?' · '+esc(lit('nom','')):'':k.no?' · '+t('numero',k.no):''}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
+ // Des validations attendent le réseau, ou un serveur moins demandé.
+ const reste=(echec||sature)&&(S.file||[]).some(f=>f.d.n);
+ zone('fil',(k.ap?`<div class="k-signe"><p><b>${t(S.rf?'refusee':'signe')}</b>${k.ap[1]?`<span dir="auto">${esc(k.ap[1])}</span>`:''}</p>${bouton('signe',t('repondre'),'k-or')}</div>`:'')+(reste?`<p class="k-note">${t(echec>0?'attente':'foule')}</p>`:'')+(vue==='merci'?`<section class="k-merci">${KV.badge('✓','grand')}<h2>${t('merci')}</h2>${reste?'':`<p>${S.mot||t('compte')}</p>`}${S.fait?bouton('pasfini',t('pasfini'),'k-lien'):''}</section>`:'')+(k.note?`<p class="k-note"><b>${t('message')}</b><span dir="auto">${esc(k.note)}</span></p>`:'')+d3.map(x=>`<section class="k-dem">${KV.badge(x.u+1)}<div><h2>${t('maDemande')}</h2><p><b>${KC.titre(k,x.a,x.b,lang)}</b> · <bdi>${KC.portee(k.r,x.a,x.b,lang).noms}</bdi></p><p class="k-doux">${t('patience')}</p><button type="button" class="k-lien" data-f="retirer" data-n="${x.n}" data-a="${x.a}">${t('retirer')}</button></div></section>`).join('')+(m.length?`<h2 class="k-sec">${t('mienne')}${k.i?S.qui?' · '+esc(lit('nom','')):'':k.no?' · '+t('numero',k.no):''}</h2><ul class="k-liste k-miennes">${m.map(x=>carte(k,x,'lire')).join('')}</ul>`:''));
  const d=x=>KC.poids(k.r,x.a,x.b)/KC.VITESSE,L=max?ici.filter(x=>d(x)<=max+.5):ici,du=ici.map(d),large=ici.length>3&&Math.max(...du)>3*Math.min(...du);
  let h='';
  if(k.z)h=`<p class="k-note">${t('clos')}</p>${k.lec?`<p class="k-fin">${t('lecteurs',k.lec)}</p>`:''}`;
@@ -150,7 +152,7 @@ async function prendre(x){
 async function demander(x,q,n,b){
  const d=Object.assign({dev,q:q=q||alea(24)},identite(),x||{},vu()),c=code;R.classList.add('attend');
  // Panne de réseau : un second essai tout de suite (n), puis la page le dit. Un serveur qui répond mais refuse n'est pas une panne.
- let r;try{r=await api('take',d)}catch(e){if(e.message>0)r={e:'busy'};else{if(!n)return demander(x,q,1);R.classList.remove('attend');avis(t('reseau'));return tic()}}
+ let r;try{r=await api('take',d)}catch(e){if(e.message>0)r={e:'busy'};else{if(!n)return demander(x,q,1);R.classList.remove('attend');avis(t('reseau').split('.')[0]+'. '+t('reessayer'));return tic()}}
  // Refus du serveur (trop de demandes) : la page le dit, puis la même demande repart toute seule tant que ce Kamil reste ouvert, pas tous les téléphones au même instant. Le jeton q empêche de recevoir deux parts.
  // Tant que le refus dure, les essais s'espacent (b refus de suite) : 6 à 9 s, puis une fois et demie de plus à chaque refus, une minute au plus.
  if(r.e==='busy'){b|=0;avis(t('foule'));await new Promise(f=>setTimeout(f,Math.min(6e4,(6e3+3e3*Math.random())*Math.pow(1.5,b))));return c===code&&demander(x,q,0,b+1)}
@@ -185,7 +187,7 @@ function dessinerLecture(){
  cadre('lecture',`<header class="l-t">${bouton('retour',FLECHE,'l-r')}<div><b>${KC.titre(k,c.a,c.b,lang)}</b><small><bdi>${p.noms}</bdi> · ${t(k.r==='h'?'hafs':'warsh')}</small></div>${bouton('reglages','Aa')}<i id="avance"></i></header><article id="texte"></article><footer class="l-b"><p id="etat" aria-live="polite"></p><div id="gestes"></div></footer>`);
  if(!memo.texte)zone('texte',texte||`<p class="k-doux">${t('texte')}</p>`);
  $('.l-r').setAttribute('aria-label',t('retour'));
- zone('etat',choixFin?t('jusque',ref(choixFin))+` <small>${t('touchez')}</small>`:!moi&&!echec?t('perdue'):echec>1?t('lisible'):k.ap?t(S.rf?'refusee':'signe')+bouton('signe',t('repondre'),'k-lien'):k.du?t('avant',quand(k.du)):'');
+ zone('etat',choixFin?t('jusque',ref(choixFin))+` <small>${t('touchez')}</small>`:!moi&&!echec?t(k.z?'clos':'perdue'):echec>1?t('lisible'):k.ap?t(S.rf?'refusee':'signe')+bouton('signe',t('repondre'),'k-lien'):k.du?t('avant',quand(k.du)):'');
  zone('gestes',choixFin?bouton('annuler',t('annuler'),'k-contour')+bouton('valider',t('valider'),'k-or')+bouton('rien',t('rien'),'k-lien'):bouton('arret',t('arret'),'k-contour')+bouton('fini',KV.COCHE+t('fini'),'k-vert'));
 }
 function ici(){for(const y of[.45,.3,.6,.2]){const e=document.elementFromPoint(innerWidth/2,innerHeight*y),v=e&&e.closest('[data-i]');if(v)return+v.dataset.i}return 0}
@@ -236,7 +238,7 @@ function habiller(){ecrit('aff',aff);H.dataset.th=aff.f;H.dataset.t=aff.t;H.lang
 function tele(){
  const k=S.k;H.classList.add('tv');
  if(vue==='absent')return cadre('absent',`<main class="seul"><h1>Khatm Kamil</h1><p>${t('absent')}</p></main>`);
- if(!k)return cadre('charge',`<main class="seul"><div class="tourne">${KV.badge('')}</div><p>${echec?t('reseau'):''}</p></main>`);
+ if(!k){cadre('charge',`<main class="seul"><div class="tourne">${KV.badge('')}</div><div id="patience" aria-live="polite"></div></main>`);return zone('patience',echec?t('reseau'):'')}
  const T=KC.tour(k,KC.courant(k));cadre('tele','<div id="tele"></div>');
  zone('tele',KV.tele(k,T,{l:lang,qr:KamilQR.svg(lien()),lien:lien().replace(/^https?:\/\/|#.*/g,''),n:k.n,t,off:echec>1}));
  const f=new Set(T.cases.filter(c=>c.st===2).map(c=>T.n+':'+c.a));if(neufs.c===k.c)for(const x of f)if(!neufs.f.has(x)){const e=$(`#tele [data-kg="${x.split(':')[1]}"]`);if(e){e.classList.add('neuf');setTimeout(()=>e.classList.remove('neuf'),5000)}}
@@ -264,7 +266,7 @@ document.addEventListener('click',e=>{
  else if(f==='valider')relayer(choixFin);else if(f==='rien')relayer(0);
  else if(f==='fini'){const i=ici();if(avancement()>.93||!i)finir();else feuille(`<h2>${t('sur1')}</h2><p>${t('sur2',ref(i))}</p>${bouton('oui',t('oui'),'k-vert')}${bouton('non',t('non'),'k-lien')}`,y=>{if(y==='oui')finir()})}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fqui')return nommer(e.target);if(!e.target.c)return;const c=e.target.c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6)location.hash=c});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fqui')return nommer(e.target);if(!e.target.c)return;const c=e.target.c.value.toUpperCase().replace(/[^A-Z0-9]/g,'');location.hash=c;entrer();if(!code)avis(t('absent'))});
 document.addEventListener('change',e=>{if(e.target.id==='lg'){lang=e.target.value;ecrit('lang',lang);habiller();memo={};dessiner()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){veiller();tic()}});

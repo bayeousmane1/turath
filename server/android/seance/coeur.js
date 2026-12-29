@@ -73,6 +73,8 @@ function quand(f,maintenant){
  if(f.j>=0){const d=midi(auj),ecart=(f.j-d.getDay()+7)%7;d.setDate(d.getDate()+ecart);return{sorte:'semaine',jour:jourLocal(d),aujourdhui:ecart===0,passe:false}}
  return null;
 }
+// Une séance datée d'hier ou d'avant n'a plus d'étape en cours ; une veillée qui passe minuit garde la sienne jusqu'à midi.
+const encours=(f,cur,t)=>{const q=quand(f,t-432e5);return q&&q.passe?-1:rang(f,cur)};
 /* La date en clair, dans la langue demandée. mots.chaque(jour) dit « Chaque jeudi ». */
 function direQuand(f,maintenant,langue,mots){
  const q=quand(f,maintenant);
@@ -126,6 +128,6 @@ function invitation(f,adresse,quandDit,mots){
  l.push('',[m.programme].concat(vus).join(m.virgule)+m.unLien,adresse);
  return l.join('\n');
 }
-return{MAX_ETAPES,texte,lien,jeton,repere,code,heure,date,extraire,hasard,secret,fiche,neuve,serveur,rang,suivante,briques,jourLocal,quand,direQuand,agenda,plier,rendezvous,invitation};
+return{MAX_ETAPES,texte,lien,jeton,repere,code,heure,date,extraire,hasard,secret,fiche,neuve,serveur,rang,suivante,briques,jourLocal,quand,encours,direQuand,agenda,plier,rendezvous,invitation};
 })();
 if(typeof module!=='undefined')module.exports=SeanceCoeur;

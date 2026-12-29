@@ -216,9 +216,9 @@ def check_direct(browser, route, entry, width, height, capture):
     # L'application Android, elle, dit quoi faire : sa phrase arrive telle quelle sur la ligne.
     p.locator('#live-mic').click()
     expect(coque).to_have_class('live-shell live-active live-prayer')
-    js("casser('Autorise le microphone, puis appuie de nouveau sur Démarrer.')")
+    js("casser('Autorise le microphone, puis touche de nouveau le bouton.')")
     garde()
-    expect(indice).to_have_text('Autorise le microphone, puis appuie de nouveau sur Démarrer.')
+    expect(indice).to_have_text('Autorise le microphone, puis touche de nouveau le bouton.')
     assert js('document.documentElement.scrollHeight<=innerHeight+1'), 'la garde défile avec une phrase longue'
     priere.click()
     js("location.hash='#quran';__voix.length=0")

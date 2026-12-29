@@ -118,6 +118,11 @@ def repartition(phone, images):
     awa.wait_for_selector('.dl-q')
     assert awa.title() == 'Partage du cercle' and '0 / 7 récitations' in texte(awa, '.dl-heros') and not awa.locator('#app u').count()
     assert not awa.locator('.dl-tous, [data-dl="objectif"], [data-dl="retirer"]').count(), 'un invité ne voit ni les noms ni les réglages'
+    # Une adresse abîmée ramène à l'écran du code, avec une phrase : jamais une page vide.
+    abimee = phone('#%E0%A4%A')
+    abimee.wait_for_selector('.pg-entree input')
+    assert 'Ce lien est incomplet. Écrivez le code' in texte(abimee, '.pg-entree')
+    abimee.context.close()
     moussa = phone('#' + code, online=True)
     moussa.wait_for_selector('.dl-q')
 
@@ -126,18 +131,25 @@ def repartition(phone, images):
     awa.locator('[data-dl="plus"]').tap()
     assert '2 fois resteront libres pour les autres' in texte(awa, '.dl-prise')
     awa.fill('[data-nom]', 'Awa <s>N</s>')
+    # Le nom écrit reste quand la fiche se redessine : en changeant le nombre, et quand une autre personne prend une part au même moment.
+    awa.locator('[data-dl="moins"]').tap()
+    awa.locator('[data-dl="plus"]').tap()
+    assert awa.input_value('.dl-ouvert [data-nom]') == 'Awa <s>N</s>', awa.input_value('.dl-ouvert [data-nom]')
+    assert api('take', c=code, dev=jeton('khady'), i='bbbbbbbbbb', x=1, nom='Khady')['ok'] == 1
+    until(awa, "document.querySelector('.dl-heros').textContent.includes('1 prise')")
+    assert awa.input_value('.dl-ouvert [data-nom]') == 'Awa <s>N</s>' and '1 prise sur 7' in awa.locator('.dl-barre').get_attribute('aria-label')
     capture(awa, 'prise')
     lisible(awa, 'body', 'prise')
     awa.locator('[data-dl="prendre"]').tap()
-    until(awa, "document.querySelector('#avis').textContent.includes('C’est noté : 2 récitations pour toi.')")
+    until(awa, "document.querySelector('#avis').textContent.includes('C’est noté : 2 récitations pour vous.')")
     until(moussa, "document.querySelector('.dl-pastille').textContent.trim()==='2 / 4 libres'")
     moussa.locator('[data-dl="ouvrir"]').first.tap()
     moussa.locator('[data-dl="plus"]').tap()
-    assert 'Tu prends tout ce qui reste.' in texte(moussa, '.dl-prise') and moussa.locator('.dl-ouvert [data-dl="plus"]').is_disabled()
+    assert 'Vous prenez tout ce qui reste.' in texte(moussa, '.dl-prise') and moussa.locator('.dl-ouvert [data-dl="plus"]').is_disabled()
     # Une troisième personne passe juste avant lui.
     assert api('take', c=code, dev=jeton('fatou'), i='aaaaaaaaaa', x=1, nom='Fatou')['ok'] == 1
     moussa.locator('[data-dl="prendre"]').tap()
-    until(moussa, "document.querySelector('#avis').textContent.includes('Il n’en reste que 1. Choisis-en une.')")
+    until(moussa, "document.querySelector('#avis').textContent.includes('Il n’en reste que 1. Choisissez-en une.')")
     until(moussa, "document.querySelector('.dl-pastille').textContent.trim()==='1 / 4 libre'")
     moussa.locator('[data-dl="prendre"]').tap()
     until(moussa, "document.querySelector('.dl-pastille').textContent.trim()==='Tout est pris'")
@@ -156,7 +168,12 @@ def repartition(phone, images):
     ask('/coupe?1')
     awa.locator('.dl-ouvert [data-dl="defaire"]').tap()
     until(awa, "document.querySelector('#avis').textContent.includes('Pas de connexion')")
+    # Les chiffres affichés ne sont plus à jour : l'écran le dit, et la phrase s'en va avec le retour du réseau.
+    until(awa, "/Réseau coupé/.test((document.querySelector('.dl-salle .dl-note')||{textContent:''}).textContent)", 15)
+    capture(awa, 'coupee')
+    lisible(awa, 'body', 'réseau coupé')
     ask('/coupe?0')
+    until(awa, "!document.querySelector('.dl-salle .dl-note')", 15)
     until(awa, "document.querySelector('.dl-heros').textContent.includes('1 / 7 récitations')")
     # Le texte se lit depuis la répartition ; la page rouverte retrouve ses parts.
     awa.locator('[data-dl="ouvrir"]').nth(1).tap()
@@ -171,7 +188,7 @@ def repartition(phone, images):
     awa.reload()
     awa.wait_for_selector('.dl-q')
     awa.locator('[data-dl="ouvrir"]').first.tap()
-    assert 'Ta part : 1 / 1' in texte(awa, '.dl-ouvert .dl-mien'), texte(awa, '.dl-ouvert')
+    assert 'Votre part : 1 / 1' in texte(awa, '.dl-ouvert .dl-mien'), texte(awa, '.dl-ouvert')
     # L'organisateur termine : chacun en est averti.
     api('close', c=code, admin=admin)
     until(awa, "!!document.querySelector('.dl-fin-salle')", 12)
@@ -191,7 +208,7 @@ def dollu(phone, images):
     p = phone('#' + code, online=True)
     p.wait_for_selector('.dl-lecteur img')
     until(p, "document.querySelector('#dl-l-sous').textContent.includes('Page 2 / 5')")
-    assert p.title() == 'Recueil du jeudi' and 'tu suis la page du guide' in p.locator('#dl-l-bande').inner_text()
+    assert p.title() == 'Recueil du jeudi' and 'vous suivez la page du guide' in p.locator('#dl-l-bande').inner_text()
     capture(p, 'suivi')
     # Le guide tourne : la page suit. Une page pas encore envoyée le dit, puis arrive.
     api('turn', c=code, admin=admin, page=4)
@@ -212,6 +229,13 @@ def dollu(phone, images):
     capture(p, 'detache')
     p.locator('[data-l="revenir"]').tap()
     until(p, "document.querySelector('#dl-l-sous').textContent.includes('Page 5 / 5')")
+    # Le réseau tombe : la page ne prétend plus suivre le guide, puis le suit de nouveau d'elle-même.
+    ask('/coupe?1')
+    until(p, "document.querySelector('#dl-l-bande').textContent==='Réseau coupé · les pages du guide reprendront toutes seules'", 15)
+    capture(p, 'suivi-coupe')
+    lisible(p, 'body', 'suivi coupé')
+    ask('/coupe?0')
+    until(p, "document.querySelector('#dl-l-bande').textContent.includes('En direct')", 15)
     # Le guide coupe le suivi : chacun lit à son rythme, sans bandeau.
     api('turn', c=code, admin=admin, suivre=0)
     until(p, "document.querySelector('#dl-l-bande').hidden")

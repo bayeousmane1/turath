@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZDu9oANZjCcpQ6SaRnqGTiExTaoZ3ych3kJxis7MXQ0='; style-src 'sha256-BIf/xCyGQKIiVaZXcJpGQFU23007GdT+bmG0iVnei4Y='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vgIlfZC//qlqmsP8c4AuoMuiEcMy11zax5vuV8B9lng='; style-src 'sha256-1OYuMHRKcXTICD+5GGXzClQ/bTUPjMgOuxdwfWgwoFM='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -19,14 +19,14 @@
 .sn-fiche h1,.sn-fiche h2,.sn-fiche p,.sn-fiche ul,.sn-fiche ol{margin:0;padding:0;list-style:none}
 .sn-heros{position:relative;overflow:hidden;border-radius:20px;padding:24px 22px 22px;color:#f6f1e2;border:1.500px solid var(--sn-or);background:radial-gradient(120% 90% at 88% 0%,rgba(229,199,123,.18),transparent 55%),linear-gradient(160deg,#11593f,#083324 78%);box-shadow:0 10px 28px rgba(8,51,36,.26)}
 .sn-etoile{position:absolute;top:-38px;right:-38px;width:176px;height:176px;color:#e5c77b;opacity:.22;pointer-events:none}
-.sn-puce{position:relative;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#ecd391;overflow-wrap:anywhere;padding-right:64px}
+.sn-puce,.sn-fiche .sn-puce{position:relative;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#ecd391;overflow-wrap:anywhere;padding-right:64px}
 .sn-heros h1{position:relative;margin-top:8px;font:600 clamp(1.650rem,6.500vw,2.300rem)/1.15 Georgia,'Noto Serif',serif;color:#fffaf0;overflow-wrap:anywhere}
-.sn-reperes{position:relative;display:grid;gap:8px;margin-top:16px}
+.sn-reperes,.sn-fiche .sn-reperes{position:relative;display:grid;gap:8px;margin-top:16px}
 .sn-reperes li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 9px;font-size:1rem;line-height:1.35;color:#f1e9d6}
 .sn-reperes .sn-ic{margin-top:2px;color:#e5c77b}
 .sn-reperes span{flex:1;min-width:0;overflow-wrap:anywhere}
 .sn-reperes em{flex:none;font-style:normal;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;background:#e5c77b;color:#2b2206}
-.sn-mot{position:relative;margin-top:14px;padding-top:12px;border-top:1px solid rgba(229,199,123,.3);font:italic 1rem/1.5 Georgia,'Noto Serif',serif;color:#f1e9d6;overflow-wrap:anywhere}
+.sn-mot,.sn-fiche .sn-mot{position:relative;margin-top:14px;padding-top:12px;border-top:1px solid rgba(229,199,123,.3);font:italic 1rem/1.5 Georgia,'Noto Serif',serif;color:#f1e9d6;overflow-wrap:anywhere}
 .sn-moment{display:grid;gap:10px;border:1.500px solid var(--sn-or);border-radius:18px;padding:18px 18px 16px;background:var(--sn-carte);box-shadow:0 6px 18px rgba(120,90,20,.12)}
 .sn-etiq{display:flex;align-items:center;gap:9px;font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sn-vif)}
 .sn-etiq i{width:10px;height:10px;border-radius:50%;background:#c8a24e;box-shadow:0 0 0 0 rgba(200,162,78,.6);animation:sn-pouls 2s ease-out infinite}
@@ -34,7 +34,7 @@
 .sn-moment h2{font:600 clamp(1.350rem,5.200vw,1.750rem)/1.2 Georgia,'Noto Serif',serif;overflow-wrap:anywhere}
 .sn-quoi,.sn-suite,.sn-patience{color:var(--sn-gris);line-height:1.45}
 .sn-suite{font-size:.95rem;overflow-wrap:anywhere}
-.sn-patience{border:1px dashed var(--sn-trait);border-radius:12px;padding:10px 12px;font-size:.95rem}
+.sn-patience,.sn-fiche .sn-patience{border:1px dashed var(--sn-trait);border-radius:12px;padding:10px 12px;font-size:.95rem}
 .sn-or,.sn-ouvrir,.sn-contour{font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.2;-webkit-tap-highlight-color:transparent}
 .sn-or{min-height:52px;border-radius:14px;padding:12px 18px;border:1px solid #b8913a;background:linear-gradient(180deg,#ecd391,#cba651);color:#2b2206;font-weight:700;font-size:1.050rem;box-shadow:0 2px 0 #a8842f,0 6px 14px rgba(120,90,20,.22)}
 .sn-or span{min-width:0;overflow-wrap:anywhere}
@@ -42,7 +42,7 @@
 .sn-or[disabled]{opacity:.55;pointer-events:none}
 .sn-prog{display:grid;gap:10px}
 .sn-prog h2{font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sn-gris)}
-.sn-etapes{display:grid;border:1px solid var(--sn-trait);border-radius:18px;background:var(--sn-carte);padding:6px 14px 6px 10px}
+.sn-etapes,.sn-fiche .sn-etapes{display:grid;border:1px solid var(--sn-trait);border-radius:18px;background:var(--sn-carte);padding:6px 14px 6px 10px}
 .sn-e{position:relative;display:flex;align-items:center;gap:12px;padding:8px 0;min-height:60px}
 .sn-e+.sn-e{border-top:1px solid var(--sn-trait)}
 .sn-pt{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 1rem/1 system-ui,sans-serif;border:1.500px solid var(--sn-trait);background:var(--sn-carte);color:var(--sn-encre);padding:0}
@@ -59,7 +59,7 @@ button.sn-pt{cursor:pointer;border-color:var(--sn-or);-webkit-tap-highlight-colo
 .sn-gestes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
 .sn-contour{min-height:48px;border-radius:12px;padding:10px 14px;border:1px solid var(--sn-or);background:var(--sn-carte);color:var(--sn-encre);font-weight:650}
 .sn-contour span{min-width:0;overflow-wrap:anywhere}
-@media(max-width:380px){.sn-heros{padding:20px 16px 18px}.sn-moment{padding:16px 14px 14px}.sn-etapes{padding:4px 10px 4px 8px}.sn-e{gap:9px}.sn-ouvrir{padding:8px 12px}}
+@media(max-width:380px){.sn-heros{padding:20px 16px 18px}.sn-moment{padding:16px 14px 14px}.sn-fiche .sn-etapes{padding:4px 10px 4px 8px}.sn-e{gap:9px}.sn-ouvrir{padding:8px 12px}}
 @media(prefers-reduced-motion:reduce){.sn-etiq i{animation:none}}
 .sn-fiche [dir=auto]{text-align:left}
 [dir=rtl] .sn-fiche [dir=auto]{text-align:right}
@@ -154,6 +154,7 @@ if(f.d)return{sorte:'date',jour:f.d,aujourdhui:f.d===auj,passe:f.d<auj};
 if(f.j>=0){const d=midi(auj),ecart=(f.j-d.getDay()+7)%7;d.setDate(d.getDate()+ecart);return{sorte:'semaine',jour:jourLocal(d),aujourdhui:ecart===0,passe:false}}
 return null;
 }
+const encours=(f,cur,t)=>{const q=quand(f,t-432e5);return q&&q.passe?-1:rang(f,cur)};
 function direQuand(f,maintenant,langue,mots){
 const q=quand(f,maintenant);
 if(!q)return f.h;
@@ -198,7 +199,7 @@ for(const x of briques(f))if(vus.indexOf(m[x.k][0])<0)vus.push(m[x.k][0]);
 l.push('',[m.programme].concat(vus).join(m.virgule)+m.unLien,adresse);
 return l.join('\n');
 }
-return{MAX_ETAPES,texte,lien,jeton,repere,code,heure,date,extraire,hasard,secret,fiche,neuve,serveur,rang,suivante,briques,jourLocal,quand,direQuand,agenda,plier,rendezvous,invitation};
+return{MAX_ETAPES,texte,lien,jeton,repere,code,heure,date,extraire,hasard,secret,fiche,neuve,serveur,rang,suivante,briques,jourLocal,quand,encours,direQuand,agenda,plier,rendezvous,invitation};
 })();
 const SeanceVues=(C=>{'use strict';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -230,7 +231,7 @@ d:['Dollu','Lire le Dollu ensemble, page après page','Ouvrir le Dollu'],
 q:['Distribution Qaṣâ’id','Choisir la qaṣîda à réciter','Ouvrir la distribution'],
 attente:'Le lien sera ajouté ici dès qu’il sera prêt.',agenda:'Ajouter à mon agenda',partager:'Partager',passer:t=>'Passer à : '+t};
 function fiche(E,o){
-const f=E.f,m=o.mots,i=C.rang(f,E.cur),q=C.quand(f,o.maintenant),dit=C.direQuand(f,o.maintenant,m.langue,m),cours=i>=0?f.e[i]:null,apres=i>=0&&i+1<f.e.length?f.e[i+1]:null;
+const f=E.f,m=o.mots,i=C.encours(f,E.cur,o.maintenant),q=C.quand(f,o.maintenant),dit=C.direQuand(f,o.maintenant,m.langue,m),cours=i>=0?f.e[i]:null,apres=i>=0&&i+1<f.e.length?f.e[i+1]:null;
 const brique=(x,grand)=>!x.k?'':x.c?`<a class="${grand?'sn-or':'sn-ouvrir'}" href="${esc(o.ouvrir(x.k,x.c))}">${grand?ic(x.k,20)+'<span>'+esc(m[x.k][2])+'</span>'+ic('fleche',18):esc(m.ouvrir)}</a>`
 :grand?`<p class="sn-patience">${esc(m.attente)}</p>`:`<span class="sn-attente">${esc(m.bientot)}</span>`;
 const etape=(x,n)=>{
@@ -243,7 +244,7 @@ ${f.n?`<p class="sn-mot" dir="auto">${esc(f.n)}</p>`:''}</header>
 ${cours?`<section class="sn-moment"><p class="sn-etiq"><i></i>${esc(m.moment)}</p><h2 dir="auto">${esc(cours.t)}</h2>${cours.k?`<p class="sn-quoi">${esc(m[cours.k][1])}</p>`:''}${brique(cours,true)}${apres?`<p class="sn-suite">${esc(m.ensuite+m.deux)}<span dir="auto">${esc(apres.t)}</span></p>`:''}</section>`:''}
 <section class="sn-prog"><h2>${esc(m.programme)}</h2><ol class="sn-etapes">${f.e.map(etape).join('')}</ol></section></article>`;
 }
-const gestes=(E,o)=>`<div class="sn-gestes">${C.quand(E.f,o.maintenant)?`<button type="button" class="sn-contour" data-sn="agenda">${ic('agenda',19)}<span>${esc(o.mots.agenda)}</span></button>`:''}<button type="button" class="sn-contour" data-sn="partager">${ic('partager',19)}<span>${esc(o.mots.partager)}</span></button></div>`;
+const gestes=(E,o)=>`<div class="sn-gestes">${(C.quand(E.f,o.maintenant)||{passe:true}).passe?'':`<button type="button" class="sn-contour" data-sn="agenda">${ic('agenda',19)}<span>${esc(o.mots.agenda)}</span></button>`}<button type="button" class="sn-contour" data-sn="partager">${ic('partager',19)}<span>${esc(o.mots.partager)}</span></button></div>`;
 return{esc,ic,ETOILE,FR,fiche,gestes};
 })(SeanceCoeur);
 var SeanceLangues={
@@ -254,7 +255,7 @@ d:['Dollu','Lire le Dollu ensemble, page après page','Ouvrir le Dollu'],
 q:['Distribution Qaṣâ’id','Choisir la qaṣîda à réciter','Ouvrir la distribution'],
 attente:'Le lien sera ajouté ici dès qu’il sera prêt.',agenda:'Ajouter à mon agenda',partager:'Partager',passer:function(t){return'Passer à : '+t},
 virgule:', ',unLien:' : un seul lien, sans application.',
-entreeT:'Ouvrir une séance',entreeP:'Écris le code de 6 signes reçu avec le lien ou le QR Code.',incomplet:'Ce lien est incomplet. Écris le code de 6 signes.',forme:'Ce code n’a pas la bonne forme : 6 lettres ou chiffres.',codeL:'Code de la séance',
+entreeT:'Ouvrir une séance',entreeP:'Écrivez le code de 6 signes reçu avec le lien ou le QR Code.',incomplet:'Ce lien est incomplet. Écrivez le code de 6 signes.',forme:'Ce code n’a pas la bonne forme : 6 lettres ou chiffres.',codeL:'Code de la séance',
 ouverture:'Ouverture…',disparueT:'Cette séance n’existe plus',disparueP:'Son organisateur l’a supprimée, ou le code est faux.',autre:'Ouvrir une autre séance',
 panneT:'Pas de connexion',panneP:'La séance s’ouvrira dès qu’Internet reviendra.',reessayer:'Réessayer',ancienne:'Pas de connexion : voici la dernière version reçue.',copie:'Lien copié.',
 pied:'Cette page se met à jour toute seule pendant la séance.'},
@@ -315,7 +316,7 @@ app.innerHTML='<div class="pg-entree"><h2>'+V.esc(L.entreeT)+'</h2><p>'+V.esc(te
 +'<form><input name="c" maxlength="160" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" aria-label="'+V.esc(L.codeL)+'" required><button class="sn-or"><span>'+V.esc(L.ouvrir)+'</span>'+V.ic('fleche',18)+'</button></form></div>';
 }
 function montrer(){if(etat)peindre();else if(panne)message(L.panneT,L.panneP,L.reessayer,'reessayer');else app.innerHTML='<p class="pg-attend">'+V.esc(L.ouverture)+'</p>'}
-function proche(){var q=etat&&C.quand(etat.f,Date.now());return !!etat&&(C.rang(etat.f,etat.cur)>=0||!!(q&&q.aujourdhui))}
+function proche(){var q=etat&&C.quand(etat.f,Date.now());return !!etat&&(C.encours(etat.f,etat.cur,Date.now())>=0||!!(q&&q.aujourdhui))}
 function suivre(){
 var c=code,d={c:c,dev:appareil()};
 clearTimeout(minuteur);if(!c)return;
@@ -333,7 +334,7 @@ if(!document.hidden)minuteur=setTimeout(suivre,panne?8000:proche()?12000:30000);
 });
 }
 function ouvrir(){
-var brut=decodeURIComponent(location.hash.slice(1)),c=brut.toUpperCase(),vu=null,f;
+var brut=location.hash.slice(1),c,vu=null,f;try{brut=decodeURIComponent(brut)}catch(e){}c=brut.toUpperCase();
 clearTimeout(minuteur);etat=null;frais=false;panne=false;
 if(!brut){entree();return}
 if(!C.code(c)){entree(L.incomplet);return}

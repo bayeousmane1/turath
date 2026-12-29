@@ -2,7 +2,7 @@
    Chaque morceau, séparé par « //--- », remplace la fonction du même nom dans quran.js ; le premier s'ajoute devant.
    Le texte du Coran passe tel quel : rien n'est redessiné, retouché ni coupé. */
 const LC=LectureCoeur;
-let aLire=0,lu=0,gesteRecent=0,suiviPrevu=0,gardePrevue=0,fiche=false;
+let aLire=0,lu=0,gesteRecent=0,suiviPrevu=0,gardePrevue=0,fiche=false,notePrevue=0,noteEcrite=false;
 const ETOILE=`<svg class="ql-etoile" viewBox="0 0 48 48" aria-hidden="true"><path d="${LC.etoile(24,22)}"/><circle cx="24" cy="24" r="15.5"/></svg>`;
 const FILET=`<i class="ql-filet" aria-hidden="true"><svg viewBox="-12 -12 24 24"><path d="${LC.etoile(0,10)}"/><circle r="2.6"/></svg></i>`;
 const rosace=taille=>`<svg class="ql-rosace" viewBox="-24 -24 48 48" width="${taille}" height="${taille}" aria-hidden="true"><path d="${LC.etoile(0,22)}"/><path d="${LC.etoile(0,13.5)}" transform="rotate(22.5)"/><circle r="4"/></svg>`;

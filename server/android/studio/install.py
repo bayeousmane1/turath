@@ -7,7 +7,7 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parent))
 from pose import module, once  # noqa: E402
 
-MODULES = ('coeur.js', 'magasin.js', 'son.js', 'ui.js')
+MODULES = ('coeur.js', 'tranches.js', 'magasin.js', 'son.js', 'ui.js')
 JAVA = ('StudioRegles.java', 'StudioPont.java', 'StudioFichier.java', 'StudioRecevoir.java')
 lire = lambda nom: (ICI / nom).read_text(encoding='utf-8')
 

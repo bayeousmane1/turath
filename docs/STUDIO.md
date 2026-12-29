@@ -20,7 +20,7 @@ Un seul des deux fichiers suffit pour commencer. Le bouton « + » ajoute ensuit
 - **Les passages.** « Marquer » donne un nom au passage entre A et B (Intro, Refrain, Montée…) et le lie à une page. Toucher un passage place l’audio et tourne la page. « Proposer des passages » les découpe d’après les silences ; il reste à les nommer. Toucher le passage en cours permet de le renommer, de changer sa page ou de le retirer.
 - **La vitesse.** De 0,65x à 1,25x, sans changer la hauteur de la voix.
 - **À toi.** Après chaque passage, un silence de la même durée pour le redire, puis la référence reprend.
-- **Se tester.** Le micro enregistre ton essai sur le passage en cours, après un décompte. Le bouton rouge l’arrête ; pendant le décompte, il annule l’essai et rien n’est gardé. Dans les réglages de la répétition, « La référence dans l’oreille » fait jouer doucement le passage pendant l’essai : à utiliser avec un casque.
+- **Se tester.** Le micro enregistre ton essai sur le passage en cours, après un décompte. Le bouton rouge l’arrête ; pendant le décompte, il annule l’essai et rien n’est gardé. Quitter l’écran ou changer d’onglet pendant un essai ne le perd pas : il est gardé jusque-là, et le micro se ferme. Dans les réglages de la répétition, « La référence dans l’oreille » fait jouer doucement le passage pendant l’essai : à utiliser avec un casque.
 
 Hors boucle, la page suit la voix : quand l’audio entre dans un passage lié à une autre page, la page tourne.
 
@@ -51,11 +51,13 @@ Rien n’est effacé : tu dis seulement ce qu’il faut sauter à la lecture.
 ## Limites
 
 - Les essais et l’audio nettoyé sont envoyés en WAV : le fichier est plus lourd qu’un vocal.
-- Un enregistrement de référence très long (plus d’une heure) peut être refusé par un appareil qui manque de mémoire. Coupe-le en deux fichiers.
+- Un long enregistrement se lit minute par minute : une heure de chant s’ouvre avec son onde, même sur un petit téléphone. Cela vaut pour les fichiers MP3, M4A, AAC et WAV, et pour les vocaux WhatsApp.
+- Les autres formats (OGG Vorbis, FLAC) se déplient d’un seul coup : au-delà de huit minutes par Go de mémoire, l’audio s’écoute et se répète, mais sans onde ni recherche des silences. Convertis-le en MP3 pour les retrouver.
+- Une répétition tient soixante photos ou PDF, et un PDF compte pour un seul : réunis tes photos dans un PDF s’il y en a davantage.
 - Le micro demande l’accord d’Android, pour le son seulement et sur les écrans du Studio. S’il ne démarre pas, le message dit pourquoi (micro occupé par une autre application, version à mettre à jour) et donne le nom de la panne.
 - Un très long PDF reste léger : seules les pages à l’écran sont dessinées, les autres rendent leur mémoire.
 - De près, l’onde est redessinée à partir de niveaux mesurés tous les 20 ms ; ils se préparent une fois par ouverture, en quelques secondes pour un long enregistrement.
 
 ## Pour qui reprend le code
 
-`server/android/studio/` : `coeur.js` (règles sans écran : coupes, passages, agrandissement de l’onde, A et B posés à la lecture, suivi de la voix sur les pages, historique, WAV, ZIP), `magasin.js` (IndexedDB `turath-studio-1`), `son.js` (lecture, micro, envoi), `ui.js`, `studio.css`, et côté Android `StudioPont.java`, `StudioFichier.java`, `StudioRecevoir.java`, `StudioRegles.java`. Essais : `studio.test.cjs`, `StudioReglesTest.java`, `check_studio.py`.
+`server/android/studio/` : `coeur.js` (règles sans écran : coupes, passages, agrandissement de l’onde, A et B posés à la lecture, suivi de la voix sur les pages, historique, WAV, ZIP), `magasin.js` (IndexedDB `turath-studio-1`), `tranches.js` (longs enregistrements lus par morceaux), `son.js` (lecture, micro, envoi), `ui.js`, `studio.css`, et côté Android `StudioPont.java`, `StudioFichier.java`, `StudioRecevoir.java`, `StudioRegles.java`. Essais : `studio.test.cjs`, `StudioReglesTest.java`, `check_studio.py`, `check_tranches.py`.

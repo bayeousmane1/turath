@@ -57,14 +57,14 @@ function heros(E,o){
  const b=D.bilan(E);
  return`<section class="dl-heros">${coins()}<div class="dl-h-haut"><span class="dl-badge">${o.local?'Sur cet appareil':'Distribution en direct'}</span><span class="dl-badge dl-clair">${b.fait} / ${b.objectif} ${b.objectif>1?'récitations':'récitation'}</span></div>
  <h2>${esc(E.t)}</h2><p>${o.sous||'Sans compte · chacun prend ce qu’il peut réciter'}</p>
- <div class="dl-barre" role="img" aria-label="${b.fait} récitées, ${b.pris} prises sur ${b.objectif}"><i class="dl-b-pris" data-large="${b.objectif?100*b.pris/b.objectif:0}"></i><i class="dl-b-fait" data-large="${b.objectif?100*b.fait/b.objectif:0}"></i></div>
+ <div class="dl-barre" role="img" aria-label="${pluriel(b.fait,'récitée','récitées')}, ${pluriel(b.pris,'prise','prises')} sur ${b.objectif}"><i class="dl-b-pris" data-large="${b.objectif?100*b.pris/b.objectif:0}"></i><i class="dl-b-fait" data-large="${b.objectif?100*b.fait/b.objectif:0}"></i></div>
  <p class="dl-h-bilan">${b.complet?'Tout est récité.':`${pluriel(b.fait,'récitée','récitées')} · ${pluriel(b.pris,'prise','prises')} · ${pluriel(b.libres,'libre','libres')}`}${!o.local&&E.la?` · ${pluriel(E.la,'présent','présents')}`:''}</p>${o.actions||''}</section>`;
 }
 
 /* ── Le lecteur : une page à la fois, image ou texte, d'un bout à l'autre du recueil. ──
    o : total, page, nuit, ou(g) → {titre, locale, sur}, donner(g) → {k:'i',url} | {k:'x',lignes}, surPage(g), quitter(), revenir(), surNuit(b) */
 function lecteur(racine,o){
- let page=Math.max(1,Math.min(o.total,o.page||1)),vivant=true,tour=0,s=null,x0=null;
+ let page=Math.max(1,Math.min(o.total,o.page||1)),vivant=true,tour=0,s=null,coupe=false,x0=null;
  racine.innerHTML=`<div class="dl-lecteur${o.nuit?' dl-nuit':''}"><div class="dl-l-tete"><button data-l="quitter" aria-label="Fermer la lecture">${ic('retour',22)}</button>
   <div><strong id="dl-l-titre"></strong><small id="dl-l-sous"></small></div><button data-l="nuit" aria-label="Lecture de nuit" aria-pressed="${!!o.nuit}">${ic('lune',20)}</button></div>
   <div class="dl-l-bande" id="dl-l-bande" hidden></div>
@@ -89,7 +89,7 @@ function lecteur(racine,o){
   const b=$('#dl-l-bande');if(!b)return;
   if(!s||s.etat==='seul'){b.hidden=true;return}
   b.hidden=false;b.className='dl-l-bande'+(s.etat==='detache'?' dl-libre':'');
-  b.innerHTML=s.etat==='suit'?`<span class="dl-vif"></span> En direct · tu suis la page du guide`:`<span>Le guide est à la page ${s.guide}</span><button data-l="revenir">Revenir à la page du guide</button>`;
+  b.innerHTML=s.etat==='suit'&&coupe?'Réseau coupé · les pages du guide reprendront toutes seules':s.etat==='suit'?`<span class="dl-vif"></span> En direct · tu suis la page du guide`:`<span>Le guide est à la page ${s.guide}</span><button data-l="revenir">Revenir à la page du guide</button>`;
  }
  function aller(g,deLoin){g=Math.round(g);if(g<1||g>o.total||g===page)return;page=g;montrer();if(!deLoin&&o.surPage)o.surPage(page)}
  racine.addEventListener('click',e=>{
@@ -108,7 +108,7 @@ function lecteur(racine,o){
  vue.addEventListener('pointerdown',e=>{x0=vue.classList.contains('dl-zoom')?null:[e.clientX,e.clientY]});
  vue.addEventListener('pointerup',e=>{if(!x0)return;const dx=e.clientX-x0[0],dy=e.clientY-x0[1];x0=null;if(Math.abs(dx)>64&&Math.abs(dx)>2*Math.abs(dy))aller(page+(dx<0?1:-1))});
  montrer();
- return{page:()=>page,aller:g=>aller(g,true),suivre(n){s=n;bande()},fermer(){vivant=false},
+ return{page:()=>page,aller:g=>aller(g,true),suivre(n,sans){s=n;coupe=!!sans;bande()},fermer(){vivant=false},
   // Une ligne d'information pour le guide (ses pages sont suivies, tant de lecteurs présents).
   annoncer(t){const b=$('#dl-l-bande');if(!b)return;b.hidden=!t;b.className='dl-l-bande';b.innerHTML=t?'<span class="dl-vif"></span> '+esc(t):''}};
 }

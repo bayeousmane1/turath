@@ -38,7 +38,7 @@ function entree(texte){
 }
 function montrer(){if(etat)peindre();else if(panne)message(L.panneT,L.panneP,L.reessayer,'reessayer');else app.innerHTML='<p class="pg-attend">'+V.esc(L.ouverture)+'</p>'}
 /* La fiche est redemandée de temps en temps tant que la page est regardée : plus souvent le jour de la séance et quand une étape est en cours. */
-function proche(){var q=etat&&C.quand(etat.f,Date.now());return !!etat&&(C.rang(etat.f,etat.cur)>=0||!!(q&&q.aujourdhui))}
+function proche(){var q=etat&&C.quand(etat.f,Date.now());return !!etat&&(C.encours(etat.f,etat.cur,Date.now())>=0||!!(q&&q.aujourdhui))}
 function suivre(){
  var c=code,d={c:c,dev:appareil()};
  clearTimeout(minuteur);if(!c)return;
@@ -56,7 +56,7 @@ function suivre(){
  });
 }
 function ouvrir(){
- var brut=decodeURIComponent(location.hash.slice(1)),c=brut.toUpperCase(),vu=null,f;
+ var brut=location.hash.slice(1),c,vu=null,f;try{brut=decodeURIComponent(brut)}catch(e){}c=brut.toUpperCase();
  clearTimeout(minuteur);etat=null;frais=false;panne=false;
  if(!brut){entree();return}
  if(!C.code(c)){entree(L.incomplet);return}

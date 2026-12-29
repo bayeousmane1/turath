@@ -251,7 +251,7 @@ const salleVue=async()=>M.salle($('#dl-salle')?.dataset.s||'');
 /* Le bilan : un constat simple, à envoyer au cercle. */
 function bilan(sa,E){
  const b=D.bilan(E);
- return[`Partage Qaṣâ’id · ${E.t}`,`${b.fait} / ${b.objectif} récitations terminées · ${b.pris} prises · ${P(b.libres,'libre','libres')}`,'',
+ return[`Partage Qaṣâ’id · ${E.t}`,`${b.fait} / ${b.objectif} récitations terminées · ${P(b.pris,'prise','prises')} · ${P(b.libres,'libre','libres')}`,'',
   ...E.textes.map((T,k)=>`${k+1}. ${T.t} : ${T.fait} / ${T.g} terminées`+(T.pris<T.g?` · ${P(T.g-T.pris,'libre','libres')}`:T.fait<T.g?' · tout est pris':'')),
   ...(sa.code&&b.libres?['',`Prendre une part : ${lien(sa.code)}`]:[]),...(b.complet?['','Toutes les récitations sont terminées.']:[])].join('\n')
 }

@@ -9,7 +9,7 @@ C'est la page où l'on lit une sourate. Elle ne montre que ce qui sert à lire :
 - **L'en-tête.** Une flèche pour revenir à toutes les sourates. Au milieu, le nom de la sourate et ton repère dans le mushaf, « Juz 1 · Hizb 1 · Page 1 », qui avance avec ta lecture. À droite, « Aa » pour l'affichage et un casque pour l'écoute.
 - **Le bandeau de la sourate.** Son nom en arabe, puis « Mecquoise · 7 versets ». Plus loin dans la sourate, il devient plus mince et dit où tu es : « Versets 21 à 40 sur 286 ».
 - **Les versets.** Chaque verset porte sa référence dans une étoile, et trois gestes : écouter, garder, envoyer en image. Vient le texte arabe, puis le sens en français.
-- **Le verset courant.** Touche un verset pour le choisir : il se pose sur une carte, et deux boutons apparaissent, « Explication » et « Note ».
+- **Le verset courant.** Touche un verset pour le choisir : il se pose sur une carte, et deux boutons apparaissent, « Explication » et « Note ». Une note se garde pendant qu'on l'écrit, même si l'on ferme la feuille.
 - **La suite.** En bas, un bouton dit où il mène : « Versets 21 à 40 », ou le nom de la sourate voisine.
 - **Le lecteur.** Il reste en bas de l'écran : écouter ou mettre en pause, le récitant et le verset, l'avancement, la vitesse, et une flèche vers les réglages de l'écoute.
 

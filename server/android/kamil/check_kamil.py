@@ -513,6 +513,11 @@ def check_kamil_lecteurs(browser, route, entry, width, height, capture):
     aller()
     geste('limite')
     vue('limite')
+    # Passé minuit, l'heure se lit encore : « 0 h 18 », jamais « h 18 ».
+    feuille.locator('#km-fl input').fill('2026-12-25T00:18')
+    feuille.get_by_role('button', name='Fixer cette heure').click()
+    expect(km.locator('.k-hero')).to_contain_text(re.compile(r'à terminer avant ven\. 25 déc\., 0 h 18'))
+    geste('limite')
     geste('dans:30', feuille)
     expect(km.locator('.k-hero')).to_contain_text('à terminer avant 19 h 0')
     assert abs(serveur('state', c=code)['du'] - page.evaluate('Date.now()/6e4') - 30) < 1.1

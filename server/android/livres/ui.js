@@ -228,7 +228,7 @@ const Livres=(()=>{
   }
 
   /* ---- Les feuilles qui montent du bas ---- */
-  function feuille(html){const d=$('#lr-feuille');d.innerHTML=`<button type="button" class="lr-fermer" data-lr="fermer" aria-label="Fermer">${icon('close',20)}</button>${html}`;if(!d.open)d.showModal();return d}
+  function feuille(html){const d=$('#lr-feuille');d.innerHTML=`<button type="button" class="lr-fermer" data-lr="fermer" aria-label="Fermer">${icon('close',20)}</button>${html}`;d.onclose=refermee;if(!d.open)d.showModal();return d}
   const fermer=()=>$('#lr-feuille')?.close();
   const court=(p,n=110)=>{const t=p[0].replace('\n',' … ');return t.length>n?t.slice(0,n).trimEnd()+'…':t};
   function surPassage(i){
@@ -238,12 +238,19 @@ const Livres=(()=>{
   }
   const partage=p=>[p[0].replace('\n',' *** '),p[1],p[2]].filter(Boolean).join('\n')+`\n\n${lecture.f.titre}${lecture.f.auteur?' · '+lecture.f.auteur:''}`;
   function noter(){
-    const i=lecture.choisi;
+    const i=lecture.choisi,avant=lecture.f.notes[i]||'';
     $('#lr-ecrire').innerHTML=`<form id="lr-note"><textarea dir="auto" maxlength="4000" rows="5" aria-label="Ma note" placeholder="Ce que tu veux retenir ici">${e(lecture.f.notes[i]||'')}</textarea><div class="t-control"><button type="submit" class="primary">Garder</button>${lecture.f.notes[i]?'<button type="button" data-lr="effacer">Effacer la note</button>':''}</div></form>`;
     const t=$('#lr-note textarea');t.focus();t.setSelectionRange(t.value.length,t.value.length);
+    // Ce qui s'écrit rejoint la fiche tout de suite. Un champ vidé n'efface rien : « Garder » ou « Effacer la note » le font.
+    t.oninput=()=>{const v=t.value.trim()||avant;if(v)lecture.f.notes[i]=v;else delete lecture.f.notes[i];lecture.change=true;lecture.note=v===avant?-1:i};
+  }
+  // Fermer la feuille, d'un appui à côté ou du bouton Retour, garde la note commencée.
+  function refermee(){
+    const x=lecture,i=x?.note??-1;if(i<0)return;
+    x.note=-1;x.change=false;redessiner(i);M.garder(x.f).then(()=>notice('Note gardée.')).catch(signaler);
   }
   async function garderNote(texte){
-    const {f,choisi:i}=lecture;if(texte)f.notes[i]=texte;else delete f.notes[i];
+    const {f,choisi:i}=lecture;lecture.note=-1;if(texte)f.notes[i]=texte;else delete f.notes[i];
     await M.garder(f);fermer();redessiner(i);notice(texte?'Note gardée.':'Note effacée.');
   }
   function redessiner(i){

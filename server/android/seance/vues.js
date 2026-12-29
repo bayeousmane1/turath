@@ -34,7 +34,7 @@ const FR={langue:'fr',seance:'Séance',moment:'En ce moment',ensuite:'Ensuite',d
 
 /* La fiche. E : l'état {c,v,cur,f}. o : {mots, maintenant, ouvrir(sorte,code) → adresse, chef} ; avec chef, le numéro de chaque étape devient un bouton. */
 function fiche(E,o){
- const f=E.f,m=o.mots,i=C.rang(f,E.cur),q=C.quand(f,o.maintenant),dit=C.direQuand(f,o.maintenant,m.langue,m),cours=i>=0?f.e[i]:null,apres=i>=0&&i+1<f.e.length?f.e[i+1]:null;
+ const f=E.f,m=o.mots,i=C.encours(f,E.cur,o.maintenant),q=C.quand(f,o.maintenant),dit=C.direQuand(f,o.maintenant,m.langue,m),cours=i>=0?f.e[i]:null,apres=i>=0&&i+1<f.e.length?f.e[i+1]:null;
  const brique=(x,grand)=>!x.k?'':x.c?`<a class="${grand?'sn-or':'sn-ouvrir'}" href="${esc(o.ouvrir(x.k,x.c))}">${grand?ic(x.k,20)+'<span>'+esc(m[x.k][2])+'</span>'+ic('fleche',18):esc(m.ouvrir)}</a>`
   :grand?`<p class="sn-patience">${esc(m.attente)}</p>`:`<span class="sn-attente">${esc(m.bientot)}</span>`;
  const etape=(x,n)=>{
@@ -48,7 +48,7 @@ function fiche(E,o){
   <section class="sn-prog"><h2>${esc(m.programme)}</h2><ol class="sn-etapes">${f.e.map(etape).join('')}</ol></section></article>`;
 }
 /* Les deux gestes de tout le monde : l'agenda (s'il y a une date) et le partage. */
-const gestes=(E,o)=>`<div class="sn-gestes">${C.quand(E.f,o.maintenant)?`<button type="button" class="sn-contour" data-sn="agenda">${ic('agenda',19)}<span>${esc(o.mots.agenda)}</span></button>`:''}<button type="button" class="sn-contour" data-sn="partager">${ic('partager',19)}<span>${esc(o.mots.partager)}</span></button></div>`;
+const gestes=(E,o)=>`<div class="sn-gestes">${(C.quand(E.f,o.maintenant)||{passe:true}).passe?'':`<button type="button" class="sn-contour" data-sn="agenda">${ic('agenda',19)}<span>${esc(o.mots.agenda)}</span></button>`}<button type="button" class="sn-contour" data-sn="partager">${ic('partager',19)}<span>${esc(o.mots.partager)}</span></button></div>`;
 return{esc,ic,ETOILE,FR,fiche,gestes};
 })(SeanceCoeur);
 if(typeof module!=='undefined')module.exports=SeanceVues;

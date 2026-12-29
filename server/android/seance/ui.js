@@ -58,7 +58,7 @@ function pastille(q){
  return q.sorte==='semaine'?`<span class="sn-date"><b>${esc(dire({weekday:'short'}))}</b><small>hebdo</small></span>`:`<span class="sn-date"><b>${d.getDate()}</b><small>${esc(dire({month:'short'}))}</small></span>`
 }
 function carte(h,x,note,t){
- const f=x.f,q=C.quand(f,t),i=C.rang(f,x.cur),sous=[C.direQuand(f,t,'fr',MOTS),f.g].filter(Boolean).join(' · '),vif=i>=0||q?.aujourdhui;
+ const f=x.f,q=C.quand(f,t),i=C.encours(f,x.cur,t),sous=[C.direQuand(f,t,'fr',MOTS),f.g].filter(Boolean).join(' · '),vif=i>=0||q?.aujourdhui;
  const etat=i>=0?'En ce moment : '+f.e[i].t:q?.aujourdhui?'Aujourd’hui':note;
  return `<a class="sn-carte" href="${h}">${pastille(q)}<span class="sn-c-nom"><strong dir="auto">${esc(f.t)}</strong>${sous?`<small>${esc(sous)}</small>`:''}${etat?`<em${vif?' class="sn-vif"':''}>${esc(etat)}</em>`:''}</span>${ic('fleche',18)}</a>`
 }
@@ -200,7 +200,7 @@ function grandQR(x){
  if(!x.c){location.replace('#seance/'+x.id);return Promise.resolve()}
  const l=R.lien(x.c);
  corps().innerHTML=`<div class="sn-qr-page"><a class="sn-rond sn-qr-retour" href="#seance/${x.id}" aria-label="Fermer le QR Code">${ic('croix',22)}</a><p class="sn-qr-puce">${esc(MOTS.seance)}${x.f.g?' · <span dir="auto">'+esc(x.f.g)+'</span>':''}</p><h1 dir="auto">${esc(x.f.t)}</h1>
-  <div class="sn-qr">${KamilQR.svg(l,'QR Code de la séance')}</div><p class="sn-qr-dit">Scanne avec l’appareil photo : le programme, le Kamil et le Dollu s’ouvrent. Sans application, sans compte.</p>
+  <div class="sn-qr">${KamilQR.svg(l,'QR Code de la séance')}</div><p class="sn-qr-dit">Scannez avec l’appareil photo : le programme, le Kamil et le Dollu s’ouvrent. Sans application, sans compte.</p>
   <p class="sn-code">${esc(x.c)}</p><p class="sn-lien">${esc(l.split('//')[1])}</p></div>`;
  R.veille(true);return Promise.resolve()
 }
@@ -264,12 +264,12 @@ const GESTES={
  'pas-haut'(b){deplacer(b,-1)},'pas-bas'(b){deplacer(b,1)},
  vider(){M.jeterBrouillon();const x=forme.id&&M.une(forme.id);forme=null;formulaire(x||null);scrollTo(0,0);notice(x?'Tes changements sont annulés.':'C’est effacé.')},
  async publier(b){
-  const moi=tour,id=ici.x.id,envoi=JSON.stringify(ici.x.f);b.disabled=true;b.lastElementChild.textContent='Création du lien…';
+  const moi=tour,id=ici.x.id;b.disabled=true;b.lastElementChild.textContent='Création du lien…';
   const r=await R.appel('new',{admin:ici.x.admin,f:ici.x.f});
   if(r.e||!C.code(r.c)){if(moi===tour){b.disabled=false;b.lastElementChild.textContent='Créer le lien et le QR Code';notice(R.dire(r.e))}return}
   // Le lien est gardé même si l'écran a changé entre-temps ; une fiche retouchée pendant l'échange sera renvoyée.
   const x=M.une(id);if(!x)return;
-  x.c=r.c;x.v=+r.v||1;x.cur='';x.vus=0;x.sale=JSON.stringify(x.f)!==envoi;const garde=M.sauver(x);
+  x.c=r.c;x.v=+r.v||1;x.cur='';x.vus=0;x.sale=JSON.stringify(x.f)!==JSON.stringify(C.fiche(r.f));const garde=M.sauver(x);
   if(moi!==tour)return;
   ici.x=garde;peindreMienne();
   document.addEventListener('visibilitychange',revenir);minuteur=setTimeout(synchroniser,garde.sale?0:20000);
@@ -373,9 +373,9 @@ function mount(p){
 }
 /* Tout en haut de l'accueil de l'application : la séance du jour ou celle qui est en cours, s'il y en a une. */
 function raccourci(){
- const t=Date.now(),l=[...M.miennes().map(x=>['#seance/'+x.id,x]),...M.recues().map(x=>['#seance/voir/'+x.c,x])].filter(([,x])=>C.rang(x.f,x.cur)>=0||C.quand(x.f,t)?.aujourdhui);
+ const t=Date.now(),l=[...M.miennes().map(x=>['#seance/'+x.id,x]),...M.recues().map(x=>['#seance/voir/'+x.c,x])].filter(([,x])=>C.encours(x.f,x.cur,t)>=0||C.quand(x.f,t)?.aujourdhui);
  if(!l.length)return'';
- const [h,x]=l.find(([,y])=>C.rang(y.f,y.cur)>=0)||l[0],i=C.rang(x.f,x.cur);
+ const [h,x]=l.find(([,y])=>C.encours(y.f,y.cur,t)>=0)||l[0],i=C.encours(x.f,x.cur,t);
  return `<a class="sn-raccourci" href="${h}">${pastille(C.quand(x.f,t))}<span class="sn-c-nom"><strong dir="auto">${esc(x.f.t)}</strong><small dir="auto">${esc(i>=0?'En ce moment : '+x.f.e[i].t:'Séance d’aujourd’hui'+(x.f.h?' · '+x.f.h:''))}</small></span>${ic('fleche',18)}</a>`
 }
 const plier=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

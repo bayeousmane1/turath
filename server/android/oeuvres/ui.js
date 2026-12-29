@@ -370,7 +370,7 @@ async function ouvrirPage(p,id){
  x=d;t=piste(d);const v=ecran().suite[1];
  if(v==='texte'){ajout.corriger(d);return viser(ecran().suite[2])}
  x.ouvert=Date.now();M.sauver(x).catch(()=>{});      // appareil plein : l'œuvre s'ouvre quand même
- if(t&&await M.agir('sons','getKey',t.sha256))await L.charger(d,t);
+ if(t&&await M.agir('sons','getKey',t.sha256))await L.charger(d,t).catch(erreur);      // un son illisible n'empêche pas de lire
  else if(L.courant())L.fermer();
  if(cle!==compteur)return;
  mini();

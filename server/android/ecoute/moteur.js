@@ -104,13 +104,14 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
  }
  /* Un son qui n'est plus sur l'appareil, ou qui ne se lit pas : on passe au suivant, sans tourner en rond. */
  function passer(raison){
+  try{audio.pause()}catch{}      // le son qu'on quitte se tait, même s'il n'y a rien après lui
   avis(raison);
   if(++sauts>=m.file.length){voulu=false;charge=false;sauts=0;dire();return}
   const k=C.suivante(m);
   if(k<0)return terminer();
   lancer(k);
  }
- function caler(){voulu=false;charge=false;sourd=false;lacher();noter();avis('reseau');dire()}
+ function caler(){try{audio.pause()}catch{}voulu=false;charge=false;sourd=false;lacher();noter();avis('reseau');dire()}
  function rater(){
   const p=ici();
   if(!p||!voulu)return;

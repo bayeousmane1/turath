@@ -78,6 +78,7 @@ def main():
             fiche(phone)
             langues(phone)
             entree(phone)
+            passee(phone)
             coupures(phone)
             browser.close()
         assert not errors, errors[:5]
@@ -106,6 +107,10 @@ def fiche(phone):
     assert awa.locator('.sn-e:nth-child(2) a.sn-ouvrir').get_attribute('href') == '../k/#KAM234' and awa.locator('.sn-e:nth-child(3) a.sn-ouvrir').get_attribute('href') == '../d/#DUV345'
     assert awa.locator('.sn-attente').count() == 1 and texte(awa, '.sn-e:nth-child(4) .sn-attente') == 'Bientôt'
     assert texte(awa, '.pg-pied') == 'Cette page se met à jour toute seule pendant la séance.'
+    # Le titre, les repères et le mot d'accueil respirent : aucune ligne n'est collée à la précédente.
+    marges = awa.evaluate("['.sn-reperes','.sn-mot'].map(s=>{const e=document.querySelector(s);return Math.round(e.getBoundingClientRect().top-e.previousElementSibling.getBoundingClientRect().bottom)})")
+    assert min(marges) >= 12, marges
+    assert awa.evaluate("parseFloat(getComputedStyle(document.querySelector('.sn-etapes')).paddingLeft)") >= 8
     capture(awa, 'fiche')
     lisible(awa, 'body', 'fiche')
     assert api('get', c=code, admin=admin)['vus'] == 1, 'un appareil a ouvert la fiche'
@@ -281,7 +286,28 @@ def entree(phone):
     page.goto(RACINE + '#ZZZ999')
     page.wait_for_selector('.pg-rien')
     assert texte(page, '.pg-rien h2') == 'Cette séance n’existe plus'
+    # Une adresse abîmée ramène à l'écran du code, jamais à une page vide ; la page dit « vous ».
+    abimee = phone('#%E0%A4%A')
+    abimee.wait_for_selector('.pg-entree input')
+    assert 'Ce lien est incomplet. Écrivez le code' in texte(abimee, '.pg-entree'), texte(abimee, '.pg-entree')
+    abimee.context.close()
     page.context.close()
+
+
+def passee(phone):
+    """Une séance dont la date est passée n'est plus « en ce moment », même si l'organisateur a oublié de la terminer."""
+    for jour, encore in (('2026-12-31', True), ('2026-12-21', False)):
+        admin = jeton('passee' + jour)
+        code = api('new', admin=admin, f={**FICHE, 'd': jour})['c']
+        assert api('cur', c=code, admin=admin, id='kamil00001')['cur'] == 'kamil00001'
+        page = phone('#' + code)
+        page.wait_for_selector('.sn-fiche')
+        assert bool(page.locator('.sn-moment').count()) == encore and bool(page.locator('[data-sn=agenda]').count()) == encore, (jour, texte(page, '#app'))
+        assert ('En ce moment' in page.locator('#app').inner_text() or 'EN CE MOMENT' in page.locator('#app').inner_text()) == encore
+        assert page.locator('.sn-e.sn-fait').count() == int(encore) and page.locator('[data-sn=partager]').count() == 1
+        capture(page, 'passee-' + jour)
+        page.context.close()
+    print('PASS séance passée : ni « en ce moment », ni rendez-vous à noter dans l’agenda')
 
 
 def coupures(phone):

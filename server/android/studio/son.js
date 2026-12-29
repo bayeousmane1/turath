@@ -15,8 +15,42 @@ function mono(b){
  for(let c=0;c<k;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)m[i]+=d[i]/k}
  return m
 }
-/* Durée, onde à dessiner et niveau tous les 20 ms (pour proposer les silences). */
-async function analyser(blob,points=C.POINTS){
+/* Un long enregistrement se décode une minute à la fois (tranches.js) : d'un seul coup, il prendrait toute la mémoire de l'appareil. */
+const COURT=5*60e3;
+async function parTranches(blob){
+ if(!OAC||blob.size>LOURD||blob.size<4e5)return null;
+ const t=StudioTranches.lire(new Uint8Array(await blob.arrayBuffer()));
+ return t&&t.duree>COURT?t:null
+}
+async function* parcourir(t,taux,utile=()=>true){
+ const l=StudioTranches.tranches(t,taux);
+ for(const [i,x] of l.entries()){
+  if(!utile(x))continue;
+  const m=mono(await decoder(new Blob([x.octets()]),taux)),e=x.f-x.d-m.length,ecart=Math.abs(e)>2?e:0;      // un ou deux échantillons : un arrondi, pas un départ décalé
+  // Tout décodeur rend ce qu'on lui a donné, à quelques centièmes de seconde près. Sinon, ce son se lira d'un seul coup.
+  if(Math.abs(ecart)>taux*.15)throw Error('tranche');
+  const o=x.d+ecart;yield {m:m.subarray(Math.max(0,x.de-o),x.a-o),de:Math.max(x.de,o),fait:(i+1)/l.length}
+ }
+}
+/* Un format qui ne se découpe pas : s'il est trop long pour cet appareil, on n'en lit que la durée, sans décoder. */
+const TENABLE=Math.min(8,navigator.deviceMemory||4)*8*60e3;
+const tropLong=blob=>new Promise(r=>{
+ if(blob.size<TENABLE*1.5)return r(0);      // même la voix la plus serrée prend plus de 1,5 Ko par seconde : ce fichier est court
+ const a=new Audio(),u=URL.createObjectURL(blob),fin=ms=>{clearTimeout(w);a.onloadedmetadata=a.onerror=null;a.removeAttribute('src');a.load();URL.revokeObjectURL(u);r(ms>TENABLE?ms:0)},w=setTimeout(()=>fin(0),5000);
+ a.preload='metadata';a.onloadedmetadata=()=>fin(Number.isFinite(a.duration)?Math.round(a.duration*1000):0);a.onerror=()=>fin(0);a.src=u;a.load()
+});
+/* Durée, onde à dessiner et niveau tous les 20 ms (pour proposer les silences). `dire` reçoit l'avancement, de 0 à 1, quand c'est long. */
+async function analyser(blob,points=C.POINTS,dire){
+ const t=await parTranches(blob);
+ if(t)try{
+  const duree=Math.round(t.duree),fins=new Uint8Array(Math.ceil(duree/20)),pas=8000*t.duree/1000/fins.length;
+  for await(const x of parcourir(t,8000)){
+   for(let i=0;i<x.m.length;i++){const v=Math.min(255,Math.round(Math.abs(x.m[i])*255)),k=Math.min(fins.length-1,Math.floor((x.de+i)/pas));if(v>fins[k])fins[k]=v}
+   dire?.(x.fait)
+  }
+  return {duree,onde:C.ecrire64(C.extrait(fins,duree,0,duree,points)),niveaux:fins,pas:20}
+ }catch{}
+ const long=await tropLong(blob);if(long)return {duree:long,onde:'',niveaux:new Uint8Array(0),pas:20,long:true};
  const b=await decoder(blob,8000),m=mono(b),duree=Math.round(b.duration*1000);
  if(duree<300)throw Error('Ce son est trop court.');
  return {duree,onde:C.ecrire64(C.niveaux(m,points)),niveaux:C.niveaux(m,Math.max(1,Math.ceil(duree/20))),pas:20}
@@ -27,9 +61,15 @@ async function versWav(blob){
  return {blob:new Blob([C.wav([m],24000)],{type:'audio/wav'}),duree:Math.round(b.duration*1000),onde:C.ecrire64(C.niveaux(m,160))}
 }
 /* Le son nettoyé : les passages gardés, collés avec un fondu très court. L'original ne change pas. */
-async function rendre(blob,segs){
- const total=C.longueur(segs),taux=total>45*60e3?16000:total>20*60e3?22050:32000,b=await decoder(blob,taux);
- return new Blob([C.wav(C.monter([mono(b)],taux,segs),taux)],{type:'audio/wav'})
+async function rendre(blob,segs,dire){
+ const total=C.longueur(segs),taux=total>45*60e3?16000:total>20*60e3?22050:32000,t=await parTranches(blob);
+ if(t)try{
+  const w=C.monteur(segs,taux,Math.round(t.duree/1000*taux));
+  for await(const x of parcourir(t,taux,x=>w.utile(x.de,x.a))){w.poser(x.m,x.de);dire?.(x.fait)}
+  return new Blob([w.fin()],{type:'audio/wav'})
+ }catch{}
+ if(await tropLong(blob))throw Error('Cet enregistrement est trop long pour cet appareil. Envoie la répétition entière, ou coupe le fichier en deux.');
+ return new Blob([C.wav(C.monter([mono(await decoder(blob,taux))],taux,segs),taux)],{type:'audio/wav'})
 }
 
 function lecteur(nom){

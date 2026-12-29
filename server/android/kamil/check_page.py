@@ -11,6 +11,9 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from controles import lisible  # noqa: E402
+
 SITE = HERE.parents[2] / 'docs' / 'k'
 PARTS = ('lecture', 'noms', 'demandes', 'ecrans')
 PART = next((a for a in sys.argv[1:] if a in PARTS), '')
@@ -107,6 +110,7 @@ def main():
                 names(phone)
             if PART in ('', 'demandes'):
                 requests(phone)
+                honest(phone)
             if PART in ('', 'ecrans'):
                 screens(browser, phone, errors)
             browser.close()
@@ -632,6 +636,68 @@ def requests(phone):
     print('PASS demande en arabe et en anglais')
 
 
+def honest(phone):
+    """Ce que la page affirme est vrai : Kamil clos pendant une lecture, réseau lent, panne au moment de prendre, code mal tapé."""
+    # L'organisateur clôt le Kamil pendant qu'une part se lit : la page le dit, et ne prétend pas que la lecture est comptée.
+    code, admin, starts = kamil()
+    page = phone(f'#{code}')
+    page.locator('[data-f=prendre]').first.click()
+    page.wait_for_selector('.v-lecture #texte [data-i]')
+    api('close', c=code, admin=admin)
+    until(page, "document.querySelector('footer').textContent.includes('a clos ce Kamil')", 40)
+    assert 'à disposition' not in page.inner_text('footer'), page.inner_text('footer')
+    capture(page, 'close-en-lisant')
+    page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
+    page.wait_for_timeout(150)
+    page.click('[data-f=fini]')
+    until(page, "document.querySelector('#app').className==='v-choix'&&document.querySelector('#corps').textContent.includes('a clos ce Kamil')")
+    page.wait_for_timeout(600)
+    assert 'comptée' not in page.inner_text('#app') and not page.locator('.k-merci').count(), page.inner_text('#app')
+    page.context.close()
+
+    # Réseau lent : tant que la réponse n'est pas venue, une seule phrase à la fois, et jamais « Pas de réseau ».
+    code, admin, starts = kamil()
+    page = phone(f'#{code}')
+    page.locator('[data-f=prendre]').first.click()
+    page.wait_for_selector('.v-lecture #texte [data-i]')
+    page.evaluate("(f=>{window.fetch=(u,o)=>f(u,o).then(r=>new Promise(k=>setTimeout(()=>k(r),2500)))})(window.fetch.bind(window))")
+    page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
+    page.wait_for_timeout(150)
+    page.click('[data-f=fini]')
+    page.wait_for_selector('.k-merci')
+    end = time.time() + 6
+    while time.time() < end:
+        said = page.evaluate("[...document.querySelectorAll('#fil .k-note,#fil .k-merci p')].map(e=>e.textContent)")
+        assert len(said) == 1 and 'réseau' not in said[0].lower(), said
+        page.wait_for_timeout(120)
+    assert api('state', c=code, admin=admin)['rd'][0][2].count('2') == 1
+    page.context.close()
+
+    # Panne au moment de prendre une part : la page invite à réessayer, elle ne promet pas un essai qui ne viendra pas.
+    code, admin, starts = kamil()
+    page = phone(f'#{code}')
+    page.wait_for_selector('.k-carte')
+    refuse(page.context, 0)
+    page.locator('[data-f=prendre]').first.click()
+    until(page, "document.querySelector('#avis').textContent.includes('Pas de réseau')", 12)
+    assert page.inner_text('#avis') == 'Pas de réseau. Réessayer', page.inner_text('#avis')
+    page.context.close()
+
+    # Un code mal tapé reçoit une réponse, et le bon code ouvre ensuite le Kamil.
+    page = phone('')
+    for typed in ('AB', code[:5], code[:5] + '0'):
+        page.fill('input[name=c]', typed)
+        page.click('#saisie button')
+        until(page, "document.querySelector('#avis').textContent.includes('n’existe pas')")
+        assert page.locator('input[name=c]').count() == 1
+        page.evaluate("document.querySelector('#avis').textContent=''")
+    page.fill('input[name=c]', code)
+    page.click('#saisie button')
+    page.wait_for_selector('.k-carte')
+    page.context.close()
+    print('PASS la page dit vrai : Kamil clos pendant la lecture, réseau lent, panne en prenant une part, code mal tapé')
+
+
 def screens(browser, phone, errors):
     """Langues, tailles d'écran, découpages et mode TV."""
     # Trois langues, du petit téléphone à la tablette, dans tous les grands découpages.
@@ -691,6 +757,25 @@ def screens(browser, phone, errors):
                 page.wait_for_selector('.kt .neuf')
             context.close()
     print('PASS écran TV en quatre tailles et quatre découpages')
+    # Quand quelque chose ne va pas, l'écran TV l'écrit, et cela se lit de loin : jamais un écran vide.
+    for width, height in ((1280, 720), (1920, 1080)):
+        context = browser.new_context(viewport={'width': width, 'height': height}, locale='fr-FR', service_workers='block')
+        page = context.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(f'http://127.0.0.1:{PORT}/#ZZZZZZ/tv')
+        until(page, "document.querySelector('.seul p')&&document.querySelector('.seul p').textContent.includes('n’existe pas')")
+        lisible(page, '.seul', ('TV, code inconnu', width))
+        capture(page, f'tv-inconnu-{width}')
+        refuse(context, 0)
+        page.goto('about:blank')
+        page.goto(f'http://127.0.0.1:{PORT}/#{code}/tv')
+        until(page, "document.querySelector('#patience')&&document.querySelector('#patience').textContent==='Pas de réseau. Nouvel essai…'", 15)
+        lisible(page, '.seul', ('TV, sans réseau', width))
+        capture(page, f'tv-coupee-{width}')
+        context.unroute('**/api')
+        page.wait_for_selector('.kt .kq', timeout=25000)
+        context.close()
+    print('PASS écran TV : code inconnu et réseau coupé sont écrits et lisibles, puis le Kamil revient')
 
 
 def KAMIL_PARTS(code):

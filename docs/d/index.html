@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pVwsawYxpENFk9UcXrNodIiQtXqysStbWPrTMpkgGTI='; style-src 'sha256-tU7BE5HE3NLtVm3zh0eTEgO5GXbgtws9b6Mz19iScWA='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-57fFwc8e7qSZiwnSGzbBKJskBO1ljTW5WWG7Vw1zMsY='; style-src 'sha256-tU7BE5HE3NLtVm3zh0eTEgO5GXbgtws9b6Mz19iScWA='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -301,8 +301,8 @@ const pluriel=(n,un,des)=>n+' '+(n>1?des:un);
 const mesurer=racine=>{for(const x of racine.querySelectorAll('[data-large]'))x.style.width=Math.max(0,Math.min(100,+x.dataset.large))+'%'};
 function part(T,p,o){
 const points=Array.from({length:Math.min(p.x,24)},(_,i)=>`<i class="${i<p.d?'dl-dit':''}"></i>`).join('');
-return`<div class="dl-mien" data-cl="${p.cl}"><p><strong>Ta part : ${p.d} / ${p.x} ${p.x>1?'récitées':'récitée'}</strong><span class="dl-points" aria-hidden="true">${points}</span></p>
-<div class="dl-gestes">${p.d<p.x?`<button class="dl-or" data-dl="fait">${ic('coche',18)} J’ai terminé une récitation</button>`:`<span class="dl-merci">${ic('coche',18)} Ta part est terminée</span>`}
+return`<div class="dl-mien" data-cl="${p.cl}"><p><strong>Votre part : ${p.d} / ${p.x} ${p.x>1?'récitées':'récitée'}</strong><span class="dl-points" aria-hidden="true">${points}</span></p>
+<div class="dl-gestes">${p.d<p.x?`<button class="dl-or" data-dl="fait">${ic('coche',18)} J’ai terminé une récitation</button>`:`<span class="dl-merci">${ic('coche',18)} Votre part est terminée</span>`}
 ${p.d>0?`<button class="dl-fin" data-dl="defaire">Corriger (−1)</button>`:''}${p.d<p.x?`<button class="dl-fin" data-dl="rendre">${p.d?'Rendre le reste':'Rendre ma part'}</button>`:''}</div></div>`;
 }
 function carte(T,k,o){
@@ -312,11 +312,11 @@ const sous=etat==='complet'?`${T.fait} / ${T.g} terminées`:`Objectif : ${T.g} f
 let corps='';
 if(ouvert){
 corps+=T.miens.map(p=>part(T,p,o)).join('');
-if(libres>0)corps+=`<div class="dl-prise"><p>${o.local?'Combien de fois pour cette personne ?':T.miens.length?'En prendre d’autres ?':'Combien de fois prends-tu ?'}</p>
+if(libres>0)corps+=`<div class="dl-prise"><p>${o.local?'Combien de fois pour cette personne ?':T.miens.length?'En prendre d’autres ?':'Combien de fois prenez-vous ?'}</p>
 <div class="dl-ligne"><div class="dl-pas"><button data-dl="moins" aria-label="Une de moins"${n<=1?' disabled':''}>${ic('moins',18)}</button><output aria-live="polite">${n}</output><button data-dl="plus" aria-label="Une de plus"${n>=libres?' disabled':''}>${ic('plus',18)}</button></div>
 <button class="dl-or" data-dl="prendre">Prendre ${n}× ${ic('fleche',17)}</button></div>
-<label class="dl-nom"><span>${o.local?'Pour qui ?':'Ton nom (facultatif, vu de l’organisateur seulement)'}</span><input type="text" maxlength="32" autocomplete="${o.local?'off':'name'}" value="${o.local?'':esc(o.nom||'')}" data-nom></label>
-<small>${libres-n>0?`${pluriel(libres-n,'fois restera libre','fois resteront libres')} pour les autres`:'Tu prends tout ce qui reste.'}</small></div>`;
+<label class="dl-nom"><span>${o.local?'Pour qui ?':'Votre nom (facultatif, vu de l’organisateur seulement)'}</span><input type="text" maxlength="32" autocomplete="${o.local?'off':'name'}" value="${o.local?'':esc(o.nom||'')}" data-nom></label>
+<small>${libres-n>0?`${pluriel(libres-n,'fois restera libre','fois resteront libres')} pour les autres`:'Vous prenez tout ce qui reste.'}</small></div>`;
 if(T.tous)corps+=`<div class="dl-tous"><h4>${T.tous.length?'Qui a pris quoi':'Personne n’a encore pris cette qaṣîda'}</h4>${T.tous.map(p=>`<div class="dl-qui" data-cl="${p.cl}"><span><strong>${esc(p.nom)||'Sans nom'}</strong><small>${p.d} / ${p.x} ${p.x>1?'récitées':'récitée'}</small></span>
 ${p.d<p.x?`<button class="dl-fin" data-dl="fait" aria-label="Une récitation terminée pour ${esc(p.nom)||'ce lecteur'}">+1</button><button class="dl-fin" data-dl="rendre">Libérer</button>`:`<b class="dl-pastille dl-vert">${ic('coche',14)}</b>`}</div>`).join('')}
 <div class="dl-reglage"><span>Objectif</span><div class="dl-pas dl-petit"><button data-dl="objectif" data-d="-1" aria-label="Objectif : une fois de moins"${T.g<=Math.max(1,T.pris)?' disabled':''}>${ic('moins',16)}</button><output>${T.g}</output><button data-dl="objectif" data-d="1" aria-label="Objectif : une fois de plus"${T.g>=99?' disabled':''}>${ic('plus',16)}</button></div>
@@ -334,11 +334,11 @@ function heros(E,o){
 const b=D.bilan(E);
 return`<section class="dl-heros">${coins()}<div class="dl-h-haut"><span class="dl-badge">${o.local?'Sur cet appareil':'Distribution en direct'}</span><span class="dl-badge dl-clair">${b.fait} / ${b.objectif} ${b.objectif>1?'récitations':'récitation'}</span></div>
 <h2>${esc(E.t)}</h2><p>${o.sous||'Sans compte · chacun prend ce qu’il peut réciter'}</p>
-<div class="dl-barre" role="img" aria-label="${b.fait} récitées, ${b.pris} prises sur ${b.objectif}"><i class="dl-b-pris" data-large="${b.objectif?100*b.pris/b.objectif:0}"></i><i class="dl-b-fait" data-large="${b.objectif?100*b.fait/b.objectif:0}"></i></div>
+<div class="dl-barre" role="img" aria-label="${pluriel(b.fait,'récitée','récitées')}, ${pluriel(b.pris,'prise','prises')} sur ${b.objectif}"><i class="dl-b-pris" data-large="${b.objectif?100*b.pris/b.objectif:0}"></i><i class="dl-b-fait" data-large="${b.objectif?100*b.fait/b.objectif:0}"></i></div>
 <p class="dl-h-bilan">${b.complet?'Tout est récité.':`${pluriel(b.fait,'récitée','récitées')} · ${pluriel(b.pris,'prise','prises')} · ${pluriel(b.libres,'libre','libres')}`}${!o.local&&E.la?` · ${pluriel(E.la,'présent','présents')}`:''}</p>${o.actions||''}</section>`;
 }
 function lecteur(racine,o){
-let page=Math.max(1,Math.min(o.total,o.page||1)),vivant=true,tour=0,s=null,x0=null;
+let page=Math.max(1,Math.min(o.total,o.page||1)),vivant=true,tour=0,s=null,coupe=false,x0=null;
 racine.innerHTML=`<div class="dl-lecteur${o.nuit?' dl-nuit':''}"><div class="dl-l-tete"><button data-l="quitter" aria-label="Fermer la lecture">${ic('retour',22)}</button>
 <div><strong id="dl-l-titre"></strong><small id="dl-l-sous"></small></div><button data-l="nuit" aria-label="Lecture de nuit" aria-pressed="${!!o.nuit}">${ic('lune',20)}</button></div>
 <div class="dl-l-bande" id="dl-l-bande" hidden></div>
@@ -363,7 +363,7 @@ function bande(){
 const b=$('#dl-l-bande');if(!b)return;
 if(!s||s.etat==='seul'){b.hidden=true;return}
 b.hidden=false;b.className='dl-l-bande'+(s.etat==='detache'?' dl-libre':'');
-b.innerHTML=s.etat==='suit'?`<span class="dl-vif"></span> En direct · tu suis la page du guide`:`<span>Le guide est à la page ${s.guide}</span><button data-l="revenir">Revenir à la page du guide</button>`;
+b.innerHTML=s.etat==='suit'&&coupe?'Réseau coupé · les pages du guide reprendront toutes seules':s.etat==='suit'?`<span class="dl-vif"></span> En direct · vous suivez la page du guide`:`<span>Le guide est à la page ${s.guide}</span><button data-l="revenir">Revenir à la page du guide</button>`;
 }
 function aller(g,deLoin){g=Math.round(g);if(g<1||g>o.total||g===page)return;page=g;montrer();if(!deLoin&&o.surPage)o.surPage(page)}
 racine.addEventListener('click',e=>{
@@ -380,13 +380,13 @@ try{vue.focus({preventScroll:true})}catch(e){}
 vue.addEventListener('pointerdown',e=>{x0=vue.classList.contains('dl-zoom')?null:[e.clientX,e.clientY]});
 vue.addEventListener('pointerup',e=>{if(!x0)return;const dx=e.clientX-x0[0],dy=e.clientY-x0[1];x0=null;if(Math.abs(dx)>64&&Math.abs(dx)>2*Math.abs(dy))aller(page+(dx<0?1:-1))});
 montrer();
-return{page:()=>page,aller:g=>aller(g,true),suivre(n){s=n;bande()},fermer(){vivant=false},
+return{page:()=>page,aller:g=>aller(g,true),suivre(n,sans){s=n;coupe=!!sans;bande()},fermer(){vivant=false},
 annoncer(t){const b=$('#dl-l-bande');if(!b)return;b.hidden=!t;b.className='dl-l-bande';b.innerHTML=t?'<span class="dl-vif"></span> '+esc(t):''}};
 }
 return{esc,ic,rosette,coins,pluriel,mesurer,repartition,heros,lecteur};
 })(DolluCoeur);
 const DolluInvite=((D,V)=>{'use strict';
-const MOTS={gone:'Ce partage est terminé, ou le code est faux.',reseau:'Pas de connexion. Vérifie Internet, puis réessaie.',busy:'Le partage est très demandé en ce moment. Réessaie plus tard.',
+const MOTS={gone:'Ce partage est terminé, ou le code est faux.',reseau:'Pas de connexion. Vérifiez Internet, puis réessayez.',busy:'Le partage est très demandé en ce moment. Réessayez plus tard.',
 bad:'Cette demande n’a pas été acceptée.',fini:'Cette part est déjà terminée.',borne:'Rien à corriger ici.'};
 function image(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:a[0]===0xff?'image/jpeg':'image/webp'})}
 function ouvrir(racine,o){
@@ -412,8 +412,8 @@ clearTimeout(minuteur);
 L=V.lecteur(racine,{total,page:E.k==='d'?s.page:1,nuit:o.nuit&&o.nuit(),
 ou:g=>{const r=D.resoudre(B,g);return{titre:r.texte.titre,locale:r.locale,sur:r.texte.pages}},
 donner:g=>{const r=D.resoudre(B,g);return page(r.texte.id,r.locale)},
-surPage:g=>{if(E.k==='d'){s=D.suivi.tourner(s,g,total);L.suivre(s)}if(o.surPage)o.surPage(g)},
-revenir:()=>{s=D.suivi.revenir(s);L.aller(s.page);L.suivre(s)},
+surPage:g=>{if(E.k==='d'){s=D.suivi.tourner(s,g,total);L.suivre(s,rate>1)}if(o.surPage)o.surPage(g)},
+revenir:()=>{s=D.suivi.revenir(s);L.aller(s.page);L.suivre(s,rate>1)},
 surNuit:n=>{if(o.surNuit)o.surNuit(n)},
 quitter:()=>{if(E.k==='q'){L.fermer();L=null;lu=null;dessiner();releve()}else o.quitter()}});
 if(E.k==='d')L.suivre(s);
@@ -423,11 +423,12 @@ function dessiner(){
 if(!vivant||!E||L)return;
 if(E.k==='d'){lire();return}
 const champ=document.activeElement;if(champ&&champ.matches&&champ.matches('[data-nom]')&&racine.contains(champ))return;
-const b=D.bilan(E);
-racine.innerHTML=`<div class="dl-salle">${V.heros(E,{local:o.local,sous:o.sous,actions:o.actions?o.actions(E):''})}
+const b=D.bilan(E),z=o.local?null:racine.querySelector('.dl-ouvert [data-nom]'),ecrit=z?z.value:null;
+racine.innerHTML=`<div class="dl-salle">${rate>1?'<p class="dl-note" role="status">Réseau coupé · ces chiffres se remettront à jour tout seuls.</p>':''}${V.heros(E,{local:o.local,sous:o.sous,actions:o.actions?o.actions(E):''})}
 <div class="dl-rubrique"><h3>Qaṣâ’id à répartir</h3><button class="dl-filtre" data-dl="libres" aria-pressed="${libres}">${V.ic('coche',15)} Libres uniquement</button></div>
 <div class="dl-liste">${V.repartition(E,{ouvert,compte,libres,nom:o.nom?o.nom():'',local:o.local})}</div>
 ${b.complet?`<p class="dl-accompli">${V.ic('coche',18)} Toutes les récitations sont terminées.</p>`:''}</div>`;
+const y=racine.querySelector('.dl-ouvert [data-nom]');if(y&&ecrit!==null)y.value=ecrit;
 V.mesurer(racine);
 }
 function recu(r){
@@ -443,12 +444,13 @@ else if(s.etat==='seul'&&avant.page===1&&E.page>1)s={...s,page:E.page}; // à l'
 }
 if(r.textes)dessiner();
 }
+const coupure=()=>{if(L)L.suivre(s,rate>1);else if(E.k==='q')dessiner()};
 async function releve(){
 clearTimeout(minuteur);if(!vivant)return;
 if(!document.hidden){
 const r=await appel('get',E?{v:E.v}:{});if(!vivant)return;
 if(r.e==='gone'||r.e==='bad'){fin(mot(r.e));return}
-if(r.e){if(!E&&++rate>1){fin(r.m||mot(r.e),true);return}}else recu(r);
+if(r.e){if(++rate>1&&!E){fin(r.m||mot(r.e),true);return}if(rate===2)coupure()}else{const c=rate>1;recu(r);if(c)coupure()}
 }
 const la=E&&E.la||0;
 minuteur=setTimeout(releve,o.local?60000:(E&&E.k==='d'?2200:4000)+(la>150?5000:la>60?2500:0));
@@ -460,7 +462,7 @@ racine.innerHTML=`<div class="dl-fin-salle"><p>${V.esc(message)}</p>${encore?`<b
 async function agir(action,d,bien){
 if(occupe)return;occupe=true;
 const r=await appel(action,d);occupe=false;if(!vivant)return;
-if(r.e==='reste'){dire(action==='take'?(r.r>0?`Il n’en reste que ${r.r}. Choisis-en ${r.r>1?r.r+' ou moins':'une'}.`:'Quelqu’un vient de prendre les dernières.'):`Déjà ${r.r} ${r.r>1?'prises':'prise'} : l’objectif ne peut pas descendre plus bas.`)}
+if(r.e==='reste'){dire(action==='take'?(r.r>0?`Il n’en reste que ${r.r}. Choisissez-en ${r.r>1?r.r+' ou moins':'une'}.`:'Quelqu’un vient de prendre les dernières.'):`Déjà ${r.r} ${r.r>1?'prises':'prise'} : l’objectif ne peut pas descendre plus bas.`)}
 else if(r.e)dire(r.m||mot(r.e));else if(bien)dire(bien);
 const f=await appel('get',{});if(!vivant)return;
 if(!f.e)recu(f);
@@ -480,7 +482,7 @@ const champ=q.querySelector('[data-nom]'),nom=D.texte(champ?champ.value:'',32);
 if(o.local&&nom.length<2){dire('Écris le nom de la personne.');if(champ)champ.focus();return}
 if(!o.local&&o.poserNom)o.poserNom(nom);
 if(champ)champ.blur();
-compte[id]=1;agir('take',{i:id,x:n,nom},o.local?`${n} ${n>1?'récitations notées':'récitation notée'} pour ${nom}.`:`C’est noté : ${n} ${n>1?'récitations':'récitation'} pour toi.`);
+compte[id]=1;agir('take',{i:id,x:n,nom},o.local?`${n} ${n>1?'récitations notées':'récitation notée'} pour ${nom}.`:`C’est noté : ${n} ${n>1?'récitations':'récitation'} pour vous.`);
 }
 else if(a==='fait')agir('step',{cl,d:1});
 else if(a==='defaire')agir('step',{cl,d:-1});
@@ -515,7 +517,7 @@ function sommeil(){if(verrou){verrou.release().catch(function(){});verrou=null}}
 function fermer(){if(vue){vue.fermer();vue=null}sommeil()}
 function entree(message){
 fermer();document.title='Dollu partagé';document.getElementById('pg-quoi').textContent='Dollu partagé';
-app.innerHTML='<div class="pg-entree"><h2>Ouvrir un partage</h2><p>'+DolluVues.esc(message||'Écris le code de 6 signes reçu avec le lien ou le QR.')+'</p>'
+app.innerHTML='<div class="pg-entree"><h2>Ouvrir un partage</h2><p>'+DolluVues.esc(message||'Écrivez le code de 6 signes reçu avec le lien ou le QR.')+'</p>'
 +'<form><input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code du partage" required><button class="dl-or">Ouvrir '+DolluVues.ic('fleche',17)+'</button></form></div>';
 app.querySelector('form').addEventListener('submit',function(e){
 e.preventDefault();var c=String(e.target.c.value).toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -524,9 +526,9 @@ location.hash=c;
 });
 }
 function ouvrir(){
-var c=decodeURIComponent(location.hash.slice(1)).toUpperCase();
+var c=location.hash.slice(1);try{c=decodeURIComponent(c)}catch(e){}c=c.toUpperCase();
 if(!c){entree();return}
-if(!D.code(c)){entree('Ce lien est incomplet. Écris le code de 6 signes.');return}
+if(!D.code(c)){entree('Ce lien est incomplet. Écrivez le code de 6 signes.');return}
 fermer();app.innerHTML='';
 vue=DolluInvite.ouvrir(app,{code:c,dev:appareil(),appel:appel,nom:function(){return garde('nom')},poserNom:function(n){garde('nom',n)},avis:avis,
 nuit:function(){return garde('nuit')==='1'},surNuit:function(n){garde('nuit',n?'1':'0')},
