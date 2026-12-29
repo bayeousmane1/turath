@@ -2,7 +2,7 @@
 const Livres=(()=>{
   'use strict';
   const C=LivresCoeur,F=LivresFormats,M=LivresMagasin,REPRIS='turath.livres.repris',BLOC=40,PDF_MAX=300*1024*1024;
-  let fiches=null,lecture=null,projet=null,demande=null,tour=0,minuterie=0,urls=[];
+  let fiches=null,lecture=null,projet=null,demande=null,tour=0,minuterie=0,urls=[],colle='';  // colle : le texte collé, gardé jusqu'à ce qu'il soit sur l'étagère
   const pause=ms=>new Promise(ok=>setTimeout(ok,ms)),pluriel=(n,s,p=s+'s')=>`${n.toLocaleString('fr-FR')} ${n>1?p:s}`;
   async function charger(){if(!fiches)fiches=new Map((await M.fiches()).map(f=>[f.id,f]));return fiches}
   const triees=()=>[...fiches.values()].sort((a,b)=>(b.ouvert||b.ajout)-(a.ouvert||a.ajout));
@@ -89,7 +89,7 @@ const Livres=(()=>{
       projet=p;
       if(demande){p.titre=demande.titre;p.auteur=demande.auteur||p.auteur;p.arabe=demande.arabe||''}
       const deja=[...(await charger()).values()].find(f=>f.empreinte===p.empreinte&&!f.absent);
-      if(deja){projet=null;zone.innerHTML=`<p class="lr-demande">${icon('coche',22)}<span><strong>${e(deja.titre)}</strong><small>Ce livre est déjà sur ton étagère.</small></span></p><p><a class="t-go" href="#livres/${deja.id}">Ouvrir</a></p>`;return}
+      if(deja){projet=null;colle='';zone.innerHTML=`<p class="lr-demande">${icon('coche',22)}<span><strong>${e(deja.titre)}</strong><small>Ce livre est déjà sur ton étagère.</small></span></p><p><a class="t-go" href="#livres/${deja.id}">Ouvrir</a></p>`;return}
       $('#lr-choix').hidden=true;proposer();
     }catch(err){if(moi===tour&&zone.isConnected)zone.innerHTML=`<p class="lr-erreur" role="alert">${e(err.message)}</p>`}
   }
@@ -112,7 +112,7 @@ const Livres=(()=>{
     $('#lr-choix').hidden=true;
     $('#lr-projet').innerHTML=`<form id="lr-coller" class="lr-fiche"><label class="lr-champ"><span>Le texte</span><textarea name="texte" dir="auto" required rows="11" placeholder="Colle ici. TURÂTH reconnaît tout seul l’arabe, la phonétique et la traduction."></textarea></label>
       <div class="t-control"><button type="submit" class="primary">Continuer ${icon('arrow',18)}</button><button type="button" data-lr="autre">Annuler</button></div></form>`;
-    $('#lr-coller textarea').focus();
+    const z=$('#lr-coller textarea');z.value=colle;z.focus();
   }
   async function enregistrer(form){
     const p=projet;if(!p)return;
@@ -123,7 +123,7 @@ const Livres=(()=>{
     if(p.arabe)f.arabe=p.arabe;if(p.vignette)f.vignette=p.vignette;if(p.tailles)f.tailles=p.tailles;
     await M.ajouter(f,p.type==='texte'?p.passages:null,p.fichiers);
     navigator.storage?.persist?.().catch(()=>{});
-    fiches.set(id,f);projet=null;demande=null;location.replace('#livres/'+id);
+    fiches.set(id,f);projet=null;demande=null;colle='';location.replace('#livres/'+id);
   }
 
   /* ---- Lire ---- */
@@ -396,7 +396,7 @@ const Livres=(()=>{
 
   /* ---- Les gestes ---- */
   const actes={
-    coller,autre(){projet=null;tour++;$('#lr-projet').replaceChildren();$('#lr-choix').hidden=false},
+    coller,autre(){projet=null;tour++;if($('#lr-coller'))colle='';$('#lr-projet').replaceChildren();$('#lr-choix').hidden=false},
     chercher:chercherIci,texte:reglerTexte,livre:surLivre,modifier,noter,fermer,
     agrandir:()=>lecture.zoomer?.(lecture.zoom*1.4),reduire:()=>lecture.zoomer?.(lecture.zoom/1.4),
     aller(i){fermer();viser(Number(i),true)},
@@ -453,6 +453,7 @@ const Livres=(()=>{
   main.addEventListener('input',ev=>{
     const t=ev.target;
     if(t.dataset.lrVue&&t.type==='range')Reglages.changer(t.dataset.lrVue,Number(t.value));
+    else if(t.form?.id==='lr-coller')colle=t.value;
     else if(t.id==='lr-temps'){const a=lecture?.audio;if(a&&Number.isFinite(a.duration))a.currentTime=t.value/1000*a.duration}
     else if(t.id==='lr-filtre'){const m=C.plier(t.value).split(' ');let n=0;for(const x of main.querySelectorAll('.lr-etagere li')){x.hidden=!m.every(y=>x.dataset.nom.includes(y));if(!x.hidden)n++}$('.lr-aucun').hidden=n>0}
     else if(t.id==='lr-mots'){const l=C.chercher(lecture.l,t.value,60);$('#lr-trouve').innerHTML=l.map(i=>ligne(i,court(lecture.l[i],100),`Passage ${lecture.rang[i]||''}`)).join('')||(t.value.trim()?'<p class="lr-pied">Aucun passage.</p>':'')}

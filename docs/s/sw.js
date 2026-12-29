@@ -1,4 +1,4 @@
-const V='seance-23303a6d93';
+const V='seance-a29b656514';
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.add('./')).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('seance-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

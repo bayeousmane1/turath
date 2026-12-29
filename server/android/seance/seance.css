@@ -120,3 +120,5 @@ body.sn-seul .mobile-nav,body.sn-seul .top{display:none}
 @media(max-width:859px){body[data-space=seance].sn-seul .workspace>main{padding-bottom:16px}}
 @media(max-width:380px){.sn-bloc{padding:14px 12px}.sn-pa-bas{grid-template-columns:minmax(0,1fr)}.sn-pa-outils{gap:4px}.sn-code{font-size:1.600rem}}
 html.lv-zoom .sn-pa-bas{grid-template-columns:minmax(0,1fr)}
+/* « Rattacher » en affichage agrandi : le nom garde ses mots entiers, le code passe dessous. */
+html.lv-zoom .sn-choix .sn-contour{flex-wrap:wrap;gap:4px 10px}

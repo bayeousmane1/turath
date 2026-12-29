@@ -43,7 +43,7 @@ function ouvrir(racine,o){
   // Pendant qu'un nom s'écrit, la liste ne bouge pas sous les doigts.
   const champ=document.activeElement;if(champ&&champ.matches&&champ.matches('[data-nom]')&&racine.contains(champ))return;
   const b=D.bilan(E),z=o.local?null:racine.querySelector('.dl-ouvert [data-nom]'),ecrit=z?z.value:null;
-  racine.innerHTML=`<div class="dl-salle">${rate>1?'<p class="dl-note" role="status">Réseau coupé · ces chiffres se remettront à jour tout seuls.</p>':''}${V.heros(E,{local:o.local,sous:o.sous,actions:o.actions?o.actions(E):''})}
+  racine.innerHTML=`<div class="dl-salle">${rate>1?'<p class="dl-note" role="status">Réseau coupé · ces chiffres se remettront à jour tout seuls.</p>':''}${V.heros(E,{local:o.local,coupe:rate>1,sous:o.sous,actions:o.actions?o.actions(E):''})}
    <div class="dl-rubrique"><h3>Qaṣâ’id à répartir</h3><button class="dl-filtre" data-dl="libres" aria-pressed="${libres}">${V.ic('coche',15)} Libres uniquement</button></div>
    <div class="dl-liste">${V.repartition(E,{ouvert,compte,libres,nom:o.nom?o.nom():'',local:o.local})}</div>
    ${b.complet?`<p class="dl-accompli">${V.ic('coche',18)} Toutes les récitations sont terminées.</p>`:''}</div>`;

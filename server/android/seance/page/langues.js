@@ -9,7 +9,7 @@ fr:{langue:'fr',sens:'ltr',sigle:'FR',nom:'Français',seance:'Séance',moment:'E
  virgule:', ',unLien:' : un seul lien, sans application.',
  entreeT:'Ouvrir une séance',entreeP:'Écrivez le code de 6 signes reçu avec le lien ou le QR Code.',incomplet:'Ce lien est incomplet. Écrivez le code de 6 signes.',forme:'Ce code n’a pas la bonne forme : 6 lettres ou chiffres.',codeL:'Code de la séance',
  ouverture:'Ouverture…',disparueT:'Cette séance n’existe plus',disparueP:'Son organisateur l’a supprimée, ou le code est faux.',autre:'Ouvrir une autre séance',
- panneT:'Pas de connexion',panneP:'La séance s’ouvrira dès qu’Internet reviendra.',reessayer:'Réessayer',ancienne:'Pas de connexion : voici la dernière version reçue.',copie:'Lien copié.',
+ panneT:'Pas encore de réponse',panneP:'Réseau coupé ou lent, ou beaucoup de monde en ce moment. La séance s’ouvrira toute seule.',reessayer:'Réessayer',ancienne:'Réseau coupé ou lent : voici la dernière version reçue.',copie:'Lien copié.',
  pied:'Cette page se met à jour toute seule pendant la séance.'},
 en:{langue:'en',sens:'ltr',sigle:'EN',nom:'English',seance:'Gathering',moment:'Happening now',ensuite:'Next',deux:': ',programme:'Programme',ouvrir:'Open',bientot:'Soon',aujourdhui:'Today',fait:'Done',cours:'In progress',
  chaque:function(j){return'Every '+j},
@@ -20,7 +20,7 @@ en:{langue:'en',sens:'ltr',sigle:'EN',nom:'English',seance:'Gathering',moment:'H
  virgule:', ',unLien:': one link, no app needed.',
  entreeT:'Open a gathering',entreeP:'Type the 6-character code you received with the link or the QR code.',incomplet:'This link is incomplete. Type the 6-character code.',forme:'This code does not look right: 6 letters or digits.',codeL:'Gathering code',
  ouverture:'Opening…',disparueT:'This gathering no longer exists',disparueP:'Its organiser deleted it, or the code is wrong.',autre:'Open another gathering',
- panneT:'No connection',panneP:'The gathering will open as soon as the Internet is back.',reessayer:'Try again',ancienne:'No connection: this is the last version received.',copie:'Link copied.',
+ panneT:'No answer yet',panneP:'The network is down or slow, or many people are connecting. The gathering will open by itself.',reessayer:'Try again',ancienne:'The network is down or slow: this is the last version received.',copie:'Link copied.',
  pied:'This page updates by itself during the gathering.'},
 ar:{langue:'ar',sens:'rtl',sigle:'ع',nom:'العربية',seance:'مجلس',moment:'الآن',ensuite:'بعد ذلك',deux:': ',programme:'البرنامج',ouvrir:'افتح',bientot:'قريبًا',aujourdhui:'اليوم',fait:'انتهت',cours:'جارية',
  chaque:function(j){return'كل يوم '+j.replace(/^ال/,'')},
@@ -31,6 +31,6 @@ ar:{langue:'ar',sens:'rtl',sigle:'ع',nom:'العربية',seance:'مجلس',mom
  virgule:'، ',unLien:': رابط واحد، دون تطبيق.',
  entreeT:'افتح مجلسًا',entreeP:'اكتب الرمز المكوّن من 6 خانات الذي وصلك مع الرابط أو رمز QR.',incomplet:'هذا الرابط ناقص. اكتب الرمز المكوّن من 6 خانات.',forme:'هذا الرمز غير صحيح: 6 حروف أو أرقام.',codeL:'رمز المجلس',
  ouverture:'جارٍ الفتح…',disparueT:'هذا المجلس لم يعد موجودًا',disparueP:'حذفه منظِّمه، أو أنّ الرمز خاطئ.',autre:'افتح مجلسًا آخر',
- panneT:'لا يوجد اتصال',panneP:'سيُفتح المجلس عند عودة الإنترنت.',reessayer:'أعد المحاولة',ancienne:'لا يوجد اتصال: هذه آخر نسخة وصلت.',copie:'تم نسخ الرابط.',
+ panneT:'لا جواب بعد',panneP:'الشبكة منقطعة أو بطيئة، أو الإقبال كبير الآن. سيُفتح المجلس من تلقاء نفسه.',reessayer:'أعد المحاولة',ancienne:'الشبكة منقطعة أو بطيئة: هذه آخر نسخة وصلت.',copie:'تم نسخ الرابط.',
  pied:'تتحدّث هذه الصفحة تلقائيًا أثناء المجلس.'}
 };

@@ -210,9 +210,9 @@ function grandQR(x){
 /* ── Une séance reçue : la même fiche, mise à jour toute seule, gardée pour être relue sans réseau ── */
 function peindreRecue(){
  const z=ici,t=Date.now(),o={mots:MOTS,maintenant:t,ouvrir,chef:false};
- corps().innerHTML=tete('Séance','#seance')+(z.E?(z.panne?`<p class="sn-alerte" role="status">Pas de connexion : voici la dernière version reçue.</p>`:'')+V.fiche(z.E,o)+V.gestes(z.E,o)+`<button class="sn-fin sn-large sn-oubli" data-do="oublier">Retirer de mes séances reçues</button>`
+ corps().innerHTML=tete('Séance','#seance')+(z.E?(z.panne?`<p class="sn-alerte" role="status">Réseau coupé ou lent : voici la dernière version reçue.</p>`:'')+V.fiche(z.E,o)+V.gestes(z.E,o)+`<button class="sn-fin sn-large sn-oubli" data-do="oublier">Retirer de mes séances reçues</button>`
   :z.fini?`<div class="sn-rien"><h2>Cette séance n’existe plus</h2><p>Son organisateur l’a supprimée, ou le code est faux.</p><a class="sn-contour" href="#seance">Retour aux séances</a></div>`
-  :z.panne?`<div class="sn-rien"><h2>Pas de connexion</h2><p>La séance s’ouvrira dès qu’Internet reviendra.</p><button class="sn-contour" data-do="reessayer">Réessayer</button></div>`
+  :z.panne?`<div class="sn-rien"><h2>Pas encore de réponse</h2><p>Réseau coupé ou lent, ou beaucoup de monde en ce moment. La séance s’ouvrira toute seule.</p><button class="sn-contour" data-do="reessayer">Réessayer</button></div>`
   :`<p class="sn-attend">Ouverture…</p>`)
 }
 async function suivre(){

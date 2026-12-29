@@ -170,10 +170,12 @@ def repartition(phone, images):
     until(awa, "document.querySelector('#avis').textContent.includes('Pas de connexion')")
     # Les chiffres affichés ne sont plus à jour : l'écran le dit, et la phrase s'en va avec le retour du réseau.
     until(awa, "/Réseau coupé/.test((document.querySelector('.dl-salle .dl-note')||{textContent:''}).textContent)", 15)
+    assert awa.locator('.dl-heros .dl-badge').first.inner_text().lower() == 'réseau coupé', 'le badge ne dit pas « en direct » sans réseau'
     capture(awa, 'coupee')
     lisible(awa, 'body', 'réseau coupé')
     ask('/coupe?0')
     until(awa, "!document.querySelector('.dl-salle .dl-note')", 15)
+    assert awa.locator('.dl-heros .dl-badge').first.inner_text().lower() == 'distribution en direct'
     until(awa, "document.querySelector('.dl-heros').textContent.includes('1 / 7 récitations')")
     # Le texte se lit depuis la répartition ; la page rouverte retrouve ses parts.
     awa.locator('[data-dl="ouvrir"]').nth(1).tap()

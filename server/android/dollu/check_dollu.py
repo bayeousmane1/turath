@@ -121,6 +121,11 @@ def check_dollu(browser, route, entry, width, height, capture):
     p.wait_for_selector('#dl-dialogue [data-depot="pdf"]', state='attached')
     assert attendre(p, "!!document.querySelector('#dl-appli .dl-texte')") and 'Le chant du fleuve' in texte('#dl-appli'), texte('#dl-dialogue')
     tient('ajout')
+    # En affichage agrandi sur un téléphone, le nom d'un texte garde plus de la moitié de la ligne, donc des mots entiers.
+    part = p.evaluate("""()=>{const h=document.documentElement;h.classList.add('lv-zoom');h.style.setProperty('--lv-zoom','1.5');
+        const b=document.querySelector('#dl-appli .dl-texte').getBoundingClientRect(),n=document.querySelector('#dl-appli .dl-q-nom').getBoundingClientRect();
+        h.classList.remove('lv-zoom');h.style.removeProperty('--lv-zoom');return n.width/b.width}""")
+    assert width > 430 or part > .5, ('nom d’un texte, agrandi', width, part)
     themes('ajout', '#dl-dialogue')
     vue('ajout')
     p.locator('#dl-dialogue [data-depot="pdf"]').set_input_files({'name': 'le_jardin <i>au</i> matin.pdf', 'mimeType': 'application/pdf', 'buffer': pdf(3)})

@@ -155,6 +155,7 @@ html.lv-zoom .qb-search{gap:6px;padding:0 10px}html.lv-zoom .qb .qb-search input
 html.lv-zoom .qb{--qb-dial:min(100%,calc(31dvh/var(--lv-zoom,1)))}
 html.lv-zoom .qb-tabs>div{grid-template-columns:repeat(4,auto)}
 html.lv-zoom .qb-tabs button{padding:4px 2px;white-space:nowrap}
+@media(max-width:430px){html.lv-zoom .qb-tabs button{font-size:min(clamp(13px,3.7vw,16px),calc(4.9vw/var(--lv-zoom,1)))}}
 html.lv-zoom .qb-cards{grid-template-columns:minmax(0,1fr)}
 @media(prefers-reduced-motion:reduce){.qb-eight rect{animation:none}.qb-rays{transition:none}}
 :is(html[data-theme=emerald],html[data-theme=lapis]) .qb-bad{color:#ffb4a8}

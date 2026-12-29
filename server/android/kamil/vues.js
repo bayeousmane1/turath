@@ -28,7 +28,7 @@ function grille(k,t,o={}){
 function tele(k,t,o){
  const T=o.t,n=e=>t.p.filter(x=>(x.st===3?1:x.st)===e).length,fini=t.finis===t.total&&(k.z||k.g&&k.k>=k.g),c=(v,x,q)=>`<div class="kt-n${q}"><dd>${v}</dd><dt>${x}</dt></div>`;
  return `<div class="kt${fini?' kt-fini':''}">${coins()}<header><p class="k-puce">${T('kamil')} ${t.n} · ${T(k.r==='h'?'hafs':'warsh')}</p><h1 dir="auto">${KC.esc(k.t)}</h1><span class="k-direct${o.off?' k-off':''}"><i></i>${o.off?T('hors'):T('direct')+(k.n?' · '+k.n:'')}</span></header>
-<section class="kt-qr${o.wifi?' kt-2':''}">${fini?`${badge('✓','grand')}<h2>${T('complet')}</h2>${k.lec?`<p>${T('lecteurs',k.lec)} · ${KC.duree(k.el/60,o.l).slice(1)}</p>`:''}`:`${o.wifi||''}<div class="kt-p"><h2>${o.titre||T('tele')}</h2><div class="k-qr">${o.qr}</div></div><p>${T('scanner')}</p><p class="kt-l">${T('ou')} <bdi dir="ltr">${o.lien}</bdi></p><p class="k-code" dir="ltr">${k.c}</p>`}</section>
+<section class="kt-qr${o.wifi?' kt-2':''}">${fini?`${badge('✓','grand')}<h2>${T('complet')}</h2>${k.lec?`<p>${T('lecteurs',k.lec)} · ${KC.duree(k.el/60,o.l).slice(1)}</p>`:''}`:`${o.wifi||''}<div class="kt-p"><h2>${o.titre||T(KC.parts(k).some(x=>!x.st)?'tele':'regarder')}</h2><div class="k-qr">${o.qr}</div></div><p>${T('scanner')}</p><p class="kt-l">${T('ou')} <bdi dir="ltr">${o.lien}</bdi></p><p class="k-code" dir="ltr">${k.c}</p>`}</section>
 <section class="kt-et">${anneau(t.pct,`${t.finis} / ${t.total}`)}<dl>${T('etats').map((x,i)=>c(n(i),x,i)).join('')}</dl>${o.arret||(o.fin?`<p class="kt-f">${T('fin')} <b>${o.fin}</b></p>`:'')}</section>
 <section class="kt-g">${grille(k,t,{l:o.l,etats:[T('libre'),T('encours'),T('termine')]})}</section>${k.note?`<p class="kt-m" dir="auto">${KC.esc(k.note)}</p>`:''}</div>`;
 }

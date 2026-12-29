@@ -374,6 +374,11 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Affichage agrandi, Coran : l'en-tête et le lecteur réduit ne grossissent plus au-delà de « Grand » sur un téléphone ; dans la liste des sourates, les petites lignes ne sont plus coupées.
 - Affichage agrandi, Apprentissage : le micro ne couvre plus « Indice » ni « J'ai fini » pendant une récitation, y compris sur un petit téléphone à la taille normale.
 - Affichage agrandi, Coran en « Page » : la fiche d'un verset garde sa croix sous le doigt. Sur le plus petit téléphone, « Explication » et « Note » restent côte à côte, et les mots de la barre du bas ne se touchent plus.
+- Livres : un texte collé attend dans son champ si l'on revient en arrière avant de l'ajouter.
+- Khatm Kamil : quand toutes les parts sont prises, le QR Code et l'écran TV invitent à suivre la lecture, plus à prendre une part.
+- Distribution Qaṣâ'id, chez les invités : le badge « Distribution en direct » devient « Réseau coupé » pendant une coupure.
+- Séance de dahira : sans réponse du serveur, la page ne parle plus d'une panne d'Internet (« Réseau coupé ou lent, ou beaucoup de monde en ce moment. La séance s'ouvrira toute seule. »).
+- Affichage agrandi, « Maximum » : plus aucun mot coupé au milieu dans les 27 rubriques, jusque sur le plus petit téléphone (accueil du Coran, Apprentissage, Patrimoine, Calendrier, Œuvres, Recherche, feuilles « Ajouter un texte » et « Rattacher »). Quand la place manque, l'image ou la flèche cède la ligne au texte.
 - Wirds, préférences : « Façon de compter » garde des mots entiers sur un téléphone étroit, ses deux choix passent dessous.
 - Affichage agrandi, Khatm Kamil : dans « Nouveau Kamil », la question « Combien serez-vous ? » garde sa ligne et le compteur passe dessous, au lieu de la recouvrir sur un téléphone.
 - « Affichage » : les explications sous chaque réglage sont plus grandes et plus contrastées.

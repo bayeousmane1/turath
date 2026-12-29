@@ -227,6 +227,11 @@ def check_seance(browser, route, entry, width, height, capture):
     assert 'Kamil d’essai' in texte('#sn-dialogue .sn-choix') and 'sans Internet' not in texte('#sn-dialogue .sn-choix'), 'un Kamil lancé sans Internet ne s’ouvrirait pas par le lien'
     lisible(p, '#sn-dialogue', ('rattacher', width))
     tient('rattacher')
+    # En affichage agrandi, le code passe sous le nom : « Kamil d'essai » reste d'un seul tenant.
+    rangs = p.evaluate("""()=>{const h=document.documentElement;h.classList.add('lv-zoom');h.style.setProperty('--lv-zoom','1.5');
+        const g=document.createRange();g.selectNodeContents(document.querySelector('#sn-dialogue .sn-choix button span'));
+        const n=new Set([...g.getClientRects()].map(r=>Math.round(r.top))).size;h.classList.remove('lv-zoom');h.style.removeProperty('--lv-zoom');return n}""")
+    assert rangs == 1, ('nom d’un Kamil, agrandi', width, rangs)
     vue('rattacher')
     geste('choisir', dans='#sn-dialogue')
     avis('C’est rattaché')
@@ -520,7 +525,7 @@ def check_seance(browser, route, entry, width, height, capture):
     # Un code inconnu, sans réseau : on le dit, et « Réessayer » reprend.
     js('__srv.panne=true')
     aller('#seance/voir/SNB345', "!!document.querySelector('#sn .sn-rien')")
-    assert 'Pas de connexion' in texte('#sn .sn-rien')
+    assert 'Pas encore de réponse' in texte('#sn .sn-rien')
     js("__srv.panne=false;__srv.salles.SNB345=__Coeur.serveur.creer({admin:'y'.repeat(24),f:__Coeur.fiche({t:'Répétition du samedi',e:[{id:'ouverture1',t:'Accueil'}]})},'SNB345')")
     geste('reessayer')
     assert attendre(p, "!!document.querySelector('#sn .sn-fiche')") and texte('.sn-heros h1') == 'Répétition du samedi'

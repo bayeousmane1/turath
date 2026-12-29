@@ -55,7 +55,7 @@ function repartition(E,o){
 /* L'en-tête d'une répartition : le titre, ce qui est récité, pris et libre. */
 function heros(E,o){
  const b=D.bilan(E);
- return`<section class="dl-heros">${coins()}<div class="dl-h-haut"><span class="dl-badge">${o.local?'Sur cet appareil':'Distribution en direct'}</span><span class="dl-badge dl-clair">${b.fait} / ${b.objectif} ${b.objectif>1?'récitations':'récitation'}</span></div>
+ return`<section class="dl-heros">${coins()}<div class="dl-h-haut"><span class="dl-badge">${o.local?'Sur cet appareil':o.coupe?'Réseau coupé':'Distribution en direct'}</span><span class="dl-badge dl-clair">${b.fait} / ${b.objectif} ${b.objectif>1?'récitations':'récitation'}</span></div>
  <h2>${esc(E.t)}</h2><p>${o.sous||'Sans compte · chacun prend ce qu’il peut réciter'}</p>
  <div class="dl-barre" role="img" aria-label="${pluriel(b.fait,'récitée','récitées')}, ${pluriel(b.pris,'prise','prises')} sur ${b.objectif}"><i class="dl-b-pris" data-large="${b.objectif?100*b.pris/b.objectif:0}"></i><i class="dl-b-fait" data-large="${b.objectif?100*b.fait/b.objectif:0}"></i></div>
  <p class="dl-h-bilan">${b.complet?'Tout est récité.':`${pluriel(b.fait,'récitée','récitées')} · ${pluriel(b.pris,'prise','prises')} · ${pluriel(b.libres,'libre','libres')}`}${!o.local&&E.la?` · ${pluriel(E.la,'présent','présents')}`:''}</p>${o.actions||''}</section>`;

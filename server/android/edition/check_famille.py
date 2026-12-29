@@ -243,6 +243,13 @@ def check_touches_agrandies(page,entry,width):
         assert not mal,('préférences des wirds',z,320,mal)
     page.set_viewport_size(taille)
 
+# Les mots d'une page dont les lettres se répartissent sur plusieurs lignes (un mot caché à l'écran ne compte pas).
+MOTS="""()=>{const vus=[],m=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),g=document.createRange();
+ while(m.nextNode()){const n=m.currentNode,e=n.parentElement;if(!e||!e.checkVisibility()||e.closest('script,style,svg,dialog:not([open]),[aria-hidden=true]')||e.closest('.dg-nom')?.offsetWidth<3)continue;
+  for(const x of n.data.matchAll(/[\\p{L}\\p{N}’']{3,}/gu)){g.setStart(n,x.index);g.setEnd(n,x.index+x[0].length);
+   if(new Set([...g.getClientRects()].filter(r=>r.width>0&&r.height>0).map(r=>Math.round(r.top))).size>1)vus.push(x[0])}}
+ return [...new Set(vus)].slice(0,8)}"""
+
 def check_affichage(page,entry,width,capture):
     page.goto(entry+'#affichage')
     page.locator('.lv-toggle small').first.wait_for()
@@ -265,6 +272,7 @@ def check_affichage(page,entry,width,capture):
         page.wait_for_timeout(260)
         assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),(h,'agrandi',page.evaluate('document.scrollingElement.scrollWidth'),width)
         assert not page.evaluate(COUPES),(h,'agrandi',width,page.evaluate(COUPES))
+        assert not page.evaluate(MOTS),(h,'mots coupés, agrandi',width,page.evaluate(MOTS))
     check_feuilles(page,entry,width)
     check_coran_agrandi(page,entry,width)
     check_touches_agrandies(page,entry,width)

@@ -348,10 +348,20 @@ def check_kamil(browser, route, entry, width, height, capture):
 
     # Un Kamil terminé : le bilan, et l'invocation imprimée à la fin du mushaf.
     fini = serveur('new', admin=jeton('fin'), t='Kamil du Daara', r='w', m='juz', s=json.loads((HERE / 'bornes.json').read_text())['warsh']['juz'], g=1)['c']
-    page.evaluate("""c=>{const dev='lecteur'.padEnd(24,'_');for(let i=0;i<30;i++){const r=__km.serveur('take',{c,dev,q:'f'+i,nom:'Awa'}).part;__km.serveur('done',{c,dev,n:r[0],a:r[1],b:r[2]})}}""", fini)
+    prises = page.evaluate("""c=>Array.from({length:30},(_,i)=>{const dev=('lecteur'+i%5).padEnd(24,'_');return[dev,__km.serveur('take',{c,dev,q:'f'+i,nom:'Awa'}).part]})""", fini)
     page.evaluate("location.hash='#kamil'")
     km.locator('#km-c').fill(fini)
     km.get_by_role('button', name='Rejoindre').click()
+    expect(km.locator('.km-tete,.k-hero').first).to_be_visible()
+    # Tout est pris : le QR Code et l'écran TV invitent à suivre la lecture, plus à prendre une part.
+    page.evaluate(f"location.hash='#kamil/{fini}/qr'")
+    expect(km.locator('.km-qr figure h2')).to_have_text('Scannez pour suivre la lecture')
+    expect(km.locator('.km-qr .km-vie').first).to_have_text('Toutes les parts sont prises · 0 / 30 terminées')
+    page.evaluate(f"location.hash='#kamil/{fini}/tv'")
+    expect(km.locator('.kt-qr h2')).to_have_text('Scannez pour suivre la lecture')
+    page.evaluate("([c,l])=>{for(const [dev,r] of l)__km.serveur('done',{c,dev,n:r[0],a:r[1],b:r[2]})}", [fini, prises])
+    page.evaluate(f"location.hash='#kamil/{fini}'")
+    battre()
     expect(km.locator('.km-fini')).to_contain_text('Le Kamil est complet')
     expect(km.get_by_role('link', name='Lire l’invocation de clôture')).to_have_attribute('href', '#mushaf/30/cloture')
     vue('complet')

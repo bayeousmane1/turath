@@ -323,7 +323,7 @@ def coupures(phone):
     ask('/coupe?1')
     revenir(page)
     page.wait_for_selector('.pg-alerte')
-    assert texte(page, '.pg-alerte') == 'Pas de connexion : voici la dernière version reçue.' and texte(page, '.sn-heros h1') == 'Veillée d’essai'
+    assert texte(page, '.pg-alerte') == 'Réseau coupé ou lent : voici la dernière version reçue.' and texte(page, '.sn-heros h1') == 'Veillée d’essai'
     capture(page, 'coupure')
     lisible(page, 'body', 'coupure')
     # Sans réseau, la page se rouvre quand même, avec la dernière fiche reçue.
@@ -334,7 +334,7 @@ def coupures(phone):
     # Une séance jamais ouverte ne peut pas s'afficher sans réseau : la page le dit et propose de réessayer.
     page.evaluate("c=>{location.hash=c}", autre)
     page.wait_for_selector('.pg-rien')
-    assert texte(page, '.pg-rien h2') == 'Pas de connexion'
+    assert texte(page, '.pg-rien h2') == 'Pas encore de réponse'  # vrai aussi quand le serveur est très demandé
     ask('/coupe?0')
     page.locator('.pg-rien button').tap()
     page.wait_for_selector('.sn-fiche')
