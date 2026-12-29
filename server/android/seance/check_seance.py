@@ -442,6 +442,9 @@ def check_seance(browser, route, entry, width, height, capture):
     aller('#home', "!!document.querySelector('.sn-raccourci')")
     assert 'Veillée du jeudi soir' in texte('.sn-raccourci') and 'En ce moment : Accueil des invités' in texte('.sn-raccourci')
     assert p.locator('.sn-raccourci').get_attribute('href') == '#seance/' + ident
+    # Elle garde ses distances avec la carte qui la suit.
+    ecart = js("(()=>{const c=document.querySelector('.sn-raccourci'),b=c.getBoundingClientRect().bottom;const s=[...document.querySelectorAll('#home *,main *')].filter(x=>!c.contains(x)&&!x.contains(c)&&x.getClientRects().length).map(x=>x.getBoundingClientRect().top).filter(y=>y>=b-1);return Math.min(...s)-b})()")
+    assert ecart >= 8, ('la carte de la séance touche la suivante', ecart)
     for theme in THEMES:
         poser_theme(p, theme)
         lisible(p, '.sn-raccourci', (theme, 'accueil de l’application', width))
