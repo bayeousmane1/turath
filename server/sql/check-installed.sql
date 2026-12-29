@@ -28,6 +28,7 @@ from (values
  (15,'community-kamil.sql','t','turath_private.kamils','community_kamil','garde_passe'),
  (16,'community-dollu.sql','t','turath_private.dollu_rooms','community_dollu','garde_passe'),
  (17,'community-seance.sql','t','turath_private.seance_rooms','community_seance','garde_passe'),
- (18,'community-tawfeex.sql','t','turath_private.tawfeex_membres',null,null)
+ (18,'community-tawfeex.sql','t','turath_private.tawfeex_membres',null,null),
+ (19,'community-tawfeex-exemples.sql','f','turath_private.tawfeex_exemples_neuf',null,null)
 ) s(ordre,fichier,kind,obj,fonction,marque)
 order by s.ordre;

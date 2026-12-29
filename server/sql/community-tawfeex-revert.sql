@@ -3,8 +3,13 @@
 -- Une réponse que plusieurs membres ont signalée reste cachée : l'équipe la retrouvera dans sa file à la remise.
 -- Relancer community-tawfeex.sql remet tout en marche, comptes compris.
 begin;
+do $$ begin if exists(select from auth.users where id between '00000000-0000-4000-8000-000000000000'::uuid and '00000000-0000-4000-8000-0000000000ff'::uuid and email like '%.test') then
+ raise exception 'Retire d''abord les comptes d''exemple : community-tawfeex-exemples-revert.sql.'; end if; end $$;
 -- Les fonctions de l'ancienne application redeviennent exactement ce qu'elles étaient, sauf un code de refus que l'hébergeur relançait sans fin.
 do $$ begin if to_regprocedure('turath_private.tawfeex_anciennes(boolean)') is not null then perform turath_private.tawfeex_anciennes(false); end if; end $$;
+create or replace view public.community_directory with (security_invoker=true) as
+ select p.user_id,p.display_name,p.bio,p.languages,turath_private.is_verified(p.user_id) as verified
+ from public.community_profiles p where p.directory_visible;
 drop policy if exists report_review_read on public.report_reviews;
 create policy report_review_read on public.report_reviews for select to authenticated using((select turath_private.can_moderate()) or exists(select 1 from public.community_reports r where r.id=report_id and r.reporter_id=(select auth.uid())));
 drop trigger if exists tawfeex_etape on turath_private.market_orders;
@@ -27,4 +32,5 @@ drop function if exists public.tawfeex(text,jsonb),turath_reader.tawfeex(text,js
  turath_private.tawfeex_montre(text),turath_private.tawfeex_actifs(),turath_private.tawfeex_anciennes(boolean),turath_private.tawfeex_avant(text,jsonb,boolean,text),
  turath_private.tawfeex_limites(),turath_private.tawfeex_formule(text),turath_private.tawfeex_parts();
 drop view if exists turath_private.tawfeex_posts,turath_private.tawfeex_reponses,turath_private.tawfeex_auteurs;
+drop function if exists turath_private.tawfeex_ensemble(uuid,uuid),turath_private.tawfeex_exemples(),turath_private.tawfeex_exemple(uuid);
 commit;

@@ -12,6 +12,7 @@ p -f essai/hebergeur.sql
 # Sans ce dont il dépend, le module refuse de s'installer et ne laisse rien derrière lui.
 if p -f community-tawfeex.sql >/dev/null 2>&1; then echo 'Installé sans ses fondations'; exit 1; fi
 for m in foundation moderation-search invitations-rich-chat admin-console account-requests market forum practice open reviews ask garde; do p -f community-$m.sql >/dev/null; done
+if p -f community-tawfeex-exemples.sql >/dev/null 2>&1; then echo 'Exemples installés sans Tawfeex'; exit 1; fi
 origine() { for c in market forum open reviews ask garde; do s=$(p -f check-$c.sql 2>&1) || { echo "check-$c.sql $1 : $s"; exit 1; }; done; }
 # Les fonctions et les règles d'accès d'avant, mot pour mot. Un seul mot a le droit de changer : un code de refus que l'hébergeur relançait sans fin.
 # « plat » et « mots_rayon » restent après l'annulation : la colonne de recherche, gardée elle aussi, en dépend.
@@ -80,4 +81,16 @@ p -f community-garde.sql >/dev/null; p -f community-tawfeex.sql >/dev/null; test
 p -c "select turath_private.tawfeex_formule('gratuite')" >/dev/null
 s=$(p -f check-tawfeex.sql 2>&1) || { echo "$s"; exit 1; }
 echo 'PASS limites d’usage retirées puis remises : Tawfeex continue'
+# Les comptes d'exemple, sur cette base pleine : installés deux fois, puis Tawfeex relancé par-dessus. Rien de ce que les vrais membres ont écrit ne change.
+exemples() { p -c "select (select count(*) from auth.users where id between '00000000-0000-4000-8000-000000000000' and '00000000-0000-4000-8000-0000000000ff')||' '||(select count(*) from pg_proc where proname like 'tawfeex_exemples_%')||' '||(select count(*) from vault.secrets)"; }
+sans="$(fonctions)"; avant="$(p -f essai/empreinte-tawfeex.sql)"; test "$(exemples)" = '0 0 0'
+p -f community-tawfeex-exemples.sql >/dev/null; p -f community-tawfeex-exemples.sql >/dev/null
+s=$(p -f check-tawfeex-exemples.sql 2>&1) || { echo "$s"; exit 1; }; grep -o 'PASS.*' <<<"$s"
+p -f community-tawfeex.sql >/dev/null; s=$(p -f check-tawfeex-exemples.sql 2>&1) || { echo "$s"; exit 1; }
+# Tawfeex ne s'annule pas tant qu'ils sont là : l'ancienne application les montrerait sans rien savoir d'eux.
+if p -f community-tawfeex-revert.sql >/dev/null 2>&1; then echo 'Tawfeex annulé avec ses exemples'; exit 1; fi
+p -f community-tawfeex-exemples-revert.sql >/dev/null; p -f community-tawfeex-exemples-revert.sql >/dev/null
+test "$(exemples)" = '0 0 0'; test "$(fonctions)" = "$sans"; test "$(p -f essai/empreinte-tawfeex.sql)" = "$avant"
+s=$(p -f check-tawfeex.sql 2>&1) || { echo "$s"; exit 1; }
+echo 'PASS comptes d’exemple installés deux fois puis retirés : ni compte, ni fonction, ni mot de passe ne reste, et les vrais membres gardent tout'
 psql "$TAWFEEX_PG" -qAt -c 'drop database tawfeex_essai'
