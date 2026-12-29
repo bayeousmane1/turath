@@ -140,7 +140,9 @@ update turath_private.tawfeex_reglages set fichiers_octets=100000000000,membre_o
 update turath_private.garde_plafonds set tous=tous*10 where quoi='tawfeex-lu';
 ```
 
-« Faire de la place », en bas du même écran, efface les fichiers qui ne servent plus : envois interrompus, publications retirées, comptes supprimés.
+Le ménage se fait surtout tout seul : quand un membre ouvre Tawfeex, son téléphone efface les fichiers à lui qui ne servent plus depuis un jour (envoi interrompu, publication retirée sans réseau, vente finie après le retrait de l'annonce). « Faire de la place », en bas du même écran, s'occupe du reste : les comptes supprimés et les membres qui ne sont pas revenus.
+
+Un fichier effacé quitte le serveur tout de suite. Le réseau de Supabase peut encore en servir une copie quelque temps : l'application lui demande de ne pas la garder plus d'une semaine. L'effacement immédiat partout fait partie de leur formule payante.
 
 ## Traiter une demande de suppression de compte
 

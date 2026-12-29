@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from './tawfeex-regles.mjs';
 import * as A from './tawfeex-art.mjs';
-import {onde,deposer,sansTrace} from './tawfeex-fichiers.mjs';
+import {onde,deposer,sansTrace,envoyer,deposes} from './tawfeex-fichiers.mjs';
 import {createCommunityApi} from './community-api.mjs';
 const E='\u202f',N='\u00a0',MOI='10000000-0000-4000-8000-000000000001';
 const post=(n,plus={})=>({id:`${String(n).padStart(8,'0')}-0000-4000-8000-000000000000`,a:'auteur'+n,k:'p',t:'',x:'Texte '+n,...plus});
@@ -197,6 +197,16 @@ test('arrêter un envoi : rien de plus ne part, et ce qui est déjà arrivé ser
  await assert.rejects(deposer(api,pieces,()=>{},arret.signal),x=>x.name==='AbortError');assert.equal(envois.length,2);const deja=pieces[0].depot.p;envois.reprise=true;
  const l=await deposer(api,pieces);assert.equal(envois.length,4);assert.equal(l[0].p,deja);
 });
+test('un fichier déjà déposé que le serveur ne trouve plus repart tout seul, une seule fois',async()=>{
+ const envois=[],api={userId:()=>MOI,deposer:async n=>{envois.push(n)}},b=n=>new Blob([new Uint8Array(n)],{type:'image/webp'}),manque=()=>Object.assign(Error('refus'),{raison:'medias'});
+ const neuve={t:'i',w:4,h:3,c:'#102030',petite:b(10),grande:b(90)},ancienne={t:'i',depuis:true,depot:{t:'i',p:MOI+'/ancienne.webp'}},recus=[];
+ const r=await envoyer(api,[neuve,ancienne],()=>{},undefined,async ms=>{recus.push(ms.map(x=>x.p));if(recus.length===1)throw manque();return 'reçu'});
+ assert.equal(r,'reçu');assert.equal(envois.length,4);assert.notEqual(recus[0][0],recus[1][0]);assert.equal(recus[0][1],recus[1][1],'une pièce d’origine garde son nom');for(const n of envois)assert.ok(deposes.has(n));
+ // Deux refus de suite, un autre refus, ou rien à renvoyer : on le dit, sans boucle.
+ let essais=0;await assert.rejects(envoyer(api,[neuve],()=>{},undefined,async()=>{essais++;throw manque()}),x=>x.raison==='medias');assert.equal(essais,2);
+ essais=0;await assert.rejects(envoyer(api,[neuve],()=>{},undefined,async()=>{essais++;throw Object.assign(Error('non'),{raison:'limite-jour'})}),x=>x.raison==='limite-jour');assert.equal(essais,1);
+ essais=0;await assert.rejects(envoyer(api,[ancienne],()=>{},undefined,async()=>{essais++;throw manque()}));assert.equal(essais,1);
+});
 test('lire sans compte n’envoie aucun jeton ; une limite atteinte se dit ; un fichier reste chez son membre',async()=>{
  const appels=[];let rendre=()=>({posts:[]});
  const api=createCommunityApi('https://testproject.supabase.co','sb_publishable_fake_test_key',{fetcher:async(u,o)=>{appels.push([o.method,new URL(u).pathname,o.headers,o.body]);const p=new URL(u).pathname;
@@ -207,6 +217,8 @@ test('lire sans compte n’envoie aucun jeton ; une limite atteinte se dit ; un 
  await assert.rejects(api.deposer(nom,photo));await api.signIn('a@example.invalid','not-real');appels.length=0;
  await api.tawfeex('pouls');assert.equal(appels.at(-1)[2].Authorization,'Bearer a');
  await api.deposer(nom,photo);assert.deepEqual([appels.at(-1)[0],appels.at(-1)[1]],['POST','/storage/v1/object/tawfeex/'+nom]);assert.equal(appels.at(-1)[2]['x-upsert'],'false');
+ // Un an sur le téléphone, une semaine dans le réseau : un fichier effacé ne se sert plus longtemps.
+ assert.equal(appels.at(-1)[2]['cache-control'],'max-age=31536000, s-maxage=604800');
  for(const n of [autre,MOI+'/../autre.webp',MOI+'/x.webp',nom+'?a=1',nom.replace('webp','html')])await assert.rejects(api.deposer(n,photo),/Fichier invalide/,n);
  assert.equal(await api.effacer([nom,'../x',null]),1);assert.deepEqual(JSON.parse(appels.at(-1)[3]),{prefixes:[nom]});assert.equal(await api.effacer(undefined),0);
  assert.equal(api.adresse(nom),'https://testproject.supabase.co/storage/v1/object/public/tawfeex/'+nom);assert.throws(()=>api.adresse('https://ailleurs.invalid/x.webp'));

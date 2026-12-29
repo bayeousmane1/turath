@@ -112,11 +112,13 @@ export function dicter({battement,fini}){
 
 // ---- Déposer ---- Ce qui est déjà parti n'est pas renvoyé quand on réessaie : chaque fichier garde son nom. « arret » coupe l'envoi.
 const PARTS=['petite','grande','film','affiche','voix'];
+// Les noms déposés depuis l'ouverture : la publication qui les attend n'est peut-être pas encore partie.
+export const deposes=new Set();
 export async function deposer(api,pieces,avance=()=>{},arret){
  const moi=api.userId(),reste=p=>p.depot?0:PARTS.reduce((n,k)=>n+(p.faits?.[k]?0:p[k]?.size||0),0),total=pieces.reduce((n,p)=>n+reste(p),0);let fait=0;
  const part=async(p,k)=>{
   const faits=p.faits??={};
-  if(!faits[k]){const nom=moi+'/'+crypto.randomUUID()+'.'+ext(p[k].type);await api.deposer(nom,p[k],arret);faits[k]=nom;fait+=p[k].size;avance(total?fait/total:1)}
+  if(!faits[k]){const nom=moi+'/'+crypto.randomUUID()+'.'+ext(p[k].type);await api.deposer(nom,p[k],arret);deposes.add(nom);faits[k]=nom;fait+=p[k].size;avance(total?fait/total:1)}
   return faits[k];
  };
  // Si l'un des deux fichiers échoue, l'autre finit : son nom servira au prochain essai.
@@ -133,5 +135,15 @@ export async function deposer(api,pieces,avance=()=>{},arret){
  }
  avance(1);
  return liste;
+}
+// Le serveur ne trouve plus un fichier déjà déposé : on oublie son nom, il repartira au prochain essai. Rien à renvoyer pour une pièce d'origine, dont on n'a que l'adresse.
+export function refaire(pieces){
+ const l=pieces.filter(p=>p.depot&&PARTS.some(k=>p[k]));for(const p of l){delete p.depot;p.faits={}}
+ return l.length>0;
+}
+// Déposer, puis dire au serveur ce qui a été déposé. Un seul second essai, et seulement si c'est un fichier qui manque.
+export async function envoyer(api,pieces,avance,arret,dire){
+ const ms=await deposer(api,pieces,avance,arret);
+ try{return await dire(ms)}catch(x){if(x?.raison!=='medias'||!refaire(pieces))throw x;return dire(await deposer(api,pieces,avance,arret))}
 }
 export function oublier(p){if(p.url&&!p.depuis)URL.revokeObjectURL(p.url)}

@@ -337,7 +337,7 @@ test('le coffre : le bon code ouvre, un autre non, et rien ne se lit sans lui',a
  const c2=await K.sceller(s,m);
  assert.notEqual(c.iv,c2.iv);assert.notEqual(c.x,c2.x);
  // Un seul signe changé, et le coffre ne s'ouvre plus.
- const abime={...c,x:(c.x[10]==='A'?'B':'A')+c.x.slice(1)};
+ const abime={...c,x:(c.x[0]==='A'?'B':'A')+c.x.slice(1)};assert.notEqual(abime.x,c.x);
  await assert.rejects(K.ouvrir(abime,'un code long'),/code/);
  // Le même code saisi avec des chiffres « pleine largeur » est le même code.
  const chiffres=await K.serrure('１２３４５６');

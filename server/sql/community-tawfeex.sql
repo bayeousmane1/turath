@@ -385,11 +385,22 @@ end $$;
 create or replace function turath_private.tawfeex_fichiers(p jsonb) returns jsonb language sql immutable set search_path='' as $$
  select coalesce(jsonb_agg(f),'[]') from jsonb_array_elements(p) e cross join lateral unnest(array[e->>'p',e->>'g',e->>'a']) f where f is not null
 $$;
--- Parmi ces fichiers, ceux que plus rien ne montre : les seuls qu'on efface. Une annonce retirée garde ses photos tant qu'une réservation est en cours.
+-- Les fichiers qui servent encore. Une annonce retirée garde ses photos tant qu'une réservation est en cours ; une réponse suit sa publication.
+create or replace view turath_private.tawfeex_utiles as
+ select z.author,f.nom from turath_private.market_posts z cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(z.medias)) f(nom) where z.medias<>'[]'::jsonb
+   and (z.state<>'withdrawn' or exists(select from turath_private.market_orders o where o.post=z.id and o.state in ('requested','accepted','delivered')))
+ union all select b.author,f.nom from turath_private.forum_answers b cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(b.medias)) f(nom) where b.medias<>'[]'::jsonb
+   and (not b.hidden or b.suspendue) and exists(select from turath_private.market_posts z where z.id=b.post and z.state<>'withdrawn');
+-- Parmi ces fichiers, ceux que plus rien ne montre : les seuls qu'on efface.
 create or replace function turath_private.tawfeex_libres(p jsonb,u uuid) returns jsonb language sql stable security definer set search_path='' as $$
- select coalesce(jsonb_agg(f),'[]') from jsonb_array_elements_text(p) f where not exists(select from turath_private.market_posts z where z.author=u and z.medias<>'[]'::jsonb
-    and (z.state<>'withdrawn' or exists(select from turath_private.market_orders o where o.post=z.id and o.state in ('requested','accepted','delivered'))) and turath_private.tawfeex_fichiers(z.medias) ? f)
-  and not exists(select from turath_private.forum_answers b where b.author=u and b.medias<>'[]'::jsonb and (not b.hidden or b.suspendue) and turath_private.tawfeex_fichiers(b.medias) ? f)
+ select coalesce(jsonb_agg(f),'[]') from jsonb_array_elements_text(p) f where not exists(select from turath_private.tawfeex_utiles t where t.author=u and t.nom=f)
+$$;
+-- Les fichiers d'un membre qui ne servent plus, après un jour : un envoi interrompu, un retrait fait sans réseau, une vente finie après le retrait de l'annonce.
+-- Le serveur ne peut pas effacer un fichier lui-même : le téléphone du membre le fait en ouvrant Tawfeex.
+create or replace function turath_private.tawfeex_inutiles(u uuid) returns jsonb language sql stable security definer set search_path='' as $$
+ with utiles as materialized (select t.nom from turath_private.tawfeex_utiles t where t.author=u)
+ select coalesce(jsonb_agg(q.name),'[]') from (select o.name from storage.objects o where o.bucket_id='tawfeex' and o.name>=u||'/' and o.name<u||'0' and o.created_at<now()-interval '1 day'
+   and not exists(select from utiles where utiles.nom=o.name) order by o.created_at limit 100) q
 $$;
 -- Une demande restée sans réponse : la personne attendue est relancée après deux jours ; après le délai, l'article revient en vente et les deux sont prévenus.
 -- Personne n'a besoin de s'en occuper : chaque membre qui ouvre Tawfeex fait avancer les plus anciennes.
@@ -535,7 +546,8 @@ begin
  if p_action='accueil' then
   r:=turath_private.tawfeex_lire('fil',jsonb_build_object('mode','toi','n',v_n),u)
    ||jsonb_build_object('marche',turath_private.tawfeex_lire('marche','{"n":8}',u)->'posts','themes',turath_private.tawfeex_lire('themes','{}',u));
-  if u is not null then r:=r||jsonb_build_object('membres',turath_private.tawfeex_lire('membres','{"n":8}',u),'pouls',turath_private.tawfeex_lire('pouls','{}',u)); end if;
+  if u is not null then r:=r||jsonb_build_object('membres',turath_private.tawfeex_lire('membres','{"n":8}',u),'pouls',turath_private.tawfeex_lire('pouls','{}',u))
+    ||jsonb_strip_nulls(jsonb_build_object('menage',nullif(turath_private.tawfeex_inutiles(u),'[]'::jsonb))); end if;
   return r;
  elsif p_action='fil' then
   v_mode:=coalesce(d->>'mode','toi');
@@ -1086,13 +1098,10 @@ begin
    'limites',v_limites,
    'orphelins',jsonb_array_length(turath_private.tawfeex_regir('orphelins','{}',u)));
  elsif p_action='orphelins' then
-  -- Des fichiers qui ne servent plus à rien : ceux d'un compte supprimé, et après un jour ceux d'un envoi interrompu ou d'une publication retirée. L'application les efface.
-  return coalesce((with utiles as materialized (
-    select f from turath_private.market_posts z cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(z.medias)) f where z.medias<>'[]'::jsonb
-      and (z.state<>'withdrawn' or exists(select from turath_private.market_orders o where o.post=z.id and o.state in ('requested','accepted','delivered')))
-    union all select f from turath_private.forum_answers b cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(b.medias)) f where b.medias<>'[]'::jsonb and (not b.hidden or b.suspendue))
+  -- Ce que les téléphones n'ont pas effacé eux-mêmes : les fichiers d'un compte supprimé, et ceux d'un membre qui n'est pas revenu depuis.
+  return coalesce((with utiles as materialized (select t.nom from turath_private.tawfeex_utiles t)
    select jsonb_agg(q.name) from (select o.name from storage.objects o where o.bucket_id='tawfeex'
-    and (o.created_at<now()-interval '1 day' or not exists(select from auth.users c where c.id::text=split_part(o.name,'/',1))) and not exists(select from utiles where utiles.f=o.name)
+    and (o.created_at<now()-interval '1 day' or not exists(select from auth.users c where c.id::text=split_part(o.name,'/',1))) and not exists(select from utiles where utiles.nom=o.name)
    order by o.created_at limit 100) q),'[]');
  end if;
  return null;
@@ -1132,9 +1141,9 @@ end $$;
 create or replace function public.tawfeex(p_action text,p_data jsonb default '{}') returns jsonb language sql volatile security invoker set search_path='' as $$select turath_reader.tawfeex(p_action,p_data)$$;
 
 revoke all on turath_private.tawfeex_reglages,turath_private.forum_replies,turath_private.forum_reply_flags,turath_private.tawfeex_avis,turath_private.tawfeex_vu,turath_private.tawfeex_membres,
- turath_private.tawfeex_auteurs,turath_private.tawfeex_posts,turath_private.tawfeex_reponses from public,anon,authenticated;
+ turath_private.tawfeex_auteurs,turath_private.tawfeex_posts,turath_private.tawfeex_reponses,turath_private.tawfeex_utiles from public,anon,authenticated;
 revoke all on function turath_private.plat(text),turath_private.mots_rayon(text,text,boolean),turath_private.texte_net(text),turath_private.signes(text),turath_private.mots_cherches(text),
- turath_private.tawfeex_libres(jsonb,uuid),turath_private.tawfeex_delais(),turath_private.tawfeex_commandes(uuid[],uuid),turath_private.tawfeex_avis_de(uuid,uuid[],timestamptz,integer),
+ turath_private.tawfeex_libres(jsonb,uuid),turath_private.tawfeex_inutiles(uuid),turath_private.tawfeex_delais(),turath_private.tawfeex_commandes(uuid[],uuid),turath_private.tawfeex_avis_de(uuid,uuid[],timestamptz,integer),
  turath_private.tawfeex_proches(text,uuid,uuid[],boolean,text),turath_private.tawfeex_recompte(uuid),turath_private.tawfeex_merite(uuid),turath_private.tawfeex_avertir(uuid,text,uuid,uuid,uuid),turath_private.tawfeex_apres(),
  turath_private.tawfeex_depot(),turath_private.tawfeex_joindre(jsonb,uuid,integer),turath_private.tawfeex_fichiers(jsonb),turath_private.tawfeex_cartes(uuid[],uuid,uuid[],boolean),
  turath_private.tawfeex_paroles(uuid[],uuid,uuid[]),turath_private.tawfeex_plaintes(uuid),turath_private.tawfeex_a_faire(uuid),turath_private.tawfeex_lire(text,jsonb,uuid),turath_private.tawfeex_agir(text,jsonb,uuid),turath_private.tawfeex_regir(text,jsonb,uuid),

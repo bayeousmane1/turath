@@ -63,6 +63,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   }finally{clearTimeout(timeout);}
  }
  // Les photos, voix et vidéos vont dans l'espace de fichiers « tawfeex », sous le numéro du membre. Un nom ne sert qu'une fois : le téléphone peut garder le fichier un an.
+ // Le réseau, lui, redemande au serveur après une semaine : un fichier effacé ne reste pas servi plus longtemps.
  const NOM=/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg|webm|m4a|mp4)$/;
  async function fichiers(method,path,body,headers,ms,arret){
   if(!session)throw new ApiError(401,'session');
@@ -261,7 +262,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   adresse(nom){if(!NOM.test(nom))throw new Error('Fichier invalide');return new URL('/storage/v1/object/public/tawfeex/'+nom,root).href},
   async deposer(nom,fichier,arret){
    if(!NOM.test(nom)||!nom.startsWith(userId()+'/'))throw new Error('Fichier invalide');
-   await fichiers('POST','/'+nom,fichier,{'Content-Type':fichier.type,'cache-control':'max-age=31536000','x-upsert':'false'},180000,arret);
+   await fichiers('POST','/'+nom,fichier,{'Content-Type':fichier.type,'cache-control':'max-age=31536000, s-maxage=604800','x-upsert':'false'},180000,arret);
   },
   async effacer(noms){
    const liste=(Array.isArray(noms)?noms:[]).filter(n=>NOM.test(n)).slice(0,100);

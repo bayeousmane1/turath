@@ -58,6 +58,13 @@ def jouer(lot):
     v.vrai("() => true"); p.wait_for_timeout(200); assert len(derniere('awa')['m']) == 2 and len(fichiers('awa')) == avant - 2, fichiers('awa')
     v.attendre('.e-discussion .sujet small >> text=modifié')
 
+    # ---- Un envoi repris bien plus tard : la photo déjà déposée n'est plus sur le serveur, elle repart toute seule ----
+    v.onglet('publier'); v.ecrire('.e-publier .saisie', 'Une photo retrouvée.'); p.set_input_files('.e-publier input[type=file]', P1); v.attendre('.e-publier .brouillon .piece'); deja = fichiers('awa')
+    s.panne = lambda m, chemin: 503 if chemin.endswith('/rpc/tawfeex') else None; v.toucher('.outils .publier'); v.dit('Service indisponible'); s.panne = None
+    perdus = [n for n in fichiers('awa') if n not in deja]; assert len(perdus) == 2; noms = ','.join(f"'{n}'" for n in perdus); s.psql(f"set storage.allow_delete_query='true'; delete from storage.objects where name in ({noms})")
+    for n in perdus: del s.fichiers[n]
+    lot.refuser('medias'); v.toucher('.outils .publier'); v.dit('C’est publié'); m = derniere('awa')['m'][0]; assert m['p'] in s.fichiers and m['g'] in s.fichiers and m['p'] not in perdus; v.attendre('.e-discussion .sujet >> text=Une photo retrouvée'); v.accueil()
+
     # ---- Une page de texte sur un fond choisi, et une vidéo ----
     v.onglet('publier'); v.ecrire('.e-publier .saisie', 'Une ligne chaque soir.'); v.toucher('.sortes button:nth-child(1)')
     v.toucher('.outils >> text=Fond'); v.toucher('.fonds >> text=Bordeaux'); v.toucher('.fonds >> text=Cadre'); v.attendre('.brouillon[data-ton=bordeaux] .coins .cadre'); v.photo('page-doree')

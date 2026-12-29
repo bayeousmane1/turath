@@ -310,6 +310,27 @@ do $$ declare q jsonb; r jsonb; r2 jsonb; s jsonb; v jsonb; begin
  perform pg_temp.juste(); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
 end $$;
 
+-- Le ménage. Le téléphone d'un membre reçoit, en ouvrant Tawfeex, les fichiers à lui que plus rien ne montre depuis un jour ; personne d'autre ne les reçoit.
+do $$ declare a jsonb; o jsonb; q jsonb; r jsonb; v jsonb; m jsonb; perdu text; frais text; voix text; begin
+ perform set_config('storage.allow_delete_query','true',true); perform pg_temp.moi(null); delete from storage.objects;
+ m:=jsonb_build_array(pg_temp.photo(1)); perdu:=pg_temp.fichier(1,'webp',900,'2 days'); voix:=pg_temp.fichier(3,'webm',900,'2 days'); update storage.objects set created_at=now()-interval '2 days'; frais:=pg_temp.fichier(1);
+ perform pg_temp.moi(1); a:=pg_temp.t('publier',jsonb_build_object('k','a','t','Un tabouret','px',5000,'total',5000,'r','artisanat','st',1,'m',m,'droits',true));
+ v:=pg_temp.t('accueil'); perform pg_temp.vrai(v->'menage'=jsonb_build_array(perdu),'un envoi interrompu il y a deux jours, pas celui qui part : '||(v->'menage')::text);
+ -- L'annonce est retirée, mais quelqu'un l'a réservée : ses photos restent jusqu'à la fin de la vente, même quand c'est l'acheteur qui la termine.
+ perform pg_temp.moi(2); o:=pg_temp.t('reserver',a||'{"total":5000}'); perform pg_temp.moi(1); perform pg_temp.vrai(pg_temp.t('retirer',a)->'effacer'='[]'::jsonb,'rien à effacer pendant la vente'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('accueil')->'menage')=1,'ni au retour');
+ perform pg_temp.moi(2); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('un',a)->'post'->'m')=1,'l’acheteur revoit la photo'); perform pg_temp.moi(1); perform pg_temp.t('commande',o||'{"faire":"accepter"}'); perform pg_temp.t('commande',o||'{"faire":"remettre"}');
+ perform pg_temp.moi(2); v:=pg_temp.t('commande',o||'{"faire":"recevoir"}'); perform pg_temp.vrai(v->>'et'='completed' and not v ? 'effacer','l’acheteur ne reçoit pas les fichiers du vendeur'); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'menage','ni plus tard');
+ perform pg_temp.moi(1); v:=pg_temp.t('accueil')->'menage'; perform pg_temp.vrai(jsonb_array_length(v)=3 and v ? (m->0->>'p') and v ? (m->0->>'g') and v ? perdu,'la vente finie, la photo part aussi : '||v::text);
+ -- Une réponse disparaît avec sa question : sa voix ne se lit plus nulle part.
+ q:=pg_temp.t('publier','{"k":"q","t":"Qui sait réparer un tabouret ?","droits":true}'); perform pg_temp.moi(3); r:=pg_temp.t('repondre',q||jsonb_build_object('m',jsonb_build_array(jsonb_build_object('t','v','p',voix,'s',4,'o','0123456789abcdef')))); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'menage','la voix sert');
+ perform pg_temp.moi(1); perform pg_temp.t('retirer',q); perform pg_temp.moi(3); perform pg_temp.vrai(pg_temp.t('accueil')->'menage'=jsonb_build_array(voix),'question retirée : la voix de la réponse aussi');
+ perform pg_temp.moi(0); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'menage','un visiteur ne reçoit rien');
+ -- Le membre efface les siens avec ses droits, et il ne reste que l'envoi en cours.
+ perform pg_temp.moi(1); delete from storage.objects where name in (select jsonb_array_elements_text(pg_temp.t('accueil')->'menage')); perform pg_temp.vrai(not pg_temp.t('accueil') ? 'menage' and (select count(*) from storage.objects)=1,'le ménage est fait');
+ perform pg_temp.moi(null); perform pg_temp.vrai((select count(*) from storage.objects where name in (frais,voix))=2 and (select count(*) from storage.objects)=2,'et rien d’autre n’a bougé');
+ delete from storage.objects; delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
+end $$;
+
 -- Les réservations, du premier geste au dernier, même quand l'annonce est retirée entre-temps.
 do $$ declare a jsonb; b jsonb; o jsonb; v jsonb; w jsonb; begin
  perform pg_temp.moi(1); a:=pg_temp.t('publier','{"k":"a","t":"Un encensoir","px":5000,"total":5000,"r":"artisanat","st":2,"droits":true}');

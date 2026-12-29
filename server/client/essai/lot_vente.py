@@ -1,4 +1,5 @@
 """Le Marché, vendre et acheter : écrire au vendeur, réserver, accepter, remettre, confirmer, l'avis ; motifs d'annulation ; exemplaires et corrections ; annonce retirée."""
+import json, time
 
 
 def jouer(lot):
@@ -61,3 +62,10 @@ def jouer(lot):
     b.accueil(); b.onglet('moi'); b.toucher('.carres button:nth-child(3)'); faire(b, 'Accepter'); b.dit('Réservation acceptée'); faire(b, 'C’est remis'); b.dit('Abdou doit maintenant confirmer'); b.quitter()
     d = lot.ouvrir('abdou'); d.toucher('.e-fil .cloche'); d.toucher('.e-activite [aria-label*="a déclaré la remise"]'); d.toucher(f'.e-liste [data-commande="{com}"] .lien'); d.attendre('.e-annonce .quai >> text=As-tu bien reçu ?'); d.attendre('.e-annonce >> text=Flacon neuf'); d.photo('annonce-retiree'); faire(d, 'Oui, je l’ai'); d.dit('Merci. Ton avis aidera'); d.quitter()
     assert [x['et'] for x in lot.rpc('abdou', 'commandes')['commandes'] if x['id'] == com] == ['completed']
+
+    # ---- La vente finie, les photos de l'annonce retirée quittent le serveur dès que Moussa rouvre Tawfeex ; les autres restent ----
+    siens = lambda: sorted(n for n in s.fichiers if n.startswith(ids['moussa'])); photo = json.loads(s.psql(f"select medias from turath_private.market_posts where id='{P['parfum']}'"))[0]
+    s.psql("update storage.objects set created_at=now()-interval '2 days'"); avant = siens(); assert photo['p'] in avant and photo['g'] in avant, 'elles servaient encore pendant la vente'
+    b = lot.ouvrir('moussa'); b.attendre('.e-fil .page[data-post]'); fin = time.time() + 6
+    while siens() == avant and time.time() < fin: b.p.wait_for_timeout(40)
+    assert siens() == [n for n in avant if n not in (photo['p'], photo['g'])], (avant, siens()); b.attendre('.e-fil .page[data-post]'); b.quitter()

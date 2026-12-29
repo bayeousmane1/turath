@@ -32,9 +32,9 @@ export async function tawfeex({vendeur,lecteur,visiteur,lire,detourner}){
  assert.deepEqual((await visiteur.tawfeex('marche',{r:'artisanat'})).posts.map(x=>x.id),[id]);
  assert.deepEqual((await visiteur.tawfeex('chercher',{q:'encensoir'})).posts.map(x=>x.id),[id]);
  const r=await lire(visiteur.adresse(petite));
- assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');assert.match(r.headers.get('cache-control')||'',/max-age=31536000/);
+ assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');assert.match(r.headers.get('cache-control')||'',/max-age=31536000, s-maxage=604800/);
  assert.deepEqual(Buffer.from(await r.arrayBuffer()),Buffer.from(await contenu.arrayBuffer()));
- console.log('PASS publication, search and public pictures without an account, kept one year by phones');
+ console.log('PASS publication, search and public pictures without an account, kept one year by phones and one week by the network');
 
  // Répondre avec une photo, réserver ; puis chacun n'efface que ce qui est à soi.
  const sienne=nom(lecteur),sagrande=nom(lecteur);
@@ -42,14 +42,18 @@ export async function tawfeex({vendeur,lecteur,visiteur,lire,detourner}){
  const rep=await lecteur.tawfeex('repondre',{id,x:'Le même, vu à Tivaouane.',m:[{...photo,p:sienne,g:sagrande}]});
  assert.equal((await visiteur.tawfeex('un',{id})).reponses[0].m[0].p,sienne);
  assert.deepEqual((await vendeur.tawfeex('activite')).avis.map(a=>a.o),['reponse']);
- await lecteur.tawfeex('reserver',{id,total:5000});
+ const commande=(await lecteur.tawfeex('reserver',{id,total:5000})).id;
  assert.equal((await visiteur.tawfeex('un',{id})).post.st,1);
  await lecteur.effacer([petite]);assert.equal((await lire(visiteur.adresse(petite))).status,200,'personne n’efface chez quelqu’un');
  const {effacer}=await lecteur.tawfeex('retirer-reponse',{id:rep.id});
  assert.deepEqual([...effacer].sort(),[sienne,sagrande].sort());await lecteur.effacer(effacer);
  assert.notEqual((await lire(visiteur.adresse(sienne))).status,200);
- const retire=await vendeur.tawfeex('retirer',{id});await vendeur.effacer(retire.effacer);
- for(const n of [petite,grande,voix])assert.notEqual((await lire(visiteur.adresse(n))).status,200);
- assert.equal((await vendeur.tawfeex('moi')).octets,0);assert.deepEqual((await visiteur.tawfeex('un',{id})).post,undefined);
- console.log('PASS answer with a picture, reservation, and withdrawal that really removes the files');
+ // L'annonce retirée garde ses photos tant qu'une réservation est en cours : l'acheteur revoit ce qu'il a réservé. La vente finie, elles partent.
+ assert.deepEqual((await vendeur.tawfeex('retirer',{id})).effacer,[]);
+ assert.equal((await lecteur.tawfeex('un',{id})).post.m[0].p,petite);assert.deepEqual((await visiteur.tawfeex('un',{id})).post,undefined);
+ const fin=await vendeur.tawfeex('commande',{id:commande,faire:'refuser',motif:'Plus disponible'});
+ assert.deepEqual([...fin.effacer].sort(),[petite,grande,voix].sort());await vendeur.effacer(fin.effacer);
+ for(const n of [petite,grande,voix])assert.notEqual((await lire(visiteur.adresse(n))).status,200,n);
+ assert.equal((await vendeur.tawfeex('moi')).octets,0);assert.equal((await vendeur.tawfeex('accueil')).menage,undefined);
+ console.log('PASS answer with a picture, reservation, pictures kept until the sale ends, then really removed');
 }

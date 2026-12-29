@@ -558,7 +558,7 @@ export function creerTawfeex(o){
    try{
     const v=accueil?await lire('accueil',{n:16}):await lire('fil',{mode:f.mode,s:f.s,n:16});
     if(id!==vol)return;
-    if(accueil){m.poserAccueil(moi(),{posts:v.posts,marche:v.marche,themes:v.themes,membres:v.membres});compter(v.pouls)}
+    if(accueil){m.poserAccueil(moi(),{posts:v.posts,marche:v.marche,themes:v.themes,membres:v.membres});compter(v.pouls);t.menage(v.menage)}
     // On ne change pas la page sous les yeux de quelqu'un qui lit : un bouton annonce les nouvelles pages.
     if(doux&&el.scrollTop>240&&p.posts?.length){if((v.posts||[]).slice(0,6).some(c=>!montres.has(c.id))){p.attend=v;neuf.hidden=false}else recues(v.posts).forEach(c=>maj(c.id))}
     else{neuf.hidden=true;p.attend=null;poser(v)}

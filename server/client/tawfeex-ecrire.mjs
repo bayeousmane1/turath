@@ -9,6 +9,8 @@ export function poserEcriture(t){
  // ---- Mon compte, côté serveur ---- La règle de publication, la marge, mes compteurs.
  let compte=null;
  t.compte=()=>compte;t.chargerMoi=async()=>{compte=await lire('moi');t.presser((compte?.equipe?.relire||0)+(compte?.equipe?.valider||0));return compte};
+ // Les fichiers que plus rien ne montre s'effacent à l'ouverture. Ceux de cette visite attendent peut-être encore de partir.
+ t.menage=l=>{const x=(l||[]).filter(n=>!F.deposes.has(n));if(x.length)void o.api().effacer(x).catch(()=>{})};
  t.total=net=>net+Math.floor((net*(compte?.bp||0)*2+10000)/20000);
  const directe=px=>compte?.policy==='instant'||compte?.policy==='notes'&&!px;
  t.oublierMoi=()=>{compte=null;enCours=null;tenus.clear();envoi?.arret?.abort();envoi=null;peindreLigne()};
@@ -102,7 +104,7 @@ export function poserEcriture(t){
      const vers=cible,r=await lire('repliquer',{id:vers.id,x:z.value.trim(),cle:cleReaction});vers.echanger({...r,nom:r.nom||o.profil()?.display_name||''});z.value='';reposer();if(!pret()&&!source.value)fermer();message('Réaction publiée.');return;
     }
     retenir();inscrire(k);const g=tenus.get(k)||{cle:cle||=cleNeuve()};
-    const course=(async()=>{const ms=await F.deposer(o.api(),pieces,v=>avance.style.setProperty('--part',.06+v*.86));return lire('repondre',{id:k,x:z.value.trim(),c:source.value.trim(),cle:g.cle,...(ms.length?{m:ms}:{})})})();
+    const course=F.envoyer(o.api(),pieces,v=>avance.style.setProperty('--part',.06+v*.86),undefined,ms=>lire('repondre',{id:k,x:z.value.trim(),c:source.value.trim(),cle:g.cle,...(ms.length?{m:ms}:{})}));
     enRoute.set(k,course);let r;try{r=await course}finally{enRoute.delete(k)}
     for(const x of pieces)F.oublier(x);pieces.length=0;z.value=source.value='';source.hidden=true;cle='';tenus.delete(k);inscrire(k);montrerPieces();fermer();fini(r);message('Réponse publiée.');
    }catch(x){
@@ -317,10 +319,11 @@ export function poserEcriture(t){
   if(!edit){m.partir(moi(),{b:reste,n:pieces.length});m.garder(moi(),null);if(enCours===b)enCours=null}
   voir(.04);let r;
   try{
-   const ms=await F.deposer(o.api(),pieces,v=>voir(.05+v*.85),course.arret.signal);
-   if(course.arret.signal.aborted)throw Object.assign(Error('Envoi arrêté.'),{name:'AbortError'});
-   // À partir d'ici la publication peut être reçue : on ne propose plus d'annuler.
-   course.scelle=true;voir(.92);r=await lire(edit?'modifier':'publier',{...d,...(ms.length||edit?.m?{m:ms}:{})});
+   r=await F.envoyer(o.api(),pieces,v=>voir(.05+v*.85),course.arret.signal,ms=>{
+    if(course.arret.signal.aborted)throw Object.assign(Error('Envoi arrêté.'),{name:'AbortError'});
+    // À partir d'ici la publication peut être reçue : on ne propose plus d'annuler.
+    course.scelle=true;voir(.92);return lire(edit?'modifier':'publier',{...d,...(ms.length||edit?.m?{m:ms}:{})});
+   });
   }catch(x){
    // La page se ferme en plein envoi : sa trace reste sur l'appareil et le dira au retour. Si la page revient, on reprend ici.
    if(fermee)await new Promise(r=>addEventListener('pageshow',r,{once:true}));
