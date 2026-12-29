@@ -96,6 +96,11 @@ def check_menu(page):
         expect(page.locator('main')).not_to_be_empty()
         assert page.evaluate('document.scrollingElement.scrollWidth<=innerWidth+1'),'lettres larges '+h
     page.evaluate("document.styleSheets[0].deleteRule(document.styleSheets[0].cssRules.length-1)")
+    # La page « Confidentialité » du site s'ouvre depuis les Paramètres : Google la demande aussi dans l'application.
+    page.evaluate("location.hash='#parametres'")
+    confidentialite=page.locator('.rg-pied a',has_text='Confidentialité')
+    expect(confidentialite).to_have_attribute('href','https://bayeousmane1.github.io/turath/confidentialite/')
+    assert confidentialite.bounding_box()['height']>=43.5,confidentialite.bounding_box()
     # Les adresses d'avant mènent toujours quelque part.
     for vieux,neuf in {'ateliers/collation':'#home','regie':'#home','fonds':'#livres','settings':'#parametres','quran/saved':'#carnet','research':'#trouver'}.items():
         page.evaluate(f"location.hash='#{vieux}'")

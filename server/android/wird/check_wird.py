@@ -1,7 +1,7 @@
 """Navigate only synthetic fixtures or the built-in reference outlines."""
 from playwright.sync_api import expect
 import hashlib,json,base64,re,struct,zlib
-from controles import attendre
+from controles import attendre,lisible
 
 def example():
     def block(k,buf):
@@ -294,6 +294,9 @@ def check_wird(page,entry,width,capture):
         page.reload()
         expect(q('.wr-resume')).to_be_visible()
         photo('Reprendre')
+        # La flèche de « Reprendre » est au milieu de son anneau.
+        ecart=q('.wr-resume-ring').evaluate("e=>{const c=x=>{const r=x.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},a=c(e.querySelector('svg')),b=c([...e.querySelectorAll('svg')].pop());return Math.hypot(a[0]-b[0],a[1]-b[1])}")
+        assert ecart<4,ecart
         click('resume')
         expect(q('.wr-count strong')).to_have_text('3')
         click('next')
@@ -327,6 +330,16 @@ def check_wird(page,entry,width,capture):
     assert q('.wr-mat .wr-flow').evaluate("e=>e.scrollHeight<=e.clientHeight+1")
     assert q('.wr-mat .wr-ar').evaluate("e=>parseFloat(getComputedStyle(e).fontSize)>=30")
     capture(page,'Wird-PleinEcran-'+str(width))
+    # Le plein écran est sombre, même quand le reste est clair : son texte s'y lit.
+    assert 'night' not in root.get_attribute('class').split()
+    lisible(page,'#wird-space .wr-mat','wird en plein écran, thème clair',degrades=True)
+    # Téléphone couché : tous les gestes restent à l'écran.
+    taille=page.viewport_size
+    page.set_viewport_size({'width':740,'height':360})
+    page.wait_for_timeout(200)
+    dehors=q('.wr-mat').evaluate("e=>[...e.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>[b.getAttribute('aria-label')||b.textContent.trim(),b.getBoundingClientRect()]).filter(([,r])=>r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1).map(([n,r])=>n+' '+[r.left,r.top,r.right,r.bottom].map(Math.round))")
+    assert not dehors,('téléphone couché, gestes hors de l’écran',dehors)
+    page.set_viewport_size(taille)
     click('count')
     expect(q('.wr-count strong')).to_have_text('2')
     click('mat')

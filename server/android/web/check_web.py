@@ -325,6 +325,15 @@ def premier_temps(navigateur, iphone, site, captures):
     km = p.locator('.km')
     km.get_by_role('link', name=re.compile('Créer|Nouveau')).first.click()
     p.locator('#km-titre').fill('Kamil d’essai')
+    # Seule l'application Android sait ouvrir le Wi-Fi d'un Kamil « Sans Internet » : ici il n'est pas proposé, pas même quand la page en ligne ne répond pas.
+    km.locator('[data-k="creer"]').first.wait_for()
+    assert not km.locator('[data-k^="net:"]').count() and 'Sans Internet' not in km.inner_text(), km.inner_text()
+    p.route(re.compile(r'/k/$'), lambda r: r.fulfill(content_type='text/html', body='Bienvenue sur ce Wi-Fi'))
+    km.locator('[data-k="creer"]').first.click()
+    assert attendre(p, "/La page en ligne ne répond pas/.test((document.querySelector('#km-feuille[open]')||{}).textContent||'')"), js("document.body.innerText.slice(-300)")
+    assert not re.search('sans Internet|Wi-Fi', km.locator('#km-feuille').inner_text()) and not js("Object.keys(__kamil.tous).length"), km.locator('#km-feuille').inner_text()
+    km.locator('#km-feuille [data-k="fermer"]').click()
+    p.unroute(re.compile(r'/k/$'))
     km.locator('[data-k="creer"]').first.click()
     assert attendre(p, "!!document.querySelector('.km-qr .kq')"), js("document.body.innerText.slice(-300)")
     lien = edition.SITE + 'k/#' + js('location.hash').split('/')[1]
@@ -825,7 +834,26 @@ def tawfeex(navigateur, iphone, site, captures):
     attendre(p, fil + "&&!!document.querySelector('.e-fil .cloche')")
     assert not dehors and not erreurs, (dehors, erreurs)
     cx.close()
+    encoche(navigateur, petit, serveur, la)
     return len(petit.appels)
+
+
+def encoche(navigateur, petit, serveur, la):
+    """iPhone couché : l'encoche mange un bord de l'écran. Au Marché, ni un prix, ni un nom, ni un bouton ne passe dessous."""
+    cx = navigateur.new_context(viewport={'width': 844, 'height': 390}, device_scale_factor=2, is_mobile=True, has_touch=True, locale='fr-FR', service_workers='block')
+    cx.route(lambda u: u.startswith(serveur + '/'), petit.servir)
+    p = cx.new_page()
+    bords = {'top': 0, 'right': 47, 'bottom': 21, 'left': 47}
+    cx.new_cdp_session(p).send('Emulation.setSafeAreaInsetsOverride', {'insets': {**bords, **{k + 'Max': v for k, v in bords.items()}}})
+    p.goto(la)
+    attendre(p, "!!document.querySelector('#tawfeex .e-fil .page:not(.attente)')")
+    p.locator('#nav [data-tab=marche]').click()
+    attendre(p, "!!document.querySelector('#tawfeex .e-marche:not([hidden]) .vente')&&!document.querySelector('#tawfeex.passe,#tawfeex .part')")
+    dessous = p.evaluate("""m=>[...document.querySelectorAll('.e-marche button,.e-marche input,.e-marche h1,.e-marche b,.e-marche span,.e-marche small,.e-marche p')].filter(e=>{
+      if(!e.checkVisibility({visibilityProperty:true,opacityProperty:true})||e.closest('.glisse')||!/^(BUTTON|INPUT)$/.test(e.tagName)&&!e.textContent.trim())return false;const r=e.getBoundingClientRect();return r.width&&r.height&&r.bottom>0&&r.top<innerHeight&&(r.left<m-.5||r.right>innerWidth-m+.5)})
+      .map(e=>e.tagName+' '+(e.textContent||e.placeholder||'').trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().left)).slice(0,8)""", 47)
+    assert not dessous, ('sous l’encoche', dessous)
+    cx.close()
 
 
 def second_temps(navigateur, iphone, site, web, fichiers, captures):

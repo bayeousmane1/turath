@@ -66,7 +66,7 @@ Google déconseille les mots de prix ou de classement (« gratuit », « meilleu
 | Autorisations | Aucune de celles que Google soumet à un formulaire (SMS, journal d'appels, tous les fichiers, position en arrière-plan). La position, le micro et la caméra ne servent que pendant que l'écran qui en a besoin est ouvert. |
 | Suppression de compte | `https://bayeousmane1.github.io/turath/compte/`. La page donne les étapes, ce qui est supprimé et le délai. |
 
-**Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (Tawfeex). Les règles sont acceptées à l'entrée ; chaque publication, réponse et message se signale, chaque membre se bloque, et ce que plusieurs membres signalent est masqué en attendant l'équipe.
+**Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (Tawfeex). Les règles sont acceptées à l'entrée ; chaque publication, réponse, message et avis sur un vendeur se signale, chaque membre se bloque, et ce que plusieurs membres signalent est masqué en attendant l'équipe.
 
 ## 5. Sécurité des données
 

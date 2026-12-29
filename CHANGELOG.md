@@ -399,6 +399,12 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Séance de dahira : une séance passée n'est plus annoncée « En ce moment », et ne propose plus l'agenda. Si la réponse se perd pendant la création du lien, l'heure et le lieu corrigés ensuite arrivent bien aux invités. Les pages des invités vouvoient partout.
 - Messages plus utiles quand le micro est refusé, quand les fichiers de la récitation manquent, ou quand un livre EPUB contient une adresse mal écrite.
 - Téléphones à petite mémoire : quand Android reprend la mémoire de la page, elle se rouvre seule là où l'on était. Avant, toute l'application se fermait. Tawfeex se rouvre de la même façon.
+- Touche Retour du téléphone : elle ferme d'abord la feuille ouverte (Dollu, Séance, Studio, Livres, Qibla) au lieu de quitter l'écran. Dans les wirds, elle fait ce que fait la flèche de l'écran.
+- « Reprendre », dans le Coran et le Khatm Kamil, rouvre le bon verset même quand l'écriture arabe arrive après le texte. Sur iPhone, la page s'ouvrait parfois quelques versets plus bas, et le repère suivait.
+- Wirds en plein écran : le texte se lit aussi en thème clair (il y était presque invisible) ; boutons à la taille du doigt, tous visibles téléphone couché.
+- iPhone : le Khatm Kamil n'y propose plus « Sans Internet », que seul Android sait ouvrir. Téléphone couché, le Marché reste à l'écart de l'encoche.
+- Tawfeex : un avis blessant laissé à un vendeur se signale, et l'administration peut le retirer. L'avis d'une personne exclue ou bloquée ne se lit plus.
+- La page « Confidentialité » s'ouvre depuis les Paramètres.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.
