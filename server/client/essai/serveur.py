@@ -9,8 +9,10 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qsl, unquote
 
 SQL = Path(__file__).resolve().parents[2] / 'sql'
-MODULES = 'foundation moderation-search invitations-rich-chat admin-console account-requests market forum practice open reviews ask garde'.split()
+MODULES = 'foundation moderation-search invitations-rich-chat admin-console account-requests market forum practice open reviews ask garde wird-catalog'.split()
 JETON = re.compile(r'essai-([0-9a-f-]{36})-(aal[12])$')
+CODE = '123456'        # le code que « l'e-mail » ou l'authentificateur donne toujours ici
+VERIFIE = {'id': str(uuid.UUID(int=7)), 'factor_type': 'totp', 'status': 'verified', 'friendly_name': 'Essai'}
 HTTP = {'42501': 403, '23505': 409, '42883': 404, '23503': 409, '40001': 500}
 q = lambda v: 'null' if v is None else "'" + (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)).replace("'", "''") + "'"
 nom = lambda s: '"' + re.fullmatch(r'[a-z_]+', s).group() + '"'
@@ -26,6 +28,8 @@ class Serveur:
         if not re.search(r'127\.0\.0\.1|localhost', pg): raise SystemExit('Base locale seulement.')
         self.racine, self.base, self.nom = pg, pg.rsplit('/', 1)[0] + '/' + base, base
         self.fichiers, self.comptes, self.signatures, self.appels = {}, {}, {}, []
+        self.attente, self.retours, self.liens = {}, {}, {}   # inscriptions à confirmer ; codes rendus par Google ou Facebook ; liens reçus par e-mail
+        self.facteurs = {}     # authentificateurs d'un membre ; sans entrée, il en a un, déjà vérifié
         self.lent = 0          # secondes ajoutées à chaque réponse
         self.panne = None      # une fonction (méthode, chemin) → code HTTP, pour essayer les coupures
         self.http = None
@@ -100,6 +104,49 @@ class Serveur:
         self.comptes[mail] = (qui, passe)
         return qui
 
+    def connexion(self, methode, chemin, p, d, qui):
+        """Les adresses de connexion de Supabase que l'application emploie. Rend la réponse, ou le nom de l'erreur."""
+        mail = d.get('email', '')
+        if chemin == 'token':
+            if p.get('grant_type') == 'password':
+                c = self.comptes.get(mail)
+                return self.session(c[0]) if c and c[1] == d['password'] else 'invalid_credentials'
+            if p.get('grant_type') == 'pkce':
+                i = self.retours.pop(d['auth_code'], None)
+                return self.session(i) if i and len(d.get('code_verifier', '')) == 43 else 'bad_code_verifier'
+            r = JETON.search(d.get('refresh_token', ''))
+            return self.session(*r.groups()) if r and any(i == r.group(1) for i, _ in self.comptes.values()) else 'refresh_token_not_found'
+        if chemin == 'signup':
+            if mail not in self.comptes: self.attente[mail] = d['password']
+            return {'id': str(uuid.uuid4()), 'identities': []}
+        if chemin == 'otp': return {} if mail in self.comptes else 'otp_disabled'
+        if chemin in ('recover', 'resend'): return {}
+        if chemin == 'verify':
+            if d.get('token_hash'): mail = self.liens.pop(d['token_hash'], '')
+            elif d.get('token') != CODE: return 'otp_expired'
+            if mail in self.attente: self.compte(mail, self.attente.pop(mail))
+            return self.session(self.comptes[mail][0]) if mail in self.comptes else 'otp_expired'
+        if not qui: return 'no_authorization'
+        siens = self.facteurs.get(qui, [VERIFIE])
+        if chemin == 'user':
+            if methode == 'PUT':
+                m = next(m for m, (i, _) in self.comptes.items() if i == qui)
+                if self.comptes[m][1] == d['password']: return 'same_password'
+                self.comptes[m] = (qui, d['password'])
+            return {'id': qui, 'factors': siens}
+        if chemin == 'factors':
+            f = {'id': str(uuid.uuid4()), 'factor_type': 'totp', 'status': 'unverified', 'friendly_name': d['friendly_name']}
+            self.facteurs[qui] = siens + [f]
+            carre = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1h3v3H1zM5 5h3v3H5z"/></svg>'
+            return {'id': f['id'], 'type': 'totp', 'totp': {'qr_code': carre, 'secret': 'CLEPRIVEEDESSAI', 'uri': 'otpauth://totp/TURATH?secret=CLEPRIVEEDESSAI'}}
+        f = next((x for x in siens if x['id'] == chemin.split('/')[1]), None)
+        if not f: return 'mfa_factor_not_found'
+        if methode == 'DELETE': siens.remove(f); return {'id': f['id']}
+        if chemin.endswith('/challenge'): return {'id': str(uuid.UUID(int=8))}
+        if d.get('code') != CODE: return 'mfa_verification_failed'
+        f['status'] = 'verified'
+        return self.session(qui, 'aal2')
+
     def repondre(self, methode, chemin, params, entetes, corps):
         """Rend (code, type, octets)."""
         en_json = lambda v, code=200: (code, 'application/json', json.dumps(v, ensure_ascii=False).encode())
@@ -108,17 +155,10 @@ class Serveur:
         p = dict(params)
         lire = lambda: json.loads(corps or b'null')
         try:
-            if chemin == '/auth/v1/token':
-                d = lire(); sorte = p.get('grant_type')
-                if sorte == 'password':
-                    c = self.comptes.get(d['email'])
-                    return en_json(self.session(c[0])) if c and c[1] == d['password'] else en_json({'error_code': 'invalid_credentials'}, 400)
-                r = JETON.search(d.get('refresh_token', ''))
-                return en_json(self.session(*r.groups())) if r and any(i == r.group(1) for i, _ in self.comptes.values()) else en_json({'error_code': 'refresh_token_not_found'}, 400)
             if chemin == '/auth/v1/logout': return 204, 'application/json', b''
-            if chemin == '/auth/v1/user': return en_json({'id': qui, 'factors': [{'id': str(uuid.UUID(int=7)), 'factor_type': 'totp', 'status': 'verified', 'friendly_name': 'Essai'}]})
-            if chemin.startswith('/auth/v1/factors/'):
-                return en_json({'id': str(uuid.UUID(int=8))}) if chemin.endswith('/challenge') else en_json(self.session(qui, 'aal2'))
+            if chemin.startswith('/auth/v1/'):
+                r = self.connexion(methode, chemin[9:], p, lire() or {}, qui)
+                return en_json({'error_code': r}, 422 if r in ('otp_disabled', 'mfa_verification_failed') else 403 if r == 'otp_expired' else 400) if isinstance(r, str) else en_json(r)
             if chemin.startswith('/rest/v1/rpc/'): return en_json(self.rpc(chemin[13:], lire() or {}, qui, aal))
             if chemin.startswith('/rest/v1/'):
                 rendre = methode == 'GET' or 'representation' in entetes.get('prefer', '')

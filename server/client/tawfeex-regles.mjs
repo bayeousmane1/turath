@@ -153,7 +153,8 @@ export function memoire(store){
   recherches:()=>liste(Q).slice(0,8),chercher(q){q=String(q).trim().slice(0,100);if(q)poser(Q,[q,...liste(Q).filter(x=>recherche(x)!==recherche(q))].slice(0,8))},oublier:q=>poser(Q,q?liste(Q).filter(x=>x!==q):null),
   brouillon(qui){const b=lire(B,null);return b&&b.qui===qui&&typeof b.texte==='string'?b:null},
   garder(qui,b){poser(B,b&&(String(b.texte||'').trim()||b.px)?{...b,qui,le:Date.now()}:null)},
-  accueil(qui){const a=lire(A,null);return a&&a.qui===qui&&Date.now()-a.le<5*864e5&&Array.isArray(a.v?.posts)?a.v:null},
+  // qui vaut null quand la session attend le réseau : la dernière page reçue ici est la sienne.
+  accueil(qui){const a=lire(A,null);return a&&(qui===null||a.qui===qui)&&Date.now()-a.le<5*864e5&&Array.isArray(a.v?.posts)?a.v:null},
   poserAccueil(qui,v){try{const s=JSON.stringify({qui,le:Date.now(),v});if(s.length<260000)store.set(A,s)}catch{}},
   reglages(){const r=lire(R,{});return {theme:['clair','nuit'].includes(r.theme)?r.theme:'auto',texte:[0,1,2,3].includes(r.texte)?r.texte:0,eco:r.eco===true,ville:typeof r.ville==='string'?r.ville.slice(0,100):''}},
   regler(r){poser(R,{...this.reglages(),...r})},

@@ -143,7 +143,7 @@ function login(mode='signin',email='',info=''){
   await fn({...d,email:d.email.trim()});
  }));
  const switchTo=(label,next)=>button(label,()=>login(next,currentMail()),'auth-link');
- const generic='Demande enregistrée. La livraison n’est pas confirmée.';
+ const generic='Si cette adresse est la bonne, un code arrive dans quelques minutes. Regarde aussi dans les courriers indésirables.';
  const cooldown=(type,address)=>type+'|'+address.toLowerCase();
  function sent(type,address){
   const key=cooldown(type,address);
@@ -157,7 +157,7 @@ function login(mode='signin',email='',info=''){
   else if(type==='verify-login')await api.requestSignIn(address);
   else await api.requestRecovery(address);
   sent(type,address);
-  if(seq===visit)login(type,address,generic+' Utilise le dernier code reçu pour cette adresse.');
+  if(seq===visit)login(type,address,generic+' Seul le dernier code reçu fonctionne.');
  }
  const resend=(type,label)=>button(label,()=>{
   const input=main.querySelector('input[name=email]');
@@ -202,7 +202,7 @@ function login(mode='signin',email='',info=''){
    const answer=await api.signUp(d.email,d.password);
    if(answer.signedIn)return finish(d.email);
    sent('confirm',d.email);
-   login('confirm',d.email,generic+' Adresse déjà confirmée ? Choisis la connexion par code, sans refaire l’inscription.');
+   login('confirm',d.email,generic+' Tu avais déjà un compte ? Reviens à la connexion.');
   });
   body=h('div',{},providers(),body);
   links=[switchTo('J’ai déjà un compte','signin'),switchTo('J’ai reçu un code','confirm')];
@@ -277,7 +277,7 @@ function alertsMenu(){
 const remember=()=>store.get(REMEMBER)!=='0';
 function keepSession(s){if(s&&remember())store.set(KEEP,s.refresh);else store.set(KEEP,null);}
 const onAndroid=()=>location.hostname==='community.turath.invalid';
-let pendingIntent=null,pendingWird=null,starting=false;
+let pendingIntent=null,pendingWird=null,starting=false,suspendue=false,reprise=null;
 function keepBox(){
  return h('label',{class:'check keep-signed'},h('input',{type:'checkbox',name:'keep',checked:remember(),on:{change:e=>{store.set(REMEMBER,e.target.checked?'1':'0');if(!e.target.checked)store.set(KEEP,null)}}}),'Rester connecté sur cet appareil');
 }
@@ -313,7 +313,31 @@ function signInSheet(why){
   keepBox());
  return sheet('Rejoindre Tawfeex',body,'signin tw-feuille');
 }
-function ask(intent,why){pendingIntent=intent;signInSheet(why);}
+async function ask(intent,why){
+ pendingIntent=intent;
+ if(suspendue){
+  if(await renouer())return;
+  if(suspendue){pendingIntent=null;message('Hors connexion. Ta session reviendra avec le réseau.');return}
+ }
+ signInSheet(why);
+}
+// Une session gardée que le réseau a empêché de reprendre : elle revient avec lui, ou au premier geste qui en a besoin.
+// Ce qu'on lisait ou écrivait reste à l'écran.
+function renouer(){
+ if(!suspendue)return Promise.resolve(false);
+ return reprise??=(async()=>{
+  try{
+   await api.resume(store.get(KEEP)||'');const a=await api.access();
+   if(!a.member){suspendue=false;await enter();return true}
+   access=a;profile=await api.profile();suspendue=false;tw.reconnecter();
+   const intent=pendingIntent;pendingIntent=null;if(intent)await tw.reprendre(intent);
+   return true;
+  }catch(e){if(e?.status>=400&&e?.status<500)suspendue=false;return false}
+  finally{reprise=null}
+ })();
+}
+addEventListener('online',()=>void renouer());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void renouer()});
 // Lire sans compte : les mêmes écrans que les membres. La connexion n'est demandée que pour agir.
 function guest(){
  if(seulCompte)return login('manage');
@@ -387,7 +411,7 @@ async function wirdSync(confirmed=false){
   main.replaceChildren(h('div',{class:'narrow'},hero('MES WIRDS','Synchronisation terminée.',done+' séance'+(done>1?'s':'')+' terminée'+(done>1?'s':'')+' sur ton compte.'),
    card(p(back?'Rapporte maintenant cette progression dans tes wirds sur cet appareil.':'La synchronisation se termine dans l’application TURÂTH.'),back,
     button('Effacer la copie de mon compte',async()=>{
-     if(!confirm('Effacer la progression enregistrée sur ton compte ? Tes appareils gardent leur propre copie.'))return;
+     if(!await confirmer('Effacer la copie ?','La progression enregistrée sur ton compte sera effacée. Tes appareils gardent leur propre copie.','Effacer'))return;
      const r=await api.personal('erase',{revision});if(r?.conflict)throw new Error('Copie modifiée entre-temps. Recharge.');
      message('Copie du compte effacée.');
     }),
@@ -414,7 +438,7 @@ async function start(){
   if(kept){
    route='attente';vieux();main.replaceChildren(p('Reconnexion…','muted'));
    try{await api.resume(kept);starting=false;await enter();return}
-   catch(e){if(!(e?.status>=400&&e?.status<500))message('Hors connexion. Ta session reste enregistrée.')}
+   catch(e){if(!(e?.status>=400&&e?.status<500)){suspendue=true;message('Hors connexion. Ta session reviendra avec le réseau.')}}
   }
   starting=false;
   guest();
@@ -423,12 +447,12 @@ async function start(){
  }finally{starting=false}
 }
 async function enter(){
- chatDrafts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;
+ suspendue=false;chatDrafts.clear();chatContext=null;access=await api.access();activeThread=null;archivedThreads=false;
  if(!access.member){invitation();return}
  profile=await api.profile();mailWait.clear();
  if(pendingWird&&await wirdSync())return;
  const intent=pendingIntent;pendingIntent=null;
- tw.entrer();void tw.battre();
+ route='tawfeex';tw.entrer();void tw.battre();
  if(intent)await tw.reprendre(intent);
 }
 // Arriver : un nom, les règles sous les yeux, et l'on revient à ce qu'on voulait faire.
@@ -447,7 +471,7 @@ function invitation(){
   h('details',{class:'card'},h('summary',{},'J’ai un code d’invitation'),form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();})),
   h('div',{class:'row pied-ancien'},button('Continuer à lire sans rejoindre',lire),button('Compte et données',manageData))));
 }
-async function leave(){chatDrafts.clear();chatContext=null;pendingIntent=null;tw.oublier();stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);store.set(ALERTS,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
+async function leave(){suspendue=false;chatDrafts.clear();chatContext=null;pendingIntent=null;tw.oublier();stopPoll();seq++;access=null;profile=null;activeThread=null;mailWait.clear();const done=api.signOut();store.set(KEEP,null);store.set(ALERTS,null);guest();try{await done}catch{message('Connexion fermée ici. La fin de session sur le serveur reste à confirmer.');}}
 let chatContext=null;
 // Écrire à quelqu'un, à propos d'une publication s'il y en a une. « amorce » est un premier message proposé : la personne le relit et l'envoie elle-même.
 async function startChat(user,post=null,amorce=''){
@@ -496,6 +520,13 @@ function sheet(label,body,cls=''){
  d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)close()});
  document.body.append(d);d.showModal();return d;
 }
+// Avant un geste qu'on ne rattrape pas : notre feuille, jamais la boîte du système.
+function confirmer(titre,texte,oui,grave=true){
+ return new Promise(fin=>{
+  let dit=false;const d=sheet(titre,[p(texte),h('div',{class:'choix-final'},button('Annuler',()=>d.close(),'bouton contour'),button(oui,()=>{dit=true;d.close()},grave?'bouton danger':'bouton or'))],'tw-feuille');
+  d.addEventListener('close',()=>fin(dit),{once:true});
+ });
+}
 function closeSheets(){for(const d of document.querySelectorAll('dialog.mobile-sheet')){d.close();d.remove()}}
 // Seller reviews: stars, a summary line that opens the list, and the form for a completed purchase.
 const starText=n=>'★'.repeat(n)+'☆'.repeat(5-n);
@@ -533,19 +564,27 @@ function askSheet(x){
  sheet('Demander une réponse',[p('Cinq personnes au plus. Elles le verront dans leur Activité.','muted'),search,list],'tw-feuille');
  paint();
 }
+// La note se donne en touchant une étoile ; aucune n'est choisie d'avance.
+const NOTES=['Mauvais','Décevant','Correct','Très bien','Excellent'];
+function noter(valeur){
+ const dit=h('b',{}),cases=NOTES.map((x,i)=>h('input',{type:'radio',name:'stars',value:String(i+1),'aria-label':(i+1)+' sur 5, '+x,checked:valeur===i+1}));
+ const el=h('fieldset',{class:'noter'},h('legend',{},'Ta note'),h('div',{},cases.map(x=>h('label',{},x,h('span',{'aria-hidden':'true'},'★')))),dit);
+ const peindre=()=>{const n=cases.findIndex(x=>x.checked);cases.forEach((x,i)=>x.parentNode.classList.toggle('pleine',i<=n));dit.textContent=NOTES[n]||'Touche une étoile'};
+ el.addEventListener('change',peindre);peindre();return el;
+}
 async function reviewSheet(order,seller){
  const mine=(await api.reviews('mine').catch(()=>({})))[order]||null;
- const fields=[field('stars','Ta note',{options:{5:starText(5)+' Excellent',4:starText(4)+' Très bien',3:starText(3)+' Correct',2:starText(2)+' Décevant',1:starText(1)+' Mauvais'},value:String(mine?.stars||5)}),
+ const fields=[noter(mine?.stars),
   field('body','Ton avis (facultatif)',{type:'textarea',maxlength:500,required:false,value:mine?.body||''})];
  const box=sheet(mine?'Modifier mon avis':'Donner un avis',[p('Ton avis aide les autres lecteurs à acheter en confiance. Il sera visible sur le profil de '+seller+'.','muted'),
-  form(fields,mine?'Enregistrer':'Publier mon avis',async d=>{await api.reviews('leave',{order,stars:Number(d.stars),body:d.body});closeSheets();message('Merci, ton avis est publié.');}),
+  form(fields,mine?'Enregistrer':'Publier mon avis',async d=>{if(!d.stars)throw Error('Touche une étoile pour donner ta note.');await api.reviews('leave',{order,stars:Number(d.stars),body:d.body});closeSheets();message('Merci, ton avis est publié.');}),
   mine?button('Retirer mon avis',async()=>{await api.reviews('remove',{order});closeSheets();message('Ton avis est retiré.');},'ghost'):null],'tw-feuille');
  return box;
 }
 const mono=(name,id='')=>h('img',{class:'em',src:embleme(id||name||'M',name||'M'),alt:'','aria-hidden':'true'});
 // Les écrans d'origine (connexion, messages, compte, administration) s'affichent dans « main » ; ceux de Tawfeex se posent par-dessus. Un seul se voit.
 const TITRES={messages:'Messages',profile:'Mon profil',discover:'Annonces de savants',listings:'Mes annonces',admin:'Administration'};
-function vieux(titre=''){tw.ancien(true);document.body.dataset.ancien=route;document.getElementById('titre').textContent=titre||'Tawfeex';account.replaceChildren()}
+function vieux(titre=''){tw.ancien(true);document.body.dataset.ancien=route;document.getElementById('titre').textContent=titre||'Tawfeex';account.replaceChildren();main.scrollTop=0;scrollTo(0,0)}
 // Revenir à la page qu'on lisait, ou au fil si l'on n'en lisait pas.
 function lire(){if(!tw.rentrer())tw.entrer()}
 let suiteEquipe=null;
@@ -646,7 +685,7 @@ async function profilePage(){access=await api.access();const current=await api.p
  wrap.append(card(h('h2',{},'Compte et données'),button('Suivre ou demander une suppression',manageData)));
  return wrap;}
 async function listings(){access=await api.access();const rows=await api.myListings(),reviews=new Map((await api.listingReviews()).map(r=>[r.listing_id,r]));const wrap=h('div',{},hero('CONTRIBUTIONS','Mes annonces.','Proposer un service de savoir. La publication nécessite une certification et une validation indépendante.'));if(access.verified)wrap.append(card(h('h2',{},'Nouvelle annonce'),form([field('title','Titre',{maxlength:160}),field('description','Description',{type:'textarea',maxlength:8000}),field('category','Domaine',{options:categories}),field('language','Langue',{options:languages}),field('mode','Modalité',{options:modes})],'Soumettre à validation',async d=>{await api.createListing({...d,status:'submitted'});message('Annonce soumise, non publiée.');await show('listings');})));else wrap.append(card(p('Tu dois obtenir un profil vérifié pour proposer une annonce.'),button('Demander une vérification',()=>show('profile'))));
- wrap.append(h('h2',{},'Mes contributions'),...(rows.length?rows.map(l=>card(tag(l.status==='submitted'&&reviews.has(l.id)?statuses[reviews.get(l.id).status]:statuses[l.status]||l.status),h('h3',{},l.title),p(l.description),reviews.has(l.id)?p(reviews.get(l.id).reason,'muted'):null,l.status!=='withdrawn'?button('Retirer',async()=>{if(confirm('Retirer définitivement cette annonce ?')){await api.withdraw(l.id);await show('listings');}},'danger'):null)):[empty('Aucune annonce.')]));return wrap;}
+ wrap.append(h('h2',{},'Mes contributions'),...(rows.length?rows.map(l=>card(tag(l.status==='submitted'&&reviews.has(l.id)?statuses[reviews.get(l.id).status]:statuses[l.status]||l.status),h('h3',{},l.title),p(l.description),reviews.has(l.id)?p(reviews.get(l.id).reason,'muted'):null,l.status!=='withdrawn'?button('Retirer',async()=>{if(await confirmer('Retirer cette annonce ?','Elle ne sera plus visible. Ce choix est définitif.','Retirer')){await api.withdraw(l.id);await show('listings');}},'danger'):null)):[empty('Aucune annonce.')]));return wrap;}
 /* Private session only. In-progress messages never enter browser storage. */
 const chatDrafts=new Map();
 async function messages(){
@@ -861,6 +900,7 @@ async function messages(){
     const rows=await store.searchMessages(selected.id,d.query);if(!valid())return;
     searchOut.replaceChildren(h('h3',{},'Résultats'),...(rows.length?rows.map(m=>card(h('p',{dir:'auto'},m.body),p(m.reference,'muted'),p(new Date(m.created_at).toLocaleString('fr-FR'),'muted'))):[empty('Aucun résultat.')]),button('Fermer la recherche',()=>{searchOut.replaceChildren();finder.hidden=true}));
   });
+  searchForm.elements.query.placeholder='Un mot de cette conversation';
   const find=iconButton('lens','Rechercher',()=>{tools.open=false;finder.hidden=!finder.hidden;if(!finder.hidden)searchForm.elements.query.focus()},'mail-find');
   const finder=h('div',{class:'mail-find-panel',hidden:true},searchForm,searchOut);
   const tools=h('details',{class:'mail-tools'},h('summary',{'aria-label':'Options'},iconLine('more')),row(
@@ -868,7 +908,8 @@ async function messages(){
     button(blockedSet.has(other(selected))?'Débloquer':'Bloquer',async()=>{
       const id=other(selected);
       if(blockedSet.has(id)){await store.unblock(id);message('Compte débloqué.')}
-      else if(confirm('Bloquer les nouveaux messages de ce compte ?')){await store.block(id);chatDrafts.delete(selected.id);message('Compte bloqué.')}
+      else if(await confirmer('Bloquer '+name(selected)+' ?','Vous ne verrez plus vos publications ni vos messages. Tu peux débloquer depuis Moi › Mon profil.','Bloquer')){await store.block(id);chatDrafts.delete(selected.id);message('Compte bloqué.')}
+      else return;
       await show('messages');
     },'danger')),status,p('Échange privé sans chiffrement de bout en bout. Les brouillons restent en mémoire jusqu’à la déconnexion ou la fermeture de la page.','muted'));
   tools.addEventListener('toggle',()=>{if(tools.open)finder.hidden=true});
@@ -908,12 +949,12 @@ function wirdPanel(){
    p((w.versions||1)+' version'+((w.versions||1)>1?'s':'')+' · ordre '+w.position+' · '+Math.ceil((w.size||0)/1024)+' Kio · modifié le '+date(w.changed),'muted'),
    row(picker('Remplacer le fichier',async f=>{
      const x=await (await tool()).readWirdFile(await read(f),f.name);
-     if(!confirm('Remplacer « '+w.title+' » par ce fichier ? '+x.versions+' version(s), '+x.passages+' passage(s).'))return;
+     if(!await confirmer('Remplacer « '+w.title+' » ?','Le nouveau fichier contient '+x.versions+' version'+(x.versions>1?'s':'')+' et '+x.passages+' passage'+(x.passages>1?'s':'')+'.','Remplacer',false))return;
      await api.wirds('save',{id:w.id,voie:x.voie,title:x.title,summary:x.summary,position:x.position||w.position,published:w.published,pack:x.pack});
      message('Wird remplacé.');await load();
     }),
     button(w.published?'Repasser en brouillon':'Publier',async()=>{await api.wirds('publish',{id:w.id,published:!w.published});message(w.published?'Wird retiré du catalogue.':'Wird publié.');await load()}),
-    button('Supprimer',async()=>{if(!confirm('Supprimer définitivement « '+w.title+' » du catalogue ? Les lecteurs le gardent jusqu’à leur prochaine mise à jour.'))return;await api.wirds('remove',{id:w.id});message('Wird supprimé.');await load()},'danger'))))]):[empty('Aucun wird publié pour l’instant.')]));
+    button('Supprimer',async()=>{if(!await confirmer('Supprimer « '+w.title+' » ?','Il quitte le catalogue pour de bon. Les lecteurs le gardent jusqu’à leur prochaine mise à jour.','Supprimer'))return;await api.wirds('remove',{id:w.id});message('Wird supprimé.');await load()},'danger'))))]):[empty('Aucun wird publié pour l’instant.')]));
  }
  const add=picker('Joindre un fichier de wird',async f=>{
   const x=await (await tool()).readWirdFile(await read(f),f.name);
@@ -1015,8 +1056,8 @@ const ticket=seq;
  wrap.append(wirdPanel(),intakePanel());
  const inviteOut=h('div',{}),inviteList=h('div',{class:'stack'}),memberList=h('div',{class:'stack'}),auditList=h('div',{class:'stack'});
  const date=x=>x?new Date(x).toLocaleString('fr-FR'):'—';
- async function loadInvites(){const rows=await api.adminInvites();inviteList.replaceChildren(...(rows.length?rows.map(i=>card(tag(i.claimed_at?'Utilisée':i.revoked_at?'Révoquée':new Date(i.expires_at)<new Date()?'Expirée':'Disponible'),p('Expire : '+date(i.expires_at),'muted'),!i.claimed_at&&!i.revoked_at&&new Date(i.expires_at)>new Date()?button('Révoquer',async()=>{if(confirm('Révoquer cette invitation ?')){await api.revokeInvite(i.id);await loadInvites();await loadAudit();}},'danger'):null)):[empty('Aucune invitation créée.')]));}
- async function loadMembers(query=''){const rows=await api.adminMembers(query);memberList.replaceChildren(...(rows.length?rows.map(m=>card(h('h3',{},m.display_name||'Compte sans profil'),tag(m.revoked_at?'Suspendu':'Actif'),p(m.user_id,'muted'),p('Membre depuis '+date(m.joined_at),'muted'),button(m.revoked_at?'Rétablir':'Suspendre',async()=>{if(!confirm('Confirmer la modification des accès ?'))return;if(!await api.setMemberRevoked(m.user_id,!m.revoked_at))throw new Error('Membre introuvable.');await loadMembers(query);await loadAudit();},m.revoked_at?'':'danger'))):[empty('Aucun membre correspondant.')]));}
+ async function loadInvites(){const rows=await api.adminInvites();inviteList.replaceChildren(...(rows.length?rows.map(i=>card(tag(i.claimed_at?'Utilisée':i.revoked_at?'Révoquée':new Date(i.expires_at)<new Date()?'Expirée':'Disponible'),p('Expire : '+date(i.expires_at),'muted'),!i.claimed_at&&!i.revoked_at&&new Date(i.expires_at)>new Date()?button('Révoquer',async()=>{if(await confirmer('Révoquer cette invitation ?','Le code ne pourra plus servir.','Révoquer')){await api.revokeInvite(i.id);await loadInvites();await loadAudit();}},'danger'):null)):[empty('Aucune invitation créée.')]));}
+ async function loadMembers(query=''){const rows=await api.adminMembers(query);memberList.replaceChildren(...(rows.length?rows.map(m=>card(h('h3',{},m.display_name||'Compte sans profil'),tag(m.revoked_at?'Suspendu':'Actif'),p(m.user_id,'muted'),p('Membre depuis '+date(m.joined_at),'muted'),button(m.revoked_at?'Rétablir':'Suspendre',async()=>{if(!await confirmer(m.revoked_at?'Rétablir cet accès ?':'Suspendre cet accès ?',(m.display_name||'Ce compte')+(m.revoked_at?' pourra de nouveau entrer dans Tawfeex.':' ne pourra plus entrer dans Tawfeex.'),m.revoked_at?'Rétablir':'Suspendre',!m.revoked_at))return;if(!await api.setMemberRevoked(m.user_id,!m.revoked_at))throw new Error('Membre introuvable.');await loadMembers(query);await loadAudit();},m.revoked_at?'':'danger'))):[empty('Aucun membre correspondant.')]));}
  async function loadAudit(){const rows=await api.adminAudit();auditList.replaceChildren(...(rows.length?rows.map(a=>card(h('strong',{},a.action),p(date(a.created_at),'muted'),p('Entité : '+a.entity_id,'muted'))):[empty('Aucune opération enregistrée.')]));}
  wrap.append(card(h('h2',{},'Invitations'),p('Code valable 7 jours, utilisable une seule fois.'),button('Créer une invitation',async()=>{const code=await api.createInvite();inviteOut.replaceChildren(h('pre',{},code),p('Transmets ce code en privé. Il ne sera plus affiché après fermeture de cet écran.','muted'),button('Copier',async()=>{await navigator.clipboard.writeText(code);message('Code copié.');}));await loadInvites();await loadAudit();},'primary'),inviteOut,inviteList),card(h('h2',{},'Accès des membres'),form([field('query','Nom ou identifiant',{required:false,maxlength:100})],'Rechercher',async d=>loadMembers(d.query)),memberList),card(h('h2',{},'Journal administratif'),button('Actualiser',loadAudit),auditList));
  await Promise.all([loadInvites(),loadMembers(),loadAudit()]);
@@ -1036,7 +1077,7 @@ const glyph=(i,label,fn,cls='')=>button([iconLine(i),label],fn,'cb-btn '+cls);
 const tw=creerTawfeex({h,message,explain,store,main,nav,form,sheet,closeSheets,api:()=>api,membre:()=>!!access?.member,profil:()=>profile,staff,gerant:()=>['admin','super_admin'].includes(access?.role),
  // Relire, valider et régler demandent le code à six chiffres : on le demande une fois, puis on va où l'on allait.
  equipe(ouvrir,gerer=false){if(access?.can_review||!gerer&&access?.can_moderate)return ouvrir();suiteEquipe=ouvrir;void show('admin')},route:()=>route,
- demander:ask,rejoindre(intent){pendingIntent=intent;invitation()},async enregistrerProfil(d){profile=await api.saveProfile(d)},
+ demander:ask,renouer,suspendue:()=>suspendue,rejoindre(intent){pendingIntent=intent;invitation()},async enregistrerProfil(d){profile=await api.saveProfile(d)},
  ecrire:startChat,askSheet,avis:sellerReviews,donnerAvis:reviewSheet,alertes:{ajouter:addAlert,lister:savedAlerts,nom:alertName,vue:seenAlert,menu:alertsMenu},
  montrerAncien:x=>x==='donnees'?manageData():show(x),quitterAncien(){stopPoll();closeSheets();seq++;route='tawfeex'},retourAncien,
  maison:maison?()=>rentrerChezSoi():null,sombre,arrivee:()=>arrivee,partager:partage?partager:null,partir:leave,android:onAndroid()});

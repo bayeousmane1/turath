@@ -73,7 +73,7 @@ do $$ declare q jsonb; v jsonb; f text; begin
  perform pg_temp.moi(null); update turath_private.forum_rules set basis_points=500,policy='notes'; perform pg_temp.moi(1);
  perform pg_temp.refuse('publier','{"k":"a","t":"Un livre","px":1000,"total":1000,"droits":true}','prix');
  q:=pg_temp.t('publier','{"k":"a","t":"Un livre à relire","px":1000,"total":1050,"r":"livres","droits":true}'); perform pg_temp.vrai(q->>'et'='pending','en attente');
- perform pg_temp.vrai(pg_temp.t('un',q)->'post'->>'et'='pending','l’auteur voit sa publication en attente'); perform pg_temp.moi(2); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'les autres non');
+ v:=pg_temp.t('un',q)->'post'; perform pg_temp.vrai(v->>'et'='pending' and v->>'px'='1050' and v->>'nt'='1000','l’auteur voit sa publication en attente, et sa part : '||v::text); perform pg_temp.moi(2); perform pg_temp.vrai((pg_temp.t('un',q)->>'absent')::boolean,'les autres non');
  perform pg_temp.moi(null); update turath_private.forum_rules set basis_points=0,policy='instant'; update turath_private.market_posts set state='withdrawn' where author=pg_temp.qui(1); perform pg_temp.moi(1);
  for i in 1..15 loop perform pg_temp.t('publier',jsonb_build_object('k','p','x','Partage '||i,'droits',true)); end loop;
  begin for i in 16..21 loop perform pg_temp.t('publier',jsonb_build_object('k','p','x','Partage '||i,'droits',true)); end loop; raise exception 'limite absente';
@@ -177,7 +177,7 @@ do $$ declare a jsonb; b jsonb; c jsonb; v jsonb; o jsonb; begin
  v:=pg_temp.t('marche','{"n":2}'); perform pg_temp.vrai(v->>'suite'='2' and jsonb_array_length(pg_temp.t('marche','{"n":2,"de":2}')->'posts')=1,'page suivante'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('fil')->'posts')=3,'les annonces passent aussi dans le fil');
  perform pg_temp.refuse('reserver',a||'{"total":3000}','42501'); perform pg_temp.moi(1); perform pg_temp.refuse('reserver',a||'{"total":3000}','prix'); perform pg_temp.moi(2); perform pg_temp.refuse('reserver',a||'{"total":2000}','prix');
  o:=pg_temp.t('reserver',a||'{"total":3000}'); begin perform pg_temp.t('reserver',a||'{"total":3000}'); raise exception 'double réservation'; exception when unique_violation then null; end;
- v:=pg_temp.t('un',a); perform pg_temp.vrai(v->'ma_commande'->>'et'='requested' and v->'post'->>'st'='1' and v->'vendeur'->>'annonces'='3','ma réservation, le stock, le vendeur : '||v::text); perform pg_temp.t('reserver',c||'{"total":0}');
+ v:=pg_temp.t('un',a); perform pg_temp.vrai(v->'ma_commande'->>'et'='requested' and v->'post'->>'st'='1' and not v->'post' ? 'nt' and v->'vendeur'->>'annonces'='3','ma réservation, le stock, le vendeur : '||v::text); perform pg_temp.t('reserver',c||'{"total":0}');
  perform pg_temp.moi(3); perform pg_temp.refuse('reserver',c||'{"total":0}','prix'); perform pg_temp.vrai(jsonb_array_length(pg_temp.t('marche')->'posts')=2,'un don réservé quitte le rayon');
  perform pg_temp.moi(1); v:=pg_temp.t('activite')->'avis'; perform pg_temp.vrai((select count(*) from jsonb_array_elements(v) e where e->>'o'='commande' and e->>'et'='requested' and e->>'nom'='Bilal Essai' and not e ? 'achat')=2,'le vendeur est prévenu : '||v::text);
  -- La suite de la réservation passe par le module d'origine, qui prévient aussi.
@@ -186,7 +186,7 @@ do $$ declare a jsonb; b jsonb; c jsonb; v jsonb; o jsonb; begin
  perform pg_temp.moi(0); v:=pg_temp.t('un',a)->'vendeur'; perform pg_temp.vrai(v->>'note'='5.0' and v->>'n'='1','la note du vendeur se lit : '||v::text);
  -- Modifier : le prix, le stock, le texte ; une question ne devient pas une annonce.
  perform pg_temp.moi(1); perform pg_temp.refuse('modifier',b||'{"px":20000,"total":19000}','prix'); perform pg_temp.t('modifier',b||'{"st":4}'); perform pg_temp.vrai(not (pg_temp.t('un',b)->'post') ? 'mo','changer le stock n’est pas retoucher'); perform pg_temp.t('modifier',b||'{"px":20000,"total":20000,"t":"Boubou brodé, prix baissé"}');
- v:=pg_temp.t('un',b)->'post'; perform pg_temp.vrai(v->>'px'='20000' and v->>'st'='4' and (v->>'mo')::boolean and v->>'t' like '%baissé' and v->>'r'='tenues','modifiée : '||v::text); perform pg_temp.t('modifier',b||'{"st":0}'); perform pg_temp.moi(2); perform pg_temp.refuse('modifier',b||'{"st":9}','42501');
+ v:=pg_temp.t('un',b)->'post'; perform pg_temp.vrai(v->>'nt'='20000' and v->>'px'='20000' and v->>'st'='4' and (v->>'mo')::boolean and v->>'t' like '%baissé' and v->>'r'='tenues','modifiée : '||v::text); perform pg_temp.t('modifier',b||'{"st":0}'); perform pg_temp.moi(2); perform pg_temp.refuse('modifier',b||'{"st":9}','42501');
  perform pg_temp.vrai(position(b->>'id' in pg_temp.ids(pg_temp.t('marche')->'posts'))=0 and pg_temp.t('un',b)->'post'->>'st'='0','épuisée : hors du rayon, toujours lisible'); perform pg_temp.moi(null); delete from turath_private.market_posts where author::text like 'eeeeeeee%'; delete from turath_private.tawfeex_avis;
 end $$;
 

@@ -312,7 +312,7 @@ $$;
 
 -- Les cartes du fil, dans l'ordre demandé. Les champs vides sont omis : une page de fil tient en quelques Ko.
 -- k q question, p partage, a annonce · t titre · x texte · lg coupé · s sujet · v ville · r rayon · e état · px prix · dn à donner · st stock · f fond
--- m photos et voix · am anciennes photos · le date · mo retouchée · j j'aime · n réponses · jm gm sm les gestes du lecteur · mr la meilleure réponse
+-- nt ce que reçoit le vendeur, pour lui seul · m photos et voix · am anciennes photos · le date · mo retouchée · j j'aime · n réponses · jm gm sm les gestes du lecteur · mr la meilleure réponse
 create or replace function turath_private.tawfeex_cartes(p_ids uuid[],u uuid,p_bloques uuid[],p_entier boolean) returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',p.id,'a',p.author,'nom',p.nom,'sv',nullif(p.savant,false),
   'k',case when p.question then 'q' when p.annonce then 'a' else 'p' end,'t',nullif(p.title,''),
@@ -326,7 +326,7 @@ create or replace function turath_private.tawfeex_cartes(p_ids uuid[],u uuid,p_b
   'gm',nullif(exists(select from turath_private.market_reactions r where r.post=p.id and r.actor=u and r.kind='save'),false),
   'sm',nullif(exists(select from turath_private.forum_follows f where f.actor=u and f.author=p.author),false),
   'et',case when p.author=u and p.state<>'published' then p.state end,'co',case when p.author=u then nullif(p.comment,'') end,
-  'pr',case when p.author=u then not p.ouvert end,
+  'pr',case when p.author=u then not p.ouvert end,'nt',case when p.author=u then nullif(p.net,0) end,
   'mr',case when p.reponses>0 and not p.annonce and not p_entier then (select jsonb_strip_nulls(jsonb_build_object('id',b.id,'a',b.author,'nom',b.nom,'sv',nullif(b.savant,false),
     'x',nullif(left(b.body,220),''),'vx',(select (m->>'s')::int from jsonb_array_elements(b.medias) m where m->>'t'='v' limit 1),'u',nullif(b.utiles,0),'ch',nullif(b.chosen,false)))
    from turath_private.tawfeex_reponses b where b.post=p.id and (u is not null or b.ouvert) and b.author<>all(p_bloques)

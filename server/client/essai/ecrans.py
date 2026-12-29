@@ -15,7 +15,7 @@ TELEPHONE = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, 
 class Ecrans:
     def __init__(self, s, monde, fichiers=None, base=APPLICATION, avec=None):
         """fichiers : un dossier déjà emballé ; sans lui, Tawfeex est assemblé pour l'application ou pour le site, selon l'adresse. avec : le navigateur déjà ouvert par un autre."""
-        self.s, self.monde, self.base, self.erreurs, self.dehors = s, monde, base, [], []
+        self.s, self.monde, self.base, self.erreurs, self.dehors, self.refus = s, monde, base, [], [], []
         self.f = {f.name: f.read_text(encoding='utf-8') for f in Path(fichiers).iterdir()} if fichiers else assembler(maison='/actions/bibliotheque' if base == APPLICATION else '../', partage=PARTAGE)
         self.serveur = re.search(r'"url":"(https://[a-z0-9]+[.]supabase[.]co)"', self.f['community-config.mjs'])[1]
         self.pw = None if avec else sync_playwright().start()
@@ -25,13 +25,15 @@ class Ecrans:
         r = route.request
         v = urlparse(r.url)
         u = r.url.split('?')[0].split('#')[0]
-        if u.startswith(self.serveur + '/'):
+        if u.startswith(self.serveur + '/') and not r.is_navigation_request():
             if r.method == 'OPTIONS': return route.fulfill(status=204, headers=self.entetes)
             panne = self.s.panne and self.s.panne(r.method, v.path)
+            if panne == 'coupure': return route.abort('internetdisconnected')
             if panne: return route.fulfill(status=panne, headers={**self.entetes, 'content-type': 'application/json'}, body='{}')
             corps = r.post_data_buffer or b''
             code, sorte, rendu = self.s.repondre(r.method, v.path, parse_qsl(v.query), r.headers, corps)
             self.s.appels.append((r.method, v.path, corps[:4000], len(rendu)))
+            if code >= 400: self.refus.append(f'{code} {r.method} {v.path} {corps[:160].decode(errors="replace")} → {rendu[:200].decode(errors="replace")}')
             return route.fulfill(status=code, headers={**self.entetes, 'content-type': sorte}, body=rendu)
         nom = u.removeprefix(self.base) or 'index.html'
         if u.startswith(self.base) and nom in self.f:

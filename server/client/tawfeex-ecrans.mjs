@@ -28,8 +28,6 @@ export function poserEcrans(t){
  t.oublierMoi=()=>{compte=null;enCours=null;tenus.clear();comparer.clear()};
  const marge=net=>Math.floor((net*(compte?.bp||0)*2+10000)/20000),total=net=>net+marge(net);
  const directe=px=>compte?.policy==='instant'||compte?.policy==='notes'&&!px;
- // Le prix du vendeur retrouvé d'après le prix affiché, quand la règle de marge n'a pas changé depuis.
- function net(px){let n=Math.floor(px/(1+(compte?.bp||0)/10000));for(n=Math.max(0,n-2);n<=px;n++){const v=total(n);if(v===px)return n;if(v>px)return null}return null}
  const pour=bp=>String(bp/100).replace('.',',')+' %';
 
  // ---- Une liste qui s'allonge ---- charger(suite) rend {l,suite} ; « zone » reçoit les éléments.
@@ -157,8 +155,8 @@ export function poserEcrans(t){
     h('div',{class:'dit'},texte('h1','',c.t),h('p',{class:'prix'},R.prix(c),c.px?h('small',{},' '+R.euros(c.px)):null))].filter(Boolean));
    grande.querySelector('.album')?.addEventListener('click',x=>{const k=x.target.closest('.case');if(k)agrandir(c,[...k.parentNode.children].filter(y=>y.matches('.case')).indexOf(k))});
    const s=v?.vendeur,parole=(c.m||[]).find(f=>f.t==='v');
-   fiche.replaceChildren(...[etat(c)?h('div',{class:'marges'},etat(c)):null,
-    seul()&&c.et==='offer'?h('p',{class:'prudence'},icone('etiquette'),h('span',{},'L’équipe propose d’afficher '+R.prix(c)+(c.pr?', dont '+R.francs(c.pr)+' pour toi':'')+'. Rien n’est en ligne sans ton accord.')):null,
+   fiche.replaceChildren(...[c.et&&c.et!=='offer'?h('div',{class:'marges'},etat(c)):null,
+    c.et==='offer'?h('p',{class:'prudence'},icone('etiquette'),h('span',{},h('b',{},R.SITUATIONS.offer),h('br'),'L’équipe propose d’afficher '+R.prix(c)+(c.nt?', dont '+R.francs(c.nt)+' pour toi':'')+'. Rien n’est en ligne sans ton accord.')):null,
     h('div',{class:'faits'},e?h('div',{},h('b',{},e),h('small',{},'état')):h('div',{},h('b',{},rayonDe(c)[0]),h('small',{},'rayon')),h('div',{},h('b',{dir:'auto'},c.v||'À préciser'),h('small',{},'lieu')),h('div',{},h('b',{},reste()?String(c.st):'Épuisé'),h('small',{},reste()?(c.st>1?'disponibles':'disponible'):'pour l’instant'))),
     c.x?texte('p','corps',c.x):null,parole?h('div',{class:'marges'},voixLigne(parole,'Écouter le vendeur')):null,c.am&&!c.m?bt([icone('photo'),'Voir les photos'],(x,b)=>t.anciennes(c,b),'puce marges'):null,
     h('div',{class:'vendeur'},bt(img(A.embleme(c.a,c.nom),'em'),()=>t.profil(c.a),'rien',{'aria-label':'Page de '+c.nom,tabindex:'-1'}),bt([h('b',{},h('span',{dir:'auto'},c.nom),c.sv?sceau():null),h('small',{},s?s.annonces>1?R.pluriel(s.annonces,'annonce')+' en vente':'Publiée '+(/^\d/.test(R.depuis(c.le))?'il y a ':'')+R.depuis(c.le):'…')],()=>t.profil(c.a,'etal'),'rien nom'),
@@ -272,8 +270,7 @@ export function poserEcrans(t){
  };
  t.modifier=async c=>{
   const v=await lire('un',{id:c.id});if(v.absent)throw Error('Cette publication n’est plus là.');c=recevoir(v.post);await chargerMoi();
-  const prix=c.px?net(c.px):null;
-  return t.publier({edit:c,b:{...neuf(),k:c.k,texte:R.uni(c.t,c.x),titre:c.t||'',detail:c.x||'',s:c.s||'',v:c.v||'',r:c.r||'divers',e:c.e||'',px:c.px?String(prix??c.px):'',dn:!!c.dn,st:c.st||1,f:c.f||0,ton:R.encre(c),decor:R.decor(c),pieces:(c.m||[]).map(d=>({t:d.t,s:d.s,o:d.o,url:o.api().adresse(d.t==='f'?d.a:d.p),depot:d,depuis:true}))}});
+  return t.publier({edit:c,b:{...neuf(),k:c.k,texte:R.uni(c.t,c.x),titre:c.t||'',detail:c.x||'',s:c.s||'',v:c.v||'',r:c.r||'divers',e:c.e||'',px:c.nt||c.px?String(c.nt||c.px):'',dn:!!c.dn,st:c.st||1,f:c.f||0,ton:R.encre(c),decor:R.decor(c),pieces:(c.m||[]).map(d=>({t:d.t,s:d.s,o:d.o,url:o.api().adresse(d.t==='f'?d.a:d.p),depot:d,depuis:true}))}});
  };
  function composer(b,x){
   t.oterPages('publier');const edit=x.edit||null,p=page('publier',edit?'Modifier':'Écrire'),el=p.el;if(x.k)b.k=x.k;if(x.s)b.s=x.s;
@@ -528,6 +525,7 @@ export function poserEcrans(t){
   function peindre(){
    const mot=q.value.trim(),plein=!!(mot||s);accueil.hidden=plein;sortes.hidden=!plein;pied.hidden=!plein;
    sortes.replaceChildren(...[...[['','Tout'],['q','Questions'],['p','Partages'],['a','Annonces']].map(([v,nom])=>pastille('',nom,()=>{k=v;peindre();return recharger()},v===k,{'aria-pressed':String(v===k)})),s?pastille('fermer',s,()=>{s='';peindre();return recharger()},true,{'aria-label':'Retirer le sujet '+s}):null,moi()&&k!=='p'?pastille('cloche','Créer une alerte',()=>t.alerte({a:'books',q:'questions'}[k]||'feed',mot,s)):null].filter(Boolean));
+   requestAnimationFrame(()=>sortes.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'}));
    if(!plein){
     const r=m.recherches();
     accueil.replaceChildren(...[r.length?h('div',{},h('div',{class:'titre-ligne'},h('h2',{},'Récemment'),bt('Effacer',()=>{m.oublier();peindre()},'rien effacer')),h('div',{class:'rangee large'},r.map(x=>pastille('horloge',x,()=>{q.value=x;return lancer()})))):null,h('h2',{},'Explorer un sujet'),h('div',{class:'grille-arches'},Object.entries(R.SUJETS).filter(([x])=>x!=='Autre').map(([x,[ico,ton]])=>bt([img(A.arche(ton,ico),'ar'),h('span',{},x)],()=>{s=x;peindre();return recharger()},'theme'))),bt([icone('famille'),'Voir l’annuaire des membres'],()=>t.annuaire(),'puce large')].filter(Boolean));

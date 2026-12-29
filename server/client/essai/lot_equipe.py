@@ -1,0 +1,67 @@
+"""L'équipe : authentificateur et code, règles et marge, annonces à valider, contenus signalés, santé, catalogue des wirds, invitations, accès et demandes."""
+import re, tempfile
+from pathlib import Path
+
+# Le modèle que la console montre : un fichier de wird toujours valable.
+MODELE = re.search(r'export const MODEL=`(.*?)`', (Path(__file__).resolve().parents[1] / 'wird-file.mjs').read_text(encoding='utf-8'), re.S)[1]
+
+
+def jouer(lot):
+    s, ids, P = lot.s, lot.ids, lot.P
+    equipe = lambda action, **d: s.rpc('tawfeex', {'p_action': action, 'p_data': d}, ids['equipe'], 'aal2')
+    nouvelle = lambda qui, **d: lot.rpc(qui, 'publier', droits=True, **d)['id']
+
+    # ---- La première fois : associer un authentificateur, sans jamais montrer la clé d'office ----
+    s.facteurs[ids['equipe']] = []
+    v = lot.ouvrir('equipe'); p = v.p; v.onglet('moi'); v.toucher('.e-moi >> text=Règles et marge'); v.attendre('main >> text=Associer un authentificateur')
+    v.toucher('main >> text=Créer une nouvelle association'); v.attendre('main >> text=Associer TURÂTH'); assert v.nb('main .mfa-secret') == 0 and v.nb('main .mfa-qr') == 0
+    v.toucher('main >> text=Afficher le QR code privé'); v.attendre('main img.mfa-qr'); v.toucher('main >> text=Afficher la clé de saisie manuelle'); assert v.lu('main .mfa-secret'); v.controler('associer')
+    v.toucher('main >> text=Masquer maintenant'); assert v.nb('main .mfa-secret') == 0 and v.nb('main .mfa-qr') == 0; v.photo('association-masquee')
+    lot.refuser(r'^422 POST /auth/v1/factors/'); v.ecrire('main [name=code]', '000000'); v.toucher('main >> text=Ouvrir l’administration'); v.attendre('main .inline-error >> text=n’a pas été accepté'); v.controler('mauvais-code')
+    v.ecrire('main [name=code]', '123456'); v.toucher('main >> text=Ouvrir l’administration')
+
+    # ---- Le code ouvre l'écran demandé : règles et marge ----
+    v.attendre('.e-liste >> text=Mise en ligne'); v.toucher('.e-liste >> text=Annonces relues avant'); v.ecrire('.e-liste [aria-label="Marge en pourcentage"]', '10'); v.attendre('.e-liste .calcul >> text=/5.500/'); v.photo('regles'); v.toucher('.e-liste >> text="Enregistrer"'); v.dit('Règles enregistrées')
+    # Une membre propose une annonce : le prix affiché avec la marge, puis la relecture.
+    m = lot.ouvrir('mariama'); q = m.p; m.onglet('publier'); m.toucher('.sortes button:nth-child(3)'); m.ecrire('.e-publier [aria-label="Titre de l’annonce"]', 'Lampe de lecture'); m.toucher('.e-publier .cases >> text=Artisanat'); m.toucher('.e-publier .cases >> text=Bon état'); m.ecrire('.e-publier [aria-label="Ton prix en francs CFA"]', '8000')
+    m.attendre('.e-publier .calcul >> text=/marge de TURÂTH de 10/'); m.attendre('.e-publier .calcul >> text=/8.800/'); m.controler('marge'); m.toucher('.outils .publier'); m.dit('Bien reçu. L’équipe relit avant de mettre en ligne'); lampe = lot.rpc('mariama', 'fil', mode='miens', n=1)['posts'][0]['id']
+    assert lampe not in [x['id'] for x in lot.rpc('awa', 'marche', n=24)['posts']], 'rien en ligne sans relecture'
+    refusee = nouvelle('mariama', k='a', t='Annonce trop vague', r='divers', e='bon', px=1000, st=1, v='Dakar', total=1100); assert nouvelle('awa', k='p', x='Un partage reste publié tout de suite.', t='')
+    v.accueil(); v.onglet('moi'); v.toucher('.e-moi >> text=À valider'); v.attendre('.e-liste .relire:has-text("Lampe de lecture")'); v.photo('a-valider')
+    v.ecrire('.e-liste .relire:has-text("Lampe de lecture") [aria-label^="Marge"]', '500'); v.toucher('.e-liste .relire:has-text("Lampe de lecture") >> text=Proposer ce prix'); v.dit('Validé')
+    v.toucher('.e-liste .relire:has-text("Annonce trop vague") >> text="Refuser"'); v.attendre('text=Écris le motif du refus'); v.ecrire('.e-liste .relire:has-text("Annonce trop vague") [aria-label="Motif du refus"]', 'Ajoute une photo et décris l’article.'); v.toucher('.e-liste .relire:has-text("Annonce trop vague") >> text="Refuser"'); v.dit('Refusé'); v.attendre('.e-liste >> text=Rien à valider')
+    # Elle accepte le prix proposé ; le refus lui dit pourquoi.
+    q.evaluate('x => window.turathOuvre(x)', lampe); m.attendre('.e-annonce >> text=L’équipe propose d’afficher'); assert '8 500' in m.lu('.e-annonce .prix').replace('\u202f', ' ').replace('\xa0', ' '); m.photo('prix-propose'); m.toucher('.e-annonce .quai >> text=Accepter ce prix'); m.dit('Ton annonce est en ligne'); assert lampe in [x['id'] for x in lot.rpc('awa', 'marche', n=24)['posts']]
+    q.evaluate('x => window.turathOuvre(x)', refusee); m.attendre('.e-annonce >> text=Ajoute une photo et décris'); m.controler('refusee'); m.quitter()
+    s.rpc('community_forum', {'p_action': 'configure', 'p_data': {'policy': 'instant', 'basis_points': 0}}, ids['equipe'], 'aal2')
+
+    # ---- Ce que les membres signalent : garder, ou masquer avec un motif que l'auteur lit ----
+    reponse = next(x for x in lot.rpc('awa', 'un', id=P['humide'])['reponses'] if x['a'] == ids['fatou'])['id']
+    lot.rpc('khady', 'signaler', quoi='post', id=P['soir'], motif='Contenu choquant'); lot.rpc('khady', 'signaler', quoi='reponse', id=reponse, motif='Fausse information'); lot.rpc('awa', 'signaler', quoi='post', id=P['theme'], motif='Publicité ou arnaque')
+    v.retour(); v.toucher('.e-moi >> text=À relire'); v.attendre('.e-liste .relire >> nth=2'); v.photo('a-relire')
+    v.toucher('.e-liste .relire:has-text("Contenu choquant") >> text=Garder'); v.dit('Gardé en ligne'); assert not lot.rpc(None, 'un', id=P['soir']).get('absent')
+    v.ecrire('.e-liste .relire:has-text("Publicité") [aria-label="Motif lu par l’auteur"]', 'Une publicité n’a pas sa place ici.'); v.toucher('.e-liste .relire:has-text("Publicité") >> text=Masquer'); v.dit('Masqué'); assert lot.rpc(None, 'un', id=P['theme']).get('absent')
+    v.toucher('.e-liste .relire:has-text("Fausse information") >> text=Masquer'); v.attendre('.e-liste >> text=Rien à relire'); v.controler('rien-a-relire')
+    a = lot.ouvrir('sokhna'); a.p.evaluate('x => window.turathOuvre(x)', P['theme']); a.attendre('.e-discussion >> text=Une publicité n’a pas sa place ici'); a.photo('masquee-pour-l-auteur'); a.quitter()
+    # Épingler, réservé à l'équipe.
+    p.evaluate('x => window.turathOuvre(x)', P['humide']); v.toucher('.e-discussion [aria-label="Options de la publication"]'); v.toucher('dialog[open] >> text=Épingler'); v.dit('Épinglé pour sept jours'); assert lot.rpc(None, 'accueil', n=8)['posts'][0]['id'] == P['humide']
+    v.toucher('.e-discussion [aria-label="Options de la publication"]'); v.toucher('dialog[open] >> text=Ne plus épingler'); v.vrai("() => !document.querySelector('dialog[open]')")
+
+    # ---- La santé : ce qui se remplit, et les fichiers qui ne servent plus ----
+    v.accueil(); v.onglet('moi'); v.toucher('.e-moi >> text=Santé de Tawfeex'); v.attendre('.e-liste .verdict'); v.attendre('.e-liste .jauge >> nth=2'); v.photo('sante')
+    d = equipe('sante'); assert d['comptes'] >= len(ids); v.retour()
+
+    # ---- La console : les wirds du catalogue ----
+    dossier = Path(tempfile.mkdtemp()); bon, faux = dossier / 'wird.txt', dossier / 'autre.txt'; bon.write_text(MODELE, encoding='utf-8'); faux.write_text('Une liste de courses\n', encoding='utf-8')
+    v.toucher('.e-moi >> text=Console d’administration'); v.attendre('main >> text=Wirds publiés'); v.photo('console'); v.toucher('main >> text=Voir le modèle de fichier'); v.attendre('main .wird-model >> text=Modèle de fichier TURÂTH')
+    entree = p.locator('main .card:has-text("Wirds publiés") input[type=file] >> nth=0'); entree.set_input_files(faux); v.attendre('main .inline-error, #notice:not(:empty)'); assert v.nb('main >> text=APERÇU AVANT PUBLICATION') == 0
+    entree.set_input_files(bon); v.attendre('main >> text=APERÇU AVANT PUBLICATION'); v.attendre('main >> text=Nom du wird'); v.controler('apercu-wird'); v.toucher('main .card:has-text("APERÇU") >> text="Enregistrer"'); v.dit('Wird publié'); assert [x['title'] for x in s.rpc('community_wirds', {'p_action': 'list', 'p_data': {}}) if x['title'] == 'Nom du wird'] == ['Nom du wird']
+    v.toucher('main >> text=Repasser en brouillon'); v.dit('Wird retiré du catalogue'); v.toucher('main .stack >> text="Supprimer"'); v.feuille('Supprimer « Nom du wird »'); v.controler('supprimer-wird'); v.toucher('dialog[open] .danger'); v.dit('Wird supprimé')
+
+    # ---- Invitations, accès, journal, demandes ----
+    v.toucher('main >> text=Créer une invitation'); v.attendre('main >> text=Transmets ce code en privé'); v.toucher('main .stack >> text=Révoquer'); v.feuille('Révoquer cette invitation'); v.toucher('dialog[open] .danger'); v.attendre('main .tag >> text=Révoquée')
+    v.ecrire('main .card:has-text("Accès des membres") [name=query]', 'Abdou'); v.toucher('main .card:has-text("Accès des membres") form [type=submit]'); v.vrai("() => [...document.querySelectorAll('main .stack h3')].filter(x=>/Abdou/.test(x.textContent)).length===1&&[...document.querySelectorAll('main .stack .danger,main .stack button')].filter(x=>x.textContent==='Suspendre').length===1")
+    v.toucher('main .stack >> text=Suspendre'); v.feuille('Suspendre cet accès'); v.photo('suspendre'); v.toucher('dialog[open] .danger'); v.attendre('main .tag >> text=Suspendu'); assert int(s.psql(f"select count(*) from turath_private.community_members where user_id='{ids['abdou']}' and revoked_at is not null")) == 1
+    v.toucher('main .stack >> text=Rétablir'); v.toucher('dialog[open] >> text="Rétablir"'); v.vrai("() => ![...document.querySelectorAll('main .tag')].some(x=>x.textContent==='Suspendu')")
+    s.rpc('request_account_removal', {}, ids['lamine']) if s.psql("select count(*) from pg_proc where proname='request_account_removal'") != '0' else None
+    v.toucher('main >> text=Afficher les demandes'); v.controler('demandes'); v.quitter()
