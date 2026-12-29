@@ -5,7 +5,8 @@
   fiche/  les mêmes sous une courte légende, 1080 × 1920, et le visuel d'en-tête de 1024 × 500 ;
   tablette/  les mêmes écrans sur une tablette tenue en largeur, 1920 × 1080.
 Rien n'est dessiné à la main : chaque écran est celui de l'application, ouverte à la taille d'un téléphone, avec des données d'exemple
-(une ville, un Kamil en cours). Les polices sont celles de la machine : pour une image fidèle à un téléphone Android, lance ce programme
+(une ville, un Kamil en cours, les comptes d'exemple de Tawfeex). Tawfeex se joue sur ses vraies fonctions, dans une base locale jetable :
+règle TAWFEEX_PG comme pour ses essais (server/client/README.md) ; sans elle, ses deux images ne se font pas, et le programme le dit. Les polices sont celles de la machine : pour une image fidèle à un téléphone Android, lance ce programme
 avec FONTCONFIG_FILE réglé sur Roboto, Noto Serif et Noto Naskh Arabic.
 
 Les règles de Google Play que ces images respectent : PNG sans transparence, 9:16, 1080 px au moins de large ; une légende qui tient
@@ -120,7 +121,21 @@ def apprendre(page):
     attendre(page, "/Que veux-tu apprendre/.test(document.querySelector('#main').innerText)")
 
 
-# L'ordre est celui de la fiche : les huit premières images sont celles que le Play Store affiche pour un téléphone.
+# ---- Tawfeex : ses écrans s'ouvrent à part, sur ses vraies fonctions, avec les seuls comptes d'exemple ----
+def cahier(v):
+    """Une page du cahier : la veillée du dahira."""
+    v.toucher('[aria-label="Le cahier du jour, une page à la fois"]')
+    v.attendre('.e-defiler .folio.plein')
+
+
+def etals(v):
+    """Le Marché : ses rayons sur une tablette, deux rangées d'annonces sur un téléphone."""
+    v.onglet('marche')
+    v.attendre('.e-marche .tuile')
+    v.vrai("""() => {const e=document.querySelector('.e-marche'),y=e.querySelector('.tuile').getBoundingClientRect().top;if(innerHeight>innerWidth)e.scrollTop+=y-24;return true}""")
+
+
+# L'ordre est celui de la fiche : le Play Store garde huit images pour un téléphone, les huit premières.
 SCENES = [
     ('accueil', accueil, 'Ta journée, du Fajr à l’Isha'),
     ('coran', coran, 'Le Coran, verset par verset'),
@@ -128,11 +143,16 @@ SCENES = [
     ('prieres', prieres, 'Les heures de prière de ta ville'),
     ('qibla', qibla, 'La Qibla, où que tu sois'),
     ('kamil', kamil, 'Le Khatm Kamil du dahira'),
+    ('tawfeex', cahier, 'Tawfeex : demande, partage, trouve'),
+    ('marche', etals, 'Le Marché : livres, tenues, artisanat'),
     ('calendrier', calendrier, 'Les temps forts de l’année'),
     ('patrimoine', patrimoine, 'Les maîtres soufis, leurs vies'),
     ('apprendre', apprendre, 'Apprendre un passage par cœur'),
     ('direct', direct, 'Suivre une récitation'),
 ]
+
+TAWFEEX = {'tawfeex', 'marche'}
+VEILLEE = '00000000-0000-4000-8001-000000000210'  # « Notre premier Kamil en une soirée » (community-tawfeex-exemples.sql)
 
 CADRE = """<!doctype html><meta charset="utf-8"><style>
 html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0f3229}
@@ -169,6 +189,43 @@ def etoile():
     return 'M' + ' L'.join(f'{x:.2f},{y:.2f}' for x, y in points) + ' Z M232,256 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0 Z'
 
 
+def legender(navigateur, image, texte, cible):
+    feuille = navigateur.new_page(viewport=dict(width=1080, height=1920))
+    feuille.set_content(remplir(CADRE, LEGENDE=LEGENDE, ECRAN=ECRAN, HAUT=ECRAN * HAUT // LARGE, TEXTE=texte, IMAGE='data:image/png;base64,' + base64.b64encode(image).decode()))
+    feuille.evaluate('document.fonts.ready')
+    feuille.screenshot(path=cible)
+    feuille.close()
+
+
+TAILLES = (('brut', LARGE, HAUT, ECHELLE), ('fiche', LARGE, HAUT, ECRAN / LARGE), ('tablette', *TABLETTE))
+
+
+def tawfeex_en_images(sortie, scenes):
+    """Les écrans de Tawfeex : une base locale jetable, les seuls comptes d'exemple, et la veillée en première page du cahier."""
+    sys.path.insert(0, str(ICI.parent / 'client' / 'essai'))
+    import tempfile
+    from parcours import Lot
+    lot = Lot('fiche', tempfile.mkdtemp())
+    try:
+        lot.s.exemples()
+        lot.s.psql(f"delete from turath_private.market_posts where not turath_private.tawfeex_exemple(author); update turath_private.market_posts set created=now() where id='{VEILLEE}'")
+        for rang, nom, scene, texte in scenes:
+            for dossier, large, haut, echelle in TAILLES:
+                v = lot.ouvrir(theme='dark', viewport={'width': large, 'height': haut}, device_scale_factor=echelle)
+                scene(v)
+                pose(v.p)
+                v.controler(nom)
+                if dossier == 'fiche':
+                    legender(lot.e.nav, v.p.screenshot(), texte, sortie / dossier / f'{rang:02d}-{nom}.png')
+                else:
+                    v.p.screenshot(path=sortie / dossier / f'{rang:02d}-{nom}.png')
+                v.quitter()
+            print('PASS', f'{rang:02d}-{nom}.png', '·', texte, flush=True)
+    finally:
+        defauts = lot.bilan()
+    assert not defauts, defauts
+
+
 def main(construction, sortie, seules=None):
     page_livree = (Path(construction) / 'dist').resolve()
     assert (page_livree / 'index.html').is_file(), page_livree
@@ -187,10 +244,10 @@ def main(construction, sortie, seules=None):
     with sync_playwright() as pw:
         navigateur = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
         for rang, (nom, scene, texte) in enumerate(SCENES, 1):
-            if seules and nom not in seules:
+            if nom in TAWFEEX or seules and nom not in seules:
                 continue
             fichier = f'{rang:02d}-{nom}.png'
-            for dossier, large, haut, echelle in (('brut', LARGE, HAUT, ECHELLE), ('fiche', LARGE, HAUT, ECRAN / LARGE), ('tablette', *TABLETTE)):
+            for dossier, large, haut, echelle in TAILLES:
                 cadre = navigateur.new_context(viewport=dict(width=large, height=haut), locale='fr-FR', timezone_id='Africa/Dakar',
                                                service_workers='block', has_touch=True, device_scale_factor=echelle)
                 page = cadre.new_page()
@@ -211,12 +268,7 @@ def main(construction, sortie, seules=None):
                 if dossier != 'fiche':
                     page.screenshot(path=sortie / dossier / fichier)
                 else:
-                    image = 'data:image/png;base64,' + base64.b64encode(page.screenshot()).decode()
-                    feuille = navigateur.new_page(viewport=dict(width=1080, height=1920))
-                    feuille.set_content(remplir(CADRE, LEGENDE=LEGENDE, ECRAN=ECRAN, HAUT=ECRAN * HAUT // LARGE, TEXTE=texte, IMAGE=image))
-                    feuille.evaluate('document.fonts.ready')
-                    feuille.screenshot(path=sortie / 'fiche' / fichier)
-                    feuille.close()
+                    legender(navigateur, page.screenshot(), texte, sortie / dossier / fichier)
                 cadre.close()
             print('PASS', fichier, '·', texte, flush=True)
         if not seules or 'entete' in seules:
@@ -226,6 +278,12 @@ def main(construction, sortie, seules=None):
             feuille.screenshot(path=sortie / 'fiche' / 'visuel-en-tete-1024x500.png')
             print('PASS visuel d’en-tête', flush=True)
         navigateur.close()
+
+    siennes = [(rang, nom, scene, texte) for rang, (nom, scene, texte) in enumerate(SCENES, 1) if nom in TAWFEEX and (not seules or nom in seules)]
+    if siennes and os.environ.get('TAWFEEX_PG'):
+        tawfeex_en_images(sortie, siennes)
+    elif siennes:
+        print('NON FAIT : sans TAWFEEX_PG, les images de Tawfeex ne sont pas prises.', flush=True)
 
     # Ce que Google Play exige d'une image : PNG sans transparence, aux bonnes dimensions.
     from PIL import Image
