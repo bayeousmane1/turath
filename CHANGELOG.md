@@ -398,6 +398,7 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Dollu et Distribution, chez les invités : une coupure de réseau s'affiche, et le nom déjà écrit reste dans son champ quand les chiffres changent.
 - Séance de dahira : une séance passée n'est plus annoncée « En ce moment », et ne propose plus l'agenda. Si la réponse se perd pendant la création du lien, l'heure et le lieu corrigés ensuite arrivent bien aux invités. Les pages des invités vouvoient partout.
 - Messages plus utiles quand le micro est refusé, quand les fichiers de la récitation manquent, ou quand un livre EPUB contient une adresse mal écrite.
+- Téléphones à petite mémoire : quand Android reprend la mémoire de la page, elle se rouvre seule là où l'on était. Avant, toute l'application se fermait. Tawfeex se rouvre de la même façon.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.

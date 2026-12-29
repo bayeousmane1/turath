@@ -1,6 +1,6 @@
 """L'APK à essayer, sur un Android 15 simulé et jetable. Installé par-dessus le précédent, il garde tout : verset, livre, ville, rappels ; et l'on peut
 revenir au précédent, sans rien perdre non plus. « TURÂTH Essai », lui, s'installe à côté et ne touche à rien. Puis chaque passage entre la page et
-Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, catalogue des wirds, Tawfeex. Ni compte, ni réseau, ni son ;
+Android sert une fois : fichier choisi, écoute, PDF, essai d'un rappel, sauvegarde, catalogue des wirds, Tawfeex, moteur web arrêté. Ni compte, ni réseau, ni son ;
 le réseau ne s'ouvre qu'une fois, pour lire Tawfeex comme n'importe quel visiteur.
 Usage : python3 server/device-test/tablet.py nouveau.apk [précédent.apk] [TURATH-Essai.apk]   (jamais sur un appareil réel)"""
 import base64
@@ -413,6 +413,50 @@ def cercle():
     print('PASS Tawfeex sans compte ni réseau : onglets, brouillon gardé, feuille d’entrée, écran tourné, retour pas à pas', flush=True)
 
 
+def moteur_arrete():
+    """Quand la mémoire manque, Android arrête le moteur qui dessine les pages. TURÂTH reste ouvert, et la page revient seule là où l'on était."""
+    def arreter():
+        lignes = [l.split() for l in shell('ps', '-A', '-o', 'PID,NAME').splitlines() if 'sandboxed_process' in l]
+        assert lignes, 'Aucun moteur web en marche'
+        shell('su', '0', 'kill', '-9', *(l[0] for l in lignes))
+
+    def reste(quoi, sinon):
+        affiche(quoi, sinon)
+        assert shell('pidof', PAQUET) == application, 'L’application s’est fermée avec son moteur web'
+    couper()
+    revenir()
+    aller('Mes livres')
+    affiche('LIVRE-ESSAI')
+    application = shell('pidof', PAQUET)
+    assert application, 'TURÂTH ne tourne pas'
+    arreter()
+    reste('LIVRE-ESSAI', 'La page ouverte ne revient pas')
+    # Pendant que l'on est ailleurs : la page attend le retour. Deux arrêts trop proches ramèneraient à l'accueil.
+    time.sleep(31)
+    shell('input', 'keyevent', 'KEYCODE_HOME')
+    time.sleep(1)
+    arreter()
+    time.sleep(2)
+    shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
+    au_premier_plan('MainActivity')
+    reste('LIVRE-ESSAI', 'Au retour, la page ouverte ne revient pas')
+    # Tawfeex, et la page qui attend derrière lui.
+    time.sleep(31)
+    toucher('Accueil')
+    toucher('Tawfeex')
+    au_premier_plan('CommunityActivity')
+    affiche('Pour toi')
+    arreter()
+    reste('Pour toi', 'Tawfeex ne revient pas')
+    au_premier_plan('CommunityActivity')
+    retour()
+    au_premier_plan('MainActivity')
+    assert accueil(12), 'Derrière Tawfeex, la page ne revient pas'
+    assert shell('pidof', PAQUET) == application, 'L’application s’est fermée avec son moteur web'
+    capture('11-Moteur-reparti')
+    print('PASS moteur web arrêté par Android : la page revient où l’on était, ouverte, en arrière-plan et derrière Tawfeex', flush=True)
+
+
 def exemples():
     """Avec le réseau, comme un visiteur : la voix d'un compte d'exemple se lit, un doigt sur l'onde l'avance au lieu de la reprendre au début, et le film se lit."""
     def ouvrir(n, titre):
@@ -587,7 +631,7 @@ try:
     assert 'DEBUGGABLE' not in drapeaux and 'TEST_ONLY' not in drapeaux, drapeaux
     lancer()
     retrouver()
-    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, exemples, sans_panne, tailles, sans_panne):
+    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, moteur_arrete, exemples, sans_panne, tailles, sans_panne):
         passage(faire)
     assert not rates, ' ; '.join(rates)
 finally:

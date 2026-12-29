@@ -34,6 +34,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -203,6 +204,24 @@ public class CommunityActivityTest {
         ouvrir(null);assertFalse("un lien, téléphone en clair",sombre());
         RuntimeEnvironment.setQualifiers("+night");ouvrir(null);assertTrue("un lien, téléphone en sombre",sombre());
         ouvrir(new Intent().putExtra("nuit",false));assertFalse("TURÂTH choisit avant le téléphone",sombre());
+    }
+
+    /** Android arrête le moteur qui dessine la page ; l'écran qui est là ensuite. */
+    private void arreterLeMoteur(){assertTrue("l'application resterait ouverte",shadowOf(w).getWebViewClient().onRenderProcessGone(w,null));shadowOf(Looper.getMainLooper()).idle();}
+    private boolean rouvert(){CommunityActivity avant=a;a=c.get();w=trouver(a.getWindow().getDecorView(),WebView.class);return a!=avant;}
+    @Test public void leMoteurArreteParAndroidRouvreTawfeexSeul(){
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(2));
+        ouvrir(new Intent(Intent.ACTION_VIEW,Uri.parse("org.turath.cercle://auth?code=abc-123")).putExtra("nuit",true));charger(true);
+        assertEquals("window.turathOAuth&&turathOAuth(\"code=abc-123\")",dernier());
+        // À l'écran : la page se rouvre tout de suite, dans son thème, et ne reçoit pas une seconde fois ce que le lien apportait.
+        arreterLeMoteur();assertTrue(rouvert());assertTrue(sombre());
+        assertEquals(ICI+"/assets/community/index.html",shadowOf(w).getLastLoadedUrl());charger(true);assertEquals("!!window.turathBack",dernier());
+        // Pendant que l'on est ailleurs : elle attend le retour.
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(31));c.pause().stop();
+        arreterLeMoteur();assertFalse("rien ne se charge derrière une autre application",rouvert());assertFalse(a.isFinishing());
+        c.restart().start().resume();shadowOf(Looper.getMainLooper()).idle();assertTrue(rouvert());assertFalse(a.isFinishing());
+        // Deux arrêts de suite : on retrouve TURÂTH, au lieu de tourner en rond.
+        arreterLeMoteur();assertTrue(a.isFinishing());
     }
 
     @Test public void laPageNeParleQuASonServeur(){

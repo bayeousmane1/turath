@@ -280,7 +280,7 @@ public final class CommunityActivity extends Activity {
                 deliver();
             }
             @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
-            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){finish();return true;}
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){engineStopped();return true;}
         });
         web.setWebChromeClient(new WebChromeClient(){
             @Override public void onPermissionRequest(PermissionRequest r){askMicro(r);}
@@ -295,11 +295,26 @@ public final class CommunityActivity extends Activity {
                 return true;
             }
         });
-        loaded=false;receive(getIntent());
+        loaded=false;if(b==null||!b.getBoolean("handed"))receive(getIntent());
         web.loadUrl(ENTRY);
     }
-    @Override public void onPause(){if(web!=null)web.onPause();super.onPause();}
-    @Override public void onResume(){super.onResume();if(web!=null)web.onResume();}
+    /** The web engine stopped, most often because Android took its memory back while the person was elsewhere. Tawfeex opens again by itself, once it is in front.
+     *  A second stop within half a minute leads back to TURÂTH. */
+    private static long stoppedAt;
+    private boolean inFront, stopped, reopening;
+    private void engineStopped(){
+        long now=android.os.SystemClock.elapsedRealtime();
+        boolean again=stoppedAt>0&&now-stoppedAt<30000;stoppedAt=now;alive=false;
+        if(again)finish();else if(inFront)getWindow().getDecorView().post(this::reopen);else stopped=true;
+    }
+    private void reopen(){if(!isFinishing()&&!isDestroyed()){reopening=true;recreate();}}
+    // What a link or a sign-in brought has been handed to the page: once reopened, it is not handed over twice.
+    @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(reopening&&pendingScript==null)b.putBoolean("handed",true);}
+    @Override public void onPause(){inFront=false;if(web!=null)web.onPause();super.onPause();}
+    @Override public void onResume(){
+        super.onResume();inFront=true;if(web!=null)web.onResume();
+        if(stopped){stopped=false;getWindow().getDecorView().post(this::reopen);}
+    }
     @Override public void onDestroy(){
         finishMedia(null);
         if(micro!=null){micro.deny();micro=null;}

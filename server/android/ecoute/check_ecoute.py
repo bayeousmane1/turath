@@ -79,9 +79,9 @@ DEBORDE = """()=>{const l=innerWidth;
  return o.filter(e=>!o.some(x=>x!==e&&e.contains(x))).slice(0,5).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' « '+e.textContent.trim().slice(0,24)+' »')}"""
 
 
-# Les boutons d'une barre du bas que le petit lecteur recouvre.
+# Les boutons d'une barre du bas que le petit lecteur recouvre, parmi ceux qui se voient.
 COUVERTS = """barre=>{const m=document.querySelector('#ec-mini').getBoundingClientRect();
- return [...document.querySelectorAll(barre+' button,'+barre+' a,'+barre+' input')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.bottom>m.top+1&&r.top<m.bottom-1&&r.right>m.left&&r.left<m.right}).map(e=>e.getAttribute('aria-label')||e.textContent.trim())}"""
+ return [...document.querySelectorAll(barre+' button,'+barre+' a,'+barre+' input')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&e.checkVisibility()&&r.bottom>m.top+1&&r.top<m.bottom-1&&r.right>m.left&&r.left<m.right}).map(e=>e.getAttribute('aria-label')||e.textContent.trim())}"""
 
 
 def check_ecoute(browser, route, entry, width, height, capture):
@@ -489,7 +489,7 @@ def check_ecoute(browser, route, entry, width, height, capture):
     p.locator('#ec-mini [data-ec="basculer"]').click()
     attendre("document.querySelector('#ec-mini [data-ec=\"basculer\"]').getAttribute('aria-label')==='Mettre en pause'")
     # Là où l'écran a déjà sa barre en bas, il passe au-dessus d'elle : tous les boutons restent sous le doigt.
-    for fragment, barre in (('oeuvres/essai-route', '.oe-barre'), ('oeuvres/essai-route/caler', '.oe-atelier'), ('oeuvres/essai-route/texte', '.oe-agir'), ('qibla', '.qb-tabs')):
+    for fragment, barre in (('oeuvres/essai-route', '.oe-barre'), ('oeuvres/essai-route/caler', '.oe-barre'), ('oeuvres/essai-route/texte', '.oe-agir'), ('qibla', '.qb-tabs')):
         ouvrir(fragment)
         attendre(f"!!document.querySelector('{barre} button,{barre} a')&&!!document.querySelector('#ec-mini>a')")
         assert not js(COUVERTS, barre), (fragment, js(COUVERTS, barre))

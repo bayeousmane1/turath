@@ -92,10 +92,29 @@ def install(app):
         ('quranVoice.install();','quranVoice.install();libraryExport.install(web);'),
         ('super.onActivityResult(req,result,data);','super.onActivityResult(req,result,data);if(libraryExport.result(req,result,data))return;'),
         ('protected void onDestroy(){','protected void onDestroy(){libraryExport.close();'),
+        ('protected void onResume(){super.onResume();','protected void onResume(){super.onResume();enVue=true;if(pageMorte){pageMorte=false;root.post(this::rouvrir);}'),
+        ('protected void onPause(){','protected void onPause(){enVue=false;'),
+        ('protected void onSaveInstanceState(Bundle b){web.saveState(b);','protected void onSaveInstanceState(Bundle b){if(!parAccueil)web.saveState(b);'),
         ('web.setWebViewClient(new WebViewClient(){','''web.setWebViewClient(new WebViewClient(){
             @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){pageReady=false;}
-            @Override public void onPageFinished(WebView v,String u){pageReady=true;String js=pageWaiting;pageWaiting="";if(!js.isEmpty())v.evaluateJavascript(js,null);}'''),
-        ('    @Override protected void onActivityResult(','''    // Wirds: after a tap in the reader, fetch the catalogue the administration publishes.
+            @Override public void onPageFinished(WebView v,String u){pageReady=true;String js=pageWaiting;pageWaiting="";if(!js.isEmpty())v.evaluateJavascript(js,null);}
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){return moteurArrete();}'''),
+        ('    @Override protected void onActivityResult(','''    // The web engine stopped: short of memory, Android took it back, or it failed. The page alone starts again, where it was;
+    // left unanswered, Android would close the whole app. In the background it waits for the person to come back, so as not to ask for memory again.
+    // A second stop within half a minute reopens at the home page, and after a third one the app closes, as before.
+    private static long arretLe=0;private static int arrets=0;
+    private boolean enVue=false,pageMorte=false,parAccueil=false;
+    private boolean moteurArrete(){
+        long t=android.os.SystemClock.elapsedRealtime();
+        arrets=arretLe>0&&t-arretLe<30000?arrets+1:1;arretLe=t;
+        if(arrets>3)return false;
+        parAccueil=arrets>1;pageReady=false;
+        if(ecoute!=null)ecoute.close();if(qasaid!=null)qasaid.close(); // The sound was in the page: its notification leaves with it.
+        if(enVue)root.post(this::rouvrir);else pageMorte=true;
+        return true;
+    }
+    private void rouvrir(){if(!isFinishing()&&!isDestroyed())recreate();}
+    // Wirds: after a tap in the reader, fetch the catalogue the administration publishes.
     // Read-only calls, to the site and to the server with its public key; nothing about the reader is sent.
     private volatile boolean wirdFetching=false;
     private void wirdCatalog(){
