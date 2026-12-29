@@ -31,6 +31,8 @@ TAWFEEX = ['tawfeex/' + n for n in (*assembler.FICHIERS, 'community-config.mjs')
 # et un son garde ainsi la lecture par morceaux que Safari exige.
 EXEMPLES = 'tawfeex/exemples/'
 RUBRIQUES = ('kamil', 'dollu', 'seance', 'wirds')
+# Les tailles de l'affichage agrandi (voir edition/affichage.js).
+TAILLES = (1.15, 1.3, 1.5)
 TETE = ('<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-title" content="TURÂTH"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
         '<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">'
@@ -100,11 +102,72 @@ def prefixes(css):
     return css
 
 
+def separer(selecteurs):
+    """Coupe une liste de sélecteurs à ses virgules, sauf celles qui sont entre parenthèses ou crochets."""
+    morceaux, debut, dedans = [], 0, 0
+    for n, c in enumerate(selecteurs):
+        dedans += (c in '([') - (c in ')]')
+        if c == ',' and not dedans:
+            morceaux.append(selecteurs[debut:n])
+            debut = n + 1
+    return morceaux + [selecteurs[debut:]]
+
+
+def agrandissement(css):
+    """En affichage agrandi, Safari ne compte pas comme le moteur d'Android, pour qui la feuille est écrite : une part de fenêtre (vw, dvh…)
+    n'y grossit pas avec la page, sauf dans une taille de lettres ; une part de conteneur (cqw), elle, y grossit deux fois dans une taille de
+    lettres ; et un seuil de conteneur s'y compare à la largeur agrandie. Chaque part reçoit donc son facteur, et chaque règle de conteneur
+    une copie par taille, de même poids. ponts.js mesure comment compte le navigateur, puis donne le facteur et la taille ; là où il compte
+    comme Android, et toujours en taille normale, chaque règle vaut ce qu'elle valait."""
+    a_part = r'''url\(\s*"(?:\\.|[^"\\])*"\s*\)|url\(\s*'(?:\\.|[^'\\])*'\s*\)|url\([^)"']*\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@[\w-]+[^{;]*[{;]'''
+    lettres = r'(?<![\w-])(?:font|font-size|line-height):[^;{}]*'
+    fenetre = r'(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:[dsl]?v[wh]|vmin|vmax)\b'
+    conteneur = r'(?<![\w.#-])(?:\d+\.?\d*|\.\d+)cq(?:[wihb]|min|max)\b'
+    # Les mesures gardées sous un nom (--x) et faites de telles parts, directement ou par une autre.
+    nommees, avant = set(), None
+    while avant != nommees:
+        avant = set(nommees)
+        nommees |= {n for n, v in re.findall(r'(--[\w-]+):([^;{}]*)', css) if re.search(fenetre + '|' + conteneur, v) or any(f'var({x})' in v or f'var({x},' in v for x in avant)}
+
+    def lire(m):
+        if m['lettres']:
+            texte = re.sub(conteneur, r'calc(\g<0>/var(--lv-fois,1))', m['lettres'])
+            return re.sub(r'var\((--[\w-]+)\)', lambda v: f'calc({v[0]}/var(--lv-fois,1))' if v[1] in nommees else v[0], texte)
+        return f"calc({m['fenetre']}*var(--lv-fois,1))" if m['fenetre'] else m[0]
+
+    css = re.sub(f'{a_part}|(?P<lettres>{lettres})|(?P<fenetre>{fenetre})', lire, css)
+    assert not re.search(fenetre + r'(?!\*var\(--lv-fois,1\))', re.sub(a_part + '|' + lettres, '', css)), 'une part de fenêtre sans son facteur'
+
+    def regles(corps, marque):
+        assert '@' not in corps and '"' not in corps, corps[:90]
+        sortie = []
+        for selecteurs, valeurs in re.findall(r'([^{}]+)\{([^{}]*)\}', corps):
+            portes = [f'html:where({marque}){s[4:]}' if re.match(r'html(?![\w-])', s) else f':where(html{marque}) {s}' for s in separer(selecteurs.strip())]
+            sortie.append(','.join(portes) + '{' + valeurs + '}')
+        return ''.join(sortie)
+
+    sortie, fin = [], 0
+    for m in re.finditer(r'@container\b([^{]*)\{', css):
+        assert m.start() >= fin, 'une règle de conteneur dans une autre'
+        ouvertes, j = 1, m.end()
+        while ouvertes:
+            ouvertes += (css[j] == '{') - (css[j] == '}')
+            j += 1
+        corps = css[m.end():j - 1]
+        sortie.append(css[fin:m.start()] + f'@container{m[1]}{{{regles(corps, ":not([class*=tw-z])")}}}')
+        for z in TAILLES:
+            seuil = re.sub(r'(\d+(?:\.\d+)?)px', lambda x: f'{float(x[1]) * z:g}px', m[1])
+            assert seuil != m[1], m[1]
+            sortie.append(f'@container{seuil}{{{regles(corps, f".tw-z{round(z * 100)}")}}}')
+        fin = j
+    return ''.join(sortie) + css[fin:]
+
+
 def page_web(page, config, site, base):
     (i, j), (k, l) = blocs(page)
     feuille, script = page[i:j], page[k:l]
     assert jeton(feuille) in page and jeton(script) in page, 'la politique de sécurité de la page ne signe pas sa feuille ou son script'
-    nouvelle = prefixes(feuille + feuille_web(base))
+    nouvelle = prefixes(agrandissement(feuille) + feuille_web(base))
     page = page[:i] + nouvelle + page[j:]
     page = once(page, jeton(feuille), jeton(nouvelle))
     # La zone d'affichage reste celle de l'application Android : Safari garde alors lui-même le contenu hors de l'encoche et de la barre du bas.

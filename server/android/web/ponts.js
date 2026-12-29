@@ -12,6 +12,27 @@ const installee=()=>navigator.standalone===true||matchMedia('(display-mode: stan
    dans Safari, on agrandit toujours en écartant deux doigts. */
 if(ios){const v=document.querySelector('meta[name=viewport]');if(v&&!/maximum-scale/.test(v.content))v.content+=', maximum-scale=1'}
 
+/* ── Affichage agrandi : la feuille est écrite pour le moteur d'Android, où une part de fenêtre grossit avec la page et où un seuil de conteneur
+   se compare à la largeur d'avant l'agrandissement. Safari fait l'inverse. On mesure à chaque changement de taille, avant que l'écran ne se
+   dessine, et la feuille suit : --lv-fois pour les parts de fenêtre, tw-z… pour les seuils (voir « agrandissement » dans edition.py). ── */
+const racine=document.documentElement;
+let taille='1',seuils='';
+function compter(){
+ const lue=racine.style.getPropertyValue('--lv-zoom')||'1',z=+lue;
+ if(!document.body||lue===taille&&(!seuils||racine.classList.contains(seuils)))return;
+ taille=lue;seuils='';
+ for(const c of [...racine.classList])if(c.startsWith('tw-z'))racine.classList.remove(c);
+ racine.style.removeProperty('--lv-fois');
+ if(!(z>1))return;
+ const g=document.createElement('div'),d=document.createElement('div'),i=document.createElement('i'),f=document.createElement('div'),large=e=>e.getBoundingClientRect().width;
+ g.className='tw-gabarit';f.className='tw-fenetre';d.append(i);g.append(d);document.body.append(g,f);
+ const cent=large(g),fois=cent&&large(f)?racine.clientWidth*cent/100/large(f):1;
+ if(Math.abs(fois-1)>.05)racine.style.setProperty('--lv-fois',String(Math.abs(fois-z)<.05?z:Math.round(fois*1000)/1000));
+ if(cent&&large(i)/cent>.3){seuils='tw-z'+Math.round(z*100);racine.classList.add(seuils)}
+ g.remove();f.remove()
+}
+new MutationObserver(compter).observe(racine,{attributes:true,attributeFilter:['style','class']});
+
 /* ── Le serveur : une seule adresse par rubrique, la clé publique, rien d'autre. ── */
 async function appel(nom,corps,delai){
  const r=NOMS[nom];

@@ -223,6 +223,15 @@ def premier_temps(navigateur, iphone, site, captures):
     p.wait_for_timeout(3200)
     assert not p.locator('.tw-invite').count(), 'l’invitation ne revient pas tout de suite'
 
+    # ── Affichage agrandi : un navigateur qui compte comme celui d'Android garde la feuille telle quelle (Safari, lui, est essayé par check_webkit.py) ──
+    js("localStorage.setItem('turath.affichage.1',JSON.stringify({zoom:1.5}))")
+    p.reload()
+    assert attendre(p, "!!document.querySelector('#main h1,#main h2')&&document.documentElement.classList.contains('lv-zoom')")
+    assert js("[document.documentElement.style.getPropertyValue('--lv-fois'),/tw-z/.test(document.documentElement.className)]") == ['', False]
+    js("localStorage.removeItem('turath.affichage.1')")
+    p.reload()
+    assert attendre(p, "!!document.querySelector('#main h1,#main h2')&&!document.documentElement.classList.contains('lv-zoom')")
+
     # ── Séance : la fiche se crée sur le serveur par la page, sans pont Android ──
     aller('#seance/nouvelle', "!!document.querySelector('.sn-forme')")
     p.fill('.sn-forme [name=t]', 'Veillée d’essai')

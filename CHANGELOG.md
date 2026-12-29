@@ -379,6 +379,7 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Distribution Qaṣâ'id, chez les invités : le badge « Distribution en direct » devient « Réseau coupé » pendant une coupure.
 - Séance de dahira : sans réponse du serveur, la page ne parle plus d'une panne d'Internet (« Réseau coupé ou lent, ou beaucoup de monde en ce moment. La séance s'ouvrira toute seule. »).
 - Affichage agrandi, « Maximum » : plus aucun mot coupé au milieu dans les 27 rubriques, jusque sur le plus petit téléphone (accueil du Coran, Apprentissage, Patrimoine, Calendrier, Œuvres, Recherche, feuilles « Ajouter un texte » et « Rattacher »). Quand la place manque, l'image ou la flèche cède la ligne au texte.
+- iPhone, affichage agrandi : Safari ne compte pas les tailles comme Android. La page mesure comment compte le navigateur et s'y adapte : les 27 rubriques gardent leurs mots entiers et « Direct » remplit l'écran, comme sur Android. En taille normale, rien ne change.
 - Wirds, préférences : « Façon de compter » garde des mots entiers sur un téléphone étroit, ses deux choix passent dessous.
 - Affichage agrandi, Khatm Kamil : dans « Nouveau Kamil », la question « Combien serez-vous ? » garde sa ligne et le compteur passe dessous, au lieu de la recouvrir sur un téléphone.
 - « Affichage » : les explications sous chaque réglage sont plus grandes et plus contrastées.

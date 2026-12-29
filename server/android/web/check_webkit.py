@@ -3,7 +3,8 @@
     python3 server/android/web/check_webkit.py <dossier>/turath-v041 [dossier des captures]
 
 La page démarre, chaque rubrique du menu s'affiche sans erreur ni débordement, le Coran et une explication se lisent,
-un verset touché dans une page de texte se range au-dessus de sa fiche, en affichage agrandi les feuilles gardent leur taille,
+un verset touché dans une page de texte se range au-dessus de sa fiche, en affichage agrandi les feuilles gardent leur taille
+et, sur l'écran d'un iPhone, chaque rubrique ses mots entiers,
 le carnet de douas se chiffre et se rouvre,
 le calendrier donne la date de l'hégire et son fichier d'agenda, les heures de prière leur ciel, leur tableau et leur image,
 puis toute l'application se range pour le hors connexion.
@@ -18,8 +19,9 @@ import http.server
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
-sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'livres'), str(ICI.parent / 'lecture')]
+sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'livres'), str(ICI.parent / 'lecture'), str(ICI.parent / 'edition')]
 import edition  # noqa: E402
+from check_famille import MOTS, RUBRIQUES  # noqa: E402
 from check_lecture import RANGE  # noqa: E402
 from check_livres import pdf  # noqa: E402
 from check_web import Site  # noqa: E402
@@ -54,7 +56,7 @@ def main(args):
     if captures:
         captures.mkdir(parents=True, exist_ok=True)
     assert shutil.which('WebKitWebDriver') and shutil.which('Xvfb'), 'Il manque le moteur de Safari : apt-get install webkit2gtk-driver xvfb'
-    web = base / 'web-essai-webkit'
+    web, cadre = base / 'web-essai-webkit', base / 'web-essai-cadre'
     serveur = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)
     site = f'http://127.0.0.1:{serveur.server_address[1]}/'
     edition.construire(base, site, web)
@@ -294,14 +296,37 @@ def main(args):
         assert range_ is True
         v = w.js(VU)
         assert not v['err'] and not v['csp'], v
+
+        # ── Sur l'écran d'un iPhone, en « Maximum » dès l'ouverture : ce moteur compte autrement qu'Android et la feuille s'y adapte (voir « agrandissement »
+        # dans edition.py). Aucun mot coupé au milieu, rien qui dépasse ; « Direct » descend jusqu'à la barre et son bouton contient son mot ──
+        cadre.mkdir(exist_ok=True)
+        (cadre / 'index.html').write_text('<!doctype html><meta charset="utf-8"><title>iPhone</title><style>body{margin:0}iframe{display:block;border:0;width:390px;height:763px}</style>'
+                                          '<iframe id="tel" src="/app/"></iframe>', encoding='utf-8')
+        Site.racines['/cadre/'] = cadre
+        w.js("localStorage.setItem('turath.affichage.1',JSON.stringify({zoom:1.5}))")
+        w.aller(site + 'cadre/')
+        w.s('POST', '/frame', {'id': w.s('POST', '/element', {'using': 'css selector', 'value': '#tel'})})
+        w.attendre("!!document.querySelector('#main h1,#main h2')&&!!window.TurathWeb&&document.documentElement.classList.contains('lv-zoom')")
+        assert w.js('return innerWidth') == 390
+        for rubrique in RUBRIQUES:
+            w.js("location.hash='#'+arguments[0]", rubrique)
+            time.sleep(.7)
+            coupes, large = w.js(f'return ({MOTS})()'), w.js('return document.documentElement.scrollWidth-innerWidth')
+            assert not coupes and large <= 1, (rubrique, 'affichage agrandi sur iPhone', coupes[:8], large)
+            if rubrique == 'quran/live-intelligent':
+                g = w.js("""const B=s=>document.querySelector(s).getBoundingClientRect(),r=document.createRange(),m=document.querySelector('.live-garde .live-mic');r.selectNodeContents(m);
+                  return{bas:B('.live-garde').bottom-B('.mobile-nav').top,mot:Math.max(...[...r.getClientRects()].map(x=>x.width))/m.getBoundingClientRect().width}""")
+                assert abs(g['bas']) <= 8 and g['mot'] < .85, ('Direct, affichage agrandi sur iPhone', g)
+                photo('direct-agrandi')
         moyens = w.js(MOYENS)
         print('moteur :', w.caps.get('browserName'), w.caps.get('browserVersion'), '| fenêtre :', largeur, 'px')
         print('moyens de ce moteur sur Linux (ceux de l’iPhone diffèrent) :', json.dumps(moyens, ensure_ascii=False, sort_keys=True))
-        print(f'PASS édition web dans le moteur de Safari : {len(vues)} rubriques sans erreur ni débordement, Coran, page de texte, explication et PDF lus, {len(fichiers)} fichiers rangés hors connexion')
+        print(f'PASS édition web dans le moteur de Safari : {len(vues)} rubriques sans erreur ni débordement, Coran, page de texte, explication et PDF lus, {len(fichiers)} fichiers rangés hors connexion, {len(RUBRIQUES)} écrans agrandis sans un mot coupé')
     finally:
         w.fermer()
         serveur.shutdown()
         shutil.rmtree(web, ignore_errors=True)
+        shutil.rmtree(cadre, ignore_errors=True)
 
 
 if __name__ == '__main__':
