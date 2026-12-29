@@ -7,24 +7,33 @@ export function poserEcrans(t){
  const oublier=t.oublierMoi;t.oublierMoi=garde=>{oublier(garde);comparer.clear();etals.clear()};
 
  // ---- Une liste qui s'allonge ---- charger(suite) rend {l,suite} ; « zone » reçoit les éléments.
- const enListe=el=>({vider:()=>el.replaceChildren(),ajouter:l=>el.append(...l),montrer:x=>el.replaceChildren(x)});
+ const enListe=el=>({vider:()=>el.replaceChildren(),ajouter:l=>el.append(...l),montrer:x=>el.replaceChildren(x),trier:f=>{for(const x of [...el.children])if(!f(x))x.remove();return el.childElementCount}});
  function allonger(p,zone,pied,charger,vide){
-  let suite=null,vol=0,charge=false;
+  let suite=null,vol=0,charge=false,juste=false;
   const oeil=new IntersectionObserver(l=>{if(l.some(x=>x.isIntersecting))void prendre(false)},{root:p.el,rootMargin:'900px'});
   const tourne=()=>h('span',{class:'tourne','aria-hidden':'true'},img(A.marque('#c1932c')));
-  async function prendre(debut){
-   if(!debut&&(charge||suite===null))return;
+  async function prendre(debut,doux){
+   if(!debut&&(charge||suite===null))return;if(debut&&!doux)juste=false;
    const id=debut?++vol:vol;charge=true;if(debut&&!p.plein)pied.replaceChildren(tourne());
    try{
     const r=await charger(debut?null:suite);if(id!==vol)return;
-    if(debut)zone.vider();zone.ajouter(r.l);p.plein=true;suite=r.suite??null;pied.replaceChildren(...(suite===null?[]:[tourne()]));
+    if(debut)zone.vider();zone.ajouter(r.l);p.plein=juste=true;suite=r.suite??null;pied.replaceChildren(...(suite===null?[]:[tourne()]));
     if(debut&&!r.l.length){if(suite===null&&vide)zone.montrer(vide())}
-   }catch(x){if(id!==vol)return;if(debut){zone.montrer(panne(x,()=>prendre(true)));pied.replaceChildren()}else pied.replaceChildren(h('p',{},dire(x)),retenter(x,()=>{charge=false;return prendre(false)},'puce'));return}
+   }catch(x){
+    if(id!==vol)return;
+    // Rafraîchir sans réseau : ce qu'on lisait reste à l'écran.
+    if(debut&&juste&&x?.code!=='session'){if(doux!=='muet')message(dire(x))}
+    else if(debut){juste=false;zone.montrer(panne(x,()=>prendre(true)));pied.replaceChildren()}
+    else pied.replaceChildren(h('p',{},dire(x)),retenter(x,()=>{charge=false;return prendre(false)},'puce'));
+    return;
+   }
    finally{if(id===vol)charge=false}
    oeil.unobserve(pied);oeil.observe(pied);
   }
-  return ()=>prendre(true);
+  return doux=>prendre(true,doux);
  }
+ // Les exemples qu'on vient de masquer quittent la liste aussitôt, avec ou sans réseau ; puis elle se relit.
+ const trieur=(zone,recharger)=>()=>recharger(m.reglages().exemples||zone.trier(x=>x.dataset.auteur?!R.exemple(x.dataset.auteur):!x.matches('.modeles,.inter'))?'muet':false);
  // La mosaïque : chaque tuile va dans la colonne la plus courte. Deux colonnes sur un téléphone, trois ou quatre sur une tablette.
  function mosaique(p){
   const el=h('div',{}),nb=()=>{const w=p.el.clientWidth||innerWidth;return w<600?2:w<900?3:4};let blocs=[],n=nb();
@@ -36,7 +45,7 @@ export function poserEcrans(t){
   const vider=()=>{blocs=[];el.replaceChildren();ouvrirBloc()};
   new ResizeObserver(()=>{if(p.el.clientWidth&&nb()!==n){n=nb();blocs.forEach(ranger)}}).observe(el);vider();
   // Ce qui n'est pas une tuile prend toute la largeur ; les tuiles qui suivent reprennent dessous.
-  return {el,vider,montrer(x){blocs=[];el.replaceChildren(x)},ajouter(l){
+  return {el,vider,montrer(x){blocs=[];el.replaceChildren(x)},trier(f){for(const b of blocs){b.tout=b.tout.filter(f);ranger(b)}for(const x of [...el.children])if(!x.matches('.mosaique')&&!f(x))x.remove();return blocs.some(b=>b.tout.length)},ajouter(l){
    if(!blocs.length)vider();
    for(const x of l)if(x.ratio){const b=blocs.at(-1);b.tout.push(x);poser(b,[x])}else{el.append(x);ouvrirBloc()}}};
  }
@@ -115,11 +124,11 @@ export function poserEcrans(t){
    let dit=!!apres&&!!mos.el.querySelector('.modeles')||R.exemple(moi());
    return {l:recues(v.posts).flatMap(c=>!dit&&R.exemple(c.a)?(dit=true,[montre(),tuile(c)]):[tuile(c)]),suite:v.apres};
   },vide);
-  p.peindre=peindre;p.revenir=peindre;p.rafraichir=p.trier=()=>recharger();
+  p.peindre=peindre;p.revenir=peindre;p.rafraichir=()=>recharger(true);p.trier=trieur(mos,recharger);
   // Venir d'ailleurs avec un choix précis : les choix d'avant s'effacent.
   p.choisir=x=>{el.scrollTop=0;return changer({...vide0,v:f.v,...x})};
   el.append(h('div',{class:'etal aplat','data-ton':'ocre'},motif('etoiles'),h('div',{class:'tete'},h('h1',{},'Marché'),ville,bt([icone('plus'),'Vendre'],()=>t.publier({k:'a'}),'bouton or petit')),cherche,rayons),filtres,pres,mos.el,pied);
-  t.tirer(el,()=>recharger());void recharger();return p;
+  t.tirer(el,p.rafraichir);void recharger();return p;
  };
  // Comparer jusqu'à trois annonces, du prix le plus bas au plus haut. La note du vendeur se lit au passage. Un prix inventé vient après, et ne sert de repère à aucune vraie annonce.
  t.comparer=()=>{
@@ -168,7 +177,7 @@ export function poserEcrans(t){
   const recharger=allonger(p,enListe(l),pied,async de=>{const v=await lire('commandes',{...(cote?{cote}:{}),...(de?{de}:{})});return {l:v.commandes.map(x=>reservation(x)),suite:v.suite}},
    ()=>cote==='ventes'?rienIci('marche','Aucune vente en cours','Quand quelqu’un réserve un de tes articles, tout se suit ici.',bt('Vendre un article',()=>t.publier({k:'a'}),'bouton or')):rienIci('marche','Aucune réservation','Réserve un article au Marché : tu suivras la remise ici.',bt('Voir le Marché',()=>t.aller('marche'),'bouton or')));
   const peindre=()=>tris.replaceChildren(...[['','Toutes'],['achats','J’achète'],['ventes','Je vends']].map(([k,nom])=>pastille('',nom,()=>{if(k===cote)return;cote=k;peindre();return recharger()},k===cote,{role:'tab','aria-selected':String(k===cote)})));
-  peindre();p.el.append(entete('Réservations'),tris,l,pied);p.rafraichir=()=>recharger();t.tirer(p.el,()=>recharger());ouvrir(p);void recharger();return p;
+  peindre();p.el.append(entete('Réservations'),tris,l,pied);p.rafraichir=()=>recharger(true);t.tirer(p.el,p.rafraichir);ouvrir(p);void recharger();return p;
  };
 
  // ---- Une annonce ----
@@ -359,14 +368,14 @@ export function poserEcrans(t){
    let dit=!!de&&!!l.querySelector('.inter')||R.exemple(moi());
    return {l:x.flatMap(y=>!dit&&R.exemple(y.id)?(dit=true,[h('h2',{class:'inter'},'Des exemples, pour t’inspirer'),membre(y)]):[membre(y)]),suite:x.length===30?(de||0)+30:null}},()=>q.value.trim()?rienIci('famille','Personne à ce nom','Vérifie l’orthographe. Seuls les membres qui montrent leur profil apparaissent.'):rienIci('famille','Personne pour ce choix','Seuls les membres qui montrent leur profil apparaissent.'));
   q.addEventListener('input',()=>{clearTimeout(minuterie);minuterie=setTimeout(recharger,350)});
-  p.el.append(entete('Annuaire'),h('div',{class:'cherche'},icone('recherche'),q),tris,l,pied);p.rafraichir=p.trier=()=>recharger();ouvrir(p);void recharger();return p;
+  p.el.append(entete('Annuaire'),h('div',{class:'cherche'},icone('recherche'),q),tris,l,pied);p.rafraichir=()=>recharger(true);p.trier=trieur(enListe(l),recharger);ouvrir(p);void recharger();return p;
  };
 
  // ---- Mes listes ----
  function liste(titre,params,vide,fin){
   const p=page('liste',titre),l=h('div',{class:'lignes'}),pied=h('div',{class:'pied-fil'});
   const recharger=allonger(p,enListe(l),pied,async apres=>{const x=await lire('fil',{...params,n:20,...(apres?{apres}:{})});return {l:recues(x.posts).map(c=>ligne(c,fin?.(c))),suite:x.apres}},vide);
-  p.el.append(entete(titre),l,pied);p.rafraichir=()=>recharger();t.tirer(p.el,()=>recharger());ouvrir(p);void recharger();return p;
+  p.el.append(entete(titre),l,pied);p.rafraichir=()=>recharger(true);t.tirer(p.el,p.rafraichir);ouvrir(p);void recharger();return p;
  }
  t.mesPublications=()=>liste('Mes publications',{mode:'miens'},()=>rienIci('plume','Tu n’as encore rien publié','Une question, un partage, un article : lance-toi.',bt('Écrire',()=>t.publier(),'bouton or')),c=>plusDe(c));
  t.gardes=()=>liste('Gardés',{mode:'gardes'},()=>rienIci('garder','Rien de gardé','Touche le signet d’une publication pour la retrouver ici.',bt('Ouvrir le fil',()=>t.aller('fil'),'bouton or')));
@@ -429,7 +438,7 @@ export function poserEcrans(t){
   q.addEventListener('input',()=>{clearTimeout(minuterie);peindre();minuterie=setTimeout(()=>void recharger(),400)});
   const f=h('form',{class:'cherche',role:'search'},icone('recherche'),q);f.addEventListener('submit',e=>{e.preventDefault();q.blur();void lancer()});
   p.el.append(h('div',{class:'tete simple'},bt(icone('retour'),retour,'rond',{'aria-label':'Retour'}),f),sortes,gens,pres,accueil,l,pied);p.quitter=()=>{if(q.value.trim().length>1)m.chercher(q.value)};
-  p.trier=()=>{if(q.value.trim()||s)return recharger()};
+  p.trier=()=>{if(q.value.trim()||s)return trieur(enListe(l),recharger)()};
   peindre();ouvrir(p);if(q0||s)void recharger();else q.focus({preventScroll:true});return p;
  };
 

@@ -62,6 +62,22 @@ def redemarrage(lot):
         s.panne = None; p.evaluate("dispatchEvent(new Event('online'))"); v.vrai(FOND, '.e-fil'); pas_un(v, '.e-fil'); v.quitter()
 
 
+def sans_reseau(lot):
+    """Le Marché et l'annuaire pendant une coupure : rafraîchir garde ce qu'on lisait, masquer les exemples n'enlève qu'eux."""
+    s = lot.s; v = lot.ouvrir('khady'); p = v.p; vrais = lambda ou, quoi: p.evaluate("a => [...document.querySelectorAll(a[0]+' '+a[1])].filter(x=>!(" + INVENTE + ")(x)).length", [ou, quoi])
+    def coupure(ou, quoi, rafraichir):
+        n = vrais(ou, quoi); assert n > 1, (ou, n); s.panne = lambda m, c: 'coupure'; rafraichir(); v.dit('Connexion indisponible'); assert vrais(ou, quoi) == n and not v.nb(f'{ou} .rien-ici'), (ou, n, vrais(ou, quoi)); return n
+    v.onglet('marche'); descendre(v, '.e-marche', '.modeles')
+    n = coupure('.e-marche', '.tuile[data-post]', lambda: (p.evaluate("document.querySelector('.e-marche').scrollTop=0"), v.toucher('#nav [data-tab=marche]')))
+    p.evaluate("document.querySelector('.e-marche .modeles').scrollIntoView()"); v.toucher('.e-marche .modeles >> text=Masquer les exemples'); v.dit('Exemples masqués'); pas_un(v, '.e-marche')
+    assert vrais('.e-marche', '.tuile[data-post]') == n and not v.nb('.e-marche .modeles') and not v.nb('.e-marche .rien-ici'); v.photo('marche-sans-reseau')
+    s.panne = None; p.evaluate("dispatchEvent(new Event('online'))"); v.vrai(FOND, '.e-marche'); pas_un(v, '.e-marche'); assert vrais('.e-marche', '.tuile[data-post]') >= n
+    # Un autre choix pendant la coupure : la page dit qu'elle n'a pas pu lire, elle ne montre pas les annonces d'avant sous le mauvais rayon.
+    s.panne = lambda m, c: 'coupure'; v.toucher('.e-marche .filtres >> text=Neuf'); v.attendre('.e-marche .rien-ici'); assert not v.nb('.e-marche .tuile[data-post]'); s.panne = None; v.toucher('.e-marche .rien-ici button >> nth=0'); v.attendre('.e-marche .tuile[data-post]')
+    v.onglet('moi'); v.toucher('.e-moi label >> text=Montrer les exemples'); v.dit('Les exemples sont de retour'); v.toucher('.e-moi >> text=Annuaire des membres'); v.attendre('.e-annuaire .inter'); n = vrais('.e-annuaire', '.ligne-membre')
+    s.panne = lambda m, c: 'coupure'; p.evaluate("dispatchEvent(new Event('online'))"); v.dit('Connexion indisponible'); assert vrais('.e-annuaire', '.ligne-membre') == n > 1 and v.nb('.e-annuaire .inter') == 1; s.panne = None; v.quitter()
+
+
 def avis(lot):
     """Les avis sur un vendeur inventé : son nom seul, une phrase qui le dit, et aucune date."""
     for qui in ('awa', None):
@@ -111,7 +127,7 @@ def premier_jour(lot):
         p.evaluate("() => document.querySelector('.e-fil .modeles').scrollIntoView({block:'start'})"); v.photo('premier-jour-' + (qui or 'visiteur')); v.quitter()
 
 
-PARTIES = [cahier, recherche, redemarrage, avis, comparer_et_ecrire, chez_un_exemple, premier_jour]
+PARTIES = [cahier, recherche, redemarrage, sans_reseau, avis, comparer_et_ecrire, chez_un_exemple, premier_jour]
 
 
 def jouer(lot):
