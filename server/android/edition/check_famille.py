@@ -174,6 +174,75 @@ def check_coran_agrandi(page,entry,width):
     page.set_viewport_size(taille)
     assert not mal,('liste des sourates à 320',mal)
 
+# Une touche qu'une autre couvre, ou qui sort de l'écran : son milieu et les deux bouts de son texte doivent répondre au doigt.
+COUVERTES="""sel=>[...document.querySelectorAll(sel)].filter(b=>b.checkVisibility()).filter(b=>{const r=b.getBoundingClientRect();
+ return [.15,.5,.85].some(k=>{const t=document.elementFromPoint(r.left+r.width*k,r.top+r.height/2);return !t||!b.contains(t)})})
+ .map(b=>{const r=b.getBoundingClientRect();return (b.getAttribute('aria-label')||b.textContent).trim().slice(0,30)+' '+[r.left,r.top,r.right,r.bottom].map(Math.round)})"""
+
+# Un verset sur le plus petit téléphone : ses deux touches sur une même ligne, sous le texte ; dans la barre du bas et le lecteur réduit, aucun mot n'en touche un autre.
+SERRES="""()=>{const R=e=>e.getBoundingClientRect(),dit=[],v=document.querySelector('.q-verse.q-current'),b=[...v.querySelectorAll('.q-verse-actions button')].map(R),g=document.createRange();
+ g.selectNodeContents(v.querySelector('.q-fr'));const bas=Math.max(...[...g.getClientRects()].map(r=>r.bottom));
+ if(b.some(r=>Math.abs(r.top-b[0].top)>1))dit.push('touches sur deux lignes');
+ if(b.some(r=>r.top<bas-6))dit.push('touches sur le texte : '+Math.round(b[0].top)+' / '+Math.round(bas));
+ const m=[...document.querySelectorAll('.mobile-nav span')].filter(e=>e.checkVisibility()).map(R);
+ for(let i=1;i<m.length;i++)if(m[i].left<m[i-1].right-.5)dit.push('barre du bas : mots '+i+' et '+(i+1)+' se touchent');
+ const l=document.querySelector('#q-playing-label');g.selectNodeContents(l);const t=R(g),q=[...document.querySelectorAll('.q-player button')].filter(e=>e.checkVisibility()).map(R).filter(r=>r.left>t.left);
+ if(q.some(r=>r.left<t.right-1))dit.push('« Verset » sous une touche : '+Math.round(t.right)+' / '+q.map(r=>Math.round(r.left)));
+ return dit}"""
+
+def check_touches_agrandies(page,entry,width):
+    """En affichage agrandi, aucune touche n'en couvre une autre : la récitation de mémoire, et la fiche d'un verset dans la page de texte."""
+    for z in ('1.15','1.3','1.5'):
+        page.goto(entry+'#affichage')
+        page.locator(f'input[name=lv-zoom][value="{z}"]').check()
+        page.evaluate("location.hash='#apprendre'")
+        page.locator('.ap-choix [data-s="67"],.ap-chips').first.wait_for()
+        if page.locator('.ap-choix').count():page.locator('.ap-choix [data-s="67"]').click()
+        page.get_by_role('button',name='Lancer').click()
+        page.locator('.ap-bas .ap-micro').wait_for()
+        page.wait_for_timeout(500)
+        mal=page.evaluate(COUVERTES,'.ap-bas button')
+        assert not mal,('récitation : touches couvertes',z,width,mal)
+        page.evaluate("location.hash='#quran/67:1'")
+        page.locator('.ql-outils [data-q=prefs]').click()
+        page.locator('#q-modal [data-q=pref][data-k=layout][data-v=page]').click()
+        page.locator('#q-modal [data-q=close].q-primary').click()
+        page.locator('.q-page-text [data-q=page-verse]').nth(2).click()
+        page.locator('.ql.ql-apercu .q-verse.q-current [data-q=fiche-fermer]').wait_for()
+        page.wait_for_timeout(500)
+        mal=page.evaluate(COUVERTES,'.q-verse.q-current .q-verse-gestes button')
+        assert not mal,('fiche du verset : touches hors de portée',z,width,mal)
+        page.locator('.q-verse.q-current [data-q=fiche-fermer]').click()
+        page.wait_for_function("!document.querySelector('.ql').classList.contains('ql-apercu')")
+    # Le plus petit téléphone, au plus grand puis à taille normale : le micro ne mord pas sur les mots.
+    taille=page.viewport_size
+    page.set_viewport_size({'width':min(taille['width'],320),'height':taille['height']})
+    for z in ('1.5','1'):
+        page.goto(entry+'#affichage')
+        page.locator(f'input[name=lv-zoom][value="{z}"]').check()
+        page.evaluate("location.hash='#apprendre'")
+        page.get_by_role('button',name='Lancer').click()
+        page.locator('.ap-bas .ap-micro').wait_for()
+        page.wait_for_timeout(500)
+        mal=page.evaluate(COUVERTES,'.ap-bas button')
+        assert not mal,('récitation : touches couvertes',z,320,mal)
+        # Un verset : « Explication » et « Note » côte à côte, sans passer sur le texte ; les six mots de la barre du bas et « Verset … » sans se toucher.
+        page.evaluate("location.hash='#quran/2:255'")
+        page.locator('.ql-outils [data-q=prefs]').click()
+        page.locator('#q-modal [data-q=pref][data-k=layout][data-v=verse]').click()
+        page.locator('#q-modal [data-q=close].q-primary').click()
+        page.locator('.q-verse.q-current .q-verse-actions').wait_for()
+        page.wait_for_timeout(300)
+        mal=page.evaluate(SERRES)
+        assert not mal,('verset et barres',z,320,mal)
+        # Les préférences des wirds : des mots entiers, et les deux façons de compter dans leur cadre.
+        page.evaluate("location.hash='#wirds'")
+        page.locator('#wird-space [aria-label="Réglages des wirds"]').first.click()
+        page.locator('#wird-space .wr-switch').first.scroll_into_view_if_needed()
+        mal=page.evaluate(BRISES,'#wird-space .wr-block .wr-flex b')+page.evaluate(COUVERTES,'#wird-space .wr-switch button')+page.evaluate(COUPES)
+        assert not mal,('préférences des wirds',z,320,mal)
+    page.set_viewport_size(taille)
+
 def check_affichage(page,entry,width,capture):
     page.goto(entry+'#affichage')
     page.locator('.lv-toggle small').first.wait_for()
@@ -198,6 +267,7 @@ def check_affichage(page,entry,width,capture):
         assert not page.evaluate(COUPES),(h,'agrandi',width,page.evaluate(COUPES))
     check_feuilles(page,entry,width)
     check_coran_agrandi(page,entry,width)
+    check_touches_agrandies(page,entry,width)
     page.goto(entry+'#affichage')
     page.locator('input[name=lv-zoom][value="1"]').check()
     page.locator('input[name=lv-contrast]').uncheck()

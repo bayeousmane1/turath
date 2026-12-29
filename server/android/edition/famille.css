@@ -80,7 +80,13 @@ html.lv-zoom #wird-space .wr-top>*{white-space:nowrap}
 /* Dans une carte étroite, le texte passe sous l'icône plutôt que de couper ses mots ; dans le bandeau des wirds, il prend toute la largeur. */
 html.lv-zoom .t-entry{flex-wrap:wrap}html.lv-zoom .t-entry>span:not(.t-disc){flex:1 1 7.5em}
 /* Sur un petit téléphone, le titre de l'écran passe sur toute la largeur plutôt que de se couper lettre par lettre. */
-@media(max-width:400px){html.lv-zoom .q-hero{grid-template-columns:minmax(0,1fr)}html.lv-zoom .q-arch{display:none}html.lv-zoom :is(.pt-tete,.cl-tete){flex-wrap:wrap}html.lv-zoom .cl-tete{justify-content:space-between}html.lv-zoom :is(.pt-tete h1,.cl-tete>div){flex:1 0 100%;order:1}}
+@media(max-width:400px){html.lv-zoom .q-hero{grid-template-columns:minmax(0,1fr)}html.lv-zoom .q-arch{display:none}html.lv-zoom :is(.pt-tete,.cl-tete,.ap-tete,.st-tete){flex-wrap:wrap}html.lv-zoom .cl-tete{justify-content:space-between}html.lv-zoom :is(.pt-tete h1,.cl-tete>div,.ap:not(.ap-plein) .ap-tete h1,.st-titres){flex:1 0 100%;order:1}}
+/* La barre du bas agrandie : six mots entiers, côte à côte, jusque sur un petit téléphone. */
+@media(max-width:400px){html.lv-zoom .mobile-nav :is(a,button) span{font-size:min(10px,calc(3.9vw/var(--lv-zoom,1)))}}
+/* Coran agrandi : « Explication » et « Note » tiennent sur une ligne tant que la place le permet ; en « Page », la croix de la fiche reste dans l'écran. */
+html.lv-zoom .ql .q-verse-actions{gap:6px}html.lv-zoom .ql[data-mode=page] .q-verse-actions{flex-wrap:wrap}html.lv-zoom .ql .q-verse-actions button{flex:none;gap:5px;padding:0 8px;white-space:nowrap}html.lv-zoom .ql.ql-apercu .q-verse-top{gap:2px}html.lv-zoom .ql.ql-apercu .q-verse-gestes{gap:0}html.lv-zoom .ql.ql-apercu .q-verse-gestes button{width:calc(44px/var(--lv-zoom,1));min-width:0}
+/* Apprentissage agrandi : le micro au-dessus de ses boutons au lieu de les couvrir, et les trois onglets sans se chevaucher. */
+@media(max-width:430px){html.lv-zoom .ap-segments{display:flex;flex-wrap:wrap}html.lv-zoom .ap-segments a{flex:1 1 auto;padding-inline:9px}html.lv-zoom .ap-commandes{display:flex;flex-wrap:wrap;justify-content:center}html.lv-zoom .ap-commandes .ap-micro{order:-1;margin:0 calc(50% - 35px)}html.lv-zoom .ap-pas{flex-wrap:wrap}html.lv-zoom .ap-jumeau{flex:1 0 100%;order:1;justify-content:center}html.lv-zoom .ap-bas{zoom:var(--lv-barre);bottom:calc(76px/var(--lv-barre) + env(safe-area-inset-bottom));gap:6px;padding-inline:8px}html.lv-zoom .ap-bas button:not(.ap-micro){padding-inline:9px}html.lv-zoom .ap-bas button:not(.ap-micro) svg{display:none}}
 html.lv-zoom #wird-space .wr-hero>div{max-width:none}@media(max-width:520px){html.lv-zoom #wird-space .wr-hero .wr-art{opacity:.28}}
 /* La date et « Rechercher » passent l'un sous l'autre, plutôt que de couper la date en trois lignes. */
 html.lv-zoom .t-day{flex-wrap:wrap}

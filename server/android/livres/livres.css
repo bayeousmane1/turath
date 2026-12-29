@@ -99,7 +99,9 @@ body.lr-seul .workspace>main{max-width:none!important;padding:0 0 max(96px,calc(
 .lr-ph{margin-top:9px!important;text-align:center;color:var(--accent);font:400 17px/1.6 system-ui,sans-serif}
 .lr-tr{margin-top:8px!important;text-align:center;color:var(--muted);font:400 17px/1.65 var(--book)}
 .lr-p:not(.lr-ar) .lr-ph,.lr-p:not(.lr-ar) .lr-tr{text-align:start}
-.lr .lr-num{display:grid;place-items:center;min-width:30px;width:auto;height:26px;min-height:0;padding:0 8px;margin:0 auto 6px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--muted);font:600 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.lr .lr-num{position:relative;display:grid;place-items:center;min-width:30px;width:auto;height:26px;min-height:0;padding:0 8px;margin:0 auto 6px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--muted);font:600 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+/* Le numéro garde sa petite taille, mais le doigt trouve quarante-quatre points autour de lui. */
+.lr .lr-num:after{content:"";position:absolute;inset:-10px -8px}
 .lr-marque .lr-num{background:#e9c67b;border-color:#e9c67b;color:#1b372f}
 .lr-refrain{background:linear-gradient(90deg,transparent,var(--soft) 18% 82%,transparent)}
 .lr-note{display:flex;gap:9px;align-items:flex-start;margin-top:14px!important;padding:11px 14px;border-radius:14px;background:var(--soft);font-size:15.5px;line-height:1.5;text-align:start}

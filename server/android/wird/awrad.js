@@ -214,7 +214,7 @@ const WirdSpace=(()=>{
      <p>${count} wird${count>1?'s':''} · ${voies.length} voie${voies.length>1?'s':''}${mem.catalogAt?' · mis à jour '+ago(mem.catalogAt):''}</p>${refresh()}${!mem.catalogAt&&cat.some(b=>b.embarque)&&(android()||webCatalog())?'<small class="wr-cat-note">Ces voies sont déjà dans l’application. Le catalogue en ajoute d’autres.</small>':''}</div></div>
      ${voies.length>1?`<div class="wr-chips" role="group" aria-label="Voies">${['',...voies].map(v=>`<button type="button" class="wr-chip${voie===v?' is':''}" data-w="voie" data-v="${e(v)}" aria-pressed="${voie===v}">${e(v||'Toutes les voies')}</button>`).join('')}</div>`:''}
      ${resumeCard()}
-     <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Rechercher un wird, une voie, un passage" value="${e(search)}">
+     <input type="search" id="wr-search" aria-label="Rechercher un wird" placeholder="Un wird, une voie, un passage…" value="${e(search)}">
      <div id="wr-items">${libraryList()}</div>
      <div class="wr-import">${importer()}<small>Carnet TURÂTH reçu en privé.</small></div>
      <p class="wr-foot">Les références et les conditions varient selon les voies. Ce lecteur ne délivre aucune autorisation de pratique.</p>`;
@@ -432,7 +432,7 @@ function contents(){
     <small>${e(b.source)}</small>${book(b.id)?'<p>Déjà présent · conservé tel quel</p>':''}
     <details${mien?' open':''}><summary>Passages et nombres</summary>${b.steps.map((t,i)=>`<div class="wr-inspect"><b>${i+1}. ${e(t.name)} · × ${t.n}</b>${t.warn?'<p>'+e(t.warn)+'</p>':''}<p dir="auto">${e(t.ar)}</p><p dir="auto">${e(t.ph)}</p>${t.tr?'<p>'+e(t.tr)+'</p>':''}</div>`).join('')}</details></div>`).join('')}
     <p>${mien?'Relis chaque passage et son nombre. Une fois enregistré, un wird ne change plus : pour le corriger, on le duplique.':'Aucune édition ne sera remplacée. Vérifie les indications avec ton exemplaire.'}</p>
-    ${btn('install',stage.list.every(b=>book(b.id))?'Ouvrir le carnet':'Enregistrer et ouvrir','','main wide')}${btn('exportStage','Sauvegarder le fichier JSON','','plain wide')}`;
+    ${btn('install',stage.list.every(b=>book(b.id))?'Ouvrir le carnet':'Enregistrer et ouvrir','','main wide')}${btn('exportStage','Sauvegarder le fichier','','plain wide')}`;
  }
  function render(){
    const b=book(infoId);
@@ -703,7 +703,7 @@ function contents(){
    case 'install':{
      const added=stage.list.filter(x=>!book(x.id)),chosen=stage.list[0];changing=true;
      try{
-       if(added.length){C.need(available,'Stockage indisponible. Sauvegarde le fichier JSON pour le rouvrir dans une autre fenêtre.');
+       if(added.length){C.need(available,'Stockage indisponible. Sauvegarde le fichier pour le rouvrir dans une autre fenêtre.');
          await transaction('readwrite',s=>{for(const x of added)s.put(x)});
          books.unshift(...added);
        }

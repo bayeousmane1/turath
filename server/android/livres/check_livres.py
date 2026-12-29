@@ -133,6 +133,10 @@ def check_livres(browser, route, entry, width, height, capture):
     expect(lignes.nth(1).locator('.lr-ph')).to_have_text(LIGNES[1][1])
     expect(lignes.nth(1).locator('.lr-tr')).to_have_text(LIGNES[1][2])
     assert page.locator('.mobile-nav').is_hidden(), 'la lecture prend tout l’écran'
+    # Le numéro d'un passage est petit à l'œil, pas au doigt : quarante-quatre points répondent, en hauteur comme en largeur.
+    bords = lignes.nth(1).locator('.lr-num').evaluate("""b=>{b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+        return [[x,y-21],[x,y+21],[x-21,y],[x+21,y]].map(p=>b.contains(document.elementFromPoint(...p)))}""")
+    assert bords == [True] * 4, ('numéro d’un passage', width, bords)
     # Signet, note, réglages du texte, recherche sans voyelles.
     lignes.nth(1).locator('.lr-x').click()
     feuille.get_by_role('button', name='Signet').click()

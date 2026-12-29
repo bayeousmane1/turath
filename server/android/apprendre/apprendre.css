@@ -172,6 +172,8 @@
 .ap-bas>:first-child{justify-self:start}
 .ap-bas>:last-child{justify-self:end}
 .ap-bas .ap-micro{width:68px;height:68px}
+/* Sur un très petit écran, les mots gardent leur place : l’icône s’efface, le micro ne couvre rien. */
+@media(max-width:359px){.ap-bas button:not(.ap-micro) svg{display:none}}
 .ap-plein .ap-micro-etat{color:var(--gold)}
 @media(max-width:900px){
   .workspace:has(>main>.ap)>.top{display:none}

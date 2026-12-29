@@ -372,6 +372,9 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Affichage agrandi (« Grand », « Très grand », « Maximum ») : l'explication d'un verset et les feuilles du lecteur du Coran tiennent dans l'écran, « Fermer » toujours visible, sur Android comme sur iPhone. Les feuilles des autres rubriques (ville de la Qibla, Khatm Kamil, Livres, Mushaf, Dollu, Studio) sont bornées à l'écran.
 - Affichage agrandi, lecture d'un wird : l'en-tête reste sur une ligne, le texte arabe garde au moins sa taille normale, le compteur lui laisse la place, les sept boutons du bas tiennent sur un rang.
 - Affichage agrandi, Coran : l'en-tête et le lecteur réduit ne grossissent plus au-delà de « Grand » sur un téléphone ; dans la liste des sourates, les petites lignes ne sont plus coupées.
+- Affichage agrandi, Apprentissage : le micro ne couvre plus « Indice » ni « J'ai fini » pendant une récitation, y compris sur un petit téléphone à la taille normale.
+- Affichage agrandi, Coran en « Page » : la fiche d'un verset garde sa croix sous le doigt. Sur le plus petit téléphone, « Explication » et « Note » restent côte à côte, et les mots de la barre du bas ne se touchent plus.
+- Wirds, préférences : « Façon de compter » garde des mots entiers sur un téléphone étroit, ses deux choix passent dessous.
 - Affichage agrandi, Khatm Kamil : dans « Nouveau Kamil », la question « Combien serez-vous ? » garde sa ligne et le compteur passe dessous, au lieu de la recouvrir sur un téléphone.
 - « Affichage » : les explications sous chaque réglage sont plus grandes et plus contrastées.
 - Lecteur du Coran : Retour ferme la feuille ouverte (explication, « Aa », Écoute, fiche de la sourate, récitant, note) et garde la sourate et le verset. La carte à partager se referme au premier appui, même pendant l'écoute.

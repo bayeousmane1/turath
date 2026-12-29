@@ -87,7 +87,7 @@
 .ql .q-verse-actions .q-explain{border-color:#0000;background:var(--q-accent);color:var(--q-bg)}
 .ql .q-verse-actions .ql-ecrite{border-color:var(--ql-or);color:var(--q-gold)}
 /* Affichage agrandi sur un petit téléphone : des mots entiers, sans le dessin. */
-@media(max-width:420px){html.lv-zoom .ql .q-verse-actions button{padding:0 12px;white-space:nowrap}html.lv-zoom .ql .q-verse-actions svg{display:none}}
+@media(max-width:420px){html.lv-zoom .ql .q-verse-actions button{padding:0 10px;white-space:nowrap}html.lv-zoom .ql .q-verse-actions svg{display:none}}
 .ql-filet{display:flex;align-items:center;gap:12px;height:46px;margin:0 clamp(18px,9vw,90px);color:var(--ql-or)}
 .ql-filet:before,.ql-filet:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#0000,currentColor)}
 .ql-filet:after{background:linear-gradient(270deg,#0000,currentColor)}
@@ -110,7 +110,7 @@
 .ql[data-mode=page] .q-verse{padding-bottom:14px}
 .ql[data-mode=page] .q-verse-actions{position:static;margin:14px 0 0}
 .ql .ql-fermer{display:none}
-.ql.ql-apercu .q-verse{position:sticky;bottom:calc(var(--ql-barre) + var(--ql-lecteur));z-index:10;max-height:min(44dvh,420px);overflow:auto;overscroll-behavior:contain;background:var(--q-panel);border-color:var(--q-line);border-left-color:var(--q-accent);box-shadow:0 -14px 40px -18px var(--ql-ombre),0 18px 36px -28px var(--ql-ombre);animation:ql-monte .22s ease-out}
+.ql.ql-apercu .q-verse{position:sticky;bottom:calc(var(--ql-barre) + var(--ql-lecteur));z-index:10;max-height:calc(min(44dvh,420px)/var(--lv-zoom,1));overflow:auto;overscroll-behavior:contain;background:var(--q-panel);border-color:var(--q-line);border-left-color:var(--q-accent);box-shadow:0 -14px 40px -18px var(--ql-ombre),0 18px 36px -28px var(--ql-ombre);animation:ql-monte .22s ease-out}
 .ql.ql-apercu .q-verse .ql-fermer{display:grid}
 .ql.ql-apercu .q-page-text button{scroll-margin-bottom:calc(var(--ql-fiche,min(44dvh,420px)) + var(--ql-barre) + var(--ql-lecteur) + 14px)}
 @keyframes ql-monte{from{transform:translateY(16px);opacity:0}}
@@ -168,6 +168,8 @@ body.fam-sub .ql-pied:after{content:"";position:absolute;inset:100% 0 auto;heigh
 .ql .ql-plus{flex:none;color:#edd491}
 @media(min-width:560px){.ql .ql-voisins{display:flex}.ql .q-player{gap:10px;padding:9px 10px 9px 12px}}
 @media(max-width:379px){.ql .q-player{gap:5px}.ql .ql-temps{display:none}}
+/* Le plus petit téléphone, en affichage agrandi : « Verset … » se lit en entier, la vitesse reste dans la feuille « Écoute ». */
+@media(max-width:340px){html.lv-zoom .ql .ql-pastille{display:none}}
 /* Quand Écoute & Trajet garde son lecteur au bas de l'écran, celui des versets lui laisse la place tant qu'il n'a rien à jouer, puis se pose au-dessus. */
 body:has(#ec-mini>a) .ql-pied:has(.ql-vide){display:none}
 body:has(#ec-mini>a) .ql[data-mode=page]:has(.ql-pied .ql-vide){--ql-lecteur:10px}

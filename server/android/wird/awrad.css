@@ -90,8 +90,10 @@ body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wi
 #wird-space .wr-track{gap:2px;margin:0 16px 4px;overflow:hidden;flex-shrink:0}
 #wird-space .wr-track i.here{background:#c88730}
 #wird-space .wr-meter .ok,#wird-space .wr-week i.ok,#wird-space .wr-track .ok,#wird-space .wr-beads .ok{background:var(--wk)}
-#wird-space .wr-switch{display:flex;gap:4px}
-#wird-space .wr-switch button{flex:1;padding:9px}
+#wird-space .wr-switch{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+#wird-space .wr-switch button{flex:1 0 auto;padding:9px;white-space:nowrap}
+/* « Façon de compter » : l'intitulé garde des mots entiers, les deux choix passent dessous quand la place manque. */
+#wird-space div.wr-b.entry{flex-wrap:wrap}#wird-space div.wr-b.entry .wr-flex{flex:1 1 150px}
 #wird-space .wr-prepare{display:flex;flex-direction:column;text-align:center;align-items:center;padding:22px 4px 0;max-width:470px;margin:auto}
 #wird-space .wr-prepare .wr-art{width:clamp(138px,28vh,228px);display:block;margin:20px auto}
 #wird-space .wr-prepare h1{text-align:center}
