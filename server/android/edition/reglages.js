@@ -33,7 +33,7 @@ const Reglages=(()=>{
         <div class="t-control"><button type="button" class="primary" data-rg-faire="sauver">${icon('garder',18)} Sauvegarder</button>
           <button type="button" data-rg-faire="choisir">${icon('ouvrir',18)} Restaurer</button></div>
         <input type="file" id="rg-fichier" accept=".json,application/json" hidden aria-label="Choisir une sauvegarde">
-        <p class="rg-note" id="rg-etat"><span id="rg-date">${derniere()}</span> Les PDF et les audios ajoutés restent à part : garde leurs fichiers d’origine.</p>
+        <p class="rg-note" id="rg-etat"><span id="rg-date">${derniere()}</span> Les PDF et les audios ajoutés restent à part : garde leurs fichiers d’origine. Un Khatm Kamil en cours se mène depuis l’appareil qui l’a créé.</p>
         <div id="rg-venu" aria-live="polite"></div></div></section>
       <h2 class="rg-titre">Apparence</h2>
       <div class="rg-themes" role="group" aria-label="Thème">${THEMES.map(([k,t,s])=>`<button type="button" data-rg-theme="${k}" aria-pressed="${etat.theme===k}"><i class="rg-${k}" aria-hidden="true"><b></b><b></b><b></b></i><strong>${t}</strong><small>${s}</small></button>`).join('')}</div>

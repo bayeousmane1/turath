@@ -379,6 +379,14 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Lecteur réduit : « Récitant à choisir » s'affiche en entier sur un petit téléphone. Feuille « Note privée » : « Ta note ».
 - Le Cercle s'appelle désormais **Tawfeex**. Il a sa carte sur l'accueil, à son nom, sous les outils du dahira. Sous l'icône, l'application s'appelle TURÂTH.
 - Wirds : ceux des voies Mouridiyya, Qâdiriyya et Tijaniyya sont livrés avec l'application et se lisent sans connexion dès la première ouverture. Les autres voies arrivent avec « Recevoir le catalogue », qui fait toujours foi. Les voies gardent le même ordre d'une ouverture à l'autre, celles de l'application en tête.
+- Wirds : le compte est gardé à chaque appui. Quitter la lecture par la touche Retour du téléphone, ou fermer l'application, ne fait plus rien perdre : « Reprendre » revient au même nombre. À la première ouverture, le fond suit le thème de l'application.
+- Coran, écoute : sans réseau, le message est en français et se lit en entier, au-dessus du petit lecteur. « Chargement… » s'affiche le temps que le son arrive.
+- Calendrier spirituel : quand les notifications de TURÂTH sont coupées dans le téléphone, un rappel n'est plus annoncé comme posé. La carte dit « Rappel à autoriser », et la page comme la fiche de la date proposent de les autoriser. Même franchise dans le carnet de douas et pour « Toutes » dans les heures de prière.
+- Carnet de douas : une heure choisie sans jour est signalée, au lieu d'être oubliée. Un message envoyé pendant qu'une feuille est ouverte s'affiche dans la feuille.
+- Écoute & Trajet : le lecteur tient dans son cadre sur les plus petits téléphones, et les noms des sourates ne sont plus coupés.
+- Affichage agrandi : « Explication », « Note » et les titres du Coran, du Calendrier et des Heures de prière gardent des mots entiers sur un téléphone.
+- Recherche d'un mot : jusqu'à quatre-vingts versets au lieu de quatorze, et leur nombre est dit.
+- Accueil, un jour de séance : la carte de la séance ne touche plus la suivante. Paramètres : la sauvegarde dit qu'un Khatm Kamil en cours se mène depuis l'appareil qui l'a créé.
 
 ### Vérifications
 - Édition web : parcours à la taille d'un iPhone 14 avec les serveurs joués par les règles de l'application (Séance, Dollu, Kamil, wirds), mode hors connexion et mise à jour, puis démarrage, rubriques, Coran, page de texte et sa fiche, explication et PDF dans WebKit, le moteur de Safari. Non vérifié sur un iPhone réel : capteurs de la Qibla, micro, enchaînement des versets à l'écoute, feuille de partage, agenda, écran allumé.

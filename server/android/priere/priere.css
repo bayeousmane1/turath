@@ -220,6 +220,8 @@ html.lv-zoom .pr-l-la span:last-child{white-space:normal}
 .pr-ven :is(td,th){background:color-mix(in srgb,var(--soft) 55%,#0000)}
 .pr-auj :is(td,th){background:var(--soft);font-weight:700}
 .pr-auj th{box-shadow:inset 3px 0 0 var(--pr-or2)}
+/* Affichage agrandi sur un petit téléphone : le titre et la ville passent sous les deux boutons ronds, en entier. */
+@container (max-width:250px){.pr-ecran .pr-tete{flex-wrap:wrap}.pr-ecran .pr-tete>div{order:3;flex:1 0 100%}}
 @container (max-width:320px){
  .pr-ville i{display:none}
  .pr-table{overflow:auto hidden}

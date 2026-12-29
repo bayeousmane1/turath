@@ -11,7 +11,13 @@ const $=s=>document.querySelector(s),main=$('#main'),status=$('#status'),{icon,s
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nativeEdition=location.origin==='https://appassets.androidplatform.net',CERCLE=nativeEdition?'/actions/circle':'./tawfeex/index.html';
 let minuteur=0,pret=false;
-const notice=m=>{status.textContent=m;clearTimeout(minuteur);minuteur=setTimeout(()=>status.textContent='',6500)};
+const notice=m=>{
+ status.textContent=m;clearTimeout(minuteur);minuteur=setTimeout(()=>status.textContent='',6500);
+ // Une feuille ouverte couvre la page : le message s'écrit aussi dans la feuille, sinon personne ne le voit.
+ const f=[...document.querySelectorAll('dialog[open]')].pop();f?.querySelector(':scope>.status')?.remove();
+ if(!f||!m)return;
+ const p=document.createElement('p');p.className='status';p.setAttribute('role','alert');p.textContent=m;p.addEventListener('click',()=>p.remove());f.append(p);setTimeout(()=>p.remove(),6500);
+};
 // Le message s'en va de lui-même ; un appui dessus l'écarte tout de suite, pour lire ce qu'il recouvre.
 status.addEventListener('click',e=>{if(!e.target.closest('a')){clearTimeout(minuteur);status.textContent=''}});
 const espaces=new Map(),ajouter=(nom,x)=>{espaces.set(nom,x)};

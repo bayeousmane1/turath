@@ -1,6 +1,6 @@
 """Navigate only synthetic fixtures or the built-in reference outlines."""
 from playwright.sync_api import expect
-import hashlib,json,base64,struct,zlib
+import hashlib,json,base64,re,struct,zlib
 from controles import attendre
 
 def example():
@@ -217,6 +217,14 @@ def check_wird(page,entry,width,capture):
         expect(q('.wr-wcard')).to_have_count(livre['wirds'])
         expect(q('[data-w="catalog"]')).to_have_text('Recevoir le catalogue')
         expect(q('.wr-cat-note')).to_have_text('Ces voies sont déjà dans l’application. Le catalogue en ajoute d’autres.')
+        # À la première ouverture, les wirds prennent la clarté choisie pour toute l'application.
+        assert 'night' not in root.get_attribute('class').split()
+        page.evaluate("[localStorage.removeItem('turath.awrad.local.1'),localStorage.setItem('turath.reglages.1',JSON.stringify({theme:'emerald'}))]")
+        page.reload()
+        expect(root).to_have_class(re.compile(r'\bnight\b'))
+        page.evaluate("[localStorage.removeItem('turath.awrad.local.1'),localStorage.removeItem('turath.reglages.1')]")
+        page.reload()
+        expect(root).not_to_have_class(re.compile(r'\bnight\b'))
         # Revenir sur l'onglet ne les pose pas une seconde fois.
         page.evaluate("location.hash='#home'")
         page.locator('.t-short a[href="#wirds"]').click()
@@ -258,6 +266,14 @@ def check_wird(page,entry,width,capture):
         expect(q('[data-w="tab"][data-v="log"]')).to_have_count(0)
         click('count')
         photo('Chapelet')
+        expect(q('.wr-count strong')).to_have_text('1')
+        # La place se garde à chaque compte : le bouton Retour du téléphone, ou l'application fermée, ne la perdent pas.
+        page.go_back()
+        page.locator('.t-short a[href="#wirds"]').click()
+        click('resume')
+        expect(q('.wr-count strong')).to_have_text('1')
+        page.reload()
+        click('resume')
         expect(q('.wr-count strong')).to_have_text('1')
         click('count');click('count')
         expect(q('[data-w="finish"]')).to_be_visible()

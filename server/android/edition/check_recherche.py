@@ -14,7 +14,7 @@ MESURE = """(()=>{const l=document.querySelector('#t-domains'),b=[...l.children]
   return {rangees:new Set(b.map(r=>Math.round(r.top))).size,defile:l.scrollWidth>l.clientWidth+1,sous:Math.round(t.top-c.bottom),ecran:innerHeight}})()"""
 CHOISI = "(()=>{const r=document.querySelector('#t-domains [aria-pressed=true]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})()"
 # Les liens d'une partie des résultats, dans l'ordre où ils sont montrés.
-PARTIE = "t=>[...([...document.querySelectorAll('#t-out .t-head')].find(h=>h.querySelector('h2').textContent===t)?.nextElementSibling.querySelectorAll('a')||[])].map(a=>a.getAttribute('href'))"
+PARTIE = "t=>[...([...document.querySelectorAll('#t-out .t-head')].find(h=>h.querySelector('h2').textContent.replace(/ \\(\\d+\\+?\\)$/,'')===t)?.nextElementSibling.querySelectorAll('a')||[])].map(a=>a.getAttribute('href'))"
 
 
 def check_recherche(browser, route, entry, width, height, capture):
@@ -88,6 +88,17 @@ def check_recherche(browser, route, entry, width, height, capture):
     assert js(PARTIE, 'Sourates') == ['#quran/10:1', '#quran/110:1', '#quran/114:1'], js(PARTIE, 'Sourates')
     chercher('kaf')
     assert js(PARTIE, 'Sourates') == ['#quran/109:1', '#quran/50:1'], js(PARTIE, 'Sourates')
+
+    # ---- Tous les versets qui portent le mot, avec leur nombre : « orphelin » va jusqu'à Ad-Duha et al-Ma'un ----
+    chercher('orphelin')
+    l = js(PARTIE, 'Versets')
+    assert len(l) == 22 and {'#quran/93:6', '#quran/93:9', '#quran/107:2'} <= set(l), l
+    assert 'Versets (22)' in js("[...document.querySelectorAll('#t-out h2')].map(h=>h.textContent)")
+    chercher('Allah')
+    assert len(js(PARTIE, 'Versets')) == 80 and 'Versets (80+)' in js("[...document.querySelectorAll('#t-out h2')].map(h=>h.textContent)")
+    # Touché, le champ s'entoure en entier, loupe comprise.
+    champ.focus()
+    assert js("[getComputedStyle(document.querySelector('.t-search')).outlineStyle,getComputedStyle(document.querySelector('#t-query')).outlineStyle]") == ['solid', 'none']
 
     # ---- Ouvrir un résultat puis revenir : le mot tapé et ses résultats sont encore là ; une nouvelle visite repart d'un champ vide ----
     chercher('patience')

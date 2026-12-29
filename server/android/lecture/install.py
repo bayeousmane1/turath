@@ -63,6 +63,10 @@ def lecture(s):
     s = once(s, "||state.prefs.layout==='focus'||state.prefs.layout==='page')paintReader();else marquer(i);", "||state.prefs.layout==='focus')paintReader();else marquer(i);")
     s = once(s, "if(state.prefs.follow)$('#q-v-'+i)?.scrollIntoView({block:'center',behavior:'smooth'});", "if(state.prefs.follow)montrer(i,glisse());")
     s = once(s, "audioMessage('Lecture · '+reciterName());}catch(err)", "const dit=$('#q-audio-message');if(dit)dit.textContent='Lecture · '+reciterName();}catch(err)")
+    # La raison du navigateur est en anglais, et ne dit pas quoi faire.
+    s = once(s, "audioMessage('Audio indisponible : '+err.message)", "audioMessage(err instanceof DOMException?'Le son n’est pas arrivé. Il faut Internet pour écouter : réessaie quand la connexion revient.':'Audio indisponible : '+err.message)")
+    # Le petit lecteur dit aussi quand il attend le son.
+    s = once(s, "['timeupdate','durationchange','pause','play','loadedmetadata']", "['timeupdate','durationchange','pause','play','loadedmetadata','waiting','playing']")
     s = once(s, "function audioMessage(m){const el=$('#q-audio-message');if(el)el.textContent=m;n(m)}",
              "function audioMessage(m){for(const el of document.querySelectorAll('#q-audio-message,#q-ecoute-dit'))el.textContent=m;n(m)}")
     s = once(s, "if(scroll)$('#q-v-'+i)?.scrollIntoView({block:'center',behavior:'instant'})}", 'if(scroll)montrer(i)}')

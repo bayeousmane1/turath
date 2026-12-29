@@ -144,6 +144,11 @@ def check_ecoute(browser, route, entry, width, height, capture):
     geste('feuille:ajout:sourates')
     feuille()
     assert js("document.querySelectorAll('#ec-rangs li').length") == 114
+    # Chaque sourate garde son nom entier, même longue, même sur un petit téléphone.
+    p.set_viewport_size(dict(width=min(width, 320), height=height))
+    coupes = js("[...document.querySelectorAll('#ec-rangs .ec-r-nom>*')].filter(e=>e.scrollWidth>e.clientWidth+1||getComputedStyle(e).whiteSpace==='nowrap').map(e=>e.textContent).slice(0,6)")
+    p.set_viewport_size(dict(width=width, height=height))
+    assert not coupes, ('noms coupés', coupes)
     assert js("document.querySelector('.ec-onglets [aria-selected=true]').textContent") == 'Sourates'
     p.fill('#ec-mots', '112')
     attendre("document.querySelectorAll('#ec-rangs li').length===1")
@@ -307,6 +312,12 @@ def check_ecoute(browser, route, entry, width, height, capture):
         p.context.set_offline(True)
         devient('attente', 9000)
         affiche('Le réseau manque : la lecture reprend dès qu’il revient.', '#ec-sous')
+        # Sur un tout petit téléphone, avec cette longue phrase, le lecteur tient encore dans son cadre : rien ne dépasse.
+        p.set_viewport_size(dict(width=320, height=640))
+        trop = js("""(()=>{const c=document.querySelector('#ec-scene').getBoundingClientRect();return [...document.querySelectorAll('#ec-scene *')].filter(e=>{const r=e.getBoundingClientRect();
+          return r.width&&!e.closest('svg,[aria-hidden=true]')&&(r.right>c.right+1||r.left<c.left-1)}).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)).concat(c.right>innerWidth||c.left<0?['le cadre']:[])})()""")
+        assert not trop, ('lecteur à 320', trop)
+        p.set_viewport_size(dict(width=width, height=height))
         js('scrollTo(0,0)')
         vue('attente')
         voix.coupe = False

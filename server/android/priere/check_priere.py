@@ -350,6 +350,7 @@ def check_priere(browser, route, entry, width, height, capture, parties=None):
         assert not js("!!document.querySelector('.pr-invite')")
         if entier:
             tient('notifications coupées')
+        assert 'sonnera aux cinq prières' not in texte('#status'), 'une promesse que le téléphone ne tiendra pas'
         js('window.__refuse=false')
         geste('permis')
         attendre("!document.querySelector('.pr-alerte')")

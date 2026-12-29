@@ -173,7 +173,7 @@ function updateAudio(){
  if(imm&&audioFocus){const k=String(playing||selected)+'/'+state.prefs.ar+'/'+state.prefs.fr+'/'+state.prefs.ph;if(imm.dataset.key!==k){imm.dataset.key=k;const center=playing||selected,cur=vAt(center);imm.innerHTML=[center-1,center,center+1].filter(i=>vAt(i)?.s===cur.s).map(i=>{const w=vAt(i),now=i===center;return `<article class="q-immersive-card ${now?'active':''}"><p class="q-kicker">${now?'EN COURS · ':''}${esc(w.key)}</p>${state.prefs.ar?`<p dir="rtl" lang="ar" class="q-ar">${esc(w.ar)}</p>`:''}${state.prefs.fr&&w.fr?`<p class="q-fr">${esc(w.fr)}</p>`:''}${state.prefs.ph&&w.ph?`<p class="q-ph">${esc(w.ph)}</p>`:''}${now?button('explain','Explication',`data-i="${i}"`):button('play','Écouter',`data-i="${i}"`)}</article>`}).join('')}}
  const joue=!!playing&&!audio.paused,ici=vAt(playing||depart()),part=playing?LC.avance(audio.currentTime,audio.duration):0;
  const a=$('#q-playing-label'),b=$('#q-time'),d=$('#q-duration'),seek=$('#q-seek'),ou=$('#q-ou');
- if(a)a.textContent='Verset '+ici.key;
+ if(a)a.textContent=(joue&&audio.readyState<3?'Chargement… ':'Verset ')+ici.key;
  if(ou)ou.textContent=`${sur(ici).name} · verset ${ici.a}`;
  if(b)b.textContent=LC.duree(playing?audio.currentTime:0);
  if(d)d.textContent=LC.duree(playing?audio.duration:0);

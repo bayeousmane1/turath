@@ -68,7 +68,7 @@ async function rappeler(demande){
  try{
   const r=await demander({op:'rappels',l:C.rappels(lire(),Date.now()),demande:!!demande},demande?60000:6000),avant=permis;
   permis=r.permis!==false;
-  if(permis!==avant&&ecran().p==='calendrier'&&ecran().id==='rappels')peindre();
+  if(permis!==avant&&ecran().p==='calendrier'){if(!boite?.open)peindre();else if(feuilleNom==='evenement')suite(feuilleDe)}
   return r;
  }catch{return null}
 }
@@ -92,6 +92,8 @@ const moisMontre=h=>Math.max(C.R0+1,Math.min(C.R0+C.N-1,moisVu??(h.jour>15?h.ran
 const delaisDits=et=>et.delais.map(d=>d?pl(d,'jour','jours')+' avant':'le jour même').join(', ')+' à '+et.heure;
 
 /* ---- Le calendrier ---- */
+// Le téléphone garde le dernier mot : tant qu'il coupe les notifications, la page ne promet aucun rappel.
+const coupes=()=>!!pont()&&permis===false;
 function phare(et,o,j0){
  const ev=o.ev,son=C.sonne(et,ev),ou=[maj(C.dateHegire(o,et,false)),ev.sous||ev.lieu].filter(Boolean).join(' · ');
  return `<button type="button" class="cl-phare" data-cl="voir:${ev.id}">${coins}${DECOR}${lune(C.phase(Date.now()))}
@@ -99,7 +101,7 @@ function phare(et,o,j0){
   <strong class="cl-nom" dir="auto">${e(ev.nom)}</strong>
   <span class="cl-ou" dir="auto">${e(ou)}</span>
   <span class="cl-quand">${e(maj(C.quand(o)))}</span>
-  <span class="cl-pilules"><b>${e(C.dans(o,j0))}</b><i${son?' class="cl-oui"':''}>${signe('cloche',16)} ${son?'Rappel '+e(C.pastille(et))+' '+signe('coche',14):'Sans rappel'}</i></span>
+  <span class="cl-pilules"><b>${e(C.dans(o,j0))}</b><i${son&&!coupes()?' class="cl-oui"':''}>${signe('cloche',16)} ${!son?'Sans rappel':coupes()?'Rappel à autoriser':'Rappel '+e(C.pastille(et))+' '+signe('coche',14)}</i></span>
   ${o.source==='calcul'?`<small class="cl-sure">${e(maj(C.sure(o)))} · l’annonce fait foi</small>`:''}
  </button>`;
 }
@@ -116,7 +118,7 @@ function rangee(et,o,j0){
     <span class="cl-greg">${o.sansDate?'Touche pour noter la date':`${e(maj(C.quand(o,'bref')))} <i>${e(C.dans(o,j0).toLowerCase())}</i>${o.limite?' <i class="cl-pres">à un jour près</i>':''}`}</span>
     <small dir="auto">${e(sous)}</small></span></button>
   ${o.sansDate?touche('voir:'+ev.id,signe('crayon',18),'cl-cloche',dit('Noter la date annoncée : '+ev.nom))
-   :touche('cloche:'+ev.id,son?`<span class="cl-c-pilule">${signe('cloche',15)}${e(C.pastille(et))}</span>`:signe('cloche',19),'cl-cloche'+(son?' cl-oui':''),` aria-pressed="${son}"`+dit('Rappel : '+ev.nom))}</li>`;
+   :touche('cloche:'+ev.id,son?`<span class="cl-c-pilule">${signe('cloche',15)}${e(C.pastille(et))}</span>`:signe('cloche',19),'cl-cloche'+(son&&!coupes()?' cl-oui':''),` aria-pressed="${son}"`+dit('Rappel : '+ev.nom))}</li>`;
 }
 /* La liste, avec un repère à chaque nouvelle année de l'hégire ; les dates annoncées chaque année viennent à part, à la fin. */
 function liste(et,l,j0,an){
@@ -158,7 +160,7 @@ function pageCalendrier(){
   <div class="cl-filtres" role="tablist" aria-label="Traditions">${puces.map(([id,nom])=>touche('filtre:'+id,e(nom),'',` role="tab" aria-selected="${f===id}"`)).join('')}</div>
   ${p?phare(et,p,j0):`<div class="cl-rien">${signe('agenda',26)}<p>${f==='perso'?'Aucune de tes dates n’est à venir.':'Aucune date à venir pour cette tradition.'}</p></div>`}
   ${!accueilli()&&!C.change(et)?`<div class="cl-invite"><span class="cl-embleme" aria-hidden="true">${signe('cloche',24)}</span><p><strong>Quelles traditions suis-tu ?</strong><span>Choisis-les librement pour recevoir tes rappels avant chaque temps fort.</span></p>
-    <a class="cl-plein" href="#calendrier/rappels">Choisir mes traditions</a>${touche('invite-non',signe('croix',18),'cl-f-fin',dit('Plus tard'))}</div>`:''}
+    <a class="cl-plein" href="#calendrier/rappels">Choisir mes traditions</a>${touche('invite-non',signe('croix',18),'cl-f-fin',dit('Plus tard'))}</div>`:coupes()&&C.change(et)?appareil():''}
   ${lunaison(et,j0)}
   ${l.length?`<h2 class="cl-titre">Prochains événements</h2><ul class="cl-liste">${liste(et,l,j0,h.an)}</ul>`:''}
   <div class="cl-pied">${touche('perso',`${signe('plus',19)} Ajouter une date à moi`,'cl-contour')}${touche('comment',`${signe('info',19)} D’où viennent ces dates ?`,'cl-contour')}</div>`;
@@ -259,7 +261,7 @@ function feuilleEvenement(id){
   ${o?`<p class="cl-origine">${signe('info',17)}<span>${e(C.origine(o))}</span></p>`:''}
   ${ev.note?`<p class="cl-f-note">${e(ev.note)}</p>`:''}
   ${formulaire}
-  ${o?`<div class="cl-reglage cl-f-cloche"><span><strong>Me le rappeler</strong><small>${e(maj(delaisDits(et)))}</small></span>${bascule('cloche:'+id,son,'Rappel : '+ev.nom)}</div>`:''}
+  ${o?`<div class="cl-reglage cl-f-cloche"><span><strong>Me le rappeler</strong><small>${e(maj(delaisDits(et)))}</small></span>${bascule('cloche:'+id,son,'Rappel : '+ev.nom)}</div>${son&&coupes()?appareil():''}`:''}
   ${o&&ev.mois?touche('annonce:'+id,`${signe('annonce',19)}<span>Une autre date est annoncée ?</span>${signe('avance',17)}`,'cl-rang-lien'):''}
   ${ponts(ev)}
   ${suite.length?`<h3>Les années suivantes</h3><ul class="cl-suite">${suite.map(x=>`<li><b>${x.an}</b><span>${e(maj(C.quand(x)))}</span>${x.limite?'<small>à un jour près</small>':''}</li>`).join('')}</ul>
@@ -326,7 +328,7 @@ function feuilleComment(){
 function suite(id){
  // Après un réglage : la page, puis la fiche si elle est ouverte.
  peindre();
- if(boite?.open&&id)feuilleEvenement(id);
+ if(boite?.open&&id){const h=boite.scrollTop;feuilleEvenement(id);boite.scrollTop=h}
 }
 const actes={
  fermer,
@@ -407,7 +409,7 @@ const actes={
   if(t){download('turath-calendrier.ics',t,'text/calendar');notice('Ouvre ce fichier pour l’ajouter à ton agenda.')}
   else notice(id?'Cette date n’est pas encore connue.':'Choisis d’abord une tradition ou une date à rappeler.');
  },
- async autoriser(){const r=await rappeler(true);if(r&&r.permis===false)notice('Ouvre les réglages du téléphone, puis Notifications, et autorise TURÂTH.');else peindre()}
+ async autoriser(){const r=await rappeler(true);if(r&&r.permis===false)notice('Ouvre les réglages du téléphone, puis Notifications, et autorise TURÂTH.');else suite(feuilleNom==='evenement'?feuilleDe:'')}
 };
 function pas(sens){
  const et=lire(),j0=jour0(),h=C.hegire(j0,et);if(!h)return;

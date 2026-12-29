@@ -37,7 +37,7 @@ Pour chaque envoi suivant, relance la compilation avec un numéro plus grand que
 
 Au premier envoi, la Play Console propose la « Signature d'application Play » : accepte. Google garde alors la clé qui signe l'application installée ; la clé d'envoi sert seulement à prouver d'où vient le fichier. Si elle se perd, l'assistance de Google peut la remplacer.
 
-Les versions d'essai installées depuis GitHub portent un autre nom interne que celle du Play Store : les deux s'installent côte à côte. Pour passer de l'une à l'autre sans rien perdre : **Paramètres → Sauvegarder ou restaurer mes favoris et notes**, dans l'ancienne puis dans la nouvelle.
+Les versions d'essai installées depuis GitHub portent un autre nom interne que celle du Play Store : les deux s'installent côte à côte. La nouvelle arrive vide. Pour y retrouver ses favoris, ses notes, ses wirds, ses livres en texte, son apprentissage et ses réglages : **Paramètres → Sauvegarder ou restaurer mes favoris et notes**, dans l'ancienne puis dans la nouvelle. Les PDF, les photos, les sons et les pages de Dollu ajoutés sont à remettre. Un Khatm Kamil ou un Dollu partagé en cours se finit dans l'ancienne : ne la désinstalle qu'après.
 
 ## 3. La fiche
 

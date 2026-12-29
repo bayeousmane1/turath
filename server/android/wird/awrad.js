@@ -1,7 +1,7 @@
 /* A self-contained, no-network practice reader. All imported strings are plain text. */
 const WirdSpace=(()=>{
  'use strict';
- const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',draftKey='turath.awrad.brouillon.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:false,touch:false,awake:false,volume:false,skip:true});
+ const C=WirdEngine,L=WirdLibrary,storeKey='turath.awrad.local.1',draftKey='turath.awrad.brouillon.1',blank=()=>({version:1,profile:{},entries:{},selected:'',scale:1,layer:'both',track:false,chosen:false,sync:false,synced:0,counter:'beads',goal:0,night:(document.documentElement.dataset.theme||'ivory')!=='ivory',touch:false,awake:false,volume:false,skip:true});
  const e=s=>String(s??'').replace(/[<>"'&]/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
  const ic=(key,size=21)=>{
    const paths={up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5m4-5v5',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.6v.4',expand:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',back:'M19 12H5m7-7-7 7 7 7',right:'m9 6 6 6-6 6',prev:'m15 6-6 6 6 6',next:'m9 6 6 6-6 6',home:'m3 10 9-7 9 7v10H3z M9 20v-6h6v6',shelf:'M3 4v16m5-16v16m4-16v16m4-15 5 14',log:'M3 6h18v15H3z M7 3v6m10-6v6M3 11h18m-13 5 2 2 5-5',add:'M12 4v16M4 12h16',tune:'M4 6h6m4 0h6M4 18h10m4 0h2M4 12h1m4 0h11 M10 4v4h4V4zM5 10v4h4v-4zM14 16v4h4v-4z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z',done:'m4 12 5 5L20 6',list:'M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1',book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-5-2-10 1v14',minus:'M5 12h14',pause:'M8 5v14M16 5v14',close:'M5 5l14 14m0-14L5 19',save:'M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6',upload:'M12 16V4m-5 5 5-5 5 5M4 15v6h16v-6',check:'m4 12 5 5L20 6',sync:'M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 3.5v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20.5v-5h5',reset:'M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 3.5v5h5',vibrate:'M8 3.5h8v17H8z M4 8v8M20 8v8',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3'};
@@ -521,9 +521,10 @@ function contents(){
  }
  function record(action,v){
    const s=C.change(sel.s,sel.steps,action,v);
-   sel.s=s;
-   if(!sel.free){mem.entries[sel.k]=s;save()}
+   sel.s=s;tenir();
  }
+ // La place se garde à chaque compte, pas seulement par la flèche : le bouton Retour ou l'application fermée ne la perdent pas.
+ function tenir(){if(sel.free)return;mem.entries[sel.k]=sel.s;if(!mem.track&&!sel.s.done)mem.current={id:sel.b.id,k:sel.k,day:sel.day,s:sel.s};save()}
  async function exportRecords(entries){
    const raw=JSON.stringify(await C.pack(entries));
    if(!standalone&&window.TurathSave){window.TurathSave.postMessage(raw);return}
@@ -727,7 +728,7 @@ function contents(){
      C.need(v||n>=1200&&n<=1600,'Indique un nombre individuel entre 1 200 et 1 600.');newSession(b,preview,n);break;
    }
    case 'prep':prep=+v;if(prep>=3)go('read');else paint();break;
-   case 'leave':if(!sel.free){mem.entries[sel.k]=sel.s;if(!mem.track&&!sel.s.done)mem.current={id:sel.b.id,k:sel.k,day:sel.day,s:sel.s};save()}go(sel.free?returnTab:mem.track?'home':'shelf');break;
+   case 'leave':tenir();go(sel.free?returnTab:mem.track?'home':'shelf');break;
    case 'ack':record('ack');paint();break;
    case 'size':mem.scale=Math.max(0,Math.min(4,mem.scale+(+v)));save();paint(true);break;
    case 'focus':focus=!focus;paint(true);break;

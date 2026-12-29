@@ -406,8 +406,11 @@ const actes={
  'sans-verset'(){relever();brouillon.verset='';feuilleEcrire()},
  poser(){
   relever();
-  const b=brouillon,d={t:b.t,pour:b.pour,moments:b.moments,verset:b.verset,date:b.date,alerte:b.date?b.alerte:''},now=Date.now();
-  if(accepter(b.id?C.changer(lu(),b.id,d,now):C.ajouter(lu(),d,now))){fermer();peindre();notice(b.id?'C’est corrigé.':'C’est gardé dans ton carnet.')}
+  const b=brouillon;
+  if(b.alerte&&!b.date){notice('Choisis aussi le jour, ou efface l’heure.');return}
+  const d={t:b.t,pour:b.pour,moments:b.moments,verset:b.verset,date:b.date,alerte:b.date?b.alerte:''},now=Date.now();
+  if(accepter(b.id?C.changer(lu(),b.id,d,now):C.ajouter(lu(),d,now))){fermer();peindre();notice(b.id?'C’est corrigé.':'C’est gardé dans ton carnet.');
+   if(d.alerte)rappeler(true).then(r=>{if(r&&r.permis===false)notice('C’est gardé, mais les notifications de TURÂTH sont coupées : autorise-les dans les réglages du téléphone.')})}
  },
  exaucee(id){feuilleExaucee(id)},
  'dire-exaucee'(id){if(accepter(C.exaucer(lu(),id,$('#do-merci')?.value||'',Date.now()))){fermer();peindre();notice('C’est noté parmi les exaucées.')}},

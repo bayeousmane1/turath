@@ -115,6 +115,9 @@ html[data-theme=ivory] .t-short a:nth-child(3n) span{color:#375778;background:#e
 .t-article>p:not(.t-lead){line-height:1.85;font-size:17px}
 .t-search{display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:4px 16px;border-radius:18px;color:var(--accent)}
 .t-search input{border:0;font:400 16px/1.5 system-ui,sans-serif;background:transparent;min-width:0}
+/* Touché, le champ s'entoure en entier, loupe comprise. */
+:is(.t-search,.q-search):focus-within{outline:3px solid var(--gold);outline-offset:1px}
+:is(.t-search,.q-search) input:focus-visible{outline:0}
 .t-control{justify-content:center}
 body[data-space=direct] .q-space{background:radial-gradient(ellipse at 50% 12%,#145145,transparent 48%),#092927;color:#f8f2df;--q-ink:#fff8e9;--q-line:#427267;--q-muted:#c6ddd4;--q-panel:#113a34;--q-bg:#092927}
 body[data-space=direct] .live-shell{max-width:1020px;margin:0 auto;color:#f5f4e9}
@@ -277,6 +280,7 @@ body[data-space=direct] .live-shell .live-provisional{border:1px dashed #dfc786}
 html.lv-zoom #t-domains{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px calc(-1*var(--gutter)) 16px;padding:6px calc(var(--gutter) + 12px) 6px var(--gutter);scroll-padding-inline:var(--gutter);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 html.lv-zoom #t-domains::-webkit-scrollbar{display:none}
 html.lv-zoom #t-domains button{flex:none;white-space:nowrap}
+@media(max-width:420px){html.lv-zoom .q-hero{grid-template-columns:minmax(0,1fr)}html.lv-zoom .q-hero .q-arch{display:none}}
 .cn-part{margin:0 0 30px}
 .cn-part h2{font:500 25px/1.25 var(--book);margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
 .cn-part h2 span{font:600 13px/1 system-ui,sans-serif;color:var(--muted)}

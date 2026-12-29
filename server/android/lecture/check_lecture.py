@@ -27,6 +27,10 @@ SOUS_LA_BASMALA = """(()=>{const e=document.querySelector('.q-basmala'),s=getCom
 ARABE = "e=>e.querySelector('.q-ar').firstChild.textContent.trim()"
 # Le réglage « À la fin du verset », tel que la feuille « Écoute » le montre : chaque choix, et celui qui est pris.
 FIN_DU_VERSET = "[...document.querySelectorAll('#q-modal [data-q=pref][data-k=mode]')].map(b=>[b.dataset.v,b.getAttribute('aria-pressed')])"
+# Un message court se lit en entier : au-dessus du lecteur réduit, et par-dessus tout le reste.
+LISIBLE = """(()=>{const s=document.querySelector('#status'),r=s.getBoundingClientRect(),l=document.querySelector('.q-player').getBoundingClientRect(),avant=s.style.pointerEvents;
+ s.style.pointerEvents='auto';const dessus=[.1,.5,.9].every(x=>[.2,.5,.8].every(y=>document.elementFromPoint(r.left+r.width*x,r.top+r.height*y)===s));s.style.pointerEvents=avant;
+ return {dessus,bas:r.bottom,lecteur:l.top}})()"""
 # Le verset que l'on entend.
 ENTENDU = "(document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent||'')"
 
@@ -282,7 +286,9 @@ def check_lecture(browser, route, entry, width, height, capture):
     p.locator('#q-modal [data-q=choose-reciter][data-reciter=afasy]').click()
     attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='1:2'&&document.querySelector('.q-player').classList.contains('ql-joue')")
     demandee('001002.mp3', derniere=True)
-    assert texte('#q-reciter-label') == 'Alafasy' and texte('#q-playing-label') == 'Verset 1:2' and courant() == '1:2'
+    # « Chargement… » le temps que le son arrive, puis le verset que l'on entend.
+    attendre("document.querySelector('#q-playing-label').textContent==='Verset 1:2'")
+    assert texte('#q-reciter-label') == 'Alafasy' and courant() == '1:2'
     # Le récitant choisi, son nom et le verset se lisent côte à côte, sur la même ligne.
     assert js("""(()=>{const t=document.querySelector('.ql-son-titre').getBoundingClientRect();
       return [...document.querySelectorAll('#q-reciter-label,#q-playing-label')].every(e=>{const r=e.getBoundingClientRect();return r.width>20&&r.top<t.bottom-2})})()"""), 'le nom du récitant et le verset'
@@ -303,7 +309,8 @@ def check_lecture(browser, route, entry, width, height, capture):
     attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='1:3'", 9000)
     assert courant() == '1:3' and js("document.querySelector('#q-passages').temoin") == 2
     demandee('001003.mp3')
-    assert js("document.querySelectorAll('.q-verse.q-playing').length") == 1 and texte('#q-playing-label') == 'Verset 1:3'
+    attendre("document.querySelector('#q-playing-label').textContent==='Verset 1:3'")
+    assert js("document.querySelectorAll('.q-verse.q-playing').length") == 1
     # Le bouton du lecteur réduit met en pause et reprend.
     p.locator('.q-player [data-q=toggle-play]').click()
     attendre("!document.querySelector('.q-player').classList.contains('ql-joue')")
@@ -550,12 +557,34 @@ def check_lecture(browser, route, entry, width, height, capture):
     p.locator('#q-modal [data-q=save-note]').click()
     attendre("!document.querySelector('#q-modal')?.open")
     assert texte('#status') == 'L’appareil manque de place : ce changement n’a pas pu être gardé.', texte('#status')
+    l = js(LISIBLE)
+    assert l['dessus'] and l['bas'] <= l['lecteur'], ('message caché par le lecteur', l)
     js("Storage.prototype.setItem=window.__poser;null")
     p.locator('.q-verse.q-current [data-q=note]').click()
     attendre("!!document.querySelector('#q-note-input')")
     p.locator('#q-modal [data-q=save-note]').click()
     attendre("!document.querySelector('#q-modal')?.open")
-    assert texte('#status') == 'Note privée enregistrée.', texte('#status')
+    assert texte('#status') == 'Note privée enregistrée.' and js(LISIBLE)['dessus'], texte('#status')
+
+    # ---- Sans réseau : le lecteur dit qu'il attend, puis pourquoi le son n'est pas venu et quoi faire, en français ----
+    retenues = []
+    muet = re.compile(r'^https://verses\.quran\.foundation/.*001004')
+    p.route(muet, lambda r: retenues.append(r))
+    p.locator('#q-v-4 [data-q=play]').click()
+    attendre("document.querySelector('#q-playing-label').textContent==='Chargement… 1:4'")
+    for _ in range(100):
+        if retenues:
+            break
+        p.wait_for_timeout(50)
+    erreurs_avant = len(erreurs)
+    retenues.pop().abort('internetdisconnected')
+    attendre("document.querySelector('#status').textContent.startsWith('Le son n’est pas arrivé.')")
+    assert texte('#status') == 'Le son n’est pas arrivé. Il faut Internet pour écouter : réessaie quand la connexion revient.' and js(LISIBLE)['dessus'], texte('#status')
+    assert not js("document.querySelector('.q-player').classList.contains('ql-joue')")
+    # La coupure voulue par l'essai se lit dans la console : elle ne compte pas comme une erreur de la page.
+    assert all('ERR_INTERNET_DISCONNECTED' in x for x in erreurs[erreurs_avant:]), erreurs
+    del erreurs[erreurs_avant:]
+    p.unroute(muet)
 
     # ---- Qui utilisait déjà l'application : « S'arrêter », enregistré d'office par l'ancienne page, passe une fois à « Enchaîner » ----
     js("(()=>{const s=JSON.parse(localStorage.getItem('%s'));s.prefs.v=2;s.prefs.mode='verse';s.prefs.theme='night';localStorage.setItem('%s',JSON.stringify(s))})()" % (GARDE, GARDE))

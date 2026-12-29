@@ -86,6 +86,8 @@
 .ql .q-verse-actions button{display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:46px;margin:0;padding:0 18px;border:1px solid var(--q-line);border-radius:99px;background:var(--q-bg);color:var(--q-ink);font-size:.9rem;font-weight:650;box-shadow:0 10px 20px -14px var(--ql-ombre)}
 .ql .q-verse-actions .q-explain{border-color:#0000;background:var(--q-accent);color:var(--q-bg)}
 .ql .q-verse-actions .ql-ecrite{border-color:var(--ql-or);color:var(--q-gold)}
+/* Affichage agrandi sur un petit téléphone : des mots entiers, sans le dessin. */
+@media(max-width:420px){html.lv-zoom .ql .q-verse-actions button{padding:0 12px;white-space:nowrap}html.lv-zoom .ql .q-verse-actions svg{display:none}}
 .ql-filet{display:flex;align-items:center;gap:12px;height:46px;margin:0 clamp(18px,9vw,90px);color:var(--ql-or)}
 .ql-filet:before,.ql-filet:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#0000,currentColor)}
 .ql-filet:after{background:linear-gradient(270deg,#0000,currentColor)}
@@ -171,6 +173,9 @@ body:has(#ec-mini>a) .ql-pied:has(.ql-vide){display:none}
 body:has(#ec-mini>a) .ql[data-mode=page]:has(.ql-pied .ql-vide){--ql-lecteur:10px}
 body:has(#ec-mini>a) .ql{--ql-barre:calc(150px + env(safe-area-inset-bottom))}
 @media(min-width:901px){body:has(#ec-mini>a) .ql{--ql-barre:86px}}
+/* Un message se lit au-dessus du lecteur réduit, jamais derrière lui. */
+body:has(.ql-pied) .status{bottom:calc(152px + env(safe-area-inset-bottom))!important;z-index:31}
+@media(min-width:901px){body:has(.ql-pied) .status{bottom:110px!important}}
 
 /* Écoute immersive : trois grands versets, celui que l'on entend au milieu. */
 .ql .q-immersive-card .q-ar{font-size:clamp(31px,7vw,56px)}

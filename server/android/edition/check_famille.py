@@ -148,6 +148,15 @@ def check_coran_agrandi(page,entry,width):
         assert b['verset'][0]<=b['verset'][1]+1,('« Verset » sous la pastille',z,width,b)
         mal=page.evaluate(TRONQUES,'.ql .ql-suite b')
         assert not mal,('« Versets … à … »',z,width,mal)
+    # Le plus petit téléphone, au plus grand : les titres et les deux touches du verset gardent des mots entiers.
+    taille=page.viewport_size
+    page.set_viewport_size({'width':min(taille['width'],320),'height':taille['height']})
+    for h,sel in (('quran/2:255','.q-verse.q-current .q-verse-actions button'),('quran','.q-hero h1'),('calendrier','.cl-tete h1'),('prieres','.pr-tete h1')):
+        page.evaluate(f"location.hash='#{h}'")
+        page.locator(sel).first.wait_for()
+        mal=page.evaluate(BRISES,sel)
+        assert not mal,('mot coupé',h,width,mal)
+    page.set_viewport_size(taille)
     # Sur un téléphone, l'en-tête ne grossit pas au-delà de « Grand » : la place va au texte.
     assert width>700 or tetes['1.5']<=tetes['1.15']*1.15,('en-tête agrandi',width,tetes)
     page.evaluate("location.hash='#quran/63:1'")

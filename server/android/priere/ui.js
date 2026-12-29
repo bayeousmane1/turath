@@ -808,7 +808,7 @@ const actes={
   notice(s==='reveil'?'Le Fajr sonne comme un réveil, les quatre autres avec le son de l’appel.':s||et.avance[cle]?'Les cinq prières ont le même rappel.':'Les cinq rappels sont coupés.'+(reste?' Ceux d’avant la prière en commun restent.':''));
   if(reste)allumer();else livrer().then(rafraichir);
  },
- toutes(){change(n=>{for(const c of C.CLES)n.cloches[c]=n.cloches[c]&&n.cloches[c]!=='doux'?n.cloches[c]:'appel'});vu();peindre();notice('Le téléphone sonnera aux cinq prières.');allumer()},
+ toutes(){change(n=>{for(const c of C.CLES)n.cloches[c]=n.cloches[c]&&n.cloches[c]!=='doux'?n.cloches[c]:'appel'});vu();peindre();allumer().then(()=>{if(!tel||tel.permis)notice('Le téléphone sonnera aux cinq prières.')})},
  aucune(){change(n=>{n.cloches={};n.avance={};n.commun={}});peindre();notice('Tous les rappels sont coupés.');livrer().then(rafraichir)},
  'invite-non'(){vu();peindre()},
  permis:()=>suivi('permis',{},120000),exact:()=>suivi('exact'),batterie:()=>suivi('batterie'),canal:a=>suivi('canal',{pour:a}),widget:()=>suivi('widget'),

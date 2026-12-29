@@ -136,7 +136,7 @@ ajouter('quran',{
     const r=Quran.recherche(mots),n=Sourates.trouver(mots,QuranData.surahs),vues=new Set(r.sourates.map(s=>s.id));
     const sourates=[...r.sourates,...n.sourates.filter(i=>!vues.has(i)).map(i=>QuranData.surahs[i-1])].slice(0,12);
     const versets=[...(n.verset&&!r.versets.some(v=>v.key===n.verset)?Quran.recherche(n.verset).versets:[]),...r.versets];
-    return [['Sourates',sourates.map(s=>utility(`quran/${s.id}:1`,'quran',s.name,`${s.fr} · ${s.count} versets`))],['Versets',versets.map(v=>utility('quran/'+v.key,'quran',`${QuranData.surahs[v.s-1].name} ${v.a}`,v.fr||v.ar))]];
+    return [['Sourates',sourates.map(s=>utility(`quran/${s.id}:1`,'quran',s.name,`${s.fr} · ${s.count} versets`))],[`Versets (${versets.length}${versets.length>79?'+':''})`,versets.map(v=>utility('quran/'+v.key,'quran',`${QuranData.surahs[v.s-1].name} ${v.a}`,v.fr||v.ar))]];
   },
   carnet(){
     const c=Quran.carnet();

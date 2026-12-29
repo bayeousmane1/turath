@@ -144,6 +144,19 @@ def check_douas(browser, route, entry, width, height, capture):
     p.locator('#do-feuille button[type=submit]').click()
     affiche('Écris ton intention, ou joins un verset.')
     assert js("document.querySelector('#do-feuille').open") and not garde()['carnet']['intentions']
+    # La feuille couvre la page : le message s'écrit dans la feuille, sinon personne ne le voit.
+    assert texte('#do-feuille>.status') == 'Écris ton intention, ou joins un verset.' and js("""(()=>{const r=document.querySelector('#do-feuille>.status').getBoundingClientRect(),
+      e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=0&&r.bottom<=innerHeight&&e.matches('#do-feuille>.status')})()"""), 'message caché par la feuille'
+    # Une heure sans jour ne sonnerait jamais : on le dit avant de garder.
+    p.fill('#do-t', 'Une heure sans jour')
+    p.fill('#do-alerte-h', '08:00')
+    p.locator('#do-feuille button[type=submit]').click()
+    affiche('Choisis aussi le jour, ou efface l’heure.', '#do-feuille')
+    assert js("document.querySelectorAll('#do-feuille>.status').length") == 1 and not garde()['carnet']['intentions']
+    p.fill('#do-alerte-h', '')
+    p.fill('#do-t', '')
+    js("document.querySelector('#do-feuille>.status').click()")
+    assert not js("!!document.querySelector('#do-feuille>.status')")
     tient('écrire', '#do-feuille')
     vue('ecrire')
     p.go_back()
@@ -218,7 +231,11 @@ def check_douas(browser, route, entry, width, height, capture):
     assert reference.startswith('Coran, ') and reference.endswith('(2:186)'), reference
 
     # ---- Une date qui compte : elle s'annonce, puis passe en tête le jour venu ----
+    js('window.__permis=false')
     ecrire(T5, 'projets', (), '2026-12-25', '18:30')
+    affiche('C’est gardé, mais les notifications de TURÂTH sont coupées')
+    assert dits('rappels')[-1]['demande'] is True, 'une heure demandée pose la question à Android'
+    js('window.__permis=true')
     ecrire(T6, None, (), '2026-12-24')
     attendre("document.querySelectorAll('#do-liste .do-carte').length===6")
     assert 'dans 2 jours' in texte('#do-liste .do-carte:has-text("Saint-Louis")') and 'demain' in texte('#do-liste .do-carte:has-text("bourse")')
