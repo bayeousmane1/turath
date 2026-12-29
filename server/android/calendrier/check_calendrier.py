@@ -126,6 +126,14 @@ def check_calendrier(browser, route, entry, width, height, capture):
     assert texte('.cl-phare .cl-rang') == 'Prochain temps fort · Islam' and texte('.cl-phare .cl-nom') == 'Début du Ramadan'
     assert texte('.cl-phare .cl-pilules b') == 'Dans 47 jours' and 'Rappel J-2' in texte('.cl-phare .cl-pilules i')
     assert texte('.cl-phare .cl-sure') == 'Date calculée, à un jour près · l’annonce fait foi'
+    # Cette ligne reste entre les coins dorés de la carte, à toutes les largeurs de téléphone.
+    if width <= 420:
+        for l in range(330, 421, 10):
+            p.set_viewport_size(dict(width=l, height=height))
+            touche = js("""(()=>{const g=document.createRange();g.selectNodeContents(document.querySelector('.cl-phare .cl-sure'));return [...document.querySelectorAll('.cl-phare .cl-coins svg')].map(e=>e.getBoundingClientRect())
+              .some(c=>[...g.getClientRects()].some(r=>r.left<c.right-1&&r.right>c.left+1&&r.top<c.bottom&&r.bottom>c.top))})()""")
+            assert not touche, ('la date calculée touche un coin doré', l)
+        p.set_viewport_size(dict(width=width, height=height))
     # La liste reste complète et dans l'ordre du temps : ce que les autres traditions fêtent d'ici là s'y lit, cloche éteinte.
     assert rangees()[:4] == ['Kazu Rajab', 'Appel des Layènes', 'Début du Ramadan', 'Nuit du 27 Ramadan'], rangees()
     assert rangees()[-2:] == ['Magal de Porokhane', 'Ziarra générale de Tivaouane'] and len(rangees()) == 14
