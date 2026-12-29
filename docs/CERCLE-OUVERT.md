@@ -3,6 +3,7 @@
 Tawfeex est l'espace d'échanges de TURÂTH : questions et réponses, partages, Marché et messages. On y lit sans compte ; un compte sert à agir. Tout est gratuit, et rien ne demande de PC : le navigateur de la tablette suffit.
 
 - **Mettre en service** : les parties 1 à 4, à faire une seule fois.
+- **Comprendre** : [ce que fait l'application](#ce-que-fait-lapplication), [comment se passe une réservation](#une-réservation-pas-à-pas).
 - **Conduire Tawfeex** : [les écrans de l'équipe](#conduire-tawfeex), [ce que la formule gratuite permet](#ce-que-la-formule-gratuite-permet), [une demande de suppression de compte](#traiter-une-demande-de-suppression-de-compte).
 
 > **Avant d'exécuter un script :** lance `server/sql/check-installed.sql` (lecture seule). Il liste les scripts de Tawfeex dans l'ordre et indique ceux déjà installés. `community-open.sql` exige `community-practice.sql` ; s'il manque, l'erreur est `schema "turath_reader" does not exist` et rien n'est modifié. Les autres fichiers `check-….sql` sont des essais pour une base jetable : ne les lance jamais ici. Mise à jour, limites d'usage et retour arrière : [Le serveur](SERVEUR.md).
@@ -77,8 +78,23 @@ Tant qu'un fournisseur n'est pas activé, son bouton renvoie une erreur du serve
 - **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé de Tawfeex sur cet appareil. *Se déconnecter* l'efface.
 - La connexion Google ou Facebook s'ouvre dans le navigateur du téléphone : Google refuse les connexions faites dans une vue intégrée. Le retour se fait par `org.turath.cercle://auth`, avec une vérification PKCE.
 - **Partager** donne un lien court, `…/turath/t/?…`. Il s'ouvre dans n'importe quel navigateur, sans compte ni application. La page propose ensuite de découvrir TURÂTH.
+- **Rien ne se perd** : un texte commencé, ses photos et sa voix restent sur le téléphone. L'envoi continue pendant qu'on lit ; une ligne au-dessus des onglets dit où il en est. Si le réseau coupe ou si l'application se ferme, « Reprendre » le termine, sans publier deux fois.
+- **Messages** : la publication dont on parle reste attachée au premier message. Un message qui n'est pas parti se voit et repart tout seul au retour du réseau. « Envoyé » et « Lu » s'affichent sous le dernier. Chaque conversation a son brouillon et sa recherche.
 - **Photos, voix, vidéos** : une photo part en deux tailles, réduites sur le téléphone. Une vidéo pèse 8 Mo au plus, une voix dure 3 minutes au plus. Le lieu que l'appareil photo y inscrit est retiré avant l'envoi. « Économiser mes données » ne charge les photos que quand on les touche.
 - La **synchronisation des wirds** se lance uniquement depuis l'écran Wirds, avec le mode *Suivre sur tous mes appareils*. Elle se confirme d'un toucher dans Tawfeex. Seuls les compteurs, les dates et les rythmes sont envoyés.
+
+## Une réservation, pas à pas
+
+Tawfeex n'encaisse rien : l'argent passe de la main à la main, au moment de la remise. Chacun voit dans **Activité** ce qu'on attend de lui, et retrouve tout dans **Moi › Réservations**.
+
+| Étape | Ce qui se passe |
+|---|---|
+| 1. Demande | L'acheteur confirme le prix affiché. Un exemplaire est mis de côté. |
+| 2. Accord | Le vendeur accepte ou refuse. Sans réponse, il reçoit un rappel au bout de deux jours ; au bout de cinq, la demande s'annule, l'exemplaire redevient libre et les deux en sont avertis. |
+| 3. Remise | Ils conviennent du lieu par message. Le vendeur déclare « C'est remis ». |
+| 4. Réception | L'acheteur confirme, ou dit « Je n'ai rien reçu ». Il peut ensuite noter le vendeur, de 1 à 5, avec un commentaire facultatif. |
+
+Qui refuse ou annule peut donner un motif : l'autre personne le lit. L'exemplaire revient alors dans l'annonce. Un don suit le même chemin, sans prix.
 
 ## Conduire Tawfeex
 
@@ -87,7 +103,7 @@ Tout est dans l'onglet **Moi**, sous « Équipe ». Ces lignes n'apparaissent qu
 | Écran | À quoi il sert |
 |---|---|
 | À relire | Ce que les membres ont signalé. « Garder » le laisse ou le remet en ligne, « Masquer » l'enlève, avec un motif que l'auteur lira. Quand quatre membres différents signalent la même chose, elle est masquée d'office en attendant ton avis. |
-| À valider | Les publications en attente, quand la relecture avant la mise en ligne est choisie |
+| À valider | Les publications en attente, quand la relecture avant la mise en ligne est choisie. Pour une annonce, tu peux changer la marge : le nouveau prix est proposé à l'auteur, qui l'accepte ou non. Un refus demande un motif, que l'auteur lit et peut corriger. |
 | Règles et marge | Mise en ligne immédiate ou relue d'abord, et la marge sur les ventes |
 | Santé de Tawfeex | Ce qui se remplit, et le moment où il faudra payer |
 | Console d'administration | Membres, invitations, savants vérifiés, wirds, demandes de suppression |

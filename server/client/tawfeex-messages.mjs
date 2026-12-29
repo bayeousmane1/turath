@@ -164,6 +164,8 @@ export function poserMessages(t){
   }
   function peindre({ancien=false}={}){
    if(fini)return;
+   // La publication dont on vient de parler ne se répète pas à chaque message.
+   if(b.propos&&[...ordre(s).slice(-10).map(m=>m.reference),...s.envois.map(e=>e.ref)].map(x=>R.relire(x).id).filter(Boolean).at(-1)===b.propos.id){b.propos=null;peindreBas()}
    const recus=ordre(s),tout=[...recus,...s.envois.map(e=>({envoi:e,id:e.cle,client_id:e.cle,sender_id:moi(),body:e.x,reference:e.ref,reply_to:e.reponse,created_at:e.le}))];
    const dernier=tout.at(-1),lu=recus.filter(m=>mien(m)&&s.lus.has(m.id)).at(-1),fond=colle,h0=log.scrollHeight,y=log.scrollTop,voulu=[];
    if(s.suite)voulu.push(plus);
