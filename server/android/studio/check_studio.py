@@ -545,13 +545,33 @@ def check_studio_pont(browser, route, entry, width, height, capture):
     p.evaluate(MICRO)
     p.locator('.st-onglets a >> nth=0').click()
     p.wait_for_selector('#st-console')
+    # Le décompte ralentit, le temps de le regarder : une machine chargée n'arrive pas après lui.
+    p.evaluate("()=>{const v=window.setTimeout;window.setTimeout=(f,ms,...a)=>v(f,ms===650?9000:ms,...a);window.__montre=()=>{window.setTimeout=v}}")
     geste('tester')
     attendre(p, "__ops.includes('micro')&&!!document.querySelector('.st-micro.st-actif')")
+    attendre(p, "!document.querySelector('#st-voile').hidden")
+    # Le voile du décompte laisse le bouton d'arrêt au doigt.
+    assert p.evaluate("()=>{const b=document.querySelector('.st-micro'),r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"), 'le voile couvre le bouton d’arrêt'
+    capture(p, f'st-decompte-{width}')
     geste('tester')
     attendre(p, "!document.querySelector('.st-micro.st-actif')&&document.querySelector('#st-voile').hidden")
+    assert p.evaluate('location.hash') == ici and not p.locator('#st-dialogue').count()
+    p.evaluate('__montre()')
+    # On quitte le Studio pendant qu'Android demande encore le micro : rien ne casse, et la répétition se rouvre.
+    p.evaluate("()=>{window.__vrai=TurathStudio.postMessage;TurathStudio.postMessage=function(s){if(JSON.parse(s).op==='micro'){window.__garde=s;return}__vrai.call(this,s)}}")
+    geste('tester')
+    attendre(p, "!!window.__garde&&!!document.querySelector('.st-micro.st-actif')")
+    p.evaluate("location.hash='home'")
+    attendre(p, "!document.querySelector('#st')&&!!document.querySelector('.t-home')")
+    p.evaluate("()=>{TurathStudio.postMessage=__vrai;TurathStudio.postMessage(__garde)}")
+    p.evaluate("h=>{location.hash=h}", ici[1:])
+    p.wait_for_selector('#st-console')
+    assert not p.locator('.st-micro.st-actif').count()
     geste('tester')
     attendre(p, "/^00:0[2-9]/.test(document.querySelector('#st-test-mot').textContent)", 9000)
-    geste('tester')
+    # Un appui qui dure, à la souris : l'icône ne se redessine pas dessous, l'arrêt est compris.
+    r = p.evaluate("()=>{const b=document.querySelector('.st-micro');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+    p.mouse.move(*r); p.mouse.down(); p.wait_for_timeout(400); p.mouse.up()
     attendre(p, f"location.hash==='{ici}/retours'&&!!document.querySelector('.st-moi')", 9000)
     # L'essai part vers WhatsApp par l'application ; la répétition entière part par le choix d'Android.
     geste('envoyer')

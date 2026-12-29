@@ -56,7 +56,7 @@ function mount(p){
 }
 function fermerProjet(){
  if(!x)return;
- clearTimeout(minuteur);x.micro?.m.annuler();clearInterval(x.micro?.horloge);x.lect.fermer();x.aux.fermer();x.vues?.disconnect();
+ clearTimeout(minuteur);x.micro?.m?.annuler();clearInterval(x.micro?.horloge);x.lect.fermer();x.aux.fermer();x.vues?.disconnect();
  for(const d of x.docs.values())try{d.fermer()}catch{}
  M.sauver(x.p).catch(()=>{});x=null;fermerDialogue()
 }
@@ -558,7 +558,8 @@ function vitesse(){
 }
 function majTest(){
  const b=$('[data-st="tester"]'),m=$('#st-test-mot'),k=x?.micro;if(!b)return;
- b.classList.toggle('st-actif',!!k);b.innerHTML=ic(k?'stop':'micro',30);b.setAttribute('aria-label',k?'Arrêter l’essai':'Se tester au micro');
+ // L'icône ne change qu'avec l'état : redessinée pendant qu'on appuie, elle ferait perdre l'appui d'une souris.
+ if(b.classList.contains('st-actif')!==!!k){b.classList.toggle('st-actif',!!k);b.innerHTML=ic(k?'stop':'micro',30);b.setAttribute('aria-label',k?'Arrêter l’essai':'Se tester au micro')}
  m.textContent=k?(k.debut?C.mmss(Math.floor((Date.now()-k.debut)/1000)*1000):'Prépare-toi'):'Se tester'
 }
 async function tester(){

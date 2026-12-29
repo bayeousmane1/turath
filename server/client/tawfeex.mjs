@@ -353,11 +353,13 @@ export function creerTawfeex(o){
  }
  function taire(){son.pause();voix={p:'',s:1};etatVoix()}
  const srcDe=f=>f.url||o.api().adresse(f.p);
+ // L'icône ne change qu'avec l'état : redessinée pendant qu'on appuie, elle ferait perdre l'appui d'une souris.
+ const dessiner=(j,joue)=>{if(j.dataset.joue!==String(joue)){j.dataset.joue=joue;j.replaceChildren(icone(joue?'pause':'lecture','plein'))}};
  // Une voix ronde : le médaillon de l'auteur au centre de son onde.
  function voixRonde(f,c){
   const b=h('div',{class:'onde','data-voix':f.p||f.url},img(A.ondeRonde(f.o,'#c9b98a'),'fond'),img(A.ondeRonde(f.o,'#ffe9ad'),'fond lu'),img(A.embleme(c.a,c.nom,true),'em'),
    bt(icone('lecture','plein'),()=>{sonne=true;return jouer(f.p||f.url,srcDe(f),f.s)},'jouer',{'aria-label':'Écouter '+c.nom+', '+R.duree(f.s)}));
-  const j=b.lastChild;b.maj=({p,joue})=>{b.style.setProperty('--p',p);b.classList.toggle('joue',joue);j.replaceChildren(icone(joue?'pause':'lecture','plein'))};
+  const j=b.lastChild;b.maj=({p,joue})=>{b.style.setProperty('--p',p);b.classList.toggle('joue',joue);dessiner(j,joue)};
   return b;
  }
  // Une voix en ligne : dans une réponse ou avant de publier.
@@ -366,7 +368,7 @@ export function creerTawfeex(o){
   const j=bt(icone('lecture','plein'),()=>jouer(f.p||f.url,srcDe(f),f.s),'jouer',{'aria-label':(libelle||'Écouter la voix')+', '+R.duree(f.s)});
   const b=h('div',{class:'vocale','data-voix':f.p||f.url},j,barre,temps);
   barre.addEventListener('click',e=>{e.stopPropagation();const r=barre.getBoundingClientRect();void jouer(f.p||f.url,srcDe(f),f.s,Math.max(.01,(e.clientX-r.left)/r.width)).catch(x=>message(dire(x)))});
-  b.maj=({p,joue})=>{b.style.setProperty('--p',p);j.replaceChildren(icone(joue?'pause':'lecture','plein'));temps.textContent=R.duree(p?f.s*p:f.s)};
+  b.maj=({p,joue})=>{b.style.setProperty('--p',p);dessiner(j,joue);temps.textContent=R.duree(p?f.s*p:f.s)};
   return b;
  }
  let sonne=false; // vrai dès qu'une voix a été lancée à la main : « Défiler » peut alors enchaîner les suivantes

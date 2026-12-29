@@ -154,7 +154,8 @@ button.st-etat{min-height:44px;padding:6px 16px;font-size:14px}
 .st-jouer{background:radial-gradient(circle at 35% 28%,#fbe7a8,#c8a24e 62%,#9c7a2c);color:#2c2109;box-shadow:0 0 0 3px #083324,0 0 0 4.500px #c8a24e99,0 8px 16px -6px #000c}
 .st-micro{--niveau:0;background:radial-gradient(circle at 35% 28%,#e25a48,#b02a1e 62%,#7e170f);color:#fff6ea;box-shadow:0 0 0 3px #083324,0 0 0 4.500px #e5c77bb3,0 8px 16px -6px #000c}
 .st-micro.st-actif{box-shadow:0 0 0 3px #083324,0 0 0 calc(5px + var(--niveau)*16px) #e25a4880,0 8px 16px -6px #000c}
-.st-test{display:grid;justify-items:center;gap:6px}
+/* Au-dessus du voile : pendant le décompte, on peut encore arrêter. */
+.st-test{display:grid;justify-items:center;gap:6px;position:relative;z-index:3}
 .st-test small{color:var(--st-clair);font-size:13px;font-variant-numeric:tabular-nums}
 .st-trois{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .st-trois>*{margin-top:0!important;justify-self:stretch!important}

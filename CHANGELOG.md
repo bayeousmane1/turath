@@ -187,6 +187,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Rappels du carnet de douas et du Dollu : livrés par Android avec du retard, jusqu'à une heure, ils s'affichent au lieu d'être perdus ; après « Forcer l'arrêt » dans les réglages d'Android, ils reviennent à la prochaine ouverture. Ni eux, ni ceux du calendrier, ni les avis du Khatm Kamil ne coupent un appel à la prière qui sonne. Un avis touché alors qu'Android avait fermé l'application ouvre bien le bon écran.
 - Carnet de douas : quand la ville est choisie, le moment « Fajr » dit à quelle heure il est aujourd'hui. Calendrier spirituel : la fiche du Ramadan mène aux heures du mois.
 - Affichage agrandi : le Calendrier spirituel, Mes Dollu, le Studio, l'Apprentissage, le Khatm Kamil, le Patrimoine et le mode familial tiennent à l'écran à la plus grande taille, sans mot ni bouton coupé. La recette le vérifie pour toutes les rubriques.
+- Studio de répétition : pendant le décompte, le bouton rouge reste au doigt et annule l'essai. À la souris, un appui un peu long sur « arrêter », ou sur « pause » dans une voix de Tawfeex, n'est plus perdu.
 - Édition iPhone : quand une image est prête, le bouton « Partager » se pose devant la feuille ouverte ; les deux images d'un mois partent ensemble. Une feuille refermée à ce moment-là répond de nouveau quand on la rouvre.
 
 ### Séance de dahira

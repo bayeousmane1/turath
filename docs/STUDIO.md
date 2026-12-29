@@ -20,7 +20,7 @@ Un seul des deux fichiers suffit pour commencer. Le bouton « + » ajoute ensuit
 - **Les passages.** « Marquer » donne un nom au passage entre A et B (Intro, Refrain, Montée…) et le lie à une page. Toucher un passage place l’audio et tourne la page. « Proposer des passages » les découpe d’après les silences ; il reste à les nommer. Toucher le passage en cours permet de le renommer, de changer sa page ou de le retirer.
 - **La vitesse.** De 0,65x à 1,25x, sans changer la hauteur de la voix.
 - **À toi.** Après chaque passage, un silence de la même durée pour le redire, puis la référence reprend.
-- **Se tester.** Le micro enregistre ton essai sur le passage en cours, après un décompte. Dans les réglages de la répétition, « La référence dans l’oreille » fait jouer doucement le passage pendant l’essai : à utiliser avec un casque.
+- **Se tester.** Le micro enregistre ton essai sur le passage en cours, après un décompte. Le bouton rouge l’arrête ; pendant le décompte, il annule l’essai et rien n’est gardé. Dans les réglages de la répétition, « La référence dans l’oreille » fait jouer doucement le passage pendant l’essai : à utiliser avec un casque.
 
 Hors boucle, la page suit la voix : quand l’audio entre dans un passage lié à une autre page, la page tourne.
 

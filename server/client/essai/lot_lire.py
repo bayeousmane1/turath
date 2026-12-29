@@ -34,6 +34,10 @@ def jouer(lot):
     v.photo('discussion')
     v.toucher('.e-discussion .rep .vocale .jouer')
     v.vrai("() => +getComputedStyle(document.querySelector('.e-discussion .rep .vocale')).getPropertyValue('--p')>.02")
+    # Un appui qui dure, à la souris, met la voix en pause là où elle en est : l'icône ne se redessine pas dessous.
+    r = p.locator('.e-discussion .rep .vocale .jouer').first.bounding_box(); p.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); p.mouse.down(); p.wait_for_timeout(250); p.mouse.up()
+    avance = lambda: p.evaluate("() => +getComputedStyle(document.querySelector('.e-discussion .rep .vocale')).getPropertyValue('--p')")
+    p.wait_for_timeout(200); x = avance(); p.wait_for_timeout(400); assert x > .02 and avance() == x, 'la voix continue'
     v.toucher('.e-discussion >> text=Les plus récentes')
     v.vrai("() => {const l=[...document.querySelectorAll('.e-discussion .rep')];return l[0].classList.contains('retenue')&&!!l[1].querySelector('.vocale')}")   # la retenue reste en tête
     v.toucher('.e-discussion .repondre textarea')
