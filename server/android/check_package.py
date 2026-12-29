@@ -36,8 +36,12 @@ with zipfile.ZipFile(file) as package:
     livres=json.loads(package.read(prefix+'assets/www/wird/embarque.json'))
     assert livres['voies'] and len(livres['list'])==len(livres['packs'])>=1 and livres['pris'].encode() in html,'wirds livrés'
     assert b'assets/community' not in html
-    assert b'Le fil de Tawfeex' in package.read(prefix+'assets/community/community-ui.mjs')
-    assert b'sb_publishable_' in package.read(prefix+'assets/community/community-config.mjs')
+    # Tawfeex : tout ce que l'activité accepte de servir, un seul serveur, et la clé publique seulement.
+    servis=set(re.findall(r'"/assets/community/([a-z.-]+)"',(Path(__file__).resolve().parent/'CommunityActivity.java').read_text(encoding='utf-8')))
+    assert len(servis)==12 and {n.rsplit('/',1)[1] for n in names if n.startswith(prefix+'assets/community/')}==servis,'fichiers de Tawfeex'
+    assert b'connect-src https://fsktclgccjayztlmorwy.supabase.co' in package.read(prefix+'assets/community/index.html')
+    reglage=package.read(prefix+'assets/community/community-config.mjs')
+    assert b'sb_publishable_' in reglage and b'sb_secret_' not in reglage
 
     # Une version de diffusion, au nom attendu. La première donnée à essayer portait le numéro 90 : Android n'installe jamais un numéro plus petit par-dessus.
     balises=manifeste_aab(package.read('base/manifest/AndroidManifest.xml')) if bundle else manifeste_apk(package.read('AndroidManifest.xml'))

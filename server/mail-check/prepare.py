@@ -11,7 +11,7 @@ def set_value(section,name,value):
     global s
     obj=tomllib.loads(s)
     for k in section.split('.'):
-        if k not in obj:return
+        if not isinstance(obj,dict) or k not in obj:return
         obj=obj[k]
     if name not in obj:return
     pat=r'(?ms)(^\['+re.escape(section)+r'\]\s*$)(.*?)(?=^\[|\Z)'
@@ -26,7 +26,7 @@ set_value('auth.mfa.totp','enroll_enabled','true')
 set_value('auth.mfa.totp','verify_enabled','true')
 set_value('auth.email','max_frequency','"1s"')
 set_value('auth.rate_limit','email_sent','10')
-for section in ['studio','analytics','edge_runtime','storage','realtime']:
+for section in ['studio','analytics','edge_runtime','storage.image_transformation','realtime']:
     set_value(section,'enabled','false')
 for name in ['confirmation','recovery','magic_link']:
     location=Path('supabase/templates')/(name+'.html')

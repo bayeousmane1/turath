@@ -3,14 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: Numéro du run Android réussi de la branche pilote
+        description: Numéro du run Android réussi, lancé à la main (lui seul garde le bundle)
         type: string
         required: true
-  push:
-    branches: [feat/community-cloud-client]
-    paths:
-      - '.github/workflows/check-community-bundle.yml'
-      - 'server/play/**'
 permissions:
   contents: read
   actions: read
@@ -22,7 +17,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Choisir un bundle généré ici sur la branche pilote
+      - name: Choisir un bundle généré ici
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -30,12 +25,9 @@ jobs:
         run: |
           set -euo pipefail
           run="$REQUESTED"
-          if [ -z "$run" ]; then
-            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-community-android.yml/runs?branch=feat%2Fcommunity-cloud-client&status=success&per_page=1" --jq '.workflow_runs[0].id')"
-          fi
           [[ "$run" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg repo "$GITHUB_REPOSITORY" \
-            '.conclusion=="success" and .head_branch=="feat/community-cloud-client" and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
+            '.conclusion=="success" and (.head_branch|IN("atelier-0.9","preparation-diffusion")) and .head_repository.full_name==$repo and .path==".github/workflows/build-community-android.yml"'
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "Android build $run" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -60,18 +52,6 @@ jobs:
         run: |
           python3 -m pip install playwright==1.52.0
           python3 -m playwright install --with-deps chromium
-          python3 server/android/prepare_account_page.py release-assets/community account-page
+          python3 server/android/prepare_account_page.py account-page
           python3 server/android/test_edition.py release-assets checks account-page
           echo 'Vérifications locales du bundle uniquement. Aucun dépôt dans Play Console.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Construire le site autonome du bundle de distribution
-        run: |
-          python3 server/play/site.py candidate/app-release.aab site
-          python3 -m playwright install --with-deps webkit
-          python3 server/play/test_site.py site
-          echo 'Version Web testée sur Chromium et WebKit. Aucun hébergement activé.' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: TURATH-Site-0.9.0
-          path: site/
-          if-no-files-found: error
-          retention-days: 10

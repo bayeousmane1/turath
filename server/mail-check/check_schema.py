@@ -1,7 +1,12 @@
-"""Migrate and test an isolated Supabase CLI database in GitHub Actions only."""
+"""Migrate and test an isolated Supabase CLI database in GitHub Actions only.
+
+    check_schema.py            the schema of the first journeys, from an empty database
+    check_schema.py tawfeex    what production has on top of it, then Tawfeex, on the same database
+"""
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tomllib
 
 config=tomllib.loads(Path('supabase/config.toml').read_text())
@@ -15,6 +20,16 @@ def run(sql):
     subprocess.run(['docker','exec','-i',db,'psql','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
                     input=sql,text=True,check=True)
 root=Path('../sql')
+def lire(name):return (root/(name+'.sql')).read_text()
+if sys.argv[1:]==['tawfeex']:
+    for name in ['open','reviews','ask','garde','wird-catalog']:run(lire('community-'+name))
+    # Installé deux fois, annulé, remis : comme en ligne, sous le compte d'administration ordinaire de l'hébergeur.
+    for name in ['tawfeex','tawfeex','tawfeex-revert','tawfeex']:run(lire('community-'+name))
+    run(lire('check-tawfeex'))
+    for name in ['market','forum','open','reviews','ask','garde']:run(lire('check-'+name))
+    run("notify pgrst, 'reload schema';")
+    print('PASS Tawfeex on the hosted PostgreSQL, twice, rolled back and restored; earlier modules unchanged',flush=True)
+    sys.exit()
 migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds','market','forum','practice']
 # The restricted admin-only deployment and the delegated pilot are alternatives.
 # Validate the complete restricted configuration first, then roll it all back.

@@ -14,16 +14,19 @@ on:
       - docs/k/**
       - docs/d/**
       - docs/s/**
+      - docs/t/**
       - docs/wirds/**
       - docs/*.html
       - server/site/**
       - server/android/web/edition.py
       - server/android/community-config.mjs
       - server/android/wird/catalogue.py
-      # La demande de suppression de compte, sur le site, est faite des fichiers de Tawfeex.
+      # Tawfeex sur iPhone et la demande de suppression de compte sont faits des mêmes fichiers.
       - server/client/index.html
-      - server/client/community.css
+      - server/client/assembler.py
+      - server/client/*.css
       - server/client/*.mjs
+      - server/client/essai/petit.py
 permissions:
   contents: read
 concurrency:

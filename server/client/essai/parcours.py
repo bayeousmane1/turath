@@ -1,14 +1,17 @@
 """Tawfeex de bout en bout : un vrai navigateur, les vraies fonctions du serveur, une base PostgreSQL locale. Rien ne sort de la machine.
 
-    TAWFEEX_PG=postgres://essai:essai@127.0.0.1:5432/postgres python3 parcours.py <captures> [--paquet <dossier>] [lire tailles publier repondre marche messages compte equipe]
+    TAWFEEX_PG=postgres://essai:essai@127.0.0.1:5432/postgres python3 parcours.py <captures> [--paquet <dossier>] [lire marche …]
 
-Sans nom de lot, ils se jouent tous à la fois, chacun dans son processus et sur sa propre base.
+Sans nom de lot, ils se jouent tous, quatre à la fois, chacun dans son processus et sur sa propre base.
 --paquet : les fichiers tels qu'ils sont emballés dans l'application, au lieu d'un assemblage neuf.
 """
 import importlib, os, re, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from ecrans import PATIENCE
 
-LOTS = ['lire', 'tailles', 'publier', 'repondre', 'marche', 'messages', 'compte', 'equipe']
+# Les plus longs d'abord.
+LOTS = ['tailles', 'lire', 'marche', 'repondre', 'publier', 'compte', 'equipe', 'autour', 'messages']
 # Ce que chaque écran doit respecter, quel que soit le parcours.
 CONTROLE = r"""() => {
  const L=innerWidth,H=innerHeight,dit=[],boites=new Map(),boite=x=>boites.get(x)||(boites.set(x,x.getBoundingClientRect()),boites.get(x));
@@ -59,7 +62,7 @@ class Vue:
 
     def lu(self, ou='body'): return re.sub(r'\s+', ' ', self.p.locator(ou).locator('visible=true').first.inner_text()).strip()
 
-    def vrai(self, js, arg=None, ms=6000):
+    def vrai(self, js, arg=None, ms=6000 * PATIENCE):
         """Attend qu'une condition devienne vraie. (La page refuse les programmes donnés en texte : on interroge, on n'injecte pas.)"""
         fin = time.time() + ms / 1000
         while True:
@@ -148,10 +151,11 @@ def main():
     a = [x for x in a if x != '--paquet']
     captures, lots = str(Path(a[0]).resolve()), a[1:] or LOTS
     if len(lots) == 1: return un(lots[0], captures, paquet)
-    en_cours = [(n, subprocess.Popen([sys.executable, __file__, captures, *(['--paquet', paquet] if paquet else []), n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for n in lots]
+    def lancer(n): return subprocess.run([sys.executable, __file__, captures, *(['--paquet', paquet] if paquet else []), n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     mauvais = 0
-    for n, p in en_cours:
-        print(p.communicate()[0].rstrip()); mauvais += p.returncode != 0
+    with ThreadPoolExecutor(min(4, os.cpu_count() or 2)) as file:
+        for r in file.map(lancer, lots):
+            print(r.stdout.rstrip(), flush=True); mauvais += r.returncode != 0
     sys.exit(bool(mauvais))
 
 

@@ -334,7 +334,7 @@ def cercle():
     au_premier_plan('CommunityActivity')
     time.sleep(1.5)
     capture('09-Tawfeex')
-    affiche('Le fil de Tawfeex', 'Tawfeex ne s’ouvre pas à la lecture')
+    affiche('Pour toi', 'Tawfeex ne s’ouvre pas à la lecture')
     retour()
     au_premier_plan('MainActivity')
     print('PASS Tawfeex s’ouvre, et l’on en revient', flush=True)

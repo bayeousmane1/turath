@@ -5,6 +5,7 @@ import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createCommunityApi} from '../client/community-api.mjs';
+import {tawfeex} from './tawfeex.mjs';
 
 const config=JSON.parse(execFileSync('supabase',['status','-o','json'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}));
 const key=config.PUBLISHABLE_KEY||config.ANON_KEY;
@@ -12,15 +13,17 @@ assert(typeof key==='string'&&key.length>15,'No local publishable key');
 const email=`lecture-${randomBytes(8).toString('hex')}@example.com`;
 const pwd=()=>randomBytes(18).toString('hex')+'!aA9';
 const old=pwd(),next=pwd();
+let detour=null; // Remplace un chemin en route, pour demander au serveur ce que le client refuse déjà.
 const client=()=>createCommunityApi('https://localtest.supabase.co','sb_publishable_isolated',{
  fetcher:(url,opts)=>{
   const u=new URL(url);
   assert(u.origin==='https://localtest.supabase.co'&&(
    u.pathname.startsWith('/auth/v1/')||u.pathname==='/rest/v1/rpc/community_access'||
-   ['/rest/v1/account_removal_requests','/rest/v1/rpc/community_forum','/rest/v1/rpc/community_market','/rest/v1/community_profiles',
+   u.pathname.startsWith('/storage/v1/object/tawfeex')||
+   ['/rest/v1/rpc/tawfeex','/rest/v1/account_removal_requests','/rest/v1/rpc/community_forum','/rest/v1/rpc/community_market','/rest/v1/community_profiles',
     '/rest/v1/direct_threads','/rest/v1/direct_messages','/rest/v1/rpc/list_thread_messages',
     '/rest/v1/community_blocks','/rest/v1/thread_preferences'].includes(u.pathname)));
-  const dest='http://127.0.0.1:54321'+u.pathname+u.search;
+  const dest='http://127.0.0.1:54321'+(detour?detour(u.pathname):u.pathname)+u.search;
   return fetch(dest,{...opts,headers:{...opts.headers,apikey:key},redirect:'error'});
  }
 });
@@ -178,3 +181,11 @@ assert.equal((await viewer.access()).member,true);
 await viewer.signOut();
 await assert.rejects(viewer.signInCode(recipient,pasted));
 console.log('PASS native Supabase Sign in link from Mailpit, direct exchange without redirect and one use');
+
+// Tawfeex par-dessus : ses vraies fonctions, le vrai service de fichiers, et un visiteur sans compte.
+execFileSync('python3',['check_schema.py','tawfeex'],{stdio:'inherit'});
+await viewer.signIn(recipient,pw);await api.signIn(email,next);
+await tawfeex({vendeur:api,lecteur:viewer,visiteur:client(),
+ lire:adresse=>fetch(adresse.replace('https://localtest.supabase.co','http://127.0.0.1:54321'),{redirect:'error',signal:AbortSignal.timeout(8000)}),
+ detourner:async(f,action)=>{detour=f;try{return await action()}finally{detour=null}}});
+await Promise.all([viewer.signOut(),api.signOut()]);

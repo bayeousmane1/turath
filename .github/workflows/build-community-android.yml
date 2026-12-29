@@ -134,7 +134,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq webkit2gtk-driver xvfb ffmpeg
-          pip install -q numpy==2.5.3
+          pip install -q numpy==2.5.3 pillow==13.0.0
           python server/android/web/check_web.py turath-v041 previews
           python server/android/web/check_webkit.py turath-v041 previews
           python server/android/atelier/check_safari.py turath-v041 previews
@@ -186,10 +186,16 @@ jobs:
       - name: Intégrer Tawfeex avec origine WebView isolée
         run: |
           python3 server/android/integrate_community.py turath-v041
-          node --test server/client/community-api.test.mjs server/client/wird-file.test.mjs
-          python3 server/android/test_packaged_community.py turath-v041/android-build/app/src/main/assets/community
+          node --test server/client/community-api.test.mjs server/client/wird-file.test.mjs server/client/tawfeex.test.mjs
+      - name: Tawfeex de bout en bout, avec les fichiers du paquet et les vraies fonctions du serveur sur la base d'essai
+        env:
+          TAWFEEX_PG: postgres://essai:essai@127.0.0.1:5432/postgres
+        run: |
+          python3 server/android/test_packaged_community.py turath-v041/android-build/app/src/main/assets/community previews
+          # Le même Tawfeex, dans le moteur de l'iPhone.
+          python3 server/client/essai/safari.py previews
       - name: Préparer la page autonome de gestion du compte
-        run: python3 server/android/prepare_account_page.py turath-v041/android-build/app/src/main/assets/community account-site
+        run: python3 server/android/prepare_account_page.py account-site
       - name: Recette sur mobile et tablette
         env:
           # Dépôt privé : les minutes sont comptées. Un envoi essaie le téléphone ; un lancement à la main, avant de diffuser, essaie les quatre tailles et garde le bundle.
@@ -247,7 +253,9 @@ jobs:
           if [ -n "${SIGNATURE:-}" ]; then grep -q "certificate SHA-256 digest: $SIGNATURE" signature.txt; fi
           "$sdk/build-tools/35.0.0/aapt2" dump resources "${apks[0]}" > ressources.txt
           python3 - "${apks[0]}" <<'PY'
-          import hashlib, pathlib, re, sys, zipfile
+          import hashlib, json, pathlib, re, sys, zipfile
+          sys.path.insert(0, "../server/client")
+          from assembler import assembler
           with zipfile.ZipFile(sys.argv[1]) as apk:
               assert apk.testzip() is None
               names = set(apk.namelist())
@@ -255,8 +263,11 @@ jobs:
                   assert name in names, name
               with apk.open("assets/asr/model.int8.onnx") as model:
                   assert hashlib.file_digest(model, "sha256").hexdigest() == "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0"
-              for n in ("index.html","community.css","community-api.mjs","community-ui.mjs","community-config.mjs","wird-file.mjs"):
-                  assert "assets/community/"+n in names, n
+              # Tawfeex : les fichiers que l'on vient d'essayer, à l'octet près, et rien d'autre.
+              tawfeex = assembler(maison="/actions/bibliotheque", partage=json.loads(pathlib.Path("../server/site/site.json").read_text())["adresse"]+"t/")
+              assert {n.removeprefix("assets/community/") for n in names if n.startswith("assets/community/")} == set(tawfeex)
+              for n, t in tawfeex.items():
+                  assert apk.read("assets/community/"+n) == t.encode(), n
               assert {f"assets/www/tafsir/{n}.json" for n in range(1,115)} <= names
               assert {f"assets/www/kamil/site/{n}" for n in ("index.html","coran.woff2",*(f"t/{r}{i:02}.txt" for r in "hw" for i in range(1,61)))} <= names
               assert sum(n.startswith("assets/www/tafsir/") for n in names) == 114

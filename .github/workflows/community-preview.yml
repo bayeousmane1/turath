@@ -21,26 +21,30 @@ jobs:
           node --version
           node --check server/client/community-api.mjs
           node --check server/client/community-ui.mjs
-          node --test server/client/community-api.test.mjs
-      - name: Browser mobile recipe (mock API, no production network)
+          node --test server/client/community-api.test.mjs server/client/wird-file.test.mjs server/client/tawfeex.test.mjs
+      - name: Browser recipe on the real SQL functions (throwaway local database, no production network)
         run: |
-          python3 -m pip install playwright==1.52.0
-          python3 -m playwright install --with-deps chromium webkit
-          python3 server/client/browser_test.py
-          TURATH_BROWSER=webkit python3 server/client/browser_test.py
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "create role essai login superuser password 'essai'"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m venv /tmp/essai
+          /tmp/essai/bin/pip install -q playwright==1.52.0 pillow==13.0.0
+          /tmp/essai/bin/python -m playwright install --with-deps chromium
+          TAWFEEX_PG=postgres://essai:essai@127.0.0.1:5432/postgres /tmp/essai/bin/python server/client/essai/parcours.py previews
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: TURATH-Cercle-ecrans
-          path: previews/Cercle-fil-*.png
+          name: TURATH-Tawfeex-ecrans
+          path: previews/
           if-no-files-found: ignore
           retention-days: 7
       - name: Package preview source
         run: |
-          mkdir -p preview
-          cp server/client/index.html server/client/community.css server/client/community-api.mjs server/client/community-ui.mjs server/client/README.md preview/
+          python3 server/client/assembler.py preview
           cd preview
-          sha256sum index.html community.css community-api.mjs community-ui.mjs README.md > SHA256SUMS.txt
+          sha256sum * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: TURATH-community-preview

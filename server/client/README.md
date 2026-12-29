@@ -1,18 +1,40 @@
 # TURÂTH · Tawfeex
 
-Client de développement sur invitation. Servir ce répertoire depuis une origine dédiée, par exemple avec `python3 -m http.server 8080 --bind 127.0.0.1`. Saisir uniquement une URL Supabase de test et sa clé publiable. Les sessions restent en mémoire. L’édition [Android](../android/README.md) fixe le serveur et retire l’interface de configuration.
+L'espace d'échange de TURÂTH : poser une question et y répondre, partager, vendre et acheter, s'écrire. Le même code sert dans l'application Android, sur iPhone et sur la page de suppression de compte.
 
-Le client gère l’inscription, la [récupération](../android/EMAIL-SETUP.md), les invitations, les profils avec visibilité volontaire, les annonces et favoris, les échanges individuels, le blocage, le signalement et l’administration avec authentificateur. La messagerie interroge le serveur périodiquement et ne propose pas de chiffrement de bout en bout.
+## Les fichiers
 
-## Données
+| Fichier | Ce qu'il fait |
+|---|---|
+| `tawfeex.mjs` | Le fil, le Marché, les pages qui s'empilent, le retour, les feuilles |
+| `tawfeex-ecrans.mjs` | Une discussion, une annonce, publier, le profil, l'activité, l'équipe |
+| `tawfeex-regles.mjs` | Les règles sans écran : prix, dates, adresses, textes, codes de partage |
+| `tawfeex-art.mjs` | Les sceaux, les fonds et les icônes, dessinés par le code |
+| `tawfeex-fichiers.mjs` | Réduire une photo, enregistrer une voix, préparer une vidéo |
+| `community-ui.mjs` | Autour : connexion, profil, messages, wirds synchronisés, compte et données |
+| `community-api.mjs` | Tous les appels au serveur, et eux seuls |
+| `wird-file.mjs` | Le format d'un wird, vérifié avant tout envoi |
+| `tawfeex.css`, `community.css` | Le dessin, de jour et de nuit |
 
-Pour une instance de test vide, les migrations de [server/sql](../sql) se lisent dans l’ordre `foundation`, `moderation-search`, `invitations-rich-chat`, `admin-console` puis `account-requests`. Ne pas rejouer ces créations sur une instance déjà migrée. Les politiques SQL décident de l’accès aux données.
+`community-config.mjs`, écrit au moment d'emballer, porte l'adresse du serveur et sa clé publique. Jamais de clé privée ici.
 
-« Compte et données » permet une demande même sans invitation, après authentification. La personne peut la retirer avant le début de l’examen. Un administrateur avec second facteur peut la prendre en charge. La file ne supprime aucun compte automatiquement. Avant ouverture publique, organiser le traitement vérifié, la suppression effective des données associées, l’information sur les durées de conservation et un recours pour les personnes qui ont perdu l’accès à leur adresse.
+## Assembler
 
-## Tests
+`python3 assembler.py <dossier neuf>` réunit les douze fichiers. Trois programmes s'en servent : `../android/integrate_community.py` pour l'application, `../android/web/edition.py` pour l'iPhone, `../android/prepare_account_page.py` pour la page de compte. Ouverte telle quelle, `index.html` demande l'adresse d'un serveur d'essai.
 
-- `node --test community-api.test.mjs` exerce le client avec réponses simulées.
-- `python3 browser_test.py` exerce le navigateur avec Playwright et une API simulée.
-- `community-preview.yml` exécute aussi un cycle de création, confirmation, récupération et reconnexion sur une instance Supabase et une boîte SMTP temporaires.
-- `check-account-requests.sql` s’exécute dans une transaction annulée sur des identités de test distinctes. Ne jamais l’exécuter sur des comptes réels.
+Le client vise Chrome 109 et iOS 15.4 au moins. La page interdit tout script et tout style écrits dans le document, et ne parle qu'à un seul serveur.
+
+## Le serveur
+
+Les règles sont dans la base, jamais dans le client : voir [`../sql/community-tawfeex.sql`](../sql/community-tawfeex.sql) et [le guide de Tawfeex](../../docs/CERCLE-OUVERT.md). Les anciennes fonctions restent en place : une version plus ancienne de l'application continue de marcher.
+
+## Essais
+
+- `node --test *.test.mjs` : les règles et les appels, sans navigateur.
+- `TAWFEEX_PG=postgres://… bash ../sql/essai-tawfeex.sh` : les droits et les limites, sur une base PostgreSQL locale et vide.
+- `TAWFEEX_PG=postgres://… python3 essai/parcours.py <captures>` : tout Tawfeex dans un navigateur, sur les vraies fonctions de la base. Il faut Playwright, Pillow et ffmpeg.
+- `TAWFEEX_PG=postgres://… python3 essai/safari.py <captures>` : l'essentiel, dans le moteur de Safari.
+- `TAWFEEX_PG=postgres://… python3 essai/serveur.py` garde ce serveur ouvert, pour regarder à la main.
+- `community-preview.yml`, lancé à la main, joue l'inscription, les messages, les ventes et les fichiers sur une pile Supabase jetable.
+
+Aucun de ces essais ne touche la base en ligne. Les publications d'essai sont inventées.

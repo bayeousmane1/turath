@@ -665,7 +665,7 @@ export function creerTawfeex(o){
  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',habiller);habiller();
  // Le clavier du téléphone : la barre s'efface, la page garde sa hauteur visible.
  let plein=0;const v=window.visualViewport;
- function mesurer(){const n=v?v.height*(v.scale||1):innerHeight;if(innerWidth!==mesurer.l){plein=0;mesurer.l=innerWidth}plein=Math.max(plein,n);racine.style.setProperty('--haut',Math.round(n)+'px');document.body.classList.toggle('clavier',plein-n>150);
+ function mesurer(){const n=v?v.height*(v.scale||1):innerHeight;if(innerWidth!==mesurer.l){plein=0;mesurer.l=innerWidth}plein=Math.max(plein,n);racine.style.setProperty('--haut',Math.round(n)+'px');document.body.classList.toggle('clavier',plein-n>150);document.body.classList.toggle('deux',innerWidth>=760&&plein>500);
   racine.style.setProperty('--decale',(v&&(v.scale||1)<=1.01?Math.round(v.offsetTop):0)+'px')}
  (v||window).addEventListener('resize',mesurer);v?.addEventListener('scroll',mesurer);mesurer();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)son.pause();else{void battre();if(actif())visible?.rafraichir&&visible.nom==='fil'&&visible.rafraichir()}});

@@ -228,9 +228,11 @@ with sync_playwright() as pw:
         expect(page.locator('.ap h1')).to_have_text('Apprentissage')
         expect(page.locator('.mobile-nav a[aria-current=page]')).to_have_attribute('href','#quran') if width<=900 else None
         page.goto(circle)
-        expect(page.get_by_role('heading',name='Le fil de Tawfeex')).to_be_visible()
+        # Ici sans serveur : Tawfeex s'ouvre, dit qu'il est hors connexion, et laisse entrer. Les parcours complets sont dans client/essai.
+        expect(page.locator('#tawfeex .e-fil').get_by_text('Pour toi',exact=True)).to_be_visible()
+        expect(page.locator('#tawfeex .e-fil').get_by_role('button',name='Réessayer')).to_be_visible()
         capture(page,f'Tawfeex-public-{width}')
-        page.locator('.guest-signin').click()
+        page.locator('#tawfeex .e-fil').get_by_role('button',name='Entrer',exact=True).click()
         page.get_by_role('button',name='Se connecter avec mon e-mail').click()
         expect(page.get_by_role('heading',name='Se connecter')).to_be_visible()
         capture(page,f'Tawfeex-{width}')

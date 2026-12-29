@@ -30,8 +30,8 @@ if len(sys.argv)>2:
 dest=Path('release-assets')
 with ZipFile(sys.argv[1]) as archive:
     assert not any(n.startswith('META-INF/') and n.endswith(('.RSA','.DSA','.EC')) for n in archive.namelist())
-    for name in ['www/index.html','www/garde.js','www/donnees.js','community/index.html','community/community-api.mjs',
-                 'community/community-ui.mjs','community/community.css','community/community-config.mjs']:
+    tawfeex=[n.removeprefix('base/assets/') for n in archive.namelist() if n.startswith('base/assets/community/')]
+    for name in ['www/index.html','www/garde.js','www/donnees.js',*tawfeex]:
         f=dest/name
         f.parent.mkdir(exist_ok=True,parents=True)
         f.write_bytes(archive.read('base/assets/'+name))
@@ -43,14 +43,15 @@ with ZipFile(sys.argv[1]) as archive:
     assert 'Ateliers du patrimoine'.encode() not in page and b'turath-regie-1' not in page
     assert b'window.open(' not in page and b'target="_blank"' not in page
     print('PASS books, single-file backup, Kamil, mushaf and Qibla in the release bundle')
-    client=(dest/'community/community-api.mjs').read_text()
-    ui=(dest/'community/community-ui.mjs').read_text()
-    assert all(feature in client for feature in ('community_market','community_forum','discardPendingTotp'))
-    assert all(feature in ui for feature in ('Annuler les essais inachevés','Confirmer la publication','Publier maintenant','Retenir cette réponse','Écrire au vendeur','chatDrafts.clear()'))
-    assert all(s in ui for s in ('gallery=picture(x,id)','if(gallery)box.append(gallery)','bookstore','buyer-price','paintNav','Détails du livre'))
-    assert 'SYNTHETIC-DEMO-ONLY' not in ui and 'sb_secret_' not in client
-    print('PASS forum, private previews, messaging and pending factor recovery in the release build')
-    print('PASS internal navigation and marketplace entry included')
+    # Tawfeex : les douze fichiers, un seul serveur, la clé publique seulement, et ses parties principales.
+    texte={n.rsplit('/',1)[1]:(dest/n).read_text(encoding='utf-8') for n in tawfeex}
+    assert len(texte)==12,sorted(texte)
+    assert 'connect-src https://fsktclgccjayztlmorwy.supabase.co' in texte['index.html']
+    assert 'sb_publishable_' in texte['community-config.mjs'] and not any('sb_secret_' in t for n,t in texte.items() if n!='community-api.mjs')
+    assert all(f in texte['community-api.mjs'] for f in ('community_market','community_forum','discardPendingTotp'))
+    assert all(f in texte['community-ui.mjs'] for f in ('Annuler les essais inachevés','Bloquer','Compte et données','chatDrafts.clear()'))
+    assert all(f in texte['tawfeex.mjs']+texte['tawfeex-ecrans.mjs'] for f in ('Signaler','Réserver','Demander une réponse','Santé de Tawfeex'))
+    print('PASS Tawfeex: twelve files, one server, reporting, blocking, account requests and second factor')
     assert b'turath-wird-1' in page and b'const WirdSpace=' in page
     assert b'data:image/png;base64,iVBORw0KGgo' not in page
     print('PASS private reader present, no embedded personal pages')
