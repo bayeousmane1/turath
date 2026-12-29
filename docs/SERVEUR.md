@@ -22,7 +22,7 @@ Sur le serveur de TURÂTH, les fichiers 12 à 17 sont en place depuis le 28 déc
 | 18 | `community-tawfeex.sql` | Les écrans de Tawfeex : fil, réponses, Marché, photos et voix. [Ce qu'il change](CERCLE-OUVERT.md#les-écrans-de-tawfeex) |
 | 19 | `community-tawfeex-exemples.sql` | Trente comptes d'exemple, pour que personne n'arrive dans un espace vide. Facultatif. [Ce qu'ils montrent](CERCLE-OUVERT.md#les-comptes-dexemple) |
 
-3. Relance `check-installed.sql` : « oui » partout.
+3. Relance `check-installed.sql` : « oui » partout. Seul le dix-neuvième peut rester à « NON », si tu ne veux pas des comptes d'exemple.
 
 Ces fichiers se relancent sans rien perdre. Le dernier remet les exemples à neuf : ce que l'équipe a essayé avec eux s'efface. Les Kamils, les Dollu, les séances, les wirds et les publications en cours continuent, et les applications déjà installées n'ont rien à changer. Si Supabase demande une confirmation, accepte : d'anciens compteurs, devenus inutiles, sont retirés. Si un fichier répond « Exécuter d'abord community-garde.sql », il n'a rien modifié : reprends l'ordre du tableau.
 

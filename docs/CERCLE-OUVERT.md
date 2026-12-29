@@ -51,13 +51,13 @@ Pour revenir en arrière : `server/sql/community-tawfeex-revert.sql`, qui garde 
 
 ### Les comptes d'exemple
 
-Trente personnes inventées montrent à qui arrive ce qu'on peut faire ici : un enseignant qui présente son livre, une réflexion avec sa source, une question sur le soufisme, un calligraphe, un dahira, des artisans au Marché. Après `community-tawfeex.sql`, colle `server/sql/community-tawfeex-exemples.sql` puis **Run**.
+Trente personnes inventées montrent à qui arrive ce qu'on peut faire ici : un enseignant qui présente son livre, une réflexion avec sa source, une question sur le soufisme, un calligraphe, un dahira, des artisans au Marché. Pour les installer, relance d'abord `server/sql/community-tawfeex.sql`, qui a été complété pour eux, puis colle `server/sql/community-tawfeex-exemples.sql` et **Run**.
 
 - **Tout le monde les voit**, avec la mention « Exemple ». Les vrais membres passent toujours devant : dans le fil, au Marché, dans la recherche et dans l'annuaire. Chacun peut les masquer pour soi, dans *Moi*, sous « Lecture ».
 - **Rien ne se mélange.** Un membre lit, aime et garde leurs publications. Il ne peut ni leur répondre, ni leur écrire, ni réserver chez eux. Eux n'agissent jamais avec un vrai membre, sauf l'administration qui les essaie.
 - **Seule l'administration s'y connecte.** Leur mot de passe naît dans la base et reste dans son coffre. Il n'est écrit ni dans l'application, ni dans ce dépôt.
-- **Ce qu'ils disent est vrai.** Versets, hadiths, dates et livres portent leur source. Aucun de ces comptes n'a la marque « Savant vérifié ».
-- **Leurs photos ne coûtent rien au serveur** : elles sont livrées avec l'application, et avec le site pour l'iPhone.
+- **Leur vie est inventée, pas ce qu'ils enseignent.** Chaque verset et chaque hadith porte sa référence ; les dates et les œuvres anciennes ont été vérifiées. Aucun de ces comptes n'a la marque « Savant vérifié ».
+- **Leurs photos ne coûtent rien au serveur** : elles sont livrées avec l'application, et avec le site pour l'iPhone. Une application installée avant eux n'a pas ces photos : elle ne montre aucun exemple, et marche comme avant.
 
 Relancer le fichier les remet à neuf. Pour les retirer avec tout ce qu'ils ont écrit : `server/sql/community-tawfeex-exemples-revert.sql`. Les vrais membres gardent tout.
 
@@ -167,8 +167,8 @@ Le menu ⋯ d'une publication permet aussi de l'**épingler en haut du fil** pen
 | Accepter une réservation, répondre à un message | Oustaz Idrissa Sall |
 | Changer le nombre d'exemplaires, déclarer une remise | Oustaza Aïda Ndour |
 | Écrire une réflexion sur un fond de couleur, avec des mots dorés | Imam Souleymane Camara |
-| Choisir la meilleure réponse à sa question | Aminata Ly |
-| Dire qu'un colis n'est pas arrivé | Rokhaya Mbaye |
+| Choisir la meilleure réponse à sa question sur l'arabe sans voyelles | Aminata Ly |
+| Dire qu'un colis n'est pas arrivé, ou qu'il est bien reçu | Rokhaya Mbaye |
 | Changer un prix, puis mettre le nombre d'exemplaires à zéro | Alioune Faye |
 | Publier un album de photos | Coumba Niang |
 | Publier un message vocal | Modou Sarr |

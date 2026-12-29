@@ -29,9 +29,9 @@ export async function exemples({equipe,membre,visiteur,nouveau}){
 
  // Un visiteur les voit, après les vrais membres ; un membre les lit, les aime, et rien de plus.
  const {id:vraie}=await membre.tawfeex('publier',{k:'p',x:'Une vraie publication, écrite par un vrai membre.',m:[],droits:true});
- const fil=(await visiteur.tawfeex('accueil')).posts;
+ const fil=(await visiteur.tawfeex('accueil',{ex:1})).posts;
  assert.equal(fil[0].id,vraie);assert(fil.length>5&&fil.slice(1).every(p=>EXEMPLE.test(p.a)&&p.nom.endsWith(' · Exemple')));
- assert.deepEqual((await visiteur.tawfeex('accueil',{ex:0})).posts.map(p=>p.id),[vraie]);
+ assert.deepEqual((await visiteur.tawfeex('accueil')).posts.map(p=>p.id),[vraie]);
  const une=fil[1].id;
  await membre.tawfeex('aimer',{id:une,oui:true});
  await assert.rejects(membre.tawfeex('repondre',{id:une,x:'Une réponse à un exemple.'}),refus('exemple'));
@@ -59,7 +59,7 @@ export async function exemples({equipe,membre,visiteur,nouveau}){
 
  // Masquer, montrer, remettre à neuf ; le mot de passe reste le même, et ouvre aussi un autre téléphone.
  assert.equal((await equipe.tawfeex('exemples',{faire:'masquer'})).visibles,false);
- assert.deepEqual((await visiteur.tawfeex('accueil')).posts.map(p=>p.id),[vraie]);assert.equal((await visiteur.tawfeex('un',{id:une})).absent,true);
+ assert.deepEqual((await visiteur.tawfeex('accueil',{ex:1})).posts.map(p=>p.id),[vraie]);assert.equal((await visiteur.tawfeex('un',{id:une})).absent,true);
  await equipe.tawfeex('exemples',{faire:'montrer'});
  const neuf=await equipe.tawfeex('exemples',{faire:'neuf'});
  assert(neuf.visibles===true&&neuf.cle===cle,'le mot de passe ne change pas');

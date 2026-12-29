@@ -491,8 +491,8 @@ $$;
 create or replace function turath_private.tawfeex_actifs() returns integer language plpgsql stable security definer set search_path='' as $$
 declare v integer;
 begin
- if to_regclass('auth.sessions') is null then select count(*) into v from auth.users where last_sign_in_at>now()-interval '30 days'; return v; end if;
- execute 'select count(*) from auth.users u where u.last_sign_in_at>now()-interval ''30 days'' or u.id in (select s.user_id from auth.sessions s where greatest(s.created_at,s.refreshed_at::timestamptz)>now()-interval ''30 days'')' into v;
+ if to_regclass('auth.sessions') is null then select count(*) into v from auth.users where last_sign_in_at>now()-interval '30 days' and not turath_private.tawfeex_exemple(id); return v; end if;
+ execute 'select count(*) from auth.users u where not turath_private.tawfeex_exemple(u.id) and (u.last_sign_in_at>now()-interval ''30 days'' or u.id in (select s.user_id from auth.sessions s where greatest(s.created_at,s.refreshed_at::timestamptz)>now()-interval ''30 days''))' into v;
  return v;
 end $$;
 -- La place prise par tous les fichiers et le nombre de comptes actifs se relèvent de temps en temps, d'autant moins souvent qu'ils sont nombreux : les compter un par un à chaque dépôt finirait par faire attendre tout le monde.
@@ -655,21 +655,24 @@ create or replace function turath_private.tawfeex_lire(p_action text,d jsonb,u u
 declare v_bloques uuid[]:='{}'; v_n integer:=least(30,greatest(1,coalesce((d->>'n')::integer,16))); v_de integer:=least(3000,greatest(0,coalesce((d->>'de')::integer,0)));
  v_id uuid; v_ids uuid[]; v_vals double precision[]; v_mode text; v_sujet text:=btrim(coalesce(d->>'s','')); v_val double precision; v_cur uuid; v_prix integer; v_ligne turath_private.tawfeex_posts;
  v_mots text[]; v_mot text; v_q text; v_ville text; v_rayon text; v_tri text; v_noms uuid[]; v jsonb; r jsonb;
- v_ex uuid[]:=turath_private.tawfeex_exemples(); v_cache jsonb:=case when d->>'ex'='0' then '{"ex":0}' else '{}' end; v_tour integer; v_i uuid[]; v_c double precision[];
+ v_ex uuid[]:=turath_private.tawfeex_exemples(); v_tour integer;
+ -- Les quatre listes n'apportent d'exemples qu'à un écran qui les demande : ceux d'avant ne connaissent ni leur mention, ni leurs images. Une page ouverte exprès se lit toujours.
+ v_veut boolean:=coalesce(d->>'ex',case when p_action in ('accueil','fil','marche','chercher') then '0' else '1' end)<>'0'; v_cache jsonb:=jsonb_build_object('ex',v_veut::integer); v_i uuid[]; v_c double precision[];
 begin
  if u is not null then
   select coalesce(array_agg(case when blocker_id=u then blocked_id else blocker_id end),'{}') into v_bloques from public.community_blocks where u in (blocker_id,blocked_id);
  end if;
  -- L'équipe montre ou cache les exemples à tous, et chacun peut les masquer sur son appareil. Eux se voient toujours entre eux.
- if turath_private.tawfeex_exemple(u) is not true and (d->>'ex'='0' or not (select g.exemples from turath_private.tawfeex_reglages g where g.seul)) then v_bloques:=v_bloques||v_ex; end if;
+ if turath_private.tawfeex_exemple(u) is not true and not (v_veut and (select g.exemples from turath_private.tawfeex_reglages g where g.seul)) then v_bloques:=v_bloques||v_ex; end if;
  if p_action='accueil' then
   r:=turath_private.tawfeex_lire('fil',jsonb_build_object('mode','toi','n',v_n)||v_cache,u)
    ||jsonb_build_object('marche',turath_private.tawfeex_lire('marche','{"n":8}'||v_cache,u)->'posts','themes',turath_private.tawfeex_lire('themes',v_cache,u));
-  if u is not null then r:=r||jsonb_build_object('membres',turath_private.tawfeex_lire('membres','{"n":8}'||v_cache,u),'pouls',turath_private.tawfeex_lire('pouls',v_cache,u))
+  if u is not null then r:=r||jsonb_build_object('membres',turath_private.tawfeex_lire('membres','{"n":8,"ex":0}',u),'pouls',turath_private.tawfeex_lire('pouls',v_cache,u))
     ||jsonb_strip_nulls(jsonb_build_object('menage',nullif(turath_private.tawfeex_inutiles(u),'[]'::jsonb))); end if;
   -- L'équipe voit monter ce qui se remplit sans avoir à ouvrir la page de santé.
   if exists(select from turath_private.staff_roles s where s.user_id=u and s.role in ('admin','super_admin')) then r:=r||jsonb_build_object('plein',turath_private.tawfeex_plein()); end if;
-  return r||case when turath_private.tawfeex_au_doigt() then '{"doigt":true}'::jsonb else '{}'::jsonb end;
+  return r||case when turath_private.tawfeex_au_doigt() then '{"doigt":true}'::jsonb else '{}'::jsonb end
+   ||case when (select g.exemples from turath_private.tawfeex_reglages g where g.seul) then '{}'::jsonb else '{"ex":0}'::jsonb end;
  elsif p_action='fil' then
   v_mode:=coalesce(d->>'mode','toi');
   if v_mode not in ('toi','recents','questions','sans-reponse','partages','suivis','gardes','auteur','miens') then raise exception 'mode' using errcode='22023'; end if;
@@ -879,7 +882,7 @@ begin
      and case when v_q<>'' or v_mot<>'' then strpos(turath_private.plat(a.nom||' '||coalesce(a.bio,'')),v_q)>0
        and (v_mot='' or exists(select from unnest(a.languages) l where turath_private.plat(btrim(l))=any(v_mots))) else a.user_id=any(array(
       (select r.user_id from public.scholar_reviews r where r.status='approved' order by r.reviewed_at desc limit 60) union
-      (select z.qui from turath_private.tawfeex_membres z where z.utiles>0 order by z.utiles desc limit 60) union
+      (select z.qui from turath_private.tawfeex_membres z where z.utiles>0 and z.qui<>all(v_ex) order by z.utiles desc limit 60) union
       (select c.user_id from public.community_profiles c where c.directory_visible and c.user_id<>all(v_ex) order by c.created_at desc limit 20) union (select unnest(v_ex)))) end
     order by a.user_id=any(v_ex),suivi,a.savant desc,ut desc,a.nom limit v_n offset v_de) q),'[]');
  elsif p_action='bloques' then
@@ -1070,6 +1073,7 @@ begin
   if d->>'quoi'='membre' then
    v_id:=(d->>'id')::uuid;
    if v_id=u or not exists(select from turath_private.tawfeex_auteurs where user_id=v_id) then raise insufficient_privilege; end if;
+   if turath_private.tawfeex_exemple(u) and not turath_private.tawfeex_ensemble(u,v_id) then raise exception 'exemple' using errcode='P0001'; end if;
    if not exists(select from public.community_reports where reporter_id=u and target_type='profile' and target_id=v_id and created_at>now()-interval '1 day') then
     insert into public.community_reports(reporter_id,target_type,target_id,reason) values(u,'profile',v_id,rpad(v_motif,greatest(5,length(v_motif)),'.')); end if;
    return 'true';
@@ -1361,9 +1365,10 @@ begin
 end $$;
 create or replace function public.tawfeex(p_action text,p_data jsonb default '{}') returns jsonb language sql volatile security invoker set search_path='' as $$select turath_reader.tawfeex(p_action,p_data)$$;
 
--- L'application déjà installée lit par ses propres fonctions, qui restent telles quelles, à trois détails près. L'annulation les remet comme avant.
+-- L'application déjà installée lit par ses propres fonctions, qui restent telles quelles, à quelques détails près. L'annulation les remet comme avant.
 -- Elle ne sait montrer ni une photo ou une voix d'ici, ni un don : une ligne le dit à leur place. Une publication corrigée après des signalements attend l'équipe, là aussi.
 -- Et elle ne sait pas dire qu'un compte est un exemple : elle ne les montre à personne, sauf à un administrateur et entre eux.
+-- L'administration n'est pas inscrite parmi les membres : « Demander une réponse » la refusait, à tort.
 create or replace function turath_private.tawfeex_avant(p_texte text,p_medias jsonb,p_don boolean,p_lieu text) returns text language sql immutable set search_path='' as $$
  select concat_ws(E'\n\n',case when p_don then 'À donner'||coalesce(' · '||nullif(p_lieu,''),'')||'. Mets TURÂTH à jour pour le demander.' end,nullif(p_texte,''),
   case when p_medias<>'[]'::jsonb then 'Photo, voix ou vidéo jointe : mets TURÂTH à jour pour la voir ou l’écouter.' end)
@@ -1378,6 +1383,11 @@ begin
    ('turath_private.market(text,jsonb)','p.title,p.body,p.locality,p.net','p.title,turath_private.tawfeex_avant(p.body,p.medias,p.don,p.locality) as body,p.locality,p.net'),
    ('turath_reader.feed(timestamptz,uuid,text,text)','p.title,p.body,p.topic,p.question,p.created','p.title,turath_private.tawfeex_avant(p.body,p.medias,p.don,p.locality) as body,p.topic,p.question,p.created'),
    ('turath_reader.feed(timestamptz,uuid,text,text)','where p.state=''published'' and u.email_confirmed_at is not null','where p.state=''published'' and not turath_private.tawfeex_exemple(p.author) and u.email_confirmed_at is not null'),
+   ('turath_private.market(text,jsonb)','from turath_private.market_orders where state=''completed''','from turath_private.market_orders o where state=''completed'' and not turath_private.tawfeex_exemple(buyer) and not turath_private.tawfeex_exemple((select p.author from turath_private.market_posts p where p.id=o.post))'),
+   ('public.community_ask(text,jsonb)','not exists(select from turath_private.community_members where user_id=u and revoked_at is null) then','not turath_private.is_member() then'),
+   ('public.community_ask(text,jsonb)','and turath_private.can_contact(p.user_id)','and turath_private.can_contact(p.user_id) and turath_private.tawfeex_ensemble(p.user_id,(select author from turath_private.market_posts where id=q))'),
+   ('public.community_ask(text,jsonb)','order by exists(select from turath_private.forum_follows f','order by turath_private.tawfeex_exemple(p.user_id),exists(select from turath_private.forum_follows f'),
+   ('public.community_ask(text,jsonb)','or not turath_private.can_contact(t) then','or not turath_private.can_contact(t) or not turath_private.tawfeex_ensemble(t,(select author from turath_private.market_posts where id=q)) then'),
    ('turath_private.can_contact(uuid)','p_other<>auth.uid() and turath_private.member_active(p_other)','p_other<>auth.uid() and turath_private.tawfeex_ensemble(auth.uid(),p_other) and turath_private.member_active(p_other)')) z(quoi,avant,apres) loop
   v:=pg_get_functiondef(to_regprocedure(x.quoi));
   if not p_avec then if strpos(v,x.apres)>0 then execute replace(v,x.apres,x.avant); end if;
