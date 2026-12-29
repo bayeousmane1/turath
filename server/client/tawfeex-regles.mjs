@@ -104,6 +104,13 @@ export function partager(texte,max=140){
  return {t:'',x:t};
 }
 export const uni=(t,x)=>t&&x?t+(/[.!?؟…]$/.test(t)&&!x.includes('\n')&&(t+x).length>140?' ':'\n')+x:t||x||'';
+// ---- Les comptes d'exemple ---- Des personnes inventées, dont les publications montrent à qui arrive ce qu'on peut faire ici. Le serveur leur réserve ces numéros : personne d'autre ne les porte.
+export const exemple=id=>/^00000000-0000-4000-8000-0000000000[0-9a-f]{2}$/.test(id||'');
+// Ce qu'ils avaient écrit au départ. Ces pages se remettent à neuf d'un geste : leur date ne dirait rien.
+export const graine=id=>/^00000000-0000-4000-800[1-6]-[0-9a-f]{12}$/.test(id||'');
+export const age=x=>graine(x.id)?'':depuis(x.le);
+// Le serveur écrit la mention dans leur nom, pour que rien ne puisse l'oublier. Là où l'écran la montre à part, le nom se lit seul.
+export const MENTION=' · Exemple',sansMention=nom=>String(nom||'').replace(/ · Exemple$/,'');
 // ---- Partager ---- L'adresse d'une publication tient en 22 signes : elle reste entière dans un message.
 export const adresse=id=>btoa(String.fromCharCode(...String(id).replace(/-/g,'').match(/../g).map(x=>parseInt(x,16)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 export function lireAdresse(s){
@@ -117,10 +124,16 @@ export function lireAdresse(s){
 export function invitation(c,base){
  const bref=(s,n)=>{s=nu(s).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s};
  const titre=bref(c.t,140),dit=[titre,c.k!=='a'&&titre.length<90?bref(c.x,titre?120:180):''].filter(Boolean).join('\n'),de=c.nom?' de '+c.nom:'';
- const quoi=c.k==='q'?'Une question'+de+' sur Tawfeex. Tu as la réponse ?':c.k==='a'?[c.dn?'À donner':francs(c.px),c.v].filter(Boolean).join(' · ')+'\nÀ voir au Marché de Tawfeex :':(c.m||[]).some(f=>f.t==='v')?'À écouter sur Tawfeex :':'À lire sur Tawfeex :';
+ const quoi=exemple(c.a)?{q:'Un exemple de question sur Tawfeex. Et toi, que veux-tu demander ?',a:'Un exemple d’annonce au Marché de Tawfeex. Rien n’est à vendre : c’est pour te donner des idées.'}[c.k]||'Un exemple de page sur Tawfeex, pour te donner des idées.':c.k==='q'?'Une question'+de+' sur Tawfeex. Tu as la réponse ?':c.k==='a'?[c.dn?'À donner':francs(c.px),c.v].filter(Boolean).join(' · ')+'\nÀ voir au Marché de Tawfeex :':(c.m||[]).some(f=>f.t==='v')?'À écouter sur Tawfeex :':'À lire sur Tawfeex :';
  return {texte:[dit,quoi].filter(Boolean).join('\n\n'),lien:base+'?'+adresse(c.id)};
 }
-export const prenom=nom=>String(nom||'').trim().split(/\s+/)[0]||'';
+// « Oustaz Idrissa Sall » se dit « Oustaz Idrissa », « Serigne Fallou Mbaye » se dit « Serigne Fallou », et un dahira garde son nom entier. « Serigne Mbaye », en deux mots, a Serigne pour prénom.
+const GROUPE=/^(dahira|daara|kourel|kurel|association|librairie|imprimerie|mosquée|institut|école|atelier|boutique)$/i,TITRE=/^(oustaz|oustaze|oustaza|oustadh|ustaz|ustadh|imam|dr|pr|docteur|professeur|mr?|mme|mlle)\.?$/i,TITRE_OU_PRENOM=/^(serigne|seri[nñ]|s[eë]ri[nñ]|seydi|sidi|thierno|tierno|cheikh|sokhna|adja|hadja|elhadj|elhadji|el)$/i;
+export const prenom=nom=>{
+ const m=sansMention(nom).trim().split(/\s+/),el=/^el$/i.test(m[0])?1:0;
+ if(GROUPE.test(m[0]))return m.join(' ');
+ return m.slice(0,TITRE.test(m[0])?2:TITRE_OU_PRENOM.test(m[0])?1+el+(m.length>2+el?1:0):1).join(' ');
+};
 export const recherche=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670ʾʿ‘’'`]/g,'').toLowerCase().trim();
 // Le mot cherché est aussi le nom d'un sujet ou d'un rayon : « livre » mène aux Livres. Deux lettres ne disent rien.
 const racine=x=>recherche(x).replace(/[sx]$/,''),proche=(mot,noms)=>{const q=racine(mot);return q.length<3?undefined:noms.find(([,nom])=>racine(nom)===q)||(q.length<4?undefined:noms.find(([,nom])=>racine(nom).startsWith(q)))};
@@ -171,13 +184,18 @@ export function meler(posts,{vus=[],sujets=[],dernier=null}={}){
  return sortie;
 }
 export const court=id=>String(id||'').slice(0,8);
+// Les vrais membres d'abord, toujours ; les exemples ferment la marche, mêlés entre eux de la même façon.
+export function ordonner(posts,o={}){
+ const vrais=meler(posts.filter(c=>!exemple(c.a)),o);
+ return [...vrais,...meler(posts.filter(c=>exemple(c.a)),{...o,dernier:vrais.at(-1)||o.dernier||null})];
+}
 // Le cahier du jour : vingt pages variées, pas plus. Ce qui a une image, une voix ou un texte court d'abord ; les annonces, une sur six au plus.
 export function cahier(posts,{vus=[],n=20}={}){
- const lus=new Set(vus),pris=new Set(),sans=[],note=c=>(c.m?3:0)+(c.k==='p'?2:0)+(c.k==='q'&&c.mr?2:0)+(taille(c.t||c.x)<=3?1:0)-(lus.has(court(c.id))?6:0);
+ const lus=new Set(vus),pris=new Set(),sans=[],note=c=>(c.m?3:0)+(c.k==='p'?2:0)+(c.k==='q'&&c.mr?2:0)+(taille(c.t||c.x)<=3?1:0)-(lus.has(court(c.id))?6:0)-(exemple(c.a)?100:0);
  for(const c of posts)if(!pris.has(c.id)){pris.add(c.id);sans.push(c)}
  let annonces=0;
  const tri=sans.map((c,i)=>({c,v:note(c)-i/8})).sort((a,b)=>b.v-a.v).map(x=>x.c).filter(c=>c.k!=='a'||++annonces<=Math.ceil(n/6)).slice(0,n);
- return meler(tri);
+ return ordonner(tri);
 }
 // Les entrées du haut du fil : les sujets choisis, puis ceux dont on parle, puis les autres.
 export function portes(themes=[],choisis=[]){
@@ -233,7 +251,7 @@ export function memoire(store){
   // qui vaut null quand la session attend le réseau : la dernière page reçue ici est la sienne.
   accueil(qui){const a=objet(A);return a&&(qui===null||a.qui===qui)&&Date.now()-a.le<5*864e5&&Array.isArray(a.v?.posts)?a.v:null},
   poserAccueil(qui,v){try{const s=JSON.stringify({qui,le:Date.now(),v});if(s.length<260000)store.set(A,s)}catch{}},
-  reglages(){const r=objet(R)||{};return {theme:['clair','nuit'].includes(r.theme)?r.theme:'auto',texte:[0,1,2,3].includes(r.texte)?r.texte:0,eco:r.eco===true,ville:typeof r.ville==='string'?r.ville.slice(0,100):'',vente:typeof r.vente==='string'?r.vente.slice(0,100):''}},
+  reglages(){const r=objet(R)||{};return {theme:['clair','nuit'].includes(r.theme)?r.theme:'auto',texte:[0,1,2,3].includes(r.texte)?r.texte:0,eco:r.eco===true,exemples:r.exemples!==false,ville:typeof r.ville==='string'?r.ville.slice(0,100):'',vente:typeof r.vente==='string'?r.vente.slice(0,100):''}},
   regler(r){return poser(R,{...this.reglages(),...r})},
   // À la déconnexion, tout ce qui parle de la personne part. L'apparence reste.
   vider(){for(const k of [V,S,Q,B,A,T,N,E,O,G])poser(k,null);poser(R,{...this.reglages(),ville:'',vente:''})}
@@ -242,7 +260,7 @@ export function memoire(store){
 
 // ---- L'activité, en phrases ----
 export function avis(x){
- const nom=x.nom||'Un membre',autres=n=>n>1?nom+' et '+pluriel(n-1,'autre'):nom,de={q:'ta question',a:'ton annonce'}[x.k]||'ta publication',equipe='L’équipe de Tawfeex';
+ const nom=(exemple(x.a)?sansMention(x.nom):x.nom)||'Un membre',autres=n=>n>1?nom+' et '+pluriel(n-1,'autre'):nom,de={q:'ta question',a:'ton annonce'}[x.k]||'ta publication',equipe='L’équipe de Tawfeex';
  switch(x.o){
   case 'aime':return {icone:'coeur',ton:'bordeaux',titre:autres(x.n||1),texte:(x.n>1?'aiment ':'aime ')+de};
   case 'reponse':return {icone:'repondre',ton:'emeraude',titre:nom,texte:x.k==='q'?'a répondu à ta question':'a commenté '+de,plus:x.n>1?pluriel(x.n,'réponse')+' en tout':''};

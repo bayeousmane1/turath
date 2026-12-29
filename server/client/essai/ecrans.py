@@ -5,7 +5,7 @@ from urllib.parse import urlparse, parse_qsl
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from assembler import assembler
+from assembler import assembler, exemples
 
 APPLICATION, SITE = 'https://community.turath.invalid/assets/community/', 'https://bayeousmane1.github.io/turath/app/tawfeex/'
 PARTAGE = 'https://bayeousmane1.github.io/turath/t/'
@@ -13,6 +13,8 @@ PARTAGE = 'https://bayeousmane1.github.io/turath/t/'
 PERMIS = re.compile(r'/(auth/v1|rest/v1|storage/v1/object)/(?!.*[.][.])[^%\\]*')
 # Une machine partagée est plus lente : on attend davantage, on ne contrôle pas moins.
 PATIENCE = 3 if os.environ.get('CI') else 1
+SORTES = {'mjs': 'text/javascript', 'webp': 'image/webp', 'm4a': 'audio/mp4', 'mp4': 'video/mp4'}
+texte = lambda x: x.decode('utf-8') if isinstance(x, bytes) else x
 TELEPHONE = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
 
 
@@ -20,9 +22,9 @@ class Ecrans:
     def __init__(self, s, monde, fichiers=None, base=APPLICATION, avec=None):
         """fichiers : un dossier déjà emballé ; sans lui, Tawfeex est assemblé pour l'application ou pour le site, selon l'adresse. avec : le navigateur déjà ouvert par un autre."""
         self.s, self.monde, self.base, self.erreurs, self.dehors, self.refus = s, monde, base, [], [], []
-        self.f = {f.name: f.read_text(encoding='utf-8') for f in Path(fichiers).iterdir()} if fichiers else assembler(maison='/actions/bibliotheque' if base == APPLICATION else '../', partage=PARTAGE)
+        self.f = {f.relative_to(fichiers).as_posix(): f.read_bytes() for f in Path(fichiers).rglob('*') if f.is_file()} if fichiers else {**assembler(maison='/actions/bibliotheque' if base == APPLICATION else '../', partage=PARTAGE), **exemples()}
         self.retenir, self.retenus = '', []
-        self.serveur = re.search(r'"url":"(https://[a-z0-9]+[.]supabase[.]co)"', self.f['community-config.mjs'])[1]
+        self.serveur = re.search(r'"url":"(https://[a-z0-9]+[.]supabase[.]co)"', texte(self.f['community-config.mjs']))[1]
         self.pw = None if avec else sync_playwright().start()
         self.nav = avec.nav if avec else self.pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None, args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'])
 
@@ -47,7 +49,7 @@ class Ecrans:
             return route.fulfill(status=code, headers={**self.entetes, 'content-type': sorte}, body=rendu)
         nom = u.removeprefix(self.base) or 'index.html'
         if u.startswith(self.base) and nom in self.f:
-            return route.fulfill(headers={'content-type': 'text/javascript' if nom.endswith('.mjs') else mimetypes.guess_type(nom)[0], 'cache-control': 'no-store'}, body=self.f[nom])
+            return route.fulfill(headers={'content-type': SORTES.get(nom.rsplit('.', 1)[1]) or mimetypes.guess_type(nom)[0], 'cache-control': 'no-store'}, body=self.f[nom])
         # Une sortie voulue (revenir à TURÂTH, partager, se connecter ailleurs) : on la note, la page reste.
         if r.is_navigation_request():
             self.dehors.append(r.url)

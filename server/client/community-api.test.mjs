@@ -262,3 +262,44 @@ test('le serveur donne sa raison en un mot, jamais une phrase technique',async()
  const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.reste=()=>response({code:'P0001',message:'limite-jour'},400);await assert.rejects(x.api.tawfeex('publier',{}),e=>e.raison==='limite-jour'&&e.code==='P0001');
  x.reste=()=>response({code:'P0001',message:'relation "x" does not exist'},400);await assert.rejects(x.api.tawfeex('publier',{}),e=>e.raison==='');
 });
+// ---- Les comptes d'exemple ----
+const EX='00000000-0000-4000-8000-000000000005';
+test('entrer dans un autre compte garde le sien ouvert, et le jeton rendu y ramène',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');const mien=x.gardee,bon=x.jeton;
+ x.jeton=()=>response({access_token:'tokenexemple',refresh_token:'refreshexemple',expires_in:3600,user:{id:EX}});
+ const r=await x.api.passer({email:'e@essai.invalid',password:'un-long-mot-de-passe'});assert.deepEqual(r,{id:EX,avant:mien});assert.equal(x.api.userId(),EX);assert.equal(x.gardee,'refreshexemple');
+ assert.ok(!x.appels.some(q=>q.path==='/auth/v1/logout'),'la session quittée reste ouverte');assert.deepEqual(x.appels.at(-1).body,{email:'e@essai.invalid',password:'un-long-mot-de-passe'});assert.equal(x.appels.at(-1).params.get('grant_type'),'password');assert.equal(x.appels.at(-1).headers.Authorization,undefined);
+ // Le retour : le jeton gardé ouvre la session, celle de l'exemple se ferme sur le serveur.
+ x.jeton=bon;const b=await x.api.passer({refresh:r.avant},{fermer:true});assert.equal(b.id,a);assert.equal(x.api.userId(),a);await new Promise(f=>setTimeout(f,5));
+ const jeton=x.appels.findLast(q=>q.path==='/auth/v1/token'),adieu=x.appels.findLast(q=>q.path==='/auth/v1/logout');assert.equal(jeton.params.get('grant_type'),'refresh_token');assert.deepEqual(jeton.body,{refresh_token:mien});
+ assert.equal(adieu.params.get('scope'),'local');assert.equal(adieu.headers.Authorization,'Bearer tokenexemple');
+});
+test('un passage refusé ou coupé ne change rien : on reste dans son compte',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');const gardee=x.gardee;
+ for(const j of [()=>response({error_code:'invalid_credentials'},400),()=>response({},503),()=>{throw new TypeError('Failed to fetch')},()=>response({})]){
+  x.jeton=j;await assert.rejects(x.api.passer({email:'e@essai.invalid',password:'x'}));assert.equal(x.api.userId(),a);assert.equal(x.gardee,gardee);
+ }
+ const n=x.appels.length;for(const refresh of ['','court','avec espace long',null])await assert.rejects(x.api.passer({refresh}),e=>e.code==='missing_session');assert.equal(x.appels.length,n,'un jeton illisible ne part pas');
+});
+test('se déconnecter pendant un passage l’emporte : l’autre compte ne s’ouvre pas après coup',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');let livrer;x.jeton=()=>new Promise(f=>{livrer=()=>f(response({access_token:'tokenexemple',refresh_token:'refreshexemple',expires_in:3600,user:{id:EX}}))});
+ const p=x.api.passer({email:'e@essai.invalid',password:'x'});await new Promise(f=>setTimeout(f,5));await x.api.signOut();livrer();await assert.rejects(p);assert.equal(x.api.signedIn(),false);assert.equal(x.gardee,null);
+ await new Promise(f=>setTimeout(f,5));assert.equal(x.appels.at(-1).path,'/auth/v1/logout');assert.equal(x.appels.at(-1).headers.Authorization,'Bearer tokenexemple');
+});
+test('un renouvellement en cours au moment du passage : c’est le jeton neuf qui est rendu',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.heure+=3599e3;let livrer;const bon=x.jeton;
+ x.jeton=r=>r.params.get('grant_type')==='refresh_token'?new Promise(f=>{livrer=()=>f(response({access_token:'token2',refresh_token:'refreshneuf00',expires_in:3600,user:{id:a}}))}):response({access_token:'tokenexemple',refresh_token:'refreshexemple',expires_in:3600,user:{id:EX}});
+ const lecture=x.api.access().catch(()=>{});await new Promise(f=>setTimeout(f,5));const p=x.api.passer({email:'e@essai.invalid',password:'x'});await new Promise(f=>setTimeout(f,5));livrer();const r=await p;await lecture;assert.equal(r.avant,'refreshneuf00');assert.equal(x.api.userId(),EX);x.jeton=bon;
+});
+test('un compte d’exemple garde sa mention, quel que soit le nom choisi ; un vrai nom ne change pas',async()=>{
+ const x=serveur(),entree={directory_visible:true,languages:['Français'],bio:''},recu=[];x.jeton=()=>response({access_token:'t',refresh_token:'refreshexemple',expires_in:3600,user:{id:EX}});await x.api.signIn('e@essai.invalid','x');
+ let ligne=null;x.reste=r=>{if(r.method==='GET')return response(ligne?[ligne]:[]);recu.push(r.body.display_name);ligne={user_id:EX,...ligne,...r.body};return response([ligne])};
+ assert.equal((await x.api.saveProfile({...entree,display_name:'Awa Ndoye'})).display_name,'Awa Ndoye');assert.equal(recu.at(-1),'Awa Ndoye · Exemple');assert.equal((await x.api.profile()).display_name,'Awa Ndoye');
+ await x.api.saveProfile({...entree,display_name:'😀'.repeat(100)});assert.equal(Array.from(recu.at(-1)).length,100);assert.ok(recu.at(-1).endsWith('😀 · Exemple'));
+ const y=serveur();await y.api.signIn('a@example.invalid','x');y.reste=r=>r.method==='GET'?response([{user_id:a,display_name:'Mon nom · Exemple'}]):response([{user_id:a,...r.body}]);
+ assert.equal((await y.api.profile()).display_name,'Mon nom · Exemple');assert.equal((await y.api.saveProfile({...entree,display_name:'Khady'})).display_name,'Khady');
+});
+test('les images des exemples se lisent sur place ; aucune autre adresse ne passe',()=>{
+ const {api}=serveur();for(const n of ['exemples/bazin.webp','exemples/mer.m4a','exemples/magnetophone.mp4','exemples/tapis-priere.webp'])assert.equal(api.adresse(n),n);
+ for(const n of ['exemples/../index.html','exemples/a/b.webp','exemples/Bazin.webp','exemples/x.html','/exemples/x.webp','autre/x.webp','exemples/x.webp?a=1','exemples/.webp','exemples/x.webp\n'])assert.throws(()=>api.adresse(n),/Fichier invalide/,n);
+});

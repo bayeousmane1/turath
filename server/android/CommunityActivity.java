@@ -29,6 +29,8 @@ public final class CommunityActivity extends Activity {
         "/assets/community/community-api.mjs", "/assets/community/community-ui.mjs", "/assets/community/community-config.mjs",
         "/assets/community/tawfeex.mjs", "/assets/community/tawfeex-ecrans.mjs", "/assets/community/tawfeex-ecrire.mjs", "/assets/community/tawfeex-messages.mjs",
         "/assets/community/tawfeex-art.mjs", "/assets/community/tawfeex-regles.mjs", "/assets/community/tawfeex-fichiers.mjs", "/assets/community/wird-file.mjs")));
+    /** Pictures, sounds and the short film of the example accounts, shipped with the application. */
+    private static final java.util.regex.Pattern EXAMPLES=java.util.regex.Pattern.compile("/assets/community/exemples/[a-z0-9-]{1,40}\\.(webp|m4a|mp4)");
     private WebView web; private Button close;
     private String pendingScript; private boolean loaded, alive, leaving;
     static final String RETURN_SCHEME = "org.turath.cercle";
@@ -170,8 +172,8 @@ public final class CommunityActivity extends Activity {
                u.getPort()==-1 && u.getUserInfo()==null;
     }
     static boolean localAsset(Uri u) {
-        return secureHost(u,ORIGIN) && u.getEncodedQuery()==null &&
-               ASSETS.contains(u.getEncodedPath());
+        return secureHost(u,ORIGIN) && u.getEncodedQuery()==null && u.getEncodedPath()!=null &&
+               (ASSETS.contains(u.getEncodedPath()) || EXAMPLES.matcher(u.getEncodedPath()).matches());
     }
     static boolean apiRequest(Uri u,String method,boolean mainFrame) {
         if(mainFrame || !secureHost(u,API)) return false;
@@ -221,6 +223,7 @@ public final class CommunityActivity extends Activity {
                     WebResourceResponse response=loader.shouldInterceptRequest(u);
                     if(response==null)return denied();
                     if(u.getPath().endsWith(".mjs"))response.setMimeType("text/javascript");
+                    if(u.getPath().endsWith(".m4a"))response.setMimeType("audio/mp4");
                     return response;
                 }
                 return apiRequest(u,r.getMethod(),r.isForMainFrame())?null:denied();

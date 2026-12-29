@@ -95,14 +95,14 @@ export function poserMessages(t){
  function conversation(s,estLa){
   const b=brouillon(s.qui),noeuds=new Map();let colle=true,fini=false,montant=false,rate=0,recherche=0,minuterie;
   const prenom=()=>R.prenom(s.nom)||'ce membre';
-  const em=img('','em'),nom=h('b',{dir:'auto'}),log=h('div',{class:'chatlist',role:'log',tabindex:'-1'});
+  const em=img('','em'),nom=h('b',{}),log=h('div',{class:'chatlist',role:'log',tabindex:'-1'});
   const plus=bt('Messages précédents',()=>avant(),'puce mail-avant'),saut=bt([icone('bas'),h('span')],()=>bas(true),'puce mail-jump',{hidden:true});
   const aFond=()=>log.scrollHeight-log.scrollTop-log.clientHeight<60,bas=doux=>{log.scrollTo({top:log.scrollHeight,behavior:doux&&!t.calme()?'smooth':'auto'});colle=true;saut.hidden=true};
 
   // L'en-tête : la personne, chercher, le reste.
   const tete=h('div',{class:'mail-head'},bt(icone('retour'),retour,'rond mail-back',{'aria-label':'Retour'}),bt([em,nom],()=>t.profil(s.qui),'rien mail-qui'),
    bt(icone('recherche'),()=>chercher(panneau.hidden),'rond mail-find',{'aria-label':'Chercher dans la conversation'}),bt(icone('points'),()=>options(),'rond mail-tools',{'aria-label':'Options de la conversation'}));
-  function nommer(){nom.textContent=s.nom||'Membre';em.src=A.embleme(s.qui,s.nom||'·');nom.parentNode.setAttribute('aria-label','Page de '+(s.nom||'ce membre'));log.setAttribute('aria-label','Messages avec '+(s.nom||'ce membre'))}
+  function nommer(){nom.replaceChildren(...t.nomme(s.qui,s.nom||'Membre').filter(Boolean));em.src=A.embleme(s.qui,s.nom||'·');nom.parentNode.setAttribute('aria-label','Page de '+(s.nom||'ce membre'));log.setAttribute('aria-label','Messages avec '+(s.nom||'ce membre'))}
   function options(){
    o.sheet(s.nom||'Conversation',[choix('personne','Voir sa page',()=>t.profil(s.qui)),choix('recherche','Chercher un mot',()=>chercher(true)),
     s.fil?choix('archive',s.archive?'Désarchiver':'Archiver',async()=>{
@@ -291,7 +291,7 @@ export function poserMessages(t){
  function rangFil(f){
   const s=salles.get(cle(f.qui)),b=brouillons.get(cle(f.qui)),e=s?.envois.at(-1),nom=f.nom||'Compte fermé',ici=racine.vue?.s.qui===f.qui;
   const dit=e?[e.etat==='rate'?'Pas parti':'Envoi…',e.x]:b?.x.trim()&&!ici?['Brouillon',b.x]:['',f.last_message||'Nouvelle conversation'];
-  const r=bt([img(A.embleme(f.qui,f.nom||'·'),'em'),h('span',{class:'mail-copy'},h('strong',{dir:'auto'},nom),h('span',{class:'muted',dir:'auto'},dit[0]?h('b',{class:e?.etat==='rate'?'rate':''},dit[0]):null,(dit[0]?' · ':'')+bref(dit[1],90))),
+  const r=bt([img(A.embleme(f.qui,f.nom||'·'),'em'),h('span',{class:'mail-copy'},h('strong',{},t.nomSeul(f.qui,nom)),h('span',{class:'muted',dir:'auto'},R.exemple(f.qui)?[t.mention(),' ']:null,dit[0]?h('b',{class:e?.etat==='rate'?'rate':''},dit[0]):null,(dit[0]?' · ':'')+bref(dit[1],90))),
    h('span',{class:'mail-fin'},h('time',{},f.last_at?R.quand(f.last_at):''),f.unread>0?h('span',{class:'mail-count','aria-label':R.pluriel(f.unread,'non lu')},f.unread>99?'99+':String(f.unread)):null)],
    ()=>{const x=salle(f.qui,f.nom);if(f.id)x.fil=f.id;x.archive=!!f.archived;x.nouveaux=f.unread||0;entrer(x)},'thread'+(ici?' selected':f.unread>0?' non-lu':''));
   if(ici)r.setAttribute('aria-current','true');return r;
@@ -313,7 +313,7 @@ export function poserMessages(t){
    L.suite&&!q&&!nonLus?bt('Voir plus de conversations',async()=>{await recevoir(archives,true);peindreListe()},'puce mail-suite'):null].filter(Boolean));
   racine.liste.scrollTop=y;
  }
- const rangMembre=x=>bt([img(A.embleme(x.id,x.nom),'em'),h('span',{class:'mail-copy'},h('strong',{},h('span',{dir:'auto'},x.nom),x.sv?t.sceau():null),h('span',{class:'muted',dir:'auto'},x.bio||'Membre'))],()=>{o.closeSheets();t.converser(x.id,{nom:x.nom})},'thread');
+ const rangMembre=x=>bt([img(A.embleme(x.id,x.nom),'em'),h('span',{class:'mail-copy'},h('strong',{},t.nomSeul(x.id,x.nom,x.sv)),h('span',{class:'muted',dir:'auto'},t.precise(x.id,x.bio||'Membre')))],()=>{o.closeSheets();t.converser(x.id,{nom:x.nom})},'thread');
  // Commencer une conversation : un nom, et l'on écrit.
  function nouveau(){
   const q=h('input',{type:'search',maxlength:100,placeholder:'Un nom, un métier, un savoir','aria-label':'Chercher un membre'}),l=h('div',{class:'mail-choix'},t.attentesLignes());let n=0,attente;

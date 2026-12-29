@@ -255,7 +255,7 @@ jobs:
           python3 - "${apks[0]}" <<'PY'
           import hashlib, json, pathlib, re, sys, zipfile
           sys.path.insert(0, "../server/client")
-          from assembler import assembler
+          from assembler import assembler, exemples
           with zipfile.ZipFile(sys.argv[1]) as apk:
               assert apk.testzip() is None
               names = set(apk.namelist())
@@ -264,10 +264,10 @@ jobs:
               with apk.open("assets/asr/model.int8.onnx") as model:
                   assert hashlib.file_digest(model, "sha256").hexdigest() == "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0"
               # Tawfeex : les fichiers que l'on vient d'essayer, à l'octet près, et rien d'autre.
-              tawfeex = assembler(maison="/actions/bibliotheque", partage=json.loads(pathlib.Path("../server/site/site.json").read_text())["adresse"]+"t/")
+              tawfeex = assembler(maison="/actions/bibliotheque", partage=json.loads(pathlib.Path("../server/site/site.json").read_text())["adresse"]+"t/") | exemples()
               assert {n.removeprefix("assets/community/") for n in names if n.startswith("assets/community/")} == set(tawfeex)
               for n, t in tawfeex.items():
-                  assert apk.read("assets/community/"+n) == t.encode(), n
+                  assert apk.read("assets/community/"+n) == (t if isinstance(t, bytes) else t.encode()), n
               assert {f"assets/www/tafsir/{n}.json" for n in range(1,115)} <= names
               assert {f"assets/www/kamil/site/{n}" for n in ("index.html","coran.woff2",*(f"t/{r}{i:02}.txt" for r in "hw" for i in range(1,61)))} <= names
               assert sum(n.startswith("assets/www/tafsir/") for n in names) == 114

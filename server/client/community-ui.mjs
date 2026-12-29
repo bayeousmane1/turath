@@ -1,5 +1,5 @@
 import {createCommunityApi,mergeWird} from './community-api.mjs';
-import {creerTawfeex} from './tawfeex.mjs';
+import {creerTawfeex,icone} from './tawfeex.mjs';
 import {astre,embleme} from './tawfeex-art.mjs';
 import * as R from './tawfeex-regles.mjs';
 import {adresse,invitation as inviter,lireAdresse,typo} from './tawfeex-regles.mjs';
@@ -83,7 +83,7 @@ const REGLES=['Publie seulement tes propres contenus, ou des extraits que tu as 
  'Ne te fais pas passer pour quelqu’un d’autre, et ne publie pas les informations privées d’une autre personne.',
  'Signale ce qui enfreint ces règles. L’équipe l’examine, retire ce qui doit l’être et peut suspendre un compte.'];
 const regles=()=>h('ul',{class:'rules'},REGLES.map(r=>h('li',{},r)));
-function configure(){seq++;vieux();nav.hidden=true;main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé. Aucun compte de démonstration ni contenu fictif.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key,{onSession:keepSession});await start();}),p('N’utilise jamais une clé secrète ou service_role. La configuration reste en mémoire. La session n’est gardée que si tu choisis « Rester connecté ».','muted'))));}
+function configure(){seq++;vieux();nav.hidden=true;main.replaceChildren(h('div',{class:'narrow'},hero('APERÇU PRIVÉ','Un espace pour la science.','Connecter uniquement un projet de test ou le serveur TURÂTH autorisé.'),card(h('h2',{},'Connexion au serveur'),form([field('url','URL du projet Supabase',{type:'url'}),field('key','Clé publiable sb_publishable_…')],'Continuer',async data=>{api=createCommunityApi(data.url,data.key,{onSession:keepSession});await start();}),p('N’utilise jamais une clé secrète ou service_role. La configuration reste en mémoire. La session n’est gardée que si tu choisis « Rester connecté ».','muted'))));}
 function authError(e,mode){
  const messages={
   bad_login_link:'Utilise le code reçu ou le lien de connexion original de Tawfeex. Les liens de récupération et les liens redirigés ne conviennent pas.',
@@ -287,7 +287,12 @@ function login(mode='signin',email='',info=''){
 }
 // ---- Reading without an account, kept sessions, Google/Facebook and wird sync ----
 const KEEP='turath.cercle.keep',REMEMBER='turath.cercle.remember',PKCE='turath.cercle.pkce';
-const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}catch{return false}}};
+// L'administration entre dans les comptes d'exemple sans quitter le sien : son jeton attend ici, et un bandeau y ramène. « mien » dit que l'on est chez un exemple.
+const MOI='turath.cercle.moi';let mien=null;
+// Pendant ce temps, ce qui parle de la personne (lectures, sujets, brouillon, alertes…) va à part : elle retrouve le sien intact. L'apparence est la même partout.
+const PERSO=new Set(['vus','sujets','recherches','brouillon','accueil','reponses','envoi','etape','bienvenue','alerts'].map(x=>'turath.cercle.'+x)),place=k=>mien&&PERSO.has(k)?k+'.exemple':k;
+const store={get(k){try{return localStorage.getItem(place(k))}catch{return null}},set(k,v){try{if(v===null)localStorage.removeItem(place(k));else localStorage.setItem(place(k),v);return true}catch{return false}}};
+try{const x=JSON.parse(store.get(MOI)||'null');if(typeof x?.refresh==='string')mien={refresh:x.refresh,id:String(x.id||''),nom:String(x.nom||'')}}catch{}
 // Les alertes de recherche : sur cet appareil seulement, dix au plus, effacées à la déconnexion.
 const ALERTS='turath.cercle.alerts';
 const savedAlerts=()=>{try{return R.alertes(JSON.parse(store.get(ALERTS)||'[]'))}catch{return []}};
@@ -311,9 +316,56 @@ function alertsMenu(){
 const remember=()=>store.get(REMEMBER)!=='0';
 function keepSession(s){
  store.set(KEEP,s&&remember()?s.refresh:null);
- if(!s&&access&&!depart){access=null;profile=null;if(tw.actif()){tw.compter(null);tw.peindreBarre()}}
+ if(!s&&access&&!depart){access=null;profile=null;peindreVisite();if(tw.actif()){tw.compter(null);tw.peindreBarre()}}
 }
 const onAndroid=()=>location.hostname==='community.turath.invalid';
+// ---- Dans un compte d'exemple ----
+// Ce qu'un exemple a laissé sur l'appareil ne sert à personne d'autre.
+const effacerVisite=()=>{for(const k of PERSO)try{localStorage.removeItem(k+'.exemple')}catch{}};
+const quitterVisite=()=>{effacerVisite();mien=null;store.set(MOI,null);peindreVisite()};
+let connus=[];   // les comptes et leur mot de passe, lus dans la page de l'équipe : en mémoire seulement
+const visite=h('div',{class:'visite',role:'region','aria-label':'Compte d’exemple',hidden:true});document.body.append(visite);
+function peindreVisite(){
+ const la=!!mien||!!api?.signedIn()&&R.exemple(api.userId()),nom=profile?.display_name||'Compte d’exemple';
+ visite.hidden=!la;document.body.classList.toggle('en-exemple',la);if(!la)return visite.replaceChildren();
+ visite.replaceChildren(...(mien?[button([icone('retour'),h('span',{},'Mon compte')],()=>revenir()),button([h('span',{dir:'auto'},nom),icone('bas')],changerExemple)]:[h('p',{},icone('famille'),h('span',{dir:'auto'},'Exemple : '+nom))]));
+}
+const occupe=()=>{if(tw.partEncore())throw Error('Une publication est en train de partir. Attends qu’elle soit en ligne.')};
+// Un autre compte vient de s'ouvrir : rien de ce que l'écran montrait n'est à lui.
+async function changerDeCompte(puis=null){
+ closeSheets();message('');seq++;pendingIntent=null;bienvenue='';suspendue=false;access=null;profile=null;aQui='';mailWait.clear();tw.changer();peindreVisite();
+ route='attente';vieux();nav.hidden=true;main.replaceChildren(p('Un instant…','muted'));const visiteDe=seq;
+ try{await enter()}
+ catch(e){if(seq===visiteDe)main.replaceChildren(card(p(explain(e)),button('Réessayer',()=>changerDeCompte(puis))));return}
+ await puis?.();
+}
+async function endosser(x,liste=null){
+ occupe();if(liste?.comptes)connus=liste.comptes.map(y=>({...y,cle:liste.cle}));
+ const cle=x.cle||liste?.cle,nom=profile?.display_name||'';let r;
+ try{r=await api.passer({email:x.m,password:cle},{fermer:!!mien})}
+ catch(e){throw e?.status===400?Error('Ce compte ne s’ouvre pas. Touche « Remettre à neuf » dans la page des exemples, puis réessaie.'):e}
+ if(mien)effacerVisite();else mien={refresh:r.avant,id:aQui,nom};
+ if(remember())store.set(MOI,JSON.stringify(mien));
+ await changerDeCompte();
+}
+// Revenir au sien. Sa session n'a pas bougé ; si le serveur ne la reconnaît plus, il faut se reconnecter.
+async function revenir(){
+ occupe();if(!mien)return;
+ try{await api.passer({refresh:mien.refresh},{fermer:true})}
+ catch(e){
+  if(![400,401,403].includes(e?.status))throw e;
+  quitterVisite();depart=true;try{await api.signOut()}catch{}finally{depart=false}store.set(KEEP,null);tw.changer();guest();
+  return login('signin','','Ta connexion a expiré pendant l’essai. Reconnecte-toi à ton compte.');
+ }
+ quitterVisite();const wird=!!pendingWird;await changerDeCompte(wird?null:async()=>{await tw.aller('moi');equipe(()=>tw.exemples(),true)});
+}
+function changerExemple(){
+ const autres=connus.filter(x=>x.id!==api.userId());
+ sheet('Changer de compte',[button([icone('retour'),mien.nom?'Revenir à '+mien.nom:'Revenir à mon compte'],revenir,'bouton or'),
+  ...(autres.length?autres.map(x=>button([h('img',{class:'em',src:embleme(x.id,x.nom),alt:''}),h('span',{},h('strong',{dir:'auto'},x.nom),x.essai?h('small',{},x.essai):null)],()=>endosser(x),'choix qui-exemple')):[p('Pour entrer dans un autre exemple, passe par ton compte : « Moi », puis « Comptes d’exemple ».','doux')])],'tw-feuille haute');
+}
+// Relire, valider et régler demandent le code à six chiffres : on le demande une fois, puis on va où l'on allait.
+function equipe(ouvrir,gerer=false){if(access?.can_review||!gerer&&access?.can_moderate)return ouvrir();suiteEquipe=ouvrir;void show('admin')}
 let pendingIntent=null,pendingWird=null,starting=false,suspendue=false,reprise=null,depart=false;
 function keepBox(){
  return h('label',{class:'check keep-signed'},h('input',{type:'checkbox',name:'keep',checked:remember(),on:{change:e=>{store.set(REMEMBER,e.target.checked?'1':'0');if(!e.target.checked)store.set(KEEP,null)}}}),'Rester connecté sur cet appareil');
@@ -368,16 +420,22 @@ async function ask(intent,why){
 }
 // Une session gardée que le réseau a empêché de reprendre : elle revient avec lui, ou au premier geste qui en a besoin.
 // Ce qu'on lisait ou écrivait reste à l'écran.
+const finie=e=>[400,401,403].includes(e?.status);
+async function reprendreSession(){
+ try{await api.resume(store.get(KEEP)||mien?.refresh||'')}
+ catch(e){if(!mien||!finie(e))throw e;await api.resume(mien.refresh)}
+ if(mien&&!R.exemple(api.userId()))quitterVisite();
+}
 function renouer(){
  if(!suspendue)return Promise.resolve(false);
  return reprise??=(async()=>{
   try{
-   await api.resume(store.get(KEEP)||'');const a=await api.access();
+   await reprendreSession();const a=await api.access();
    if(!a.member){suspendue=false;await enter();return true}
-   access=a;profile=await api.profile();suspendue=false;aQui=api.userId();tw.reconnecter();
+   access=a;profile=await api.profile();suspendue=false;aQui=api.userId();peindreVisite();tw.reconnecter();
    const intent=pendingIntent;pendingIntent=null;if(intent)await tw.reprendre(intent);
    return true;
-  }catch(e){if(e?.status>=400&&e?.status<500)suspendue=false;return false}
+  }catch(e){if(finie(e)){suspendue=false;if(mien)quitterVisite()}return false}
   finally{reprise=null}
  })();
 }
@@ -388,7 +446,7 @@ let aQui='';
 // Lire sans compte : les mêmes écrans que les membres. La connexion n'est demandée que pour agir.
 function guest(){
  if(seulCompte)return login('manage');
- closeSheets();seq++;route='guest';access=null;profile=null;aQui='';tw.entrer();
+ closeSheets();seq++;route='guest';access=null;profile=null;aQui='';peindreVisite();tw.entrer();
 }
 // Le bouton Retour : d'abord ce que l'écran d'origine sait refermer, sinon la page qu'on lisait.
 function retourAncien(){
@@ -434,6 +492,12 @@ const ENVOI='turath.wird.envoi',RETOUR='turath.wird.retour';
 async function wirdSync(confirmed=false){
  const raw=pendingWird;pendingWird=null;if(!raw)return false;
  closeSheets();++seq;route='wird';vieux('Mes wirds');nav.hidden=true;
+ // La progression d'une personne n'entre pas dans un compte d'exemple : on revient d'abord au sien.
+ if(R.exemple(api.userId())){
+  main.replaceChildren(h('div',{class:'narrow'},hero('MES WIRDS','Tu es chez un exemple.','Ta progression se synchronise avec ton propre compte.'),
+   card(p('Rien n’a été envoyé.'),mien?button('Revenir à mon compte et synchroniser',()=>{pendingWird=raw;return revenir()},'primary'):null,button('Annuler',()=>maison?rentrerChezSoi('#wirds'):show('market')))));
+  return true;
+ }
  if(!confirmed){
   // Nothing is sent before this tap, even if another app opened this screen.
   let count=0;try{count=Object.values(JSON.parse(raw).entries||{}).filter(x=>x?.done).length}catch{}
@@ -480,11 +544,10 @@ async function start(){
    if(maison&&location.hash==='#wirds'){history.replaceState(null,'',location.pathname);try{const w=sessionStorage.getItem(ENVOI);sessionStorage.removeItem(ENVOI);if(w&&w.length<900000)pendingWird=w}catch{}}
   }
   if(seulCompte){starting=false;return login('manage')}
-  const kept=store.get(KEEP);
-  if(kept){
+  if(store.get(KEEP)||mien){
    route='attente';vieux();main.replaceChildren(p('Reconnexion…','muted'));
-   try{await api.resume(kept);starting=false;await enter();return}
-   catch(e){if(!(e?.status>=400&&e?.status<500)){suspendue=true;message('Hors connexion. Ta session reviendra avec le réseau.')}}
+   try{await reprendreSession();starting=false;await enter();return}
+   catch(e){if(!finie(e)){suspendue=true;message('Hors connexion. Ta session reviendra avec le réseau.')}else if(mien)quitterVisite()}
   }
   starting=false;
   guest();
@@ -495,7 +558,7 @@ async function start(){
 async function enter(){
  suspendue=false;access=await api.access();
  if(!access.member){invitation();return}
- profile=await api.profile();mailWait.clear();
+ profile=await api.profile();mailWait.clear();peindreVisite();
  if(pendingWird&&await wirdSync())return;
  const intent=pendingIntent;pendingIntent=null;
  if(aQui&&aQui===api.userId()&&tw.rentrer())tw.reconnecter();
@@ -523,8 +586,9 @@ function invitation(){
   h('details',{class:'card'},h('summary',{},'J’ai un code d’invitation'),form([field('code','Code d’invitation',{maxlength:64})],'Activer mon accès',async d=>{if(!await api.redeemInvite(d.code))throw new Error('Invitation invalide, utilisée ou expirée.');await enter();})),
   h('div',{class:'row pied-ancien'},button('Continuer à lire sans rejoindre',lire),button('Compte et données',manageData))));
 }
-// Partir : on dit d'abord ce qui s'efface de cet appareil, puis que c'est fait.
+// Partir : on dit d'abord ce qui s'efface de cet appareil, puis que c'est fait. Chez un exemple, c'est revenir à son compte.
 async function leave(){
+ if(mien)return revenir();
  if(!await confirmer('Se déconnecter ?',seulCompte?'Ta demande reste enregistrée. Reconnecte-toi ici pour la suivre.':'Ce qui est propre à ton compte s’efface de cet appareil : brouillon, messages commencés, sujets et alertes. Tes publications et tes messages envoyés restent sur ton compte.','Se déconnecter',false))return;
  depart=true;suspendue=false;pendingIntent=null;bienvenue='';tw.oublier();seq++;access=null;profile=null;mailWait.clear();
  const done=api.signOut();store.set(KEEP,null);store.set(ALERTS,null);guest();
@@ -879,8 +943,7 @@ function iconLine(name){
 }
 // ---- Les écrans de Tawfeex ----
 const tw=creerTawfeex({h,message,explain,store,main,nav,form,sheet,closeSheets,confirmer,api:()=>api,membre:()=>!!access?.member,profil:()=>profile,staff,gerant:()=>['admin','super_admin'].includes(access?.role),
- // Relire, valider et régler demandent le code à six chiffres : on le demande une fois, puis on va où l'on allait.
- equipe(ouvrir,gerer=false){if(access?.can_review||!gerer&&access?.can_moderate)return ouvrir();suiteEquipe=ouvrir;void show('admin')},route:()=>route,
+ equipe,endosser,enVisite:()=>mien?.id||!!mien,route:()=>route,
  demander:ask,aQui:()=>aQui,renouer,suspendue:()=>suspendue,rejoindre(intent){pendingIntent=intent;invitation()},async enregistrerProfil(d){profile=await api.saveProfile(d)},
  partage,reprendreEtape,askSheet,avis:sellerReviews,donnerAvis:reviewSheet,alertes:{ajouter:addAlert,lister:savedAlerts,nom:R.nomAlerte,vue:seenAlert,menu:alertsMenu},
  montrerAncien:x=>x==='donnees'?manageData():show(x),quitterAncien(){closeSheets();seq++;route='tawfeex'},retourAncien,

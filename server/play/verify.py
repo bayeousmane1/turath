@@ -44,7 +44,9 @@ with ZipFile(sys.argv[1]) as archive:
     assert b'window.open(' not in page and b'target="_blank"' not in page
     print('PASS books, single-file backup, Kamil, mushaf and Qibla in the release bundle')
     # Tawfeex : les quatorze fichiers, un seul serveur, la clé publique seulement, et ses parties principales.
-    texte={n.rsplit('/',1)[1]:(dest/n).read_text(encoding='utf-8') for n in tawfeex}
+    images=[n for n in tawfeex if n.startswith('community/exemples/')]
+    texte={n.rsplit('/',1)[1]:(dest/n).read_text(encoding='utf-8') for n in tawfeex if n not in images}
+    assert images and all(n.endswith(('.webp','.m4a','.mp4')) for n in images),images
     assert len(texte)==14,sorted(texte)
     assert 'connect-src https://fsktclgccjayztlmorwy.supabase.co' in texte['index.html']
     assert 'sb_publishable_' in texte['community-config.mjs'] and not any('sb_secret_' in t for n,t in texte.items() if n!='community-api.mjs')

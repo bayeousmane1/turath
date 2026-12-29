@@ -51,6 +51,14 @@ class Serveur:
             for f in ['essai/hebergeur.sql', *[f'community-{m}.sql' for m in MODULES], 'community-tawfeex.sql']: self.psql((SQL / f).read_text())
         return self
 
+    def exemples(self):
+        """Les comptes d'exemple, avec le vrai fichier SQL. On entre dans chacun avec le mot de passe que la base a tiré au sort."""
+        self.psql((SQL / 'community-tawfeex-exemples.sql').read_text())
+        cle = self.psql("select decrypted_secret from vault.decrypted_secrets where name='tawfeex-exemples'")
+        for x in self.psql("select email||' '||id from auth.users where turath_private.tawfeex_exemple(id) order by id").split('\n'):
+            mail, qui = x.split(); self.comptes[mail] = (qui, cle)
+        return self
+
     def comme(self, sql, qui=None, aal='aal1'):
         """Exécute une requête avec les droits d'une personne connectée, ou d'un visiteur."""
         role = 'authenticated' if qui else 'anon'

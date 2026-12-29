@@ -29,7 +29,10 @@ export function creerTawfeex(o){
  const GESTES=new Set(['aimer','garder','repondre','repliquer','utile','choisir','signaler','reserver','modifier','reponses','repliques','suivre']);
  const abrege=p=>/^[0-9a-f-]{36}\/([0-9a-f]{8})/.exec(p||'')?.[1]||'';
  const peser=(f,grand)=>{const n=abrege(grand?f.g:f.p);if(n&&!recus.has(n)){recus.add(n);aDire+=R.poids(f,grand)}};
+ // Les exemples se masquent sur cet appareil : le serveur les laisse alors de côté. Un profil ouvert exprès, ou ce qu'on a gardé, se lit toujours.
+ const LISTES_LIBRES=new Set(['accueil','fil','marche','chercher']);
  async function lire(action,data={}){
+  if(!reglages.exemples&&LISTES_LIBRES.has(action)&&!data.a&&!['gardes','miens'].includes(data.mode)&&!R.exemple(moi()))data={...data,ex:0};
   const recu=ANNONCE.has(action)?Math.min(12e6,Math.round(aDire)):0,dits=recu?[...recus]:null;aDire-=recu;
   try{const v=await o.api().tawfeex(action,recu?{...data,recu}:data);if(recu)m.poserRecus(dits);return v}
   catch(x){aDire+=recu;if(x?.status===403&&GESTES.has(action))x.raison=action==='suivre'?'parti':'absent';throw x}
@@ -56,10 +59,12 @@ export function creerTawfeex(o){
  const RAISONS={'limite-jour':'Tu as beaucoup fait aujourd’hui. Reprends demain.','limite-demandes':'Tu as déjà dix demandes en attente. Attends une réponse, ou annules-en une.','medias':'Une pièce jointe n’a pas été acceptée. Retire-la, puis réessaie.',
   'incomplet':'Il manque quelque chose. Vérifie ce que tu as écrit.','profil':'Choisis d’abord le nom que verront les autres.','droits':'Confirme que tu as le droit de partager ce contenu.','prix':'Le prix vient de changer. Regarde-le de nouveau avant de confirmer.',
   'stock':'Le nombre d’exemplaires vient de changer. Vérifie-le, puis enregistre.','epuise':'Le dernier exemplaire vient d’être réservé.','ferme':'Cette personne ne prend pas de réservation pour le moment. Tu peux lui écrire.','repondue':'Quelqu’un a déjà répondu : la question reste une question.','etape':'Cette réservation vient d’avancer. Regarde où elle en est.','suspendue':'Cette publication est suspendue par l’équipe.',
-  'relecture':'Ta réponse est déjà arrivée. L’équipe la relit avant de la montrer.','absent':'Cette publication n’est plus là, ou ne t’est plus ouverte.','parti':'Cette personne n’est plus là, ou vous ne pouvez plus vous suivre.'};
+  'relecture':'Ta réponse est déjà arrivée. L’équipe la relit avant de la montrer.','absent':'Cette publication n’est plus là, ou ne t’est plus ouverte.','parti':'Cette personne n’est plus là, ou vous ne pouvez plus vous suivre.','exemple':'C’est un exemple : personne n’attend derrière. Écris plutôt ta propre page.'};
+ // Un compte d'exemple n'agit qu'avec les autres : l'administration, qui l'essaie, doit savoir pourquoi son geste n'a pas pris.
+ const raison=x=>x?.raison==='exemple'&&R.exemple(moi())?'Un compte d’exemple n’agit qu’avec les autres exemples et avec toi. Reviens à ton compte pour cela.':RAISONS[x?.raison];
  // Un fichier refusé par le serveur n'est pas une panne de réseau : la place est comptée, par personne et par jour.
  const fichier=x=>[400,403].includes(x.status)?'Ta place pour les photos et les voix est pleine, ou tu en as beaucoup envoyé aujourd’hui. Regarde dans « Moi », ou réessaie demain.':x.status===413?'Ce fichier est trop lourd.':'La pièce jointe n’est pas partie. Réessaie dans un instant.';
- const dire=x=>x?.code==='session'?'Ta connexion a expiré. Reconnecte-toi pour continuer.':x?.code==='busy'?'Beaucoup de monde en ce moment. Réessaie dans quelques minutes.':x?.code==='fichier'?fichier(x):x?.name==='AbortError'?'Le réseau est trop lent. Réessaie.':RAISONS[x?.raison]||explain(x);
+ const dire=x=>x?.code==='session'?'Ta connexion a expiré. Reconnecte-toi pour continuer.':x?.code==='busy'?'Beaucoup de monde en ce moment. Réessaie dans quelques minutes.':x?.code==='fichier'?fichier(x):x?.name==='AbortError'?'Le réseau est trop lent. Réessaie.':raison(x)||explain(x);
  // Une connexion finie se renoue tout de suite, et l'on revient à la même page ; toute autre erreur se dit en une phrase.
  const ici=()=>visible?.intention?visible.intention:visible?.nom==='publier'?{action:'publier'}:visible?.post?{post:visible.post,action:'voir'}:visible?.membre?{membre:visible.membre,action:'voir'}:null;
  function echec(x,intention){if(x?.code==='session')o.demander(intention||ici(),'Ta connexion a expiré. Reconnecte-toi : ce que tu écrivais est gardé.');else message(dire(x))}
@@ -232,18 +237,23 @@ export function creerTawfeex(o){
   if(!await pouvoir('Connecte-toi pour garder cette publication et la retrouver plus tard.',{post:c.id,action:'garder'}))return;
   await basculer(c,'gm','garder');message(c.gm?'Gardé. Retrouve-le dans Moi › Gardés.':'Retiré de ce que tu gardes.');
  }
+ // Un compte d'exemple n'attend personne : on le lit, on l'aime, on le garde. L'administration, qui les essaie, agit avec eux comme avec tout le monde ; eux aussi, entre eux.
+ const lie=id=>R.exemple(moi())?R.exemple(id)||[true,id].includes(o.enVisite()||true):!R.exemple(id)||o.gerant();
  async function suivre(qui,nom,oui){
+  if(!lie(qui)){message(RAISONS.exemple);return}
   if(!await pouvoir('Connecte-toi pour suivre '+nom+'.',{membre:qui,action:'suivre'}))return;
   const poser=v=>{for(const c of cartes.values())if(c.a===qui)c.sm=v||undefined;for(const e of document.querySelectorAll('[data-suivre="'+qui+'"]'))e.maj?.(v)};
   poser(oui);
   try{await lire('suivre',{id:qui,oui});message(oui?'Tu suis '+nom+'.':'Tu ne suis plus '+nom+'.')}catch(x){poser(!oui);throw x}
  }
  function boutonSuivre(qui,nom,suivi,cls=''){
+  if(!lie(qui))return null;
   let etat=!!suivi;const b=bt('',()=>suivre(qui,nom,!etat),cls,{'data-suivre':qui});
   b.maj=v=>{etat=!!v;b.replaceChildren(icone(etat?'coche':'suivre'),etat?'Suivi':'Suivre');b.setAttribute('aria-pressed',String(etat));b.setAttribute('aria-label',etat?'Ne plus suivre '+nom:'Suivre '+nom)};
   b.maj(etat);return b;
  }
  async function ecrire(qui,c,amorce='',nom=''){
+  if(!lie(qui)){message(RAISONS.exemple);return}
   if(!await pouvoir('Connecte-toi pour écrire en privé.',{membre:qui,post:c?.id,action:'ecrire',...(amorce?{amorce}:{})}))return;
   t.converser(qui,{propos:propos(c),amorce,nom:nom||c?.nom||''});
  }
@@ -310,20 +320,21 @@ export function creerTawfeex(o){
   },'bouton danger')],'tw-feuille');
  }
  function menu(c){
-  const mien=c.a===moi(),nom=c.nom,t0=R.nu(R.uni(c.t,c.x));
+  const mien=c.a===moi(),libre=lie(c.a),nom=c.nom,t0=R.nu(R.uni(c.t,c.x));
   o.sheet(mien?'Ma publication':'Publication',[
    mien?choix('modifier','Modifier',()=>t.modifier(c)):choix('personne','Voir la page de '+R.prenom(nom),()=>t.profil(c.a)),
-   c.k==='q'&&!c.et?choix('question','Demander une réponse',()=>inviter(c),'Invite jusqu’à cinq personnes'):null,
+   c.k==='q'&&!c.et&&libre?choix('question','Demander une réponse',()=>inviter(c),'Invite jusqu’à cinq personnes'):null,
    mien&&c.k==='a'&&(!c.et||c.et==='published')?choix('panier',c.st?'Exemplaires : '+c.st:'Remettre en vente',()=>t.exemplaires(c)):null,
    c.k==='a'?choix('comparer',t.compare(c.id)?'Retirer de la comparaison':'Comparer',()=>t.ajouterComparer(c),'Trois annonces au plus'):null,
-   !mien?choix(c.sm?'coche':'suivre',c.sm?'Ne plus suivre':'Suivre',()=>suivre(c.a,nom,!c.sm)):null,
-   !mien?choix('messages','Écrire en privé',()=>ecrire(c.a,c)):null,
+   !mien&&libre?choix(c.sm?'coche':'suivre',c.sm?'Ne plus suivre':'Suivre',()=>suivre(c.a,nom,!c.sm)):null,
+   !mien&&libre?choix('messages','Écrire en privé',()=>ecrire(c.a,c)):null,
    choix('livre','Lire en grand',()=>lireEnGrand(c)),
    choix('page','Copier le texte',()=>copier(t0,'Texte copié.')),
    o.partager?choix('partager','Partager',()=>partager(c)):null,
-   o.staff()?choix('etoile',c.ep?'Ne plus épingler':'Épingler en haut du fil',()=>o.equipe(async()=>{if(!actif())rentrer();const oui=!c.ep;await lire('epingler',{id:c.id,jours:oui?7:0});if(oui)c.ep=true;else delete c.ep;message(oui?'Épinglé pour sept jours.':'Retiré du haut du fil.')}),'Équipe'):null,
+   o.staff()&&!R.exemple(c.a)?choix('etoile',c.ep?'Ne plus épingler':'Épingler en haut du fil',()=>o.equipe(async()=>{if(!actif())rentrer();const oui=!c.ep;await lire('epingler',{id:c.id,jours:oui?7:0});if(oui)c.ep=true;else delete c.ep;message(oui?'Épinglé pour sept jours.':'Retiré du haut du fil.')}),'Équipe'):null,
    !mien?choix('drapeau','Signaler',async()=>{if(await pouvoir('Connecte-toi pour signaler.',{post:c.id}))signaler('post',c.id,nom)}):null,
-   !mien?choix('interdit','Bloquer '+R.prenom(nom),async()=>{if(await pouvoir('Connecte-toi pour bloquer un membre.',{post:c.id}))bloquer(c.a,nom,()=>{if(visible?.post===c.id)retour()})},'','grave'):null,
+   libre?null:choix('oeil','Masquer les exemples',()=>montrerExemples(false),'Sur cet appareil. Tu pourras les remettre dans Moi'),
+   !mien&&libre?choix('interdit','Bloquer '+R.prenom(nom),async()=>{if(await pouvoir('Connecte-toi pour bloquer un membre.',{post:c.id}))bloquer(c.a,nom,()=>{if(visible?.post===c.id)retour()})},'','grave'):null,
    mien?choix('corbeille','Retirer',()=>retirer(c),'','grave'):null],'tw-feuille');
  }
  // Inviter quelqu'un à répondre : pour la question d'un autre comme pour la sienne.
@@ -383,7 +394,9 @@ export function creerTawfeex(o){
  let sonne=false; // vrai dès qu'une voix a été lancée à la main : « Défiler » peut alors enchaîner les suivantes
 
  // ---- Les photos et les vidéos ---- La couleur moyenne d'abord, l'image ensuite. En mode économe, ou pour tout le monde quand le mois est presque épuisé, on touche pour voir ; sauf ce qui est déjà sur l'appareil.
- const auToucher=f=>!f.url&&(reglages.eco||partout)&&!recus.has(abrege(f.p||f.a));
+ // Les images des exemples sont livrées avec l'application : sur Android elles sont déjà là ; sur le site, seul le choix de la personne les fait attendre.
+ const livree=p=>/^exemples\//.test(p||'');
+ const auToucher=f=>!f.url&&(livree(f.p||f.a)?reglages.eco&&!o.android:(reglages.eco||partout)&&!recus.has(abrege(f.p||f.a)));
  function cliche(f,{grand=false,alt='',attend=false,direct=false,film=false}={}){
   const i=h('img',{alt,decoding:'async',loading:grand?null:'lazy',draggable:'false',width:f.w||null,height:f.h||null}),b=h('span',{class:'cliche'},i);
   b.style.backgroundColor=f.c||'#0a4132';
@@ -428,11 +441,16 @@ export function creerTawfeex(o){
  // ---- Les morceaux d'une publication ----
  const medaille=(c,grand=false)=>img(A.embleme(c.a,c.nom,grand),'em');
  const sceau=()=>img(A.sceau(),'sceau','Savant vérifié');
+ const mention=()=>h('span',{class:'mention'},'Exemple');
+ // Un nom et son sceau. La mention d'un compte d'exemple le suit, ou ouvre la ligne du dessous quand le nom a besoin de la place : jamais l'un sans l'autre.
+ const nomSeul=(id,nom,sv)=>[h('span',{dir:'auto'},R.exemple(id)?R.sansMention(nom):nom),sv?sceau():null];
+ const nomme=(id,nom,sv)=>[...nomSeul(id,nom,sv),R.exemple(id)?mention():null];
+ const precise=(id,mots)=>R.exemple(id)?[mention(),mots?' '+mots:'']:mots;
  function qui(c,sous,fin){
   return h('div',{class:'qui'},bt(medaille(c),()=>t.profil(c.a),'rien',{'aria-label':'Page de '+c.nom,tabindex:'-1'}),
-   bt([h('b',{},h('span',{dir:'auto'},c.nom),c.sv?sceau():null),h('small',{},sous)],()=>t.profil(c.a),'rien nom'),fin);
+   bt([h('b',{},nomSeul(c.a,c.nom,c.sv)),h('small',{},precise(c.a,sous))],()=>t.profil(c.a),'rien nom'),fin);
  }
- const sous=c=>[c.ep?'Épinglé':'',c.s,c.v,R.depuis(c.le),c.mo?'modifié':''].filter(Boolean).join(' · ');
+ const sous=c=>[c.ep?'Épinglé':'',c.s,c.v,R.age(c),c.mo?'modifié':''].filter(Boolean).join(' · ');
  const plusDe=c=>bt(icone('points'),()=>menu(c),'rien plus',{'aria-label':'Options de la publication'});
  function etat(c){
   if(!c.et)return null;const mien=c.a===moi();
@@ -447,20 +465,21 @@ export function creerTawfeex(o){
   g.maj=()=>{
    const coeur=n('coeur',c.j?R.compte(c.j):'',(c.jm?'Ne plus aimer':'Aimer')+(c.j?', '+R.pluriel(c.j,'j’aime','j’aime'):''),(e,b)=>aimer(c,b),c.jm?'aime':'');coeur.setAttribute('aria-pressed',String(!!c.jm));
    const garde=n('garder','',c.gm?'Ne plus garder':'Garder',()=>garder(c),c.gm?'garde':'');garde.setAttribute('aria-pressed',String(!!c.gm));
-   g.replaceChildren(coeur,n('repondre',c.n?R.compte(c.n):'',c.n?R.pluriel(c.n,'réponse'):'Répondre',()=>discussion(c.id,{repondre:!c.n})),garde,
+   const libre=lie(c.a);
+   g.replaceChildren(coeur,n('repondre',c.n?R.compte(c.n):'',c.n?R.pluriel(c.n,'réponse'):libre?'Répondre':'Lire',()=>discussion(c.id,{repondre:!c.n&&libre})),garde,
     ...(o.partager?[n('partager','','Partager',()=>partager(c))]:[]),
-    ...(principal&&c.k==='q'?[bt(c.a===moi()?'Voir':'Répondre',()=>discussion(c.id,{repondre:c.a!==moi()}),'bouton or')]:[]));
+    ...(principal&&c.k==='q'?[libre?bt(c.a===moi()?'Voir':'Répondre',()=>discussion(c.id,{repondre:c.a!==moi()}),'bouton or'):bt('À mon tour',()=>t.publier({k:'q',s:c.s}),'bouton or',{'aria-label':'À mon tour de poser une question'})]:[]));
   };
   g.maj();return g;
  }
  // La meilleure réponse, sur sa feuille : celle que l'auteur a retenue, sinon la plus utile.
  function meilleure(c){
   const r=c.mr;
-  if(!r)return h('div',{class:'feuille reponse vide'},accolade(),h('p',{},c.a===moi()?'Personne n’a encore répondu.':'Personne n’a encore répondu. Tu connais la réponse ?'),
+  if(!r)return h('div',{class:'feuille reponse vide'},accolade(),h('p',{},c.a===moi()||!lie(c.a)?'Personne n’a encore répondu.':'Personne n’a encore répondu. Tu connais la réponse ?'),
    c.a===moi()&&!c.et?bt('Demander à quelqu’un',()=>inviter(c),'lire'):null);
   return h('div',{class:'feuille reponse'},accolade(),r.ch?img(A.cachet(),'cachet'):null,h('span',{class:'sur'},r.ch?'La réponse retenue':'La meilleure réponse'),
    r.x?texte('p','',r.x):null,r.vx&&!r.x?h('p',{class:'en-voix'},icone('micro'),'Une réponse en voix, '+R.duree(r.vx)):null,
-   h('div',{class:'qui'},img(A.embleme(r.a,r.nom),'em'),h('div',{class:'nom'},h('b',{},h('span',{dir:'auto'},r.nom),r.sv?sceau():null),h('small',{},r.u?R.pluriel(r.u,'personne')+' '+(r.u>1?'aidées':'aidée'):'Réponse')),
+   h('div',{class:'qui'},img(A.embleme(r.a,r.nom),'em'),h('div',{class:'nom'},h('b',{},nomSeul(r.a,r.nom,r.sv)),h('small',{},precise(r.a,r.u?R.pluriel(r.u,'personne')+' '+(r.u>1?'aidées':'aidée'):'Réponse'))),
     h('span',{class:'lire'},c.n>1?'Les '+R.compte(c.n):'Lire',icone('droite'))));
  }
  const grandit=c=>'t'+R.taille(c.k==='q'?c.t:R.uni(c.t,c.x));
@@ -496,9 +515,9 @@ export function creerTawfeex(o){
  // Deux petits partages voisins tiennent côte à côte : le fil respire.
  const petit=c=>c.k==='p'&&!c.et&&!c.ep&&!c.lg&&(c.m||[]).length===1&&c.m[0].t!=='f'&&R.nu(R.uni(c.t,c.x)).length<=52;
  function demie(c){
-  const f=c.m[0],t1=R.uni(c.t,c.x),ton=R.encre(c);
-  const el=bt(f.t==='i'?[cliche(f,{alt:R.nu(t1)}),h('span',{class:'legende'},t1?texte('b','',t1):null,h('small',{},c.nom))]:[motif(R.decor(c)),h('span',{class:'onde'},img(A.ondeRonde(f.o,'#ffe9ad'),'fond'),img(A.embleme(c.a,c.nom),'em')),
-    h('span',{class:'legende'},texte('b','',t1||'Une voix'),h('small',{},c.nom+' · '+R.duree(f.s)))],()=>discussion(c.id),f.t==='i'?'demie':'demie aplat',{'data-post':c.id,'data-auteur':c.a,'data-ton':ton,'aria-label':(f.t==='i'?'Photo de ':'Voix de ')+c.nom+(t1?', '+R.nu(t1):'')});
+  const f=c.m[0],t1=R.uni(c.t,c.x),ton=R.encre(c),nom=R.sansMention(c.nom),marque=R.exemple(c.a)?h('span',{class:'badge exemple'},'Exemple'):null;
+  const el=bt(f.t==='i'?[cliche(f,{alt:R.nu(t1)}),marque,h('span',{class:'legende'},t1?texte('b','',t1):null,h('small',{},nom))]:[marque,motif(R.decor(c)),h('span',{class:'onde'},img(A.ondeRonde(f.o,'#ffe9ad'),'fond'),img(A.embleme(c.a,c.nom),'em')),
+    h('span',{class:'legende'},texte('b','',t1||'Une voix'),h('small',{},nom+' · '+R.duree(f.s)))],()=>discussion(c.id),f.t==='i'?'demie':'demie aplat',{'data-post':c.id,'data-auteur':c.a,'data-ton':ton,'aria-label':(f.t==='i'?'Photo de ':'Voix de ')+c.nom+(t1?', '+R.nu(t1):'')});
   guetter(el);return el;
  }
  // Une publication lue pendant plus d'une seconde descend la prochaine fois.
@@ -511,8 +530,16 @@ export function creerTawfeex(o){
  }
  function rayonMembres(l){
   return h('section',{class:'rayon'},h('header',{},h('h2',{},'À suivre'),bt(['Annuaire',icone('droite')],()=>t.annuaire(),'lire')),h('div',{class:'glisse'},l.map(x=>h('div',{class:'membre-carte'},
-   bt([img(A.embleme(x.id,x.nom,true),'em'),h('b',{},h('span',{dir:'auto'},x.nom),x.sv?sceau():null),h('small',{},x.sv?'Savant vérifié':x.ut?R.pluriel(x.ut,'personne')+' '+(x.ut>1?'aidées':'aidée'):x.bio||'Membre')],()=>t.profil(x.id),'rien'),
+   bt([img(A.embleme(x.id,x.nom,true),'em'),h('b',{},nomSeul(x.id,x.nom,x.sv)),h('small',{},precise(x.id,x.sv?'Savant vérifié':x.ut?R.pluriel(x.ut,'personne')+' '+(x.ut>1?'aidées':'aidée'):x.bio||'Membre'))],()=>t.profil(x.id),'rien'),
    boutonSuivre(x.id,x.nom,x.sm,'puce')))));
+ }
+ // Avant la première page d'un compte d'exemple : ce que c'est, et une place pour la sienne.
+ const modeles=(x,titre='Des pages pour t’inspirer',mots='Les comptes marqués « Exemple » sont inventés. La prochaine vraie page peut être la tienne.',geste=[icone('plume'),'Écrire la mienne'])=>
+  h('section',{class:'modeles'},h('h2',{},titre),h('p',{},mots),h('div',{class:'cote'},bt(geste,()=>t.publier(x),'bouton or petit'),bt('Masquer les exemples',()=>montrerExemples(false),'lire')));
+ async function montrerExemples(oui){
+  m.regler({exemples:oui});habiller();message(oui?'Les exemples sont de retour.':'Exemples masqués. Tu peux les remettre dans Moi, sous « Lecture ».');
+  const [f]=piles.fil,[e]=piles.marche;if(f){f.haut=0;f.el.scrollTop=0;f.choisir({...f.filtre()},true)}if(e)void e.rafraichir();
+  if(visible&&visible!==f&&visible!==e&&!visible.post&&!visible.membre)await visible.rafraichir?.();
  }
  function bienvenue(){
   return h('section',{class:'page aplat bienvenue','data-ton':'emeraude'},motif('rosace'),img(A.astre('emeraude'),'grand-astre'),h('h2',{class:'dit t3'},'Demande, partage, trouve.'),
@@ -528,7 +555,7 @@ export function creerTawfeex(o){
  function pageFil(){
   const p=page('fil','Le fil de Tawfeex'),el=p.el,tete=h('div',{class:'tete'}),accueil=h('div',{class:'une'}),avis=h('div',{class:'avis-fil'}),portes=h('div',{class:'glisse portes',role:'tablist','aria-label':'Choisir le fil'}),liste=h('div',{class:'liste'}),pied=h('div',{class:'pied-fil'}),neuf=bt([icone('fil'),'Nouvelles pages'],()=>{poser(p.attend);p.attend=null;neuf.hidden=true;el.scrollTo({top:0,behavior:calme()?'auto':'smooth'})},'verre neuf');
   neuf.hidden=true;
-  let filtre={mode:'toi',s:''},apres=null,vol=0,charge=false,dernier=null,themes=[],montres=new Set();
+  let filtre={mode:'toi',s:''},apres=null,vol=0,charge=false,dernier=null,themes=[],montres=new Set(),dites=false;
   const entete=()=>tete.replaceChildren(...[o.maison?bt([icone('retour'),img(A.marque())],o.maison,'retour',{'aria-label':'Revenir à TURÂTH'}):null,h('h1',{},'Tawfeex',h('span',{lang:'ar','aria-hidden':'true'},'توفيق')),
    bt(icone('recherche'),()=>t.chercher(),'rond',{'aria-label':'Rechercher'}),
    moi()||o.suspendue()?bt(icone('cloche'),()=>t.activite(),'rond cloche',{'aria-label':'Activité'}):bt('Entrer',()=>o.demander({action:'moi'}),'bouton or petit')].filter(Boolean));
@@ -550,8 +577,8 @@ export function creerTawfeex(o){
     ...R.portes(themes,m.sujets()).map(x=>arc(x.s,x.s,x.icone,x.ton,()=>choisir({mode:'toi',s:x.s}))),arc('+','Mes sujets','plus','ivoire',()=>t.mesSujets(()=>{peindrePortes();recharger()})));
    portes.scrollLeft=x;
   }
-  function choisir(f){
-   if(f.mode===filtre.mode&&f.s===filtre.s){el.scrollTo({top:0,behavior:'smooth'});return}
+  function choisir(f,force=false){
+   if(!force&&f.mode===filtre.mode&&f.s===filtre.s){el.scrollTo({top:0,behavior:'smooth'});return}
    filtre=f;peindrePortes();el.scrollTop=0;liste.replaceChildren(...attente(2));void recharger();
   }
   // Poser une page du fil : les publications, deux petites côte à côte, un rayon du Marché après la deuxième, des membres après la sixième.
@@ -559,7 +586,8 @@ export function creerTawfeex(o){
    const r=[];let n=debut;
    for(let i=0;i<l.length;i++){
     const c=l[i],s=l[i+1];
-    if(petit(c)&&s&&petit(s)){r.push(h('div',{class:'double'},demie(c),demie(s)));i++;n+=2}else{r.push(publication(c));n++}
+    if(!dites&&R.exemple(c.a)&&!R.exemple(moi())){dites=true;r.push(modeles({s:filtre.s,...(['questions','sans-reponse'].includes(filtre.mode)?{k:'q'}:{})}))}
+    if(petit(c)&&s&&petit(s)&&R.exemple(c.a)===R.exemple(s.a)){r.push(h('div',{class:'double'},demie(c),demie(s)));i++;n+=2}else{r.push(publication(c));n++}
     if(extra.marche?.length>1&&n>=2){r.push(rayonMarche(extra.marche));extra.marche=null}
     if(extra.membres?.length>1&&n>=6){r.push(rayonMembres(extra.membres));extra.membres=null}
     if(extra.accueillir&&n>=extra.accueillir){r.push(bienvenue());extra.accueillir=0}
@@ -568,8 +596,8 @@ export function creerTawfeex(o){
    return r;
   }
   function poser(v,fini=true){
-   const l=R.meler(recues(v.posts),{vus:m.vus(),sujets:filtre.s?[]:m.sujets()}),mode=filtre.mode;
-   montres=new Set(l.map(c=>c.id));dernier=l.at(-1)||null;apres=v.apres||null;p.posts=l;
+   const l=R.ordonner(recues(v.posts),{vus:m.vus(),sujets:filtre.s?[]:m.sujets()}),mode=filtre.mode;
+   dites=false;montres=new Set(l.map(c=>c.id));dernier=l.at(-1)||null;apres=v.apres||null;p.posts=l;
    if(v.themes){themes=v.themes;peindrePortes()}
    const accueil=mode==='toi'&&!filtre.s;
    const extra=accueil?{marche:recues(v.marche).filter(c=>!montres.has(c.id)),membres:v.membres,accueillir:o.membre()?0:l.length?1:0}:{};
@@ -602,7 +630,7 @@ export function creerTawfeex(o){
    if(charge||!apres)return;const id=vol,f=filtre;charge=true;
    try{
     const v=await lire('fil',{mode:f.mode,s:f.s,n:16,apres});if(id!==vol)return;
-    const l=R.meler(recues(v.posts).filter(c=>!montres.has(c.id)),{vus:m.vus(),sujets:f.s?[]:m.sujets(),dernier});
+    const l=R.ordonner(recues(v.posts).filter(c=>!montres.has(c.id)),{vus:m.vus(),sujets:f.s?[]:m.sujets(),dernier});
     for(const c of l)montres.add(c.id);dernier=l.at(-1)||dernier;apres=v.apres||null;p.posts.push(...l);liste.append(...elements(l,100));finir();
    }catch(x){if(id===vol)pied.replaceChildren(h('p',{},dire(x)),retenter(x,()=>{finir();charge=false;return continuer()},'puce'));return}
    finally{if(id===vol)charge=false}
@@ -612,7 +640,7 @@ export function creerTawfeex(o){
   p.peindre=()=>{entete();peindreAvis();peindrePortes()};
   p.rafraichir=(force)=>{if(force||Date.now()-(p.le||0)>120000)return recharger(!force)};
   p.revenir=()=>{peindreAvis();void p.rafraichir();presenter()};
-  p.choisir=choisir;p.recharger=recharger;
+  p.choisir=choisir;p.recharger=recharger;p.filtre=()=>filtre;
   accueil.append(avis,portes);p.peindre();el.append(tete,accueil,neuf,liste,pied);tirer(el,()=>recharger());
   const garde0=m.accueil(o.suspendue()?null:moi());
   if(garde0){partout=garde0.doigt===true;peindreAvis();poser(garde0,false);p.le=0}else liste.append(...attente(2));
@@ -648,7 +676,7 @@ export function creerTawfeex(o){
    // Renvoyée après une coupure, la même réponse remplace la première : elle ne se voit jamais deux fois.
    ajouter(r){const i=reponses.findIndex(x=>x.id===r.id);if(i<0){reponses.push(r);const c=carte();c.n=(c.n||0)+1;maj(id)}else reponses[i]=r;peindre(r.id)},montrer(x){l.replaceChildren(x);bas.replaceChildren()},attendre(){l.replaceChildren(h('div',{class:'attente-rep','aria-hidden':'true'}))}};
   function peindre(vers){
-   const c=carte(),q=c.k==='q',mien=c.a===moi(),vide=c.k==='a'?h('p',{class:'doux marges'},'Aucune question pour l’instant.'):rienIci(q?'question':'repondre',q?'Personne n’a encore répondu':'Aucun commentaire',q&&mien?'Invite quelqu’un qui connaît le sujet.':'Le premier mot peut être le tien.',q&&mien&&!c.et?bt('Demander une réponse',()=>inviter(c),'bouton or'):null);
+   const c=carte(),q=c.k==='q',mien=c.a===moi(),vide=c.k==='a'?h('p',{class:'doux marges'},'Aucune question pour l’instant.'):!lie(c.a)?rienIci(q?'question':'repondre',q?'Une question qui attend':'Aucun commentaire',q?'Quand tu poses la tienne, les réponses arrivent ici.':'Quand tu écris la tienne, les commentaires arrivent ici.'):rienIci(q?'question':'repondre',q?'Personne n’a encore répondu':'Aucun commentaire',q&&mien?'Invite quelqu’un qui connaît le sujet.':'Le premier mot peut être le tien.',q&&mien&&!c.et?bt('Demander une réponse',()=>inviter(c),'bouton or'):null);
    l.replaceChildren(...(reponses.length?[reponses.length>2?h('div',{class:'tri',role:'tablist'},[['','Les plus utiles'],['recentes','Les plus récentes']].map(([k,x])=>bt(x,async()=>{const v=await lire('reponses',{id,...(k?{tri:k}:{})});tri=k;fil.poser(v)},'puce'+(k===tri?' choisi':''),{role:'tab','aria-selected':String(k===tri)}))):null,
     q&&mien&&!reponses.some(r=>r.ch)&&reponses.some(r=>r.a!==moi())?h('p',{class:'doux conseil-rep'},icone('coche'),h('span',{},'Une réponse t’a servi ? Touche « Retenir » : elle passe en tête, et la personne qui l’a écrite le saura.')):null,...reponses.map(reponse)]:cachees?[]:[vide]).filter(Boolean));
    if(cachees)l.append(rienIci('cadenas',R.pluriel(cachees,'réponse')+' entre membres','Connecte-toi pour '+(cachees>1?'les':'la')+' lire.',bt('Entrer',()=>o.demander({post:id}),'bouton or')));
@@ -658,17 +686,17 @@ export function creerTawfeex(o){
    if(vers)l.querySelector('[data-reponse="'+vers+'"]')?.scrollIntoView({block:'center',behavior:calme()?'auto':'smooth'});
   }
   function reponse(r){
-   const c=carte(),mien=r.a===moi(),el=h('article',{class:'feuille rep'+(r.ch?' retenue':'')+(r.sv?' savant aplat':''),'data-reponse':r.id,'data-auteur':r.a,'data-ton':r.sv?'nuit':null});
+   const c=carte(),mien=r.a===moi(),libre=lie(c.a)&&lie(r.a),el=h('article',{class:'feuille rep'+(r.ch?' retenue':'')+(r.sv?' savant aplat':''),'data-reponse':r.id,'data-auteur':r.a,'data-ton':r.sv?'nuit':null});
    const utile=bt('',(e,b)=>voter(r,b),'utile');
    r.dessiner=()=>{utile.replaceChildren(icone('coeur',r.um?'plein':''),h('span',{},r.u?R.compte(r.u):'Utile'));utile.setAttribute('aria-pressed',String(!!r.um));utile.setAttribute('aria-label',(r.um?'Ne plus trouver utile':'Trouver utile')+(r.u?', '+R.pluriel(r.u,'voix','voix'):''))};r.dessiner();
    const ech=h('div',{class:'echanges'}),images=(r.m||[]).filter(f=>f.t==='i'),parole=(r.m||[]).find(f=>f.t==='v');
    const menuEchange=x=>o.sheet('Réaction',[x.a===moi()?choix('corbeille','Retirer',async()=>{await oter('retirer-replique',x.id);r.rs=r.rs.filter(y=>y!==x);r.rn--;peindreEchanges()},'','grave'):choix('drapeau','Signaler',async()=>{if(await pouvoir('Connecte-toi pour signaler.',{post:id}))signaler('replique',x.id,x.nom)})],'tw-feuille');
-   const echange=x=>h('div',{class:'echange','data-auteur':x.a},bt(img(A.embleme(x.a,x.nom),'em'),()=>t.profil(x.a),'rien',{'aria-label':'Page de '+x.nom}),h('div',{},h('b',{dir:'auto'},x.nom),h('small',{},R.depuis(x.le)),texte('p','',x.x)),bt(icone('points'),()=>menuEchange(x),'rien plus',{'aria-label':'Options de la réaction'}));
+   const echange=x=>h('div',{class:'echange','data-auteur':x.a},bt(img(A.embleme(x.a,x.nom),'em'),()=>t.profil(x.a),'rien',{'aria-label':'Page de '+x.nom}),h('div',{},h('b',{},nomSeul(x.a,x.nom)),h('small',{},precise(x.a,R.age(x))),texte('p','',x.x)),bt(icone('points'),()=>menuEchange(x),'rien plus',{'aria-label':'Options de la réaction'}));
    const peindreEchanges=()=>ech.replaceChildren(...(r.rs||[]).map(echange),...(r.rn>(r.rs||[]).length?[bt('Voir les '+r.rn+' réactions',async()=>{r.rs=await lire('repliques',{id:r.id});r.rn=r.rs.length;peindreEchanges()},'lire')]:[]));
    peindreEchanges();r.echanger=x=>{r.rs=[...(r.rs||[]),x];r.rn=(r.rn||0)+1;peindreEchanges()};
-   el.append(...[r.sv?motif('rosace'):null,r.ch?accolade():null,r.ch?img(A.cachet(),'cachet'):null,r.ch?h('span',{class:'sur'},'La réponse retenue'):null,qui(r,R.depuis(r.le),bt(icone('points'),()=>menuReponse(r),'rien plus',{'aria-label':'Options de la réponse'})),r.x?texte('p','corps',r.x):null,parole?voixLigne(parole,'Écouter '+r.nom):null,
+   el.append(...[r.sv?motif('rosace'):null,r.ch?accolade():null,r.ch?img(A.cachet(),'cachet'):null,r.ch?h('span',{class:'sur'},'La réponse retenue'):null,qui(r,R.age(r),bt(icone('points'),()=>menuReponse(r),'rien plus',{'aria-label':'Options de la réponse'})),r.x?texte('p','corps',r.x):null,parole?voixLigne(parole,'Écouter '+r.nom):null,
     images.length?h('div',{class:'photos',on:{click:e=>{const k=e.target.closest('.case');if(k)agrandir({m:images,t:'Photo de '+r.nom},[...k.parentNode.children].indexOf(k))}}},album({...r,t:'Photo de '+r.nom},{grand:true})):null,r.c?h('div',{class:'source'},icone('source'),h('span',{dir:'auto'},r.c)):null,
-    h('div',{class:'pied-rep'},mien?h('span',{class:'utile'},icone('coeur'),h('span',{},R.compte(r.u||0))):utile,bt([icone('repondre'),h('span',{},'Réagir')],()=>{fil.viser?.();quai().viser(r)},'rien'),c.k==='q'&&c.a===moi()&&!mien?bt([icone('coche'),h('span',{},r.ch?'Annuler le choix':'Retenir')],()=>choisir(r),'rien'):null),ech].filter(Boolean));
+    h('div',{class:'pied-rep'},libre&&!mien?utile:mien||r.u?h('span',{class:'utile','aria-label':R.pluriel(r.u||0,'voix','voix')},icone('coeur'),h('span',{},R.compte(r.u||0))):null,libre?bt([icone('repondre'),h('span',{},'Réagir')],()=>{fil.viser?.();quai().viser(r)},'rien'):null,c.k==='q'&&c.a===moi()&&!mien?bt([icone('coche'),h('span',{},r.ch?'Annuler le choix':'Retenir')],()=>choisir(r),'rien'):null),ech].filter(Boolean));
    return el;
   }
   async function voter(r,b){
@@ -682,7 +710,7 @@ export function creerTawfeex(o){
   }
   function menuReponse(r){
    const mien=r.a===moi(),c=carte();
-   o.sheet('Réponse de '+r.nom,[mien?null:choix('personne','Voir la page de '+R.prenom(r.nom),()=>t.profil(r.a)),mien?null:choix('messages','Écrire en privé',()=>ecrire(r.a,c)),r.x?choix('page','Copier le texte',async()=>{await navigator.clipboard.writeText(R.nu(r.x));message('Texte copié.')}):null,
+   o.sheet('Réponse de '+r.nom,[mien?null:choix('personne','Voir la page de '+R.prenom(r.nom),()=>t.profil(r.a)),mien||!lie(r.a)?null:choix('messages','Écrire en privé',()=>ecrire(r.a,c)),r.x?choix('page','Copier le texte',async()=>{await navigator.clipboard.writeText(R.nu(r.x));message('Texte copié.')}):null,
     mien?choix('corbeille','Retirer ma réponse',async()=>{const v=await oter('retirer-reponse',r.id);void o.api().effacer(v?.effacer||[]).catch(()=>{});reponses=reponses.filter(x=>x!==r);c.n=Math.max(0,(c.n||1)-1);maj(id);peindre()},'','grave')
      :choix('drapeau','Signaler',async()=>{if(await pouvoir('Connecte-toi pour signaler.',{post:id}))signaler('reponse',r.id,r.nom)})],'tw-feuille');
   }
@@ -696,8 +724,10 @@ export function creerTawfeex(o){
  function discussion(id,{repondre=false}={}){
   const connue=cartes.get(id);if(connue?.k==='a')return t.annonce(id,{repondre});
   const p=page('discussion','Discussion');p.post=id;let c=connue;
-  const sujet=h('div',{class:'sujet aplat'}),quai=t.quaiReponse(()=>c,r=>fil.ajouter(r)),fil=filReponses(id,()=>c,()=>quai),barreHaut=(...x)=>h('div',{class:'barre-haut'},bt(icone('retour'),retour,'rien',{'aria-label':'Retour'}),x);
-  p.el.append(...[bandeau(id),sujet,fil.el,autour(id),quai.el].filter(Boolean));p.fermer=()=>quai.annuler();p.quitter=()=>quai.quitter();p.repondre=()=>quai.ouvrir();p.aPerdre=()=>quai.aPerdre();
+  const invite=h('div',{class:'quai',hidden:true}),sujet=h('div',{class:'sujet aplat'}),quai=t.quaiReponse(()=>c,r=>fil.ajouter(r)),fil=filReponses(id,()=>c,()=>quai),barreHaut=(...x)=>h('div',{class:'barre-haut'},bt(icone('retour'),retour,'rien',{'aria-label':'Retour'}),x);
+  p.el.append(...[bandeau(id),sujet,fil.el,autour(id),quai.el,invite].filter(Boolean));p.fermer=()=>quai.annuler();p.quitter=()=>quai.quitter();p.repondre=()=>{if(!c||lie(c.a))quai.ouvrir()};p.aPerdre=()=>quai.aPerdre();
+  // Sous un exemple, personne n'attend de réponse : on propose d'écrire la sienne, sur le même sujet.
+  const poserQuai=()=>{const x=!lie(c.a),q=c.k==='q';quai.el.hidden=x;invite.hidden=!x;if(x)invite.replaceChildren(bt([icone(q?'question':'plume'),q?'Poser ma question':'Écrire ma page'],()=>t.publier({k:q?'q':'p',s:c.s}),'bouton or'))};
   function peindreSujet(){
    const images=(c.m||[]).filter(f=>f.t!=='v'),parole=(c.m||[]).find(f=>f.t==='v'),g=gestes(c,{principal:false}),ton=R.encre(c);
    sujet.dataset.ton=ton==='ivoire'?'emeraude':ton;
@@ -711,18 +741,18 @@ export function creerTawfeex(o){
   async function charger(){
    const v=await lire('un',{id});
    if(v.absent){
-    cartes.delete(id);sujet.dataset.ton='emeraude';sujet.replaceChildren(barreHaut());quai.el.remove();
+    cartes.delete(id);sujet.dataset.ton='emeraude';sujet.replaceChildren(barreHaut());quai.el.remove();invite.remove();
     fil.montrer(rienIci(v.membres?'cadenas':'page',v.membres?'Entre membres':'Cette page n’est plus là',v.membres?'Cette publication se lit avec un compte Tawfeex.':'Elle a été retirée.',v.membres?bt('Entrer',()=>o.demander({post:id}),'bouton or'):bt('Revenir au fil',()=>aller('fil'),'bouton or')));return;
    }
    c=recevoir(v.post);
    // C'est une annonce : sa page prend la place de celle-ci, si on la regarde encore.
    if(c.k==='a'){const devant=visible===p;oterPage(p);return devant?t.annonce(id,{repondre}):undefined}
-   quai.el.hidden=false;
+   poserQuai();
    peindreSujet();quai.peindre();m.voir(id);fil.poser(v);
   }
-  if(c){peindreSujet();quai.peindre()}else{sujet.dataset.ton='emeraude';sujet.append(barreHaut(),h('div',{class:'attente-sujet','aria-hidden':'true'},h('i',{}),h('i',{}),h('i',{})));quai.el.hidden=true}
+  if(c){peindreSujet();poserQuai();quai.peindre()}else{sujet.dataset.ton='emeraude';sujet.append(barreHaut(),h('div',{class:'attente-sujet','aria-hidden':'true'},h('i',{}),h('i',{}),h('i',{})));quai.el.hidden=true}
   fil.attendre();p.rafraichir=()=>charger();
-  charger().then(()=>{if(repondre&&visible===p&&c?.k!=='a')quai.ouvrir()}).catch(x=>fil.montrer(panne(x,()=>charger())));
+  charger().then(()=>{if(repondre&&visible===p&&c?.k!=='a')p.repondre()}).catch(x=>fil.montrer(panne(x,()=>charger())));
   return ouvrir(p);
  }
  // Les photos des premières publications sont encore dans la base : on les demande une fois, au toucher. D'autres ont pu s'ajouter depuis.
@@ -766,7 +796,7 @@ export function creerTawfeex(o){
   else corps.push(motif(R.decor(c)),img(A.astre(ton),'grand-astre'),h('div',{class:'jadwal'},c.k==='q'?h('span',{class:'genre'},'Question'):c.k==='a'?h('strong',{class:'prix'},R.prix(c)):null,dit,long,signe));
   const marge=h('div',{class:'marge'});
   const grain=(ico,x,label,fn,cls='')=>{const b=bt([h('span',{class:'grain'},icone(ico,cls==='aime'||cls==='garde'?'plein':'')),x?h('span',{},x):null],fn,cls);b.setAttribute('aria-label',label);return b};
-  marge.maj=()=>marge.replaceChildren(...[grain('coeur',c.j?R.compte(c.j):'',c.jm?'Ne plus aimer':'Aimer',(e,b)=>aimer(c,b.firstChild),c.jm?'aime':''),c.k==='a'?grain('marche','','Voir l’annonce',()=>t.annonce(c.id)):grain('repondre',c.n?R.compte(c.n):'',c.n?R.pluriel(c.n,'réponse'):'Répondre',()=>discussion(c.id,{repondre:!c.n})),
+  marge.maj=()=>marge.replaceChildren(...[grain('coeur',c.j?R.compte(c.j):'',c.jm?'Ne plus aimer':'Aimer',(e,b)=>aimer(c,b.firstChild),c.jm?'aime':''),c.k==='a'?grain('marche','','Voir l’annonce',()=>t.annonce(c.id)):grain('repondre',c.n?R.compte(c.n):'',c.n?R.pluriel(c.n,'réponse'):lie(c.a)?'Répondre':'Lire',()=>discussion(c.id,{repondre:!c.n&&lie(c.a)})),
    grain('garder','',c.gm?'Ne plus garder':'Garder',()=>garder(c),c.gm?'garde':''),o.partager?grain('partager','','Partager',()=>partager(c)):null,grain('points','','Options',()=>menu(c))].filter(Boolean));
   marge.maj();el.append(...corps,marge);el.maj=marge.maj;
   let dernier=0;el.addEventListener('click',e=>{if(e.target.closest('button,video'))return;const k=e.timeStamp;if(k-dernier<320){dernier=0;eclat(el,e.clientX,e.clientY);if(!c.jm)void aimer(c).catch(x=>message(dire(x)))}else dernier=k});
@@ -837,16 +867,18 @@ export function creerTawfeex(o){
    return p;
   }
  }
- const t={enTete,libelle,puce,rangee,interrupteur,motifs,o,h,R,A,m,cartes,scene,lire,moi,auteur,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
+ const t={enTete,libelle,puce,rangee,interrupteur,motifs,o,h,R,A,m,cartes,scene,lire,lie,nomme,nomSeul,precise,mention,modeles,montrerExemples,copier,moi,auteur,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
   // La page de santé vient de tout relever : le fil le dit de même au retour.
   releve(pc,doigt){rempli=pc;partout=doigt===true},
   // Là où toute la ligne est un lien, une photo qui attend laisse sa place à la gravure du rayon.
   petite:(f,gravure)=>f&&!auToucher(vue(f))?cliche(vue(f)):img(gravure,'gravure'),
-  aimer,garder,suivre,boutonSuivre,ecrire,propos,eclat,signaler,bloquer,menu,inviter,plusDe,etat,corrigeable,echec,etal,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,retenter,attente,autour,discussion,filReponses,defiler,bosse,oterPage,oterPages,peindreBarre,compter,presser,battre,habiller,tirer,calme,partager,anciennes,premieres,film,bandeau,aGarder,plainte,copier,
+  aimer,garder,suivre,boutonSuivre,ecrire,propos,eclat,signaler,bloquer,menu,inviter,plusDe,etat,corrigeable,echec,etal,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,retenter,attente,autour,discussion,filReponses,defiler,bosse,oterPage,oterPages,peindreBarre,compter,presser,battre,habiller,tirer,calme,partager,anciennes,premieres,film,bandeau,aGarder,plainte,
   reglages:()=>reglages,visible:()=>visible,accueil:()=>piles.fil[0],nonLus:()=>compte.m};
  poserEcriture(t);poserEcrans(t);poserMessages(t);
  return {entrer,reconnecter,plainte,reprendre,
   // Ce qui se perdrait si la page se rechargeait : une correction, une réaction, des photos pas encore envoyées.
   enSuspens:()=>!!visible?.aPerdre?.(),retour,aller,ancien,peindreBarre,compter,battre,profil:id=>t.profil(id),discussion,annonce:id=>t.annonce(id),visible:()=>visible,actif,rentrer,
-  oublier(){arrivant='';m.vider();cartes.clear();t.oublierMoi();clearInterval(pouls);compter(null)},dire,nommer,memoire:m,choix,enTete:t.enTete,converser:(qui,x)=>t.converser(qui,x),monProfil:()=>t.monProfil(),accueillir};
+  oublier(){m.vider();this.changer()},
+  // Passer d'un compte à l'autre : ce qui est en mémoire s'oublie, ce que chacun garde sur l'appareil reste à lui.
+  changer(){arrivant='';cartes.clear();t.oublierMoi();clearInterval(pouls);compter(null)},partEncore:()=>t.partEncore(),exemples:()=>t.exemples(),dire,nommer,memoire:m,choix,enTete:t.enTete,converser:(qui,x)=>t.converser(qui,x),monProfil:()=>t.monProfil(),accueillir};
 }

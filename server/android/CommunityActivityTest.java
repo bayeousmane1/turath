@@ -210,6 +210,8 @@ public class CommunityActivityTest {
         for(String non:new String[]{"/storage/v1/bucket","/functions/v1/x","/storage/v1/object/../bucket","/storage/v1/object/%2e%2e/bucket","/"})assertFalse(non,CommunityActivity.apiRequest(Uri.parse(API+non),"GET",false));
         assertFalse(CommunityActivity.apiRequest(Uri.parse(API+"/rest/v1/rpc/tawfeex"),"GET",true));assertFalse(CommunityActivity.apiRequest(Uri.parse("https://ailleurs.example/rest/v1/x"),"GET",false));
         assertTrue(CommunityActivity.localAsset(Uri.parse(ICI+"/assets/community/tawfeex-ecrans.mjs")));assertFalse(CommunityActivity.localAsset(Uri.parse(ICI+"/assets/www/index.html")));
+        for(String oui:new String[]{"bazin.webp","tapis-priere.webp","mer.m4a","magnetophone.mp4"})assertTrue(oui,CommunityActivity.localAsset(Uri.parse(ICI+"/assets/community/exemples/"+oui)));
+        for(String non:new String[]{"","x.html","x.mjs","a/b.webp","../index.html","%2e%2e/index.html","X.webp","x.webp?a=1","x.webp/"})assertFalse(non,CommunityActivity.localAsset(Uri.parse(ICI+"/assets/community/exemples/"+non)));
         ouvrir(null);assertEquals("les photos déjà vues ne se rechargent pas",WebSettings.LOAD_DEFAULT,w.getSettings().getCacheMode());
         assertEquals(Arrays.asList(false,false),Arrays.asList(w.getSettings().getAllowFileAccess(),w.getSettings().getAllowContentAccess()));
     }

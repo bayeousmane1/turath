@@ -11,7 +11,7 @@ from pathlib import Path
 from ecrans import PATIENCE
 
 # Les plus longs d'abord.
-LOTS = ['solide', 'compte', 'vente', 'messages', 'lire', 'reprise', 'marche', 'repondre', 'publier', 'tailles', 'equipe', 'autour']
+LOTS = ['solide', 'visites', 'compte', 'exemples', 'vente', 'messages', 'lire', 'reprise', 'marche', 'repondre', 'publier', 'tailles', 'equipe', 'autour']
 # Ce que chaque écran doit respecter, quel que soit le parcours.
 CONTROLE = r"""() => {
  const L=innerWidth,H=innerHeight,dit=[],boites=new Map(),boite=x=>boites.get(x)||(boites.set(x,x.getBoundingClientRect()),boites.get(x));

@@ -23,6 +23,8 @@ CONFIG = ICI.parent / 'android/community-config.mjs'
 FICHIERS = ('index.html', 'community.css', 'tawfeex.css', 'community-api.mjs', 'community-ui.mjs', 'tawfeex.mjs', 'tawfeex-ecrans.mjs', 'tawfeex-ecrire.mjs',
             'tawfeex-messages.mjs', 'tawfeex-art.mjs', 'tawfeex-regles.mjs', 'tawfeex-fichiers.mjs', 'wird-file.mjs')
 TITRE = '<title>TURÂTH · Tawfeex</title>'
+# Les premiers octets d'un fichier disent ce qu'il est : une page d'erreur ou un fichier vide ne passe pas pour une image.
+SIGNES = {'webp': lambda o: o[:4] == b'RIFF' and o[8:12] == b'WEBP', 'm4a': lambda o: o[4:8] == b'ftyp', 'mp4': lambda o: o[4:8] == b'ftyp'}
 
 
 def une(texte, ancien, nouveau, fois=1):
@@ -82,19 +84,30 @@ def assembler(maison='', partage='', courriel=False, compte=False, titre='', tet
     return f
 
 
+def exemples():
+    """Les images, les sons et le film des comptes d'exemple (server/sql/community-tawfeex-exemples.sql) : {nom: octets}.
+    Livrés avec Tawfeex, ils ne prennent ni place ni trafic sur le serveur. La page de suppression d'un compte, qui ne montre pas le fil, s'en passe."""
+    f = {}
+    for p in sorted((ICI / 'exemples').glob('*')):
+        assert re.fullmatch(r'[a-z0-9-]{1,40}\.(webp|m4a|mp4)', p.name), p.name
+        f['exemples/' + p.name] = p.read_bytes()
+        assert SIGNES[p.suffix[1:]](f['exemples/' + p.name]) and p.stat().st_size < 700_000, p.name
+    return f
+
+
 def poser(dossier, fichiers):
-    dossier.mkdir(parents=True, exist_ok=True)
-    for nom, texte in fichiers.items():
-        (dossier / nom).write_text(texte, encoding='utf-8')
+    for nom, contenu in fichiers.items():
+        (dossier / nom).parent.mkdir(parents=True, exist_ok=True)
+        (dossier / nom).write_bytes(contenu if isinstance(contenu, bytes) else contenu.encode('utf-8'))
 
 
 def main(args):
     valeur = lambda nom: args[args.index(nom) + 1] if nom in args else ''
     dossier = Path(args[0]).resolve()
     assert not dossier.exists(), f'{dossier} existe déjà'
-    f = assembler(maison=valeur('--maison'), partage=valeur('--partage'))
-    poser(dossier, f)
-    print(f'{len(f)} fichiers, {sum(len(t.encode()) for t in f.values()) / 1000:.0f} Ko dans {dossier}')
+    f, images = assembler(maison=valeur('--maison'), partage=valeur('--partage')), exemples()
+    poser(dossier, {**f, **images})
+    print(f'{len(f)} fichiers, {sum(len(t.encode()) for t in f.values()) / 1000:.0f} Ko, et {len(images)} images et sons, {sum(map(len, images.values())) / 1000:.0f} Ko, dans {dossier}')
 
 
 if __name__ == '__main__':

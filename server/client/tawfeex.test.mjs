@@ -107,8 +107,8 @@ test('ce qui reste sur l’appareil : à chacun son brouillon, et tout part à l
  for(let i=0;i<450;i++)m.voir(post(i).id);assert.equal(m.vus().length,400);assert.equal(m.vus()[0],R.court(post(449).id));
  m.chercher('Reliure');m.chercher('  réliure ');assert.deepEqual(m.recherches(),['réliure']);m.oublier('réliure');assert.deepEqual(m.recherches(),[]);
  m.poserAccueil('a',{posts:[post(1)]});assert.equal(m.accueil('a').posts.length,1);assert.equal(m.accueil('b'),null);assert.equal(m.accueil(null).posts.length,1);m.poserAccueil('a',{posts:['x'.repeat(300000)]});assert.equal(m.accueil('a').posts[0].x,'Texte 1');
- m.choisir(['Livres']);m.regler({theme:'nuit',ville:'Dakar',vente:'Touba',texte:9});assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,ville:'Dakar',vente:'Touba'});
- m.garder('a',{texte:'Mon texte'});m.vider();assert.deepEqual([...d.keys()],['turath.cercle.reglages']);assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,ville:'',vente:''});
+ m.choisir(['Livres']);m.regler({theme:'nuit',ville:'Dakar',vente:'Touba',texte:9});assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,exemples:true,ville:'Dakar',vente:'Touba'});
+ m.regler({exemples:false});m.garder('a',{texte:'Mon texte'});m.vider();assert.deepEqual([...d.keys()],['turath.cercle.reglages']);assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,exemples:false,ville:'',vente:''});
  // Un contenu abîmé ne bloque rien.
  for(const k of ['vus','sujets','recherches','brouillon','accueil','reglages'])d.set('turath.cercle.'+k,'{');
  assert.deepEqual([m.vus(),m.sujets(),m.recherches(),m.brouillon('a'),m.accueil('a'),m.reglages().theme],[[],[],[],null,null,'auto']);
@@ -127,6 +127,29 @@ test('un téléphone plein : on le sait, et ce qui est choisi vaut jusqu’à la
  let plein=true;const d=new Map(),m=R.memoire({get:k=>d.get(k)??null,set:(k,v)=>{if(plein)return false;v===null?d.delete(k):d.set(k,v);return true}});
  assert.equal(m.garder('a',{texte:'Mon texte'}),false);assert.equal(m.brouillon('a').texte,'Mon texte');m.regler({theme:'nuit'});assert.equal(m.reglages().theme,'nuit');assert.equal(d.size,0);
  plein=false;assert.equal(m.garder('a',{texte:'Mon texte, suite'}),true);assert.match(d.get('turath.cercle.brouillon'),/suite/);
+});
+// ---- Les comptes d'exemple ----
+const EX=n=>'00000000-0000-4000-8000-0000000000'+n.toString(16).padStart(2,'0'),GRAINE=n=>'00000000-0000-4000-8001-'+String(n).padStart(12,'0');
+test('un compte d’exemple se reconnaît à son numéro, et à rien d’autre',()=>{
+ for(const n of [0,1,30,255])assert.equal(R.exemple(EX(n)),true,EX(n));
+ for(const id of [MOI,'',null,undefined,EX(1)+'0',EX(1).replace('8000','8001'),'00000000-0000-4000-8000-000000000100','x'+EX(1),EX(1)+'\n'])assert.equal(R.exemple(id),false,String(id));
+ assert.equal(R.graine(GRAINE(101)),true);for(const id of [EX(1),MOI,post(1).id,'',null,'00000000-0000-4000-8007-000000000101'])assert.equal(R.graine(id),false,String(id));
+ // Leur date ne dirait rien : elle ne s'affiche pas. Ce que l'administration écrit ensuite avec eux a la sienne.
+ assert.equal(R.age({id:GRAINE(101),le:Date.now()/1000-90}),'');assert.equal(R.age({id:post(1).id,a:EX(1),le:Date.now()/1000-90}),R.depuis(Date.now()/1000-90));
+});
+test('la mention « Exemple » se lit à part, sans toucher aux autres noms',()=>{
+ assert.equal(R.sansMention('Awa Ndoye · Exemple'),'Awa Ndoye');assert.equal(R.sansMention('Awa Ndoye'),'Awa Ndoye');assert.equal(R.sansMention('Mon Exemple'),'Mon Exemple');assert.equal(R.sansMention(null),'');assert.ok(('Awa'+R.MENTION).endsWith(' · Exemple'));
+});
+test('les vrais membres passent toujours devant les exemples, dans le fil comme dans le cahier du jour',()=>{
+ const vrais=Array.from({length:6},(_,i)=>post(i+1)),faux=Array.from({length:9},(_,i)=>post(i+50,{a:EX(i+1),m:[{t:'i'}],k:i%3?'p':'a'}));
+ const f=R.ordonner([...faux,...vrais]);assert.equal(f.length,15);assert.equal(new Set(f.map(c=>c.id)).size,15);assert.ok(f.slice(0,6).every(c=>!R.exemple(c.a)));assert.ok(f.slice(6).every(c=>R.exemple(c.a)));
+ for(let i=1;i<f.length;i++)assert.ok(!(f[i].k==='a'&&f[i-1].k==='a')||i>12,'deux annonces de suite à '+i);
+ const c=R.cahier([...faux,...vrais],{n:8});assert.equal(c.length,8);assert.ok(c.slice(0,6).every(x=>!R.exemple(x.a)));assert.ok(c.slice(6).every(x=>R.exemple(x.a)));
+ assert.equal(R.cahier(faux).length>0,true,'un jour sans membre montre au moins des exemples');
+});
+test('un exemple partagé dit clairement que c’en est un',()=>{
+ const x=(k,plus={})=>R.invitation({id:GRAINE(1),a:EX(3),k,t:'Table basse',x:'Belle',px:5000,v:'Dakar',nom:'Awa · Exemple',...plus},'https://exemple.invalid/t/').texte;
+ assert.match(x('a'),/Rien n’est à vendre/);assert.ok(!/F\u202fCFA|Awa/.test(x('a')));assert.match(x('q'),/Un exemple de question/);assert.match(x('p'),/Un exemple de page/);
 });
 test('l’activité dit à chacun ce qui le regarde, sans deviner qui il est',()=>{
  const x=(et,achat,plus={})=>R.avis({o:'commande',nom:'Khady',et,achat,...plus}),t=(...l)=>x(...l).texte;

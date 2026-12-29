@@ -32,6 +32,9 @@ export function mergeWird(local,remote){
 }
 // Ce que Tawfeex donne à lire à tout le monde. Le reste demande un compte.
 const LECTURES=new Set(['accueil','fil','marche','un','reponses','repliques','chercher','semblables','themes','profil','reponses-de']);
+// Les comptes d'exemple : le serveur leur réserve ces numéros et met « · Exemple » au bout de leur nom. Leurs images sont livrées avec la page.
+const EXEMPLE=/^00000000-0000-4000-8000-0000000000[0-9a-f]{2}$/,MENTION=' · Exemple',LIVRE=/^exemples\/[a-z0-9-]{1,40}\.(webp|m4a|mp4)$/;
+const nomSeul=x=>{if(x&&EXEMPLE.test(x.user_id)&&x.display_name?.endsWith(MENTION))x.display_name=x.display_name.slice(0,-MENTION.length);return x};
 // Une session est finie quand le serveur la refuse : 400, 401 ou 403. Trop de demandes (429) ou une panne n'y changent rien.
 const refusee=e=>[400,401,403].includes(e?.status);
 // Une moitié d'émoji, laissée par une coupure, ferait refuser tout l'envoi : elle ne part pas.
@@ -42,7 +45,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
  const root=new URL(url);
  if(root.protocol!=='https:'||!/^([a-z0-9]+)\.supabase\.co$/.test(root.hostname)||root.port||root.username||root.password||root.pathname!=='/'||root.search||root.hash)throw new Error('URL Supabase invalide');
  if(typeof key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw new Error('Clé publiable requise. Jamais de clé secrète.');
- let session=null, refreshFlight=null, epoch=0;
+ let session=null, refreshFlight=null, epoch=0, adieu=0;   // « adieu » : quand la personne s'est déconnectée elle-même pour la dernière fois
  // Only the refresh token leaves memory, and only through the caller's choice to stay signed in.
  const notify=()=>{try{onSession?.(session?{refresh:session.refresh}:null)}catch{}};
  // La durée d'un jeton se compte depuis son arrivée, à la montre du téléphone : une montre en avance ou en retard ne trompe personne.
@@ -169,7 +172,20 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(typeof password!=='string'||password.length<12)throw new Error('12 caractères minimum');
    await withVerification(email,code,'recovery',token=>raw('/auth/v1/user',{method:'PUT',body:{password},token}));
   },
-  async signOut(){const old=session;session=null;epoch++;refreshFlight=null;notify();if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
+  // Passer à un autre compte. La session d'avant sert jusqu'à ce que l'autre soit ouverte : si le réseau coupe ou si le serveur refuse, rien n'a changé.
+  // Rend le jeton de la session quittée, qui reste valable ; « fermer » la clôt au contraire sur le serveur.
+  async passer({email,password,refresh:jeton}={},{fermer=false}={}){
+   if(jeton!==undefined&&!/^[A-Za-z0-9_-]{8,512}$/.test(String(jeton)))throw new ApiError(400,'missing_session');
+   const depart=epoch,data=await raw('/auth/v1/token',{method:'POST',query:{grant_type:jeton===undefined?'password':'refresh_token'},body:jeton===undefined?{email,password}:{refresh_token:jeton}});
+   while(refreshFlight)await refreshFlight.catch(()=>{});
+   if(!data?.access_token||!data?.refresh_token)throw new ApiError(400,'missing_session');
+   // Pendant l'attente, la personne s'est déconnectée ou est entrée ailleurs : ce compte ne s'ouvre pas dans son dos.
+   if(depart!==epoch&&(session||adieu>depart)){void raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:data.access_token}).catch(()=>{});throw new Error('Session terminée')}
+   const avant=session,gen=++epoch;session=null;refreshFlight=null;setSession(data,gen);
+   if(fermer&&avant)void raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:avant.access}).catch(()=>{});
+   return {id:userId(),avant:avant?.refresh||''};
+  },
+  async signOut(){const old=session;session=null;adieu=++epoch;refreshFlight=null;notify();if(old)await raw('/auth/v1/logout',{method:'POST',query:{scope:'local'},token:old.access});},
   signedIn:()=>!!session,
   // Restore a kept session on this device. A rejected token is forgotten.
   async resume(refreshToken){
@@ -263,7 +279,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(r&&r.e==='busy')throw new ApiError(429,'busy');
    return r;
   },
-  adresse(nom){if(!NOM.test(nom))throw new Error('Fichier invalide');return new URL('/storage/v1/object/public/tawfeex/'+nom,root).href},
+  adresse(nom){if(LIVRE.test(nom))return nom;if(!NOM.test(nom))throw new Error('Fichier invalide');return new URL('/storage/v1/object/public/tawfeex/'+nom,root).href},
   async deposer(nom,fichier,arret){
    if(!NOM.test(nom)||!nom.startsWith(userId()+'/'))throw new Error('Fichier invalide');
    await fichiers('POST','/'+nom,fichier,{'Content-Type':fichier.type,'cache-control':'max-age=31536000, s-maxage=604800','x-upsert':'false'},180000,arret);
@@ -288,8 +304,9 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   savedListings:()=>rpc('list_favorite_listings',{p_limit:50,p_offset:0}),
   async favorite(id){try{return one(await insert('listing_favorites',{listing_id:uuid(id)}));}catch(e){if(e.status!==409)throw e;return null;}},
   unfavorite:id=>table('listing_favorites',{method:'DELETE',query:{listing_id:'eq.'+uuid(id)}}),
-  profile:async()=> (await select('community_profiles',{user_id:'eq.'+userId(),limit:1}))[0]||null,
-  async saveProfile(input){const body={display_name:input.display_name,bio:input.bio||'',languages:input.languages||[],directory_visible:input.directory_visible===true};const existing=await select('community_profiles',{user_id:'eq.'+userId(),limit:1});return one(existing.length?await update('community_profiles',{user_id:'eq.'+userId()},body):await insert('community_profiles',{user_id:userId(),...body}));},
+  profile:async()=>nomSeul((await select('community_profiles',{user_id:'eq.'+userId(),limit:1}))[0]||null),
+  // Un compte d'exemple garde sa mention, quel que soit le nom qu'on lui donne.
+  async saveProfile(input){const essai=EXEMPLE.test(userId()),body={display_name:essai?Array.from(String(input.display_name)).slice(0,90).join('').trim()+MENTION:input.display_name,bio:input.bio||'',languages:input.languages||[],directory_visible:input.directory_visible===true};const existing=await select('community_profiles',{user_id:'eq.'+userId(),limit:1});return nomSeul(one(existing.length?await update('community_profiles',{user_id:'eq.'+userId()},body):await insert('community_profiles',{user_id:userId(),...body})));},
   directory:(offset=0)=>select('community_directory',{select:'user_id,display_name,bio,languages,verified',order:'display_name.asc,user_id.asc',limit:50,offset:Math.max(0,Math.trunc(Number(offset)||0))}),
   search:(filters={})=>rpc('search_scholar_listings',{p_query:String(filters.query||'').slice(0,200),p_category:filters.category||null,p_language:filters.language||null,p_mode:filters.mode||null,p_limit:30,p_before:filters.before||null,p_before_id:filters.beforeId?uuid(filters.beforeId):null}),
   myListings:()=>select('scholar_listings',{owner_id:'eq.'+userId(),order:'created_at.desc,id.desc',limit:50}),

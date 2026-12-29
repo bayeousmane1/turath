@@ -27,6 +27,9 @@ SITE = 'https://bayeousmane1.github.io/turath/'
 COEUR = ['index.html', 'garde.js', 'donnees.js', 'web.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
 # Tawfeex, dans son dossier. Ses fichiers sont du cœur eux aussi : ils restent ensemble, toujours d'une même version, et s'ouvrent sans réseau.
 TAWFEEX = ['tawfeex/' + n for n in (*assembler.FICHIERS, 'community-config.mjs')]
+# Les images et les sons des comptes d'exemple : demandés au moment où on les regarde, jamais d'avance. Le mode hors connexion ne s'en occupe pas,
+# et un son garde ainsi la lecture par morceaux que Safari exige.
+EXEMPLES = 'tawfeex/exemples/'
 RUBRIQUES = ('kamil', 'dollu', 'seance', 'wirds')
 TETE = ('<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-title" content="TURÂTH"><meta name="apple-mobile-web-app-status-bar-style" content="default">'
@@ -116,6 +119,7 @@ def tawfeex(base, web, site):
     """La même page que dans l'application, préparée par le même programme. Google et Facebook attendent que l'adresse du site soit inscrite sur le serveur."""
     fichiers = assembler.assembler(maison='../', partage=site + 't/', courriel=True, tete=TETE.replace('href="', 'href="../'))
     assembler.poser(web / 'tawfeex', {n: x if n.endswith('.html') else reduire(base, 'css' if n.endswith('.css') else 'js', x).strip() + '\n' for n, x in fichiers.items()})
+    assembler.poser(web / 'tawfeex', assembler.exemples())
 
 
 def sceller(web, version):
@@ -126,7 +130,8 @@ def sceller(web, version):
         if f.is_file():
             nom = f.relative_to(web).as_posix()
             assert re.fullmatch(r'[A-Za-z0-9._/-]+', nom) and not nom.startswith(('.', '_')), nom
-            fichiers[nom] = empreinte(f.read_bytes())
+            if not nom.startswith(EXEMPLES):
+                fichiers[nom] = empreinte(f.read_bytes())
     coeur = COEUR + TAWFEEX
     assert all(n in fichiers for n in coeur)
     tout = empreinte(json.dumps(fichiers, sort_keys=True).encode())
@@ -199,6 +204,8 @@ def verifier(web, essai=False, ancienne=False):
         assert f"connect-src {config['url']};" in t['tawfeex/index.html'] and config['key'] in t['tawfeex/community-config.mjs']
         assert ("./tawfeex/index.html" in page) and not any('sb_secret_' in x or 'service_role' in x for x in t.values())
     presents = {f.relative_to(web).as_posix(): f for f in web.rglob('*') if f.is_file()}
+    images = {n: presents.pop(n).read_bytes() for n in list(presents) if n.startswith(EXEMPLES)}
+    assert ancienne or images == {'tawfeex/' + n: o for n, o in assembler.exemples().items()}, 'images des comptes d’exemple'
     assert set(presents) == set(fichiers) | {'sw.js'}, sorted(set(presents) ^ (set(fichiers) | {'sw.js'}))[:8]
     octets = 0
     for nom, attendu in fichiers.items():
@@ -210,7 +217,7 @@ def verifier(web, essai=False, ancienne=False):
         assert 'sb_secret_' not in texte and 'service_role' not in texte
     assert '__' not in js and config['key'] in js and js.count('sb_publishable_') == 1
     json.loads((web / 'manifest.webmanifest').read_text(encoding='utf-8'))
-    print(f'PASS édition web : {len(fichiers) + 1} fichiers, {octets / 1e6:.1f} Mo, version {re.search(chr(34) + r"([0-9.]+\+[0-9a-f]{16})" + chr(34), sw)[1]}')
+    print(f'PASS édition web : {len(fichiers) + 1} fichiers, {octets / 1e6:.1f} Mo, et {len(images)} images et sons d’exemple, {sum(map(len, images.values())) / 1e6:.1f} Mo, version {re.search(chr(34) + r"([0-9.]+\+[0-9a-f]{16})" + chr(34), sw)[1]}')
 
 
 def main(args):

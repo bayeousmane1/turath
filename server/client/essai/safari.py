@@ -9,8 +9,8 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parents[1] / 'android/web')]
-from assembler import assembler
-from ecrans import PARTAGE, PATIENCE
+from assembler import assembler, exemples
+from ecrans import PARTAGE, PATIENCE, SORTES, texte
 from parcours import CONTROLE, PRETES
 from peupler import image, peupler
 from relais import Relais
@@ -27,14 +27,15 @@ class Safari:
         self.captures.mkdir(parents=True, exist_ok=True)
         self.s = Serveur(os.environ['TAWFEEX_PG'], 'tawfeex_lot_safari').installer()
         self.ids, self.P = peupler(self.s)
-        f = assembler(maison='../', partage=PARTAGE, courriel=True)
+        f = {**assembler(maison='../', partage=PARTAGE, courriel=True), **exemples()}
 
         class Site(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 nom = self.path.split('?')[0].lstrip('/') or 'index.html'
                 self.send_response(200 if nom in f else 404)
-                self.send_header('content-type', 'text/javascript' if nom.endswith('.mjs') else (mimetypes.guess_type(nom)[0] or 'text/plain') + '; charset=utf-8')
-                self.end_headers(); self.wfile.write(f.get(nom, '').encode())
+                corps = f.get(nom, b'')
+                self.send_header('content-type', SORTES.get(nom.rsplit('.', 1)[-1]) or (mimetypes.guess_type(nom)[0] or 'text/plain') + '; charset=utf-8')
+                self.end_headers(); self.wfile.write(corps if isinstance(corps, bytes) else corps.encode())
 
             def log_message(self, *a): pass
         self.http = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)

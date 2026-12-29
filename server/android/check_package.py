@@ -38,7 +38,11 @@ with zipfile.ZipFile(file) as package:
     assert b'assets/community' not in html
     # Tawfeex : tout ce que l'activité accepte de servir, un seul serveur, et la clé publique seulement.
     servis=set(re.findall(r'"/assets/community/([a-z.-]+)"',(Path(__file__).resolve().parent/'CommunityActivity.java').read_text(encoding='utf-8')))
-    assert len(servis)==14 and {n.rsplit('/',1)[1] for n in names if n.startswith(prefix+'assets/community/')}==servis,'fichiers de Tawfeex'
+    poses={n.removeprefix(prefix+'assets/community/') for n in names if n.startswith(prefix+'assets/community/')}
+    assert len(servis)==14 and {n for n in poses if '/' not in n}==servis,'fichiers de Tawfeex'
+    # Les images et les sons des comptes d'exemple, à l'octet près, et rien d'autre dans leur dossier.
+    images={'exemples/'+f.name:f.read_bytes() for f in (Path(__file__).resolve().parents[1]/'client/exemples').glob('*')}
+    assert {n for n in poses if '/' in n}==set(images) and all(package.read(prefix+'assets/community/'+n)==o for n,o in images.items()),'images des exemples'
     assert b'connect-src https://fsktclgccjayztlmorwy.supabase.co' in package.read(prefix+'assets/community/index.html')
     reglage=package.read(prefix+'assets/community/community-config.mjs')
     assert b'sb_publishable_' in reglage and b'sb_secret_' not in reglage

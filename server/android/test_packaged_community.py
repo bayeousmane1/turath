@@ -10,4 +10,5 @@ with tempfile.TemporaryDirectory() as d:
     # Seulement ce que l'activité accepte de servir : un fichier absent de sa liste manque aussi ici.
     for nom in re.findall(r'"/assets/community/([a-z.-]+)"', (ici / 'CommunityActivity.java').read_text(encoding='utf-8')):
         shutil.copyfile(paquet / nom, Path(d) / nom)
+    shutil.copytree(paquet / 'exemples', Path(d) / 'exemples')
     sys.exit(subprocess.run([sys.executable, ici.parent / 'client/essai/parcours.py', captures, '--paquet', d]).returncode)

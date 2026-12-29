@@ -25,16 +25,19 @@ from edition.native_edition import install
 install(app)
 # Tawfeex, par la même préparation que sur le site. Ici, revenir et partager passent par l'activité.
 sys.path.insert(0,str(server/'client'))
-from assembler import assembler,poser
+from assembler import assembler,exemples,poser
 site=json.loads((server/'site/site.json').read_text(encoding='utf-8'))['adresse']
 dest=src/'assets/community'
 fichiers=assembler(maison='/actions/bibliotheque',partage=site+'t/')
 assert 'https://fsktclgccjayztlmorwy.supabase.co' in fichiers['community-config.mjs']
-poser(dest,fichiers)
+images=exemples()
+poser(dest,{**fichiers,**images})
 # Every packaged file must also be on the list the activity agrees to serve.
 allowed=set(re.findall(r'"/assets/community/([a-z.-]+)"',(java/'CommunityActivity.java').read_text()))
-assert allowed=={f.name for f in dest.iterdir()}==set(fichiers),allowed
+poses={f.relative_to(dest).as_posix() for f in dest.rglob('*') if f.is_file()}
+assert allowed=={n for n in poses if '/' not in n}==set(fichiers),allowed
+assert {n for n in poses if '/' in n}==set(images),poses
 assert 'NativeQuranVoice' not in (java/'CommunityActivity.java').read_text()
 assert 'addJavascriptInterface' not in (java/'CommunityActivity.java').read_text()
 assert 'setDomain(ORIGIN)' in (java/'CommunityActivity.java').read_text()
-print(f'PASS: Tawfeex isolé dans son activité, {len(fichiers)} fichiers, un seul serveur, aucun pont natif.')
+print(f'PASS: Tawfeex isolé dans son activité, {len(fichiers)} fichiers et {len(images)} images et sons des comptes d’exemple, un seul serveur, aucun pont natif.')

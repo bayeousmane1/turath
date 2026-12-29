@@ -160,7 +160,7 @@ export function poserEcriture(t){
    pieces:(c.m||[]).map(d=>({t:d.t,s:d.s,o:d.o,w:d.w,h:d.h,c:d.c,url:o.api().adresse(d.t==='f'?d.a:d.p),depot:d,depuis:true}))},{edit:c});
  };
  function composer(b,x){
-  t.oterPages('publier');const edit=x.edit||null,p=page('publier',edit?'Modifier':'Écrire'),el=p.el;if(x.k)b.k=x.k;if(x.s)b.s=x.s;
+  t.oterPages('publier');const edit=x.edit||null,p=page('publier',edit?'Modifier':'Écrire'),el=p.el;if(x.k)b.k=x.k;if(x.s)b.s=x.s;if(x.r&&!b.r)b.r=x.r;
   let panneau='',rec=null,vol=0,proches=[],enTrain=false;
   const genre=p.genre=()=>b.k||(R.question(b.texte)?'q':'p'),annonce=()=>genre()==='a',montant=()=>R.montant(b.px)||0;
   const ton=()=>annonce()?R.encre({k:'a',r:b.r}):b.f?R.ENCRES[(b.f-1)%8]:R.SUJETS[b.s]?R.SUJETS[b.s][1]:b.encre,decor=()=>annonce()?'rosace':b.f?R.DECORS[Math.floor((b.f-1)/8)]:genre()==='q'?'rosace':b.motif;
@@ -382,5 +382,5 @@ export function poserEcriture(t){
   else ligne.replaceChildren(icone('envoyer'),h('span',{},'Ta publication n’est pas partie.'),bt('Reprendre',()=>{const g=m.parti(moi());if(!g)return t.publier();if(!commence(null))perdues=g.n||0;return reprendre({...neuf(),...g.b,pieces:[]})},'lire'),bt(icone('fermer'),()=>{m.partir(moi(),null);peindreLigne()},'rien plus',{'aria-label':'Effacer ce texte'}));
   ligne.dataset.etat=envoi?.etat||'reste';
  }
- t.pageVue=peindreLigne;
+ t.pageVue=peindreLigne;t.partEncore=()=>envoi?.etat==='part';
 }
