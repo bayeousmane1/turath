@@ -99,6 +99,7 @@ create index if not exists tawfeex_epingle on turath_private.market_posts(epingl
 create index if not exists tawfeex_recherche on turath_private.market_posts using gin(texte extensions.gin_trgm_ops) where state='published';
 create index if not exists tawfeex_sujet on turath_private.market_posts(topic,chaleur desc,id desc) where state='published' and topic<>'';
 create index if not exists tawfeex_joints on turath_private.market_posts(id) where medias<>'[]'::jsonb;
+create index if not exists tawfeex_signales on turath_private.market_reactions(post) where kind='report';
 create unique index if not exists tawfeex_envoi on turath_private.market_posts(author,cle) where cle is not null and state<>'withdrawn';
 create index if not exists tawfeex_noms on public.community_profiles using gin(turath_private.plat(display_name) extensions.gin_trgm_ops);
 
@@ -498,6 +499,26 @@ create or replace function turath_private.tawfeex_proches(p_q text,u uuid,p_bloq
   where y.s>=0.45 order by y.s desc,y.chaleur desc limit 8) z
 $$;
 
+-- Ce qu'on signale hors des publications : un profil, une annonce de savant, un message privé. Du message privé, l'équipe ne lit que celui-là, copié au moment du signalement.
+-- Chacun est relu par quelqu'un d'autre : ni ce qu'on a signalé soi-même, ni ce qui nous concerne.
+create or replace function turath_private.tawfeex_plaintes(u uuid) returns table(id uuid,quoi text,cible uuid,qui uuid,motif text,le timestamptz) language sql stable security definer set search_path='' as $$
+ select q.* from (select r.id,case r.target_type when 'profile' then 'membre' when 'listing' then 'savant' else 'message' end as quoi,r.target_id,
+   case r.target_type when 'profile' then r.target_id when 'listing' then (select l.owner_id from public.scholar_listings l where l.id=r.target_id)
+    else (select e.sender_id from public.report_evidence e where e.report_id=r.id) end as qui,r.reason,r.created_at
+  from public.community_reports r where r.reporter_id<>u and not exists(select from public.report_reviews w where w.report_id=r.id and w.status<>'in_review')) q
+ where q.qui is distinct from u
+$$;
+-- Ce qui attend l'équipe, pour qu'elle le voie sans ouvrir chaque file. Rien pour les autres membres.
+create or replace function turath_private.tawfeex_a_faire(u uuid) returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('relire',
+   (select count(distinct r.post) from turath_private.market_reactions r join turath_private.market_posts p on p.id=r.post where r.kind='report' and p.state in ('published','paused') and p.author<>u)
+   +(select count(distinct f.answer) from turath_private.forum_flags f join turath_private.forum_answers b on b.id=f.answer where (not b.hidden or b.suspendue) and b.author<>u)
+   +(select count(distinct f.reply) from turath_private.forum_reply_flags f join turath_private.forum_replies z on z.id=f.reply where not z.hidden and z.author<>u)
+   +(select count(distinct (x.quoi,x.cible)) from turath_private.tawfeex_plaintes(u) x),
+  'valider',case when s.role in ('admin','super_admin') then (select count(*) from turath_private.market_posts p where p.state='pending' and p.author<>u) else 0 end)
+ from turath_private.staff_roles s where s.user_id=u
+$$;
+
 -- La lecture, avec ou sans compte. u vaut null pour un visiteur.
 -- L'hébergeur arrondit les nombres à quinze chiffres : la place où reprendre une liste doit garder les siens, sinon une publication revient d'une page à l'autre.
 -- Chaque demande est préparée pour ses propres mots : sans cela, quelques recherches de deux lettres ralentiraient toutes celles qui suivent.
@@ -707,10 +728,11 @@ begin
    left join turath_private.tawfeex_auteurs a on a.user_id=b.blocked_id where b.blocker_id=u),'[]');
  elsif p_action='pouls' then
   perform turath_private.tawfeex_delais();
-  return jsonb_build_object('a',(select count(*) from turath_private.tawfeex_avis_de(u,v_bloques,(select le from turath_private.tawfeex_vu where qui=u),99)),
+  return jsonb_strip_nulls(jsonb_build_object('e',(select nullif((f.x->>'relire')::integer+(f.x->>'valider')::integer,0) from (select turath_private.tawfeex_a_faire(u)) f(x)),
+   'a',(select count(*) from turath_private.tawfeex_avis_de(u,v_bloques,(select le from turath_private.tawfeex_vu where qui=u),99)),
    'm',(select count(*) from (select from public.direct_messages m join public.direct_threads t on t.id=m.thread_id where u in (t.member_low,t.member_high) and m.sender_id<>u
      and m.created_at>now()-interval '30 days' and not exists(select from public.message_receipts x where x.message_id=m.id and x.reader_id=u)
-     and not exists(select from public.thread_preferences f where f.user_id=u and f.thread_id=t.id and f.archived) limit 99) z));
+     and not exists(select from public.thread_preferences f where f.user_id=u and f.thread_id=t.id and f.archived) limit 99) z)));
  elsif p_action='activite' then
   delete from turath_private.tawfeex_avis where pour=u and le<now()-interval '120 days';
   -- « su » dit de quoi parle une relecture : une publication, une réponse ou une réaction.
@@ -753,7 +775,7 @@ begin
     'octets_max',(select s.membre_octets from turath_private.tawfeex_reglages s where s.seul)) from turath_private.forum_rules g cross join (
     select count(*) as n,count(*) filter(where o.toi) as toi from (select x.state='delivered' as toi from turath_private.market_orders x where x.buyer=u and x.state in ('requested','accepted','delivered')
      union all select x.state in ('requested','accepted') from turath_private.market_posts p join turath_private.market_orders x on x.post=p.id where p.author=u and x.state in ('requested','accepted','delivered')) o) q
-   where g.singleton);
+   where g.singleton)||jsonb_strip_nulls(jsonb_build_object('equipe',turath_private.tawfeex_a_faire(u)));
  end if;
  return null;
 end $$;
@@ -881,7 +903,7 @@ begin
    v_id:=(d->>'id')::uuid;
    if v_id=u or not exists(select from turath_private.tawfeex_auteurs where user_id=v_id) then raise insufficient_privilege; end if;
    if not exists(select from public.community_reports where reporter_id=u and target_type='profile' and target_id=v_id and created_at>now()-interval '1 day') then
-    insert into public.community_reports(reporter_id,target_type,target_id,reason) values(u,'profile',v_id,rpad(v_motif,5,'.')); end if;
+    insert into public.community_reports(reporter_id,target_type,target_id,reason) values(u,'profile',v_id,rpad(v_motif,greatest(5,length(v_motif)),'.')); end if;
    return 'true';
   end if;
  end if;
@@ -982,7 +1004,13 @@ begin
       join public.community_profiles c on c.user_id=b.author where (not b.hidden or b.suspendue) and b.author<>u group by b.id,c.display_name order by b.suspendue desc,n desc limit 30) q),'[]'),
    'repliques',coalesce((select jsonb_agg(to_jsonb(q) order by q.susp desc,q.n desc) from (select z.id,b.post,z.author as a,c.display_name as nom,z.body as x,z.suspendue as susp,
       extract(epoch from z.created)::bigint as le,count(*) as n,jsonb_agg(distinct f.reason) as motifs from turath_private.forum_replies z join turath_private.forum_reply_flags f on f.reply=z.id
-      join turath_private.forum_answers b on b.id=z.answer join public.community_profiles c on c.user_id=z.author where not z.hidden and z.author<>u group by z.id,b.post,c.display_name order by z.suspendue desc,n desc limit 30) q),'[]'));
+      join turath_private.forum_answers b on b.id=z.answer join public.community_profiles c on c.user_id=z.author where not z.hidden and z.author<>u group by z.id,b.post,c.display_name order by z.suspendue desc,n desc limit 30) q),'[]'),
+   'autres',coalesce((select jsonb_agg(jsonb_strip_nulls(to_jsonb(q)) order by q.n desc,q.le) from (select z.cible as id,z.quoi,z.qui as a,c.display_name as nom,l.title as t,left(coalesce(e.body,l.description,nullif(c.bio,'')),2000) as x,
+      z.n,z.le,z.motifs,nullif(exists(select from turath_private.community_members m where m.user_id=z.qui and m.revoked_at is not null),false) as susp
+     from (select x.cible,x.quoi,(array_agg(x.qui))[1] as qui,(array_agg(x.id order by x.le))[1] as premier,count(*) as n,extract(epoch from min(x.le))::bigint as le,jsonb_agg(distinct x.motif) as motifs
+       from turath_private.tawfeex_plaintes(u) x group by x.cible,x.quoi order by count(*) desc,min(x.le) limit 30) z
+     left join public.report_evidence e on z.quoi='message' and e.report_id=z.premier left join public.scholar_listings l on z.quoi='savant' and l.id=z.cible
+     left join public.community_profiles c on c.user_id=z.qui) q),'[]'));
  elsif p_action='trancher' then
   if not v_garder and length(v_motif)<2 then raise exception 'incomplet' using errcode='22023'; end if;
   if d->>'quoi'='post' then
@@ -1001,6 +1029,13 @@ begin
    update turath_private.forum_replies set hidden=not v_garder,suspendue=false,verifie=now() where id=v_id and author<>u and not hidden returning author,(select post from turath_private.forum_answers where id=answer) into v_auteur,v_post;
    if not found then raise insufficient_privilege; end if;
    delete from turath_private.forum_reply_flags where reply=v_id;
+  elsif d->>'quoi' in ('membre','savant','message') then
+   -- La décision et sa raison restent dans l'équipe. Suspendre un accès ou retirer une annonce se fait à part, par un administrateur.
+   insert into public.report_reviews(report_id,status,reason) select x.id,case when v_garder then 'dismissed' else 'resolved' end,case when length(v_motif)<2 then 'Rien à reprocher' else v_motif end
+     from turath_private.tawfeex_plaintes(u) x where x.cible=v_id and x.quoi=d->>'quoi'
+    on conflict(report_id) do update set status=excluded.status,reason=excluded.reason;
+   if not found then raise insufficient_privilege; end if;
+   return 'true';
   else raise exception 'incomplet' using errcode='22023'; end if;
   insert into turath_private.market_log(actor,post,action) values(u,v_post,case when v_garder then 'keep_' else 'remove_' end||(d->>'quoi'));
   -- L'auteur sait toujours ce qui a été décidé.
@@ -1102,7 +1137,7 @@ revoke all on function turath_private.plat(text),turath_private.mots_rayon(text,
  turath_private.tawfeex_libres(jsonb,uuid),turath_private.tawfeex_delais(),turath_private.tawfeex_commandes(uuid[],uuid),turath_private.tawfeex_avis_de(uuid,uuid[],timestamptz,integer),
  turath_private.tawfeex_proches(text,uuid,uuid[],boolean,text),turath_private.tawfeex_recompte(uuid),turath_private.tawfeex_merite(uuid),turath_private.tawfeex_avertir(uuid,text,uuid,uuid,uuid),turath_private.tawfeex_apres(),
  turath_private.tawfeex_depot(),turath_private.tawfeex_joindre(jsonb,uuid,integer),turath_private.tawfeex_fichiers(jsonb),turath_private.tawfeex_cartes(uuid[],uuid,uuid[],boolean),
- turath_private.tawfeex_paroles(uuid[],uuid,uuid[]),turath_private.tawfeex_lire(text,jsonb,uuid),turath_private.tawfeex_agir(text,jsonb,uuid),turath_private.tawfeex_regir(text,jsonb,uuid),
+ turath_private.tawfeex_paroles(uuid[],uuid,uuid[]),turath_private.tawfeex_plaintes(uuid),turath_private.tawfeex_a_faire(uuid),turath_private.tawfeex_lire(text,jsonb,uuid),turath_private.tawfeex_agir(text,jsonb,uuid),turath_private.tawfeex_regir(text,jsonb,uuid),
  turath_private.tawfeex_rend(jsonb),turath_reader.tawfeex(text,jsonb),public.tawfeex(text,jsonb) from public,anon,authenticated;
 grant execute on function turath_private.tawfeex_depot() to authenticated;
 -- Un membre enregistre lui-même son profil : l'index des noms doit pouvoir calculer le sien. Cette fonction ne lit rien, elle enlève des accents.

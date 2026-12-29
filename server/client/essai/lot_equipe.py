@@ -28,7 +28,7 @@ def jouer(lot):
     m.attendre('.e-publier .calcul >> text=/Tu touches 8.000/'); m.attendre('.e-publier .calcul >> text=/L’acheteur paie 8.800.*dont 800/'); m.controler('marge'); m.toucher('.outils .publier'); m.dit('Bien reçu. L’équipe relit avant de mettre en ligne'); lampe = lot.rpc('mariama', 'fil', mode='miens', n=1)['posts'][0]['id']
     assert lampe not in [x['id'] for x in lot.rpc('awa', 'marche', n=24)['posts']], 'rien en ligne sans relecture'
     refusee = nouvelle('mariama', k='a', t='Annonce trop vague', r='divers', e='bon', px=1000, st=1, v='Dakar', total=1100); assert nouvelle('awa', k='p', x='Un partage reste publié tout de suite.', t='')
-    v.accueil(); v.onglet('moi'); v.toucher('.e-moi >> text=À valider'); v.attendre('.e-liste .relire:has-text("Lampe de lecture")'); v.photo('a-valider')
+    v.accueil(); v.onglet('moi'); v.attendre('.e-moi .rang-moi:has-text("À valider") .pastille >> text="2"'); v.toucher('.e-moi >> text=À valider'); v.attendre('.e-liste .relire:has-text("Lampe de lecture")'); v.photo('a-valider')
     v.ecrire('.e-liste .relire:has-text("Lampe de lecture") [aria-label^="Marge"]', '500'); v.attendre('.e-liste .relire:has-text("Lampe de lecture") .calcul >> text=/L’auteur touche 8.000.*l’acheteur paie 8.500/'); v.toucher('.e-liste .relire:has-text("Lampe de lecture") >> text=Proposer ce prix'); v.dit('Prix proposé : l’auteur doit l’accepter')
     v.toucher('.e-liste .relire:has-text("Annonce trop vague") >> text="Refuser"'); v.attendre('text=Écris le motif du refus'); v.ecrire('.e-liste .relire:has-text("Annonce trop vague") [aria-label="Motif du refus"]', 'Ajoute une photo et décris l’article.'); v.toucher('.e-liste .relire:has-text("Annonce trop vague") >> text="Refuser"'); v.dit('Refusé'); v.attendre('.e-liste >> text=Rien à valider')
     # Son activité dit les deux décisions, et mène à chacune.
@@ -41,7 +41,26 @@ def jouer(lot):
     # ---- Ce que les membres signalent : garder, ou masquer avec un motif que l'auteur lit ----
     reponse = next(x for x in lot.rpc('awa', 'un', id=P['humide'])['reponses'] if x['a'] == ids['fatou'])['id']
     lot.rpc('khady', 'signaler', quoi='post', id=P['soir'], motif='Contenu choquant'); lot.rpc('khady', 'signaler', quoi='reponse', id=reponse, motif='Fausse information'); lot.rpc('awa', 'signaler', quoi='post', id=P['theme'], motif='Publicité ou arnaque')
-    v.retour(); v.toucher('.e-moi >> text=À relire'); v.attendre('.e-liste .relire >> nth=2'); v.photo('a-relire')
+    # Et ce qui n'est pas une publication : un message privé, un profil, une annonce de savant arrivent dans la même file.
+    fil = s.comme(f"insert into public.direct_threads(member_low,member_high) values(least('{ids['lamine']}'::uuid,'{ids['awa']}'),greatest('{ids['lamine']}'::uuid,'{ids['awa']}')) returning to_jsonb(id)", ids['lamine'])
+    for mot in ('Bonjour, une question toute privée.', 'Tu ne vaux rien.'): s.comme(f"insert into public.direct_messages(thread_id,client_id,body) values('{fil}',gen_random_uuid(),'{mot}') returning to_jsonb(id)", ids['lamine'])
+    s.comme("insert into public.community_reports(target_type,target_id,reason) select 'message',id,'Propos blessants' from public.direct_messages where body='Tu ne vaux rien.' returning to_jsonb(id)", ids['awa'])
+    lot.rpc('khady', 'signaler', quoi='membre', id=ids['abdou'], motif='Se fait passer pour un autre')
+    cours = s.comme("insert into public.scholar_listings(title,description,category,language,mode,status) values('Cours de grammaire','Deux heures par semaine, en ligne.','teaching','fr','online','submitted') returning to_jsonb(id)", ids['cheikh'])
+    s.psql(f"insert into public.listing_reviews(listing_id,status,reason) values('{cours}','approved','Vu')"); s.comme(f"insert into public.community_reports(target_type,target_id,reason) values('listing','{cours}','Ce cours n’existe pas') returning to_jsonb(id)", ids['khady'])
+    # L'équipe voit ce qui l'attend dès la barre du bas. Les autres membres n'en savent rien.
+    v.retour(); v.attendre('.barre [data-tab=moi] .pastille >> text="6"'); v.attendre('.e-moi .rang-moi:has-text("À relire") .pastille >> text="6"'); assert v.nb('.e-moi .rang-moi:has-text("À valider") .pastille') == 0; v.photo('ce-qui-attend')
+    assert 'equipe' not in lot.rpc('mariama', 'moi') and 'e' not in lot.rpc('mariama', 'pouls')
+    v.toucher('.e-moi >> text=À relire'); v.attendre('.e-liste .relire >> nth=5'); v.photo('a-relire'); carte = lambda mot: f'.e-liste .relire:has-text("{mot}")'
+    assert v.nb('.e-liste >> text=toute privée') == 0, 'du message privé, on ne lit que celui qui a été signalé'
+    decider = lambda mot, texte, geste: (v.ecrire(carte(mot) + ' [aria-label^="Ta décision"]', texte), v.toucher(carte(mot) + f' >> text={geste}'))
+    v.toucher(carte('ne vaux rien') + ' >> text="Réglé"'); v.dit('Écris d’abord ta décision'); p.locator(carte('ne vaux rien')).scroll_into_view_if_needed(); v.photo('message-signale')
+    decider('ne vaux rien', 'Insulte.', 'Suspendre'); v.feuille('Suspendre ce compte'); v.toucher('dialog[open] >> text=Annuler'); assert v.nb(carte('ne vaux rien')) == 1
+    v.toucher(carte('ne vaux rien') + ' >> text=Suspendre'); v.feuille('Suspendre ce compte'); v.controler('suspendre-depuis-la-file'); v.toucher('dialog[open] .danger'); v.dit('Décision gardée'); assert s.psql(f"select revoked_at is not null from turath_private.community_members where user_id='{ids['lamine']}'") == 't'
+    s.rpc('community_set_member_revoked', {'p_user': ids['lamine'], 'p_revoke': False}, ids['equipe'], 'aal2')
+    v.toucher(carte('Se fait passer') + ' >> text=Sans suite'); v.dit('Classé sans suite')
+    decider('Cours de grammaire', 'Cours introuvable.', 'Retirer'); v.feuille('Retirer cette annonce'); v.toucher('dialog[open] .danger'); v.dit('Décision gardée'); assert s.psql(f"select status||' '||reason from public.listing_reviews where listing_id='{cours}'") == 'revoked Cours introuvable.'
+    assert s.psql("select string_agg(status,' ' order by status) from public.report_reviews") == 'dismissed resolved resolved'; v.attendre('.barre [data-tab=moi] .pastille >> text="3"')
     v.toucher('.e-liste .relire:has-text("Contenu choquant") >> text=Garder'); v.dit('Gardé en ligne'); assert not lot.rpc(None, 'un', id=P['soir']).get('absent')
     v.ecrire('.e-liste .relire:has-text("Publicité") [aria-label="Motif lu par l’auteur"]', 'Une publicité n’a pas sa place ici.'); v.toucher('.e-liste .relire:has-text("Publicité") >> text=Masquer'); v.dit('Masqué'); assert lot.rpc(None, 'un', id=P['theme']).get('absent')
     v.toucher('.e-liste .relire:has-text("Fausse information") >> text=Masquer'); v.attendre('.e-liste >> text=Rien à relire'); v.controler('rien-a-relire')

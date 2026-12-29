@@ -150,7 +150,8 @@ export function creerTawfeex(o){
  }
 
  // ---- La barre du bas ----
- const pastille=h('span',{class:'pastille',hidden:true}),etoile=img(A.bouton(),'astre');
+ const pastille=h('span',{class:'pastille',hidden:true}),aFaire=h('span',{class:'pastille',hidden:true}),etoile=img(A.bouton(),'astre');
+ const chiffrer=(el,n)=>{el.hidden=!n;el.textContent=n>9?'9+':String(n)};
  function peindreBarre(){
   const ici=actif()?onglet:'moi',nom=o.profil()?.display_name||'';
   const lien=(id,ico,label)=>{
@@ -159,14 +160,16 @@ export function creerTawfeex(o){
   };
   const publie=bt([bosse(),etoile,h('span',{},'Publier')],()=>aller('publier'),'publier',{'data-tab':'publier'});
   o.nav.replaceChildren(lien('fil',icone('fil'),'Fil'),lien('marche',icone('marche'),'Marché'),publie,
-   lien('messages',h('span',{class:'avec'},icone('messages'),pastille),'Messages'),lien('moi',nom?img(A.embleme(moi(),nom),'em'):icone('personne'),'Moi'));
+   lien('messages',h('span',{class:'avec'},icone('messages'),pastille),'Messages'),lien('moi',h('span',{class:'avec'},nom?img(A.embleme(moi(),nom),'em'):icone('personne'),aFaire),'Moi'));
   o.nav.hidden=false;o.nav.className='barre';
  }
  // Ouvrir le Marché sur un choix précis : le rayon proposé par la recherche, ce qu'une alerte a trouvé.
  function etal(choix){if(!actif()||onglet!=='marche'||piles.marche.length!==1)void aller('marche');return piles.marche[0].choisir(choix)}
  let compte={a:0,m:0};
+ // Ce qui attend l'équipe, sur « Moi » : personne d'autre ne le reçoit.
+ const presser=n=>chiffrer(aFaire,n);
  function compter(p){
-  const a=p?.a||0,n=p?.m||0;compte={a,m:n};pastille.hidden=!n;pastille.textContent=n>9?'9+':String(n);
+  const a=p?.a||0,n=p?.m||0;compte={a,m:n};chiffrer(pastille,n);presser(p?.e||0);
   for(const e of document.querySelectorAll('.cloche')){e.classList.toggle('vif',a>0);e.setAttribute('aria-label',a?'Activité, '+R.pluriel(a,'nouveauté'):'Activité')}
  }
  let pouls=null;
@@ -793,7 +796,7 @@ export function creerTawfeex(o){
   }
  }
  const t={enTete,libelle,puce,rangee,interrupteur,motifs,o,h,R,A,m,cartes,scene,lire,moi,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
-  aimer,garder,suivre,boutonSuivre,ecrire,propos,eclat,signaler,bloquer,menu,inviter,plusDe,etat,corrigeable,echec,etal,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,autour,discussion,filReponses,defiler,bosse,oterPage,oterPages,peindreBarre,compter,battre,habiller,tirer,calme,partager,anciennes,film,bandeau,aGarder,plainte,copier,
+  aimer,garder,suivre,boutonSuivre,ecrire,propos,eclat,signaler,bloquer,menu,inviter,plusDe,etat,corrigeable,echec,etal,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,autour,discussion,filReponses,defiler,bosse,oterPage,oterPages,peindreBarre,compter,presser,battre,habiller,tirer,calme,partager,anciennes,film,bandeau,aGarder,plainte,copier,
   reglages:()=>reglages,visible:()=>visible,accueil:()=>piles.fil[0],nonLus:()=>compte.m};
  poserEcriture(t);poserEcrans(t);poserMessages(t);
  return {entrer,reconnecter,plainte,reprendre,retour,aller,ancien,peindreBarre,compter,battre,profil:id=>t.profil(id),discussion,annonce:id=>t.annonce(id),visible:()=>visible,actif,rentrer,

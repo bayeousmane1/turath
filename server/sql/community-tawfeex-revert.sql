@@ -12,7 +12,7 @@ drop policy if exists tawfeex_deposer on storage.objects;
 drop policy if exists tawfeex_retrouver on storage.objects;
 drop policy if exists tawfeex_effacer on storage.objects;
 drop index if exists public.tawfeex_noms;
-drop function if exists public.tawfeex(text,jsonb),turath_reader.tawfeex(text,jsonb),turath_private.tawfeex_rend(jsonb),turath_private.tawfeex_regir(text,jsonb,uuid),
+drop function if exists public.tawfeex(text,jsonb),turath_reader.tawfeex(text,jsonb),turath_private.tawfeex_rend(jsonb),turath_private.tawfeex_regir(text,jsonb,uuid),turath_private.tawfeex_a_faire(uuid),turath_private.tawfeex_plaintes(uuid),
  turath_private.tawfeex_agir(text,jsonb,uuid),turath_private.tawfeex_lire(text,jsonb,uuid),turath_private.tawfeex_paroles(uuid[],uuid,uuid[]),turath_private.tawfeex_cartes(uuid[],uuid,uuid[],boolean),
  turath_private.tawfeex_fichiers(jsonb),turath_private.tawfeex_joindre(jsonb,uuid,integer),turath_private.tawfeex_depot(),turath_private.tawfeex_apres(),
  turath_private.tawfeex_libres(jsonb,uuid),turath_private.tawfeex_delais(),turath_private.tawfeex_commandes(uuid[],uuid),turath_private.tawfeex_avis_de(uuid,uuid[],timestamptz,integer),

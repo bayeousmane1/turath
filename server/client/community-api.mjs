@@ -283,7 +283,6 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   savedListings:()=>rpc('list_favorite_listings',{p_limit:50,p_offset:0}),
   async favorite(id){try{return one(await insert('listing_favorites',{listing_id:uuid(id)}));}catch(e){if(e.status!==409)throw e;return null;}},
   unfavorite:id=>table('listing_favorites',{method:'DELETE',query:{listing_id:'eq.'+uuid(id)}}),
-  reportEvidence:id=>select('report_evidence',{report_id:'eq.'+uuid(id),limit:1}),
   profile:async()=> (await select('community_profiles',{user_id:'eq.'+userId(),limit:1}))[0]||null,
   async saveProfile(input){const body={display_name:input.display_name,bio:input.bio||'',languages:input.languages||[],directory_visible:input.directory_visible===true};const existing=await select('community_profiles',{user_id:'eq.'+userId(),limit:1});return one(existing.length?await update('community_profiles',{user_id:'eq.'+userId()},body):await insert('community_profiles',{user_id:userId(),...body}));},
   directory:(offset=0)=>select('community_directory',{select:'user_id,display_name,bio,languages,verified',order:'display_name.asc,user_id.asc',limit:50,offset:Math.max(0,Math.trunc(Number(offset)||0))}),
@@ -307,7 +306,6 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   async setThreadPrefs(threadId,input){const body={};if(typeof input.archived==='boolean')body.archived=input.archived;if(typeof input.muted==='boolean')body.muted=input.muted;const q={thread_id:'eq.'+uuid(threadId),user_id:'eq.'+userId()};const old=await select('thread_preferences',{...q,limit:1});if(old.length)return one(await update('thread_preferences',q,body));try{return one(await insert('thread_preferences',{thread_id:uuid(threadId),...body}));}catch(e){if(e.status!==409)throw e;return one(await update('thread_preferences',q,body));}},
   async send(threadId,body,clientId=globalThis.crypto.randomUUID(),options={}){const payload={thread_id:uuid(threadId),client_id:uuid(clientId),body:String(body),reference:String(options.reference||''),reply_to:options.replyTo?uuid(options.replyTo):null};try{return one(await insert('direct_messages',payload));}catch(e){if(e.status!==409)throw e;const row=one(await select('direct_messages',{sender_id:'eq.'+userId(),client_id:'eq.'+payload.client_id,limit:1}));if(row.thread_id!==payload.thread_id||row.body!==payload.body||(row.reference||'')!==payload.reference||(row.reply_to||null)!==payload.reply_to)throw new Error('Identifiant de message réutilisé');return row;}},
   receipts:(threadId,ids)=>select('message_receipts',{select:'message_id,reader_id,read_at,direct_messages!inner(thread_id)','direct_messages.thread_id':'eq.'+uuid(threadId),message_id:ids?.length?'in.('+ids.slice(0,50).map(uuid).join(',')+')':undefined,limit:100}),
-  markRead:async messageId=>{try{return one(await insert('message_receipts',{message_id:uuid(messageId)}));}catch(e){if(e.status!==409)throw e;return null;}},
   block:async other=>one(await insert('community_blocks',{blocked_id:uuid(other)})),
   unblock:other=>table('community_blocks',{method:'DELETE',query:{blocked_id:'eq.'+uuid(other)}}),
   blocks:()=>select('community_blocks',{limit:100}),
@@ -316,9 +314,8 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
    if(Array.from(clean).length<5)throw Error('Sélectionne un motif ou ajoute quelques mots sur le problème.');
    return one(await insert('community_reports',{target_type:type,target_id:uuid(id),reason:clean}));
   },
-  reports:()=>select('community_reports',{reporter_id:'eq.'+userId(),order:'created_at.desc',limit:50}),
-  async staffQueue(kind){const names={scholars:'scholar_applications',listings:'scholar_listings',reports:'community_reports'};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const access=await rpc('community_access');if(kind==='reports'?!access.can_moderate:!access.can_review)throw new Error('Accès administratif MFA requis');return select(names[kind],{order:'created_at.desc',limit:50,...(kind==='listings'?{status:'eq.submitted'}:{})});},
-  async review(kind,id,status,reason){const names={scholars:['scholar_reviews','user_id'],listings:['listing_reviews','listing_id'],reports:['report_reviews','report_id']};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const [name,col]=names[kind];const q={[col]:'eq.'+uuid(id)};const existing=await select(name,{...q,limit:1});return one(existing.length?await update(name,q,{status,reason}):await insert(name,{[col]:uuid(id),status,reason}));},
+  async staffQueue(kind){const names={scholars:'scholar_applications',listings:'scholar_listings'};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const access=await rpc('community_access');if(!access.can_review)throw new Error('Accès administratif MFA requis');return select(names[kind],{order:'created_at.desc',limit:50,...(kind==='listings'?{status:'eq.submitted'}:{})});},
+  async review(kind,id,status,reason){const names={scholars:['scholar_reviews','user_id'],listings:['listing_reviews','listing_id']};if(!Object.hasOwn(names,kind))throw new Error('File inconnue');const [name,col]=names[kind];const q={[col]:'eq.'+uuid(id)};const existing=await select(name,{...q,limit:1});return one(existing.length?await update(name,q,{status,reason}):await insert(name,{[col]:uuid(id),status,reason}));},
   myRemoval:async()=> (await select('account_removal_requests',{user_id:'eq.'+userId(),limit:1}))[0]||null,
   async requestRemoval(){
    try{return one(await insert('account_removal_requests',{user_id:userId()}))}

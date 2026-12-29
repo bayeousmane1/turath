@@ -8,7 +8,7 @@ export function poserEcriture(t){
 
  // ---- Mon compte, côté serveur ---- La règle de publication, la marge, mes compteurs.
  let compte=null;
- t.compte=()=>compte;t.chargerMoi=async()=>compte=await lire('moi');
+ t.compte=()=>compte;t.chargerMoi=async()=>{compte=await lire('moi');t.presser((compte?.equipe?.relire||0)+(compte?.equipe?.valider||0));return compte};
  t.total=net=>net+Math.floor((net*(compte?.bp||0)*2+10000)/20000);
  const directe=px=>compte?.policy==='instant'||compte?.policy==='notes'&&!px;
  t.oublierMoi=()=>{compte=null;enCours=null;tenus.clear();envoi?.arret?.abort();envoi=null;peindreLigne()};

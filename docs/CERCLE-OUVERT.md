@@ -98,11 +98,11 @@ Qui refuse ou annule peut donner un motif : l'autre personne le lit. L'exemplair
 
 ## Conduire Tawfeex
 
-Tout est dans l'onglet **Moi**, sous « Équipe ». Ces lignes n'apparaissent qu'aux comptes de l'équipe.
+Tout est dans l'onglet **Moi**, sous « Équipe ». Ces lignes n'apparaissent qu'aux comptes de l'équipe. Une pastille rouge sur « Moi » dit combien de choses t'attendent.
 
 | Écran | À quoi il sert |
 |---|---|
-| À relire | Ce que les membres ont signalé. « Garder » le laisse ou le remet en ligne, « Masquer » l'enlève, avec un motif que l'auteur lira. Quand quatre membres différents signalent la même chose, elle est masquée d'office en attendant ton avis. |
+| À relire | Tout ce que les membres ont signalé, dans une seule file. Pour une publication ou une réponse, « Garder » la laisse ou la remet en ligne, « Masquer » l'enlève, avec un motif que l'auteur lira. Quand quatre membres différents signalent la même chose, elle est masquée d'office en attendant ton avis. Un profil, un message privé ou une annonce de savant arrivent au même endroit : « Sans suite », « Réglé », « Suspendre » le compte ou « Retirer » l'annonce, avec ta raison, gardée pour l'équipe. D'un message privé, tu ne lis que celui qu'on t'a signalé, jamais la conversation. |
 | À valider | Les publications en attente, quand la relecture avant la mise en ligne est choisie. Pour une annonce, tu peux changer la marge : le nouveau prix est proposé à l'auteur, qui l'accepte ou non. Un refus demande un motif, que l'auteur lit et peut corriger. |
 | Règles et marge | Mise en ligne immédiate ou relue d'abord, et la marge sur les ventes |
 | Santé de Tawfeex | Ce qui se remplit, et le moment où il faudra payer |

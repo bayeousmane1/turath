@@ -5,7 +5,6 @@
 const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
 const mele=(a,b,t)=>{const A=rgb(a),B=rgb(b);return '#'+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,'0')).join('')};
 const eclaire=([base,clair,sombre],b)=>b>=0?mele(base,clair,b):mele(base,sombre,-b);
-export const TONS=['emeraude','nuit','bordeaux','ocre','violet','canard','corail','ivoire'];
 const PAL={
  emeraude:{fond:'#06281f',a:['#1f8f6b','#8ff0c4','#0a4a36'],b:['#d9b45f','#fff3c4','#7a5416'],c:['#0f5a43','#2f9f78','#063226'],coeur:['#0f5a43','#05261c']},
  nuit:{fond:'#070f2b',a:['#3566c4','#b9d6ff','#13265f'],b:['#d9b45f','#fff3c4','#7a5416'],c:['#1b3a86','#4f83dd','#0c1d4e'],coeur:['#1b3a86','#08112f']},
@@ -165,4 +164,3 @@ export const ICONES={
  comparer:'M8 4 4 8l4 4M4 8h12M16 12l4 4-4 4M20 16H8',lune:'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',soleil:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
  archive:'M3.5 4.5h17v4.3h-17zM5.2 8.8v11h13.6v-11M9.5 12.5h5',sante:'M3 12.5h4l2.5-6.5 4 12 2.5-7 1.3 1.5H21',bouclier:'M12 3l8 3v6c0 5-3.5 7.7-8 9-4.5-1.3-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',economie:'M4 15a8 8 0 1 1 16 0M12 15l3.5-4.5M7 19h10',liste:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',image:'M3.5 5h17v14h-17zM3.5 16l5-5 4 4 3-3 5 5M15.5 8.8h.01',lien:'M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 1 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1-1',quitter:'M14 4.5H4.5v15H14M10.5 12H21M17 8l4 4-4 4',horloge:'M12 7v5l3.3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',telephone:'M7 2.5h10v19H7zM11 18.5h2'
 };
-export const ETOILE='M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z';

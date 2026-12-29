@@ -420,7 +420,7 @@ export function poserEcrans(t){
  };
 
  // ---- Moi ----
- function rangMoi(ico,nom,fn,aide='',cls=''){return bt([icone(ico),h('span',{},h('strong',{},nom),aide?h('small',{},aide):null),icone('droite')],fn,'rang-moi '+cls,{'aria-label':nom})}
+ function rangMoi(ico,nom,fn,aide='',cls='',n=0){return bt([icone(ico),h('span',{},h('strong',{},nom),aide?h('small',{},aide):null),n?h('span',{class:'pastille'},n>99?'99+':String(n)):null,icone('droite')],fn,'rang-moi '+cls,{'aria-label':nom+(n?', '+n:'')})}
  t.pageMoi=()=>{
   const p=page('moi','Moi'),el=p.el;
   const carre=(ico,ton,nom,n,fn,vif)=>bt([img(A.arche(ton,ico),'ar'),h('strong',{},nom),n?h('span',{class:vif?'pastille':'nb'},R.compte(n)):null],fn,'carre',{'aria-label':nom+(n?', '+n:'')});
@@ -441,7 +441,7 @@ export function poserEcrans(t){
     h('div',{class:'corps-moi'},h('div',{class:'carres'},carre('plume','emeraude','Publications',x?.attente,()=>t.mesPublications(),true),carre('garder','bordeaux','Gardés',x?.gardees,()=>t.gardes()),carre('marche','ocre','Réservations',x?.a_toi||x?.commandes,()=>t.reservations(),!!x?.a_toi),carre('cloche','nuit','Activité',0,()=>t.activite())),
      h('section',{class:'bloc'},h('h2',{},'Découvrir'),rang('famille','Annuaire des membres',()=>t.annuaire()),rang('livre','Annonces de savants',()=>o.montrerAncien('discover'),'Cours, traduction, recherche'),rang('cloche','Mes alertes',()=>o.alertes.menu(),o.alertes.lister().length?R.pluriel(o.alertes.lister().length,'alerte')+' sur cet appareil':'Un livre ou une question à guetter')),reglages(),
      h('section',{class:'bloc'},h('h2',{},'Qui peut me lire'),x?interrupteur('Lecture sans compte','Tes publications et tes réponses se lisent par tous. Sinon, seulement entre membres.',x.ouvert,async v=>{await lire('ouvrir',{oui:v});x.ouvert=v;message(v?'Lisible par tous.':'Réservé aux membres.')}):null),
-     o.staff()?h('section',{class:'bloc equipe'},h('h2',{},'Équipe'),rang('drapeau','À relire',()=>o.equipe(t.relire),'Ce que les membres ont signalé'),o.gerant()?rang('coche','À valider',()=>o.equipe(t.valider,true),'Publications en attente'):null,o.gerant()?rang('etiquette','Règles et marge',()=>o.equipe(t.regler,true),x?{instant:'Publication immédiate',notes:'Annonces relues avant',review:'Tout est relu avant'}[x.policy]+' · marge '+pour(x.bp):''):null,o.gerant()?rang('sante','Santé de Tawfeex',()=>o.equipe(t.sante,true),'Place, trafic, et quand il faudra payer'):null,rang('bouclier','Console d’administration',()=>o.montrerAncien('admin'),'Membres, invitations, wirds')):null,
+     o.staff()?h('section',{class:'bloc equipe'},h('h2',{},'Équipe'),rang('drapeau','À relire',()=>o.equipe(t.relire),'Ce que les membres ont signalé','',x?.equipe?.relire),o.gerant()?rang('coche','À valider',()=>o.equipe(t.valider,true),'Publications en attente','',x?.equipe?.valider):null,o.gerant()?rang('etiquette','Règles et marge',()=>o.equipe(t.regler,true),x?{instant:'Publication immédiate',notes:'Annonces relues avant',review:'Tout est relu avant'}[x.policy]+' · marge '+pour(x.bp):''):null,o.gerant()?rang('sante','Santé de Tawfeex',()=>o.equipe(t.sante,true),'Place, trafic, et quand il faudra payer'):null,o.gerant()?rang('bouclier','Console d’administration',()=>o.montrerAncien('admin'),'Membres, invitations, wirds'):null):null,
      h('section',{class:'bloc'},h('h2',{},'Compte'),x?h('p',{class:'doux place'},'Tes photos et voix : '+R.octets(x.octets)+' sur '+R.octets(x.octets_max)):null,rang('cadenas','Compte et données',()=>o.montrerAncien('donnees'),'Règles, suppression du compte'),o.maison?rang('retour','Revenir à TURÂTH',o.maison):null,rang('quitter','Se déconnecter',o.partir,'','grave'))));
   }
   const charger=async()=>{peindre();if(moi()&&o.membre()){await chargerMoi();peindre()}};
@@ -452,15 +452,32 @@ export function poserEcrans(t){
  // Ce que les membres ont signalé : le texte, les motifs, garder ou masquer. L'auteur est toujours averti de la décision.
  t.relire=()=>{
   const p=page('liste','À relire'),l=h('div',{class:'lignes'});
+  const ote=async(el,mots)=>{el.remove();message(mots);void t.battre();if(!l.querySelector('article'))await charger()};
   function fiche(quoi,x){
-   const c=quoi==='post'?x:null,decider=garder=>async()=>{await lire('trancher',{quoi,id:x.id,garder,...(garder?{}:{motif:raison.value.trim()||x.motifs[0]||'Contraire aux règles de Tawfeex'})});el.remove();message(garder?'Gardé en ligne.':'Masqué. L’auteur verra le motif.');if(!l.querySelector('article'))await charger()};
+   const c=quoi==='post'?x:null,decider=garder=>async()=>{await lire('trancher',{quoi,id:x.id,garder,...(garder?{}:{motif:raison.value.trim()||x.motifs[0]||'Contraire aux règles de Tawfeex'})});await ote(el,garder?'Gardé en ligne.':'Masqué. L’auteur verra le motif.')};
    const raison=h('input',{type:'text',maxlength:300,placeholder:'Motif lu par l’auteur','aria-label':'Motif lu par l’auteur'}),susp=x.susp||x.et==='paused';
    const el=h('article',{class:'feuille relire'},h('div',{class:'cote'},h('span',{class:'genre'},{post:'Publication',reponse:'Réponse',replique:'Réaction'}[quoi]),susp?h('span',{class:'genre fini'},'Déjà masquée'):null,h('span',{class:'doux'},R.pluriel(x.n,'signalement'))),bt([img(A.embleme(x.a,x.nom),'em'),h('b',{dir:'auto'},x.nom)],()=>t.profil(x.a),'rien auteur'),x.t?texte('h3','',x.t):null,x.x?texte('p','',x.x):null,(x.m||[]).length?h('div',{class:'petites'},x.m.map(f=>f.t==='v'?voixLigne(f):cliche(vue(f)))):null,
     h('ul',{class:'motifs-lus'},x.motifs.map(y=>h('li',{},y))),raison,h('div',{class:'actions'},bt('Garder',decider(true),'bouton contour petit'),bt('Masquer',decider(false),'bouton danger petit'),bt('Ouvrir',()=>c?.et==='paused'?message('Elle est masquée : personne ne la voit.'):discussion(c?x.id:x.post),'puce')));
    return el;
   }
+  // Un profil, un message privé, une annonce de savant. Du message, l'équipe ne lit que celui qu'on lui a signalé, jamais la conversation.
+  function plainte(x){
+   const nom=x.nom||'Compte supprimé',savant=x.quoi==='savant',note=h('input',{type:'text',maxlength:300,placeholder:'Ta décision, pour l’équipe','aria-label':'Ta décision, pour l’équipe'});
+   const noter=(garder,avant)=>async()=>{
+    const motif=note.value.trim();if(!garder&&motif.length<2){note.focus();return message('Écris d’abord ta décision en quelques mots.')}
+    if(avant&&!await avant(motif))return;
+    await lire('trancher',{quoi:x.quoi,id:x.id,garder,motif});await ote(el,garder?'Classé sans suite.':'Décision gardée.');
+   };
+   const suspendre=async()=>{if(!await o.confirmer('Suspendre ce compte ?',nom+' ne pourra plus entrer dans Tawfeex. Tu pourras rétablir l’accès dans la console.','Suspendre'))return false;if(!await o.api().setMemberRevoked(x.a,true))throw Error('Ce compte ne peut pas être suspendu.');return true};
+   const oter=async motif=>{if(!await o.confirmer('Retirer cette annonce ?','Elle quitte les annonces de savants. Son auteur lira ta décision.','Retirer'))return false;await o.api().review('listings',x.id,'revoked',motif);return true};
+   const el=h('article',{class:'feuille relire'},h('div',{class:'cote'},h('span',{class:'genre'},{membre:'Profil',message:'Message privé',savant:'Annonce de savant'}[x.quoi]),x.susp?h('span',{class:'genre fini'},'Déjà suspendu'):null,h('span',{class:'doux'},R.pluriel(x.n,'signalement'))),
+    x.a&&x.nom?bt([img(A.embleme(x.a,nom),'em'),h('b',{dir:'auto'},nom)],()=>t.profil(x.a),'rien auteur'):h('p',{class:'doux'},nom),x.t?texte('h3','',x.t):null,x.x?texte('p','',x.x):null,h('ul',{class:'motifs-lus'},x.motifs.map(y=>h('li',{},y))),note,
+    h('div',{class:'actions'},bt('Sans suite',noter(true),'bouton contour petit'),!o.gerant()?null:savant?bt('Retirer',noter(false,oter),'bouton danger petit',{'aria-label':'Retirer l’annonce'}):x.a&&x.nom&&!x.susp?bt('Suspendre',noter(false,suspendre),'bouton danger petit',{'aria-label':'Suspendre le compte'}):null,bt('Réglé',noter(false),'puce',{'aria-label':'C’est réglé'})),
+    o.gerant()?null:h('p',{class:'doux'},savant?'Retirer une annonce revient à un administrateur : laisse-la dans la file.':'Suspendre un compte revient à un administrateur : laisse-le dans la file.'));
+   return el;
+  }
   async function charger(){
-   const v=await lire('a-relire'),f=[...v.posts.map(x=>fiche('post',x)),...v.reponses.map(x=>fiche('reponse',x)),...v.repliques.map(x=>fiche('replique',x))];
+   const v=await lire('a-relire'),f=[...v.posts.map(x=>fiche('post',x)),...v.reponses.map(x=>fiche('reponse',x)),...v.repliques.map(x=>fiche('replique',x)),...v.autres.map(plainte)];
    l.replaceChildren(...(f.length?f:[rienIci('bouclier','Rien à relire','Personne n’a signalé de contenu.')]));
   }
   p.el.append(entete('À relire'),l);p.rafraichir=()=>charger();ouvrir(p);l.append(...t.attentesLignes());charger().catch(x=>l.replaceChildren(panne(x,()=>charger())));return p;
