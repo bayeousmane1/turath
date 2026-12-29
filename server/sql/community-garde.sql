@@ -140,4 +140,6 @@ revoke all on turath_private.garde_plafonds,turath_private.garde_connexions,tura
  from public,anon,authenticated;
 revoke all on function turath_private.garde_cle(),turath_private.garde_pris(text,integer),turath_private.garde_passe(text,bigint),
  turath_private.garde_rend(jsonb,text) from public,anon,authenticated;
+-- Tawfeex a ses propres limites, et connaît la formule de Supabase en cours. S'il est déjà installé, les siennes reviennent avec celles-ci.
+do $$ begin if to_regprocedure('turath_private.tawfeex_limites()') is not null then perform turath_private.tawfeex_limites(); end if; end $$;
 commit;

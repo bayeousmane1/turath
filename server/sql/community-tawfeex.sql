@@ -30,12 +30,38 @@ alter table turath_private.tawfeex_reglages add column if not exists delai_jours
  add column if not exists fichiers_nombre integer not null default 0,add column if not exists fichiers_vus timestamptz,
  add column if not exists formule text not null default 'gratuite' check(formule in ('gratuite','pro')), -- celle de Supabase, dite depuis « Santé de Tawfeex »
  add column if not exists trafic_octets bigint not null default 5000000000, -- ce qu'elle laisse sortir de la base en un mois, tous services compris
- add column if not exists photos text not null default 'auto' check(photos in ('auto','doigt')); -- « doigt » : pour tout le monde, les photos attendent qu'on les touche
+ add column if not exists photos text not null default 'auto' check(photos in ('auto','doigt')), -- « doigt » : pour tout le monde, les photos attendent qu'on les touche
+ add column if not exists actifs integer not null default 0; -- les comptes actifs depuis trente jours, au dernier relevé
 insert into turath_private.tawfeex_reglages default values on conflict do nothing;
-insert into turath_private.garde_plafonds(quoi,un,tous,jours,garanti) values
- ('tawfeex-lu',150000000,3000000000,30,6000000), -- octets du fil, estimés après compression, soit 25 000 pages par connexion et par jour ; le reste du mois va aux Kamils, aux Dollu et aux wirds
- ('tawfeex-photos',500000000,5000000000,30,0) -- octets des photos, des voix et des vidéos : l'hébergeur les sert sans passer par la base, chaque appareil dit donc ce qu'il a reçu
-on conflict(quoi) do nothing;
+-- Ce que chaque formule de Supabase permet, par connexion et par jour, puis pour tous : la gratuite d'abord, la Pro ensuite. Une adresse partagée par tout un opérateur doit grandir avec le reste.
+-- tawfeex-lu : octets du fil, estimés après compression, soit 25 000 pages par connexion et par jour ; le reste du mois va aux Kamils, aux Dollu et aux wirds.
+-- tawfeex-photos : octets des photos, des voix et des vidéos. L'hébergeur les sert sans passer par la base, chaque appareil dit donc ce qu'il a reçu. Des milliers d'abonnés sont parfois
+-- derrière une seule adresse : elle peut en dire la moitié du mois en un jour, car ce qui n'est pas compté est quand même parti.
+create or replace function turath_private.tawfeex_parts() returns table(quoi text,un bigint,tous bigint,un_pro bigint,tous_pro bigint) language sql immutable set search_path='' as $$
+ values ('tawfeex-lu',150000000::bigint,3000000000::bigint,1500000000::bigint,120000000000::bigint),('tawfeex-photos',2500000000,5000000000,120000000000,240000000000),
+  ('dollu-lu',3500000000,3800000000,15000000000,60000000000),('wirds-lu',500000000,800000000,5000000000,20000000000),('etats-lu',300000000,1000000000,500000000,1500000000),
+  ('dollu-ecrit',100000000,200000000,500000000,2000000000),('kamil-parts',100000,500000,1000000,5000000),('lignes',40000,200000,400000,2000000),('appareils',30000,150000,300000,1500000),
+  ('kamil-new',200,5000,2000,50000),('dollu-new',150,3000,1500,30000),('seance-new',100,2000,1000,20000)
+$$;
+-- Passer d'une formule à l'autre : tout se relève, ou tout revient, d'un seul geste.
+create or replace function turath_private.tawfeex_formule(p_nom text) returns void language plpgsql volatile security definer set search_path='' as $$
+declare v_pro boolean:=p_nom='pro';
+begin
+ update turath_private.tawfeex_reglages set formule=p_nom,trafic_octets=case when v_pro then 250000000000 else 5000000000 end,
+  fichiers_octets=case when v_pro then 95000000000 else 950000000 end,membre_octets=case when v_pro then 500000000 else 60000000 end where seul;
+ if to_regclass('turath_private.garde_plafonds') is not null then
+  update turath_private.garde_plafonds l set un=case when v_pro then z.un_pro else z.un end,tous=case when v_pro then z.tous_pro else z.tous end from turath_private.tawfeex_parts() z where z.quoi=l.quoi;
+ end if;
+end $$;
+-- Les limites propres à Tawfeex. community-garde.sql appelle aussi cette fonction : quand les limites ont été retirées puis remises, celles-ci reviennent avec les autres, à la mesure de la formule en cours.
+create or replace function turath_private.tawfeex_limites() returns void language plpgsql volatile security definer set search_path='' as $$
+begin
+ if exists(select from turath_private.garde_plafonds g where g.quoi='tawfeex-lu') then return; end if;
+ insert into turath_private.garde_plafonds(quoi,un,tous,jours,garanti) select z.quoi,z.un,z.tous,30,case z.quoi when 'tawfeex-lu' then 6000000 else 0 end
+  from turath_private.tawfeex_parts() z where z.quoi like 'tawfeex-%' on conflict(quoi) do nothing;
+ if (select g.formule='pro' from turath_private.tawfeex_reglages g where g.seul) then perform turath_private.tawfeex_formule('pro'); end if;
+end $$;
+do $$ begin perform turath_private.tawfeex_limites(); end $$;
 
 -- Un texte sans accents, sans signes de transcription ni voyelles arabes : « khassaide » trouve « Khassaïdes », « القران » trouve « القرآن ».
 create or replace function turath_private.plat(t text) returns text language sql immutable parallel safe set search_path='' as $$
@@ -186,6 +212,7 @@ create table if not exists turath_private.tawfeex_membres(
  utiles integer not null default 0
 );
 create index if not exists tawfeex_membres_utiles on turath_private.tawfeex_membres(utiles desc) where utiles>0;
+create index if not exists tawfeex_exclus on turath_private.community_members(user_id) where revoked_at is not null;
 alter table turath_private.tawfeex_membres enable row level security;
 alter table turath_private.tawfeex_reglages enable row level security;
 alter table turath_private.forum_replies enable row level security;
@@ -205,10 +232,13 @@ create view turath_private.tawfeex_auteurs as
    or exists(select from turath_private.staff_roles s where s.user_id=a.user_id));
 create view turath_private.tawfeex_posts as
  select p.id,p.author,p.title,p.body,p.topic,p.locality,p.question,p.net,p.net+p.margin as total,p.don,p.net>0 or p.don as annonce,p.stock,p.state,p.comment,
-  p.etat,p.fond,p.medias,p.epingle,p.retouche,p.aimes,p.reponses,p.created,p.chaleur,p.texte,
+  p.etat,p.fond,
+  -- Une annonce retirée ne montre plus ses photos une fois sa dernière vente finie : elles sont effacées.
+  case when p.state<>'withdrawn' or exists(select from turath_private.market_orders o where o.post=p.id and o.state in ('requested','accepted','delivered')) then p.medias else '[]'::jsonb end as medias,
+  p.epingle,p.retouche,p.aimes,p.reponses,p.created,p.chaleur,p.texte,
   case when p.net>0 or p.don then coalesce(nullif(p.rayon,''),'livres') else '' end as rayon,a.nom,a.savant,
-  (a.ouvert and p.created>=(select s.public_since from turath_private.open_settings s where s.singleton))
-   or exists(select from turath_private.open_posts o where o.post=p.id) as ouvert
+  -- Qui réserve ses publications aux membres les ferme toutes, même celles qu'une version plus ancienne avait ouvertes une à une.
+  a.ouvert and (p.created>=(select s.public_since from turath_private.open_settings s where s.singleton) or exists(select from turath_private.open_posts o where o.post=p.id)) as ouvert
  from turath_private.market_posts p join turath_private.tawfeex_auteurs a on a.user_id=p.author;
 create view turath_private.tawfeex_reponses as
  select b.id,b.post,b.author,b.body,b.citation,b.created,b.chosen,b.utiles,b.medias,a.nom,a.savant,
@@ -229,9 +259,16 @@ begin
   from turath_private.market_posts q where q.id=p_post) n
  where p.id=p_post and (p.aimes,p.reponses,p.echos) is distinct from (n.aimes::int,n.reponses::int,(n.aimes+2*n.gardes+3*n.gens)::int);
 end $$;
-create or replace function turath_private.tawfeex_merite(p_qui uuid) returns void language sql security definer set search_path='' as $$
- insert into turath_private.tawfeex_membres as t(qui,utiles) select c.user_id,(select coalesce(sum(b.utiles),0) from turath_private.forum_answers b where b.author=p_qui and not b.hidden)
-  from public.community_profiles c where c.user_id=p_qui on conflict(qui) do update set utiles=excluded.utiles where t.utiles<>excluded.utiles
+create or replace function turath_private.tawfeex_merite(p_qui uuid) returns void language plpgsql security definer set search_path='' as $$
+begin
+ -- Sa ligne d'abord, la somme ensuite : deux mercis au même instant comptent tous les deux.
+ insert into turath_private.tawfeex_membres(qui) select c.user_id from public.community_profiles c where c.user_id=p_qui on conflict do nothing;
+ perform from turath_private.tawfeex_membres m where m.qui=p_qui for update;
+ update turath_private.tawfeex_membres m set utiles=n.n from (select coalesce(sum(b.utiles),0)::integer as n from turath_private.forum_answers b where b.author=p_qui and not b.hidden) n where m.qui=p_qui and m.utiles<>n.n;
+end $$;
+-- Les abonnés d'une personne, sans les membres exclus.
+create or replace function turath_private.tawfeex_abonnes(p_qui uuid) returns bigint language sql stable security definer set search_path='' as $$
+ select count(*) from turath_private.forum_follows f where f.author=p_qui and not exists(select from turath_private.community_members m where m.user_id=f.actor and m.revoked_at is not null)
 $$;
 create or replace function turath_private.tawfeex_avertir(p_pour uuid,p_sorte text,p_objet uuid,p_post uuid,p_acteur uuid) returns void
 language sql security definer set search_path='' as $$
@@ -322,6 +359,21 @@ begin
  end if;
  return null;
 end $$;
+-- Une réservation change d'étape, dans cette version de l'application ou dans une plus ancienne qui ne connaît que les étapes : la relance repart de zéro,
+-- la raison de l'étape d'avant ne reste pas accrochée à la suivante, et l'on sait toujours qui a annulé.
+create or replace function turath_private.tawfeex_etape() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if new.state<>old.state then
+  new.rappel:=null;
+  if (new.mot,new.motif) is not distinct from (old.mot,old.motif) then new.mot:=''; new.motif:=''; end if;
+  if new.state='cancelled' and new.mot='' then
+   new.mot:=case when auth.uid()=new.buyer then 'acheteur' when auth.uid()=(select p.author from turath_private.market_posts p where p.id=new.post) then 'vendeur' else '' end;
+  end if;
+ end if;
+ return new;
+end $$;
+drop trigger if exists tawfeex_etape on turath_private.market_orders;
+create trigger tawfeex_etape before update of state on turath_private.market_orders for each row execute function turath_private.tawfeex_etape();
 do $$ declare t text; quand text; v_suivi boolean:=true; begin
  for t,quand in values ('market_reactions','insert or delete'),('forum_answers','insert or delete or update of hidden,suspendue,chosen'),
   ('forum_votes','insert or delete'),('forum_replies','insert'),('forum_follows','insert'),('answer_requests','insert'),
@@ -368,8 +420,6 @@ create policy tawfeex_deposer on storage.objects for insert to authenticated wit
  and split_part(name,'/',1)=(select auth.uid())::text and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(webp|jpg|webm|m4a|mp4)$' and (select turath_private.tawfeex_depot()));
 create policy tawfeex_retrouver on storage.objects for select to authenticated using(bucket_id='tawfeex'
  and (split_part(name,'/',1)=(select auth.uid())::text or (select turath_private.can_moderate())));
-create policy tawfeex_effacer on storage.objects for delete to authenticated using(bucket_id='tawfeex'
- and (split_part(name,'/',1)=(select auth.uid())::text or (select turath_private.can_moderate())));
 
 -- Ce qui est joint : i, une photo (p petite, g grande) ; v, une voix (s secondes, o l'onde) ; f, une vidéo (a son image fixe).
 -- Seuls les fichiers réellement déposés par l'auteur sont acceptés, et seuls les champs connus sont gardés.
@@ -398,12 +448,18 @@ end $$;
 create or replace function turath_private.tawfeex_fichiers(p jsonb) returns jsonb language sql immutable set search_path='' as $$
  select coalesce(jsonb_agg(f),'[]') from jsonb_array_elements(p) e cross join lateral unnest(array[e->>'p',e->>'g',e->>'a']) f where f is not null
 $$;
--- Les fichiers qui servent encore. Une annonce retirée garde ses photos tant qu'une réservation est en cours ; une réponse suit sa publication.
+-- Les fichiers qui servent encore. Une annonce retirée garde ses photos tant qu'une réservation est en cours ; une réponse suit sa publication, mais si quelqu'un l'a signalée elle attend d'abord l'équipe.
 create or replace view turath_private.tawfeex_utiles as
  select z.author,f.nom from turath_private.market_posts z cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(z.medias)) f(nom) where z.medias<>'[]'::jsonb
    and (z.state<>'withdrawn' or exists(select from turath_private.market_orders o where o.post=z.id and o.state in ('requested','accepted','delivered')))
  union all select b.author,f.nom from turath_private.forum_answers b cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(b.medias)) f(nom) where b.medias<>'[]'::jsonb
-   and (not b.hidden or b.suspendue) and exists(select from turath_private.market_posts z where z.id=b.post and z.state<>'withdrawn');
+   and (not b.hidden or b.suspendue) and (exists(select from turath_private.market_posts z where z.id=b.post and z.state<>'withdrawn') or exists(select from turath_private.forum_flags s where s.answer=b.id));
+-- Un fichier encore montré ne s'efface pas, même demandé par erreur.
+create or replace function turath_private.tawfeex_montre(p_nom text) returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select from turath_private.tawfeex_utiles t where t.author=case when p_nom ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/' then split_part(p_nom,'/',1)::uuid end and t.nom=p_nom)
+$$;
+create policy tawfeex_effacer on storage.objects for delete to authenticated using(bucket_id='tawfeex'
+ and (split_part(name,'/',1)=(select auth.uid())::text or (select turath_private.can_moderate())) and not turath_private.tawfeex_montre(name));
 -- Parmi ces fichiers, ceux que plus rien ne montre : les seuls qu'on efface.
 create or replace function turath_private.tawfeex_libres(p jsonb,u uuid) returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(f),'[]') from jsonb_array_elements_text(p) f where not exists(select from turath_private.tawfeex_utiles t where t.author=u and t.nom=f)
@@ -415,21 +471,31 @@ create or replace function turath_private.tawfeex_inutiles(u uuid) returns jsonb
  select coalesce(jsonb_agg(q.name),'[]') from (select o.name from storage.objects o where o.bucket_id='tawfeex' and o.name collate "C">=u||'/' and o.name collate "C"<u||'0' and o.created_at<now()-interval '1 day'
    and not exists(select from utiles where utiles.nom=o.name) order by o.created_at limit 100) q
 $$;
--- La place prise par tous les fichiers se relève de temps en temps, d'autant moins souvent qu'ils sont nombreux : les additionner un par un à chaque dépôt finirait par faire attendre tout le monde.
+-- Les comptes actifs depuis trente jours, comme l'hébergeur les compte : une session qui a servi, ou une connexion, même refermée depuis.
+create or replace function turath_private.tawfeex_actifs() returns integer language plpgsql stable security definer set search_path='' as $$
+declare v integer;
+begin
+ if to_regclass('auth.sessions') is null then select count(*) into v from auth.users where last_sign_in_at>now()-interval '30 days'; return v; end if;
+ execute 'select count(*) from auth.users u where u.last_sign_in_at>now()-interval ''30 days'' or u.id in (select s.user_id from auth.sessions s where greatest(s.created_at,s.refreshed_at::timestamptz)>now()-interval ''30 days'')' into v;
+ return v;
+end $$;
+-- La place prise par tous les fichiers et le nombre de comptes actifs se relèvent de temps en temps, d'autant moins souvent qu'ils sont nombreux : les compter un par un à chaque dépôt finirait par faire attendre tout le monde.
 create or replace function turath_private.tawfeex_relever() returns void language plpgsql volatile security definer set search_path='' as $$
 begin
- perform from turath_private.tawfeex_reglages g where g.seul and (g.fichiers_vus is null or g.fichiers_vus<now()-make_interval(mins=>10+least(g.fichiers_nombre/1000,1400))) for update skip locked;
+ perform from turath_private.tawfeex_reglages g where g.seul and (g.fichiers_vus is null or g.fichiers_vus<now()-make_interval(mins=>10+least(greatest(g.fichiers_nombre,g.actifs)/1000,1400))) for update skip locked;
  if found then
-  update turath_private.tawfeex_reglages g set fichiers_pris=q.octets,fichiers_nombre=q.n,fichiers_vus=now()
+  update turath_private.tawfeex_reglages g set fichiers_pris=q.octets,fichiers_nombre=q.n,fichiers_vus=now(),actifs=turath_private.tawfeex_actifs()
    from (select count(*)::integer as n,coalesce(sum((o.metadata->>'size')::bigint),0) as octets from storage.objects o where o.bucket_id='tawfeex') q where g.seul;
  end if;
 end $$;
 -- Une demande restée sans réponse : la personne attendue est relancée après deux jours ; après le délai, l'article revient en vente et les deux sont prévenus.
+-- Le délai ne tombe jamais sur quelqu'un qui n'a pas été relancé : une demande plus vieille que Tawfeex, ou oubliée pendant que personne n'ouvrait l'application, garde trois jours après sa relance.
 -- Personne n'a besoin de s'en occuper : chaque membre qui ouvre Tawfeex fait avancer les plus anciennes.
 create or replace function turath_private.tawfeex_delais() returns void language plpgsql volatile security definer set search_path='' as $$
 declare o record; v_jours integer:=(select g.delai_jours from turath_private.tawfeex_reglages g where g.seul);
 begin
- for o in select z.id,z.post from turath_private.market_orders z where z.state='requested' and z.created<now()-make_interval(days=>v_jours) order by z.created limit 20 loop
+ for o in select z.id,z.post from turath_private.market_orders z where z.state='requested' and z.created<now()-make_interval(days=>v_jours)
+   and z.rappel<now()-make_interval(days=>v_jours-2) order by z.created limit 20 loop
   -- Une annonce qu'un autre geste tient en ce moment attend le passage suivant.
   perform from turath_private.market_posts where id=o.post for update skip locked;
   if found then
@@ -456,7 +522,7 @@ create or replace function turath_private.tawfeex_cartes(p_ids uuid[],u uuid,p_b
   'x',nullif(case when p_entier then p.body else left(p.body,360) end,''),'lg',nullif(not p_entier and length(p.body)>360,false),
   's',nullif(p.topic,''),'v',nullif(p.locality,''),'r',nullif(p.rayon,''),'e',nullif(p.etat,''),'px',nullif(p.total,0),'dn',nullif(p.don,false),
   'st',case when p.annonce then p.stock end,'f',nullif(p.fond,0),'m',nullif(p.medias,'[]'::jsonb),
-  'am',case when u is not null and p.medias='[]'::jsonb then (select jsonb_array_length(x.files) from turath_private.market_media x where x.post=p.id) end,
+  'am',case when u is not null then (select jsonb_array_length(x.files) from turath_private.market_media x where x.post=p.id) end,
   'le',extract(epoch from p.created)::bigint,'mo',nullif(p.retouche is not null,false),'j',nullif(p.aimes,0),'n',nullif(p.reponses,0),
   'ep',nullif(coalesce(p.epingle>now(),false),false),
   'jm',nullif(exists(select from turath_private.market_reactions r where r.post=p.id and r.actor=u and r.kind='like'),false),
@@ -489,39 +555,49 @@ $$;
 -- px ce que paie l'acheteur · nt ce que reçoit le vendeur, pour lui seul · et l'étape · mot co pourquoi · toi c'est à moi d'agir · rap déjà relancée · j les jours qui restent pour répondre · ec on peut s'écrire · av l'avis laissé
 create or replace function turath_private.tawfeex_commandes(p_ids uuid[],u uuid) returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',o.id,'post',p.id,'t',coalesce(nullif(p.title,''),left(p.body,80)),'r',case when p.rayon='' then 'livres' else p.rayon end,
-   'p',(select e from jsonb_array_elements(p.medias) e where e->>'t' in ('i','f') limit 1),'ps',nullif(p.state,'published'),
+   'p',case when p.state<>'withdrawn' or exists(select from turath_private.market_orders x where x.post=p.id and x.state in ('requested','accepted','delivered')) then (select e from jsonb_array_elements(p.medias) e where e->>'t' in ('i','f') limit 1) end,'ps',nullif(p.state,'published'),
    'vd',nullif(p.author=u,false),'a',w.autre,'nom',c.display_name,'px',nullif(o.net+o.margin,0),'dn',nullif(o.net=0,false),'nt',case when p.author=u then nullif(o.net,0) end,
    'et',o.state,'mot',nullif(o.mot,''),'co',nullif(o.motif,''),'le',extract(epoch from o.created)::bigint,'ch',extract(epoch from o.changed)::bigint,
    'toi',nullif(case when p.author=u then o.state in ('requested','accepted') else o.state='delivered' end,false),'rap',nullif(o.rappel is not null and o.state in ('requested','delivered'),false),
-   'j',case when o.state='requested' then greatest(0,ceil(extract(epoch from o.created+make_interval(days=>(select g.delai_jours from turath_private.tawfeex_reglages g where g.seul))-now())/86400))::integer end,
+   'j',case when o.state='requested' then greatest(0,ceil(extract(epoch from greatest(o.created+make_interval(days=>g.delai_jours),coalesce(o.rappel,now())+make_interval(days=>g.delai_jours-2))-now())/86400))::integer end,
    'ec',nullif(turath_private.can_contact(w.autre),false),
    'av',(select jsonb_build_object('n',v.stars,'x',v.body) from turath_private.market_reviews v where v.order_id=o.id))) order by i.n),'[]')
  from unnest(p_ids) with ordinality i(id,n) join turath_private.market_orders o on o.id=i.id join turath_private.market_posts p on p.id=o.post and u in (o.buyer,p.author)
-  cross join lateral (select case when p.author=u then o.buyer else p.author end as autre) w left join public.community_profiles c on c.user_id=w.autre
+  cross join (select z.delai_jours from turath_private.tawfeex_reglages z where z.seul) g cross join lateral (select case when p.author=u then o.buyer else p.author end as autre) w left join public.community_profiles c on c.user_id=w.autre
 $$;
--- Les avis qui parlent encore de quelque chose : un j'aime retiré, une réponse effacée ou une personne bloquée n'en laissent pas. « qui » est quelqu'un de toujours là.
--- La pastille et la page Activité passent toutes deux par ici : elles disent toujours le même nombre.
+-- Les avis qui parlent encore de quelque chose : un j'aime retiré, une réponse effacée ou une personne bloquée n'en laissent pas, ni une publication qu'on ne peut plus ouvrir.
+-- « qui » est quelqu'un de toujours là : la dernière personne qui a fait le geste, sinon la plus récente des autres, et alors à sa date à elle : ce qu'on avait déjà vu ne redevient pas nouveau.
+-- Une vente garde le nom de l'autre, même exclu depuis. La pastille et la page Activité passent toutes deux par ici : elles disent toujours le même nombre.
 create or replace function turath_private.tawfeex_avis_de(u uuid,p_bloques uuid[],p_depuis timestamptz,p_max integer)
 returns table(sorte text,objet uuid,post uuid,qui uuid,le timestamptz) language sql stable security definer set search_path='' as $$
- select t.sorte,t.objet,t.post,w.qui,t.le from turath_private.tawfeex_avis t left join turath_private.market_posts p on p.id=t.post
-  cross join lateral (select case t.sorte
-   when 'aime' then (select r.actor from turath_private.market_reactions r where r.post=t.objet and r.kind='like' and r.actor<>u and r.actor<>all(p_bloques)
-     order by (r.actor is not distinct from t.acteur) desc,r.le desc,r.actor limit 1)
-   when 'reponse' then (select b.author from turath_private.tawfeex_reponses b where b.post=t.objet and b.author<>u and b.author<>all(p_bloques)
-     order by (b.author is not distinct from t.acteur) desc,b.created desc,b.id limit 1)
-   when 'utile' then (select v.actor from turath_private.forum_votes v join turath_private.forum_answers b on b.id=v.answer and not b.hidden where v.answer=t.objet and v.actor<>all(p_bloques)
-     order by (v.actor is not distinct from t.acteur) desc,v.le desc,v.actor limit 1)
-   when 'suivi' then (select f.actor from turath_private.forum_follows f where f.author=u and f.actor<>all(p_bloques) order by (f.actor is not distinct from t.acteur) desc,f.le desc,f.actor limit 1)
-   when 'replique' then (select r.author from turath_private.forum_replies r join turath_private.forum_answers b on b.id=r.answer and not b.hidden
-     where r.answer=t.objet and not r.hidden and not r.suspendue and r.author<>u and r.author<>all(p_bloques) order by (r.author is not distinct from t.acteur) desc,r.created desc,r.id limit 1)
-   when 'choisie' then (select p.author from turath_private.forum_answers b where b.id=t.objet and b.chosen and not b.hidden and p.author<>all(p_bloques))
-   when 'relecture' then null else (select t.acteur where t.acteur<>all(p_bloques)) end as qui) w
- where t.pour=u and (p_depuis is null or t.le>p_depuis) and case t.sorte
-   when 'relecture' then case when t.objet=t.post then p.author=u and p.state<>'withdrawn' else p.state='published' end
-   when 'commande' then w.qui is not null and exists(select from turath_private.market_orders o where o.id=t.objet)
-   when 'note' then w.qui is not null and exists(select from turath_private.market_reviews v where v.order_id=t.objet)
-   else w.qui is not null and (t.post is null or p.state='published' or (p.author=u and p.state<>'withdrawn')) end
- order by t.le desc,t.objet limit p_max
+ select t.sorte,t.objet,t.post,q.qui,q.le from turath_private.tawfeex_avis t left join turath_private.market_posts p on p.id=t.post
+  -- La dernière personne, si elle est toujours là et n'a pas repris son geste.
+  cross join lateral (select t.acteur<>all(p_bloques) and (t.sorte in ('commande','note') or exists(select from turath_private.tawfeex_auteurs a where a.user_id=t.acteur)) and case t.sorte
+    when 'aime' then exists(select from turath_private.market_reactions r where r.post=t.objet and r.actor=t.acteur and r.kind='like')
+    when 'reponse' then exists(select from turath_private.forum_answers b where b.post=t.objet and b.author=t.acteur and not b.hidden)
+    when 'utile' then exists(select from turath_private.forum_votes v join turath_private.forum_answers b on b.id=v.answer and not b.hidden where v.answer=t.objet and v.actor=t.acteur)
+    when 'suivi' then exists(select from turath_private.forum_follows f where f.author=u and f.actor=t.acteur)
+    when 'replique' then exists(select from turath_private.forum_replies r join turath_private.forum_answers b on b.id=r.answer and not b.hidden where r.answer=t.objet and r.author=t.acteur and not r.hidden and not r.suspendue)
+    when 'choisie' then exists(select from turath_private.forum_answers b where b.id=t.objet and b.chosen and not b.hidden)
+    else t.sorte<>'relecture' end as oui) l
+  -- Sinon, quelqu'un d'autre.
+  left join lateral (select z.qui,z.le from (
+    (select r.actor as qui,r.le from turath_private.market_reactions r where t.sorte='aime' and l.oui is not true and r.post=t.objet and r.kind='like' order by r.le desc,r.actor limit 50)
+    union all (select b.author,b.created from turath_private.forum_answers b where t.sorte='reponse' and l.oui is not true and b.post=t.objet and not b.hidden order by b.created desc,b.author limit 50)
+    union all (select v.actor,v.le from turath_private.forum_votes v join turath_private.forum_answers b on b.id=v.answer and not b.hidden where t.sorte='utile' and l.oui is not true and v.answer=t.objet order by v.le desc,v.actor limit 50)
+    union all (select f.actor,f.le from turath_private.forum_follows f where t.sorte='suivi' and l.oui is not true and f.author=u order by f.le desc,f.actor limit 50)
+    union all (select r.author,r.created from turath_private.forum_replies r join turath_private.forum_answers b on b.id=r.answer and not b.hidden
+      where t.sorte='replique' and l.oui is not true and r.answer=t.objet and not r.hidden and not r.suspendue order by r.created desc,r.author limit 50)) z
+   where z.qui<>u and z.qui<>all(p_bloques) and exists(select from turath_private.tawfeex_auteurs a where a.user_id=z.qui) order by z.le desc,z.qui limit 1) w on true
+  cross join lateral (select case when l.oui then t.acteur else w.qui end as qui,case when l.oui or t.sorte='relecture' then t.le else least(w.le,t.le) end as le) q
+  -- Ce que cette personne peut ouvrir : ce qu'elle a publié, et ce que publient ceux qui sont toujours là et qu'aucun blocage ne sépare d'elle.
+  cross join lateral (select case when p.author=u then p.state<>'withdrawn' else p.state='published' and p.author<>all(p_bloques) and exists(select from turath_private.tawfeex_auteurs a where a.user_id=p.author) end as oui) y
+ where t.pour=u and (p_depuis is null or t.le>p_depuis and q.le>p_depuis) and case t.sorte
+   when 'relecture' then y.oui and (t.objet<>t.post or p.author=u)
+   when 'commande' then q.qui is not null and exists(select from turath_private.market_orders o where o.id=t.objet)
+   when 'note' then q.qui is not null and exists(select from turath_private.market_reviews v where v.order_id=t.objet)
+   else q.qui is not null and (t.post is null or y.oui) end
+ order by q.le desc,t.objet limit p_max
 $$;
 -- Rien ne correspond exactement : les publications récentes dont les mots ressemblent le plus à ceux qu'on a tapés. Un mot de moins de quatre lettres ressemble à tout : on ne devine rien.
 create or replace function turath_private.tawfeex_proches(p_q text,u uuid,p_bloques uuid[],p_annonces boolean,p_sujet text) returns uuid[] language sql stable security definer set search_path='' as $$
@@ -627,9 +703,9 @@ begin
    'apres',case when cardinality(v_ids)>v_n then (select jsonb_build_array(p.total,extract(epoch from p.created)::double precision,p.id) from turath_private.tawfeex_posts p where p.id=v_ids[v_n]) end);
  elsif p_action='un' then
   v_id:=(d->>'id')::uuid;
-  -- Une annonce retirée par son vendeur reste lisible pour qui l'a réservée.
+  -- Une annonce retirée par son vendeur reste lisible pour qui l'a réservée, sauf s'il a renoncé, si l'un a bloqué l'autre, ou si l'équipe l'avait arrêtée avant : sa raison y est alors restée.
   select * into v_ligne from turath_private.tawfeex_posts p where p.id=v_id and (p.author=u or (p.state='published' and (u is not null or p.ouvert) and p.author<>all(v_bloques))
-   or (p.state='withdrawn' and exists(select from turath_private.market_orders o where o.post=p.id and o.buyer=u)));
+   or (p.state='withdrawn' and p.comment='' and p.author<>all(v_bloques) and exists(select from turath_private.market_orders o where o.post=p.id and o.buyer=u and o.state<>'cancelled')));
   -- Sans compte, on apprend seulement qu'il faut se connecter : une publication réservée aux membres ne montre rien d'elle.
   if not found then return jsonb_build_object('absent',true,'membres',u is null and exists(select from turath_private.tawfeex_posts p where p.id=v_id and p.state='published')); end if;
   r:=case when v_ligne.state='published' or v_ligne.author=u then turath_private.tawfeex_lire('reponses',jsonb_build_object('id',v_id),u) else '{"reponses":[]}' end
@@ -715,16 +791,16 @@ begin
   -- Les sujets dont on parle en ce moment : ceux des deux mille dernières publications.
   return coalesce((select jsonb_agg(jsonb_build_object('s',q.topic,'n',q.n) order by q.n desc,q.topic) from (
    select p.topic,count(*) as n from turath_private.tawfeex_posts p where p.id in (select z.id from turath_private.market_posts z where z.state='published' order by z.created desc limit 2000)
-     and p.topic<>'' and p.created>now()-interval '90 days' and (u is not null or p.ouvert) group by p.topic order by n desc,p.topic limit 12) q),'[]');
+     and p.topic<>'' and p.created>now()-interval '90 days' and (u is not null or p.ouvert) and p.author<>all(v_bloques) group by p.topic order by n desc,p.topic limit 12) q),'[]');
  elsif p_action='profil' then
   v_id:=(d->>'id')::uuid;
   if v_id=any(v_bloques) and not exists(select from public.community_blocks where blocker_id=u and blocked_id=v_id) then return '{"absent":true}'; end if;
   select jsonb_strip_nulls(jsonb_build_object('id',a.user_id,'nom',a.nom,'sv',nullif(a.savant,false),'depuis',to_char(a.depuis,'YYYY-MM'),
-    'bio',case when u is not null and (a.annuaire or a.user_id=u) then nullif(a.bio,'') end,'langues',case when u is not null then to_jsonb(a.languages) end,
+    'bio',case when u is not null and (a.annuaire or a.user_id=u) then nullif(a.bio,'') end,'langues',case when u is not null and (a.annuaire or a.user_id=u) then to_jsonb(a.languages) end,
     'q',s.q,'p',s.p,'an',s.an,'rp',(select count(*) from turath_private.tawfeex_reponses b join turath_private.tawfeex_posts z on z.id=b.post
       where b.author=a.user_id and z.state='published' and (u is not null or (b.ouvert and z.ouvert))),
     'ut',coalesce((select n.utiles from turath_private.tawfeex_membres n where n.qui=a.user_id),0),
-    'ab',(select count(*) from turath_private.forum_follows f where f.author=a.user_id),
+    'ab',turath_private.tawfeex_abonnes(a.user_id),
     'nv',(select count(*) from turath_private.market_reviews w where w.seller=a.user_id),'note',(select round(avg(w.stars),1) from turath_private.market_reviews w where w.seller=a.user_id),
     'sm',nullif(exists(select from turath_private.forum_follows f where f.actor=u and f.author=a.user_id),false),
     'ecrire',nullif(u is not null and a.user_id<>u and a.annuaire and a.user_id<>all(v_bloques),false),
@@ -777,7 +853,7 @@ begin
    'avis',coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('o',q.sorte,'id',q.objet,'post',q.post,'a',q.qui,'nom',c.display_name,
      't',left(coalesce(nullif(p.title,''),nullif(p.body,'')),120),'k',case when p.question then 'q' when p.net>0 or p.don then 'a' when p.id is not null then 'p' end,
      'le',extract(epoch from q.le)::bigint,
-     'n',case q.sorte when 'aime' then p.aimes when 'reponse' then p.reponses when 'suivi' then (select count(*) from turath_private.forum_follows f where f.author=u)
+     'n',case q.sorte when 'aime' then p.aimes when 'reponse' then p.reponses when 'suivi' then turath_private.tawfeex_abonnes(u)
        when 'utile' then b.utiles when 'note' then (select w.stars from turath_private.market_reviews w where w.order_id=q.objet) end,
      'et',case q.sorte when 'commande' then o.state when 'relecture' then case when q.objet=q.post then p.state when coalesce(b.suspendue,z.suspendue) then 'paused' when coalesce(b.hidden,z.hidden) then 'rejected' else 'published' end end,
      'su',case when q.sorte='relecture' then case when q.objet=q.post then 'post' when b.id is not null then 'reponse' else 'replique' end end,
@@ -804,9 +880,10 @@ begin
   return (select jsonb_build_object('policy',g.policy,'bp',g.basis_points,'ouvert',not exists(select from turath_private.closed_authors where user_id=u),
     'publiees',(select count(*) from turath_private.market_posts where author=u and state='published'),
     'attente',(select count(*) from turath_private.market_posts where author=u and state in ('pending','offer','paused','rejected')),
-    'gardees',(select count(*) from turath_private.market_reactions where actor=u and kind='save'),
-    'suivis',(select count(*) from turath_private.forum_follows where actor=u),
-    'abonnes',(select count(*) from turath_private.forum_follows where author=u),
+    -- Les mêmes que dans les listes : ni ce qui a été retiré ou masqué, ni les personnes qui ne sont plus là.
+    'gardees',(select count(*) from turath_private.market_reactions x join turath_private.tawfeex_posts p on p.id=x.post where x.actor=u and x.kind='save' and p.state='published' and p.author<>all(v_bloques)),
+    'suivis',(select count(*) from turath_private.forum_follows f join turath_private.tawfeex_auteurs a on a.user_id=f.author where f.actor=u and f.author<>all(v_bloques)),
+    'abonnes',turath_private.tawfeex_abonnes(u),
     'commandes',q.n,'a_toi',q.toi,
     'octets',(select coalesce(sum((o.metadata->>'size')::bigint),0) from storage.objects o where o.bucket_id='tawfeex' and o.name collate "C">=u||'/' and o.name collate "C"<u||'0'),
     'octets_max',(select s.membre_octets from turath_private.tawfeex_reglages s where s.seul)) from turath_private.forum_rules g cross join (
@@ -867,7 +944,8 @@ begin
   v_marge:=case when p_action='modifier' and v_net=p.net and not d ? 'px' then p.margin else round(v_net::numeric*g.basis_points/10000)::integer end;
   if v_net>0 and d ? 'px' and (d->>'total')::integer is distinct from v_net+v_marge then raise exception 'prix' using errcode='P0001'; end if;
   v_relire:=(g.policy='review' or (g.policy='notes' and v_k='a')) and not exists(select from turath_private.staff_roles r where r.user_id=u);
-  if p_action='publier' and (select count(*) from turath_private.market_posts where author=u and created>now()-interval '24 hours')>=20 then raise exception 'limite-jour' using errcode='P0001'; end if;
+  -- Les envois du jour se comptent dans le journal : une publication validée par l'équipe prend la date de sa mise en ligne, et n'use pas la journée de son auteur.
+  if p_action='publier' and (select count(*) from turath_private.market_log where actor=u and action='author_publish' and created>now()-interval '24 hours')>=20 then raise exception 'limite-jour' using errcode='P0001'; end if;
   v_m:=case when p_action='publier' or d ? 'm' then turath_private.tawfeex_joindre(d->'m',u,6) else p.medias end;
   if v_k='p' and turath_private.signes(v_t||v_x)<2 and v_m='[]'::jsonb then raise exception 'incomplet' using errcode='22023'; end if;
   if p_action='publier' then
@@ -895,7 +973,8 @@ begin
  elsif p_action='retirer' then
   select * into p from turath_private.market_posts where id=(d->>'id')::uuid and author=u and state<>'withdrawn' for update;
   if not found then raise insufficient_privilege; end if;
-  update turath_private.market_posts set state='withdrawn',epingle=null,changed=now() where id=p.id;
+  -- Ce que l'équipe avait arrêté garde sa raison : l'annonce ne se rouvre pas pour qui l'avait réservée.
+  update turath_private.market_posts set state='withdrawn',epingle=null,comment=case when p.state in ('paused','rejected') then coalesce(nullif(p.comment,''),'Arrêtée par l’équipe.') else '' end,changed=now() where id=p.id;
   return jsonb_build_object('effacer',turath_private.tawfeex_libres(turath_private.tawfeex_fichiers(p.medias),u));
  elsif p_action='suivre' then
   v_id:=(d->>'id')::uuid;
@@ -907,11 +986,16 @@ begin
   return to_jsonb(v_oui);
  elsif p_action='ouvrir' then
   -- Ses publications et ses réponses se lisent sans compte, ou seulement entre membres.
-  if v_oui then delete from turath_private.closed_authors where user_id=u; else insert into turath_private.closed_authors values(u) on conflict do nothing; end if;
+  if v_oui then delete from turath_private.closed_authors where user_id=u;
+  else
+   insert into turath_private.closed_authors values(u) on conflict do nothing;
+   -- Une version plus ancienne savait en ouvrir une à une : elles se ferment avec les autres, là aussi.
+   delete from turath_private.open_posts o using turath_private.market_posts z where z.id=o.post and z.author=u;
+  end if;
   return to_jsonb(v_oui);
  elsif p_action='commande' then
   -- Une réservation avance d'une étape. Le vendeur accepte, refuse, déclare la remise ou se corrige ; l'acheteur confirme, ou dit qu'il n'a rien reçu ; chacun peut annuler avant la remise.
-  -- Une annonce retirée n'arrête pas les ventes déjà commencées ; une annonce suspendue par l'équipe, si.
+  -- Une annonce retirée n'arrête pas les ventes déjà commencées, ni une annonce corrigée qui attend l'équipe ; une annonce que l'équipe a arrêtée, si.
   select o.post into v_id from turath_private.market_orders o join turath_private.market_posts z on z.id=o.post where o.id=(d->>'id')::uuid and u in (o.buyer,z.author);
   if v_id is null then raise insufficient_privilege; end if;
   select * into p from turath_private.market_posts where id=v_id for update;
@@ -924,7 +1008,7 @@ begin
   if c.state=v_etat then return turath_private.tawfeex_commandes(array[c.id],u)->0; end if; -- déjà fait : la réponse s'était perdue, ou deux appuis
   if not (case v_faire when 'accepter' then c.state='requested' when 'refuser' then c.state='requested' when 'annuler' then c.state in ('requested','accepted') when 'remettre' then c.state='accepted'
    else c.state='delivered' end) then raise exception 'etape' using errcode='P0001'; end if;
-  if v_faire in ('accepter','remettre') and p.state not in ('published','withdrawn') then raise exception 'suspendue' using errcode='P0001'; end if;
+  if v_faire in ('accepter','remettre') and p.state in ('paused','rejected') then raise exception 'suspendue' using errcode='P0001'; end if;
   if v_faire='accepter' and not turath_private.can_contact(c.buyer) then raise insufficient_privilege; end if;
   update turath_private.market_orders set state=v_etat,mot=case v_faire when 'refuser' then 'vendeur' when 'annuler' then case when v_vend then 'vendeur' else 'acheteur' end when 'pas-recu' then 'pas-recu' when 'corriger' then 'corrige' else '' end,
    motif=case when v_faire in ('refuser','annuler','pas-recu') then left(v_motif,120) else '' end,rappel=null,changed=now() where id=c.id;
@@ -977,8 +1061,16 @@ begin
   if turath_private.signes(v_x)<2 and v_m='[]'::jsonb then raise exception 'incomplet' using errcode='22023'; end if;
   -- Le même envoi arrivé deux fois : une seule réponse, dans sa dernière version.
   if v_cle is not null then
-   update turath_private.forum_answers set body=v_x,citation=turath_private.texte_net(d->>'c'),medias=v_m where author=u and cle=v_cle and post=p.id and not hidden returning * into b;
-   if found then return turath_private.tawfeex_paroles(array[b.id],u,'{}')->0; end if;
+   select * into b from turath_private.forum_answers where author=u and cle=v_cle and post=p.id and (not hidden or suspendue) for update;
+   if found then
+    if b.hidden then raise exception 'relecture' using errcode='P0001'; end if;
+    if (v_x,turath_private.texte_net(d->>'c'),v_m) is distinct from (b.body,b.citation,b.medias) then
+     -- L'équipe avait gardé l'ancien texte, pas le nouveau : les signalements comptent de nouveau, à partir de zéro.
+     if b.verifie is not null then delete from turath_private.forum_flags where answer=b.id; end if;
+     update turath_private.forum_answers set body=v_x,citation=turath_private.texte_net(d->>'c'),medias=v_m,verifie=null where id=b.id;
+    end if;
+    return turath_private.tawfeex_paroles(array[b.id],u,'{}')->0;
+   end if;
   end if;
   if (select count(*) from turath_private.forum_answers where author=u and created>now()-interval '24 hours')>=60 then raise exception 'limite-jour' using errcode='P0001'; end if;
   insert into turath_private.forum_answers(post,author,body,citation,medias,cle) values(p.id,u,v_x,turath_private.texte_net(d->>'c'),v_m,v_cle) returning * into b;
@@ -986,7 +1078,13 @@ begin
  elsif p_action='repliquer' then
   if turath_private.signes(v_x)<1 then raise exception 'incomplet' using errcode='22023'; end if;
   v_id:=null;
-  if v_cle is not null then update turath_private.forum_replies set body=v_x where author=u and cle=v_cle and answer=b.id and not hidden returning id into v_id; end if;
+  if v_cle is not null then
+   select r.id,r.body is distinct from v_x,r.verifie is not null into v_id,v_neuf,v_relire from turath_private.forum_replies r where r.author=u and r.cle=v_cle and r.answer=b.id and not r.hidden for update;
+   if v_neuf then
+    if v_relire then delete from turath_private.forum_reply_flags where reply=v_id; end if;
+    update turath_private.forum_replies set body=v_x,verifie=null where id=v_id;
+   end if;
+  end if;
   if v_id is null then
    if (select count(*) from turath_private.forum_replies where author=u and created>now()-interval '24 hours')>=120 then raise exception 'limite-jour' using errcode='P0001'; end if;
    insert into turath_private.forum_replies(answer,author,body,cle) values(b.id,u,v_x,v_cle) returning id into v_id;
@@ -1027,7 +1125,7 @@ end $$;
 
 -- L'équipe : relire ce qui est signalé, valider, épingler, suivre la place et le trafic. Personne ne juge ses propres textes.
 create or replace function turath_private.tawfeex_regir(p_action text,d jsonb,u uuid) returns jsonb language plpgsql volatile security definer set search_path='' as $$
-declare v_id uuid:=(d->>'id')::uuid; v_garder boolean:=coalesce((d->>'garder')::boolean,false); v_motif text:=turath_private.texte_net(left(coalesce(d->>'motif',''),300)); v_auteur uuid; v_post uuid; v_actifs bigint; v_limites jsonb;
+declare v_id uuid:=(d->>'id')::uuid; v_garder boolean:=coalesce((d->>'garder')::boolean,false); v_motif text:=turath_private.texte_net(left(coalesce(d->>'motif',''),300)); v_auteur uuid; v_post uuid; v_limites jsonb;
  v_ligne turath_private.market_posts; v_marge integer; v_ids uuid[];
 begin
  if not turath_private.can_moderate() then raise insufficient_privilege; end if;
@@ -1107,14 +1205,11 @@ begin
   insert into turath_private.market_log(actor,post,action,amount) values(u,v_ligne.id,case when v_garder then 'approve' else 'reject' end,v_marge);
   return 'true';
  elsif p_action='sante' then
-  if to_regclass('auth.sessions') is not null then
-   execute 'select count(distinct user_id) from auth.sessions where greatest(created_at,refreshed_at::timestamptz)>now()-interval ''30 days''' into v_actifs;
-  else select count(*) into v_actifs from auth.users where last_sign_in_at>now()-interval '30 days'; end if;
   if to_regclass('turath_private.garde_etat') is not null then
    select jsonb_agg(jsonb_build_object('quoi',quoi,'pris',pris,'max',au_total,'periode',periode,'pc',pour_cent) order by pour_cent desc,quoi) into v_limites from turath_private.garde_etat;
   end if;
   return jsonb_build_object('comptes',(select count(*) from auth.users where deleted_at is null),'comptes_7j',(select count(*) from auth.users where deleted_at is null and created_at>now()-interval '7 days'),
-   'actifs_30j',v_actifs,'membres',(select count(*) from turath_private.community_members where revoked_at is null),
+   'actifs_30j',turath_private.tawfeex_actifs(),'membres',(select count(*) from turath_private.community_members where revoked_at is null),
    'publications',(select count(*) from turath_private.market_posts where state='published'),'publications_7j',(select count(*) from turath_private.market_posts where state='published' and created>now()-interval '7 days'),
    'reponses',(select count(*) from turath_private.forum_answers where not hidden),'reponses_7j',(select count(*) from turath_private.forum_answers where not hidden and created>now()-interval '7 days'),
    'base',pg_database_size(current_database()),
@@ -1127,19 +1222,7 @@ begin
   -- Le jour où TURÂTH paie Supabase, un seul geste relève toutes les limites, celles des Kamils, des Dollu, des séances et des wirds comprises. Et l'inverse.
   if coalesce(d->>'photos','auto') not in ('auto','doigt') or coalesce(d->>'nom','pro') not in ('gratuite','pro') or not (d ? 'photos' or d ? 'nom') then raise exception 'incomplet' using errcode='22023'; end if;
   update turath_private.tawfeex_reglages set photos=coalesce(d->>'photos',photos) where seul;
-  if d ? 'nom' then
-   v_garder:=d->>'nom'='pro';
-   update turath_private.tawfeex_reglages set formule=d->>'nom',trafic_octets=case when v_garder then 250000000000 else 5000000000 end,
-    fichiers_octets=case when v_garder then 95000000000 else 950000000 end,membre_octets=case when v_garder then 500000000 else 60000000 end where seul;
-   if to_regclass('turath_private.garde_plafonds') is not null then
-    -- Par connexion et pour tous : la formule gratuite, puis la formule Pro. Une adresse partagée par tout un opérateur doit grandir avec le reste.
-    update turath_private.garde_plafonds l set un=case when v_garder then z.un_pro else z.un end,tous=case when v_garder then z.tous_pro else z.tous end from (values
-     ('tawfeex-lu',150000000,3000000000,1500000000,120000000000),('tawfeex-photos',500000000,5000000000,10000000000,240000000000),('dollu-lu',3500000000,3800000000,15000000000,60000000000),
-     ('wirds-lu',500000000,800000000,5000000000,20000000000),('etats-lu',300000000,1000000000,500000000,1500000000),('dollu-ecrit',100000000,200000000,500000000,2000000000),
-     ('kamil-parts',100000,500000,1000000,5000000),('lignes',40000,200000,400000,2000000),('appareils',30000,150000,300000,1500000),
-     ('kamil-new',200,5000,2000,50000),('dollu-new',150,3000,1500,30000),('seance-new',100,2000,1000,20000)) z(quoi,un,tous,un_pro,tous_pro) where z.quoi=l.quoi;
-   end if;
-  end if;
+  if d ? 'nom' then perform turath_private.tawfeex_formule(d->>'nom'); end if;
   insert into turath_private.market_log(actor,action) values(u,case when d ? 'nom' then 'plan_'||(d->>'nom') else 'photos_'||(d->>'photos') end);
   return 'true';
  elsif p_action='orphelins' then
@@ -1174,11 +1257,11 @@ begin
  if to_regclass('turath_private.garde_totaux') is null then return 0; end if;
  return coalesce((select sum(t.n) from turath_private.garde_totaux t where t.quoi like '%-lu' and t.jour>(now() at time zone 'utc')::date-30),0);
 end $$;
--- Ce qui se remplit le plus, en pour cent de la formule : la base, les fichiers, tout ce que la base envoie, et chaque limite d'usage.
+-- Ce qui se remplit le plus, en pour cent de la formule : la base, les fichiers, les comptes actifs, le trafic, et chaque limite d'usage. La page de santé montre les mêmes.
 create or replace function turath_private.tawfeex_plein() returns integer language plpgsql stable security definer set search_path='' as $$
 declare v numeric;
 begin
- select greatest(pg_database_size(current_database())/case when g.formule='pro' then 8e9 else 5e8 end,g.fichiers_pris::numeric/g.fichiers_octets,turath_private.tawfeex_trafic()::numeric/g.trafic_octets) into v
+ select greatest(pg_database_size(current_database())/case when g.formule='pro' then 8e9 else 5e8 end,g.fichiers_pris::numeric/g.fichiers_octets,g.actifs/case when g.formule='pro' then 1e5 else 5e4 end,turath_private.tawfeex_trafic()::numeric/g.trafic_octets) into v
   from turath_private.tawfeex_reglages g where g.seul;
  if to_regclass('turath_private.garde_etat') is not null then v:=greatest(v,(select max(e.pour_cent)/100 from turath_private.garde_etat e)); end if;
  return round(100*v);
@@ -1204,8 +1287,10 @@ begin
  -- Un compte exclu, fermé ou sans adresse confirmée lit comme un visiteur, et n'agit pas.
  if u is not null and not (turath_private.is_member() and exists(select from auth.users where id=u and email_confirmed_at is not null and deleted_at is null and (banned_until is null or banned_until<=now()))) then u:=null; end if;
  if p_action in ('accueil','fil','marche','un','reponses','repliques','chercher','semblables','themes','profil','reponses-de','membres','bloques','pouls','activite','vu','commandes','moi') then
-  perform turath_private.tawfeex_recu(p_data->'recu');
-  return turath_private.tawfeex_rend(turath_private.tawfeex_lire(p_action,p_data,u));
+  v:=turath_private.tawfeex_rend(turath_private.tawfeex_lire(p_action,p_data,u));
+  -- Une lecture refusée ne compte pas les photos qu'elle annonce : l'appareil les redira avec la suivante.
+  if v->>'e' is distinct from 'busy' then perform turath_private.tawfeex_recu(p_data->'recu'); end if;
+  return v;
  end if;
  if u is null then raise insufficient_privilege; end if;
  if p_action in ('a-relire','trancher','epingler','a-valider','valider','sante','formule','orphelins') then v:=turath_private.tawfeex_regir(p_action,p_data,u);
@@ -1217,15 +1302,45 @@ begin
 end $$;
 create or replace function public.tawfeex(p_action text,p_data jsonb default '{}') returns jsonb language sql volatile security invoker set search_path='' as $$select turath_reader.tawfeex(p_action,p_data)$$;
 
+-- L'application déjà installée lit par ses propres fonctions, qui restent telles quelles, à deux détails près. L'annulation les remet comme avant.
+-- Elle ne sait montrer ni une photo ou une voix d'ici, ni un don : une ligne le dit à leur place. Et une publication corrigée après des signalements attend l'équipe, là aussi.
+create or replace function turath_private.tawfeex_avant(p_texte text,p_medias jsonb,p_don boolean,p_lieu text) returns text language sql immutable set search_path='' as $$
+ select concat_ws(E'\n\n',case when p_don then 'À donner'||coalesce(' · '||nullif(p_lieu,''),'')||'. Mets TURÂTH à jour pour le demander.' end,nullif(p_texte,''),
+  case when p_medias<>'[]'::jsonb then 'Photo, voix ou vidéo jointe : mets TURÂTH à jour pour la voir ou l’écouter.' end)
+$$;
+create or replace function turath_private.tawfeex_anciennes(p_avec boolean) returns void language plpgsql volatile set search_path='' as $$
+declare x record; v text;
+begin
+ for x in select * from (values
+   ('turath_private.forum(text,jsonb)','p.title,p.body,p.topic,p.question,p.locality','p.title,turath_private.tawfeex_avant(p.body,p.medias,p.don,p.locality) as body,p.topic,p.question,p.locality'),
+   ('turath_private.forum(text,jsonb)','b.author,b.body,b.created,b.citation','b.author,turath_private.tawfeex_avant(b.body,b.medias,false,null) as body,b.created,b.citation'),
+   ('turath_private.forum(text,jsonb)','or item.reviewed_by is not null','or (item.reviewed_by is not null or item.retouche is not null)'),
+   ('turath_private.market(text,jsonb)','p.title,p.body,p.locality,p.net','p.title,turath_private.tawfeex_avant(p.body,p.medias,p.don,p.locality) as body,p.locality,p.net'),
+   ('turath_reader.feed(timestamptz,uuid,text,text)','p.title,p.body,p.topic,p.question,p.created','p.title,turath_private.tawfeex_avant(p.body,p.medias,p.don,p.locality) as body,p.topic,p.question,p.created')) z(quoi,avant,apres) loop
+  v:=pg_get_functiondef(to_regprocedure(x.quoi));
+  if not p_avec then if strpos(v,x.apres)>0 then execute replace(v,x.apres,x.avant); end if;
+  elsif strpos(v,x.apres)=0 then
+   if coalesce(strpos(v,x.avant),0)=0 then raise exception 'Fonction inattendue : %',x.quoi; end if;
+   execute replace(v,x.avant,x.apres);
+  end if;
+ end loop;
+end $$;
+do $$ begin perform turath_private.tawfeex_anciennes(true); end $$;
+-- La raison d'une décision de l'équipe reste dans l'équipe : une ancienne règle la laissait lire à la personne qui avait signalé.
+drop policy if exists report_review_read on public.report_reviews;
+create policy report_review_read on public.report_reviews for select to authenticated using((select turath_private.can_moderate()));
+
 revoke all on turath_private.tawfeex_reglages,turath_private.forum_replies,turath_private.forum_reply_flags,turath_private.tawfeex_avis,turath_private.tawfeex_vu,turath_private.tawfeex_membres,
  turath_private.tawfeex_auteurs,turath_private.tawfeex_posts,turath_private.tawfeex_reponses,turath_private.tawfeex_utiles from public,anon,authenticated;
 revoke all on function turath_private.plat(text),turath_private.mots_rayon(text,text,boolean),turath_private.texte_net(text),turath_private.signes(text),turath_private.mots_cherches(text),
+ turath_private.tawfeex_parts(),turath_private.tawfeex_formule(text),turath_private.tawfeex_limites(),turath_private.tawfeex_abonnes(uuid),turath_private.tawfeex_etape(),turath_private.tawfeex_montre(text),turath_private.tawfeex_actifs(),
+ turath_private.tawfeex_avant(text,jsonb,boolean,text),turath_private.tawfeex_anciennes(boolean),
  turath_private.tawfeex_libres(jsonb,uuid),turath_private.tawfeex_inutiles(uuid),turath_private.tawfeex_relever(),turath_private.tawfeex_delais(),turath_private.tawfeex_commandes(uuid[],uuid),turath_private.tawfeex_avis_de(uuid,uuid[],timestamptz,integer),
  turath_private.tawfeex_proches(text,uuid,uuid[],boolean,text),turath_private.tawfeex_recompte(uuid),turath_private.tawfeex_merite(uuid),turath_private.tawfeex_avertir(uuid,text,uuid,uuid,uuid),turath_private.tawfeex_apres(),
  turath_private.tawfeex_depot(),turath_private.tawfeex_joindre(jsonb,uuid,integer),turath_private.tawfeex_fichiers(jsonb),turath_private.tawfeex_cartes(uuid[],uuid,uuid[],boolean),
  turath_private.tawfeex_paroles(uuid[],uuid,uuid[]),turath_private.tawfeex_plaintes(uuid),turath_private.tawfeex_a_faire(uuid),turath_private.tawfeex_lire(text,jsonb,uuid),turath_private.tawfeex_agir(text,jsonb,uuid),turath_private.tawfeex_regir(text,jsonb,uuid),
  turath_private.tawfeex_recu(jsonb),turath_private.tawfeex_au_doigt(),turath_private.tawfeex_trafic(),turath_private.tawfeex_plein(),turath_private.tawfeex_rend(jsonb),turath_reader.tawfeex(text,jsonb),public.tawfeex(text,jsonb) from public,anon,authenticated;
-grant execute on function turath_private.tawfeex_depot() to authenticated;
+grant execute on function turath_private.tawfeex_depot(),turath_private.tawfeex_montre(text) to authenticated;
 -- Un membre enregistre lui-même son profil : l'index des noms doit pouvoir calculer le sien. Cette fonction ne lit rien, elle enlève des accents.
 grant execute on function turath_private.plat(text) to authenticated,service_role;
 -- L'hébergeur relance sans fin une demande refusée avec le code 40001. Trois anciennes fonctions s'en servaient pour dire « le prix a changé » ou « recharge la page » : elles répondent maintenant tout de suite.
