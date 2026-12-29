@@ -139,12 +139,12 @@ export function poserMessages(t){
   const emoji=x=>x.length<40&&!/\d/.test(x)&&/\p{Extended_Pictographic}/u.test(x)&&/^[\p{Extended_Pictographic}\p{Emoji_Component}\s]+$/u.test(x);
   function bulle(m0){
    let m=m0;const {ref,titre,id}=R.relire(m.reference),cite=id||R.citee(m.body,o.partage),moiMeme=mien(m),avantLui=m.reply_to?s.m.get(m.reply_to):null;
-   const temps=h('time',{}),etat=h('div',{class:'mail-etat'}),el=h('article',{class:'bubble'+(moiMeme?' mine':'')+(emoji(m.body)?' emoji':'')},
+   const temps=h('time',{}),etat=h('span',{class:'mail-etat'}),souci=h('div',{class:'mail-souci',hidden:true}),el=h('article',{class:'bubble'+(moiMeme?' mine':'')+(emoji(m.body)?' emoji':'')},
     m.reply_to?bt(avantLui?bref(avantLui.body,140):'Un message plus ancien',()=>viser(m.reply_to),'quote',{dir:'auto','aria-label':'Voir le message d’origine'}):null,
     h('p',{class:'dit-message',dir:'auto',lang:R.arabe(m.body)?'ar':null},m.body),
     ref?h('p',{class:'ref',dir:'auto'},icone('source'),h('span',{},ref)):null,
     titre||cite?h(cite?'button':'p',{type:cite?'button':null,class:'lien-pub',dir:'auto'},icone('page'),h('span',{},titre||'Voir la publication'),cite?icone('droite'):null):null,
-    h('div',{class:'message-meta'},temps,bt(icone('points'),()=>gestes(),'rien plus',{'aria-label':'Options du message'})),etat);
+    h('div',{class:'message-meta'},temps,etat,bt(icone('points'),()=>gestes(),'rien plus',{'aria-label':'Options du message'})),souci);
    if(cite)el.querySelector('.lien-pub').addEventListener('click',e=>{e.stopPropagation();void t.discussion(cite)});
    el.addEventListener('click',e=>{if(!e.target.closest('button')&&!String(getSelection()||''))gestes()});
    function gestes(){
@@ -156,8 +156,9 @@ export function poserMessages(t){
    }
    el.maj=(x,suivi,quoi)=>{
     m=x;el.classList.toggle('suivi',suivi);el.classList.toggle('manque',quoi==='rate');temps.dateTime=m.created_at;temps.textContent=R.heure(m.created_at);
-    if(etat.dataset.quoi===(quoi||'')+(m.envoi?.pourquoi||''))return;etat.dataset.quoi=(quoi||'')+(m.envoi?.pourquoi||'');
-    etat.replaceChildren(...quoi==='rate'?[h('span',{},m.envoi.reseau?'Pas parti':m.envoi.pourquoi),bt('Réessayer',()=>void envoyer(s,m.envoi),'rien')]:quoi?[{lu:'Lu',envoye:'Envoyé',envoi:'Envoi…'}[quoi]]:[]);
+    const signe=(quoi||'')+(m.envoi?.pourquoi||'');if(el.dataset.quoi===signe)return;el.dataset.quoi=signe;
+    etat.textContent={lu:' · Lu',envoye:' · Envoyé',envoi:' · Envoi…'}[quoi]||'';souci.hidden=quoi!=='rate';
+    souci.replaceChildren(...quoi==='rate'?[h('span',{},m.envoi.reseau?'Pas parti':m.envoi.pourquoi),bt('Réessayer',()=>void envoyer(s,m.envoi),'rien')]:[]);
    };
    return el;
   }
@@ -190,7 +191,7 @@ export function poserMessages(t){
    const d=ordre(s).filter(m=>!mien(m)).at(-1),avantLui=s.vu;if(!d||s.vu===d.id)return;s.vu=d.id;
    try{
     const n=Number(await api().markThreadRead(s.fil,d.id))||0,f=filDe(s);if(f)f.unread=0;s.nouveaux=0;
-    if(n){connu=Math.max(0,connu-n);t.compter({...t.compte(),m:connu})}peindreListe();
+    if(n){connu=Math.max(0,connu-n);void t.battre()}peindreListe();
    }catch{s.vu=avantLui}
   }
   log.addEventListener('scroll',()=>{colle=aFond();if(colle){saut.hidden=true;void marquer()}else if(log.scrollHeight-log.scrollTop-log.clientHeight>900&&saut.hidden){saut.lastChild.textContent='Derniers messages';saut.hidden=false}if(log.scrollTop<260)void avant()},{passive:true});
@@ -325,7 +326,7 @@ export function poserMessages(t){
   p.el.append(h('section',{class:'mail-rail','aria-label':'Conversations'},h('div',{class:'tete'},h('h1',{},'Messages'),bt(icone('plume'),()=>nouveau(),'rond',{'aria-label':'Écrire à quelqu’un'})),
    h('div',{class:'cherche'},icone('recherche'),q),t.rangee('Montrer',[['','Toutes'],['nonlus','Non lus'],['archives','Archivées']],'',choisir,'mail-tri'),p.liste),p.salle);
   let y=0;p.revenir=()=>{
-   veiller();const L=listes[archives];if(!L||Date.now()-L.le>2e4||t.compte().m!==connu){connu=t.compte().m;void rafraichirListe()}peindreListe();p.liste.scrollTop=y;p.vue?.montrer();
+   veiller();const L=listes[archives];if(!L||Date.now()-L.le>2e4||t.nonLus()!==connu){connu=t.nonLus();void rafraichirListe()}peindreListe();p.liste.scrollTop=y;p.vue?.montrer();
   };
   p.quitter=()=>{dormir();y=p.liste.scrollTop;if(p.partie){p.vue?.fermer();if(racine===p)racine=null}};
   p.rafraichir=()=>Promise.all([rafraichirListe(),p.vue?.charger()]);

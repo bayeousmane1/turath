@@ -70,7 +70,7 @@ def jouer(lot):
     v.toucher('.e-fil .portes >> text=À toi d’aider'); v.attendre('.e-fil .reponse.vide >> text=Tu connais la réponse')
     v.toucher('.e-fil .portes >> text=Pour toi'); v.attendre('.e-fil .rayon >> text=Au Marché')
     # Le cahier du jour se feuillette et finit.
-    v.toucher('.e-fil [aria-label="Défiler le cahier du jour"]')
+    v.toucher('.e-fil .portes >> text=Le cahier')
     v.attendre('.e-defiler .folio:not(.attente)')
     n = int(v.vrai("() => (document.querySelector('.e-defiler .compte').textContent.match(/^1 sur (\\d+)$/)||[])[1]"))
     assert 8 <= n <= 20 and v.nb('.e-defiler .folio[data-post]') == n

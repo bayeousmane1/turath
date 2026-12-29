@@ -794,7 +794,7 @@ export function creerTawfeex(o){
  }
  const t={enTete,libelle,puce,rangee,interrupteur,motifs,o,h,R,A,m,cartes,scene,lire,moi,bt,img,icone,texte,motif,accolade,cadre,sceau,medaille,qui,sous,choix,dire,maj,recevoir,recues,page,ouvrir,retour,aller,fermerPage,montrer,actif,ancien,pouvoir,nommer,
   aimer,garder,suivre,boutonSuivre,ecrire,propos,eclat,signaler,bloquer,menu,inviter,plusDe,etat,corrigeable,echec,etal,gestes,publication,cliche,vue,album,agrandir,voixLigne,voixRonde,taire,jouer,champ,rienIci,panne,attente,autour,discussion,filReponses,defiler,bosse,oterPage,oterPages,peindreBarre,compter,battre,habiller,tirer,calme,partager,anciennes,film,bandeau,aGarder,plainte,copier,
-  reglages:()=>reglages,visible:()=>visible,accueil:()=>piles.fil[0],compte:()=>compte};
+  reglages:()=>reglages,visible:()=>visible,accueil:()=>piles.fil[0],nonLus:()=>compte.m};
  poserEcriture(t);poserEcrans(t);poserMessages(t);
  return {entrer,reconnecter,plainte,reprendre,retour,aller,ancien,peindreBarre,compter,battre,profil:id=>t.profil(id),discussion,annonce:id=>t.annonce(id),visible:()=>visible,actif,rentrer,
   oublier(){arrivant='';m.vider();cartes.clear();t.oublierMoi();clearInterval(pouls);compter(null)},dire,nommer,memoire:m,choix,enTete:t.enTete,converser:(qui,x)=>t.converser(qui,x),monProfil:()=>t.monProfil(),accueillir};

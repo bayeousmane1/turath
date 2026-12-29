@@ -59,6 +59,8 @@ body[data-ancien=login] main{padding-top:0;padding-inline:12px}
 .auth-intro img{width:184px;height:184px;margin:0 auto;display:block}
 .auth-intro h1{font-size:34px;color:#fff8e6;margin:10px 0 2px}.auth-intro h1 span{font-weight:400;font-size:27px;margin-left:8px}
 .auth-intro p{margin:0 auto;max-width:34ch;color:#f3efdc;line-height:1.45}
+/* Un code à saisir : l'en-tête se fait petit, le champ et son bouton restent au-dessus du clavier. */
+.serre .auth-intro{margin-top:-50px;padding-bottom:14px}.serre .auth-intro img{width:60px;height:60px}.serre .auth-intro h1{font-size:25px;margin:3px 0 0}.serre .auth-intro h1 span{font-size:21px}.serre .auth-intro p{display:none}
 .auth-screen>.card{border-radius:28px;padding:20px 18px;border-color:var(--filet-or);box-shadow:0 18px 40px rgba(0,0,0,.35)}
 .auth-status{padding:11px 14px;border-radius:14px;background:var(--feuille2);font-weight:600;font-size:15px;line-height:1.4}.auth-status.auth-error{background:rgba(163,40,63,.1);color:var(--signal)}
 .auth-links{display:grid;justify-items:center;gap:2px;margin-top:14px}

@@ -185,7 +185,7 @@ export function poserEcrans(t){
    el.append(h('h2',{},'Écris-lui tout de suite'),f,h('div',{class:'glisse amorces'},amorces.map(x=>pastille('',x,()=>{z.value=x;z.focus()}))));return el;
   }
   function peindre(){
-   const images=(c.m||[]).filter(f=>f.t!=='v'),coeur=seul()?null:coeurDe(c),e=R.ETATS[c.e],com=v?.ma_commande,deux=seul()&&!c.dn?R.deuxPrix(c.nt,c.px):null;
+   const images=(c.m||[]).filter(f=>f.t!=='v'),coeur=seul()?null:coeurDe(c),e=R.ETATS[c.e],com=v?.ma_commande,deux=seul()&&!c.dn&&c.et!=='offer'?R.deuxPrix(c.nt,c.px):null;
    grande.dataset.ton=R.encre(c);grande.dataset.post=id;grande.maj=()=>coeur?.maj();grande.classList.toggle('sans',!images.length);
    grande.replaceChildren(...[images.length?album(c,{grand:true}):h('div',{class:'grave aplat'},img(A.gravure(R.encre(c),rayonDe(c)[1]))),h('div',{class:'haut'},bt(icone('retour'),retour,'rond verre',{'aria-label':'Retour'}),h('span',{}),o.partager&&enVente()?bt(icone('partager'),()=>o.partager(c),'rond verre',{'aria-label':'Partager'}):null,coeur,bt(icone('points'),()=>t.menu(c),'rond verre',{'aria-label':'Options de l’annonce'})),
     h('div',{class:'dit'},texte('h1','',c.t),h('p',{class:'prix'},R.prix(c),c.px?h('small',{},' '+R.euros(c.px)):null))].filter(Boolean));

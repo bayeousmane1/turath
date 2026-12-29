@@ -15,6 +15,11 @@ def garde(v):
     return v.p.evaluate("() => [Object.keys(localStorage).sort(),Object.keys(sessionStorage)]")
 
 
+def sortir(v):
+    """Se déconnecter depuis « Moi », puis lire que c'est fait."""
+    v.toucher('.e-moi >> text=Se déconnecter'); v.feuille('Se déconnecter'); v.toucher('dialog[open] .choix-final >> text=Se déconnecter'); v.attendre('.e-fil >> text=Entrer'); v.dit('Déconnexion faite')
+
+
 def jouer(lot):
     s, ids, P = lot.s, lot.ids, lot.P
     PASSE, NEUF = 'une-phrase-de-passe', 'un-autre-mot-de-passe'
@@ -28,31 +33,36 @@ def jouer(lot):
     v.attendre(f'{CARTE} h2 >> text=Confirmer mon e-mail'); assert v.valeur(f'{CARTE} [name=email]') == 'coumba@example.test'; v.photo('code')
     v.toucher(f'{CARTE} >> text=Renvoyer le code'); v.attendre(f'{CARTE} >> text=/Attends encore \\d+ s/')
     lot.refuser(r'^403 POST /auth/v1/verify'); remplir(v, code='000000'); v.toucher(f'{CARTE} >> text=Vérifier mon code'); v.attendre(f'{CARTE} .auth-error'); v.controler('mauvais-code')
-    remplir(v, code='123456'); v.toucher(f'{CARTE} >> text=Vérifier mon code'); v.attendre(f'{CARTE} >> text=Adresse confirmée. Connecte-toi.')
-    lot.refuser(r'^400 POST /auth/v1/token'); remplir(v, password='pas-le-bon-mot'); v.toucher(f'{CARTE} >> text="Connexion"'); v.attendre(f'{CARTE} .auth-error >> text=Adresse ou mot de passe incorrect'); v.photo('mauvais-mot-de-passe')
-    remplir(v, password=PASSE); v.toucher(f'{CARTE} >> text="Connexion"')
+    # Partir lire en attendant le code : le fil le rappelle, l'adresse n'est pas à retaper.
+    v.toucher('main >> text=Lire Tawfeex sans compte'); v.attendre('.e-discussion h1 >> text=Coudre'); v.accueil(); v.attendre('.e-fil .etape >> text=Il reste à confirmer ton adresse'); v.photo('rappel-du-code'); v.toucher('.e-fil .etape')
+    v.attendre(f'{CARTE} h2 >> text=Confirmer mon e-mail'); assert v.valeur(f'{CARTE} [name=email]') == 'coumba@example.test'
+    # Le bon code fait entrer aussitôt : rien à retaper.
+    remplir(v, code='123456'); v.toucher(f'{CARTE} >> text=Vérifier mon code')
     # Rejoindre : un nom, les règles à portée de main.
     v.attendre('.arrivee >> text=Comment t’appelle-t-on'); v.photo('arrivee'); v.toucher('main >> text=Les règles de Tawfeex'); v.attendre('main .rules li >> nth=5'); v.controler('regles')
     v.ecrire('main [name=name]', 'Coumba Sy'); v.toucher('main >> text=Entrer dans Tawfeex')
-    v.attendre('.e-discussion [aria-label="Ne plus garder"]'); assert v.lu('.e-discussion h1').startswith('Coudre un cahier'), 'le geste reprend où il en était'
+    v.attendre('.e-discussion [aria-label="Ne plus garder"]'); v.dit('Bienvenue, Coumba'); assert v.lu('.e-discussion h1').startswith('Coudre un cahier'), 'le geste reprend où il en était'
     # La session revient au prochain lancement.
     p.reload(); v.attendre('.e-fil .page:not(.attente)'); v.attendre('#nav [data-tab=moi] img')
     v.onglet('moi'); v.attendre('.e-moi h1 >> text=Coumba Sy'); v.photo('moi')
 
     # ---- Se déconnecter : il ne reste que l'apparence choisie ----
     p.evaluate("() => localStorage.setItem('turath.reglages.1','{}')")   # TURÂTH partage l'adresse sur le site : ses réglages ne sont pas ceux de Tawfeex
-    v.toucher('.e-moi >> text=Se déconnecter'); v.attendre('.e-fil >> text=Entrer'); cles, session = garde(v)
+    v.toucher('.e-moi >> text=Se déconnecter'); v.feuille('Se déconnecter'); v.attendre('dialog[open] >> text=Tes publications et tes messages envoyés restent'); v.photo('se-deconnecter'); v.toucher('dialog[open] >> text=Annuler'); v.attendre('.e-moi h1 >> text=Coumba Sy')
+    sortir(v); cles, session = garde(v)
     assert set(cles) <= {'turath.cercle.reglages', 'turath.reglages.1', 'turath.cercle.accueil'} and not p.evaluate("JSON.parse(localStorage.getItem('turath.cercle.accueil')||'{}').qui") and 'turath.reglages.1' in cles and not session, (cles, session)
 
     # ---- Mot de passe oublié, puis connexion par code, sans rester connecté ----
-    v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); v.toucher(f'{CARTE} >> text=Mot de passe oublié'); remplir(v, email='coumba@example.test'); v.toucher(f'{CARTE} >> text=Demander un code')
-    v.attendre(f'{CARTE} >> text=Changer mon mot de passe'); v.controler('nouveau-mot-de-passe'); remplir(v, code='123456', password=NEUF); v.toucher(f'{CARTE} >> text=Changer mon mot de passe'); v.attendre(f'{CARTE} >> text=Mot de passe modifié. Connecte-toi.')
-    v.toucher(f'{CARTE} >> text=Rester connecté sur cet appareil'); remplir(v, password=NEUF); v.toucher(f'{CARTE} >> text="Connexion"'); v.attendre('#nav [data-tab=moi] img'); assert 'turath.cercle.keep' not in garde(v)[0]
+    v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); lot.refuser(r'^400 POST /auth/v1/token'); remplir(v, email='coumba@example.test', password='pas-le-bon-mot'); v.toucher(f'{CARTE} >> text="Connexion"'); v.attendre(f'{CARTE} .auth-error >> text=Adresse ou mot de passe incorrect'); v.photo('mauvais-mot-de-passe')
+    v.toucher(f'{CARTE} >> text=Rester connecté sur cet appareil'); v.toucher(f'{CARTE} .auth-links >> text=Mot de passe oublié'); assert v.valeur(f'{CARTE} [name=email]') == 'coumba@example.test'; v.toucher(f'{CARTE} >> text=Demander un code')
+    v.attendre(f'{CARTE} >> text=Changer mon mot de passe'); v.controler('nouveau-mot-de-passe'); remplir(v, code='123456', password=NEUF); v.toucher(f'{CARTE} >> text=Changer mon mot de passe'); v.attendre('#nav [data-tab=moi] img'); assert 'turath.cercle.keep' not in garde(v)[0]
     p.reload(); v.attendre('.e-fil >> text=Entrer')
+    # Le nouveau mot de passe est bien celui qui ouvre.
+    v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); remplir(v, email='coumba@example.test', password=NEUF); v.toucher(f'{CARTE} >> text="Connexion"'); v.attendre('#nav [data-tab=moi] img'); v.onglet('moi'); sortir(v)
     v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); v.toucher(f'{CARTE} >> text=Autres façons d’entrer'); v.toucher(f'{CARTE} >> text=Recevoir un code de connexion'); remplir(v, email='coumba@example.test'); v.toucher(f'{CARTE} >> text=Envoyer mon code de connexion')
     v.attendre(f'{CARTE} >> text=Saisir le code de connexion'); remplir(v, code='123456'); v.toucher(f'{CARTE} >> text=Entrer dans Tawfeex'); v.attendre('#nav [data-tab=moi] img')
     # Lire sans compte reste possible depuis la page de connexion.
-    v.onglet('moi'); v.toucher('.e-moi >> text=Se déconnecter'); v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); v.toucher('main >> text=Lire Tawfeex sans compte'); v.attendre('.e-fil .page[data-post]'); v.quitter()
+    v.onglet('moi'); sortir(v); v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); v.toucher('main >> text=Lire Tawfeex sans compte'); v.attendre('.e-fil .page[data-post]'); v.quitter()
 
     # ---- Google : l'aller demande la bonne adresse, le retour termine le geste ----
     g = lot.ouvrir(); q = g.p; q.evaluate('x => window.turathOuvre(x)', P['theme']); g.toucher('.e-discussion [aria-label^="Aimer"]'); lot.e.dehors.clear(); g.toucher('dialog[open] >> text=Continuer avec Google'); g.vrai("() => !!localStorage.getItem('turath.cercle.pkce')")
@@ -61,16 +71,22 @@ def jouer(lot):
     q.evaluate("window.turathOAuth('error=access_denied')"); g.dit('Connexion annulée'); g.quitter()
 
     # ---- Son profil, et la demande pour être reconnu savant ----
-    k = lot.ouvrir('khady'); r = k.p; k.onglet('moi'); k.toucher('.e-moi >> text=Mon profil'); k.ecrire('main [name=bio]', 'Couture et reliure. J’aide volontiers.'); k.ecrire('main [name=languages]', 'Français, Wolof'); k.toucher('main >> text="Enregistrer"'); k.dit('Profil enregistré'); k.attendre('.e-moi h1 >> text=Khady Fall'); k.toucher('.e-moi >> text=Mon profil')
-    k.ecrire('main [name=specialties]', 'x'); k.ecrire('main [name=evidence]', 'court'); k.toucher('main >> text=Envoyer ma demande'); k.attendre('main .inline-error'); k.photo('mon-profil')
-    k.ecrire('main [name=specialties]', 'Reliure'); k.ecrire('main [name=evidence]', 'Dix ans d’atelier, trois ouvrages restaurés.'); k.toucher('main >> text=Envoyer ma demande'); k.attendre('main >> text=Demande enregistrée, en attente de décision')
-    k.onglet('moi'); k.toucher('.e-moi >> text=Voir ma page'); k.attendre('.e-profil >> text=J’aide volontiers'); k.controler('ma-page'); k.retour()
+    k = lot.ouvrir('khady'); r = k.p; k.onglet('moi'); k.toucher('.e-moi >> text=Mon profil'); k.ecrire('.e-liste [aria-label="Ta présentation"]', 'Couture et reliure. J’aide volontiers.'); k.photo('mon-profil')
+    # Partir sans enregistrer se demande ; rester ne perd rien.
+    k.retour(); k.feuille('Garder tes changements'); k.fermer(); assert k.valeur('.e-liste [aria-label="Ta présentation"]').startswith('Couture')
+    langue = lambda x: f'.e-liste [aria-label="Langues parlées"] button:has-text("{x}"), .e-liste .rangee button:has-text("{x}")'
+    for x in ('Français', 'Wolof'):
+        if r.get_attribute(langue(x), 'aria-pressed') != 'true': k.toucher(langue(x))
+    k.toucher('.e-liste >> text="Enregistrer"'); k.dit('Profil enregistré'); k.attendre('.e-moi h1 >> text=Khady Fall'); d = lot.rpc('awa', 'profil', id=ids['khady']); assert d['bio'].startswith('Couture') and {'Français', 'Wolof'} <= set(d['langues']), d
+    k.toucher('.e-moi >> text=Mon profil'); k.toucher('.e-liste >> text=Demander la vérification'); k.feuille('Demander la vérification'); k.ecrire('dialog[open] [aria-label="Domaines de compétence"]', 'x'); k.ecrire('dialog[open] [aria-label="Références"]', 'court'); k.toucher('dialog[open] [type=submit]'); k.attendre('dialog[open] .inline-error >> text=Indique au moins un domaine'); k.photo('verification')
+    k.ecrire('dialog[open] [aria-label="Domaines de compétence"]', 'Reliure'); k.ecrire('dialog[open] [aria-label="Références"]', 'Dix ans d’atelier, trois ouvrages restaurés.'); k.toucher('dialog[open] [type=submit]'); k.dit('Demande envoyée'); k.attendre('.e-liste >> text=Ta demande est enregistrée'); assert int(s.psql(f"select count(*) from public.scholar_applications where user_id='{ids['khady']}'")) == 1
+    k.retour(); k.toucher('.e-moi >> text=Voir ma page'); k.attendre('.e-profil >> text=J’aide volontiers'); k.controler('ma-page'); k.retour()
 
     # ---- L'annuaire : sans les accents, savants seulement, par langue ; puis écrire ----
     noms = lambda: r.locator('.e-annuaire .lignes b').all_inner_texts()
     k.toucher('.e-moi >> text=Annuaire des membres'); k.attendre('.e-annuaire .lignes b >> nth=3'); k.photo('annuaire'); k.ecrire('.e-annuaire input', 'gueye'); k.vrai("() => {const l=document.querySelectorAll('.e-annuaire .lignes b');return l.length===1&&l[0].textContent.includes('Sokhna')}")
     k.ecrire('.e-annuaire input', 'zzz'); k.attendre('.e-annuaire >> text=Personne à ce nom'); k.ecrire('.e-annuaire input', ''); k.toucher('.e-annuaire >> text=Savants vérifiés'); k.vrai("() => {const l=document.querySelectorAll('.e-annuaire .lignes b');return l.length===1&&l[0].textContent.includes('Cheikh Ba')}")
-    k.toucher('.e-annuaire .lignes b >> text=Cheikh Ba'); k.attendre('.e-profil h1 >> text=Cheikh Ba'); k.photo('profil-savant'); k.toucher('.e-profil >> text="Écrire"'); k.attendre('main .mail-head >> text=Cheikh Ba'); k.accueil()
+    k.toucher('.e-annuaire .lignes b >> text=Cheikh Ba'); k.attendre('.e-profil h1 >> text=Cheikh Ba'); k.photo('profil-savant'); k.toucher('.e-profil >> text="Écrire"'); k.attendre('.e-conversation .mail-qui >> text=Cheikh Ba'); assert k.retour() == '1'; k.attendre('.e-profil h1 >> text=Cheikh Ba'); k.accueil()
 
     # ---- Les annonces de savants : proposer, puis garder en favori une fois validée ----
     c = lot.ouvrir('cheikh', theme='dark'); c.onglet('moi'); c.toucher('.e-moi >> text=Annonces de savants'); c.attendre('main >> text=Mes annonces'); c.controler('annonces-de-savants'); c.toucher('main >> text=Mes annonces')

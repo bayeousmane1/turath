@@ -42,7 +42,7 @@ export const deuxPrix=(net,total)=>net>0&&total>net?['Tu touches '+francs(net),'
 export const typo=t=>String(t??'').replace(/ (?=[:;!?»])/g,fin).replace(/« /g,'«'+fin);
 // Le franc CFA a une parité fixe : 1 euro vaut 655,957 francs.
 export const euros=px=>{const e=px/655.957;return e<0.5?'':'≈ '+(e<10?e.toFixed(1).replace(/\.0$/,'').replace('.',','):nombre(e))+fin+'€'};
-export const pluriel=(n,mot,mots)=>compte(n)+' '+(n>1?(mots||mot+'s'):mot);
+export const pluriel=(n,mot,mots)=>compte(n)+'\u00a0'+(n>1?(mots||mot+'s'):mot);
 const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 export function depuis(s,maintenant=Date.now()){
  const n=Math.floor(maintenant/60000-s/60);

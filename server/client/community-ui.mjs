@@ -23,7 +23,10 @@ function message(text){
  notice.textContent=text;try{notice.hidePopover?.();if(text)notice.showPopover?.()}catch{}
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.textContent='';try{notice.hidePopover?.()}catch{}},Math.min(7000,2600+text.length*45));
 }
+// Une coupure de réseau et un défaut de l'application portent souvent le même nom d'erreur. Le défaut se dit autrement, et se voit dans les essais.
+const defaut=e=>['ReferenceError','RangeError','SyntaxError'].includes(e?.name)||e?.name==='TypeError'&&/not a function|undefined|\bnull\b|iterable|not an object|invalid/i.test(e.message||'');
 function explain(e){
+ if(defaut(e)){console.error(e);return 'L’application a eu un souci. Reviens en arrière, puis réessaie.'}
  if(!e?.status)return e?.name==='TypeError'?'Connexion indisponible. Vérifie le réseau puis réessaie.':e?.message||'Connexion interrompue. Réessaie.';
  const errors={'40001':'Le tarif vient de changer. Actualise les conditions et vérifie le nouveau prix.',
  '23505':'Déjà enregistré. Actualise la page pour voir le résultat.',
@@ -61,7 +64,7 @@ function remplie(f){
 }
 function form(fields,label,fn){
  const f=h('form',{novalidate:true},fields,h('button',{type:'submit',class:'primary'},label));
- f.addEventListener('input',e=>{e.target.removeAttribute?.('aria-invalid');for(const x of f.querySelectorAll('.manque'))x.remove()});
+ f.addEventListener('input',e=>{e.target.removeAttribute?.('aria-invalid');for(const x of f.querySelectorAll('.inline-error'))x.remove()});
  f.addEventListener('submit',async e=>{
   e.preventDefault();const btn=f.querySelector('button[type=submit]');if(btn.disabled)return;
   f.querySelector('.inline-error:not(.manque)')?.remove();if(!remplie(f))return;btn.disabled=true;
@@ -239,7 +242,7 @@ function login(mode='signin',email='',info=''){
   links=[switchTo('J’ai déjà un compte','signin'),switchTo('J’ai reçu un code','confirm')];
  }else if(mode==='confirm'){
   title='Confirmer mon e-mail';
-  description='Saisis le code du message d’inscription : tu entres aussitôt. Si tu as déjà confirmé ton adresse, reviens à la connexion.';
+  description='Saisis le code du message d’inscription : tu entres aussitôt.';
   body=authForm([emailField(),codeField()],'Vérifier mon code',async d=>{
    await api.confirmEmail(d.email,d.code);await finish(d.email);
   });
@@ -274,10 +277,12 @@ function login(mode='signin',email='',info=''){
  const help=['reset','confirm'].includes(mode)?h('details',{class:'auth-help'},h('summary',{},'Aucun code reçu ?'),
     p('Vérifie l’adresse et le type de demande. La confirmation concerne les comptes en attente. Pour changer un mot de passe, utilise la récupération.'),
     p('Si tu reçois un bouton, copie son adresse sans l’ouvrir et sélectionne « Mon message contient un lien ». Ne partage jamais ce lien ni ton code.')):null;
- main.replaceChildren(h('div',{class:'auth-screen'},intro,card(h('h2',{},title),p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),...[seulCompte?null:
+ const code=['confirm','verify-login','verify-link','reset'].includes(mode);
+ main.replaceChildren(h('div',{class:'auth-screen'+(code?' serre':'')},intro,card(h('h2',{},title),code&&info?null:p(description,'muted'),status,body,h('div',{class:'auth-links'},links),help)),...[seulCompte?null:
   button('Lire Tawfeex sans compte',lire,'auth-link guest-back')].filter(Boolean),
   p('Tes lectures, tes notes et tes pratiques restent sur ton appareil.','auth-footer'),...([button('Changer de serveur',configure)].filter(Boolean)));
  window.scrollTo(0,0);
+ if(code&&email)main.querySelector('[name=code]')?.focus({preventScroll:true});
 }
 // ---- Reading without an account, kept sessions, Google/Facebook and wird sync ----
 const KEEP='turath.cercle.keep',REMEMBER='turath.cercle.remember',PKCE='turath.cercle.pkce';
@@ -651,7 +656,7 @@ async function discover(){
 async function manageData(){
  const visit=++seq;
  closeSheets();route='donnees';vieux('Compte et données');nav.hidden=true;
- account.replaceChildren(button('Déconnexion',leave));
+ account.replaceChildren(iconButton('logout','Se déconnecter',leave));
  const output=h('div',{'aria-live':'polite'}),adresseVue=p('Lecture de ton adresse…','muted');
  api.courriel().then(x=>adresseVue.textContent=x||'Compte sans adresse.').catch(()=>adresseVue.textContent='Adresse indisponible pour l’instant.');
  const page=h('div',{class:'narrow'},

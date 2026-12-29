@@ -41,7 +41,7 @@ def jouer(lot):
     p.evaluate("document.querySelector('.e-fil').scrollTo(0,0)"); k.toucher('.e-fil .portes >> text=Suivis'); k.vrai("x => {const l=[...document.querySelectorAll('.e-fil .liste [data-auteur]')];return l.length&&l.every(y=>x.includes(y.dataset.auteur))}", [ids['awa'], ids['sokhna']])
     k.onglet('moi'); k.toucher('.carres button:nth-child(2)'); k.attendre(f'.e-liste [data-post="{P["theme"]}"]'); k.controler('gardes'); k.retour()
     # Ses sujets passent devant.
-    k.toucher('.e-moi >> text=Mes sujets'); k.feuille('Mes sujets'); k.toucher('dialog[open] .theme >> text=Livres'); k.photo('mes-sujets'); k.toucher('dialog[open] >> text=C’est bon'); k.onglet('fil'); k.vrai("() => [...document.querySelectorAll('.e-fil .portes .theme')].map(x=>x.textContent).indexOf('Livres')===6")
+    k.toucher('.e-moi >> text=Mes sujets'); k.feuille('Mes sujets'); k.toucher('dialog[open] .theme >> text=Livres'); k.photo('mes-sujets'); k.toucher('dialog[open] >> text=C’est bon'); k.onglet('fil'); k.vrai("() => {const l=[...document.querySelectorAll('.e-fil .portes .theme')].map(x=>x.textContent);return l.indexOf('Livres')===l.indexOf('Partages')+1}")
 
     # ---- Signaler et bloquer ----
     k.toucher('.e-fil .portes >> text=Pour toi'); k.attendre('.e-fil .page[data-post]')
@@ -52,5 +52,5 @@ def jouer(lot):
     k.toucher('dialog[open] >> text=Contenu choquant'); k.ecrire('dialog[open] textarea', 'Un essai'); k.toucher('dialog[open] button[type=submit]'); k.dit('Merci. L’équipe va regarder'); assert signales() == [P['soir']]
     k.toucher('.e-discussion [aria-label="Options de la publication"]'); k.toucher('dialog[open] >> text=Bloquer Moussa'); k.feuille('Bloquer Moussa'); k.toucher('dialog[open] .danger'); k.dit('Blocage fait'); k.attendre('.e-fil:not([hidden])'); assert k.nb(f'[data-auteur="{ids["moussa"]}"]') == 0
     k.onglet('fil'); p.evaluate("document.querySelector('.e-fil').scrollTo(0,0)"); k.onglet('fil'); p.wait_for_timeout(400); assert k.nb(f'.e-fil [data-auteur="{ids["moussa"]}"]') == 0
-    k.onglet('moi'); k.toucher('.e-moi >> text=Mon profil'); k.attendre('main >> text=Comptes bloqués'); k.photo('mon-profil'); k.toucher('main >> text=Débloquer'); k.attendre('main >> text=Aucun compte bloqué')
+    k.onglet('moi'); k.toucher('.e-moi >> text=Mon profil'); k.toucher('.e-liste >> text=Comptes bloqués'); k.attendre('.e-liste .ligne-membre >> text=Moussa Sarr'); k.photo('bloques'); k.toucher('.e-liste [aria-label="Débloquer Moussa Sarr"]'); k.dit('Blocage retiré'); k.attendre('.e-liste >> text=Aucun compte bloqué')
     k.quitter()
