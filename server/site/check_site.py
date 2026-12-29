@@ -375,6 +375,8 @@ def heures(b, base):
         assert len(vu) == len(attendu) and all(abs(minutes(a) - minutes(c)) <= 1 for a, c in zip(vu, attendu)), (jour, vu, attendu)
         assert p.evaluate("[...document.querySelectorAll('time.du-jour')].map(x=>x.textContent)") == ['aujourd’hui'] * 2
         assert p.evaluate("[...document.querySelectorAll('.rang time')].every(x=>x.closest('[data-heure]').dataset.heure===x.textContent)")
+        soir = p.evaluate("['#maghrib','#tawfeex','#isha'].map(x=>document.querySelector(x).dataset.heure)")
+        assert soir == sorted(set(soir)) and len(soir) == 3, (jour, soir)   # la causerie se tient entre les deux prières du soir
         cx.close()
 
 

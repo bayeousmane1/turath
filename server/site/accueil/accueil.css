@@ -206,6 +206,17 @@ h1{font-size:clamp(54px,17.6vw,72px);line-height:.97;letter-spacing:-.032em}
 .apres .bulle img{width:100%;height:auto;border-radius:11px}
 .apres .bulle span{display:block;margin:9px 5px 3px}
 
+/* ── Entre Maghrib et Isha : Tawfeex. Deux morceaux de l'application, à leur taille. */
+.parole{padding:20px 0 76px;background:#091824}
+.places{display:grid;gap:60px;margin-top:38px}
+.places figure{width:100%;max-width:400px;margin:0 auto}
+.carte{overflow:hidden;border-radius:30px;box-shadow:0 0 0 1px #ffffff1f,0 24px 60px #00000073}
+.carte img{width:100%;height:auto}
+.etal{padding-top:14px;background:#f8f3e6}
+.places h3{margin-top:28px}
+.places p{margin-top:8px;color:var(--doux)}
+.voir{margin-top:44px}
+
 /* ── Isha. */
 .isha{padding:44px 0 92px;background:linear-gradient(#091824,#070f28 240px,#050a20)}
 .arcade{position:relative;z-index:2;display:flex;gap:16px;margin-top:36px;padding:0 var(--marge) 6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--marge);scrollbar-width:none}
@@ -333,6 +344,9 @@ details .bouton{margin-bottom:20px}
  .cercle{max-width:600px;margin-inline:auto}
  .suivi,.livrets{display:grid;grid-template-columns:auto 1fr;gap:56px;align-items:center}
  .suivi-mots,.livrets-mots{margin:0}
+ .places{grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+ .voir{text-align:center}
+ .voir .bouton{width:auto;display:inline-flex}
  .etapes>li,.voila,.android-corps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,384px);gap:44px;align-items:center;padding-top:52px}
  .etape-mots{padding-left:0}
  .etape-mots::before{position:static;display:block;margin-bottom:14px;font-size:104px;line-height:.8}
@@ -419,6 +433,12 @@ details .bouton{margin-bottom:20px}
  .suivi-mots h3,.livrets-mots h3{font-size:42px;line-height:1.1}
  .suivi-mots p,.livrets-mots p{max-width:26em;margin-top:14px;font-size:20px}
  .suivi-mots h3+p+h3,.livrets-mots h3+p+h3{margin-top:44px}
+ .parole{padding:40px 0 120px}
+ .places{grid-template-columns:400px 400px;justify-content:center;gap:0 132px;margin-top:72px}
+ .places figure+figure{margin-top:96px}
+ .places h3{font-size:36px;line-height:1.1}
+ .places p{margin-top:14px;font-size:20px}
+ .voir{margin-top:72px}
  .arcade{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:56px;padding:0 calc(max(0px,(100% - 1288px)/2) + 84px);overflow:visible}
  .arcade li{max-width:230px;font-size:14px}
  .arcade b{font-size:24px}

@@ -75,6 +75,7 @@ try{
   tous('.villes td').forEach(function(x,i){x.textContent=heures[i]});
   for(c in jour){var s=document.getElementById(c),h=un('.rang time',s);s.dataset.heure=h.dateTime=h.textContent=jour[c]}
   un('.sans').dataset.heure=lue(passage(j,la,lo,-18,-1)-336e4,dakar); // la nuit finit une petite heure avant le Fajr
+  un('.parole').dataset.heure=lue((passage(j,la,lo,-5/6,1)+passage(j,la,lo,-17,1))/2,dakar); // entre les deux prières du soir
   tous('time.du-jour').forEach(function(x){x.removeAttribute('datetime');x.textContent='aujourd’hui'});
  }
 }catch(e){}
