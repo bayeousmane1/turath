@@ -65,12 +65,17 @@ def jouer(lot):
     v.onglet('publier'); p.set_input_files('.e-publier input[type=file]', film()); v.attendre('.e-publier .piece'); v.ecrire('.e-publier .saisie', 'Le métier en trois secondes.')
     v.toucher('.outils .publier'); v.dit('C’est publié'); v.toucher('.e-discussion .film .jouer'); v.vrai("() => {const x=document.querySelector('.e-discussion .film video');return x&&x.currentTime>.1}"); v.controler('video')
     # Un fichier qui n'est pas une image se dit simplement.
-    v.onglet('publier'); faux = Path(tempfile.mkdtemp()) / 'x.jpg'; faux.write_bytes(b'rien'); p.set_input_files('.e-publier input[type=file]', faux); v.dit('Cette image ne s’ouvre pas'); v.retour()
+    v.onglet('publier'); faux = Path(tempfile.mkdtemp()) / 'x.jpg'; faux.write_bytes(b'rien'); p.set_input_files('.e-publier input[type=file]', faux); v.dit('Cette image ne s’ouvre pas')
+    # Une photo abîmée au milieu n'empêche pas les deux autres d'arriver.
+    p.set_input_files('.e-publier input[type=file]', [P1, faux, P2]); v.dit('1 pièce sur 3 n’a pas été ajoutée'); assert v.nb('.e-publier .brouillon .piece') == 2; v.toucher('.e-publier >> text=Effacer'); v.toucher('dialog[open] .danger'); assert v.nb('.e-publier .brouillon .piece') == 0; v.retour()
 
     # ---- Une annonce ----
     v.onglet('publier'); v.toucher('.sortes button:nth-child(3)'); v.toucher('.outils .publier'); v.dit('Donne un titre')
     v.ecrire('.e-publier [aria-label="Titre de l’annonce"]', 'Presse à relier'); v.toucher('.outils .publier'); v.dit('Choisis un rayon')
     v.toucher('.e-publier .cases >> text=Artisanat'); v.toucher('.outils .publier'); v.dit('Indique ton prix')
+    # Une virgule, des chiffres arabes : le prix lu est celui qu'on a voulu écrire.
+    prix = lambda x: (v.ecrire('.e-publier [aria-label="Ton prix en francs CFA"]', x), p.keyboard.press('Tab'), v.valeur('.e-publier [aria-label="Ton prix en francs CFA"]').replace('\u202f', ' '))[2]
+    assert (prix('5000,50'), prix('5.000'), prix('١٥٠٠'), prix('٥٠٠٠٫٥٠'), prix('12 500 F')) == ('5 000', '5 000', '1 500', '5 000', '12 500')
     v.ecrire('.e-publier [aria-label="Ton prix en francs CFA"]', '45000'); assert v.valeur('.e-publier [aria-label="Ton prix en francs CFA"]').replace('\u202f', ' ') == '45 000'; v.attendre('.e-publier .calcul >> text=≈ 69')
     v.toucher('.e-publier .cases >> text=Bon état'); v.toucher('.e-publier [aria-label="Un de plus"]'); v.ecrire('.e-publier [aria-label="Lieu de remise"]', 'Thiès'); v.ecrire('.e-publier [aria-label="Description"]', 'Bois dur, vis en acier.')
     p.set_input_files('.e-publier input[type=file]', P2); v.attendre('.e-publier .cases .piece'); v.photo('annonce')

@@ -64,6 +64,14 @@ def jouer(lot):
     v.retour(); v.toucher('.e-fil [aria-label="Rechercher"]'); v.attendre('.e-recherche .depart >> text=régistre')
     v.toucher('.e-recherche .grille-arches >> text=Histoire'); v.attendre(f'.e-recherche [data-post="{P["pages"]}"]')
     v.toucher('.e-recherche [aria-label="Retirer le sujet Histoire"]'); v.attendre('.e-recherche .grille-arches'); v.retour()
+    # Un nom, sans compte ; un pluriel, une faute, le nom d'un sujet : chaque recherche mène quelque part.
+    v.toucher('.e-fil [aria-label="Rechercher"]'); CH, voit = '.e-recherche input', lambda k: v.attendre(f'.e-recherche [data-post="{P[k]}"]')
+    v.ecrire(CH, 'khady'); v.attendre('.e-recherche .gens .personne >> text=Khady Fall'); voit('carnet'); v.photo('recherche-personne')
+    v.ecrire(CH, 'tissus'); voit('tissus'); v.ecrire(CH, 'calligrafie'); v.attendre('.e-recherche .pres >> text=Rien d’exact pour « calligrafie »'); voit('calli'); v.photo('recherche-voisine')
+    v.ecrire(CH, 'coran'); v.toucher('.e-recherche >> text=Tout le sujet Coran'); v.attendre('.e-recherche [aria-label="Retirer le sujet Coran"]'); assert v.valeur(CH) == ''
+    # Un sujet et un mot se combinent ; et « Poser la question » reprend ce qu'on cherchait.
+    v.toucher('.e-recherche [aria-label="Retirer le sujet Coran"]'); v.toucher('.e-recherche .grille-arches >> text=Histoire'); voit('pages'); v.ecrire(CH, 'pages'); voit('pages'); v.vrai("x => !document.querySelector(x)", f'.e-recherche [data-post="{P["livre"]}"]')
+    v.toucher('.e-recherche [aria-label="Retirer le sujet Histoire"]'); voit('livre'); v.ecrire(CH, 'teindre un boubou'); v.toucher('.e-recherche >> text=Poser la question'); assert v.valeur('.e-publier .saisie') == 'teindre un boubou'; v.ecrire('.e-publier .saisie', ''); v.retour(); v.attendre('.e-recherche'); v.retour()
     # Les portes du fil.
     v.toucher('.e-fil .portes >> text=Questions')
     v.vrai("() => {const l=[...document.querySelectorAll('.e-fil .liste>[data-post]')];return l.length>2&&l.every(x=>x.classList.contains('question')||x.querySelector('.qui small').textContent.startsWith('Question'))}")

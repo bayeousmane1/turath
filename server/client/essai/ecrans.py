@@ -34,8 +34,11 @@ class Ecrans:
             if self.retenir and re.search(self.retenir, r.url): return self.retenus.append(route)
             if self.base == APPLICATION and not PERMIS.fullmatch(v.path): self.erreurs.append('l’application Android bloque ' + v.path)
             if r.method == 'OPTIONS': return route.fulfill(status=204, headers=self.entetes)
+            self.s.corps = '' if v.path.startswith('/storage/') else r.post_data or ''
             panne = self.s.panne and self.s.panne(r.method, v.path)
             if panne == 'coupure': return route.abort('internetdisconnected')
+            # La demande arrive et s'enregistre ; c'est la réponse qui se perd en route.
+            if panne == 'perdue': self.s.repondre(r.method, v.path, parse_qsl(v.query), r.headers, r.post_data_buffer or b''); return route.abort('connectionreset')
             if panne: return route.fulfill(status=panne, headers={**self.entetes, 'content-type': 'application/json'}, body='{}')
             corps = r.post_data_buffer or b''
             code, sorte, rendu = self.s.repondre(r.method, v.path, parse_qsl(v.query), r.headers, corps)

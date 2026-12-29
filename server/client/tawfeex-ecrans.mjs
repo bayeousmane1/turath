@@ -61,7 +61,7 @@ export function poserEcrans(t){
  };
  // Une ligne : dans la recherche, mes publications, mes enregistrements.
  function ligne(c,fin){
-  const f=(c.m||[]).find(x=>x.t!=='v'),voix=(c.m||[]).some(x=>x.t==='v'),ton=R.encre(c),dit=c.k==='a'?c.t:R.uni(c.t,c.x);
+  const f=(c.m||[]).find(x=>x.t!=='v'),voix=(c.m||[]).some(x=>x.t==='v'),ton=R.encre(c),dit=c.t||c.x;
   const el=h('article',{class:'ligne-post','data-post':c.id,'data-auteur':c.a});
   el.append(...[h('span',{class:'vignette aplat','data-ton':ton},f?cliche(vue(f)):img(A.gravure(ton,c.k==='a'?rayonDe(c)[1]:c.k==='q'?'question':voix?'micro':'plume'),'gravure')),
    h('div',{},c.k==='a'?h('strong',{class:'px'},R.prix(c)):null,texte('b','',dit||'Une voix'),h('small',{},[c.a===moi()?c.k==='a'&&(!c.et||c.et==='published')?R.etal(c):'':c.nom,c.k==='q'?R.pluriel(c.n||0,'réponse'):c.n?R.pluriel(c.n,'commentaire'):'',R.depuis(c.le)].filter(Boolean).join(' · ')),etat(c)),
@@ -402,7 +402,7 @@ export function poserEcrans(t){
     const voies=pistes(mot);pres.replaceChildren(...[v.proches?h('p',{},'Rien d’exact pour « '+mot+' ». Voici ce qui s’en approche.'):null,v.posts.length&&voies.length?h('div',{class:'rangee large'},voies):null].filter(Boolean));
    }
    return {l:recues(v.posts).map(c=>ligne(c)),suite:v.apres};
-  },()=>{const mot=q.value.trim();return mot||s?rienIci('recherche','Rien pour « '+(mot||s)+' »','Essaie un autre mot, ou pose la question : quelqu’un sait peut-être.',h('div',{class:'rangee large'},pistes(mot)),bt('Poser la question',()=>t.publier({k:'q',s,texte:mot.length>12?mot:''}),'bouton or')):h('span',{})});
+  },()=>{const mot=q.value.trim();if(mot&&gens.childElementCount)return h('p',{class:'doux seul'},'Aucune publication avec « '+mot+' ».');return mot||s?rienIci('recherche','Rien pour « '+(mot||s)+' »','Essaie un autre mot, ou pose la question : quelqu’un sait peut-être.',h('div',{class:'rangee large'},pistes(mot)),bt('Poser la question',()=>t.publier({k:'q',s,texte:mot.length>12?mot:''}),'bouton or')):h('span',{})});
   function peindre(){
    const mot=q.value.trim(),plein=!!(mot||s);accueil.hidden=plein;sortes.hidden=!plein;pied.hidden=!plein;if(!mot){gens.replaceChildren();pres.replaceChildren()}
    sortes.replaceChildren(...[...[['','Tout'],['q','Questions'],['p','Partages'],s?null:['a','Annonces']].filter(Boolean).map(([v,nom])=>pastille('',nom,()=>{k=v;peindre();return recharger()},v===k,{'aria-pressed':String(v===k)})),s?pastille('fermer',s,()=>{s='';peindre();return recharger()},true,{'aria-label':'Retirer le sujet '+s}):null,moi()&&k!=='p'?pastille('cloche','Créer une alerte',()=>t.alerte({mode:{a:'books',q:'questions'}[k]||'feed',query:mot,topic:s})):null].filter(Boolean));

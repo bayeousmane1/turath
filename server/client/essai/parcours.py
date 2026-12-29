@@ -11,7 +11,7 @@ from pathlib import Path
 from ecrans import PATIENCE
 
 # Les plus longs d'abord.
-LOTS = ['compte', 'vente', 'lire', 'marche', 'repondre', 'publier', 'messages', 'tailles', 'equipe', 'autour']
+LOTS = ['solide', 'compte', 'vente', 'messages', 'lire', 'marche', 'repondre', 'publier', 'tailles', 'equipe', 'autour']
 # Ce que chaque écran doit respecter, quel que soit le parcours.
 CONTROLE = r"""() => {
  const L=innerWidth,H=innerHeight,dit=[],boites=new Map(),boite=x=>boites.get(x)||(boites.set(x,x.getBoundingClientRect()),boites.get(x));
@@ -59,6 +59,11 @@ class Vue:
             if self.p.locator('.e-fil').is_visible(): return
             assert self.retour() == '1', 'le retour quitte Tawfeex avant le fil'
         raise AssertionError('jamais revenu au fil')
+
+    def ouvre(self, code):
+        """Un lien partagé, ouvert dans Tawfeex ; on attend que la page soit posée : pendant le glissement, l'ancienne se voit encore."""
+        self.p.evaluate('x => window.turathOuvre(x)', code)
+        self.vrai("() => !document.querySelector('#tawfeex.passe,#tawfeex .part')")
 
     def lu(self, ou='body'): return re.sub(r'\s+', ' ', self.p.locator(ou).locator('visible=true').first.inner_text()).strip()
 

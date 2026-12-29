@@ -29,7 +29,9 @@ def jouer(lot):
     p.evaluate('x => window.turathOuvre(x)', question); k.attendre('.e-discussion .rep:has(.vocale)'); k.toucher('.e-discussion .rep:has(.vocale) [aria-label="Options de la réponse"]'); k.toucher('dialog[open] >> text=Retirer ma réponse'); k.vrai("() => !document.querySelector('.e-discussion .rep .vocale')")
     # Demander une réponse à quelqu'un.
     a.toucher('.e-discussion [aria-label="Options de la publication"]'); a.toucher('dialog[open] >> text=Demander une réponse'); a.feuille('Demander une réponse'); a.attendre('dialog[open] .ask-row'); q.fill('dialog[open] input[type=search]', 'cheikh'); a.vrai("() => {const l=document.querySelectorAll('dialog[open] .ask-row');return l.length===1&&l[0].textContent.includes('Cheikh Ba')}"); a.photo('demander')
-    a.toucher('dialog[open] .ask-row button'); a.dit('Demande envoyée à Cheikh Ba'); a.attendre('dialog[open] .ask-row button:disabled >> text=Demandé'); a.fermer(); a.quitter()
+    a.toucher('dialog[open] .ask-row button'); a.dit('Demande envoyée à Cheikh Ba'); a.attendre('dialog[open] .ask-row button:disabled >> text=Demandé'); a.fermer()
+    # Tout membre peut demander une réponse, même pour la question d'un autre.
+    a.ouvre(P['humide']); a.toucher('.e-discussion [aria-label="Options de la publication"]'); a.toucher('dialog[open] >> text=Demander une réponse'); a.feuille('Demander une réponse'); a.attendre('dialog[open] .ask-row'); a.fermer(); a.quitter()
     c = lot.ouvrir('cheikh'); c.toucher('.e-fil .cloche'); c.toucher('.e-activite [aria-label*="te demande de répondre"]'); c.attendre('.e-discussion .repondre.ouvert'); c.quitter()
 
     # ---- Aimer, garder, suivre ----

@@ -35,7 +35,7 @@ export const francs=n=>nombre(n)+fin+'F'+fin+'CFA';
 export const prix=c=>c.dn?'À donner':francs(c.px);
 // Un prix tapé comme on l'écrit : « 12 500 », « 12.500 », « 12 500,00 F », « ١٢٥٠٠ ». Une virgule ou un point suivi d'un ou deux chiffres à la fin sépare des centimes, qu'on laisse. Rien à lire : null.
 export const latins=x=>String(x??'').replace(/[\u0660-\u0669\u06f0-\u06f9]/g,c=>String(c.charCodeAt(0)&15));
-export function montant(x){const n=Number(latins(x).trim().replace(/\s*(f|fr|francs?|f?\s*cfa|xof)\.?\s*$/i,'').replace(/[.,]\d{0,2}$/,'').replace(/\D/g,''));return n>0?n:null}
+export function montant(x){const n=Number(latins(x).replace(/[٫،]/g,',').trim().replace(/\s*(f|fr|francs?|f?\s*cfa|xof)\.?\s*$/i,'').replace(/[.,]\d{0,2}$/,'').replace(/\D/g,''));return n>0?n:null}
 // Ce que touche le vendeur et ce que paie l'acheteur, quand ce n'est pas la même chose.
 export const deuxPrix=(net,total)=>net>0&&total>net?['Tu touches '+francs(net),'L’acheteur paie '+francs(total)+', dont '+francs(total-net)+' pour TURÂTH']:null;
 // À l'écran, « : », « ! », « ? » et « ; » restent collés au mot qui précède, comme dans un livre.

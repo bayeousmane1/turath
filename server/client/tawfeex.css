@@ -36,7 +36,7 @@ body.tw>header,body.tw>main{display:none}
 .i{width:24px;height:24px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .i.plein{fill:currentColor}
 .glisse{display:flex;overflow:auto hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.glisse>*{flex:none}
-.doux{color:var(--encre2);font-size:calc(15px*var(--t));line-height:1.4}
+.doux{color:var(--encre2);font-size:calc(15px*var(--t));line-height:1.4}.doux.seul{padding:22px 24px;text-align:center;overflow-wrap:anywhere}
 .marges{margin:12px 18px 0!important}
 .tenu{white-space:nowrap}.inerte{pointer-events:none}
 .note-lue{display:flex;align-items:center;gap:6px}.note-lue .i{width:17px;height:17px;color:#c1933c}

@@ -260,7 +260,7 @@ export function poserEcriture(t){
    const e=manque();if(e){message(e);(annonce()?(b.titre.trim().length<2?titre:px):z).focus();return}
    if(edit&&trace()===depart&&!t.corrigeable(edit)){message('Rien n’a changé.');return}
    ecrireBrouillon();if(!await pouvoir('Connecte-toi pour publier. Ton texte t’attend ici.',{action:'publier'},true))return;
-   if(envoi?.etat==='part'){message('Ta publication précédente part encore. Attends un instant.');return}
+   if(envoi?.etat==='part'){message(ATTENDS);return}
    if(!compte)await t.chargerMoi();
    if(t.visible()!==p)return;
    const y=assembler(),n=y.dn?0:montant(),d={...y};
@@ -302,7 +302,9 @@ export function poserEcriture(t){
  }
 
  // ---- L'envoi ---- Un seul à la fois. On peut quitter l'écran : il continue, et une ligne le suit partout.
- let envoi=null,effaceLigne=0;
+ const ATTENDS='Ta publication précédente part encore. Attends un instant.';
+ let envoi=null,effaceLigne=0,fermee=false;
+ addEventListener('pagehide',()=>{fermee=true});addEventListener('pageshow',()=>{fermee=false});
  const commence=b=>enCours&&enCours!==b?ecrit(enCours)||enCours.pieces.length>0:!enCours&&!!m.brouillon(moi());
  const reprendre=b=>{
   if(commence(b)){message('Termine ou efface d’abord la page commencée. L’autre t’attend ici.');return t.publier()}
@@ -320,13 +322,15 @@ export function poserEcriture(t){
    // À partir d'ici la publication peut être reçue : on ne propose plus d'annuler.
    course.scelle=true;voir(.92);r=await lire(edit?'modifier':'publier',{...d,...(ms.length||edit?.m?{m:ms}:{})});
   }catch(x){
+   // La page se ferme en plein envoi : sa trace reste sur l'appareil et le dira au retour. Si la page revient, on reprend ici.
+   if(fermee)await new Promise(r=>addEventListener('pageshow',r,{once:true}));
    const encore=t.visible()===p&&t.actif();
    // Le texte reprend sa place dans « Écrire », sauf si une autre page y est commencée : il attend alors sur la ligne et sur l'appareil.
    const place=!edit&&!commence(b);if(place){enCours=b;enCoursDe=moi();m.partir(moi(),null)}
    rendre(x,place);
    if(encore||x?.code==='session'){envoi=null;peindreLigne();if(course.stop)return;return echec(x,{action:'publier'})}
    if(course.stop){envoi=null;peindreLigne();message('Envoi arrêté. Ton texte t’attend dans « Écrire ».');return}
-   Object.assign(course,{etat:'rate',mots:dire(x)});peindreLigne();return;
+   Object.assign(course,{etat:'rate',mots:dire(x).replace(/^Connexion indisponible.*/,'Pas de réseau.')});finir();return;
   }
   voir(1);for(const w of pieces)F.oublier(w);
   if(edit)void o.api().effacer(r.effacer||[]).catch(()=>{});else m.partir(moi(),null);
@@ -334,8 +338,10 @@ export function poserEcriture(t){
   const devant=t.visible()===p&&t.actif(),relu=!edit&&r.et!=='published'||edit&&r.et==='pending',mots=relu?'Bien reçu. L’équipe relit avant de mettre en ligne.':edit?'Modifié.':'C’est publié.',aller=()=>relu&&!edit?t.mesPublications():k==='a'?t.annonce(r.id):discussion(r.id);
   t.oterPage(p);const fil=t.accueil();if(fil)fil.le=0;
   if(devant){envoi=null;peindreLigne();message(mots);return aller()}
-  Object.assign(course,{etat:'parti',mots,aller});peindreLigne();clearTimeout(effaceLigne);effaceLigne=setTimeout(()=>{if(envoi===course){envoi=null;peindreLigne()}},12000);
+  Object.assign(course,{etat:'parti',mots,aller});finir();clearTimeout(effaceLigne);effaceLigne=setTimeout(()=>{if(envoi===course){envoi=null;peindreLigne()}},12000);
  }
+ // L'envoi est fini : le mot qui disait d'attendre n'a plus lieu d'être.
+ const finir=()=>{if(document.getElementById('notice').textContent===ATTENDS)message('');peindreLigne()};
  // La ligne : où en est l'envoi, et ce qu'on peut faire. Elle se tait sur l'écran qui envoie, et dans le cahier.
  function peindreLigne(){
   const v=t.visible(),nom=t.actif()?v?.nom:'',reste=!envoi&&moi()&&o.membre()&&nom!=='publier'?m.parti(moi()):null;

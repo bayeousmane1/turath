@@ -31,7 +31,8 @@ class Serveur:
         self.attente, self.retours, self.liens = {}, {}, {}   # inscriptions à confirmer ; codes rendus par Google ou Facebook ; liens reçus par e-mail
         self.facteurs = {}     # authentificateurs d'un membre ; sans entrée, il en a un, déjà vérifié
         self.lent = 0          # secondes ajoutées à chaque réponse
-        self.panne = None      # une fonction (méthode, chemin) → code HTTP, pour essayer les coupures
+        self.panne = None      # une fonction (méthode, chemin) → code HTTP, « coupure » ou « perdue », pour essayer un mauvais réseau
+        self.corps = ''        # ce que porte la demande en cours, pour choisir laquelle tombe
         self.http = None
 
     # ---- La base ----
