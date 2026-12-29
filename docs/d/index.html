@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9qqpKNs5lmRl6aGIK/ane5MxaCJnjLvlVDH9Ada5CAU='; style-src 'sha256-tU7BE5HE3NLtVm3zh0eTEgO5GXbgtws9b6Mz19iScWA='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NowjK67xCudLgokG1pmJlRsPPQ39vA2jh1HnSbHXGMc='; style-src 'sha256-tU7BE5HE3NLtVm3zh0eTEgO5GXbgtws9b6Mz19iScWA='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -518,7 +518,7 @@ function fermer(){if(vue){vue.fermer();vue=null}sommeil()}
 function entree(message){
 fermer();document.title='Dollu partagé';document.getElementById('pg-quoi').textContent='Dollu partagé';
 app.innerHTML='<div class="pg-entree"><h2>Ouvrir un partage</h2><p>'+DolluVues.esc(message||'Écrivez le code de 6 signes reçu avec le lien ou le QR.')+'</p>'
-+'<form><input name="c" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code du partage" required><button class="dl-or">Ouvrir '+DolluVues.ic('fleche',17)+'</button></form></div>';
++'<form><input name="c" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code du partage" required><button class="dl-or">Ouvrir '+DolluVues.ic('fleche',17)+'</button></form></div>';
 app.querySelector('form').addEventListener('submit',function(e){
 e.preventDefault();var c=String(e.target.c.value).toUpperCase().replace(/[^A-Z0-9]/g,'');
 if(!D.code(c)){avis('Ce code n’a pas la bonne forme : 6 lettres ou chiffres.');return}

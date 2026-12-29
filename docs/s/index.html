@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lCg1Glp9zV0qAJeIMwn1OKR77CYrQJwt0OBQvQp7OFw='; style-src 'sha256-1OYuMHRKcXTICD+5GGXzClQ/bTUPjMgOuxdwfWgwoFM='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wbdD2Fw/vk9y7w+sEYDBkYsHrbc7Yd6XfDOCai1eHfc='; style-src 'sha256-1OYuMHRKcXTICD+5GGXzClQ/bTUPjMgOuxdwfWgwoFM='; img-src 'self' data: blob:; connect-src 'self' https://fsktclgccjayztlmorwy.supabase.co; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -154,7 +154,7 @@ if(f.d)return{sorte:'date',jour:f.d,aujourdhui:f.d===auj,passe:f.d<auj};
 if(f.j>=0){const d=midi(auj),ecart=(f.j-d.getDay()+7)%7;d.setDate(d.getDate()+ecart);return{sorte:'semaine',jour:jourLocal(d),aujourdhui:ecart===0,passe:false}}
 return null;
 }
-const encours=(f,cur,t)=>{const q=quand(f,t-432e5);return q&&q.passe?-1:rang(f,cur)};
+const encours=(f,cur,t)=>{const q=quand(f,t-2592e5);return q&&q.passe?-1:rang(f,cur)};
 function direQuand(f,maintenant,langue,mots){
 const q=quand(f,maintenant);
 if(!q)return f.h;
