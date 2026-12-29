@@ -232,7 +232,7 @@ function login(mode='signin',email='',info=''){
    await api.signIn(d.email,d.password);await finish(d.email);
   });
   body=h('div',{},providers(),body,keepBox());
-  links=[switchTo('Créer un compte','signup'),switchTo('Mot de passe oublié ?','recover'),h('details',{},h('summary',{},'Autres façons d’entrer'),switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Confirmer mon e-mail','confirm'),switchTo('Compte et données','manage'))];
+  links=[switchTo('Créer un compte','signup'),switchTo('Mot de passe oublié ?','recover'),h('details',{},h('summary',{},'Autres façons d’entrer'),switchTo('Recevoir un code de connexion','send-login'),switchTo('J’ai déjà le message','verify-login'),switchTo('Confirmer mon e-mail','confirm')),switchTo('Compte et données','manage')];
  }
  const managing=mode==='manage';
  const intro=h('div',{class:'auth-intro'},h('img',{src:astre('emeraude'),alt:''}),

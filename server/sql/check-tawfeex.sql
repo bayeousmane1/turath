@@ -1,4 +1,8 @@
--- Essais de Tawfeex. Sur une base locale seulement (voir essai-tawfeex.sh) : tout se défait à la fin.
+-- Essais de Tawfeex. Sur une base d'essai seulement (voir essai-tawfeex.sh) : tout se défait à la fin.
+do $$begin
+ if exists(select 1 from pg_roles where rolname='supabase_admin') and current_setting('turath.essai',true) is distinct from 'oui' then
+  raise exception 'Ce contrôle est réservé à une base d''essai. Rien n''a été fait.'; end if;
+end$$;
 begin;
 create function pg_temp.qui(i integer) returns uuid language sql immutable as $$ select ('eeeeeeee-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid $$;
 -- Prend la place de quelqu'un : 0 pour un visiteur sans compte, null pour l'administrateur de la base.

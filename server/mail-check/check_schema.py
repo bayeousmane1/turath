@@ -2,6 +2,7 @@
 
     check_schema.py            the schema of the first journeys, from an empty database
     check_schema.py tawfeex    what production has on top of it, then Tawfeex, on the same database
+    check_schema.py controles  every module's own checks, once the journeys are over and everyone has left
 """
 from pathlib import Path
 import re
@@ -25,10 +26,20 @@ if sys.argv[1:]==['tawfeex']:
     for name in ['open','reviews','ask','garde','wird-catalog']:run(lire('community-'+name))
     # Installé deux fois, annulé, remis : comme en ligne, sous le compte d'administration ordinaire de l'hébergeur.
     for name in ['tawfeex','tawfeex','tawfeex-revert','tawfeex']:run(lire('community-'+name))
-    run(lire('check-tawfeex'))
-    for name in ['market','forum','open','reviews','ask','garde']:run(lire('check-'+name))
     run("notify pgrst, 'reload schema';")
-    print('PASS Tawfeex on the hosted PostgreSQL, twice, rolled back and restored; earlier modules unchanged',flush=True)
+    print('PASS Tawfeex on the hosted PostgreSQL: installed twice, rolled back and restored',flush=True)
+    sys.exit()
+if sys.argv[1:]==['controles']:
+    # Les contrôles comptent des fils entiers : ils veulent une base sans personne. Celle-ci naît et disparaît avec l'essai, et le leur dit.
+    run("""begin;
+set local storage.allow_delete_query='true';
+delete from storage.objects where bucket_id='tawfeex';
+delete from turath_private.market_orders;
+delete from turath_private.market_posts;
+delete from auth.users;
+commit;""")
+    for name in ['tawfeex','market','forum','open','reviews','ask','garde']:run("set turath.essai='oui';\n"+lire('check-'+name))
+    print('PASS every rule of Tawfeex on the hosted PostgreSQL, and the earlier modules unchanged beside it',flush=True)
     sys.exit()
 migrations=['foundation','moderation-search','invitations-rich-chat','admin-console','account-requests','fonds','market','forum','practice']
 # The restricted admin-only deployment and the delegated pilot are alternatives.

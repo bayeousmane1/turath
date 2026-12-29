@@ -2,8 +2,8 @@
 begin;
 insert into auth.users(id,email_confirmed_at) values
  ('31111111-1234-4111-8111-000000000001',now()),('31111111-1234-4111-8111-000000000002',now()),('31111111-1234-4111-8111-000000000003',null);
-insert into turath_private.community_members(user_id) select id from auth.users;
-insert into public.community_profiles(user_id,display_name) select id,'Membre '||right(id::text,1) from auth.users;
+insert into turath_private.community_members(user_id) select id from auth.users where id::text like '31111111%';
+insert into public.community_profiles(user_id,display_name) select id,'Membre '||right(id::text,1) from auth.users where id::text like '31111111%';
 insert into turath_private.market_posts(id,author,title,body,net,stock,state,created) values
  ('41111111-1234-4111-8111-000000000001','31111111-1234-4111-8111-000000000001','Avant','Ancien texte',0,0,'published',now()-interval '2 days'),
  ('41111111-1234-4111-8111-000000000002','31111111-1234-4111-8111-000000000001','Question récente','Qui sait ?',0,0,'published',now()+interval '1 second'),

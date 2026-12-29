@@ -189,3 +189,5 @@ await tawfeex({vendeur:api,lecteur:viewer,visiteur:client(),
  lire:adresse=>fetch(adresse.replace('https://localtest.supabase.co','http://127.0.0.1:54321'),{redirect:'error',signal:AbortSignal.timeout(8000)}),
  detourner:async(f,action)=>{detour=f;try{return await action()}finally{detour=null}}});
 await Promise.all([viewer.signOut(),api.signOut()]);
+// Les parcours finis, la base se vide et chaque module repasse ses propres contrôles.
+execFileSync('python3',['check_schema.py','controles'],{stdio:'inherit'});
