@@ -140,6 +140,25 @@ def retour():
     time.sleep(.9)
 
 
+def ranger_clavier():
+    """La touche Retour range d'abord le clavier, s'il est sorti : la page, elle, reste."""
+    if 'mInputShown=true' in shell('dumpsys', 'input_method'):
+        retour()
+        return True
+
+
+def couper():
+    """Ni wifi ni données, et on le vérifie : l'émulateur retrouve parfois le réseau tout seul."""
+    for _ in range(12):
+        shell('cmd', 'connectivity', 'airplane-mode', 'enable')
+        shell('svc', 'wifi', 'disable')
+        shell('svc', 'data', 'disable')
+        time.sleep(1.5)
+        if re.search(r'Active default network:\s*none', shell('dumpsys', 'connectivity')):
+            return
+    raise RuntimeError('Le réseau de l’émulateur ne se coupe pas')
+
+
 def accueil(essais):
     """L'accueil est-il peint ? Son bouton dit « Lire le Coran », puis « Reprendre » dès que le Coran a été ouvert une fois."""
     return any(chercher(nom, essais=1) for _ in range(essais) for nom in ('Lire le Coran', 'Reprendre'))
@@ -317,6 +336,7 @@ def sauvegarder():
 
 def wirds():
     """La page demande le catalogue à Android, qui n'a pas de réseau ici : elle le dit, et les wirds livrés avec l'application restent là."""
+    couper()
     aller('Wirds')
     affiche('Mouridiyya', 'Les wirds livrés avec l’application ne s’affichent pas')
     toucher('Recevoir le catalogue')
@@ -331,10 +351,10 @@ def wirds():
 def cercle():
     """Sans compte ni réseau, Tawfeex s'ouvre, le dit, garde le texte commencé, propose d'entrer et se tourne. La touche Retour ferme d'abord ce qui est ouvert."""
     def onglet(nom):
-        point = chercher(nom, essais=6)
-        assert point, 'Pas d’onglet ' + nom
-        shell('input', 'tap', *point)
+        affiche(nom, 'Pas d’onglet ' + nom, essais=6)
+        shell('input', 'tap', *chercher(nom))
         time.sleep(1.2)
+    couper()
     toucher('Accueil')
     toucher('Tawfeex')
     au_premier_plan('CommunityActivity')
@@ -346,15 +366,16 @@ def cercle():
     onglet('Publier')
     toucher('Ton texte', champ=True)
     shell('input', 'text', 'Bonjour')
-    if 'mInputShown=true' in shell('dumpsys', 'input_method'):
-        capture('09-Tawfeex-clavier')
-        retour()  # le clavier se range, la page reste
+    capture('09-Tawfeex-clavier')
+    ranger_clavier()
     affiche('Bonjour', 'Le texte ne s’écrit pas')
     retour()
     affiche('Chapelets', 'Retour ne ramène pas de la page Publier au Marché')
     onglet('Publier')
     affiche('Bonjour', 'Le texte commencé a disparu')
+    ranger_clavier()  # la page l'ouvre d'elle-même, prête à continuer
     retour()
+    affiche('Chapelets', 'Retour ne ramène pas de la page Publier au Marché, la seconde fois')
     onglet('Messages')
     affiche('Continuer avec Google', 'Tawfeex ne propose pas d’entrer')
     capture('09-Tawfeex-entrer')
@@ -473,8 +494,7 @@ poser(Path('LIVRE-ESSAI.txt'))
 poser(Path('TURATH-QA.pdf'))
 shell('wm', 'size', '800x1280')
 shell('wm', 'density', '160')
-shell('svc', 'wifi', 'disable')
-shell('svc', 'data', 'disable')
+couper()
 try:
     installer(precedent, '-t') if precedent else installer(nouveau)
     lancer()
