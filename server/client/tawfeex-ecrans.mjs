@@ -192,7 +192,7 @@ export function poserEcrans(t){
 
  // ---- Répondre ---- Le quai du bas : écrire, dicter, joindre, citer sa source ; ou réagir à une réponse.
  const tenus=new Map(); // ce qu'on écrivait, par publication, tant que l'application reste ouverte
- const TYPES='image/jpeg,image/png,image/webp,video/mp4,video/webm',IMAGES='image/jpeg,image/png,image/webp';
+ const TYPES='image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm',IMAGES='image/jpeg,image/png,image/webp';
  function vignettes(pieces,max,change){
   const el=h('div',{class:'pieces'});let avant=0;
   el.peindre=()=>{el.replaceChildren(...pieces.map((p,i)=>h('div',{class:'piece'+(p.t==='v'?' voix':'')},p.t==='v'?voixLigne({...(p.depot||{}),...p,p:p.depot?.p},'Écouter ta voix'):h('img',{src:p.url,alt:'Pièce '+(i+1)}),p.t==='f'?icone('lecture','plein'):null,

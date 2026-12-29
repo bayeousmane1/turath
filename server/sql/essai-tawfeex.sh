@@ -39,4 +39,12 @@ p -f community-tawfeex.sql >/dev/null
 test "$(p -c "select aimes||' '||reponses||' '||echos from turath_private.market_posts where title='Foule'")" = '40 40 237'
 s=$(p -f check-tawfeex.sql 2>&1) || { echo "$s"; exit 1; }
 echo 'PASS annulé puis remis sur une base pleine : rien n’est perdu'
+# Limites d'usage retirées : Tawfeex se lit, s'écrit et montre sa santé, sans aucune limite. Remises, tout est comme avant.
+moi="select set_config('request.jwt.claims','{\"role\":\"authenticated\",\"sub\":\"dddddddd-0000-4000-8000-000000000001\",\"aal\":\"aal1\"}',false)"
+p -f community-garde-revert.sql >/dev/null
+test "$(p -c "$moi" -c "select jsonb_array_length(public.tawfeex('fil','{\"mode\":\"recents\"}')->'posts')>0" | tail -n 1)" = t
+test "$(p -c "$moi" -c "select turath_private.tawfeex_rend('{\"a\":1}')::text" | tail -n 1)" = '{"a": 1}'
+p -f community-garde.sql >/dev/null; p -f community-tawfeex.sql >/dev/null
+s=$(p -f check-tawfeex.sql 2>&1) || { echo "$s"; exit 1; }
+echo 'PASS limites d’usage retirées puis remises : Tawfeex continue'
 psql "$TAWFEEX_PG" -qAt -c 'drop database tawfeex_essai'

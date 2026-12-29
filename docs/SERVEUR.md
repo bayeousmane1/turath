@@ -6,7 +6,7 @@ Cette page est pour le propriétaire de l'application. Tout se fait dans Supabas
 
 ## Installer ou mettre à jour
 
-Les six fichiers du tableau sont en place sur le serveur de TURÂTH depuis le 28 décembre 2026. Cette partie sert pour une prochaine mise à jour.
+Les fichiers 12 à 17 du tableau sont en place sur le serveur de TURÂTH depuis le 28 décembre 2026. Le dix-huitième accompagne la version en préparation : il reste à installer.
 
 1. Colle `server/sql/check-installed.sql`. Il donne la liste des fichiers dans l'ordre, avec « oui », « NON » (jamais installé) ou « à relancer » (une version plus ancienne est en place).
 2. Colle, l'un après l'autre et dans cet ordre, ceux qui ne sont pas à « oui » :
@@ -19,10 +19,11 @@ Les six fichiers du tableau sont en place sur le serveur de TURÂTH depuis le 28
 | 15 | `community-kamil.sql` | Khatm Kamil |
 | 16 | `community-dollu.sql` | Mes Dollu et les distributions |
 | 17 | `community-seance.sql` | Séance de dahira |
+| 18 | `community-tawfeex.sql` | Les écrans de Tawfeex : fil, réponses, Marché, photos et voix. [Ce qu'il change](CERCLE-OUVERT.md#les-écrans-de-tawfeex) |
 
 3. Relance `check-installed.sql` : « oui » partout.
 
-Ces six fichiers se relancent sans rien perdre. Les Kamils, les Dollu, les séances et les wirds en cours continuent, et les applications déjà installées n'ont rien à changer. Si Supabase demande une confirmation, accepte : d'anciens compteurs, devenus inutiles, sont retirés. Si un fichier répond « Exécuter d'abord community-garde.sql », il n'a rien modifié : reprends l'ordre du tableau.
+Ces sept fichiers se relancent sans rien perdre. Les Kamils, les Dollu, les séances, les wirds et les publications en cours continuent, et les applications déjà installées n'ont rien à changer. Si Supabase demande une confirmation, accepte : d'anciens compteurs, devenus inutiles, sont retirés. Si un fichier répond « Exécuter d'abord community-garde.sql », il n'a rien modifié : reprends l'ordre du tableau.
 
 ## Les limites
 
@@ -40,11 +41,14 @@ Une connexion est une adresse Internet : une box, un Wi-Fi, ou des milliers d'ab
 | Appareils comptés présents (`appareils`) | 30 000 | 150 000 dans la base | |
 | Wirds téléchargés (`wirds-lu`) | 500 Mo | 800 Mo sur 30 jours | 10 Mo |
 | Longues réponses, comme la liste complète d'un grand Kamil (`etats-lu`) | 300 Mo | 1 Go par jour | 10 Mo |
+| Fil, recherche et publications de Tawfeex (`tawfeex-lu`) | 150 Mo | 3 Go sur 30 jours | 6 Mo |
 
 - **Part gardée** : quand le total de tous est atteint, chaque connexion garde encore cela pour la journée. Personne n'est coupé par les autres.
 - **Un refus ne compte pas** : insister ne prend la part de personne.
 - **Les réponses courtes partent toujours** : ouvrir une fiche, suivre un Kamil, voir la page en cours. Un appareil au-delà du compte lit quand même.
 - **Vie privée** : l'adresse n'est jamais écrite. Il n'en reste qu'une empreinte, différente chaque jour, effacée dès les premières demandes du lendemain.
+
+Dans Tawfeex, **Moi › Santé de Tawfeex** montre toutes ces limites en pour cent, avec la place prise dans la base et par les fichiers.
 
 Le total des pages lues suit le quota de données du forfait gratuit : 5 Go par mois, à vérifier dans la page **Usage** de Supabase. Ce que consomment 300 personnes, mesuré sur une base d'essai :
 
@@ -87,4 +91,4 @@ Une limite changée à la main reste, même quand `community-garde.sql` est rela
 
 - **Retirer les limites** : colle `community-garde-revert.sql`. Tout continue de marcher, sans limite, et rien n'est perdu. Pour les remettre, avec les valeurs du tableau : `community-garde.sql`.
 - **Reprendre la version d'avant** : recolle les anciens `community-ask.sql`, `community-kamil.sql`, `community-dollu.sql` et `community-seance.sql`, gardés dans l'historique du dépôt. Les données restent. `community-wird-catalog.sql` peut rester dans sa nouvelle version.
-- **Attention** : les fichiers `-revert.sql` des cinq autres (`ask`, `wird-catalog`, `kamil`, `dollu`, `seance`) **effacent leurs données**. `community-kamil-revert.sql`, par exemple, supprime tous les Kamils. Ils ne servent qu'à retirer un espace pour de bon.
+- **Attention** : les fichiers `-revert.sql` des cinq autres (`ask`, `wird-catalog`, `kamil`, `dollu`, `seance`) **effacent leurs données**. `community-kamil-revert.sql`, par exemple, supprime tous les Kamils. Ils ne servent qu'à retirer un espace pour de bon. `community-tawfeex-revert.sql`, lui, garde tout : il remet seulement les anciens écrans.

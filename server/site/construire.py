@@ -86,10 +86,18 @@ def remplir(modele, **valeurs):
     return page
 
 
+def tenir(corps):
+    """Un signe de ponctuation double ou un guillemet ne passe jamais seul à la ligne."""
+    def texte(m):
+        t = re.sub(r' ([;!?])', '\u202f\\1', m[0])
+        return re.sub(r'« ', '«\u00a0', re.sub(r' ([:»])', '\u00a0\\1', t))
+    return re.sub(r'(?<![^>])[^<]+', texte, corps)
+
+
 def page_texte(nom, titre, description, racine, r, indexer):
     contact = (f'Pour tout le reste, <a href="{r["contact"]}">écris-nous ici</a>. La demande est publique : n’y mets ni numéro, ni adresse, ni mot de passe.'
                if r['contact'].startswith('https://github.com/') else f'Pour tout le reste, <a href="{r["contact"]}">écris-nous</a>.')
-    corps = remplir((ICI / f'textes/{nom}.html').read_text(encoding='utf-8'), racine=racine, contact=contact)
+    corps = tenir(remplir((ICI / f'textes/{nom}.html').read_text(encoding='utf-8'), racine=racine, contact=contact))
     page = remplir((ICI / 'cadre.html').read_text(encoding='utf-8'), titre=html.escape(titre), description=html.escape(description), racine=racine,
                    corps=corps, style=(ICI / 'page.css').read_text(encoding='utf-8'))
     reste = re.findall(r'\{[a-z]+\}', re.sub(r'<(style|script)>.*?</\1>', '', page, flags=re.S))

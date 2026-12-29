@@ -680,7 +680,7 @@ end $$;
 
 -- L'équipe : relire ce qui est signalé, épingler, suivre la place et le trafic.
 create or replace function turath_private.tawfeex_regir(p_action text,d jsonb,u uuid) returns jsonb language plpgsql volatile security definer set search_path='' as $$
-declare v_id uuid:=(d->>'id')::uuid; v_garder boolean:=coalesce((d->>'garder')::boolean,false); v_motif text:=btrim(left(coalesce(d->>'motif',''),300)); v_auteur uuid; v_post uuid; v_actifs bigint;
+declare v_id uuid:=(d->>'id')::uuid; v_garder boolean:=coalesce((d->>'garder')::boolean,false); v_motif text:=btrim(left(coalesce(d->>'motif',''),300)); v_auteur uuid; v_post uuid; v_actifs bigint; v_limites jsonb;
 begin
  if not turath_private.can_moderate() then raise insufficient_privilege; end if;
  if p_action='a-relire' then
@@ -728,6 +728,9 @@ begin
   if to_regclass('auth.sessions') is not null then
    execute 'select count(distinct user_id) from auth.sessions where greatest(created_at,refreshed_at::timestamptz)>now()-interval ''30 days''' into v_actifs;
   else select count(*) into v_actifs from auth.users where last_sign_in_at>now()-interval '30 days'; end if;
+  if to_regclass('turath_private.garde_etat') is not null then
+   select jsonb_agg(jsonb_build_object('quoi',quoi,'pris',pris,'max',au_total,'periode',periode,'pc',pour_cent) order by pour_cent desc,quoi) into v_limites from turath_private.garde_etat;
+  end if;
   return jsonb_build_object('comptes',(select count(*) from auth.users where deleted_at is null),'comptes_7j',(select count(*) from auth.users where deleted_at is null and created_at>now()-interval '7 days'),
    'actifs_30j',v_actifs,'membres',(select count(*) from turath_private.community_members where revoked_at is null),
    'publications',(select count(*) from turath_private.market_posts where state='published'),'publications_7j',(select count(*) from turath_private.market_posts where state='published' and created>now()-interval '7 days'),
@@ -735,11 +738,12 @@ begin
    'base',pg_database_size(current_database()),
    'fichiers',(select jsonb_build_object('n',count(*),'octets',coalesce(sum((o.metadata->>'size')::bigint),0)) from storage.objects o where o.bucket_id='tawfeex'),
    'fichiers_max',(select fichiers_octets from turath_private.tawfeex_reglages where seul),
-   'limites',(select jsonb_agg(jsonb_build_object('quoi',quoi,'pris',pris,'max',au_total,'periode',periode,'pc',pour_cent) order by pour_cent desc,quoi) from turath_private.garde_etat),
+   'limites',v_limites,
    'orphelins',jsonb_array_length(turath_private.tawfeex_regir('orphelins','{}',u)));
  elsif p_action='orphelins' then
-  -- Des fichiers qui ne servent plus à rien depuis un jour : envoi interrompu, publication retirée, compte fermé. L'application les efface.
-  return coalesce((select jsonb_agg(q.name) from (select o.name from storage.objects o where o.bucket_id='tawfeex' and o.created_at<now()-interval '1 day' and o.name not in (
+  -- Des fichiers qui ne servent plus à rien : ceux d'un compte supprimé, et après un jour ceux d'un envoi interrompu ou d'une publication retirée. L'application les efface.
+  return coalesce((select jsonb_agg(q.name) from (select o.name from storage.objects o where o.bucket_id='tawfeex'
+   and (o.created_at<now()-interval '1 day' or not exists(select from auth.users c where c.id::text=split_part(o.name,'/',1))) and o.name not in (
     select f from turath_private.market_posts p cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(p.medias)) f where p.medias<>'[]'::jsonb and p.state<>'withdrawn'
     union all select f from turath_private.forum_answers b cross join lateral jsonb_array_elements_text(turath_private.tawfeex_fichiers(b.medias)) f where b.medias<>'[]'::jsonb and not b.hidden)
    order by o.created_at limit 100) q),'[]');
@@ -749,8 +753,9 @@ end $$;
 
 -- Une réponse prête à partir. Quand une connexion ou tout le mois a dépassé sa part, la lecture attend : le reste de l'application n'est pas privé de réseau.
 create or replace function turath_private.tawfeex_rend(v jsonb) returns jsonb language plpgsql volatile security definer set search_path='' as $$
-declare l turath_private.garde_plafonds; v_part real:=(select g.part from turath_private.tawfeex_reglages g where g.seul); v_poids bigint; v_moi bigint;
+declare l record; v_part real:=(select g.part from turath_private.tawfeex_reglages g where g.seul); v_poids bigint; v_moi bigint;
 begin
+ if to_regclass('turath_private.garde_plafonds') is null then return v; end if; -- limites retirées par community-garde-revert.sql
  select * into l from turath_private.garde_plafonds where quoi='tawfeex-lu';
  if not found then return v; end if;
  v_poids:=ceil(greatest(1,octet_length(v::text)/3)/v_part);

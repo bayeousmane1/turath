@@ -246,7 +246,11 @@ do $$ declare n text; v jsonb; begin
  begin insert into storage.objects(bucket_id,name) values('tawfeex',pg_temp.qui(5)||'/'||gen_random_uuid()||'.webp'); raise exception 'place d’un membre'; exception when insufficient_privilege then null; end; perform pg_temp.vrai((pg_temp.t('moi')->>'octets')::bigint>60000000,'ma place prise se lit');
  perform pg_temp.moi(null); perform pg_temp.fichier(7,'mp4',900000000); perform pg_temp.moi(6); begin insert into storage.objects(bucket_id,name) values('tawfeex',pg_temp.qui(6)||'/'||gen_random_uuid()||'.webp'); raise exception 'place de tous'; exception when insufficient_privilege then null; end;
  perform pg_temp.moi(18,'aal2'); v:=pg_temp.t('sante'); perform pg_temp.vrai((v->'fichiers'->>'octets')::bigint>950000000 and v->>'comptes_7j'>='20' and (v->>'base')::bigint>1000000 and (v->>'orphelins')::int=80 and v ? 'actifs_30j' and v->'limites'->0 ? 'pc','la santé du serveur : '||v::text);
- perform pg_temp.vrai(jsonb_array_length(pg_temp.t('orphelins'))=80,'fichiers sans usage depuis plus d’un jour'); delete from storage.objects where name in (select jsonb_array_elements_text(pg_temp.t('orphelins'))); perform pg_temp.vrai(pg_temp.t('orphelins')='[]'::jsonb,'l’équipe les efface'); perform pg_temp.moi(null); delete from storage.objects;
+ perform pg_temp.vrai(jsonb_array_length(pg_temp.t('orphelins'))=80,'fichiers sans usage depuis plus d’un jour'); delete from storage.objects where name in (select jsonb_array_elements_text(pg_temp.t('orphelins'))); perform pg_temp.vrai(pg_temp.t('orphelins')='[]'::jsonb,'l’équipe les efface');
+ -- Un compte supprimé ne laisse pas ses photos : elles partent sans attendre un jour. Un envoi en cours, lui, n'est pas touché.
+ perform pg_temp.moi(null); delete from storage.objects; perform pg_temp.fichier(6); n:=pg_temp.fichier(99); perform pg_temp.moi(18,'aal2');
+ perform pg_temp.vrai(pg_temp.t('orphelins')=jsonb_build_array(n),'les fichiers d’un compte supprimé'); delete from storage.objects where name=n; perform pg_temp.vrai(pg_temp.t('orphelins')='[]'::jsonb,'l’équipe les efface aussi');
+ perform pg_temp.moi(null); perform pg_temp.vrai((select count(*) from storage.objects)=1,'l’envoi en cours est resté'); delete from storage.objects;
 end $$;
 
 -- Le trafic : une connexion ou un mois trop gourmands attendent, les autres continuent.

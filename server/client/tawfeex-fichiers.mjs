@@ -32,9 +32,26 @@ export async function photo(fichier){
   return {t:'i',w:g.width,h:g.height,c:moyenne(p),grande:bg,petite:bp,url:URL.createObjectURL(bp)};
  }finally{URL.revokeObjectURL(url)}
 }
+// L'appareil photo inscrit souvent dans une vidéo MP4 le lieu, la date et son modèle. Ces cases sont vidées avant l'envoi : la taille, l'image et le son ne changent pas.
+export function sansTrace(o){
+ const d=new DataView(o.buffer,o.byteOffset,o.byteLength);
+ (function voir(de,fin){
+  while(de+8<=fin){
+   let t=d.getUint32(de),tete=8;
+   if(t===1){if(de+16>fin)return;t=d.getUint32(de+8)*4294967296+d.getUint32(de+12);tete=16}else if(!t)t=fin-de;
+   if(t<tete||de+t>fin)return;
+   const nom=String.fromCharCode(...o.subarray(de+4,de+8));
+   if(nom==='moov'||nom==='trak')voir(de+tete,de+t);
+   else if(nom==='udta'||nom==='meta'||nom==='uuid'){o.set([102,114,101,101],de+4);o.fill(0,de+tete,de+t)} // « free » : une case vide, que tout lecteur saute
+   de+=t;
+  }
+ })(0,o.length);
+ return o;
+}
 export async function film(fichier){
- const type=String(fichier.type).split(';')[0];
- if(!['video/mp4','video/webm'].includes(type))throw new Error('Choisis une vidéo MP4 ou WebM.');
+ // Un iPhone donne ses vidéos au format QuickTime : le même rangement que le MP4, sous un autre nom.
+ const type=String(fichier.type).split(';')[0].replace('quicktime','mp4');
+ if(!['video/mp4','video/webm'].includes(type))throw new Error('Cette vidéo n’est pas dans un format que tous les téléphones savent lire. Choisis-en une en MP4.');
  if(fichier.size>8e6)throw new Error('Cette vidéo pèse plus de 8 Mo. Raccourcis-la, ou choisis une qualité plus légère.');
  const url=URL.createObjectURL(fichier),v=document.createElement('video');
  v.muted=true;v.playsInline=true;v.preload='auto';
@@ -45,7 +62,7 @@ export async function film(fichier){
   if(s>180)throw new Error('Trois minutes au plus pour une vidéo.');
   if(s>1){p=attendre('seeked',8000);v.currentTime=Math.min(1,s/3);await p.catch(()=>{})}
   const c=reduire(v,v.videoWidth,v.videoHeight,720),b=await encoder(c,.76);
-  return {t:'f',w:v.videoWidth,h:v.videoHeight,s:Math.max(1,Math.round(s)),c:moyenne(c),film:new Blob([fichier],{type}),affiche:b,url:URL.createObjectURL(b)};
+  return {t:'f',w:v.videoWidth,h:v.videoHeight,s:Math.max(1,Math.round(s)),c:moyenne(c),film:new Blob([type==='video/mp4'?sansTrace(new Uint8Array(await fichier.arrayBuffer())):fichier],{type}),affiche:b,url:URL.createObjectURL(b)};
  }finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}
 }
 

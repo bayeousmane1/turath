@@ -59,18 +59,18 @@ Google déconseille les mots de prix ou de classement (« gratuit », « meilleu
 |---|---|
 | Règles de confidentialité | `https://bayeousmane1.github.io/turath/confidentialite/` |
 | Annonces | Non, aucune publicité |
-| Accès à l'application | Tout est ouvert sans compte, sauf Tawfeex. Donne à Google un compte d'essai de Tawfeex : une adresse e-mail et son mot de passe, créés pour cela. |
+| Accès à l'application | Tout s'ouvre sans compte. Dans Tawfeex, publier, répondre, réserver et écrire en demandent un : donne à Google un compte d'essai, avec une adresse e-mail et un mot de passe créés pour cela. |
 | Public cible | 13 ans et plus. En dessous, Google applique des règles prévues pour les applications d'enfants. |
 | Application d'actualités, de santé, de finance, d'État | Non |
 | Identifiant publicitaire | Non : l'application n'en utilise pas |
 | Autorisations | Aucune de celles que Google soumet à un formulaire (SMS, journal d'appels, tous les fichiers, position en arrière-plan). La position, le micro et la caméra ne servent que pendant que l'écran qui en a besoin est ouvert. |
 | Suppression de compte | `https://bayeousmane1.github.io/turath/compte/`. La page donne les étapes, ce qui est supprimé et le délai. |
 
-**Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (Tawfeex), avec signalement et blocage.
+**Classification du contenu.** Catégorie : référence ou éducation. Aucune violence, aucun contenu sexuel, aucun jeu d'argent, aucun achat. Une seule réponse « oui » : les utilisateurs peuvent échanger entre eux (Tawfeex). Les règles sont acceptées à l'entrée ; chaque publication, réponse et message se signale, chaque membre se bloque, et ce que plusieurs membres signalent est masqué en attendant l'équipe.
 
 ## 5. Sécurité des données
 
-Ne se déclare que ce qui quitte l'appareil vers le serveur de TURÂTH. La position, le micro, la caméra, les notes, les wirds, le carnet de douas et les livres restent sur l'appareil : ils ne se déclarent pas.
+Ne se déclare que ce qui quitte l'appareil vers le serveur de TURÂTH. La position, la récitation au micro, l'image de la caméra, les notes, les wirds, le carnet de douas et les livres restent sur l'appareil : ils ne se déclarent pas.
 
 | Donnée | Collectée | Obligatoire | Pour quoi |
 |---|---|---|---|
@@ -78,8 +78,9 @@ Ne se déclare que ce qui quitte l'appareil vers le serveur de TURÂTH. La posit
 | Nom | Oui : nom affiché sur Tawfeex, nom donné à un Kamil ou à un Dollu | Non | Fonctionnement de l'application |
 | Numéro de téléphone | Oui, si l'organisateur d'un Kamil le demande | Non | Fonctionnement de l'application |
 | Messages dans l'application | Oui, sur Tawfeex | Non | Fonctionnement de l'application |
-| Photos | Oui : photos des livres proposés sur Tawfeex | Non | Fonctionnement de l'application |
-| Autres contenus créés par l'utilisateur | Oui : publications de Tawfeex, titres et textes d'un Kamil, d'un Dollu, d'une Séance | Non | Fonctionnement de l'application |
+| Photos et vidéos | Oui : celles que l'utilisateur joint à une publication ou à une réponse de Tawfeex | Non | Fonctionnement de l'application |
+| Enregistrements vocaux | Oui : les voix qu'il enregistre et publie sur Tawfeex | Non | Fonctionnement de l'application |
+| Autres contenus créés par l'utilisateur | Oui : publications, réponses et avis de Tawfeex, titres et textes d'un Kamil, d'un Dollu, d'une Séance | Non | Fonctionnement de l'application |
 | Identifiants de l'appareil ou autres | Oui : un repère tiré au hasard par appareil, et un compteur de demandes | Oui | Fonctionnement, sécurité |
 
 - Données partagées avec des tiers : **non**. L'hébergeur et le service d'e-mails travaillent pour TURÂTH.

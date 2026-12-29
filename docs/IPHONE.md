@@ -49,6 +49,10 @@ Installe **avant** de t'en servir. Sur iPhone, Safari et l'application installé
 
 Le partage passe par la feuille de partage de l'iPhone (WhatsApp, Messages, AirDrop, « Enregistrer dans Fichiers »). L'impression passe par AirPrint.
 
+## Tawfeex sur iPhone
+
+Tawfeex s'ouvre depuis l'accueil et le menu, avec les mêmes écrans que sur Android : le fil, le Marché, les voix, les photos, les messages. On y lit sans compte. L'entrée se fait par e-mail, avec un mot de passe ou un code ; Google et Facebook demandent [un réglage de plus](CERCLE-OUVERT.md#2-retour-de-connexion-vers-lapplication). La progression des wirds se retrouve d'un appareil à l'autre, comme sur Android. Tawfeex a besoin du réseau : hors connexion, il le dit et garde ce que tu étais en train d'écrire.
+
 ## Ce qui demande encore l'application Android
 
 - **Direct intelligent** et **récitation au micro dans Apprentissage**. Le moteur qui reconnaît la récitation est embarqué dans l'application Android ; un navigateur ne peut pas le faire tourner. Sur iPhone, Apprentissage s'utilise en touchant les mots pour les révéler.
@@ -56,8 +60,7 @@ Le partage passe par la feuille de partage de l'iPhone (WhatsApp, Messages, AirD
 - **Le widget** des heures de prière sur l'écran d'accueil.
 - **Écran protégé des captures** dans le carnet de douas : une page ne peut pas l'empêcher. Le carnet se masque seulement quand on quitte l'application.
 - **Kamil sans Internet** par le Wi-Fi du téléphone, et la diffusion sur une télé.
-- **Tawfeex**, et la connexion Google ou Facebook.
-- **Synchronisation des wirds** entre appareils, et compter avec les touches de volume.
+- **Compter un wird avec les touches de volume.**
 
 Ces points demandent une application native pour iPhone, publiée sur l'App Store. L'édition décrite ici en est la base : même interface, mêmes données.
 

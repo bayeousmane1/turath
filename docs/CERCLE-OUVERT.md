@@ -1,6 +1,9 @@
-# Tawfeex ouvert : mise en service
+# Tawfeex : mise en service et conduite
 
-Quatre réglages, tous gratuits, à faire une seule fois. Aucun ne demande de PC : le navigateur de la tablette suffit.
+Tawfeex est l'espace d'échanges de TURÂTH : questions et réponses, partages, Marché et messages. On y lit sans compte ; un compte sert à agir. Tout est gratuit, et rien ne demande de PC : le navigateur de la tablette suffit.
+
+- **Mettre en service** : les parties 1 à 4, à faire une seule fois.
+- **Conduire Tawfeex** : [les écrans de l'équipe](#conduire-tawfeex), [ce que la formule gratuite permet](#ce-que-la-formule-gratuite-permet), [une demande de suppression de compte](#traiter-une-demande-de-suppression-de-compte).
 
 > **Avant d'exécuter un script :** lance `server/sql/check-installed.sql` (lecture seule). Il liste les scripts de Tawfeex dans l'ordre et indique ceux déjà installés. `community-open.sql` exige `community-practice.sql` ; s'il manque, l'erreur est `schema "turath_reader" does not exist` et rien n'est modifié. Les autres fichiers `check-….sql` sont des essais pour une base jetable : ne les lance jamais ici. Mise à jour, limites d'usage et retour arrière : [Le serveur](SERVEUR.md).
 
@@ -13,7 +16,7 @@ Effets :
 - les publications paraissent tout de suite. Le signalement après coup et la modération restent actifs ;
 - les publications créées à partir de ce moment sont lisibles sans compte. Seul le nom affiché de l'auteur apparaît ;
 - les publications plus anciennes restent réservées aux membres connectés, sauf si leur auteur les ouvre ;
-- chaque auteur peut réserver ses nouvelles publications aux membres : *Espace › Lecture sans compte*.
+- chaque auteur peut réserver ses publications et ses réponses aux membres : *Moi › Qui peut me lire*.
 
 Le fichier se termine par une requête facultative, laissée en commentaire. Elle sert à publier les envois restés « en attente de relecture ». Lis ces envois avant de la lancer.
 
@@ -31,6 +34,16 @@ Colle `server/sql/community-ask.sql` dans **SQL Editor** puis **Run**. Sous chaq
 
 Dans **SQL Editor**, colle `server/sql/community-garde.sql` puis **Run**, et de même `server/sql/community-wird-catalog.sql`. Le catalogue des wirds devient lisible par tous (sans compte) et seule l'administration, avec son code à six chiffres, peut publier, remplacer ou retirer un wird. Format des fichiers : `docs/WIRDS-FORMAT.md`. Pour revenir en arrière : `server/sql/community-wird-catalog-revert.sql`.
 
+### Les écrans de Tawfeex
+
+En dernier, colle `server/sql/community-tawfeex.sql` puis **Run**. Sans lui, les écrans de la nouvelle version restent vides et disent « Cette fonction est en cours de mise à jour ». Il apporte :
+
+- le fil « Pour toi », la recherche sans accents, le Marché par rayons, les réponses classées par utilité, les répliques, l'Activité ;
+- un espace de fichiers nommé `tawfeex` pour les photos, les voix et les vidéos : elles ne pèsent plus sur la base ;
+- la lecture sans compte des réponses et des photos **publiées à partir de ce moment**. Les réponses plus anciennes restent entre membres.
+
+Rien n'est effacé ni réécrit, et le fichier se relance sans risque. L'application déjà installée continue de marcher avec ses anciens écrans. Pour revenir en arrière : `server/sql/community-tawfeex-revert.sql`, qui garde toutes les données ; relancer `community-tawfeex.sql` remet tout en marche.
+
 ## 2. Retour de connexion vers l'application
 
 Dans Supabase, ouvre **Authentication › URL Configuration › Redirect URLs** et ajoute :
@@ -38,6 +51,8 @@ Dans Supabase, ouvre **Authentication › URL Configuration › Redirect URLs** 
 ```
 org.turath.cercle://auth
 ```
+
+L'édition pour iPhone et navigateur montre l'entrée par e-mail. Pour y ouvrir aussi Google et Facebook, ajoute à la même liste `https://bayeousmane1.github.io/turath/app/tawfeex/index.html`, puis demande que les deux boutons soient affichés.
 
 ## 3. Google
 
@@ -58,29 +73,66 @@ Tant qu'un fournisseur n'est pas activé, son bouton renvoie une erreur du serve
 
 ## Ce que fait l'application
 
-- **Sans compte**, on lit le fil, les questions, les livres et les partages ouverts. Toucher *J'aime*, *Répondre*, *Contacter*, *Enregistrer* ou *Publier* propose Google, Facebook ou l'e-mail. Après la connexion, l'application revient à la même publication.
-- **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé de Tawfeex sur cet appareil. *Déconnexion* l'efface.
+- **Sans compte**, on lit le fil, les réponses, le Marché et les pages des membres. Aimer, répondre, réserver, écrire ou publier propose Google, Facebook ou l'e-mail. Après la connexion, l'application reprend le geste commencé, sur la même publication.
+- **Rester connecté** est coché par défaut. Seul le jeton de renouvellement est gardé, dans l'espace privé de Tawfeex sur cet appareil. *Se déconnecter* l'efface.
 - La connexion Google ou Facebook s'ouvre dans le navigateur du téléphone : Google refuse les connexions faites dans une vue intégrée. Le retour se fait par `org.turath.cercle://auth`, avec une vérification PKCE.
+- **Partager** donne un lien court, `…/turath/t/?…`. Il s'ouvre dans n'importe quel navigateur, sans compte ni application. La page propose ensuite de découvrir TURÂTH.
+- **Photos, voix, vidéos** : une photo part en deux tailles, réduites sur le téléphone. Une vidéo pèse 8 Mo au plus, une voix dure 3 minutes au plus. Le lieu que l'appareil photo y inscrit est retiré avant l'envoi. « Économiser mes données » ne charge les photos que quand on les touche.
 - La **synchronisation des wirds** se lance uniquement depuis l'écran Wirds, avec le mode *Suivre sur tous mes appareils*. Elle se confirme d'un toucher dans Tawfeex. Seuls les compteurs, les dates et les rythmes sont envoyés.
 
-## Administration et double authentification
+## Conduire Tawfeex
 
-Les actions d'administration (validation, retrait, règles) exigent une double authentification. Il ne s'agit pas d'un code à connaître, mais d'une application gratuite à installer :
+Tout est dans l'onglet **Moi**, sous « Équipe ». Ces lignes n'apparaissent qu'aux comptes de l'équipe.
+
+| Écran | À quoi il sert |
+|---|---|
+| À relire | Ce que les membres ont signalé. « Garder » le laisse ou le remet en ligne, « Masquer » l'enlève, avec un motif que l'auteur lira. Quand quatre membres différents signalent la même chose, elle est masquée d'office en attendant ton avis. |
+| À valider | Les publications en attente, quand la relecture avant la mise en ligne est choisie |
+| Règles et marge | Mise en ligne immédiate ou relue d'abord, et la marge sur les ventes |
+| Santé de Tawfeex | Ce qui se remplit, et le moment où il faudra payer |
+| Console d'administration | Membres, invitations, savants vérifiés, wirds, demandes de suppression |
+
+Le menu ⋯ d'une publication permet aussi de l'**épingler en haut du fil** pendant sept jours.
+
+### Le code à six chiffres
+
+Les actions de l'équipe exigent une double authentification. Il ne s'agit pas d'un code à connaître, mais d'une application gratuite à installer :
 
 1. Installe **Google Authenticator** ou **Microsoft Authenticator** sur la tablette ou sur un téléphone.
-2. Dans Tawfeex, ouvre **Espace › Admin**. Un QR code s'affiche. Scanne-le avec l'application, ou saisis la clé affichée en dessous.
+2. Dans Tawfeex, ouvre **Moi**, puis l'un des écrans de l'équipe. Un QR code s'affiche. Scanne-le avec l'application, ou saisis la clé affichée en dessous.
 3. Saisis le code à 6 chiffres affiché par l'application.
 
-Si un essai précédent est resté inachevé, touche **Annuler les essais inachevés**, puis recommence. Garde l'application d'authentification : elle donne un nouveau code à chaque connexion à l'administration.
+Si un essai précédent est resté inachevé, touche **Annuler les essais inachevés**, puis recommence. Garde l'application d'authentification : elle donne un nouveau code à chaque connexion. Publier et répondre ne demandent jamais ce code.
 
-Avec la publication immédiate, la double authentification n'intervient plus pour publier. Elle ne sert plus qu'aux actions de modération.
+## Ce que la formule gratuite permet
+
+**Moi › Santé de Tawfeex** montre en pour cent ce qui se remplit : la place dans la base, les photos et les voix, les comptes actifs du mois, le trafic. Une phrase en haut dit s'il faut agir. Quand une limite est atteinte, Supabase ne facture rien : Tawfeex attend.
+
+| Ce qui compte | Formule gratuite de Supabase | Ce que Tawfeex s'accorde |
+|---|---|---|
+| Base de données | 500 Mo | tout ce qui est écrit : publications, réponses, messages, Kamils, Dollu, séances |
+| Photos, voix, vidéos | 1 Go | 950 Mo, dont 60 Mo au plus par membre |
+| Comptes actifs dans le mois | 50 000 | seulement ceux qui se connectent : lire sans compte n'y entre pas |
+| Données transmises | 5 Go par mois, et 5 Go de plus pour les fichiers déjà en mémoire du réseau | 3 Go pour le fil |
+
+Par membre et par jour : 20 publications, 60 réponses, 120 répliques, 30 réservations, 80 fichiers (une photo en compte deux).
+
+Avec une formule plus grande, relève les plafonds. Par exemple, pour 100 Go de fichiers, 500 Mo par membre et dix fois plus de trafic :
+
+```sql
+update turath_private.tawfeex_reglages set fichiers_octets=100000000000,membre_octets=500000000 where seul;
+update turath_private.garde_plafonds set tous=tous*10 where quoi='tawfeex-lu';
+```
+
+« Faire de la place », en bas du même écran, efface les fichiers qui ne servent plus : envois interrompus, publications retirées, comptes supprimés.
 
 ## Traiter une demande de suppression de compte
 
 Seule la personne connectée à son compte peut déposer la demande, depuis l'application ou depuis la page `compte/` du site : il n'y a pas d'identité à vérifier à part. Rien n'oblige à attendre ; le site annonce 30 jours au plus.
 
-1. Dans Tawfeex, ouvre **Espace › Admin**, puis **Demandes de suppression › Afficher les demandes**. Chaque demande montre l'identifiant du compte et la date.
+1. Dans Tawfeex, ouvre **Moi › Console d'administration**, puis **Demandes de suppression › Afficher les demandes**. Chaque demande montre l'identifiant du compte et la date.
 2. Touche **Commencer l'examen**. La personne ne peut plus retirer sa demande. Rien n'est encore supprimé.
 3. Dans Supabase, ouvre **Authentication › Users**, retrouve le compte par cet identifiant, puis choisis **Delete user** dans le menu de sa ligne.
+4. Dans Tawfeex, ouvre **Moi › Santé de Tawfeex** et touche **Faire de la place** : les photos, les voix et les vidéos du compte supprimé sont effacées à leur tour.
 
-Le profil, les publications, les réservations, les favoris, les messages, la progression des wirds et la demande elle-même partent avec le compte. Restent les lignes du journal de l'administration, où le compte ne figure plus que par son identifiant, et la copie d'un message qu'une autre personne aurait signalé. Ce que la personne garde sur son appareil n'est pas touché.
+Le profil, les publications, les réponses, les réservations, les favoris, les messages, la progression des wirds et la demande elle-même partent avec le compte à l'étape 3. Restent les lignes du journal de l'administration, où le compte ne figure plus que par son identifiant, et la copie d'un message qu'une autre personne aurait signalé. Ce que la personne garde sur son appareil n'est pas touché.

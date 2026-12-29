@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from './tawfeex-regles.mjs';
 import * as A from './tawfeex-art.mjs';
-import {onde,deposer} from './tawfeex-fichiers.mjs';
+import {onde,deposer,sansTrace} from './tawfeex-fichiers.mjs';
 import {createCommunityApi} from './community-api.mjs';
 const E='\u202f',MOI='10000000-0000-4000-8000-000000000001';
 const post=(n,plus={})=>({id:`${String(n).padStart(8,'0')}-0000-4000-8000-000000000000`,a:'auteur'+n,k:'p',t:'',x:'Texte '+n,...plus});
@@ -108,6 +108,18 @@ test('la santé dit quand la formule gratuite ne suffit plus',()=>{
 test('l’onde d’une voix : quarante-huit hauteurs, toujours acceptées par le serveur',()=>{
  for(const n of [[],[0],[1],[.1,.9,.3],Array.from({length:1500},(_,i)=>Math.abs(Math.sin(i)))])assert.match(onde(n),/^[0-9a-z]{48}$/);
  assert.ok(onde([.1,.1,.9]).endsWith('z'));
+});
+test('une vidéo part sans le lieu ni l’appareil qui l’a filmée : même taille, même image, même son',()=>{
+ const mots=x=>[...x].map(c=>c.charCodeAt(0)),taille=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255],boite=(nom,...x)=>{const c=x.flat();return [...taille(c.length+8),...mots(nom),...c]};
+ const lieu=boite('\u00a9xyz',mots('+14.6928-017.4467/')),long=[0,0,0,1,...mots('uuid'),0,0,0,0,...taille(16+6),...mots('+14.69')];
+ const o=Uint8Array.from([...boite('ftyp',mots('isom')),...boite('moov',boite('mvhd',mots('garde')),boite('trak',boite('tkhd',mots('piste')),boite('mdia',boite('udta',mots('dedans'))),boite('udta',lieu)),boite('udta',lieu),boite('meta',mots('Modele X +14.6928'))),...long,...boite('mdat',mots('udta +14 image et son'))]);
+ const avant=o.length,texte=x=>String.fromCharCode(...x),r=texte(sansTrace(o));
+ assert.equal(o.length,avant);assert.ok(!r.includes('14.69')&&!r.includes('Modele'));
+ for(const x of ['isom','garde','piste','dedans','udta +14 image et son'])assert.ok(r.includes(x),x);
+ assert.equal(r.split('free').length-1,4);
+ // Un fichier coupé ou une taille fausse n'arrête rien et ne déborde pas.
+ for(const x of [[],[0,0],[0,0,0,3,...mots('moov')],[255,255,255,255,...mots('udta')],[0,0,0,0,...mots('meta'),1,2,3]])assert.equal(sansTrace(Uint8Array.from(x)).length,x.length);
+ assert.equal(texte(sansTrace(Uint8Array.from([0,0,0,0,...mots('meta'),65,66]))),'\0\0\0\0free\0\0');
 });
 test('déposer : deux tailles par photo, rien n’est renvoyé quand on réessaie, l’avance finit à un',async()=>{
  const envois=[],api={userId:()=>MOI,deposer:async(n,b)=>{if(envois.length===3)throw Error('coupure');envois.push([n,b.type,b.size])}},b=(t,n)=>new Blob([new Uint8Array(n)],{type:t});

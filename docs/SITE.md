@@ -21,6 +21,8 @@ L'accueil dit ce qu'est TURÂTH, puis mène chacun au bon geste :
 | `/turath/compte/` | « Supprimer mon compte » : les étapes, ce qui est supprimé, le délai | `server/site/textes/compte.html` |
 | `/turath/compte/demande/` | La demande en ligne, sans installer l'application : Tawfeex, ouvert sur « Compte et données » | `server/client/`, réglé par `server/site/construire.py` |
 | `/turath/app/` | L'édition pour iPhone, iPad et navigateur | `server/android/web/edition.py` |
+| `/turath/app/tawfeex/` | Tawfeex, dans la même édition | `server/client/`, assemblé par `server/client/assembler.py` |
+| `/turath/t/` | Le relais des liens partagés depuis Tawfeex : `t/?` suivi de 22 signes ouvre la publication | `server/site/partage/` |
 | `/turath/k/`, `/turath/d/`, `/turath/s/` | Les pages des invités : Kamil, Dollu, Séance | `server/android/{kamil,dollu,seance}/` |
 | `/turath/wirds/catalogue.json` | La copie du catalogue des wirds, que l'application prend ici plutôt qu'au serveur : [comment elle se refait](WIRDS-FORMAT.md#la-copie-du-catalogue-sur-le-site) | `server/android/wird/catalogue.py` |
 | toute autre adresse | « Cette page n'existe pas », avec les bons liens | `server/site/textes/introuvable.html` |

@@ -8,7 +8,7 @@ Dans Supabase → SQL Editor, exécute `server/sql/community-garde.sql`, puis `s
 
 ## Publier
 
-1. Ouvre Tawfeex, puis **Espace → Admin** (code à six chiffres de ton authentificateur).
+1. Ouvre Tawfeex, puis **Moi → Console d'administration** (code à six chiffres de ton authentificateur).
 2. Dans **Wirds publiés**, touche **Joindre un fichier de wird** et choisis le fichier.
 3. Vérifie l’aperçu : voie, titre, nombre de versions et de passages, premier passage.
 4. Laisse cochée la case « Publier tout de suite », ou décoche-la pour garder un brouillon, puis touche **Enregistrer**.

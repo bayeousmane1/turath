@@ -259,17 +259,25 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Le commentaire bref provisoire (Al-Mukhtaṣar), dont les droits restaient à vérifier, est retiré de l'application et du dépôt.
 - Sources, limites et format : `docs/TAFSIR.md`.
 
-### Cercle
-- Lecture sans compte : fil, questions, livres et partages. Aimer, répondre, publier ou contacter demande une connexion, qui reprend ensuite l'action commencée.
-- Connexion avec Google ou Facebook (PKCE, retour par `org.turath.cercle://auth`), en plus de l'e-mail ; option « Rester connecté sur cet appareil ».
-- Publication immédiate, avec signalement après coup (`server/sql/community-open.sql`).
-- Avis sur les vendeurs après une remise confirmée : 1 à 5 étoiles, un avis par achat, note moyenne dans la fiche du livre (`server/sql/community-reviews.sql`).
-- « Demander une réponse » : jusqu'à 5 membres invités par question, visibles dans leur Activité ; blocages respectés (`server/sql/community-ask.sql`).
-- Alertes de recherche : les nouvelles publications correspondant à une recherche ou un thème apparaissent dans l'Activité. Gardées sur l'appareil.
-- Corrections : bouton « Se connecter » lisible, marges sur téléphone, erreurs réseau en français, menu « Publier » qui se fermait seul quand le fil finissait de charger.
+### Tawfeex
+L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCLE-OUVERT.md`). Mêmes comptes, mêmes publications, mêmes messages.
+- **Le fil** : « Pour toi » mêle ce que tu suis, ce qui intéresse les autres et ce qui attend une réponse ; « Récents » donne tout dans l'ordre. Questions, partages et annonces ont chacun leur carte. « Défiler » montre les publications une à une, en plein écran.
+- **Les réponses** : la meilleure est en tête, choisie par l'auteur ou par les votes « utile ». On répond par un texte, une photo ou une voix, avec sa source, et chaque réponse reçoit des répliques. Répondre et lire se font sur le même écran, sans perdre ce qu'on écrit.
+- **Publier** : question, partage ou annonce. Photos réduites sur le téléphone, voix enregistrée avec son onde, vidéo, fonds de couleur pour un texte court. Avant l'envoi d'une question, celles qui lui ressemblent s'affichent. Une publication se modifie.
+- **Le Marché** : douze rayons, état, ville, prix, dons, tri, vendeur noté. Réserver met un exemplaire de côté, puis on convient de la remise par message. Rien ne se paie en ligne.
+- **Rechercher** sans se soucier des accents, en français comme en arabe : « khassaide » trouve « Khassaïdes ».
+- **Activité** : réponses, votes utiles, abonnements, réservations, demandes, décisions de l'équipe, avec le nombre de nouveautés sur l'onglet.
+- **Sans compte**, on voit les mêmes écrans que les membres. Un compte n'est demandé que pour agir, et le geste commencé reprend après la connexion.
+- **Partager une publication** donne un lien court, qui s'ouvre dans n'importe quel navigateur, sans compte ni application.
+- **Confort** : jour, nuit ou automatique, quatre tailles de texte, « Économiser mes données », sujets et ville préférés, deux colonnes sur tablette. Aucune série, aucun score, aucune relance.
+- **Sur iPhone et dans un navigateur**, Tawfeex s'ouvre depuis l'application web, avec les mêmes écrans. La progression des wirds s'y synchronise aussi.
+- **Vie privée** : le lieu que l'appareil photo inscrit dans une photo ou une vidéo est retiré avant l'envoi. Une publication retirée emporte ses fichiers.
+- **Pour l'équipe** : « À relire », « À valider », « Règles et marge », et « Santé de Tawfeex », qui dit en pour cent ce qui se remplit et quand il faudra payer. Un contenu signalé par quatre membres est masqué en attendant une décision.
+- **Serveur** : une seule fonction, `server/sql/community-tawfeex.sql`. Les photos, les voix et les vidéos quittent la base pour un espace de fichiers. L'application déjà installée continue de marcher, et l'annulation ne perd rien.
+- Déjà présents, gardés : lecture sans compte (`community-open.sql`), connexion avec Google, Facebook ou l'e-mail, publication immédiate, avis sur les vendeurs (`community-reviews.sql`), « Demander une réponse » (`community-ask.sql`), alertes de recherche gardées sur l'appareil, savants vérifiés, annuaire, blocages.
 
 ### Wirds
-- Catalogue publié par l'administration : chaque wird est publié depuis le Cercle (Espace → Admin → Wirds publiés) en joignant un carnet TURÂTH ou un fichier texte (format dans `docs/WIRDS-FORMAT.md`). Les lecteurs le reçoivent en un geste dans l'onglet Wirds et le gardent hors connexion. Les wirds intégrés d'office ne sont plus affichés.
+- Catalogue publié par l'administration : chaque wird est publié depuis Tawfeex (Moi → Console d'administration → Wirds publiés) en joignant un carnet TURÂTH ou un fichier texte (format dans `docs/WIRDS-FORMAT.md`). Les lecteurs le reçoivent en un geste dans l'onglet Wirds et le gardent hors connexion. Les wirds intégrés d'office ne sont plus affichés.
 - Nouvel onglet Wirds : une section par voie, filtres par voie, cartes de wirds avec rythmes, versions et nombre de passages.
 - Un appui sur un wird ouvre directement la lecture, sans écran préalable. Le texte s'agrandit pour occuper l'écran, un grand chapelet compte, et le passage suivant s'ouvre seul une fois le compte atteint.
 - Lecture plein cadre sur un motif géométrique, chapelet lumineux (grain en cours doré, arc de progression, onde à chaque compte), texte qui entre en douceur à chaque passage, couleur propre à chaque voie, carte « Reprendre où tu t'es arrêté », écran de fin avec un sceau qui se dessine et la durée de la séance. Aucun score ni série de jours.
@@ -364,7 +372,7 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Écouter : la lecture continue d'elle-même d'un verset au suivant. « S'arrêter » reste un choix de la feuille « Écoute ». Les appareils déjà installés, où l'ancienne page avait enregistré « S'arrêter » d'office, passent une fois à « Enchaîner ».
 - Menu « Plus » : plus haut, son bord coupe une rubrique pour montrer que la liste continue ; il se ferme d'un toucher à côté ou par Retour, et seul « Plus » est allumé tant qu'il est ouvert. Khatm Kamil et Séance n'allument plus l'onglet « Direct ».
 - Lecteur réduit : « Récitant à choisir » s'affiche en entier sur un petit téléphone. Feuille « Note privée » : « Ta note ».
-- Le Cercle s'appelle désormais **Tawfeex** : le même espace, les mêmes comptes, les mêmes publications. Il a sa carte sur l'accueil, à son nom, sous les outils du dahira. Sous l'icône, l'application s'appelle TURÂTH.
+- Le Cercle s'appelle désormais **Tawfeex**. Il a sa carte sur l'accueil, à son nom, sous les outils du dahira. Sous l'icône, l'application s'appelle TURÂTH.
 - Wirds : ceux des voies Mouridiyya, Qâdiriyya et Tijaniyya sont livrés avec l'application et se lisent sans connexion dès la première ouverture. Les autres voies arrivent avec « Recevoir le catalogue », qui fait toujours foi. Les voies gardent le même ordre d'une ouverture à l'autre, celles de l'application en tête.
 
 ### Vérifications
@@ -374,5 +382,6 @@ Application Android de test : `org.turath.app.atelier090` (installée à côté 
 - Calendrier spirituel : 28 essais du calcul et des règles (nouvelles lunes, calendrier saoudien retrouvé sur 936 mois sauf trois, annonces du Sénégal, dates, rappels, fichier d'agenda, sauvegarde), les mêmes instants de rappel recalculés du côté Android, 10 essais des notifications sur un Android 15 simulé, écrans contrôlés à quatre tailles et dans les trois thèmes avec l'horloge fixée, édition iPhone (date du jour, fiche et fichier d'agenda dans le moteur de Safari). Non vérifié sur un téléphone réel : une notification reçue en veille et après un redémarrage, le fichier d'agenda ouvert par l'iPhone. Une date calculée peut différer de l'annonce d'un jour.
 - Heures de prière : position du Soleil comparée à l'éphéméride DE421 (38 210 instants, cinq secondes d'écart au plus à une latitude ordinaire) et à une bibliothèque indépendante (42 962 heures dans 626 villes) ; 68 essais du calcul, des règles et du ciel ; les mêmes rappels recalculés du côté Android (7 523 contrôles) et 29 essais sur un Android 15 simulé (retard, arrêt forcé, son effacé, redémarrage avant le code, rappels d'autres rubriques pendant l'appel, widget en très grande police) ; 22 680 réglages sur une mosquée refaits dans quinze villes sans qu'aucune heure ne bouge ; écrans, tableaux et images contrôlés à quatre tailles, dans les trois thèmes et en texte agrandi, avec l'horloge fixée. Non vérifié sur un téléphone réel : l'appel reçu en veille, après un redémarrage et avant le code, le son choisi, le widget sur l'écran d'accueil, le fichier d'agenda ouvert par l'iPhone.
 - Lecture du Coran : 14 essais des règles, page contrôlée à quatre tailles, dans les trois thèmes et l'ambiance Nuit, en texte agrandi, avec un récitant joué par l'essai ; le texte affiché est comparé, lettre pour lettre, à celui que l'application embarque. Non vérifié sur un téléphone réel : le son des récitants en ligne.
-- Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), parcours navigateur du Cercle, recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
+- Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
+- Tawfeex : neuf parcours de bout en bout dans un navigateur, avec les vraies fonctions du serveur sur une base d'essai (lire, naviguer, répondre, publier, vendre et réserver, compte, équipe, messages), refaits avec les fichiers de l'APK et dans le moteur de Safari ; quatre tailles d'écran et cinq tailles de texte ; installation, relance et annulation sur un Supabase jetable ; 50 000 publications lues en moins de 60 millisecondes. Non vérifié sur un téléphone réel : le micro, l'appareil photo, un réseau lent.
 - Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).

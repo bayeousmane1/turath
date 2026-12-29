@@ -11,7 +11,9 @@ a:focus-visible{outline:3px solid var(--or);outline-offset:3px;border-radius:6px
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(18px,calc((100% - 760px)/2));background:var(--vert)}
 .marque{display:flex;align-items:center;gap:12px;min-height:48px;color:#fdf4dc;font:700 1.25rem/1 Georgia,'Noto Serif',serif;letter-spacing:.05em;text-decoration:none}
 .marque img{border-radius:11px}
-.ouvrir{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;border-radius:99px;color:#1f2a16;background:linear-gradient(#f3dfa8,#d3ad58);font-weight:700;font-size:.98rem;text-decoration:none}
+.ouvrir{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;border-radius:99px;color:#1f2a16;background:linear-gradient(#f3dfa8,#d3ad58);font-weight:700;font-size:.98rem;line-height:1.25;text-align:center;text-decoration:none}
+@media(max-width:420px){header{padding-inline:14px}.ouvrir{padding-inline:14px;font-size:.92rem}}
+@media(min-width:371px){.ouvrir{white-space:nowrap}}
 main{max-width:760px;margin:26px auto 0;padding:clamp(22px,5vw,44px) clamp(18px,5vw,48px);background:var(--feuille);border:1px solid var(--trait);border-radius:22px}
 h1,h2{font-family:Georgia,'Noto Serif',serif;line-height:1.2;text-wrap:balance}
 h1{margin:0;font-size:clamp(1.9rem,6vw,2.6rem)}
