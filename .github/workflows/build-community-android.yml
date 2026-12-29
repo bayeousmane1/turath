@@ -133,7 +133,7 @@ jobs:
       - name: Édition web pour iPhone (serveur joué, hors connexion, puis le moteur de Safari)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq webkit2gtk-driver xvfb ffmpeg
+          sudo apt-get install -y -qq webkit2gtk-driver xvfb ffmpeg gstreamer1.0-libav
           pip install -q numpy==2.5.3 pillow==13.0.0
           python server/android/web/check_web.py turath-v041 previews
           python server/android/web/check_webkit.py turath-v041 previews
