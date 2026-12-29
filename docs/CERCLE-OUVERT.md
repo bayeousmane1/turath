@@ -37,7 +37,7 @@ Dans **SQL Editor**, colle `server/sql/community-garde.sql` puis **Run**, et de 
 
 ### Les écrans de Tawfeex
 
-En dernier, colle `server/sql/community-tawfeex.sql` puis **Run**. Sans lui, les écrans de la nouvelle version restent vides et disent « Cette fonction est en cours de mise à jour ». Il apporte :
+Ce fichier est en place sur le serveur de TURÂTH depuis le 29 décembre 2026. Pour une autre base : en dernier, colle `server/sql/community-tawfeex.sql` puis **Run**. Sans lui, les écrans de la nouvelle version restent vides et disent « Cette fonction est en cours de mise à jour ». Il apporte :
 
 - le fil « Pour toi », la recherche sans accents, le Marché par rayons, les réponses classées par utilité, les répliques, l'Activité ;
 - un espace de fichiers nommé `tawfeex` pour les photos, les voix et les vidéos : elles ne pèsent plus sur la base ;

@@ -6,7 +6,7 @@ Cette page est pour le propriétaire de l'application. Tout se fait dans Supabas
 
 ## Installer ou mettre à jour
 
-Les fichiers 12 à 17 du tableau sont en place sur le serveur de TURÂTH depuis le 28 décembre 2026. Le dix-huitième accompagne la version en préparation : il reste à installer.
+Tous les fichiers du tableau sont en place sur le serveur de TURÂTH : les fichiers 12 à 17 depuis le 28 décembre 2026, le dix-huitième depuis le 29 décembre 2026.
 
 1. Colle `server/sql/check-installed.sql`. Il donne la liste des fichiers dans l'ordre, avec « oui », « NON » (jamais installé) ou « à relancer » (une version plus ancienne est en place).
 2. Colle, l'un après l'autre et dans cet ordre, ceux qui ne sont pas à « oui » :
