@@ -167,7 +167,7 @@ export function poserEcrans(t){
     s.etape<0?null:h('ol',{class:'etapes'},['Demandée','Acceptée','Remise','Confirmée'].map((e,n)=>h('li',{class:n<=s.etape?'fait':'','aria-current':n===s.etape?'step':null},e))),
     x.vd&&x.av?h('p',{class:'doux note-lue'},icone('etoile','plein'),x.av.n+' sur 5'+(x.av.x?' · « '+x.av.x+' »':'')):null,
     h('div',{class:'actions'},s.gestes.map(geste),x.et==='completed'&&!x.vd?bt([icone('etoile',x.av?'plein':''),x.av?'Mon avis : '+x.av.n+' sur 5':'Donner un avis'],()=>o.donnerAvis(x.id,nom,av=>{if(av)x.av=av;else delete x.av;peindre()}),x.av?'puce':'bouton or petit'):null,
-     x.ec?bt([icone('messages'),'Écrire'],()=>ecrire(x.a,{id:x.post,k:'a',t:x.t,r:x.r,px:x.px,dn:x.dn,m:x.p?[x.p]:null},'',nom),'puce'):null)].filter(Boolean));
+     x.ec?bt([icone('messages'),'Écrire'],()=>ecrire(x.a,{id:x.post,k:'a',a:x.vd?moi():x.a,t:x.t,r:x.r,px:x.px,dn:x.dn,m:x.p?[x.p]:null},'',nom),'puce'):null)].filter(Boolean));
   }
   peindre();return el;
  }
@@ -204,7 +204,7 @@ export function poserEcrans(t){
    const images=(c.m||[]).filter(f=>f.t!=='v'),coeur=seul()?null:coeurDe(c),e=R.ETATS[c.e],com=v?.ma_commande,deux=seul()&&!c.dn&&c.et!=='offer'?R.deuxPrix(c.nt,c.px):null;
    grande.dataset.ton=R.encre(c);grande.dataset.post=id;grande.maj=()=>coeur?.maj();grande.classList.toggle('sans',!images.length);
    grande.replaceChildren(...[images.length?album(c,{grand:true}):h('div',{class:'grave aplat'},img(A.gravure(R.encre(c),rayonDe(c)[1]))),h('div',{class:'haut'},bt(icone('retour'),retour,'rond verre',{'aria-label':'Retour'}),h('span',{}),o.partager&&enVente()?bt(icone('partager'),()=>o.partager(c),'rond verre',{'aria-label':'Partager'}):null,coeur,bt(icone('points'),()=>t.menu(c),'rond verre',{'aria-label':'Options de l’annonce'})),
-    h('div',{class:'dit'},texte('h1','',c.t),h('p',{class:'prix'},R.prix(c),c.px?h('small',{},' '+R.euros(c.px)):null))].filter(Boolean));
+    h('div',{class:'dit'},R.exemple(c.a)?mention():null,texte('h1','',c.t),h('p',{class:'prix'},R.prix(c),c.px?h('small',{},' '+R.euros(c.px)):null))].filter(Boolean));
    grande.querySelector('.album')?.addEventListener('click',x=>{const k=x.target.closest('.case');if(k)agrandir(c,[...k.parentNode.children].filter(y=>y.matches('.case')).indexOf(k))});
    const s=v?.vendeur,parole=(c.m||[]).find(f=>f.t==='v'),relire=()=>charger();if(!seul()&&lie(c.a)&&reste()&&enVente()&&!com)mot??=motRapide();
    fiche.replaceChildren(...[c.et&&c.et!=='offer'?h('div',{class:'marges'},etat(c)):null,
@@ -217,7 +217,7 @@ export function poserEcrans(t){
     h('div',{class:'vendeur'},bt(img(A.embleme(c.a,c.nom),'em'),()=>t.profil(c.a),'rien',{'aria-label':'Page de '+R.sansMention(c.nom),tabindex:'-1'}),bt([h('b',{},nomSeul(c.a,c.nom,c.sv)),h('small',{},precise(c.a,R.graine(c.id)?'Compte inventé':s?s.annonces>1?R.pluriel(s.annonces,'annonce')+' en vente':'Publiée '+(/^\d/.test(R.depuis(c.le))?'il y a ':'')+R.depuis(c.le):'…'))],()=>t.profil(c.a,'etal'),'rien nom'),
      s?.n?bt([icone('etoile','plein'),String(s.note).replace('.',','),h('small',{},'('+s.n+')')],()=>o.avis(c.a,c.nom),'note',{'aria-label':'Note '+s.note+' sur 5, '+R.pluriel(s.n,'avis','avis')}):seul()?null:boutonSuivre(c.a,c.nom,c.sm,'puce')),
     seul()||!lie(c.a)||!reste()||!enVente()||com?null:mot,
-    h('p',{class:'prudence'},icone('bouclier'),h('span',{},R.exemple(c.a)&&!R.exemple(moi())?'Cette annonce est un exemple : il n’y a rien à réserver. Elle montre ce qu’une bonne annonce dit et fait voir.':'Paie seulement quand tu as l’article en main. Tawfeex n’encaisse rien et ne demande jamais d’argent.')),
+    h('p',{class:'prudence'},icone('bouclier'),h('span',{},R.exemple(c.a)&&!R.exemple(moi())?'Cette annonce est un exemple : il n’y a rien à réserver. Elle montre ce qu’une bonne annonce dit et fait voir.':seul()?'Si quelqu’un réserve, tu as quelques jours pour répondre ; ensuite, la demande s’annule. Ton téléphone ne sonne pas : ouvre Tawfeex de temps en temps et regarde la cloche.':'Paie seulement quand tu as l’article en main. Tawfeex n’encaisse rien et ne demande jamais d’argent.')),
     ...(c.et==='withdrawn'?[]:[h('div',{class:'titre-ligne'},h('h2',{},'Questions'+(c.n?' · '+R.compte(c.n):'')),lie(c.a)?bt([icone('plus'),'Poser une question'],()=>basculer(true),'puce'):null),fil.el]),
     v?.proches?.length?h('div',{},h('h2',{},'Dans le même rayon'),h('div',{class:'glisse offres'},recues(v.proches).map(t.offre))):null,v?t.autour(id):null].filter(Boolean));
    const parler=bt([icone('messages'),'Écrire'],()=>ecrire(c.a,c),'bouton contour'),voirRes=()=>fiche.querySelector('.mes-res')?.scrollIntoView({block:'center',behavior:t.calme()?'auto':'smooth'});
@@ -353,7 +353,7 @@ export function poserEcrans(t){
   const p=page('liste','Comptes bloqués'),l=h('div',{class:'lignes'});
   async function charger(){
    const v=await lire('bloques');
-   l.replaceChildren(...(v.length?v.map(x=>h('article',{class:'ligne-membre'},h('span',{class:'rien'},img(A.embleme(x.id,x.nom||'·'),'em'),h('span',{},h('b',{dir:'auto'},R.sansMention(x.nom)||'Compte fermé'),h('small',{},'Vous ne voyez plus vos publications ni vos messages.'))),bt('Débloquer',async()=>{await o.api().unblock(x.id);message('Blocage retiré.');await charger()},'puce',{'aria-label':'Débloquer '+(R.sansMention(x.nom)||'ce compte')}))):[rienIci('bouclier','Aucun compte bloqué','Tu peux bloquer un membre depuis sa page ou une de ses publications.')]));
+   l.replaceChildren(...(v.length?v.map(x=>h('article',{class:'ligne-membre'},h('span',{class:'rien'},img(A.embleme(x.id,x.nom||'·'),'em'),h('span',{},h('b',{dir:'auto'},R.sansMention(x.nom)||'Compte fermé'),h('small',{},'Compte bloqué'))),bt('Débloquer',async()=>{await o.api().unblock(x.id);message('Blocage retiré.');await charger()},'puce',{'aria-label':'Débloquer '+(R.sansMention(x.nom)||'ce compte')}))):[rienIci('bouclier','Aucun compte bloqué','Tu peux bloquer un membre depuis sa page ou une de ses publications.')]));
   }
   p.el.append(entete('Comptes bloqués'),l);p.rafraichir=()=>charger();ouvrir(p);l.append(...t.attentesLignes());charger().catch(x=>l.replaceChildren(panne(x,()=>charger())));return p;
  };

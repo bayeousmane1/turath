@@ -265,7 +265,7 @@ export function creerTawfeex(o){
  // Ce dont on parle dans une conversation : la publication, en quelques mots, avec de quoi la rouvrir.
  function propos(c){
   if(!c)return null;const f=(c.m||[]).find(x=>x.t!=='v');
-  return {id:c.id,titre:R.couper(R.nu(c.t||c.x||''),140),prix:c.k==='a'?R.prix(c):'',image:f?(f.url||o.api().adresse(f.t==='f'?f.a:f.p)):A.gravure(R.encre(c),c.k==='a'?(R.RAYONS[c.r]||R.RAYONS.divers)[1]:c.k==='q'?'question':'plume'),amorces:c.k==='a'?R.AMORCES(c):null};
+  return {id:c.id,titre:R.couper(R.nu(c.t||c.x||''),140),prix:c.k==='a'?R.prix(c):'',image:f?(f.url||o.api().adresse(f.t==='f'?f.a:f.p)):A.gravure(R.encre(c),c.k==='a'?(R.RAYONS[c.r]||R.RAYONS.divers)[1]:c.k==='q'?'question':'plume'),amorces:c.k!=='a'?null:c.a===moi()?[]:R.AMORCES(c)};
  }
  // Un éclat d'étoiles d'or, là où le doigt s'est posé.
  function eclat(el,x,y){
@@ -320,7 +320,7 @@ export function creerTawfeex(o){
  const signaler=(quoi,id,nom)=>plainte('L’équipe lira ton signalement. '+(R.sansMention(nom)||'La personne')+' ne saura pas qu’il vient de toi.',x=>lire('signaler',{quoi,id,motif:x}).catch(e=>{throw e?.raison?Error(dire(e)):e}));
  function bloquer(qui,nom,apres){
   nom=R.sansMention(nom);
-  o.sheet('Bloquer '+nom+' ?',[h('p',{},'Vous ne verrez plus vos publications ni vos messages. Tu peux débloquer depuis Moi › Mon profil.'),bt('Bloquer',async()=>{
+  o.sheet('Bloquer '+nom+' ?',[h('p',{},'Vous ne verrez plus les publications l’un de l’autre et vous ne pourrez plus vous écrire. Tu peux débloquer depuis Moi › Mon profil.'),bt('Bloquer',async()=>{
    await o.api().block(qui);o.closeSheets();message('Blocage fait : '+nom+'.');for(const e of document.querySelectorAll('[data-auteur="'+qui+'"]'))e.remove();
    for(const [id,c] of cartes)if(c.a===qui)cartes.delete(id);await apres?.();
   },'bouton danger')],'tw-feuille');
@@ -622,7 +622,7 @@ export function creerTawfeex(o){
   }
   function vide(mode){
    if(mode==='suivis')return rienIci('suivre','Personne à suivre pour l’instant','Suis un auteur depuis sa page : ses publications t’attendront ici.',bt('Trouver des membres',()=>t.annuaire(),'bouton or'));
-   if(mode==='sans-reponse')return rienIci('don','Tout le monde a sa réponse','Reviens plus tard : une question t’attendra peut-être.',bt('Voir les questions',()=>choisir({mode:'questions',s:''}),'bouton or'));
+   if(mode==='sans-reponse')return rienIci('don','Aucune question n’attend','Reviens plus tard, ou pose la tienne.',bt('Voir les questions',()=>choisir({mode:'questions',s:''}),'bouton or'));
    return rienIci('plume',filtre.s?'Rien encore sur « '+filtre.s+' »':'Le cahier est ouvert','La première page peut être la tienne.',bt('Écrire',()=>t.publier({s:filtre.s}),'bouton or'));
   }
   function finir(){

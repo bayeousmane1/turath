@@ -43,7 +43,10 @@ def jouer(lot):
     o = p.evaluate(ORDRE, '.e-marche'); assert o.count('|') == 1 and 'e' not in o.split('|')[0] and 'v' not in o.split('|')[1], o
     p.evaluate("() => {document.querySelector('.e-marche .modeles').scrollIntoView({block:'start'});document.querySelector('.e-marche').scrollTop-=90}"); v.photo('marche')
     assert not p.evaluate("() => [...document.querySelectorAll('.e-marche .tuile[data-auteur^=\"00000000-0000-4000-8000-\"]')].some(x=>!x.querySelector('.badge.exemple')||!/, exemple$/.test(x.querySelector('.lien').getAttribute('aria-label')))")
-    v.ouvre(PAGE(101)); v.attendre('.e-annonce .quai >> text=Publier mon annonce'); v.attendre('.e-annonce >> text=/rien à réserver/'); assert v.nb('.e-annonce .quai button >> visible=true') == 1 and not v.nb('.e-annonce .mot-rapide'); v.photo('annonce'); v.accueil()
+    v.ouvre(PAGE(101)); v.attendre('.e-annonce .quai >> text=Publier mon annonce'); v.attendre('.e-annonce >> text=/rien à réserver/'); assert v.nb('.e-annonce .quai button >> visible=true') == 1 and not v.nb('.e-annonce .mot-rapide'); v.photo('annonce')
+    haut = "() => {const e=document.querySelector('.e-annonce'),m=e.querySelector('.grande .mention')?.getBoundingClientRect(),q=e.querySelector('.quai').getBoundingClientRect(),t=e.querySelector('.grande h1').getBoundingClientRect();return !!m&&m.top>0&&m.bottom<=t.top+1&&m.bottom<q.top}"
+    for taille in ((360, 740), (393, 852), (390, 844)): p.set_viewport_size(dict(zip(('width', 'height'), taille))); v.vrai(haut)      # sans défiler, même sur un petit téléphone
+    v.accueil(); v.ouvre(P['livre']); v.attendre('.e-annonce .grande h1'); assert not v.nb('.e-annonce .mention'); v.accueil()          # l'annonce d'un vrai membre n'en porte pas
 
     # Chercher : les exemples se trouvent aussi, après les vrais.
     v.toucher('.e-fil [aria-label="Rechercher"]'); v.ecrire('.e-recherche input', 'livre'); v.attendre('.e-recherche .ligne-post .mention'); l = p.evaluate("() => [...document.querySelectorAll('.e-recherche .ligne-post')].map(x=>/^00000000-0000-4000-8000-/.test(x.dataset.auteur)?'e':'v').join('')"); assert 'ev' not in l and 'v' in l, l; v.accueil()

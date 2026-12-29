@@ -52,7 +52,13 @@ def jouer(lot):
     k.fermer(); assert signales() == []
     k.toucher('.e-discussion [aria-label="Options de la publication"]'); k.toucher('dialog[open] >> text=Signaler'); k.toucher('dialog[open] button[type=submit]'); k.attendre('dialog[open] .inline-error >> text=Choisis un motif')
     k.toucher('dialog[open] >> text=Contenu choquant'); k.ecrire('dialog[open] textarea', 'Un essai'); k.toucher('dialog[open] button[type=submit]'); k.dit('Merci. L’équipe va regarder'); assert signales() == [P['soir']]
-    k.toucher('.e-discussion [aria-label="Options de la publication"]'); k.toucher('dialog[open] >> text=Bloquer Moussa'); k.feuille('Bloquer Moussa'); k.toucher('dialog[open] .danger'); k.dit('Blocage fait'); k.attendre('.e-fil:not([hidden])'); assert k.nb(f'[data-auteur="{ids["moussa"]}"]') == 0
+    k.toucher('.e-discussion [aria-label="Options de la publication"]'); k.toucher('dialog[open] >> text=Bloquer Moussa'); k.feuille('Bloquer Moussa'); k.attendre('dialog[open] >> text=Vous ne verrez plus les publications l’un de l’autre et vous ne pourrez plus vous écrire'); k.toucher('dialog[open] .danger'); k.dit('Blocage fait'); k.attendre('.e-fil:not([hidden])'); assert k.nb(f'[data-auteur="{ids["moussa"]}"]') == 0
     k.onglet('fil'); p.evaluate("document.querySelector('.e-fil').scrollTo(0,0)"); k.onglet('fil'); p.wait_for_timeout(400); assert k.nb(f'.e-fil [data-auteur="{ids["moussa"]}"]') == 0
-    k.onglet('moi'); k.toucher('.e-moi >> text=Mon profil'); k.toucher('.e-liste >> text=Comptes bloqués'); k.attendre('.e-liste .ligne-membre >> text=Moussa Sarr'); k.photo('bloques'); k.toucher('.e-liste [aria-label="Débloquer Moussa Sarr"]'); k.dit('Blocage retiré'); k.attendre('.e-liste >> text=Aucun compte bloqué')
+    k.onglet('moi'); k.toucher('.e-moi >> text=Mon profil'); k.toucher('.e-liste >> text=Comptes bloqués'); k.attendre('.e-liste .ligne-membre >> text=Moussa Sarr'); assert k.lu('.e-liste .ligne-membre small') == 'Compte bloqué'; k.photo('bloques'); k.toucher('.e-liste [aria-label="Débloquer Moussa Sarr"]'); k.dit('Blocage retiré'); k.attendre('.e-liste >> text=Aucun compte bloqué')
     k.quitter()
+
+    # ---- Les tout premiers jours : personne d'autre à montrer, et aucune question posée ----
+    s.psql("update public.community_profiles set directory_visible=false where user_id<>'%s'; update turath_private.market_posts set reponses=1 where question" % ids['khady'])
+    n = lot.ouvrir('khady'); n.toucher('.e-fil .portes >> text=À toi d’aider'); n.attendre('.e-fil >> text=Aucune question n’attend'); n.photo('aucune-question')
+    n.onglet('messages'); n.p.evaluate("() => [...document.querySelectorAll('.e-messages button')].find(b=>/Trouver un membre|Écrire à quelqu’un/.test(b.textContent+(b.ariaLabel||'')))?.click()"); n.feuille('Écrire à quelqu’un'); n.attendre('dialog[open] >> text=Aucun autre membre à montrer pour l’instant'); n.photo('personne-encore')
+    n.ecrire('dialog[open] input[type=search]', 'zzz'); n.attendre('dialog[open] >> text=Personne à ce nom'); n.quitter()

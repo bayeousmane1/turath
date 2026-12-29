@@ -91,7 +91,7 @@ function authError(e,mode){
   bad_login_link:'Utilise le code reçu ou le lien de connexion original de Tawfeex. Les liens de récupération et les liens redirigés ne conviennent pas.',
   wrong_mailbox:'Vérifie que le message correspond à cette adresse. La session a été fermée.',
   otp_disabled:'La connexion par code est indisponible sur ce serveur. Utilise ton mot de passe.',
-  invalid_credentials:'Adresse ou mot de passe incorrect. Vérifie le mot de passe de ton compte TURÂTH ou utilise « Mot de passe oublié ? ».',
+  invalid_credentials:'Adresse ou mot de passe incorrect. Première fois ici ? Touche « Créer un compte », plus bas. Sinon, utilise « Mot de passe oublié ? ».',
   email_not_confirmed:'Adresse à confirmer. Ouvre « Confirmer mon e-mail » pour saisir un code ou en demander un autre.',
   email_address_not_authorized:'Nos e-mails ne partent pas encore vers toutes les adresses. '+(parCourriel?'Réessaie plus tard.':'Entre avec Google ou Facebook.'),
   email_address_invalid:'Vérifie l’adresse e-mail saisie.',
@@ -111,7 +111,7 @@ function authError(e,mode){
  if(e?.status===429)return messages.over_request_rate_limit;
  if(e?.status>=500&&['signup','recover','send-login','confirm'].includes(mode))return 'L’e-mail n’est pas parti. '+(parCourriel?'Réessaie plus tard.':'Entre avec Google ou Facebook, ou réessaie plus tard.');
  if(e?.status>=500)return 'Service temporairement indisponible. Aucun envoi confirmé.';
- if(e?.status===400&&mode==='signin')return 'Connexion refusée. Vérifie l’adresse et le mot de passe TURÂTH, ou utilise « Mot de passe oublié ? ».';
+ if(e?.status===400&&mode==='signin')return 'Connexion refusée. Première fois ici ? Touche « Créer un compte », plus bas. Sinon, utilise « Mot de passe oublié ? ».';
  if(e?.status===400||e?.status===422)return 'La demande a été refusée. Vérifie les informations saisies avant de réessayer.';
  if(e?.name==='AbortError')return 'Le serveur ne répond pas. Réessaie.';
  return 'Impossible de terminer cette action. Vérifie le réseau et réessaie.';
@@ -252,9 +252,9 @@ function login(mode='signin',email='',info=''){
   links=[switchTo('Compte existant · recevoir un code de connexion','send-login'),resend('confirm','Renvoyer le code'),switchTo('Retour à la connexion','signin')];
  }else if(mode==='recover'){
   title='Mot de passe oublié';
-  description='Saisis l’adresse utilisée dans TURÂTH. Si un compte est associé, tu pourras recevoir un code de récupération.';
+  description='Saisis l’adresse de ton compte : le code de récupération y arrive. Pas encore de compte ? Crée-le d’abord, sinon aucun code ne part.';
   body=authForm([emailField()],'Demander un code',d=>request('reset',d.email));
-  links=[switchTo('J’ai reçu un code','reset'),switchTo('Retour à la connexion','signin')];
+  links=[switchTo('J’ai reçu un code','reset'),switchTo('Créer un compte','signup'),switchTo('Retour à la connexion','signin')];
  }else if(mode==='reset'){
   title='Réinitialiser mon mot de passe';
   description='Utilise le code de récupération et choisis un nouveau mot de passe.';

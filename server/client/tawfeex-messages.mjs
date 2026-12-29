@@ -326,7 +326,7 @@ export function poserMessages(t){
  // Commencer une conversation : un nom, et l'on écrit.
  function nouveau(){
   const q=h('input',{type:'search',maxlength:100,placeholder:'Un nom, un métier, un savoir','aria-label':'Chercher un membre'}),l=h('div',{class:'mail-choix'},t.attentesLignes());let n=0,attente;
-  const chercher=async()=>{const k=++n,x=(await lire('membres',{q:q.value.trim(),n:20})).filter(x=>x.id!==moi());if(k===n)l.replaceChildren(...x.length?x.map(rangMembre):[h('p',{class:'doux mail-rien'},'Personne à ce nom. Seuls les membres qui montrent leur profil apparaissent.')])};
+  const chercher=async()=>{const k=++n,x=(await lire('membres',{q:q.value.trim(),n:20})).filter(x=>x.id!==moi());if(k===n)l.replaceChildren(...x.length?x.map(rangMembre):[h('p',{class:'doux mail-rien'},(q.value.trim()?'Personne à ce nom.':'Aucun autre membre à montrer pour l’instant.')+' Seuls ceux qui montrent leur profil apparaissent.')])};
   q.addEventListener('input',()=>{clearTimeout(attente);attente=setTimeout(()=>chercher().catch(echec),300)});
   o.sheet('Écrire à quelqu’un',[h('div',{class:'cherche'},icone('recherche'),q),l],'tw-feuille haute');chercher().catch(x=>{l.replaceChildren();echec(x)});if(matchMedia('(pointer:fine)').matches)q.focus();
  }

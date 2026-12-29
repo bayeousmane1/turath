@@ -54,6 +54,9 @@ def jouer(lot):
 
     # ---- Mot de passe oublié, puis connexion par code, sans rester connecté ----
     v.toucher('.e-fil >> text=Entrer'); v.toucher('dialog[open] >> text=Se connecter avec mon e-mail'); lot.refuser(r'^400 POST /auth/v1/token'); remplir(v, email='coumba@example.test', password='pas-le-bon-mot'); v.toucher(f'{CARTE} >> text="Connexion"'); v.attendre(f'{CARTE} .auth-error >> text=Adresse ou mot de passe incorrect'); v.photo('mauvais-mot-de-passe')
+    # Qui n'a jamais eu de compte l'apprend ici, au lieu d'attendre un code qui ne partira pas.
+    assert 'Première fois ici ? Touche « Créer un compte »' in v.lu(f'{CARTE} .auth-error'); v.toucher(f'{CARTE} .auth-links >> text=Mot de passe oublié'); v.attendre(f'{CARTE} >> text=Crée-le d’abord, sinon aucun code ne part'); v.photo('mot-de-passe-oublie')
+    v.toucher(f'{CARTE} .auth-links >> text=Créer un compte'); v.attendre(f'{CARTE} [autocomplete="new-password"]'); assert v.valeur(f'{CARTE} [name=email]') == 'coumba@example.test'; v.toucher(f'{CARTE} >> text=/J’ai déjà un compte|Retour à la connexion|Se connecter/')
     v.toucher(f'{CARTE} >> text=Rester connecté sur cet appareil'); v.toucher(f'{CARTE} .auth-links >> text=Mot de passe oublié'); assert v.valeur(f'{CARTE} [name=email]') == 'coumba@example.test'; v.toucher(f'{CARTE} >> text=Demander un code')
     v.attendre(f'{CARTE} >> text=Changer mon mot de passe'); v.controler('nouveau-mot-de-passe'); remplir(v, code='123456', password=NEUF); v.toucher(f'{CARTE} >> text=Changer mon mot de passe'); v.attendre('#nav [data-tab=moi] img'); assert 'turath.cercle.keep' not in garde(v)[0]
     p.reload(); v.attendre('.e-fil >> text=Entrer')

@@ -17,7 +17,7 @@ def jouer(lot):
     assert nombre(fils) == avant + 1 and '« Babouches brodées, pointure 42 »' in s.psql("select reference from public.direct_messages order by created_at desc limit 1"); m.toucher('.e-annonce >> text=Voir la conversation'); m.attendre('.e-conversation .bubble.mine >> text=pointure 41'); m.quitter()
 
     # ---- Réserver : un exemplaire est mis de côté, l'annonce dit où l'on en est ----
-    v = lot.ouvrir('lamine'); p = v.p; avant = stock('livre'); lire(v, 'livre'); v.photo('annonce'); v.toucher('.e-annonce .quai >> text=Réserver'); v.feuille('Réserver cet article'); v.photo('reserver')
+    v = lot.ouvrir('lamine'); p = v.p; avant = stock('livre'); lire(v, 'livre'); assert 'Paie seulement quand tu as l’article en main' in v.lu('.e-annonce .prudence'); v.photo('annonce'); v.toucher('.e-annonce .quai >> text=Réserver'); v.feuille('Réserver cet article'); v.photo('reserver')
     v.toucher('dialog[open] >> text=Confirmer la réservation'); v.dit('Demande envoyée à Cheikh'); assert stock('livre') == avant - 1
     v.attendre('.e-annonce .mes-res >> text=En attente de la réponse de Cheikh'); v.attendre('.e-annonce .mes-res >> text=Il reste 5 jours'); assert v.lu('.e-annonce .etapes .fait') == 'Demandée'; v.photo('ma-reservation')
     # Chez le vendeur : l'activité, puis la réservation avec le temps qui reste, puis les gestes.
@@ -25,6 +25,7 @@ def jouer(lot):
     faire = lambda qui, label, titre=None: (qui.toucher(f'.reservation >> text="{label}"'), qui.feuille(titre or label), qui.toucher('dialog[open] .bouton >> nth=-1'))
     faire(c, 'Accepter'); c.dit('Réservation acceptée. Convenez de la remise'); c.attendre('.e-liste .reservation >> text=Remets l’article')
     faire(c, 'C’est remis'); c.dit('Lamine doit maintenant confirmer'); c.vrai("() => document.querySelectorAll('.e-liste:not([hidden]) .etapes .fait').length===3")
+    c.toucher('.reservation >> text="Écrire"'); c.attendre('.e-conversation .mail-about >> text=Registre relié cuir'); assert not c.nb('.e-conversation >> text=/encore disponible|prix est-il ferme/'); c.controler('vendeur-ecrit'); c.retour(); c.attendre('.e-liste .reservation')
     # Déclarée trop tôt : le vendeur revient en arrière ; l'acheteur le lit, et l'annonce ouverte se relit.
     faire(c, 'Pas encore remis'); c.dit('C’est corrigé'); c.attendre('.e-liste .reservation >> text=Remets l’article'); faire(c, 'C’est remis'); c.attendre('.e-liste .reservation >> text=En attente de Lamine')
     v.retour(); lire(v, 'livre', '.e-annonce .quai >> text=As-tu bien reçu ?'); v.toucher('.e-annonce .quai >> text=As-tu bien reçu ?'); v.attendre('.e-annonce .mes-res .toi >> text=C’est à toi')
@@ -46,7 +47,7 @@ def jouer(lot):
     k.vrai("() => /ne prend pas de réservation pour le moment/.test((document.querySelector('dialog[open]')?.textContent||'')+document.getElementById('notice').textContent)"); assert stock('chapelet') == avant; page('true'); k.fermer()
     a = lot.ouvrir('awa'); a.toucher('.e-fil .cloche'); a.attendre('.e-activite .avis:has-text("a annulé sa demande") >> text=« J’ai trouvé ailleurs · merci quand même »'); a.quitter()
     # On ne se réserve pas à soi-même ; le dernier parti, l'annonce s'affiche épuisée.
-    lire(k, 'don'); k.attendre('.e-annonce .quai >> text=Modifier'); assert k.nb('.e-annonce:not([hidden]) .quai >> text=Demander') == 0; k.quitter()
+    lire(k, 'don'); k.attendre('.e-annonce .quai >> text=Modifier'); k.attendre('.e-annonce .prudence >> text=Ton téléphone ne sonne pas'); k.vrai("() => !document.querySelector('#tawfeex.passe,#tawfeex .part')"); assert k.nb('.e-annonce:not([hidden]) .prudence >> text=Paie seulement') == 0; assert k.nb('.e-annonce:not([hidden]) .quai >> text=Demander') == 0; k.quitter()
     lire(v, 'don'); v.toucher('.e-annonce .quai >> text=Demander'); v.feuille('Demander cet article'); v.toucher('dialog[open] >> text=Envoyer ma demande'); v.dit('Demande envoyée à Sokhna'); assert stock('don') == 0; v.quitter()
 
     # ---- Corriger le texte d'une annonce ne remet pas en vente ce qui est promis ----
