@@ -25,7 +25,9 @@ create table if not exists turath_private.tawfeex_reglages(
  part real not null default 0.1 check(part>0 and part<=1), -- une lecture sur dix est comptée, pour dix
  delai_jours smallint not null default 5 check(delai_jours between 3 and 60) -- une demande de réservation restée sans réponse rend l'article après ce délai
 );
-alter table turath_private.tawfeex_reglages add column if not exists delai_jours smallint not null default 5 check(delai_jours between 3 and 60);
+alter table turath_private.tawfeex_reglages add column if not exists delai_jours smallint not null default 5 check(delai_jours between 3 and 60),
+ add column if not exists fichiers_pris bigint not null default 0, -- la place que prenaient tous les fichiers au dernier relevé, leur nombre, et quand
+ add column if not exists fichiers_nombre integer not null default 0,add column if not exists fichiers_vus timestamptz;
 insert into turath_private.tawfeex_reglages default values on conflict do nothing;
 insert into turath_private.garde_plafonds(quoi,un,tous,jours,garanti) values
  ('tawfeex-lu',150000000,3000000000,30,6000000) -- octets du fil, estimés après compression, soit 25 000 pages par connexion et par jour ; le reste du mois va aux Kamils, aux Dollu et aux wirds
@@ -95,6 +97,7 @@ alter table turath_private.market_posts
  add constraint tawfeex_medias check(jsonb_typeof(medias)='array' and jsonb_array_length(medias)<=6);
 create index if not exists tawfeex_fil on turath_private.market_posts(chaleur desc,id desc) where state='published';
 create index if not exists tawfeex_marche on turath_private.market_posts(created desc,id desc) where state='published' and (net>0 or don);
+create index if not exists tawfeex_prix on turath_private.market_posts((net+margin),created desc,id desc) where state='published' and (net>0 or don);
 create index if not exists tawfeex_epingle on turath_private.market_posts(epingle) where epingle is not null;
 create index if not exists tawfeex_recherche on turath_private.market_posts using gin(texte extensions.gin_trgm_ops) where state='published';
 create index if not exists tawfeex_sujet on turath_private.market_posts(topic,chaleur desc,id desc) where state='published' and topic<>'';
@@ -315,21 +318,25 @@ begin
  end if;
  return null;
 end $$;
-do $$ declare t text; quand text; begin
+do $$ declare t text; quand text; v_suivi boolean:=true; begin
  for t,quand in values ('market_reactions','insert or delete'),('forum_answers','insert or delete or update of hidden,suspendue,chosen'),
   ('forum_votes','insert or delete'),('forum_replies','insert'),('forum_follows','insert'),('answer_requests','insert'),
   ('market_orders','insert or delete or update of state'),('market_reviews','insert'),('market_posts','update of state'),('community_members','update of revoked_at'),
   ('forum_flags','insert'),('forum_reply_flags','insert') loop
+  v_suivi:=v_suivi and exists(select from pg_trigger where tgrelid=format('turath_private.%I',t)::regclass and tgname='tawfeex_apres' and tgenabled<>'D');
   execute format('drop trigger if exists tawfeex_apres on turath_private.%I',t);
   execute format('create trigger tawfeex_apres after %s on turath_private.%I for each row execute function turath_private.tawfeex_apres()',quand,t);
  end loop;
+ -- Les comptes de ce qui existait avant ces déclencheurs, ou de ce qui a bougé pendant une annulation. Seul ce qui est faux est réécrit.
+ -- Une mise à jour les trouve déjà en place : tout est suivi depuis, et une communauté très remplie ne se recompte pas pour rien.
+ if not v_suivi then
+  perform turath_private.tawfeex_recompte(p.id) from turath_private.market_posts p where p.aimes>0 or p.reponses>0 or p.echos>0
+   or exists(select from turath_private.market_reactions r where r.post=p.id) or exists(select from turath_private.forum_answers b where b.post=p.id) order by p.id;
+  update turath_private.forum_answers b set utiles=n.n from (select a.id,count(v.actor)::integer as n from turath_private.forum_answers a left join turath_private.forum_votes v on v.answer=a.id group by a.id) n
+   where n.id=b.id and b.utiles<>n.n;
+  perform turath_private.tawfeex_merite(q.author) from (select distinct author from turath_private.forum_answers union select qui from turath_private.tawfeex_membres) q;
+ end if;
 end $$;
--- Les comptes de ce qui existe déjà, refaits à chaque installation : entre une annulation et une remise, la vie a continué. Seul ce qui est faux est réécrit.
-select turath_private.tawfeex_recompte(p.id) from turath_private.market_posts p where p.aimes>0 or p.reponses>0 or p.echos>0
- or exists(select from turath_private.market_reactions r where r.post=p.id) or exists(select from turath_private.forum_answers b where b.post=p.id) order by p.id;
-update turath_private.forum_answers b set utiles=n.n from (select a.id,count(v.actor)::integer as n from turath_private.forum_answers a left join turath_private.forum_votes v on v.answer=a.id group by a.id) n
- where n.id=b.id and b.utiles<>n.n;
-select turath_private.tawfeex_merite(q.author) from (select distinct author from turath_private.forum_answers union select qui from turath_private.tawfeex_membres) q;
 
 -- Les photos, les voix et les vidéos vivent dans un espace de fichiers, hors de la base. Chacun ne dépose que dans son dossier ;
 -- le nom est tiré au hasard et un fichier ne se remplace pas. Toute personne qui a l'adresse d'un fichier peut l'ouvrir.
@@ -343,9 +350,11 @@ begin
    where c.user_id=u and x.email_confirmed_at is not null and x.deleted_at is null and (x.banned_until is null or x.banned_until<=now())) then return false; end if;
  select * into g from turath_private.tawfeex_reglages where seul;
  select count(*) filter(where o.created_at>now()-interval '1 day'),coalesce(sum((o.metadata->>'size')::bigint),0) into v_n,v_o
-  from storage.objects o where o.bucket_id='tawfeex' and o.name>=u||'/' and o.name<u||'0';
+  from storage.objects o where o.bucket_id='tawfeex' and o.name collate "C">=u||'/' and o.name collate "C"<u||'0';
  -- Une photo compte deux fichiers, la petite et la grande.
  if v_n>=80 or v_o>=g.membre_octets then return false; end if;
+ -- Loin du plafond, le dernier relevé suffit. Tout près, on recompte à chaque dépôt.
+ if g.fichiers_pris<g.fichiers_octets/10*9 and g.fichiers_vus>now()-interval '2 days' then return true; end if;
  return (select coalesce(sum((o.metadata->>'size')::bigint),0) from storage.objects o where o.bucket_id='tawfeex')<g.fichiers_octets;
 end $$;
 drop policy if exists tawfeex_deposer on storage.objects;
@@ -378,7 +387,7 @@ begin
   else raise exception 'medias' using errcode='22023'; end if;
  end loop;
  if v_voix>1 or v_film>1 or (select count(distinct n) from unnest(v_noms) n)<>cardinality(v_noms)
-  or (select count(*) from storage.objects o where o.bucket_id='tawfeex' and o.name=any(v_noms))<>cardinality(v_noms) then
+  or (select count(*) from storage.objects o where o.bucket_id='tawfeex' and o.name collate "C"=any(v_noms))<>cardinality(v_noms) then
   raise exception 'medias' using errcode='22023'; end if;
  return r;
 end $$;
@@ -399,9 +408,18 @@ $$;
 -- Le serveur ne peut pas effacer un fichier lui-même : le téléphone du membre le fait en ouvrant Tawfeex.
 create or replace function turath_private.tawfeex_inutiles(u uuid) returns jsonb language sql stable security definer set search_path='' as $$
  with utiles as materialized (select t.nom from turath_private.tawfeex_utiles t where t.author=u)
- select coalesce(jsonb_agg(q.name),'[]') from (select o.name from storage.objects o where o.bucket_id='tawfeex' and o.name>=u||'/' and o.name<u||'0' and o.created_at<now()-interval '1 day'
+ select coalesce(jsonb_agg(q.name),'[]') from (select o.name from storage.objects o where o.bucket_id='tawfeex' and o.name collate "C">=u||'/' and o.name collate "C"<u||'0' and o.created_at<now()-interval '1 day'
    and not exists(select from utiles where utiles.nom=o.name) order by o.created_at limit 100) q
 $$;
+-- La place prise par tous les fichiers se relève de temps en temps, d'autant moins souvent qu'ils sont nombreux : les additionner un par un à chaque dépôt finirait par faire attendre tout le monde.
+create or replace function turath_private.tawfeex_relever() returns void language plpgsql volatile security definer set search_path='' as $$
+begin
+ perform from turath_private.tawfeex_reglages g where g.seul and (g.fichiers_vus is null or g.fichiers_vus<now()-make_interval(mins=>10+least(g.fichiers_nombre/1000,1400))) for update skip locked;
+ if found then
+  update turath_private.tawfeex_reglages g set fichiers_pris=q.octets,fichiers_nombre=q.n,fichiers_vus=now()
+   from (select count(*)::integer as n,coalesce(sum((o.metadata->>'size')::bigint),0) as octets from storage.objects o where o.bucket_id='tawfeex') q where g.seul;
+ end if;
+end $$;
 -- Une demande restée sans réponse : la personne attendue est relancée après deux jours ; après le délai, l'article revient en vente et les deux sont prévenus.
 -- Personne n'a besoin de s'en occuper : chaque membre qui ouvre Tawfeex fait avancer les plus anciennes.
 create or replace function turath_private.tawfeex_delais() returns void language plpgsql volatile security definer set search_path='' as $$
@@ -421,6 +439,7 @@ begin
   if o.state='requested' then perform turath_private.tawfeex_avertir(o.author,'commande',o.id,o.post,o.buyer);
   else perform turath_private.tawfeex_avertir(o.buyer,'commande',o.id,o.post,o.author); end if;
  end loop;
+ perform turath_private.tawfeex_relever();
 end $$;
 
 -- Les cartes du fil, dans l'ordre demandé. Les champs vides sont omis : une page de fil tient en quelques Ko.
@@ -593,7 +612,7 @@ begin
     and (d->>'dn' is distinct from 'true' or p.don) and (d->>'a' is null or p.author=(d->>'a')::uuid) and (v_id is null or p.id<>v_id) and (d->>'tout'='true' or p.stock>0)
     and (v_cur is null or case v_tri when 'prix' then p.total>v_prix when 'prix-haut' then p.total<v_prix else false end
      or ((v_tri not in ('prix','prix-haut') or p.total=v_prix) and (extract(epoch from p.created)::double precision,p.id)<(v_val,v_cur)))
-   order by case when v_tri='prix' then p.total end,case when v_tri='prix-haut' then p.total end desc nulls last,p.created desc,p.id desc limit v_n+1);
+   order by case when v_tri='prix' then p.total end,case when v_tri='prix-haut' then p.total end desc,p.created desc,p.id desc limit v_n+1);
   if cardinality(v_ids)=0 and v_cur is null and v_mots is not null and v_rayon||v_ville||coalesce(d->>'e','')||coalesce(d->>'min','')||coalesce(d->>'max','')='' and d->>'dn' is distinct from 'true' then
    v_ids:=turath_private.tawfeex_proches(v_q,u,v_bloques,true,'');
    return jsonb_build_object('posts',turath_private.tawfeex_cartes(v_ids,u,v_bloques,false),'apres',null,'proches',cardinality(v_ids)>0);
@@ -783,7 +802,7 @@ begin
     'suivis',(select count(*) from turath_private.forum_follows where actor=u),
     'abonnes',(select count(*) from turath_private.forum_follows where author=u),
     'commandes',q.n,'a_toi',q.toi,
-    'octets',(select coalesce(sum((o.metadata->>'size')::bigint),0) from storage.objects o where o.bucket_id='tawfeex' and o.name>=u||'/' and o.name<u||'0'),
+    'octets',(select coalesce(sum((o.metadata->>'size')::bigint),0) from storage.objects o where o.bucket_id='tawfeex' and o.name collate "C">=u||'/' and o.name collate "C"<u||'0'),
     'octets_max',(select s.membre_octets from turath_private.tawfeex_reglages s where s.seul)) from turath_private.forum_rules g cross join (
     select count(*) as n,count(*) filter(where o.toi) as toi from (select x.state='delivered' as toi from turath_private.market_orders x where x.buyer=u and x.state in ('requested','accepted','delivered')
      union all select x.state in ('requested','accepted') from turath_private.market_posts p join turath_private.market_orders x on x.post=p.id where p.author=u and x.state in ('requested','accepted','delivered')) o) q
@@ -1100,8 +1119,8 @@ begin
  elsif p_action='orphelins' then
   -- Ce que les téléphones n'ont pas effacé eux-mêmes : les fichiers d'un compte supprimé, et ceux d'un membre qui n'est pas revenu depuis.
   return coalesce((with utiles as materialized (select t.nom from turath_private.tawfeex_utiles t)
-   select jsonb_agg(q.name) from (select o.name from storage.objects o where o.bucket_id='tawfeex'
-    and (o.created_at<now()-interval '1 day' or not exists(select from auth.users c where c.id::text=split_part(o.name,'/',1))) and not exists(select from utiles where utiles.nom=o.name)
+   select jsonb_agg(q.name) from (select o.name from storage.objects o where o.bucket_id='tawfeex' and (o.created_at<now()-interval '1 day'
+     or not exists(select from auth.users c where c.id=case when o.name ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/' then split_part(o.name,'/',1)::uuid end)) and not exists(select from utiles where utiles.nom=o.name)
    order by o.created_at limit 100) q),'[]');
  end if;
  return null;
@@ -1143,7 +1162,7 @@ create or replace function public.tawfeex(p_action text,p_data jsonb default '{}
 revoke all on turath_private.tawfeex_reglages,turath_private.forum_replies,turath_private.forum_reply_flags,turath_private.tawfeex_avis,turath_private.tawfeex_vu,turath_private.tawfeex_membres,
  turath_private.tawfeex_auteurs,turath_private.tawfeex_posts,turath_private.tawfeex_reponses,turath_private.tawfeex_utiles from public,anon,authenticated;
 revoke all on function turath_private.plat(text),turath_private.mots_rayon(text,text,boolean),turath_private.texte_net(text),turath_private.signes(text),turath_private.mots_cherches(text),
- turath_private.tawfeex_libres(jsonb,uuid),turath_private.tawfeex_inutiles(uuid),turath_private.tawfeex_delais(),turath_private.tawfeex_commandes(uuid[],uuid),turath_private.tawfeex_avis_de(uuid,uuid[],timestamptz,integer),
+ turath_private.tawfeex_libres(jsonb,uuid),turath_private.tawfeex_inutiles(uuid),turath_private.tawfeex_relever(),turath_private.tawfeex_delais(),turath_private.tawfeex_commandes(uuid[],uuid),turath_private.tawfeex_avis_de(uuid,uuid[],timestamptz,integer),
  turath_private.tawfeex_proches(text,uuid,uuid[],boolean,text),turath_private.tawfeex_recompte(uuid),turath_private.tawfeex_merite(uuid),turath_private.tawfeex_avertir(uuid,text,uuid,uuid,uuid),turath_private.tawfeex_apres(),
  turath_private.tawfeex_depot(),turath_private.tawfeex_joindre(jsonb,uuid,integer),turath_private.tawfeex_fichiers(jsonb),turath_private.tawfeex_cartes(uuid[],uuid,uuid[],boolean),
  turath_private.tawfeex_paroles(uuid[],uuid,uuid[]),turath_private.tawfeex_plaintes(uuid),turath_private.tawfeex_a_faire(uuid),turath_private.tawfeex_lire(text,jsonb,uuid),turath_private.tawfeex_agir(text,jsonb,uuid),turath_private.tawfeex_regir(text,jsonb,uuid),

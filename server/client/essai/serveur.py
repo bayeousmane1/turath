@@ -46,7 +46,8 @@ class Serveur:
 
     def installer(self, neuf=True):
         if neuf:
-            for s in (f'drop database if exists {self.nom} with (force)', f'create database {self.nom}'): self.psql(s, self.racine)
+            # Les textes s'y trient comme sur la base en ligne.
+            for s in (f'drop database if exists {self.nom} with (force)', f"create database {self.nom} template template0 encoding 'UTF8' locale_provider icu icu_locale 'en-US' locale 'C.UTF-8'"): self.psql(s, self.racine)
             for f in ['essai/hebergeur.sql', *[f'community-{m}.sql' for m in MODULES], 'community-tawfeex.sql']: self.psql((SQL / f).read_text())
         return self
 

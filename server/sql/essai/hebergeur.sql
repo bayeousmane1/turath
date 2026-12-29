@@ -14,8 +14,11 @@ create table auth.sessions(id uuid primary key default gen_random_uuid(),user_id
 create function auth.uid() returns uuid language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
 create table storage.buckets(id text primary key,name text not null unique,public boolean default false,file_size_limit bigint,allowed_mime_types text[],created_at timestamptz default now());
-create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text,owner_id text,created_at timestamptz default now(),metadata jsonb);
-create unique index bucketid_objname on storage.objects(bucket_id,name);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets(id),name text,owner uuid,created_at timestamptz default now(),updated_at timestamptz default now(),
+ last_accessed_at timestamptz default now(),metadata jsonb,version text,owner_id text,user_metadata jsonb);
+-- Les index de l'hébergeur : une suite de noms ne s'y cherche vite que dans l'ordre « C ».
+create index name_prefix_search on storage.objects(name text_pattern_ops);
+create unique index idx_objects_bucket_id_name on storage.objects(bucket_id,name collate "C");
 alter table storage.objects enable row level security;
 -- Chez l'hébergeur, un fichier ne s'efface que par le service de fichiers, qui lève ce verrou pour sa propre requête.
 create function storage.protect_delete() returns trigger language plpgsql as $$ begin

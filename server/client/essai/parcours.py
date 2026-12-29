@@ -16,7 +16,9 @@ LOTS = ['solide', 'compte', 'vente', 'messages', 'lire', 'marche', 'repondre', '
 CONTROLE = r"""() => {
  const L=innerWidth,H=innerHeight,dit=[],boites=new Map(),boite=x=>boites.get(x)||(boites.set(x,x.getBoundingClientRect()),boites.get(x));
  const vu=x=>{const r=boite(x);return !!r.width&&!!r.height&&x.checkVisibility({opacityProperty:true,visibilityProperty:true,contentVisibilityAuto:true})&&!x.closest('[inert]')};
- const nom=x=>(x.getAttribute('aria-label')||x.textContent||x.placeholder||x.title||x.labels?.[0]?.textContent||'').trim();
+ // L'étiquette d'un champ se cherche à la main : demander « x.labels » arrête parfois le moteur de Safari (2.52) quand la page se ferme. L'application n'en demande jamais.
+ const etiquette=x=>x.closest('label')||(x.id?document.querySelector('label[for="'+CSS.escape(x.id)+'"]'):null);
+ const nom=x=>(x.getAttribute('aria-label')||x.textContent||x.placeholder||x.title||etiquette(x)?.textContent||'').trim();
  const court=x=>(nom(x)||x.outerHTML).slice(0,70);
  if(document.documentElement.scrollWidth>L)dit.push('la page déborde de '+(document.documentElement.scrollWidth-L)+' px');
  for(const x of document.querySelectorAll('#tawfeex .ecran:not([hidden]),main,dialog[open]'))if(vu(x)&&x.scrollWidth>x.clientWidth+1)dit.push('« '+(x.className||x.id)+' » déborde de '+(x.scrollWidth-x.clientWidth)+' px');
@@ -77,8 +79,8 @@ class Vue:
             self.p.wait_for_timeout(40)
 
     def dit(self, mots):
-        """Le petit mot en bas de l'écran."""
-        try: self.vrai("m => document.getElementById('notice').textContent.replace(/\\s+/g,' ').includes(m)", mots)
+        """Le petit mot en bas de l'écran. Un mot déjà lu ne compte plus : deux gestes de suite annoncent souvent la même chose."""
+        try: self.vrai("m => {const n=document.getElementById('notice').firstChild;return !!n&&!n.dejaLu&&n.textContent.replace(/\\s+/g,' ').includes(m)&&(n.dejaLu=true)}", mots)
         except AssertionError: raise AssertionError(f'message attendu « {mots} », lu « {self.lu("#notice")} »') from None
 
     def feuille(self, titre): return self.attendre(f'dialog[open][aria-label^="{titre}"]')

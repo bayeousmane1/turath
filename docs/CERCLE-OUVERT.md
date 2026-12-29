@@ -140,6 +140,8 @@ update turath_private.tawfeex_reglages set fichiers_octets=100000000000,membre_o
 update turath_private.garde_plafonds set tous=tous*10 where quoi='tawfeex-lu';
 ```
 
+Changer de formule ne demande rien d'autre. Sur une base d'essai de 500 000 publications, 50 000 membres et 280 000 fichiers, réglée comme la vraie, ouvrir Tawfeex prend 27 millièmes de seconde au serveur, et une mise à jour de `community-tawfeex.sql` quelques secondes.
+
 Le ménage se fait surtout tout seul : quand un membre ouvre Tawfeex, son téléphone efface les fichiers à lui qui ne servent plus depuis un jour (envoi interrompu, publication retirée sans réseau, vente finie après le retrait de l'annonce). « Faire de la place », en bas du même écran, s'occupe du reste : les comptes supprimés et les membres qui ne sont pas revenus.
 
 Un fichier effacé quitte le serveur tout de suite. Le réseau de Supabase peut encore en servir une copie quelque temps : l'application lui demande de ne pas la garder plus d'une semaine. L'effacement immédiat partout fait partie de leur formule payante.

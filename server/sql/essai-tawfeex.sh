@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 case "$TAWFEEX_PG" in *127.0.0.1*|*localhost*) ;; *) echo 'Base locale seulement.'; exit 1;; esac
 base="${TAWFEEX_PG%/*}/tawfeex_essai"
-psql "$TAWFEEX_PG" -qAt -c 'drop database if exists tawfeex_essai' -c 'create database tawfeex_essai' 2>/dev/null
+# Les textes s'y trient comme sur la base en ligne : l'ordre des noms et les index qui servent en dépendent.
+psql "$TAWFEEX_PG" -v ON_ERROR_STOP=1 -qAt -c 'set client_min_messages=warning' -c 'drop database if exists tawfeex_essai' -c "create database tawfeex_essai template template0 encoding 'UTF8' locale_provider icu icu_locale 'en-US' locale 'C.UTF-8'"
 p() { PGOPTIONS='-c client_min_messages=warning' psql "$base" -v ON_ERROR_STOP=1 -qAt "$@"; }
 p -f essai/hebergeur.sql
 # Sans ce dont il dépend, le module refuse de s'installer et ne laisse rien derrière lui.
