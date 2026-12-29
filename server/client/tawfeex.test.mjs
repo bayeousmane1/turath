@@ -5,7 +5,7 @@ import * as R from './tawfeex-regles.mjs';
 import * as A from './tawfeex-art.mjs';
 import {onde,deposer,sansTrace} from './tawfeex-fichiers.mjs';
 import {createCommunityApi} from './community-api.mjs';
-const E='\u202f',MOI='10000000-0000-4000-8000-000000000001';
+const E='\u202f',N='\u00a0',MOI='10000000-0000-4000-8000-000000000001';
 const post=(n,plus={})=>({id:`${String(n).padStart(8,'0')}-0000-4000-8000-000000000000`,a:'auteur'+n,k:'p',t:'',x:'Texte '+n,...plus});
 
 test('chaque sujet, chaque rayon et chaque avis a son dessin et son encre',()=>{
@@ -22,8 +22,14 @@ test('nombres, prix et durées',()=>{
  assert.deepEqual([0,7,999,1000,1540,9949,9950,12600,999499,999500,2.4e6].map(R.compte),['0','7','999','1'+E+'k','1,5'+E+'k','9,9'+E+'k','10'+E+'k','13'+E+'k','999'+E+'k','1'+E+'M','2,4'+E+'M']);
  assert.equal(R.francs(1234567),'1'+E+'234'+E+'567'+E+'F'+E+'CFA');assert.equal(R.prix({dn:true}),'À donner');assert.equal(R.prix({px:7500}),'7'+E+'500'+E+'F'+E+'CFA');
  assert.equal(R.euros(100),'');assert.equal(R.euros(656),'≈ 1'+E+'€');assert.equal(R.euros(4920),'≈ 7,5'+E+'€');assert.equal(R.euros(6559570),'≈ 10'+E+'000'+E+'€');
- assert.equal(R.pluriel(1,'réponse'),'1 réponse');assert.equal(R.pluriel(0,'réponse'),'0 réponse');assert.equal(R.pluriel(2,'avis','avis'),'2 avis');
+ assert.equal(R.pluriel(1,'réponse'),'1'+N+'réponse');assert.equal(R.pluriel(0,'réponse'),'0'+N+'réponse');assert.equal(R.pluriel(2,'avis','avis'),'2'+N+'avis');
  assert.equal(R.duree(9),'0:09');assert.equal(R.duree(125.7),'2:05');assert.equal(R.octets(300),'1'+E+'Ko');assert.equal(R.octets(8.25e6),'8,3'+E+'Mo');assert.equal(R.octets(1.5e9),'1,50'+E+'Go');
+});
+test('un prix se lit comme on l’a écrit, jamais cent fois trop grand',()=>{
+ for(const [x,n] of [['5000,50',5000],['5000.5',5000],['5.000',5000],['12 500 F',12500],['12'+E+'500',12500],['1.250.000',1250000],['15 000,00 FCFA',15000],['١٥٠٠',1500],['٥٠٠٠٫٥٠',5000],['۲۵۰۰',2500],['7,5',7]])assert.equal(R.montant(x),n,x);
+ for(const x of ['',null,'0','F CFA','gratuit',',50'])assert.equal(R.montant(x),null,String(x));
+ assert.deepEqual(R.deuxPrix(10000,10500),['Tu touches 10'+E+'000'+E+'F'+E+'CFA','L’acheteur paie 10'+E+'500'+E+'F'+E+'CFA, dont 500'+E+'F'+E+'CFA pour TURÂTH']);
+ for(const [a,b] of [[10000,10000],[0,0],[10000,0]])assert.equal(R.deuxPrix(a,b),null);
 });
 test('les dates se lisent comme on les dit',()=>{
  const m=new Date(2027,0,10,15,30).getTime(),il=min=>R.depuis((m-min*60000)/1000,m);
@@ -47,6 +53,9 @@ test('taille, écriture arabe, question',()=>{
  assert.deepEqual([34,72,130,230,231].map(n=>R.taille('a'.repeat(n))),[1,2,3,4,5]);assert.equal(R.taille('*'+'a'.repeat(34)+'*'),1);
  assert.equal(R.arabe('سطر'),true);assert.equal(R.arabe('ligne سطر longue'),false);assert.equal(R.arabe('12 !'),false);
  for(const t of ['Où apprendre la reliure à Dakar','Est-ce loin ?','Comment faire','متى نلتقي؟','quelqu’un connaît un relieur'])assert.equal(R.question(t),t.length>12||/[?؟]$/.test(t),t);
+ // Une question suivie d'une phrase, ou d'un salut, reste une question ; celle qu'on cite entre guillemets est à quelqu'un d'autre.
+ for(const t of ['Comment teindre un boubou sans abîmer le tissu ? Le mien est en bazin.','Salam ! Qui connaît un bon relieur ?','Bonjour à tous, où trouver du fil ciré ? Merci.'])assert.equal(R.question(t),true,t);
+ assert.equal(R.question('« Où vas-tu ? » m’a demandé mon père ce matin.'),false);
  for(const t of ['Où que tu ailles, écris.','Une page.','Quinze mètres de fil','Comment faire…',''])assert.equal(R.question(t),false,t);
 });
 test('le début devient le titre, et rien ne se perd',()=>{
@@ -63,6 +72,16 @@ test('une adresse partagée tient en vingt-deux signes et revient à sa publicat
  assert.equal(i.texte,'Où relier un cahier ?\n\nUne question de Awa sur Tawfeex. Tu as la réponse ?');assert.equal(i.lien,'https://exemple.invalid/t/?'+R.adresse(MOI));
  assert.match(R.invitation({id:MOI,k:'a',t:'Table',px:5000,v:'Dakar'},'').texte,/^Table\n\n5\u202f000\u202fF\u202fCFA · Dakar\nÀ voir au Marché/);
  assert.ok(R.invitation({id:MOI,k:'p',x:'mot '.repeat(200)},'').texte.length<240);
+});
+test('le mot cherché mène aussi à son sujet et à son rayon',()=>{
+ assert.deepEqual(['coran','Livre','khassaides','voyage','ghazali','xy',''].map(R.sujetDe),['Coran','Livres','Khassaïdes','Voyages','','','']);assert.deepEqual(['livres','parfum','cour','zz','divers'].map(R.rayonDe),['livres','parfums','cours','','divers']);
+});
+test('une alerte garde les choix du Marché, et rien d’autre',()=>{
+ const seen='2026-12-20T10:00:00.000Z',x=R.alerte({mode:'books',query:' registre ',topic:'',f:{r:'livres',max:5000,min:-3,v:' Dakar ',e:'inconnu',dn:false,autre:1},seen});
+ assert.deepEqual(x,{mode:'books',query:'registre',topic:'',f:{r:'livres',v:'Dakar',max:5000},seen});assert.equal(R.nomAlerte(x),'Marché : « registre » · Livres · jusqu’à 5'+E+'000'+E+'F'+E+'CFA · Dakar');
+ assert.equal(R.nomAlerte(R.alerte({mode:'books',query:'',topic:'',f:{dn:true}})),'Marché : à donner');assert.equal(R.bornes(1000,5000),'de 1'+E+'000 à 5'+E+'000'+E+'F'+E+'CFA');
+ for(const y of [null,{},{mode:'books',query:'',topic:''},{mode:'toString',query:'x',topic:''},{mode:'feed',query:'x'.repeat(101),topic:''}])assert.equal(R.alerte(y),null);
+ assert.ok(R.memeAlerte(x,{...x,seen:'2026-12-25T10:00:00.000Z'}));assert.ok(!R.memeAlerte(x,{...x,query:'autre'}));assert.equal(R.alertes(Array(14).fill(x)).length,10);assert.deepEqual(R.alertes('abîmé'),[]);
 });
 test('l’ordre du fil : jamais deux annonces de suite, l’épinglé en tête, le déjà lu plus bas, rien de perdu',()=>{
  const l=[post(1),post(2,{k:'a'}),post(3,{k:'a'}),post(4,{a:'auteur1'}),post(5,{ep:true}),post(6),post(7,{k:'a'}),post(8)],r=R.meler(l,{vus:[R.court(l[0].id)]});
@@ -88,17 +107,60 @@ test('ce qui reste sur l’appareil : à chacun son brouillon, et tout part à l
  for(let i=0;i<450;i++)m.voir(post(i).id);assert.equal(m.vus().length,400);assert.equal(m.vus()[0],R.court(post(449).id));
  m.chercher('Reliure');m.chercher('  réliure ');assert.deepEqual(m.recherches(),['réliure']);m.oublier('réliure');assert.deepEqual(m.recherches(),[]);
  m.poserAccueil('a',{posts:[post(1)]});assert.equal(m.accueil('a').posts.length,1);assert.equal(m.accueil('b'),null);assert.equal(m.accueil(null).posts.length,1);m.poserAccueil('a',{posts:['x'.repeat(300000)]});assert.equal(m.accueil('a').posts[0].x,'Texte 1');
- m.choisir(['Livres']);m.regler({theme:'nuit',ville:'Dakar',texte:9});assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,ville:'Dakar'});
- m.garder('a',{texte:'Mon texte'});m.vider();assert.deepEqual([...d.keys()],['turath.cercle.reglages']);assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,ville:''});
+ m.choisir(['Livres']);m.regler({theme:'nuit',ville:'Dakar',vente:'Touba',texte:9});assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,ville:'Dakar',vente:'Touba'});
+ m.garder('a',{texte:'Mon texte'});m.vider();assert.deepEqual([...d.keys()],['turath.cercle.reglages']);assert.deepEqual(m.reglages(),{theme:'nuit',texte:0,eco:false,ville:'',vente:''});
  // Un contenu abîmé ne bloque rien.
  for(const k of ['vus','sujets','recherches','brouillon','accueil','reglages'])d.set('turath.cercle.'+k,'{');
  assert.deepEqual([m.vus(),m.sujets(),m.recherches(),m.brouillon('a'),m.accueil('a'),m.reglages().theme],[[],[],[],null,null,'auto']);
 });
-test('les réservations disent à chacun ce qui le regarde',()=>{
- const t=(et,achat)=>R.avis({o:'commande',nom:'Khady',et,achat}).texte;
- assert.equal(t('requested',false),'souhaite réserver');assert.equal(t('requested',true),'Ta demande est envoyée');assert.equal(t('delivered',true),'a déclaré la remise. As-tu bien reçu ?');assert.equal(t('inconnu',true),'Réservation');
- assert.equal(R.avis({o:'aime',nom:'Khady',n:3,k:'a'}).titre,'Khady et 2 autres');assert.equal(R.avis({o:'aime',nom:'Khady',n:3,k:'a'}).texte,'aiment ton annonce');
- for(const c of [{dn:true},{r:'cours'},{r:'livres'}])assert.ok(R.AMORCES(c).length>=3&&R.AMORCES(c).every(x=>x.endsWith('?')));
+test('une publication en route, une réponse commencée et le code attendu se retrouvent après une fermeture',()=>{
+ const d=new Map(),neuve=()=>R.memoire({get:k=>d.get(k)??null,set:(k,v)=>v===null?d.delete(k):d.set(k,v)});let m=neuve();
+ m.partir('a',{b:{texte:'Mon texte',cle:'k1'},n:2});m=neuve();assert.equal(m.parti('a').b.cle,'k1');assert.equal(m.parti('a').n,2);assert.equal(m.parti('b'),null);m.partir('a',null);assert.equal(m.parti('a'),null);
+ for(let i=0;i<13;i++)m.tenir('a','p'+i,{x:'Réponse '+i,c:'',cle:'k'+i,n:0});m=neuve();assert.equal(m.reponse('a','p12').x,'Réponse 12');assert.equal(m.reponse('a','p2'),null,'les dix dernières suffisent');assert.equal(m.reponse('b','p12'),null);
+ m.tenir('a','p12',null);assert.equal(m.reponse('a','p12'),null);assert.equal(m.reponse('a','p11').cle,'k11');
+ m.attendre({mode:'confirm',adresse:'a@example.invalid'});m=neuve();assert.equal(m.etape().adresse,'a@example.invalid');assert.ok(!/mot|pass/i.test(d.get('turath.cercle.etape')));
+ d.set('turath.cercle.etape',JSON.stringify({mode:'confirm',adresse:'a@example.invalid',le:Date.now()-37e5}));assert.equal(m.etape(),null,'un code ne vaut qu’une heure');m.attendre({mode:'autre',adresse:'x'});assert.equal(m.etape(),null);
+ assert.equal(m.accueilli('a'),false);m.accueillir('a');assert.equal(m.accueilli('a'),true);assert.equal(m.accueilli('b'),false);
+});
+test('un téléphone plein : on le sait, et ce qui est choisi vaut jusqu’à la fermeture',()=>{
+ let plein=true;const d=new Map(),m=R.memoire({get:k=>d.get(k)??null,set:(k,v)=>{if(plein)return false;v===null?d.delete(k):d.set(k,v);return true}});
+ assert.equal(m.garder('a',{texte:'Mon texte'}),false);assert.equal(m.brouillon('a').texte,'Mon texte');m.regler({theme:'nuit'});assert.equal(m.reglages().theme,'nuit');assert.equal(d.size,0);
+ plein=false;assert.equal(m.garder('a',{texte:'Mon texte, suite'}),true);assert.match(d.get('turath.cercle.brouillon'),/suite/);
+});
+test('l’activité dit à chacun ce qui le regarde, sans deviner qui il est',()=>{
+ const x=(et,achat,plus={})=>R.avis({o:'commande',nom:'Khady',et,achat,...plus}),t=(...l)=>x(...l).texte;
+ assert.equal(t('requested',false),'souhaite réserver');assert.equal(t('requested',true),'a bien reçu ta demande');assert.match(t('requested',false,{rap:true}),/depuis deux jours/);
+ assert.equal(t('delivered',true),'a déclaré la remise. As-tu bien reçu ?');assert.equal(t('completed',true),'t’a remis l’article. Donne ton avis');assert.equal(t('inconnu',true),'a une réservation avec toi');
+ assert.equal(x('cancelled',true,{mot:'vendeur',co:'Déjà vendu'}).plus,'« Déjà vendu »');assert.match(x('cancelled',true,{mot:'delai'}).plus,/de nouveau libre/);assert.match(t('accepted',false,{mot:'pas-recu'}),/n’avoir rien reçu/);
+ assert.equal(R.avis({o:'aime',nom:'Khady',n:3,k:'a'}).titre,'Khady et 2'+N+'autres');assert.equal(R.avis({o:'aime',nom:'Khady',n:3,k:'a'}).texte,'aiment ton annonce');assert.equal(R.avis({o:'note',nom:'Khady',n:5}).texte,'t’a laissé un avis : 5 sur 5');
+ // L'équipe dit sa raison, et ce qu'on peut faire.
+ const e=(et,plus={})=>R.avis({o:'relecture',k:'a',su:'post',et,...plus});assert.equal(e('rejected',{co:'Photo floue'}).plus,'« Photo floue »');assert.equal(e('rejected').geste,'Corriger et renvoyer');assert.equal(e('paused').geste,'');assert.equal(e('published').texte,'a relu ton annonce : elle est en ligne');
+ assert.match(e('offer',{px:10500,nt:10000}).plus,/^Tu touches 10\u202f000.*L’acheteur paie 10\u202f500/);assert.equal(R.avis({o:'relecture',su:'reponse',et:'rejected'}).texte,'a retiré ta réponse');
+ for(const c of [{dn:true},{r:'cours'},{r:'livres'}])assert.ok(R.AMORCES(c).length>=3&&R.AMORCES(c).every(y=>y.endsWith('?')));
+});
+test('une réservation : à qui de jouer, et les gestes possibles à chaque étape',()=>{
+ const s=(et,vd,plus={})=>R.suivi({et,vd,nom:'Khady Fall',toi:true,j:3,...plus}),g=(...l)=>s(...l).gestes.map(x=>x.faire);
+ assert.deepEqual(['requested','accepted','delivered','completed','cancelled'].map(e=>s(e,true).etape),[0,1,2,3,-1]);
+ assert.deepEqual([g('requested',true),g('requested',false),g('accepted',true),g('accepted',false),g('delivered',true),g('delivered',false),g('completed',true),g('cancelled',false)],[['accepter','refuser'],['annuler'],['remettre','annuler'],['annuler'],['corriger'],['recevoir','pas-recu'],[],[]]);
+ assert.match(s('requested',true).texte,/Il reste 3 jours/);assert.match(s('requested',false,{j:1}).texte,/Il reste un jour/);assert.match(s('requested',false,{j:0}).texte,/Dernier jour/);assert.match(s('requested',true,{dn:true}).texte,/aimerait cet article/);
+ assert.match(s('accepted',false).texte,/Paie seulement quand tu as l’article en main/);assert.ok(!/Paie/.test(s('accepted',false,{dn:true}).texte));
+ // Un refus demande un motif, et l'autre le lit.
+ for(const [et,vd] of [['requested',true],['requested',false],['accepted',true],['delivered',false]])assert.ok(s(et,vd).gestes.at(-1).motifs.length>=3);assert.match(s('cancelled',false,{mot:'vendeur',co:'Déjà vendu'}).texte,/« Déjà vendu »/);
+ for(const f of ['accepter','refuser','annuler','remettre','recevoir','pas-recu','corriger','?'])assert.ok(R.fait(f,'Khady').length>8);
+ assert.equal(R.etal({st:2,dm:1,rv:3}),'1'+N+'demande à accepter · 3 réservés · 2 disponibles');assert.equal(R.etal({st:0}),'Épuisé');assert.equal(R.etal({st:0,rv:1}),'1 réservé');
+});
+test('les messages : l’heure, le jour, et la publication dont on parle',()=>{
+ const m=new Date(2027,0,14,15,30),il=(j,h=9)=>new Date(2027,0,14-j,h,5).toISOString();
+ assert.equal(R.quand(il(0),m),'09:05');assert.equal(R.quand(il(1),m),'hier');assert.equal(R.quand(il(3),m),'lundi');assert.equal(R.quand(il(13),m),'1er janv.');assert.match(R.quand(il(20),m),/^25 déc\. 2026$/);assert.equal(R.quand('abîmé',m),'');
+ assert.equal(R.jour(il(0),m),'Aujourd’hui');assert.equal(R.jour(il(1),m),'Hier');assert.equal(R.jour(il(4),m),'dimanche 10 janvier');
+ const base='https://exemple.invalid/t/',r=R.joindre('Tome 2, page 14',{id:MOI,titre:'Registre  relié'},base);assert.equal(r,'Tome 2, page 14\nÀ propos de « Registre relié »\n'+base+'?'+R.adresse(MOI));
+ assert.deepEqual(R.relire(r),{ref:'Tome 2, page 14',titre:'Registre relié',id:MOI});assert.deepEqual(R.relire(R.joindre('',{id:MOI,titre:'Livre'},base)),{ref:'',titre:'Livre',id:MOI});
+ // Une version ancienne n'écrit qu'une référence libre : elle se relit telle quelle.
+ assert.deepEqual(R.relire('Tome 2\nPage 14'),{ref:'Tome 2\nPage 14',titre:'',id:''});assert.deepEqual(R.relire(null),{ref:'',titre:'',id:''});assert.equal(R.joindre('  '),'');
+ assert.equal(R.citee('Regarde '+base+'?'+R.adresse(MOI)+' et dis-moi',base),MOI);for(const x of ['Regarde '+base,base+'?trop-court','https://ailleurs.invalid/?'+R.adresse(MOI)])assert.equal(R.citee(x,base),'',x);
+});
+test('le journal de l’équipe se lit en français',()=>{
+ assert.equal(R.operation('wird_catalog:PUBLISH'),'Wird publié, ou remis en brouillon');assert.equal(R.operation('listing_reviews:UPDATE'),'Décision changée sur une annonce de savant');assert.equal(R.operation('fonds.approved'),'Document relu');assert.equal(R.operation('autre_chose:INSERT'),'autre chose INSERT');assert.equal(R.operation(''),'Opération');
 });
 test('la santé dit quand la formule gratuite ne suffit plus',()=>{
  const s=(base,octets,actifs,limites=[])=>({base,fichiers:{octets},fichiers_max:95e7,actifs_30j:actifs,limites});
@@ -128,6 +190,12 @@ test('déposer : deux tailles par photo, rien n’est renvoyé quand on réessai
  const l=await deposer(api,pieces,x=>v.push(x));assert.deepEqual(envois.map(x=>x[1]),['video/mp4','image/jpeg']);assert.equal(v.at(-1),1);
  assert.deepEqual(l.map(x=>x.t),['i','v','f']);assert.match(l[0].p,/^10000000-0000-4000-8000-000000000001\/[0-9a-f-]{36}\.webp$/);assert.match(l[1].p,/\.webm$/);assert.match(l[2].a,/\.jpg$/);
  for(const x of l)assert.ok(!Object.values(x).some(y=>typeof y==='string'&&/^(blob|data):/.test(y)),'une adresse de l’appareil ne part jamais');
+});
+test('arrêter un envoi : rien de plus ne part, et ce qui est déjà arrivé sert au prochain essai',async()=>{
+ const envois=[],arret=new AbortController(),api={userId:()=>MOI,deposer:async(n,b,signal)=>{assert.equal(signal,envois.reprise?undefined:arret.signal);envois.push(n);if(envois.length===2)arret.abort()}},b=n=>new Blob([new Uint8Array(n)],{type:'image/webp'});
+ const photo=()=>({t:'i',w:4,h:3,c:'#102030',petite:b(10),grande:b(90)}),pieces=[photo(),photo()];
+ await assert.rejects(deposer(api,pieces,()=>{},arret.signal),x=>x.name==='AbortError');assert.equal(envois.length,2);const deja=pieces[0].depot.p;envois.reprise=true;
+ const l=await deposer(api,pieces);assert.equal(envois.length,4);assert.equal(l[0].p,deja);
 });
 test('lire sans compte n’envoie aucun jeton ; une limite atteinte se dit ; un fichier reste chez son membre',async()=>{
  const appels=[];let rendre=()=>({posts:[]});

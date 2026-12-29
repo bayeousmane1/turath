@@ -252,7 +252,7 @@ export function createCommunityApi(url,key,{fetcher=globalThis.fetch,now=Date.no
   async tawfeex(p_action,p_data={}){
    const body={p_action,p_data},libre=()=>raw('/rest/v1/rpc/tawfeex',{method:'POST',body});
    let r;
-   if(!session)r=await libre();
+   if(!session){if(!LECTURES.has(p_action))throw new ApiError(401,'session');r=await libre()}
    // La session vient de finir : ce qui se lit sans compte s'affiche quand même.
    else try{r=await rpc('tawfeex',body)}catch(e){if(e?.code!=='session'||!LECTURES.has(p_action))throw e;r=await libre()}
    if(r&&r.e==='busy')throw new ApiError(429,'busy');

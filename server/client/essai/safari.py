@@ -104,8 +104,8 @@ def jouer(v):
     c = v.rpc('awa', 'fil', mode='miens')['posts'][0]
     assert c['x' if 't' not in c else 't'].startswith('Mon dernier carnet') and (c['m'][0]['w'], c['m'][0]['h']) == (1280, 960), c
     js('window.turathOuvre(arguments[0])', P['reglure']); v.ecrire('.e-discussion .repondre textarea', 'Un atelier ouvre le samedi.'); v.toucher('.e-discussion [aria-label="Envoyer"]'); v.attendre('.e-discussion .rep', 'Un atelier ouvre le samedi.')
-    js('window.turathOuvre(arguments[0])', P['livre']); v.toucher('.e-annonce .amorces button'); v.attendre('.mail-about', 'Registre relié cuir'); v.photo('conversation')
-    v.toucher('.chat-compose [type=submit]'); v.attendre('main .bubble'); v.photo('message')
+    js('window.turathOuvre(arguments[0])', P['livre']); v.toucher('.e-annonce .mot-rapide .amorces button:nth-child(2)'); v.toucher('.e-annonce [aria-label^="Envoyer à"]'); v.attendre('.e-annonce .envoye', 'Message envoyé'); v.photo('mot-envoye')
+    v.toucher('.e-annonce .mot-rapide .puce'); v.attendre('.e-conversation .bubble.mine', 'Le prix est-il ferme'); v.ecrire('.chat-compose textarea[name=body]', 'Je passe demain vers midi.'); v.toucher('.chat-compose .mail-envoi'); v.attendre('.e-conversation .bubble.mine.suivi .mail-etat, .e-conversation .bubble.mine:last-child .mail-etat', 'Envoyé'); v.photo('message')
     v.toucher('.mail-back'); v.toucher('#nav [data-tab=moi]'); v.attendre('.e-moi h1', 'Awa Ndiaye'); v.photo('moi')
 
     # ---- Une publication partagée, ouverte par quelqu'un qui n'a pas TURÂTH ----

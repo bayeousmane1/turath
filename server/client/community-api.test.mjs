@@ -193,3 +193,58 @@ test('the wird catalogue is public to read and checked before an administrator w
  await assert.rejects(api.wirds('drop'));
  assert.equal(seen.length,2);
 });
+
+// ---- Une session qui dure, et qui finit seulement quand le serveur la refuse ----
+function serveur(){
+ const x={appels:[],jeton:()=>response({access_token:'token'+x.appels.length,refresh_token:'refresh'+x.appels.length+'0000',expires_in:3600,user:{id:a,email:'a@example.invalid'}}),reste:()=>response([]),gardee:'rien',heure:1e9};
+ x.api=createCommunityApi(root,key,{now:()=>x.heure,onSession:g=>{x.gardee=g?.refresh??null},fetcher:async(url,o)=>{const u=new URL(url),r={path:u.pathname,params:u.searchParams,method:o.method,headers:o.headers,body:typeof o.body==='string'?JSON.parse(o.body):undefined,signal:o.signal};x.appels.push(r);return r.path==='/auth/v1/token'?x.jeton(r):x.reste(r)}});
+ return x;
+}
+const renouvellements=x=>x.appels.filter(r=>r.params.get('grant_type')==='refresh_token').length;
+test('un jeton que le serveur ne reconnaît plus est renouvelé une fois, et la demande repart',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');let refus=1;x.reste=()=>refus-->0?response({code:'PGRST303'},401):response({posts:[]});
+ assert.deepEqual(await x.api.tawfeex('pouls'),{posts:[]});assert.equal(renouvellements(x),1);assert.notEqual(x.appels[1].headers.Authorization,x.appels.at(-1).headers.Authorization);
+ // Un second refus de suite n'entraîne pas de boucle.
+ refus=9;const avant=x.appels.length;await assert.rejects(x.api.tawfeex('pouls'),e=>e.status===401);assert.equal(x.appels.length-avant,3);
+});
+test('trop de demandes ou une panne ne ferment jamais la session ; un refus la ferme et le dit',async()=>{
+ for(const code of [429,500,503]){
+  const x=serveur();await x.api.signIn('a@example.invalid','not-real');const gardee=x.gardee;x.heure+=3599e3;const bon=x.jeton;x.jeton=()=>response({},code);
+  await assert.rejects(x.api.access(),e=>e.status===code&&e.code!=='session',String(code));assert.equal(x.api.signedIn(),true);assert.equal(x.gardee,gardee);x.jeton=bon;await x.api.access();
+ }
+ for(const code of [400,401,403]){
+  const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.heure+=3599e3;x.jeton=()=>response({error_code:'refresh_token_not_found'},code);
+  await assert.rejects(x.api.market('rules'),e=>e.code==='session'&&e.status===401,String(code));assert.equal(x.api.signedIn(),false);assert.equal(x.gardee,null);
+ }
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.heure+=3599e3;x.jeton=()=>{throw new TypeError('Failed to fetch')};await assert.rejects(x.api.access(),TypeError);assert.equal(x.api.signedIn(),true);
+});
+test('session finie : la lecture continue sans compte, un geste demande de se reconnecter',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.heure+=3599e3;x.jeton=()=>response({},400);x.reste=()=>response({posts:[1]});
+ assert.deepEqual(await x.api.tawfeex('fil',{mode:'recents'}),{posts:[1]});assert.equal(x.appels.at(-1).headers.Authorization,undefined);const n=x.appels.length;await assert.rejects(x.api.tawfeex('aimer',{id:t}),e=>e.code==='session');assert.equal(x.appels.length,n);
+ const y=serveur();await y.api.signIn('a@example.invalid','not-real');y.heure+=3599e3;y.jeton=()=>response({},400);const avant=y.appels.length;await assert.rejects(y.api.tawfeex('publier',{k:'p'}),e=>e.code==='session');assert.equal(y.appels.length-avant,1,'rien ne part sans session');
+});
+test('la durée d’une session se compte depuis son arrivée : une montre déréglée ne trompe personne',async()=>{
+ const x=serveur();x.heure=4e12;await x.api.signIn('a@example.invalid','not-real');x.heure+=3500e3;await x.api.access();assert.equal(renouvellements(x),0);x.heure+=60e3;await x.api.access();assert.equal(renouvellements(x),1);
+});
+test('reprendre une session gardée : une coupure la garde, un refus l’oublie',async()=>{
+ const x=serveur();x.jeton=()=>response({},503);await assert.rejects(x.api.resume('refresh-gardee'));assert.equal(x.gardee,'rien');x.jeton=()=>response({},400);await assert.rejects(x.api.resume('refresh-gardee'));assert.equal(x.gardee,null);
+ for(const v of ['','court','avec espace long',null])await assert.rejects(x.api.resume(v),e=>e.code==='missing_session');
+});
+test('le code reçu par e-mail ouvre la session : on ne redemande pas le mot de passe',async()=>{
+ const x=serveur();x.reste=r=>r.path.endsWith('/verify')?response({access_token:'acces',refresh_token:'refresh-inscription',expires_in:3600,user:{id:a,email:'A@example.invalid'}}):response({email:'a@example.invalid'});
+ assert.deepEqual(await x.api.confirmEmail(' a@example.invalid ','123456'),{id:a});assert.deepEqual(x.appels[0].body,{type:'email',email:'a@example.invalid',token:'123456'});assert.equal(x.gardee,'refresh-inscription');assert.equal(await x.api.courriel(),'a@example.invalid');
+ for(const code of ['12345','abcdef','123456789'])await assert.rejects(x.api.confirmEmail('a@example.invalid',code),e=>e.code==='otp_expired');
+});
+test('écrire à quelqu’un : on cherche la conversation sans en créer une vide',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');assert.equal(await x.api.findThread(b),null);assert.equal(x.appels.at(-1).method,'GET');assert.equal(x.appels.filter(r=>r.path.endsWith('/direct_threads')&&r.method==='POST').length,0);
+ x.reste=()=>response([{id:t}]);assert.equal((await x.api.findThread(b)).id,t);await x.api.messages(t,{n:8});assert.equal(x.appels.at(-1).body.p_limit,8);await x.api.messages(t,{n:900});assert.equal(x.appels.at(-1).body.p_limit,50);await x.api.messages(t);assert.equal(x.appels.at(-1).body.p_limit,50);
+});
+test('un envoi de fichier s’arrête quand on le demande',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');const nom=a+'/'+t+'.webp',photo=new Blob(['x'],{type:'image/webp'}),arret=new AbortController();
+ x.reste=r=>new Promise((_,non)=>{const fin=()=>non(Object.assign(new Error('arrêt'),{name:'AbortError'}));if(r.signal.aborted)fin();r.signal.addEventListener('abort',fin)});
+ const p=x.api.deposer(nom,photo,arret.signal);setTimeout(()=>arret.abort(),20);await assert.rejects(p,e=>e.name==='AbortError');await assert.rejects(x.api.deposer(nom,photo,arret.signal),e=>e.name==='AbortError');
+});
+test('le serveur donne sa raison en un mot, jamais une phrase technique',async()=>{
+ const x=serveur();await x.api.signIn('a@example.invalid','not-real');x.reste=()=>response({code:'P0001',message:'limite-jour'},400);await assert.rejects(x.api.tawfeex('publier',{}),e=>e.raison==='limite-jour'&&e.code==='P0001');
+ x.reste=()=>response({code:'P0001',message:'relation "x" does not exist'},400);await assert.rejects(x.api.tawfeex('publier',{}),e=>e.raison==='');
+});
