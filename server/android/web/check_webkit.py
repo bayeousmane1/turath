@@ -337,22 +337,30 @@ def main(args):
             if rubrique == 'prieres':  # sans cloche ici : toutes les heures du jour s'arrêtent au même bord, le lever du soleil aussi
                 bords = w.js("return [...document.querySelectorAll('.pr-l-heure')].map(e=>{const r=document.createRange();r.selectNodeContents(e);return Math.round(r.getBoundingClientRect().right)})")
                 assert len(bords) >= 6 and max(bords) - min(bords) <= 1, ('heures de prière, affichage agrandi sur iPhone', bords)
-        # « Écoute & Trajet » en grand écran a ses propres tailles : agrandi ou non, ses trois boutons restent ronds et de la même taille.
+        # « Écoute & Trajet » en grand écran a ses propres tailles : agrandi ou non, ses boutons restent ronds et de la même taille, cinq sous le texte qui suit la voix, trois sur l'écran noir.
         w.js("location.hash='#ecoute'")
         w.attendre("!!document.querySelector('.ec-une [data-ec=\"feuille:ajout:sourates\"]')")
         w.js(toucher, '.ec-une [data-ec="feuille:ajout:sourates"]')
         w.attendre("!!document.querySelector('#ec-feuille [data-ec=\"ajout-s:112\"]')")
         w.js(toucher, '#ec-feuille [data-ec="ajout-s:112"]')
+        TOUCHES = "return [...document.querySelectorAll('.ec-plein .ec-touches button')].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height].map(Math.round)})"
         def volant():
             w.js("location.hash='#ecoute/grand'")
             w.attendre("!!document.querySelector('.ec-plein .ec-jouer')&&!document.querySelector('dialog[open]')")
             time.sleep(.5)
-            return w.js("return [...document.querySelectorAll('.ec-plein .ec-touches button')].map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height].map(Math.round)})")
+            suivi = w.js(TOUCHES)
+            photo('ecoute-suivi')
+            w.js(toucher, '.ec-plein [data-ec="veille"]')
+            time.sleep(.5)
+            noir = w.js(TOUCHES)
+            w.js(toucher, '.ec-plein [data-ec="veille"]')
+            time.sleep(.3)
+            return suivi + noir
         agrandis = volant()
         photo('ecoute-agrandie')
         agrandir('1')
         normaux = volant()
-        assert len(agrandis) == 3 and all(abs(l - h) <= 1 for l, h in agrandis) and all(abs(a - b) <= 2 for x, y in zip(agrandis, normaux) for a, b in zip(x, y)), ('Écoute & Trajet, affichage agrandi sur iPhone', agrandis, normaux)
+        assert len(agrandis) == 8 and all(abs(l - h) <= 1 for l, h in agrandis) and all(abs(a - b) <= 2 for x, y in zip(agrandis, normaux) for a, b in zip(x, y)), ('Écoute & Trajet, affichage agrandi sur iPhone', agrandis, normaux)
         w.s('POST', '/frame', {'id': None})
 
         # ── Les feuilles et le retour arrière : le geste de l'iPhone qui revient d'un écran referme la feuille du dessus, et rien d'autre ──
