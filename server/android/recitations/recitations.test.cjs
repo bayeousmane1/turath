@@ -67,7 +67,7 @@ function monde(){
  const panne=()=>{const p=m.pannes.shift();if(p)throw Object.assign(Error(p.dit||'Internet ne répond pas.'),p)};
  m.G={async agir(n,op,...x){const t=tiroirs[n];return op==='put'?void t.set(x[1],structuredClone(x[0])):op==='getAll'?structuredClone([...t.values()]):op==='get'?t.get(x[0]):void t.delete(x[0])}};
  m.D={async deposer(b,{avance}={}){panne();m.depots++;const o=Buffer.from(await b.arrayBuffer()),s=sha1(o);blobs.set(s,o);avance?.(1);return s},async prendre(s){return new Blob([blobs.get(s)])},async etat(){return {v:1,voix:m.voix}},
-  async lots(){return structuredClone([...lots.values()].reverse())},async lot(n){return structuredClone(lots.get(n)||null)},async ouvrir(id,name,body){panne();const lot={id:++m.suite,name,body,draft:true,assets:[]};lots.set(lot.id,lot);return lot},
+  async lots(){return structuredClone([...lots.values()].filter(x=>x.id<=(m.tarde??Infinity)).reverse())},async lot(n){return structuredClone(lots.get(n)||null)},async ouvrir(id,name,body){panne();const lot={id:++m.suite,name,body,draft:true,assets:[]};lots.set(lot.id,lot);return lot},
   async ecrire(n,name,body){Object.assign(lots.get(n),{name,body});return lots.get(n)},async effacer(n){lots.delete(n)},async appeler(){m.appels++}};
  m.repondre=(n,etat,r)=>{const lot=lots.get(n),o=Buffer.from(JSON.stringify(r)),s=sha1(o);blobs.set(s,o);lot.assets.push({name:`reponse-${C.demande(lot).n}.json`,label:`${etat} ${s} ${o.length}`})};
  m.neuf=()=>Envoi({D:m.D,G:m.G,empreinte:async()=>SHA,dormir:async()=>{}});return m
@@ -89,6 +89,12 @@ test('de l’envoi à la publication, une coupure au milieu',async()=>{
  const p=C.demande(m.lots.get(x.lot));a.deepEqual([p.n,p.geste,p.versets['97:3'],p.son.parts],[2,'publier',[7000,9500],[]]);a.equal(C.etat(F.de(x.id)),'publication');
  m.repondre(x.lot,'publiee',{sourates:[97],manque:{}});a.deepEqual((await F.suivre()).map(([x,k])=>[x.nom,k]),[['097.mp3','publiee']]);a.equal(m.lots.size,1);
  await F.renoncer(y.id);a.deepEqual([m.lots.size,F.tous().length,m.tiroirs.envois.size],[0,0,0]);
+});
+test('la liste de GitHub tarde à montrer un lot tout neuf : l’envoi reste là',async()=>{
+ const m=monde(),E=m.neuf();await E.ajouter('essai',R,[{lien:'https://a.b/036.mp3',nom:'36',sourate:36}]);await E.avancer();
+ m.tarde=0;a.deepEqual(await E.suivre(),[]);a.deepEqual([etats(E),m.tiroirs.envois.size],[['attente'],1]);
+ delete m.tarde;m.repondre(E.tous()[0].lot,'refusee',{raison:'Non.'});await E.suivre();a.deepEqual(etats(E),['refusee']);
+ m.lots.clear();await E.suivre();a.deepEqual([E.tous().length,m.tiroirs.envois.size],[0,0],'un autre appareil y a renoncé');
 });
 test('un dossier partagé : on n’y prend que ce que l’on veut, et ce qui ne s’ouvre pas est dit',async()=>{
  const m=monde(),E=m.neuf(),lien='https://drive.google.com/drive/folders/1exempleDossierExempleDossier1234';

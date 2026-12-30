@@ -18,6 +18,7 @@ class Faux:
         self.appele, self.mises_en_ligne, self.hote = [], 0, 'http://stockage.invalid'
         self.catalogue = lambda: b'{"v":1,"du":"2026-01-01","qasaid":[]}'      # ce que le dépôt tient dans catalogue.json
         self.fiche = lambda nom: None                                          # et sous un autre nom
+        self.tarde, self.vue = 0, []           # tarde : autant de fois, la liste des lots montre encore ce qu'elle montrait la dernière fois
 
     def neuf(self):
         self.suite += 1
@@ -52,7 +53,11 @@ class Faux:
                 i = self.neuf()
                 self.lots[i] = {'id': i, 'tag_name': x['tag_name'], 'name': x.get('name', ''), 'body': x.get('body', ''), 'draft': bool(x.get('draft'))}
                 return dit(201, self.montrer(self.lots[i]))
-            tous = [self.montrer(r) for r in sorted(self.lots.values(), key=lambda r: -r['id']) if ecrit or not r['draft']]
+            if self.tarde:
+                self.tarde -= 1
+            else:
+                self.vue = [self.montrer(r) for r in sorted(self.lots.values(), key=lambda r: -r['id'])]
+            tous = [r for r in self.vue if ecrit or not r['draft']]
             n, p = int(query.get('per_page', 30)), int(query.get('page', 1))
             return dit(200, tous[(p - 1) * n:p * n])
         if l[0] == 'releases' and len(l) == 2 and l[1].isdigit():

@@ -119,7 +119,10 @@ async function suivre(){
    else if(x.cours!==(r.etat==='cours'))await noter(x,{cours:r.etat==='cours'})
   })
  }
- for(const x of [...l.values()])if(ouverts.has(x.id)&&!vus.has(x.lot)&&!['file','envoi'].includes(x.etape)){ligne=null;await oublier(x)}      // un autre appareil a fini, ou y a renoncé
+ for(const x of [...l.values()]){      // un autre appareil a fini, ou y a renoncé. La liste de GitHub tarde parfois à montrer un lot tout neuf : c'est à lui-même qu'on demande s'il existe
+  const absent=()=>ouverts.has(x.id)&&l.has(x.id)&&!vus.has(x.lot)&&!['file','envoi'].includes(x.etape);
+  if(absent()&&!await D.lot(x.lot)&&absent()){ligne=null;await oublier(x)}
+ }
  return dites
 }
 /* Une demande que l'on ne connaît que par son lot. L'écoute faite ailleurs est à refaire : elle n'est que là-bas. */

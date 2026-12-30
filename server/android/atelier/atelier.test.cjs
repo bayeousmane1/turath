@@ -127,7 +127,7 @@ function banc(){
  const D={catalogue:async()=>{await passer();return {qasaid:copie([...enLigne.values()])}},fiche:async q=>{await passer();return copie(fiches.get(q.fiche.sha256))},appeler:()=>passer(),lot:async n=>{await passer();return copie(lots.get(n))||null},effacer:async n=>{await passer();lots.delete(n)},
   async prendre(s){await passer();if(!morceaux.has(s))throw new AtelierDepot.Refus(404,'Ce morceau n’est plus dans le dépôt des voix.');return morceaux.get(s)},
   async deposer(b){await passer('deposer');const s=await AtelierDepot.sha(b);morceaux.set(s,b);return s},
-  async lots(){await passer();const l=copie([...lots.values()].reverse()),f=attente.tenir;attente.tenir=null;await f?.();return l},
+  async lots(){await passer();const l=copie([...lots.values()].filter(x=>x.id<=(attente.tarde??Infinity)).reverse()),f=attente.tenir;attente.tenir=null;await f?.();return l},
   async ouvrir(id,name,body){const x={id:++rang,name,body,draft:true,assets:[]};lots.set(x.id,x);await passer('ouvrir');return copie(x)},
   async ecrire(n,name,body){await passer();Object.assign(lots.get(n),{name,body});return copie(lots.get(n))}};
  const repondre=async(n,etat,x)=>{const b=new Blob([typeof x==='string'?x:JSON.stringify(x)]),s=await AtelierDepot.sha(b);morceaux.set(s,b);lots.get(n).assets.push({name:`reponse-${A.demande(lots.get(n)).n}.json`,label:`${etat} ${s} 9`})};
@@ -174,6 +174,8 @@ test('ce qui part pendant que l’on demande des nouvelles n’est ni oublié, n
  await repondre(1,'refusee',{raison:'Trop court.'});
  attente.tenir=()=>envoyer('publier');await E.suivre();
  assert.deepEqual([E.de('o1').etape,E.de('o1').geste,E.de('o1').n],['attente','publier',2]);
+ // La liste de GitHub ne montre pas encore un lot tout neuf.
+ attente.tarde=0;assert.deepEqual(await E.suivre(),[]);assert.equal(E.de('o1')?.etape,'attente');delete attente.tarde;
  // Son lot n'est vraiment plus là : un autre appareil l'a effacé.
  lots.clear();await E.suivre();assert.equal(E.de('o1'),undefined)
 });

@@ -118,6 +118,7 @@ async function suivre(){
  }
  ailleurs=autres;
  for(const e of [...l.values()])if(e.lot&&!vus.has(e.id)&&avant.get(e.id)===e.n&&!['file','envoi','refusee'].includes(e.etape))await chacune(e,async()=>{      // le lot n'est plus là : un autre appareil a fini, ou y a renoncé. Ce qui est en ligne le dit
+  if(await D.lot(e.lot))return;      // la liste de GitHub tarde parfois à montrer un lot tout neuf
   const q=(await publiees()).get(e.adresse),neuve=!!q&&q.fiche.sha256!==e.avant;
   if(e.geste==='retirer'?!q?.voix.some(w=>!e.voix.length||e.voix.includes(w.id)):e.geste==='publier'&&neuve)return finir(e);
   if(e.geste==='caler'&&neuve&&await rejoindre(e,q))dites.push([e,'ailleurs']);else if(e.etape!=='ici')dites.push([e,'arretee']);

@@ -3,12 +3,15 @@ import contextlib
 import hashlib
 import io
 import json
+import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import machine as M  # noqa: E402
@@ -226,6 +229,56 @@ class Machine(unittest.TestCase):
         self.publier(autre, r, 2, recitant={**HUSARY, 'lecture': 'w'})
         self.passer()
         self.assertRegex(self.lire(autre, 2)[1]['raison'], 'dans l’autre lecture')
+
+    def test_une_liste_qui_tarde(self):
+        """GitHub met parfois du temps à montrer ce que l'application vient d'écrire : la machine qu'elle appelle regarde de nouveau."""
+        def lister(evenement):
+            (self.la / 'sortie').write_text('')
+            with mock.patch.object(A, 'GitHub', return_value=self.lots), mock.patch.object(sys, 'argv', ['machine.py', 'lister']), contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.dict(os.environ, {'GITHUB_EVENT_NAME': evenement, 'GITHUB_OUTPUT': str(self.la / 'sortie')}):
+                M.main()
+            return (self.la / 'sortie').read_text()
+        son, entendu, _ = self.son(sourate(112))
+        lot = self.envoyer(son)
+        with mock.patch.object(M, 'RETARDS', (0, 0, 0)):
+            self.faux.tarde = 9
+            self.assertEqual(lister('schedule'), 'lots=[]\nattend=non\n')
+            self.assertEqual(self.faux.tarde, 8, 'personne n’a appelé : un regard suffit')
+            self.faux.tarde = 3
+            self.assertEqual(lister('repository_dispatch'), f"lots=[{lot['id']}]\nattend=non\n")
+            M.couper(self.lots, lot['id'], Oreille(entendu))
+            self.lots.lots()
+            self.publier(lot, self.lire(lot, 1)[1])
+            self.faux.tarde = 3
+            self.assertEqual(lister('repository_dispatch'), 'lots=[]\nattend=oui\n')
+            with contextlib.redirect_stdout(io.StringIO()):
+                M.clore(self.lots, M.Depots(self.la / 'tard', f'file://{self.la}/', ('', '')))
+            self.assertEqual(self.lire(lot, 2)[0], 'publiee')
+            self.lots.lots()
+            self.faux.tarde = 9
+            self.assertEqual(lister('repository_dispatch'), 'lots=[]\nattend=non\n')
+            self.assertEqual(self.faux.tarde, 5, 'on finit par y renoncer')
+
+    def test_l_essai_des_vraies_machines(self):
+        """Il va jusqu'au bout sans rien publier, efface son lot, et ne touche pas aux demandes des autres."""
+        sons, entendu = separes(sourate(112, basmala=False), .5)
+        en_wav = lambda w: M.ffmpeg(w.tobytes(), '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', 'pipe:0', '-f', 'wav')
+        ouvrir = M.urllib.request.urlopen
+
+        def servir(q, *a, **k):
+            m = re.search(r'/112(\d{3})\.mp3$', getattr(q, 'full_url', ''))
+            return io.BytesIO(en_wav(sons[int(m[1]) - 1][1])) if m else ouvrir(q, *a, **k)
+        a_couper = self.envoyer(b'un son')
+        a_retirer = self.lots.ouvrir('autre', 'autre', self.corps(1, 'retirer', 'autre'))
+        avant = [self.lots.lot(x['id']) for x in (a_couper, a_retirer)]
+        self.faux.tarde = 2
+        with mock.patch.object(M, 'RETARDS', (0, 0, 0)), mock.patch.object(M.urllib.request, 'urlopen', servir), contextlib.redirect_stdout(io.StringIO()) as dit:
+            M.essai(self.lots, M.Depots(self.la / 'essai', f'file://{self.la}/', ('', '')), Oreille(entendu))
+        self.assertIn('La machine marche', dit.getvalue())
+        self.assertEqual(self.faux.tarde, 0)
+        self.assertEqual([self.lots.lot(x['id']) for x in (a_couper, a_retirer)], avant)
+        self.assertEqual({r['id'] for r in self.lots.lots()}, {a_couper['id'], a_retirer['id']})
+        self.assertEqual(git(self.la / M.PREMIER, 'rev-list', '--count', 'main'), '1', 'rien n’est publié')
 
     def test_une_machine_qui_tombe(self):
         son, entendu, _ = self.son(sourate(112))

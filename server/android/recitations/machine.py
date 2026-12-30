@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -47,6 +48,7 @@ LOURD, LONG = 400_000_000, 4 * 3600        # d'un seul enregistrement
 PAQUET, LOT, BLANC = 4_000_000_000, 80 * 60, .6      # d'un ZIP ; secondes : ce que l'on met dans un même lot, et le silence que l'on pose entre deux sons reçus séparés
 SONS = 'mp3|m4a|aac|ogg|opus|wav|flac|wma'
 RYTHME, DEBIT = 24000, 40                  # le son publié : une voix, à 40 kilobits par seconde
+RETARDS = (3, 5, 10, 15, 30)               # secondes entre deux regards sur la liste, quand elle tarde
 OUVERT = 180_000                           # millisecondes : déplié, un son à écouter pèse 12 Mo par minute dans un téléphone
 COMPTES = [len(s) for s in D.texte('h')]
 IDENT = '[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?'
@@ -110,11 +112,20 @@ def clair(x):
 
 # ---- Découper ----
 
-def lister(lots):
-    """Rend les lots à découper, et si autre chose attend une réponse."""
+def patienter(voir):
+    """La liste de GitHub ne montre pas toujours aussitôt ce qui vient d'être écrit : on regarde jusqu'à y voir quelque chose, une minute au plus."""
+    for s in (*RETARDS, None):
+        x = voir()
+        if x or s is None:
+            return x
+        time.sleep(s)
+
+
+def lister(lots, seul=None):
+    """Rend les lots à découper, et si autre chose attend une réponse. seul : ne regarder que ce lot."""
     l, attend = [], False
-    for lot in lots.lots():
-        a = attendue(lot)
+    for lot in [lots.lot(seul)] if seul else lots.lots():
+        a = lot and attendue(lot)
         if not a:
             continue
         d, essais, age = a
@@ -700,11 +711,12 @@ def poser(e, v):
         e['voix'][i] = v
 
 
-def clore(lots, depots, envoyer=True):
-    """Répond à chaque demande : une publication, un retrait, une fiche. Un seul envoi pour toutes celles d'un passage."""
+def clore(lots, depots, envoyer=True, seul=None):
+    """Répond à chaque demande : une publication, un retrait, une fiche. Un seul envoi pour toutes celles d'un passage. seul : ne répondre qu'à ce lot."""
     faites, e = [], None
-    for lot in reversed(lots.lots()):          # les plus anciennes d'abord : la dernière l'emporte
-        lot = attendue(lot) and lots.lot(lot['id'])
+    attendent = lambda: [lot for lot in lots.lots() if (a := attendue(lot)) and a[0]['geste'] != 'couper']
+    for lot in [lots.lot(seul)] if seul else reversed(patienter(attendent)):          # les plus anciennes d'abord : la dernière l'emporte
+        lot = lot and lots.lot(lot['id'])      # relu à son tour : on a pu y renoncer entre-temps
         a = lot and attendue(lot)
         if not a or a[0]['geste'] == 'couper':
             continue
@@ -733,7 +745,7 @@ def clore(lots, depots, envoyer=True):
 # ---- L'essai ----
 
 def essai(lots, depots, oreille):
-    """Tout le parcours sur les vraies machines, avec la sourate al-Ikhlâṣ : ce que ferait l'application, puis la machine. Rien n'est publié, et le lot s'efface."""
+    """Tout le parcours sur les vraies machines, avec la sourate al-Ikhlâṣ : ce que ferait l'application, puis la machine. Rien n'est publié, le lot s'efface, et aucun autre n'est touché."""
     prendre = lambda a: urllib.request.urlopen(urllib.request.Request(f'https://verses.quran.foundation/Minshawi/Murattal/mp3/112{a:03}.mp3', headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read()
     with tempfile.TemporaryDirectory() as t:
         l = []
@@ -749,14 +761,22 @@ def essai(lots, depots, oreille):
         dit, mots = A.reponse(lots.lot(lot['id']), n)
         assert dit == attendu, f'la demande {n} : {dit}'
         return json.loads(lots.prendre(mots[0]))
+
+    def paraitre(quoi):
+        debut = time.monotonic()
+        assert patienter(lambda: any(r['id'] == lot['id'] and attendue(r) for r in lots.lots())), f'{quoi} n’est pas dans la liste'
+        print(f'{quoi} se voit dans la liste au bout de {time.monotonic() - debut:.1f} s')
     lot = lots.ouvrir('essai-de-la-machine', 'Essai de la machine', corps(1, 'couper', son=s))
     try:
-        assert lot['id'] in lister(lots)[0], 'le lot n’est pas vu'
+        paraitre('Un nouvel enregistrement')
+        assert lister(lots, lot['id']) == ([lot['id']], False), 'le lot n’est pas pris'
+        assert lister(lots, lot['id']) == ([], False), 'un second passage reprendrait le même lot'
         couper(lots, lot['id'], oreille)
         r = suivre(1, 'prete')
         assert r['sourates'] == [112] and len(r['versets']) == 4 and not r['manque'], r
         lots.ecrire(lot, corps(2, 'publier', son={**r['son'], 'parts': []}, versets=r['versets']))
-        clore(lots, depots, envoyer=False)
+        paraitre('Une demande changée')
+        clore(lots, depots, envoyer=False, seul=lot['id'])
         assert suivre(2, 'publiee')['sourates'] == [112]
         assert any(v['id'] == 'essai-de-la-machine' and v['ou'] == [[1, [112]]] for v in json.loads((depots.prendre(1) / 'catalogue.json').read_text(encoding='utf-8'))['voix']), 'la voix n’est pas au catalogue'
     finally:
@@ -768,7 +788,8 @@ def main():
     geste, *a = sys.argv[1:] or ['']
     lots = A.GitHub(depot=f"{ADRESSE.split('/')[3]}/{PREMIER}")
     if geste == 'lister' and not a:
-        l, attend = lister(lots)
+        vus = lambda: [r for r in [lister(lots)] if any(r)]
+        l, attend = ((patienter(vus) if os.environ.get('GITHUB_EVENT_NAME') == 'repository_dispatch' else vus()) or [([], False)])[0]      # l'application vient d'appeler : elle a donc demandé quelque chose
         print(f'{len(l)} enregistrement(s) à découper')
         with open(os.environ.get('GITHUB_OUTPUT', os.devnull), 'a', encoding='utf-8') as f:
             f.write(f"lots={A.court(l)}\nattend={'oui' if attend else 'non'}\n")
