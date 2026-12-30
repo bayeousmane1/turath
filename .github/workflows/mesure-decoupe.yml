@@ -4,6 +4,7 @@ name: TURATH - Mesure de la découpe des sourates
 on:
   workflow_dispatch:
   push:
+    branches: [preparation-diffusion]
     paths: ['lab/decoupe-releve.py']
 
 permissions:
