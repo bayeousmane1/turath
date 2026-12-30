@@ -214,7 +214,8 @@ public class CommunityActivityTest {
         ouvrir(new Intent(Intent.ACTION_VIEW,Uri.parse("org.turath.cercle://auth?code=abc-123")).putExtra("nuit",true));charger(true);
         assertEquals("window.turathOAuth&&turathOAuth(\"code=abc-123\")",dernier());
         // À l'écran : la page se rouvre tout de suite, dans son thème, et ne reçoit pas une seconde fois ce que le lien apportait.
-        arreterLeMoteur();assertTrue(rouvert());assertTrue(sombre());
+        WebView morte=w;arreterLeMoteur();assertTrue(rouvert());assertTrue(sombre());
+        assertTrue("la page arrêtée est rendue tout de suite",shadowOf(morte).wasDestroyCalled());assertEquals("et ne reçoit plus rien",ICI+"/assets/community/index.html",shadowOf(morte).getLastLoadedUrl());
         assertEquals(ICI+"/assets/community/index.html",shadowOf(w).getLastLoadedUrl());charger(true);assertEquals("!!window.turathBack",dernier());
         // Pendant que l'on est ailleurs : elle attend le retour.
         ShadowSystemClock.advanceBy(Duration.ofSeconds(31));c.pause().stop();

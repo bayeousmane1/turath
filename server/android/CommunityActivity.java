@@ -301,13 +301,19 @@ public final class CommunityActivity extends Activity {
         web.loadUrl(ENTRY);
     }
     /** The web engine stopped, most often because Android took its memory back while the person was elsewhere. Tawfeex opens again by itself, once it is in front.
-     *  A second stop within half a minute leads back to TURÂTH. */
+     *  A second stop within half a minute leads back to TURÂTH.
+     *  Nothing more is asked of the page whose engine is gone: even an empty address would start an engine for it, beside the one of the new page. */
     private static long stoppedAt;
     private boolean inFront, stopped, reopening;
     private void engineStopped(){
         long now=android.os.SystemClock.elapsedRealtime();
-        boolean again=stoppedAt>0&&now-stoppedAt<30000;stoppedAt=now;alive=false;
+        boolean again=stoppedAt>0&&now-stoppedAt<30000;stoppedAt=now;alive=false;drop();
         if(again)finish();else if(inFront)getWindow().getDecorView().post(this::reopen);else stopped=true;
+    }
+    private void drop(){
+        if(web==null)return;
+        if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);
+        web.destroy();web=null;
     }
     private void reopen(){if(!isFinishing()&&!isDestroyed()){reopening=true;recreate();}}
     // What a link or a sign-in brought has been handed to the page: once reopened, it is not handed over twice.
@@ -320,9 +326,8 @@ public final class CommunityActivity extends Activity {
     @Override public void onDestroy(){
         finishMedia(null);
         if(micro!=null){micro.deny();micro=null;}
-        if(web!=null){web.stopLoading();web.loadUrl("about:blank");web.clearHistory();
-            if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);
-            web.destroy();web=null;}
+        if(web!=null){web.stopLoading();web.loadUrl("about:blank");web.clearHistory();}
+        drop();
         super.onDestroy();
     }
 }
