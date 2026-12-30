@@ -1,6 +1,7 @@
 """Les mots d'un verset, un à un : l'instant où chacun commence dans la voix, pour qu'il s'éclaire quand il est dit.
 
     caler(codes, instants, energie, mots, ouvre)     [[ms, mot], … [ms, -1]] : le mot dit à partir de cet instant, et la fin de la voix ; -2 : le récitant respire. S'il reprend quelques mots, la suite y revient.
+    chaine(suite)                                    le même, en un caractère par mot (des pas de quarante millisecondes) : ce que lit l'application (ecoute/coeur.js)
     ecrire(suite)                                    le même, en une courte liste de nombres : des pas de vingt millisecondes d'un mot au suivant ; zéro annonce un souffle, et un nombre négatif renvoie à ce mot-là (-1 : le premier)
 
 Le modèle vocal entend des lettres et leurs instants ; decouper.aligner les range dans le texte de la lecture. Le début d'un mot est la fin du silence qui le précède, sinon l'instant de sa première lettre.
@@ -20,6 +21,7 @@ import decouper as D  # noqa: E402
 PAS, AVANT = 20, .09                       # le modèle donne une lettre un rien après qu'elle commence
 COURT = 7                                  # mots
 SOUFFLE = .26                              # un silence plus court fait partie de la voix
+CHUTE = 11.                                # décibels : plus bas que la voix du mot d'autant, ce n'est plus que son écho
 
 
 @lru_cache(None)
@@ -35,6 +37,7 @@ def mots_de(lecture):
             versets.append(l[i:i + n])
             i += n
         out.append(versets)
+    out[0][0] = [D.code(m) for m in dict(D.OUVERTURE)['basmala'].split()]       # l'édition de Warsh ne compte pas la basmala ; l'application, si
     return out
 
 
@@ -61,6 +64,29 @@ def caler(codes, instants, e, mots, ouvre=()):
     """ouvre : ce qui se dit parfois avant le premier verset d'une sourate, « refuge », « basmala »."""
     r = entendre(codes, instants, e, mots, ouvre) if len(mots) > 1 else None
     return r or (partager(e, mots) if len(mots) <= COURT else None)
+
+
+def arret(e, de, der, a, court=SOUFFLE):
+    """Où la voix d'un mot s'arrête, dans une salle qui résonne : après sa dernière lettre (der), l'instant où le son tombe et reste bas. Rend a si la voix tient jusque-là.
+    Ce qui se dit ensuite sans être du verset (une réponse, une formule) n'allonge donc pas le mot."""
+    i, j, k, court = int(de * 100), int(der * 100), min(len(e), int(a * 100)), int(court * 100)
+    if k - j < court:
+        return a
+    doux = np.convolve(np.pad(e[i:k], 3, 'edge'), np.ones(7) / 7, 'valid')
+    bas = doux[j - i:] <= np.percentile(doux[:max(8, j - i + 10)], 75) - CHUTE
+    bords = np.flatnonzero(np.diff(np.concatenate([[0], bas.astype(np.int8), [0]])))
+    return next(((j + x + 4) / 100 for x, y in zip(bords[::2], bords[1::2]) if y - x >= court), a)
+
+
+def serrer(place, codes, cible, mot):
+    """À prix égal, une lettre du texte revient à la première fois qu'on l'entend, juste après sa voisine : la fin d'un mot ne se cherche pas dans ce qui se dit plus tard."""
+    for i in range(len(place) - 1):
+        j = int(place[i]) + 1
+        if 0 < j < len(cible) and place[i + 1] < 0 and mot[j] == mot[j - 1] and codes[i + 1] == cible[j]:
+            x = next((x for x in range(i + 2, len(place)) if place[x] >= 0), None)
+            if x is not None and place[x] == j:
+                place[i + 1], place[x] = j, -1
+    return place
 
 
 def sans_echo(suite):
@@ -106,7 +132,7 @@ def entendre(codes, instants, e, mots, ouvre):
     d = np.zeros(len(cible), bool)
     d[debuts] = True
     cible = np.array(cible)
-    place = D.aligner(codes, calme, cible, np.array(manque, np.float32), d)
+    place = serrer(D.aligner(codes, calme, cible, np.array(manque, np.float32), d), codes, cible, mot)
     premiere = {}
     for j, k in enumerate(mot):
         premiere.setdefault(k, j)
@@ -118,8 +144,13 @@ def entendre(codes, instants, e, mots, ouvre):
     passages = []
     for t, j in dites:
         k = mot[j]
-        if passages and passages[-1]['k'] == k and j > passages[-1]['j']:
-            passages[-1].update(j=j, a=t, n=passages[-1]['n'] + 1)
+        p = passages[-1] if passages else None
+        if p and p['k'] == k and j > p['j']:
+            if t - p['a'] > .8 and arret(e, p['de'], p['a'], t, .7) < t:        # un mot ne se coupe pas en deux : de part et d'autre du silence, un seul côté est à lui
+                if p['n'] * 2 < len(mots[k]):
+                    p.update(de=t, a=t, j0=j, j=j, n=1)
+                continue
+            p.update(j=j, a=t, n=p['n'] + 1)
         else:
             passages.append({'k': k, 'de': t, 'a': t, 'j0': j, 'j': j, 'n': 1})
     # Une lettre seule, loin de ses voisines, est une erreur d'oreille ; une seule lettre reprise d'un même mot aussi.
@@ -146,6 +177,9 @@ def entendre(codes, instants, e, mots, ouvre):
         debut = min(debut, p['de'])
         k = p['k']
         halte = next((a / 100 for a, b in tus.tolist() if fin - .02 <= a / 100 and b / 100 <= debut + .08 and b - a >= SOUFFLE * 100), None) if suite else None
+        if suite and halte is None and k <= avant + 1:
+            x = arret(e, suite[-1][0], fin, debut)
+            halte = x if x < debut else None
         if avant is not None and k > avant + 1 or avant is None and k:          # des mots passés sous silence par l'oreille : ils se partagent le temps qui les sépare
             de = (fin + min(lettre, max(0, (debut - fin) / 4))) if suite else ouvre_voix
             entre = range((avant if avant is not None else -1) + 1, k)
@@ -160,7 +194,9 @@ def entendre(codes, instants, e, mots, ouvre):
         avant, fin = k, p['a']
     bout = len(e) / 100
     tait = next((a / 100 for a, b in tus.tolist() if b >= len(e) - 6 and a / 100 > fin), bout)
-    if avant < n - 1:                      # la fin n'a pas été entendue
+    if avant == n - 1:
+        tait = min(tait, arret(e, suite[-1][0], fin, tait))
+    else:                                  # la fin n'a pas été entendue
         poids = [len(mots[x]) for x in range(avant, n)]
         de = suite[-1][0]
         for x, q in zip(range(avant + 1, n), np.cumsum(poids[:-1])):
@@ -204,3 +240,20 @@ def lire(l):
     if suite:
         suite[-1][1] = -1
     return suite
+
+
+def chaine(suite):
+    """L'écriture de l'application : « ! » vaut zéro ; au-delà de soixante-dix-neuf pas, deux caractères ; « { » annonce un souffle, « | » un retour à un mot, en deux caractères."""
+    out, t, k = [], 0, 0
+    c = lambda v: chr(33 + v)
+    for ms, m in suite:
+        if m == -2:
+            out.append('{')
+        elif m >= 0 and m != k:
+            out.append('|' + c(m // 80) + c(m % 80))
+            k = m
+        n = max(0, min(round(ms / 40), t + 879) - t)
+        out.append(c(n) if n < 80 else c(79 + n // 80) + c(n % 80))
+        t += n
+        k += m != -2
+    return ''.join(out)

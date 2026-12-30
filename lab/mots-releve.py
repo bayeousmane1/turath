@@ -1,4 +1,4 @@
-"""À quel instant chaque mot du Coran est dit, et où le récitant respire, pour chaque récitant de l'application : une machine de GitHub écoute les versets un à un avec le modèle vocal de l'application, et n'en garde que des instants.
+"""À quel instant chaque mot du Coran est dit, et où le récitant respire, pour chaque récitant de l'application : une machine de GitHub écoute les versets un à un avec le modèle vocal de l'application, et n'en garde que des instants : ceux des mots, et ceux des lettres entendues avec le relief de la voix, pour refaire le calage sans rien réécouter.
     python lab/mots-releve.py lots                              la liste des lots, pour les partager entre les machines
     python lab/mots-releve.py <voix> <part> <parts> <modèle>    un lot ; le relevé sort dans le journal, en morceaux de texte
 Aucun son n'est gardé."""
@@ -46,6 +46,14 @@ def prendre(u):
 oreille = None
 
 
+def brut(codes, instants, e):
+    """Ce qui a été entendu, en trois lignes de texte : les lettres, l'écart entre elles (pas de 10 ms), et la force de la voix (tous les 20 ms, par pas de 2 décibels)."""
+    t = [round(float(x) * 100) for x in instants]
+    ecarts = [min(9000, max(0, b - a)) for a, b in zip([0, *t], t)]
+    e = e[:len(e) // 2 * 2].reshape(-1, 2).mean(1)
+    return [''.join(chr(48 + int(c)) for c in codes), ''.join(chr(35 + x) if x < 90 else '~' + chr(35 + x // 90) + chr(35 + x % 90) for x in ecarts), ''.join(chr(48 + int(min(59, max(0, (x + 100) / 2 + .5)))) for x in e)]
+
+
 def un(a):
     global oreille
     base, lecture, s, v, modele = a
@@ -53,15 +61,16 @@ def un(a):
         oreille = D.Oreille(modele)
     b = prendre(f'{base}{s:03}{v:03}.mp3')
     if not b:
-        return s, v, 'absent', 0
+        return s, v, 'absent', 0, None
     f = Path(f'/tmp/v{os.getpid()}.mp3')
     try:
         f.write_bytes(b)
         w = D.onde(f)
-        r = M.caler(*D.lettres(oreille.ecouter(w)), D.energie(w), M.mots_de(lecture)[s - 1][v - 1], M.ouverture(s, v))
-        return s, v, M.ecrire(r) if r else 'flou', len(w) / D.RATE
+        (codes, instants), e = D.lettres(oreille.ecouter(w)), D.energie(w)
+        r = M.caler(codes, instants, e, M.mots_de(lecture)[s - 1][v - 1], M.ouverture(s, v))
+        return s, v, M.ecrire(r) if r else 'flou', len(w) / D.RATE, brut(codes, instants, e)
     except (AssertionError, ValueError, IndexError) as x:
-        return s, v, f'panne {type(x).__name__}', 0
+        return s, v, f'panne {type(x).__name__}', 0, None
 
 
 def main(id_, part, parts, modele):
@@ -75,18 +84,21 @@ def main(id_, part, parts, modele):
             ici.append(k)
         x += p
     base = J['sites'][v['ou']] + v['dossier'] + '/'
-    out, mal, son = {}, {}, 0.
+    out, mal, tout, son = {}, {}, {}, 0.
     with ProcessPoolExecutor(os.cpu_count() or 2) as fils:
-        for s, a, r, duree in fils.map(un, [(base, v['lecture'], s, a, modele) for s, a in ici], chunksize=6):
+        for s, a, r, duree, x in fils.map(un, [(base, v['lecture'], s, a, modele) for s, a in ici], chunksize=6):
             son += duree
+            if x:
+                tout[f'{s}:{a}'] = x
             if isinstance(r, list):
                 out[f'{s}:{a}'] = r
             else:
                 mal.setdefault(r, []).append(f'{s}:{a}')
-    b = base64.b64encode(zlib.compress(json.dumps(out, separators=(',', ':')).encode(), 9)).decode()
-    for i in range(0, len(b), 12000):
-        print(f'@@mots {id_}@{part}@{i // 12000}@{b[i:i + 12000]}')
-    print(f'@@mots {id_}@{part}@fin@{len(b)}')
+    for nom, d in (('mots', out), ('brut', tout)):
+        b = base64.b64encode(zlib.compress(json.dumps(d, separators=(',', ':')).encode(), 9)).decode()
+        for i in range(0, len(b), 12000):
+            print(f'@@{nom} {id_}@{part}@{i // 12000}@{b[i:i + 12000]}')
+        print(f'@@{nom} {id_}@{part}@fin@{len(b)}')
     print(f"@@bilan {id_} {part} : {len(out)}/{len(ici)} versets calés, {son / 3600:.1f} h de voix en {time.time() - t0:.0f} s ; {json.dumps({k: [len(l), l[:12]] for k, l in mal.items()}, ensure_ascii=False)}")
     assert len(out) > .9 * len(ici), 'trop de versets sans calage'
 
