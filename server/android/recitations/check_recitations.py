@@ -309,7 +309,7 @@ def jouer(browser, route, entry, width, height, capture, la):
 
     # Un récitant entier tient dans un ZIP. Un dossier de Google Drive ne s'ouvre pas de l'extérieur : la page le dit, et ce qu'il faut faire.
     p.locator('#rt-adresse:not([open]) summary').or_(p.locator('#rt-lien')).first.click()
-    p.fill('#rt-lien', 'https://drive.google.com/drive/folders/1nQeO1Yk90bDeJZjM')
+    p.fill('#rt-lien', 'https://drive.google.com/drive/folders/1exempleDossier')
     toucher('lier')
     dit('fais-en un ZIP', '#rt-faute')
     partout('un dossier de Drive')

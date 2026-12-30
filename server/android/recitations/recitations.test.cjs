@@ -19,9 +19,9 @@ test('des adresses : une sourate rangée par son numéro donne tout le dossier',
  a.deepEqual(C.sourates('78-80, 1 36'),[1,36,78,79,80]);a.equal(C.sourates('').length,114);for(const x of ['0','115','5-2','x'])a.equal(C.sourates(x),null,x);
 });
 test('un récitant entier : le ZIP d’un partage, un dossier que l’on ne peut pas ouvrir, des fichiers choisis un par verset',()=>{
- const zip='https://drive.google.com/file/d/1GV3rULMOd9q2e0Cw4TIGj0cEUroDfG4h/view?usp=sharing',d=C.liens(zip);
+ const zip='https://drive.google.com/file/d/1exempleExempleExempleExemple12345/view?usp=sharing',d=C.liens(zip);
  a.deepEqual([d.liens,d.dossier,d.mauvais],[[{lien:zip,sourate:0}],false,'']);a.equal(C.nommer(zip),'Un enregistrement en ligne');a.equal(C.nommer('https://site.net/x/Hady%20Tour%C3%A9.zip?dl=1'),'Hady Touré.zip');a.equal(C.nommer('https://site.net/%E0%A4%A.zip'),'%E0%A4%A.zip');
- const la='https://drive.google.com/drive/folders/1nQeO1Yk90bDeJZjM-SqDeQHoYQwZIL8I?usp=sharing',f=C.liens(la);a.equal(f.mauvais,la);a.ok(C.dossierDrive(la));a.ok(!C.dossierDrive(zip));a.ok(!C.dossierDrive(''));
+ const la='https://drive.google.com/drive/folders/1exempleDossierExempleDossier1234?usp=sharing',f=C.liens(la);a.equal(f.mauvais,la);a.ok(C.dossierDrive(la));a.ok(!C.dossierDrive(zip));a.ok(!C.dossierDrive(''));
  a.deepEqual(C.trier(['036001.mp3','Hady_036_002.MP3','036.mp3','999001.mp3','036001.m4a','036003.zip']),{versets:[[0,'036001.mp3'],[1,'036002.mp3']],autres:[2,3,5]});
 });
 test('les coupes : trancher, déplacer, dire qu’un verset n’y est pas',()=>{

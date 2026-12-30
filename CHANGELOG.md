@@ -468,5 +468,5 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Warsh, Abdul Basit : dans 59 sourates, ses fichiers comptent les versets autrement, et la voix disait un autre verset que celui affiché. Ces sourates sont maintenant lues par une autre voix de Warsh, nommée à l'écran.
 
 ### Corrections
-- Une centaine de versets, chez onze récitants, étaient rangés chez leur hôte sous un autre numéro, ou incomplets. Le verset que l'on entend est maintenant celui que l'on voit ; quand il manque à l'enregistrement, la lecture le dit et continue après.
+- Une centaine de versets, chez douze récitants, étaient rangés chez leur hôte sous un autre numéro, ou incomplets. Le verset que l'on entend est maintenant celui que l'on voit ; quand il manque à l'enregistrement, la lecture le dit et continue après.
 - iPhone et anciens téléphones : envoyer une œuvre « avec ses enregistrements » pouvait échouer.

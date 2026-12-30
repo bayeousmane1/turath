@@ -340,8 +340,8 @@ class Machine(unittest.TestCase):
         self.assertEqual(autres, ['a/999001.mp3', 'b/036 Yâ-Sîn.m4a'])
         with self.assertRaisesRegex(AssertionError, 'deux fois'):
             M.trier(['a/112001.mp3', 'b/112001.mp3'])
-        for lien, u in (('https://drive.google.com/file/d/1GV3rULMOd9q2e0Cw4TIGj0cEUroDfG4h/view?usp=sharing', 'https://drive.usercontent.google.com/download?id=1GV3rULMOd9q2e0Cw4TIGj0cEUroDfG4h&export=download&confirm=t'),
-                        ('https://drive.google.com/open?id=1GV3rULMOd9q2e0Cw4TIGj0cEUroDfG4h', 'https://drive.usercontent.google.com/download?id=1GV3rULMOd9q2e0Cw4TIGj0cEUroDfG4h&export=download&confirm=t'),
+        for lien, u in (('https://drive.google.com/file/d/1exempleExempleExempleExemple12345/view?usp=sharing', 'https://drive.usercontent.google.com/download?id=1exempleExempleExempleExemple12345&export=download&confirm=t'),
+                        ('https://drive.google.com/open?id=1exempleExempleExempleExemple12345', 'https://drive.usercontent.google.com/download?id=1exempleExempleExempleExemple12345&export=download&confirm=t'),
                         ('https://www.dropbox.com/s/abc/recitant.zip?dl=0', 'https://www.dropbox.com/s/abc/recitant.zip?dl=1'), ('https://exemple.org/036.mp3', 'https://exemple.org/036.mp3')):
             self.assertEqual(M.directe(lien), u)
 
@@ -359,7 +359,7 @@ class Machine(unittest.TestCase):
             vues.append(u)
             return contextlib.closing(io.BytesIO(page if 'uuid' not in u else son))
         M.urllib.request.urlopen = ouvrir
-        lien = {'lien': 'https://drive.google.com/file/d/1GV3rULMOd9q2e0Cw4TIGj0cEUroDfG4h/view?usp=drive_link'}
+        lien = {'lien': 'https://drive.google.com/file/d/1exempleExempleExempleExemple12345/view?usp=drive_link'}
         lot = self.lots.ouvrir('essai', '112', self.corps(1, 'couper', son=lien))
         self.passer(entendu)
         self.assertEqual((self.lire(lot, 1)[0], vues[1]), ('prete', 'https://drive.usercontent.google.com/download?id=ABC&uuid=1%262'))

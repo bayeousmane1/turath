@@ -6,7 +6,7 @@ Une seule liste de voix sert partout : dans **Lire**, dans **Écoute & Trajet** 
 - **« Ajoutées par TURÂTH »** : les voix que l'administrateur publie lui-même, de l'application. Elles apparaissent chez tout le monde, sans mise à jour.
 - Une voix peut n'avoir qu'une partie du Coran : la liste le dit, et rien n'est lu à sa place en silence. Une autre voix de la même lecture prend le relais, et son nom s'affiche.
 - La récitation de Warsh d'Abdul Basit ne propose que 55 sourates : dans les 59 autres, ses fichiers comptent les versets autrement, et le verset entendu ne serait pas celui que l'on voit.
-- Quelques enregistrements en ligne portent des erreurs de numéro. La machine qui a écouté toutes les voix (plus bas) en a trouvé une centaine, chez onze d'entre elles : un verset dans le fichier du voisin, dit d'un trait avec un autre, ou incomplet. `ecarts`, dans `voix.json`, les nomme un par un : le verset que l'on entend reste celui que l'on voit, et la lecture dit quand il en manque un.
+- Quelques enregistrements en ligne portent des erreurs de numéro. La machine qui a écouté toutes les voix (plus bas) en a trouvé une centaine, chez douze d'entre elles : un verset dans le fichier du voisin, dit d'un trait avec un autre, ou incomplet. `ecarts`, dans `voix.json`, les nomme un par un : le verset que l'on entend reste celui que l'on voit, et la lecture dit quand il en manque un.
 
 ## Un visage pour chaque voix
 
