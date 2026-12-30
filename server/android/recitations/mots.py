@@ -62,6 +62,8 @@ def partager(e, mots):
 
 def caler(codes, instants, e, mots, ouvre=()):
     """ouvre : ce qui se dit parfois avant le premier verset d'une sourate, « refuge », « basmala »."""
+    if len(e) < 20:                        # un verset que l'on n'a pas entendu, et qui ne dure rien
+        return None
     r = entendre(codes, instants, e, mots, ouvre) if len(mots) > 1 else None
     return r or (partager(e, mots) if len(mots) <= COURT else None)
 
@@ -69,7 +71,7 @@ def caler(codes, instants, e, mots, ouvre=()):
 def arret(e, de, der, a, court=SOUFFLE):
     """Où la voix d'un mot s'arrête, dans une salle qui résonne : après sa dernière lettre (der), l'instant où le son tombe et reste bas. Rend a si la voix tient jusque-là.
     Ce qui se dit ensuite sans être du verset (une réponse, une formule) n'allonge donc pas le mot."""
-    i, j, k, court = int(de * 100), int(der * 100), min(len(e), int(a * 100)), int(court * 100)
+    i, j, k, court = max(0, int(de * 100)), max(0, int(der * 100)), min(len(e), int(a * 100)), int(court * 100)
     if k - j < court:
         return a
     doux = np.convolve(np.pad(e[i:k], 3, 'edge'), np.ones(7) / 7, 'valid')

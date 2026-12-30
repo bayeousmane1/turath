@@ -139,11 +139,19 @@ def remonter(w, e):
     return w if plus < 7 else np.clip(np.round(w * 10 ** (min(plus, 30) / 20)), -32768, 32767).astype(np.int16)
 
 
+PARFAIT = -85                                  # en décibels : aucun micro ne descend si bas
+
+
 def silences(e, court=8):
-    """Tous les silences : (début, fin), en images. Le seuil suit le bruit et la voix de l'endroit, sur une vingtaine de secondes."""
+    """Tous les silences : (début, fin), en images. Le seuil suit le bruit et la voix de l'endroit, sur une vingtaine de secondes. Un silence parfait, ajouté par une machine, ne dit rien du bruit de la pièce :
+    compté avec lui, les vraies pauses passeraient pour de la voix."""
     pas = 500
+
+    def niveaux(z):
+        vif = z[z > PARFAIT]
+        return np.percentile(vif if len(vif) >= 100 else z, (4, 85)) if len(z) else (-100., -100.)
     milieux = np.arange(0, len(e) + pas, pas)
-    bas, haut = np.array([np.percentile(e[max(0, m - 1000):m + 1000] if m < len(e) else e[-1000:], (4, 85)) for m in milieux]).T
+    bas, haut = np.array([niveaux(e[max(0, m - 1000):m + 1000] if m < len(e) else e[-1000:]) for m in milieux]).T
     ou = np.arange(len(e))
     bas, haut = np.interp(ou, milieux, bas), np.interp(ou, milieux, haut)
     calme = np.convolve(np.pad(e, 2, 'edge'), np.ones(5) / 5, 'valid') < bas + np.maximum(3., .28 * (haut - bas))
@@ -235,6 +243,31 @@ def aligner(codes, calme, cible, manque, debuts):
     return place
 
 
+def formules(lesquelles, s):
+    """Ce qui se dit parfois autour d'une sourate sans en être."""
+    return [(nom, code(mots), FACULTATIF) for nom, mots in lesquelles if not (nom == 'basmala' and s in (1, 9) or nom == 'amin' and s != 1)]
+
+
+def ranger(codes, instants, tus, suite, retard=0):
+    """Les lettres entendues, à leur place dans des textes qui se suivent : [(nom, lettres, ce que coûte une lettre qui manque)…]. retard : une lettre peut être entendue si tard après la pause qui la suit. Rend (la place de chacune, toutes les lettres, [(nom, première lettre, fin)…])."""
+    cible, manque, unites = [], [], []
+    for nom, l, cout in suite:
+        unites.append((nom, len(cible), len(cible) + len(l)))
+        cible.extend(l)
+        manque.extend([cout] * len(l))
+    # Le silence avant chaque lettre : celui qui finit entre la précédente et elle.
+    calme, ici, fort = np.zeros(len(codes) + 1, np.float32), np.searchsorted(instants, tus[:, 1] / 100 - .08), np.clip((tus[:, 1] - tus[:, 0] - 8) / 16, 0, 1)
+    np.maximum.at(calme, ici, fort)
+    if retard:                                 # une lettre de plus a pu glisser après la pause : la suivante commence peut-être un texte, elle aussi
+        glisse = ici < len(codes)
+        glisse[glisse] = instants[ici[glisse]] - tus[glisse, 1] / 100 < retard
+        np.maximum.at(calme, ici[glisse] + 1, fort[glisse])
+    calme[0] = calme[-1] = 1
+    debuts = np.zeros(len(cible), bool)
+    debuts[[x for _, x, _ in unites]] = True
+    return aligner(codes, calme, np.array(cible), np.array(manque, np.float32), debuts), cible, unites
+
+
 # ---- Couper ----
 
 AILLEURS = 14                                  # autant de lettres étrangères au texte entre deux versets : quelqu'un dit autre chose
@@ -309,28 +342,12 @@ def decouper(w, entendu, lecture, sourates=None):
     assert sourates, 'aucune sourate n’a été reconnue dans ce fichier'
     voix, t = Voix(energie(w) if w.dtype == np.int16 else w), texte(lecture)
     tus, images = voix.tus, instants * 100
-    cible, manque, unites = [], [], []     # unites : (nom, première lettre, fin)
-
-    def poser(nom, l, cout):
-        unites.append((nom, len(cible), len(cible) + len(l)))
-        cible.extend(l)
-        manque.extend([cout] * len(l))
+    suite = []
     for s in sourates:
-        for nom, mots in OUVERTURE:
-            if not (nom == 'basmala' and s in (1, 9)):
-                poser(nom, code(mots), FACULTATIF)
-        for a, v in enumerate(t[s - 1], 1):
-            poser(f'{s}:{a}', v, FACULTATIF if lecture == 'w' and (s, a) == (1, 1) else MANQUE)
-        for nom, mots in CLOTURE:
-            if nom != 'amin' or s == 1:
-                poser(nom, code(mots), FACULTATIF)
-    # Le silence avant chaque lettre : celui qui finit entre la précédente et elle.
-    calme = np.zeros(len(codes) + 1, np.float32)
-    np.maximum.at(calme, np.searchsorted(instants, tus[:, 1] / 100 - .08), np.clip((tus[:, 1] - tus[:, 0] - 8) / 16, 0, 1))
-    calme[0] = calme[-1] = 1
-    debuts = np.zeros(len(cible), bool)
-    debuts[[x for _, x, _ in unites]] = True
-    place = aligner(codes, calme, np.array(cible), np.array(manque, np.float32), debuts)
+        suite += formules(OUVERTURE, s)
+        suite += [(f'{s}:{a}', v, FACULTATIF if lecture == 'w' and (s, a) == (1, 1) else MANQUE) for a, v in enumerate(t[s - 1], 1)]
+        suite += formules(CLOTURE, s)
+    place, cible, unites = ranger(codes, instants, tus, suite)
     de_qui = np.empty(len(cible), np.int32)
     for i, (_, x, y) in enumerate(unites):
         de_qui[x:y] = i
@@ -429,3 +446,114 @@ def decouper(w, entendu, lecture, sourates=None):
     lus = {j for p in passages if verset(p['u']) for j in p['lues']}
     coupes = coupes or sures[len(sures) // 2:][:1]      # rien n'est douteux : une coupe s'écoute quand même, témoin de toutes les autres
     return {'sourates': sourates, 'versets': versets, 'manque': perdus, 'muets': [x[0] for x in l if x[3] == 'absent'], 'coupes': coupes, 'reconnu': round(len(lus) / sum(long(u) for u in range(len(unites)) if verset(u)), 3)}
+
+
+# ---- Des versets reçus séparés ----
+
+RETARD = .4                                    # la dernière lettre d'un mot n'est parfois entendue qu'au retour de la voix, après la pause : jusqu'à tant de secondes plus tard
+LETTRES_SEULES = 5                             # un verset si court n'est fait que de lettres que l'on nomme (« Alif Lâm Mîm ») : l'oreille en écrit le nom, ou presque rien
+
+
+def ressemble(l, v):
+    """La part des lettres `l` que l'on retrouve d'affilée quelque part dans `v`."""
+    d = np.zeros(len(v) + 1, int)
+    for i, c in enumerate(l):
+        n = [i + 1]
+        for j, x in enumerate(d[:-1] + (np.array(v) != c)):
+            n.append(min(int(x), int(d[j + 1]) + 1, n[-1] + 1))
+        d = np.array(n)
+    return 1 - d.min() / len(l)
+
+
+def verifier(w, entendu, lecture, bornes):
+    """Des versets qu'une personne a déjà séparés, un fichier chacun, mis bout à bout. bornes : {'36:1': [début, fin]}, en millisecondes. Chaque fichier se juge seul : son verset y est-il, et rien d'autre ?
+    Rend la même chose que `decouper`. La coupe de la personne est gardée. Ce qui n'est pas du verset (la basmala, une formule, le bout du verset d'avant) part sans question quand une pause l'en sépare et que le verset
+    s'entend entier de l'autre côté ; un passage que le récitant reprend reste. À l'oreille de trancher : un verset que l'on n'entend pas, ou auquel il manque un bout, et des mots étrangers dits du même souffle.
+    autres : {sourate : celle que ses fichiers contiennent}, laissées de côté. Rend None quand ces fichiers comptent les versets autrement : seule l'oreille peut alors les découper."""
+    codes, instants = lettres(entendu)
+    voix, t, noms = Voix(energie(w) if w.dtype == np.int16 else w), texte(lecture), list(bornes)
+    images, tus = instants * 100, voix.tus.tolist()
+    lettre = voix.entre(0, len(voix.e)) / max(1, len(codes))
+    entre = [(bornes[k][1] + bornes[m][0]) // 20 for k, m in zip(noms, noms[1:])]      # au milieu du silence que la machine a mis entre deux fichiers
+    bouts = np.searchsorted(images, [0, *entre, np.inf])
+
+    def pause(a, b, pres):
+        """Le silence entre deux lettres qui ne vont pas ensemble (images a et b) : le plus proche de `pres`, une des deux."""
+        l = [z for z in tus if z[1] - z[0] >= 20 and z[1] > a and z[0] < b]
+        l = [z for z in l if (voix.entre(z[1], b) if pres == b else voix.entre(a, z[0])) < (1.2 if pres == b else 4)]
+        return tuple(max(l, key=lambda z: min(z[1] - z[0], 60) / 60 - (voix.entre(z[1], b) if pres == b else voix.entre(a, z[0]) / 3))) if l else None
+
+    def etranger(l, v):
+        return len(l) and ressemble(l, v) < (.8 if len(l) <= 6 else .6)
+    fiches, coupes = {}, []
+    for k, i, j, de, a in zip(noms, bouts, bouts[1:], [0, *entre], [*entre, len(voix.e)]):
+        s, n = map(int, k.split(':'))
+        v, c, x = t[s - 1][n - 1], codes[i:j], images[i:j]
+        f = fiches[k] = {'plein': 0., 'de': None, 'a': None, 'doute': ''}               # de, a : le silence d'où il part, celui où il finit, quand ce ne sont pas ceux de son fichier
+        if not v:
+            f['plein'] = 1.
+            continue
+        if not len(c):
+            continue
+        place, cible, unites = ranger(c, instants[i:j], voix.tus[(voix.tus[:, 1] > de) & (voix.tus[:, 0] < a)], [*formules(OUVERTURE, s), (k, v, MANQUE), *formules(CLOTURE, s)], RETARD)
+        u, y = next((u, y) for nom, u, y in unites if nom == k)
+        siennes = [q for q in range(j - i) if u <= place[q] < y and c[q] == cible[place[q]]]
+        f['plein'] = len({int(place[q]) for q in siennes}) / (y - u)
+        if len(v) <= LETTRES_SEULES and n == 1:                                          # des lettres nommées : ce qui se dit après la basmala, d'une pause à l'autre
+            formule = len(formules(OUVERTURE, s)[-1][1])
+            z = pause(x[formule - 4], a, x[formule - 4]) if ressemble(c[:formule], formules(OUVERTURE, s)[-1][1]) >= .8 and len(c) > formule - 4 else None
+            if z and voix.entre(z[1], a) >= .5:
+                f.update(plein=1., de=z)
+            elif len(c) > formule or f['plein'] >= .5:
+                f['plein'] = 1.
+            continue
+        if f['plein'] < .5:
+            continue
+        un, der = siennes[0], siennes[-1]
+        debute, finit = int(min(place[siennes])) - u, y - 1 - int(max(place[siennes]))     # combien de ses premières et de ses dernières lettres n'ont pas été entendues
+        if un and debute <= (2 if n == 1 else 0) and etranger(c[:un], v):
+            z = pause(de, x[un], x[un])
+            if z and sum(x[q] < z[1] - 8 for q in siennes) < 2:                          # deux de ses lettres avant le retour de la voix : c'est lui qui commençait avant la pause, mal entendu
+                f['de'] = z
+        if der + 1 < j - i and finit <= (2 if n == len(t[s - 1]) else 0) and etranger(c[der + 1:], v):
+            if any(z[1] - z[0] >= 25 and z[1] - 4 <= x[der] <= z[1] + 100 * RETARD for z in tus):       # sa dernière lettre, entendue après la pause
+                der = max(un, der - 1)
+            f['a'] = pause(x[der], a, x[der])
+        tot, tard = f['de'][1] if f['de'] else de, f['a'][0] if f['a'] else a
+        if debute > 3 and voix.entre(tot, x[un]) < .4 * debute * lettre or finit > 3 and voix.entre(x[der], tard) < .4 * finit * lettre:
+            f['doute'] = 'faible'
+        elif not f['de'] and un >= AILLEURS and n > 1 and etranger(c[:un], v) or not f['a'] and j - i - der - 1 >= AILLEURS and etranger(c[der + 1:], v):
+            f['doute'] = 'incertain'
+    autres = {}
+    for s in dict.fromkeys(int(k.split(':')[0]) for k in noms):
+        siens = [q for q, k in enumerate(noms) if k.startswith(f'{s}:')]
+        if sum(fiches[noms[q]]['plein'] >= .5 for q in siens) < .5 * len(siens):
+            la = codes[bouts[siens[0]]:bouts[siens[-1] + 1]]
+            la = situer(la, lecture) if len(la) >= 8 else []
+            if s in la or not la:
+                return None
+            autres[s] = la[0]
+    assert len(autres) < len({k.split(':')[0] for k in noms}), ' ; '.join(f'les fichiers de la sourate {s} contiennent la sourate {o}' for s, o in autres.items())
+    noms = [k for k in noms if int(k.split(':')[0]) not in autres]
+    # Chaque verset, d'un silence à l'autre : celui qui sépare son fichier du voisin, ou celui que l'on vient de trouver.
+    ms = lambda z: [int(x) * 10 for x in voix.bord(*z)]
+    ici = lambda x: next((z for z in tus if z[0] <= x <= z[1]), (x, x))
+    versets = {}
+    for k in noms:
+        f, (de, a) = fiches[k], bornes[k]
+        f['de'], f['a'] = f['de'] or ici(max(0, de // 10 - 20) if de else 0), f['a'] or ici(min(len(voix.e), a // 10 + 20))
+        versets[k] = [ms(f['de'])[1] if f['de'][1] > 2 else 0, ms(f['a'])[0]]
+    muets = [k for k in noms if fiches[k]['plein'] < .5]
+    for m, k in zip(['', *noms], noms):
+        f = fiches[k]
+        if f['doute'] or k in muets:
+            fin, debut = ms(f['de'])
+            seul = not m or versets[m][1] != fin
+            coupes.append({'avant': '' if seul else m, 'apres': k, 'fin': fin, 'debut': debut, 'doute': f['doute'] or 'absent', 'places': [[fin, debut]]})
+    if not coupes:                             # rien n'est douteux : une coupe s'écoute quand même, témoin de toutes les autres
+        m, k = (noms[len(noms) // 2 - 1], noms[len(noms) // 2]) if len(noms) > 1 else ('', noms[0])
+        fin, debut = ms(fiches[k]['de'])
+        coupes = [{'avant': m if m and versets[m][1] == fin else '', 'apres': k, 'fin': fin, 'debut': debut, 'doute': 'temoin', 'places': [[fin, debut]]}]
+    sourates = list(dict.fromkeys(int(k.split(':')[0]) for k in noms))
+    return {'sourates': sourates, 'versets': versets, 'manque': [f'{s}:{n}' for s in sourates for n, v in enumerate(t[s - 1], 1) if v and f'{s}:{n}' not in versets], 'muets': muets, 'coupes': coupes,
+            'autres': {str(s): o for s, o in autres.items()}, 'reconnu': round(sum(fiches[k]['plein'] for k in noms) / len(noms), 3)}

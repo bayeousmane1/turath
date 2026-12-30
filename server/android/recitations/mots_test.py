@@ -86,6 +86,16 @@ class Mots(unittest.TestCase):
         self.juste(r, vrais, [0, 1, 2, 3], 500)
         self.assertIsNone(dire(2, 255, change={i: {'sourd': range(20)} for i in range(50)})[0])
 
+    def test_un_verset_sans_duree_et_une_lettre_avant_l_heure(self):
+        """Ce que le premier récitant reçu en ZIP a montré : un verset absent ne dure rien, et l'oreille donne parfois la première lettre un rien avant le début du fichier."""
+        mots = M.mots_de('h')[28][0]
+        self.assertIsNone(M.caler(*D.lettres([]), np.zeros(0), mots, M.ouverture(29, 1)))
+        w, entendu, _ = recitation([(str(i), m, {}) for i, m in enumerate(M.mots_de('h')[111][0])])
+        codes, t = D.lettres(entendu)
+        t = np.concatenate([[-.04], t[1:] + 1.])
+        r = M.caler(codes, t, np.concatenate([np.full(100, -80.), D.energie(w)]), M.mots_de('h')[111][0])
+        self.assertEqual([k for _, k in r if k >= 0], [0, 1, 2, 3])
+
     def test_warsh_a_ses_mots(self):
         r, vrais, mots = dire(1, 4, lecture='w')
         self.juste(r, vrais, list(range(len(mots))))
