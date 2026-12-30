@@ -2,6 +2,8 @@
 
 **Lire, écouter, comprendre et transmettre le patrimoine soufi, sur Android, sur iPhone et sur le web, hors connexion.**
 
+[Essayer TURÂTH sur le web](https://bayeousmane1.github.io/turath/) · [Installer sur Android](#installer) · [Poser une question](https://github.com/bayeousmane1/turath/discussions/categories/q-a) · [Soutenir TURÂTH](https://github.com/sponsors/bayeousmane1)
+
 [![Compilation Android](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml/badge.svg?branch=atelier-0.9)](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml)
 
 ![Accueil, Apprentissage, Direct intelligent, Explication d’un verset et Patrimoine Soufi](docs/images/apercu.png)
@@ -64,9 +66,9 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 
 **Sur Android**, la version d'essai :
 
-1. Ouvrir l'onglet **Actions**, puis la dernière compilation réussie « TURATH 0.9.0 » de la branche `atelier-0.9`.
+1. Ouvrir les [compilations Android](https://github.com/bayeousmane1/turath/actions/workflows/build-community-android.yml) et choisir la dernière exécution réussie de la branche `atelier-0.9`.
 2. Télécharger l'artefact **TURATH-Android-0.9.0-preview** (il faut être connecté à GitHub).
-3. Ouvrir `TURATH.apk` sur le téléphone ou la tablette. Il s'installe par-dessus la version 0.9.0 déjà présente et garde tes données.
+3. Extraire le fichier ZIP téléchargé, puis ouvrir `TURATH.apk` sur le téléphone ou la tablette. Il s'installe par-dessus la version 0.9.0 déjà présente et garde tes données.
 
 Depuis une copie du dépôt, `python3 tools/android_preview.py` (Python 3.9 ou plus récent) affiche le lien de téléchargement et sa date d’expiration. Le script interroge l’API publique de GitHub sans jeton et cherche parmi les dix dernières compilations réussies de `atelier-0.9`. Ouvrir le lien en étant connecté à GitHub, puis reprendre à l’étape 3.
 
