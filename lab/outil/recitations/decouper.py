@@ -78,6 +78,7 @@ class Oreille:
 
     def ecouter(self, w):
         """Une phrase à la fois, d'un silence à l'autre : le modèle a appris sur des phrases entières, et en laisse échapper quand une fenêtre les coupe."""
+        w = remonter(w, energie(w))
         e, out = energie(w), []
         for a, b in phrases(silences(e), len(e)):
             y = w[a * IMAGE:b * IMAGE]
@@ -129,6 +130,13 @@ def energie(w):
     n = len(w) // IMAGE
     x = w[:n * IMAGE].reshape(n, IMAGE).astype(np.float64) / 32768.
     return 20 * np.log10(np.maximum(np.sqrt(np.mean(x * x, axis=1)), 1e-5))
+
+
+def remonter(w, e):
+    """Une voix enregistrée tout bas se remonte avant l'écoute : en dessous de -24 décibels, le modèle n'entend plus qu'une lettre sur trois.
+    Le son publié, lui, n'est jamais touché."""
+    plus = -14 - np.percentile(e, 85)
+    return w if plus < 7 else np.clip(np.round(w * 10 ** (min(plus, 30) / 20)), -32768, 32767).astype(np.int16)
 
 
 def silences(e, court=8):

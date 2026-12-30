@@ -22,10 +22,12 @@ J = json.loads((ICI / 'outil/recitants/voix.json').read_text())
 VOIX = {v['id']: v for v in J['voix']}
 PREMIERES = ['minshawi', 'w-dosary', 'afasy', 'baset', 'husary', 'sudais', 'w-jazairi', 'shuraym', 'w-baset', 'baset-m', 'minshawi-m', 'hudhaify', 'muaiqly', 'ghamidi', 'dossary', 'shatri', 'rifai']
 PARTS = 3
+# Déjà mesurées, celles-ci se réécoutent : enregistrées très bas, elles ne s'entendaient qu'à moitié avant que le son ne soit remonté (decouper.remonter).
+ENCORE = ['juhany', 'jibreel', 'tunaiji', 'w-jazairi', 'alili', 'husary-e', 'husary-m']
 
 
 def lots():
-    ids = [*PREMIERES, *(v for v in VOIX if v not in PREMIERES)]
+    ids = ENCORE or [*PREMIERES, *(v for v in VOIX if v not in PREMIERES)]
     return [f'{v} {p} {PARTS}' for v in ids for p in range(PARTS)]
 
 
