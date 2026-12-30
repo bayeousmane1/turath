@@ -1,0 +1,47 @@
+name: TURATH - Calage des mots du Coran
+
+# À quel instant chaque mot est dit, pour chaque récitant : le texte s'éclaire alors avec la voix (server/android/recitations/mots.py). Aucun son n'est gardé.
+on:
+  push:
+    branches: [preparation-diffusion]
+    paths: ['lab/mots-releve.py']
+
+permissions:
+  contents: read
+
+jobs:
+  lots:
+    runs-on: ubuntu-24.04
+    outputs:
+      lots: ${{ steps.l.outputs.lots }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: l
+        run: pip install -q numpy==2.2.6 && echo "lots=$(python3 lab/mots-releve.py lots)" >> "$GITHUB_OUTPUT"
+  mots:
+    needs: lots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 13
+      matrix:
+        lot: ${{ fromJSON(needs.lots.outputs.lots) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Préparer le modèle vérifié
+        run: |
+          mkdir -p modele
+          base='https://huggingface.co/Abdou/quran-asr-small/resolve/0c2744b9d70aaf45ba574c30c5d318c575258e66'
+          for f in model.int8.onnx tokens.txt; do curl --fail --location --retry 3 --max-time 180 -sS "$base/$f" -o "modele/$f"; done
+          echo '88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0  modele/model.int8.onnx' | sha256sum -c -
+          pip install -q sherpa-onnx==2.0.4 numpy==2.2.6
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+      - name: Écouter
+        env:
+          OMP_NUM_THREADS: 1
+          LOT: ${{ matrix.lot }}
+        run: python lab/mots-releve.py $LOT modele
