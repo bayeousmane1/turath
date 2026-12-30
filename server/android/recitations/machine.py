@@ -2,12 +2,14 @@
 
 Une machine de GitHub la fait tourner dans le dépôt des récitations, chaque fois que l'application l'appelle (depot/atelier.yml ; guide : docs/RECITANTS.md) :
     python3 machine.py lister                  les enregistrements à découper, pour les partager entre plusieurs machines
-    python3 machine.py couper <lot> <modèle>   en découpe un, et dit les coupes que l'oreille doit trancher
+    python3 machine.py couper <lot> <modèle>   en découpe un, et dit les coupes que l'oreille doit trancher ; d'un ZIP, il fait d'abord des lots de sourates
     python3 machine.py clore                   publie ce que l'oreille a vérifié, et retire ce qui est demandé
     python3 machine.py essai <modèle>          joue tout le parcours sur une courte sourate, sans rien publier
 
 Les lots et leurs réponses sont ceux de l'atelier des qaṣâ'id (qasaid/atelier.py) : l'application écrit le corps d'un brouillon, la machine n'y ajoute que des pièces.
-Ce qui est en ligne : <récitant>/<sourate><verset>.mp3 ; machine.json dit tout ce que le dépôt contient, catalogue.json ce que l'application propose : les sourates entières."""
+Ce qui est en ligne : <récitant>/<sourate><verset>.mp3, et <récitant>/mots/<sourate>.txt, l'instant de chaque mot (mots.py) ; machine.json dit tout ce que le dépôt contient,
+catalogue.json ce que l'application propose : les sourates entières."""
+import html
 import json
 import os
 import re
@@ -16,7 +18,9 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -26,6 +30,7 @@ ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI.parent / 'qasaid')]
 import atelier as A  # noqa: E402
 import decouper as D  # noqa: E402
+import mots as T  # noqa: E402
 
 PREMIER = 'turath-coran-audio'
 ADRESSE = 'https://github.com/bayeousmane1/'
@@ -36,6 +41,8 @@ MACHINES = 100
 SUITES = 40                                # l'application ne connaît que ces dépôts-là
 PLEIN = 900_000_000                        # GitHub sert jusqu'à un gigaoctet par dépôt
 LOURD, LONG = 400_000_000, 4 * 3600        # d'un seul enregistrement
+PAQUET, LOT, BLANC = 4_000_000_000, 80 * 60, .6      # d'un ZIP ; secondes : ce que l'on met dans un même lot, et le silence que l'on pose entre deux versets reçus séparés
+SONS = 'mp3|m4a|aac|ogg|opus|wav|flac|wma'
 RYTHME, DEBIT = 24000, 40                  # le son publié : une voix, à 40 kilobits par seconde
 OUVERT = 180_000                           # millisecondes : déplié, un son à écouter pèse 12 Mo par minute dans un téléphone
 COMPTES = [len(s) for s in D.texte('h')]
@@ -74,11 +81,17 @@ def demande(lot):
             return None
     if not (isinstance(d.get('sourates', []), list) and all(entier(s, 1, 114) for s in d.get('sourates', []))):
         return None
-    return {'sourates': [], **d}
+    b = d.get('bornes', {})                    # posées par la machine elle-même, quand les versets lui sont arrivés déjà séparés
+    if not (isinstance(b, dict) and all(re.fullmatch(r'\d{1,3}:\d{1,3}', k) and isinstance(x, list) and len(x) == 2 and all(entier(y, 0, LONG * 1000) for y in x) for k, x in b.items())):
+        return None
+    return {'sourates': [], 'bornes': {}, **d}
 
 
 def attendue(lot):
     return A.attendue(lot, demande)
+
+
+LETTRES = 'lettres.json'                   # ce que l'oreille a entendu, gardé avec le lot : de quoi caler chaque mot une fois les coupes tranchées
 
 
 def clair(x):
@@ -108,19 +121,176 @@ def lister(lots):
     return l, attend
 
 
-def enregistrement(lots, lot, s):
-    """Le son d'un lot : envoyé par morceaux, déjà rangé dans le lot, ou à prendre à l'adresse donnée."""
+def directe(lien):
+    """Un lien de partage mène à une page : le fichier est à une autre adresse."""
+    m = re.match(r'https://drive\.google\.com/(?:file/d/|open\?(?:.*&)?id=|uc\?(?:.*&)?id=)([\w-]{20,})', lien)
+    if m:
+        return f'https://drive.usercontent.google.com/download?id={m[1]}&export=download&confirm=t'
+    return re.sub(r'([?&])dl=0\b', r'\1dl=1', lien) if re.match(r'https://(?:www\.)?dropbox\.com/', lien) else lien
+
+
+def telecharger(lien, f):
+    """Pose dans le fichier f ce qui est à cette adresse. Google Drive montre parfois une page avant un gros fichier : on suit son bouton."""
+    u = directe(lien)
+    for tour in range(2):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=90) as r, open(f, 'wb') as g:
+                b = r.read(1 << 20)
+                fin = PAQUET if b[:4] == b'PK\x03\x04' else LOURD
+                n = g.write(b)
+                while b and n <= fin:
+                    b = r.read(1 << 20)
+                    n += g.write(b)
+        except (OSError, ValueError) as x:
+            raise AssertionError(f'rien n’a pu être pris à cette adresse ({getattr(x, "code", "") or "elle ne répond pas"}) : {lien[:200]}') from None
+        assert n <= fin, f'ce ZIP est trop lourd : {PAQUET // 10 ** 9} Go au plus' if fin == PAQUET else 'cet enregistrement est trop lourd : 400 Mo au plus'
+        page = Path(f).read_bytes().decode(errors='replace') if n < 2_000_000 and re.match(rb'\s*<(!doctype|html)', Path(f).read_bytes()[:200], re.I) else ''
+        champs = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', page)) if 'drive.usercontent.google.com/download' in page else {}
+        if not champs or tour:
+            break
+        u = 'https://drive.usercontent.google.com/download?' + urllib.parse.urlencode({k: html.unescape(x) for k, x in champs.items()})
+    assert not page, 'cette adresse mène à une page, pas à un fichier. Dans Google Drive : « Partager », puis « Tous les utilisateurs disposant du lien », et copie le lien du fichier'
+
+
+def enregistrement(lots, lot, s, la):
+    """Le son d'un lot : envoyé par morceaux, déjà rangé dans le lot, ou à prendre à l'adresse donnée. Rend (le fichier, ce qu'il pèse et son empreinte)."""
+    f = Path(la) / 'recu'
     if 'lien' not in s:
-        return A.enregistrement(lots, lot, s), s
-    try:
-        with urllib.request.urlopen(urllib.request.Request(s['lien'], headers={'User-Agent': 'Mozilla/5.0'}), timeout=90) as r:
-            b = r.read(LOURD + 1)
-    except (OSError, ValueError) as x:
-        raise AssertionError(f'rien n’a pu être pris à cette adresse ({getattr(x, "code", "") or "elle ne répond pas"}) : {s["lien"][:200]}') from None
-    assert len(b) <= LOURD, 'cet enregistrement est trop lourd : 400 Mo au plus'
+        f.write_bytes(A.enregistrement(lots, lot, s))
+        return f, s
+    telecharger(s['lien'], f)
+    if zipfile.is_zipfile(f):
+        return f, None
+    b = f.read_bytes()
     s = {'octets': len(b), 'sha256': A.empreinte(b)}
     lots.joindre(lot, f"son-{s['sha256'][:24]}", b)
-    return b, s
+    return f, s
+
+
+# ---- Un récitant qui arrive en un seul fichier ----
+
+def trier(noms):
+    """Ce que contient un ZIP : ({sourate : {verset : nom}}, [les autres sons]). Un verset s'appelle 036001.mp3 ; une sourate entière, comme on veut : l'oreille la reconnaît."""
+    versets, autres = {}, []
+    for nom in sorted(noms):
+        base = nom.rsplit('/', 1)[-1]
+        if '__MACOSX' in nom or base.startswith('.') or not re.search(rf'\.({SONS})$', base, re.I):
+            continue
+        m = re.fullmatch(rf'(?:.*\D)?(\d{{3}})[_ -]?(\d{{3}})\.({SONS})', base, re.I)
+        s, a = (int(m[1]), int(m[2])) if m else (0, 0)
+        if 1 <= s <= 114 and a == 0:
+            continue                           # la basmala, à part : elle se dit avant les versets, et n'en est pas un
+        if 1 <= s <= 114:                      # un compte de versets un peu différent n'arrête rien : l'oreille les range
+            assert a not in versets.get(s, {}), f'le verset {s}:{a} y est deux fois : {versets[s][a][:120]}, {nom[:120]}'
+            versets.setdefault(s, {})[a] = nom
+        else:
+            autres.append(nom)
+    numero = lambda nom: int((re.match(r'\d{1,3}(?!\d)', nom.rsplit('/', 1)[-1]) or ['0'])[0])
+    return versets, [x for x in autres if numero(x) not in versets]      # la sourate entière, à côté de ses versets, ne se découpe pas une seconde fois
+
+
+def ouvrir(lots, lot, d, f, la):
+    """D'un ZIP, des lots comme les autres : quelques sourates chacun, ou un enregistrement. Les versets reçus séparés se suivent dans un même son, avec un silence entre eux, et l'on retient où chacun commence.
+    Interrompu, il se reprend : ce qui était déjà en lot y reste."""
+    with zipfile.ZipFile(f) as z:
+        tailles = {i.filename: i.file_size for i in z.infolist() if not i.is_dir()}
+        versets, autres = trier(tailles)
+        assert versets or autres, 'ce ZIP ne contient aucun son'
+        assert len(autres) <= 200, 'ce ZIP contient plus de 200 enregistrements qui ne portent pas le numéro de leur verset'
+        assert all(tailles[n] <= LOURD for n in [*autres, *(n for v in versets.values() for n in v.values())]), 'un des enregistrements de ce ZIP pèse plus de 400 Mo'
+        ouverts, faits = {x['tag_name']: x for x in lots.lots()}, []
+
+        def poser(cle, fichier, son, **x):
+            """Un lot n'est une demande qu'une fois son son arrivé."""
+            id_ = f"{d['id']}-{lot['id']}-{cle}"
+            faits.append(cle)
+            y = ouverts.get(f'atelier-{id_}')
+            if y and demande(y):
+                return
+            if y:
+                lots.fermer(y)
+            y = lots.ouvrir(id_, f"{d['recitant']['nom']} · {fichier}"[:200], 'Cet enregistrement arrive.')
+            s = {'octets': len(son), 'sha256': A.empreinte(son), 'parts': []}
+            lots.joindre(y, f"son-{s['sha256'][:24]}", son)
+            lots.ecrire(y, A.ecrire_corps({'v': 1, 'sorte': 'coran', 'n': 1, 'geste': 'couper', 'id': d['id'], 'recitant': d['recitant'], 'le': A.maintenant(), 'fichier': fichier[:120], 'son': s, **x}))
+
+        for i, nom in enumerate(autres, 1):
+            poser(f'e{i}', nom.rsplit('/', 1)[-1], z.read(nom))
+
+        def lire(x):
+            s, a, octets = x
+            g = la / f'{s:03}{a:03}'
+            g.write_bytes(octets)
+            try:
+                return D.onde(g, RYTHME)
+            except AssertionError:
+                raise AssertionError(f'le verset {s}:{a} ne contient pas de son lisible') from None
+            finally:
+                g.unlink()
+
+        def vider(groupe):
+            """groupe : [(sourate, {verset : onde})…]"""
+            blanc, morceaux, bornes, t = np.zeros(round(BLANC * RYTHME), '<i2'), [], {}, 0
+            for s, v in groupe:
+                for a, w in sorted(v.items()):
+                    bornes[f'{s}:{a}'] = [t * 1000 // RYTHME, (t + len(w)) * 1000 // RYTHME]
+                    morceaux += [w, blanc]
+                    t += len(w) + len(blanc)
+            assert t <= LONG * RYTHME, f'la sourate {groupe[0][0]} dure plus de quatre heures'
+            brut, son = ('-f', 's16le', '-ar', str(RYTHME), '-ac', '1', '-i', 'pipe:0'), np.concatenate(morceaux).tobytes()
+            son = next(b for b in (ffmpeg(son, *brut, *x) for x in (('-c:a', 'flac', '-f', 'flac'), ('-c:a', 'libmp3lame', '-b:a', '128k', '-f', 'mp3'))) if len(b) <= LOURD)
+            l = [s for s, _ in groupe]
+            poser(f's{l[0]}-{l[-1]}', f'Sourate {l[0]}' if len(l) == 1 else f'Sourates {l[0]} à {l[-1]}', son, sourates=l, bornes=bornes)
+
+        groupe, dure = [], 0
+        with ThreadPoolExecutor(os.cpu_count() or 2) as fils:
+            for s in sorted(versets):
+                noms = sorted(versets[s].items())
+                v = dict(zip((a for a, _ in noms), fils.map(lire, ((s, a, z.read(n)) for a, n in noms))))
+                n = sum(map(len, v.values())) / RYTHME + BLANC * len(v)
+                if groupe and dure + n > LOT:
+                    vider(groupe)
+                    groupe, dure = [], 0
+                groupe.append((s, v))
+                dure += n
+        if groupe:
+            vider(groupe)
+    A.repondre(lots, lot, d['n'], 'publiee', {'ouvert': len(faits), 'versets': sum(map(len, versets.values())), 'enregistrements': len(autres)})
+    lots.rappeler()                            # d'autres machines les découpent aussitôt
+    print(f'{len(faits)} lots tirés de ce ZIP.')
+
+
+def accorder(r, bornes, voix):
+    """Les versets sont arrivés séparés : là où l'oreille et la personne qui les a préparés coupent au même endroit, il n'y a rien à écouter. Ailleurs, les deux places se proposent.
+    Quand elles ne s'accordent presque jamais, c'est que ces fichiers comptent les versets autrement : on s'en tient à l'oreille."""
+    noms = list(r['versets'])
+    paires = [(k, m, (bornes[k][1] + bornes[m][0]) // 2) for k, m in zip(noms, noms[1:]) if k in bornes and m in bornes and abs(bornes[m][0] - bornes[k][1] - BLANC * 1000) < 3]
+    if not paires:
+        return r
+    calme = lambda x, y: voix.entre(min(x, y) / 10, max(x, y) / 10) < .15
+
+    def silence(t):
+        """La coupe que donne un instant : le silence où il tombe."""
+        s = next((z for z in voix.tus.tolist() if z[0] <= t / 10 <= z[1]), None)
+        return [int(x) * 10 for x in voix.bord(*s)] if s else [t, t]
+    par, l, ecarts = {(c['avant'], c['apres']): c for c in r['coupes'] if c['doute'] != 'temoin'}, [], 0
+    for k, m, ici in paires:
+        fin, debut = r['versets'][k][1], r['versets'][m][0]
+        # Quand rien ne se dit entre les deux, une seule coupe ; sinon une de chaque côté. Avant un premier verset, ce qui se dit est la basmala : elle n'en fait pas partie, et l'oreille l'a ôtée.
+        for cle, t, bon in [((k, m), fin, calme(fin, ici))] if calme(fin, debut) else [((k, ''), fin, calme(fin, ici)), (('', m), debut, calme(debut, ici) or debut > ici and m.endswith(':1'))]:
+            c = par.pop(cle, None)
+            if bon:
+                c = c if c and (c['doute'] not in ('enchaine', 'incertain') or not calme(t, ici)) else None
+            else:
+                ecarts += 1
+                places = {tuple(x) for x in [*(c['places'] if c else [silence(t)]), silence(ici)]}
+                c = {**(c or {'avant': cle[0], 'apres': cle[1], 'doute': 'incertain'}), 'places': sorted(map(list, places))}
+                c['fin'], c['debut'] = (c['fin'], c['debut']) if 'fin' in c else silence(t)
+            if c:
+                l.append(c)
+    if ecarts > max(3, len(paires) // 4):
+        return r
+    return {**r, 'coupes': sorted([*l, *par.values()], key=lambda c: c['fin']) or r['coupes'][:1]}
 
 
 def ffmpeg(entree, *a):
@@ -171,13 +341,16 @@ def couper(lots, numero, oreille):
     d = a[0]
     try:
         with tempfile.TemporaryDirectory() as t:
-            b, s = enregistrement(lots, lot, d['son'])
-            f = Path(t) / 'son'
-            f.write_bytes(b)
+            f, s = enregistrement(lots, lot, d['son'], t)
+            if not s:
+                return ouvrir(lots, lot, d, f, Path(t))
             w = D.onde(f)
             assert len(w) <= LONG * D.RATE, 'cet enregistrement dure plus de quatre heures : partage-le en deux'
-            r = D.decouper(w, oreille.ecouter(w), d['recitant']['lecture'])
+            entendu = oreille.ecouter(w)
+            r = accorder(D.decouper(w, entendu, d['recitant']['lecture'], d['bornes'] and d['sourates']), d['bornes'], D.Voix(D.energie(w)))
             r.update(duree=len(w) * 1000 // D.RATE, son=s, extraits=extraits(lots, w, r['coupes']))
+            codes, instants = D.lettres(entendu)
+            lots.joindre(lot, LETTRES, A.court({'codes': codes.tolist(), 'ms': [round(float(x) * 1000) for x in instants]}).encode(), sorte='application/json')
     except (AssertionError, OSError) as x:
         if isinstance(x, urllib.error.URLError):
             raise                              # le réseau a manqué, pas l'enregistrement : un autre passage le reprendra
@@ -243,7 +416,7 @@ def entieres(v):
 
 def ecrire(depots, e):
     e['voix'] = [v for v in e['voix'] if v['sourates']]
-    public = [{**{k: v[k] for k in ('id', 'nom', 'court', 'lecture', 'maniere', 'source')}, 'ou': entieres(v)} for v in e['voix'] if entieres(v)]
+    public = [{**{k: v[k] for k in ('id', 'nom', 'court', 'lecture', 'maniere', 'source')}, 'ou': entieres(v), 'mots': 1} for v in e['voix'] if entieres(v)]
     la = depots.prendre(1)
     for nom, x in (('machine.json', e), ('catalogue.json', {'v': 1, 'du': A.maintenant(), 'voix': public})):
         (la / nom).write_text(A.court(x) + '\n', encoding='utf-8')
@@ -273,6 +446,34 @@ def ranger(depots, e, v, s, sons):
     return presents
 
 
+def caler(lots, lot, versets, lecture, e):
+    """{verset : l'instant de chacun de ses mots, comme l'application le lit} ; '' quand on ne le sait pas : le verset s'éclaire alors en entier."""
+    f = A.piece(lot, LETTRES)
+    if not f:
+        return {k: '' for k in versets}
+    x = json.loads(lots.lire(f))
+    codes, t, mots, out = np.array(x['codes'], np.int16), np.array(x['ms'], np.float32) / 1000, T.mots_de(lecture), {}
+    for k, (de, a) in versets.items():
+        s, n = map(int, k.split(':'))
+        i, j = np.searchsorted(t, [de / 1000 - .05, a / 1000 + .05])
+        suite = T.caler(codes[i:j], t[i:j] - de / 1000, e[de // 10:a // 10], mots[s - 1][n - 1], T.ouverture(s, n))
+        out[k] = T.chaine(suite) if suite else ''
+    return out
+
+
+def noter(depots, v, s, temps):
+    """Les mots d'une sourate, une ligne : un verset entre deux espaces. Ceux que l'on publie remplacent les leurs, les autres restent."""
+    la, nom = depots.prendre(v['sourates'][str(s)][0]), f"{v['id']}/mots/{s:03}.txt"
+    vieux = subprocess.run(['git', '-C', str(la), 'show', f':{nom}'], capture_output=True, text=True)
+    l = vieux.stdout.rstrip('\n').split(' ') if vieux.returncode == 0 else []
+    l = [*l, *[''] * COMPTES[s - 1]][:COMPTES[s - 1]]
+    for a, x in temps.items():
+        l[a - 1] = x
+    (la / nom).parent.mkdir(parents=True, exist_ok=True)
+    (la / nom).write_text(' '.join(l) + '\n', encoding='utf-8')
+    A.git(la, 'add', '--sparse', '--', nom)
+
+
 def publier(lots, lot, d, depots, e):
     """Pose dans la copie des dépôts ce que l'oreille a vérifié. Rend ce que l'on en dira ; une assertion en chemin n'y laisse rien."""
     v = next((v for v in e['voix'] if v['id'] == d['id']), None)
@@ -281,7 +482,7 @@ def publier(lots, lot, d, depots, e):
         partent = [s for s in v['sourates'] if not d['sourates'] or int(s) in d['sourates']]
         for s in partent:
             n = v['sourates'].pop(s)[0]
-            l = [f for f in depots.fichiers(n, v['id']) if f.startswith(f"{v['id']}/{int(s):03}")]
+            l = [f for f in depots.fichiers(n, v['id']) if f.startswith((f"{v['id']}/{int(s):03}", f"{v['id']}/mots/{int(s):03}"))]
             for i in range(0, len(l), 500):
                 A.git(depots.prendre(n), 'rm', '-q', '--cached', '--sparse', '--', *l[i:i + 500])
         return {'sourates': sorted(map(int, partent)), 'dit': f"{v['nom']} : " + ('retiré' if not v['sourates'] else f'{len(partent)} sourates retirées')}
@@ -292,20 +493,19 @@ def publier(lots, lot, d, depots, e):
         assert v['sourates'], 'rien de ce récitant n’est en ligne'
         poser(e, v)
         return {'dit': f"{v['nom']} : sa fiche"}
-    b, _ = enregistrement(lots, lot, d['son'])
     with tempfile.TemporaryDirectory() as t:
-        f = Path(t) / 'son'
-        f.write_bytes(b)
-        w = D.onde(f, RYTHME)
+        f, _ = enregistrement(lots, lot, d['son'], t)
+        w, e16 = D.onde(f, RYTHME), D.energie(D.onde(f))
     fin = len(w) * 1000 // RYTHME
     for k, (de, a) in d['versets'].items():
         assert a - de >= 300 and a <= fin + 100, f'le verset {k} ne dure rien : place son début et sa fin'
     with ThreadPoolExecutor(os.cpu_count() or 2) as fils:
         sons = dict(zip(d['versets'], fils.map(lambda x: mp3(w[x[0] * RYTHME // 1000:x[1] * RYTHME // 1000]), d['versets'].values())))
     v['sourates'] = dict(v['sourates'])
-    dites, manque = sorted({int(k.split(':')[0]) for k in sons}), {}
+    dites, manque, temps = sorted({int(k.split(':')[0]) for k in sons}), {}, caler(lots, lot, d['versets'], r['lecture'], e16)
     for s in dites:
         presents = ranger(depots, e, v, s, {int(k.split(':')[1]): x for k, x in sons.items() if int(k.split(':')[0]) == s})
+        noter(depots, v, s, {int(k.split(':')[1]): x for k, x in temps.items() if int(k.split(':')[0]) == s})
         if presents < COMPTES[s - 1]:
             manque[s] = COMPTES[s - 1] - presents
     poser(e, v)
