@@ -77,9 +77,11 @@ SOUS_LE_CHAMP = """()=>[...document.querySelectorAll('#pr-boite :is(.pr-communs 
  return [...l.querySelectorAll('select,input')].some(c=>{const b=c.getBoundingClientRect();return mots.some(m=>Math.min(m.right,b.right)-Math.max(m.left,b.left)>1&&Math.min(m.bottom,b.bottom)-Math.max(m.top,b.top)>1)})}).map(l=>l.textContent.trim().slice(0,30))"""
 # Le texte posé sur un ciel peint : sa couleur, contre les pixels qui sont vraiment derrière lui.
 SUR_LE_CIEL = """([ou])=>[...document.querySelectorAll(ou)].filter(e=>e.offsetParent&&e.textContent.trim()&&!e.closest('.pr-vh')).map(e=>{
-  const r=document.createRange();r.selectNodeContents(e);const s=getComputedStyle(e),px=parseFloat(s.fontSize);
+  // « environ », dit aux seuls lecteurs d'écran (pr-vh), n'a pas de place à l'écran : son cadre ne compte pas.
+  const r=document.createRange(),clef=q=>[q.left,q.top,q.width,q.height].join(),caches=[...e.querySelectorAll('.pr-vh')].flatMap(v=>{r.selectNodeContents(v);return [...r.getClientRects()].map(clef)});
+  r.selectNodeContents(e);const s=getComputedStyle(e),px=parseFloat(s.fontSize);
   return {t:e.textContent.trim().slice(0,24),c:(s.color.match(/[\\d.]+/g)||[]).slice(0,3).map(Number),grand:px>=24||px>=18.6&&+s.fontWeight>=700,
-   b:[...r.getClientRects()].map(q=>[q.left,q.top,q.width,q.height]).filter(q=>q[2]>2&&q[3]>2)}}).filter(x=>x.b.length)"""
+   b:[...r.getClientRects()].filter(q=>!caches.includes(clef(q))).map(q=>[q.left,q.top,q.width,q.height]).filter(q=>q[2]>2&&q[3]>2)}}).filter(x=>x.b.length)"""
 PIXELS = """async([b64,l,k])=>{
   const lum=c=>{const v=c.map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
   const i=await createImageBitmap(new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:'image/png'})),t=document.createElement('canvas');
