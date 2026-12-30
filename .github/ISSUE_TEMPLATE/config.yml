@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Poser une question sur TURÂTH
+    url: https://github.com/bayeousmane1/turath/discussions/categories/q-a
+    about: Obtenir de l’aide pour installer ou utiliser TURÂTH et retrouver les réponses déjà publiées.
+  - name: Proposer une amélioration
+    url: https://github.com/bayeousmane1/turath/discussions/categories/ideas
+    about: Décrire un besoin et en discuter avant d’ouvrir un ticket.
