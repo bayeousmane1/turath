@@ -865,6 +865,11 @@ def encoche(navigateur, petit, serveur, la):
     cx.close()
 
 
+def a_ranger(fichiers):
+    """Tout, sauf les mots des récitants : ceux d'une voix se rangent quand on l'écoute."""
+    return {n: e for n, e in fichiers.items() if not n.startswith('mots/')}
+
+
 def second_temps(navigateur, iphone, site, web, fichiers, captures):
     """Avec le mode hors connexion."""
     cx = navigateur.new_context(**iphone, locale='fr-FR', timezone_id='Africa/Dakar')
@@ -912,7 +917,7 @@ def second_temps(navigateur, iphone, site, web, fichiers, captures):
     (web / change).write_bytes((web / change).read_bytes() + b' ')
     ancienne, neuve = fichiers[change], (web / change).read_bytes()
     lire = "n=>fetch(n).then(r=>r.arrayBuffer()).then(b=>b.byteLength,()=>'absent')"
-    neufs = edition.sceller(web, '9.9.9')
+    neufs = a_ranger(edition.sceller(web, '9.9.9'))
     js("navigator.serviceWorker.ready.then(g=>g.update())")
     jusqua(p, "navigator.serviceWorker.ready.then(g=>!!g.waiting)", True, 25)
     assert js("window.__neuve") is None and js(etat)['v'] == avant['v'], 'l’ancienne version reste en place tant qu’on est dedans'
@@ -979,8 +984,7 @@ def main(args):
     site = f'http://127.0.0.1:{serveur.server_address[1]}/'
     edition.construire(base, site, web)
     edition.verifier(web, essai=True)
-    fichiers = json.loads(re.search(r',FICHIERS=(\{.*?\});', (web / 'sw.js').read_text(encoding='utf-8'))[1])
-    fichiers = {n: c for n, c in fichiers.items() if not n.startswith('mots/')}      # ceux-là se rangent à l'écoute, voix par voix
+    fichiers = a_ranger(json.loads(re.search(r',FICHIERS=(\{.*?\});', (web / 'sw.js').read_text(encoding='utf-8'))[1]))
     Site.racines = {'/app/': web, '/k/': ICI.parents[2] / 'docs' / 'k'}
     threading.Thread(target=serveur.serve_forever, daemon=True).start()
     try:
