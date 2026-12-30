@@ -68,7 +68,17 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 2. Télécharger l'artefact **TURATH-Android-0.9.0-preview** (il faut être connecté à GitHub).
 3. Ouvrir `TURATH.apk` sur le téléphone ou la tablette. Il s'installe par-dessus la version 0.9.0 déjà présente et garde tes données.
 
+Depuis une copie du dépôt, `python3 tools/android_preview.py` (Python 3.9 ou plus récent) affiche le lien de téléchargement et sa date d’expiration. Le script interroge l’API publique de GitHub sans jeton et cherche parmi les dix dernières compilations réussies de `atelier-0.9`. Ouvrir le lien en étant connecté à GitHub, puis reprendre à l’étape 3.
+
 TURÂTH demande Android 8 ou plus récent. L'application s'affiche grâce à un composant d'Android, « Android System WebView » (sur Android 8 et 9 : Chrome). Sur un téléphone où il n'a jamais été mis à jour, TURÂTH le dit à l'ouverture et mène à sa mise à jour gratuite dans le Play Store, au lieu de rester sur un écran d'attente.
+
+## Besoin d’aide ?
+
+- [Poser une question ou consulter les réponses](https://github.com/bayeousmane1/turath/discussions/categories/q-a) pour installer ou utiliser TURÂTH. Si une réponse résout le problème, marque-la comme solution pour les prochains lecteurs.
+- [Signaler un problème](https://github.com/bayeousmane1/turath/issues/new?template=bug.yml) en précisant l’appareil, les étapes et si la connexion était active.
+- [Proposer une amélioration](https://github.com/bayeousmane1/turath/discussions/categories/ideas) en décrivant ce que tu veux faire.
+
+Ces échanges sont publics. Garde tes sauvegardes, tes enregistrements et tes codes de séance privés.
 
 ## Pour aller plus loin
 
