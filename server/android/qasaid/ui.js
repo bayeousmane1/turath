@@ -368,8 +368,9 @@ function lesCheikhs(){
 }
 /* La liste se relit à l'ouverture, quand Internet revient, quand l'application revient à l'écran, ou quand on le demande. Rien n'est interrompu : ni la recherche en cours
    de frappe, ni la ligne que l'on a sous les yeux. */
+let relue=null;                                     // deux arrivées coup sur coup, sur un appareil lent, ne la demandent qu'une fois
 function revoir(force){
- actualiser(force).then(neuf=>{if(ou==='accueil'){if(neuf)lesCheikhs();corps();apprendre()}})
+ (force?actualiser(true):relue??=actualiser().finally(()=>{relue=null})).then(neuf=>{if(ou==='accueil'){if(neuf)lesCheikhs();corps();apprendre()}})
 }
 for(const[o,ev]of[[globalThis,'online'],[document,'visibilitychange']])o.addEventListener(ev,()=>{if(ou==='accueil'&&!document.hidden)revoir(horsReseau)});
 /* Ce que la recherche lira se prépare d'avance, quand l'appareil n'a rien d'autre à faire : la première lettre tapée répond tout de suite. */

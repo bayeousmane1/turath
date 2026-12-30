@@ -357,7 +357,7 @@ body.pr-seul .mobile-nav,body.pr-seul.fam-sub .fam-back{display:none}
 /* Ni l'affichage agrandi ni la taille de police du téléphone n'ont prise ici : le mur a déjà ses propres tailles, réglées sur l'écran. */
 html.lv-zoom .pr-mur{zoom:calc(1/var(--lv-zoom,1))}
 .pr-mur>:not(.pr-scene){position:relative}
-.pr-mur::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#04170fd1,#04170fa8 30%,#04170f00 58%),linear-gradient(0deg,#04170f99,#04170f00 46%)}
+.pr-mur::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#04170fd1,#04170fb3 38%,#04170f00 70%),linear-gradient(0deg,#04170f99,#04170f00 46%)}
 .pr-mur .pr-scene{--w:50vw;z-index:-1;left:auto;right:1vw;bottom:auto;top:calc(56vh - var(--w)*.8957);width:var(--w);height:calc(var(--w)*1.2112)}
 .pr-mur>header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.4vh 4vw;font-size:calc(clamp(17px,2.9vh,40px)/var(--lv-texte,1))}
 .pr-mur>header p:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#f6dfa4;font:700 1.55em/1.2 var(--book);overflow-wrap:anywhere}

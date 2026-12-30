@@ -298,6 +298,7 @@ def check_affichage(page,entry,width,capture):
     check_feuilles(page,entry,width)
     check_coran_agrandi(page,entry,width)
     check_touches_agrandies(page,entry,width)
+    page.evaluate("localStorage.removeItem('turath.apprendre.1')")      # le passage commencé pour l'essai : la suite de la recette part sans apprentissage en cours
     page.goto(entry+'#affichage')
     page.locator('input[name=lv-zoom][value="1"]').check()
     page.locator('input[name=lv-contrast]').uncheck()

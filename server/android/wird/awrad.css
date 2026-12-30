@@ -411,6 +411,7 @@ body:has(#wird-space) .shell .top,body:has(#wird-space) .mobile-nav,body:has(#wi
 }
 /* Lecture d'un passage, affichage agrandi : l'en-tête et les réglages ne grossissent pas au-delà de « Grand », les sept boutons du bas tiennent sur un rang, et l'arabe garde au moins sa taille de l'écran normal au lieu de rapetisser pour tenir. */
 html.lv-zoom #wird-space .wr-reader:not(.wr-mat) :is(.wr-rhead,.wr-font){zoom:var(--lv-barre)}
+html.lv-zoom #wird-space .wr-nav button{flex:1 1 auto;padding-inline:0}  /* « Aujourd’hui » garde la place de son mot */
 html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-rhead .wr-flex{min-width:0}
 html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-rhead small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.lv-zoom #wird-space .wr-reader:not(.wr-mat) .wr-index{flex:none;white-space:nowrap}
