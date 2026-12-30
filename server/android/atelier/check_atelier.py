@@ -78,7 +78,9 @@ class Ecran:
                 outil.clore(lots, self.depot, passees=l)
 
     def toucher(self, k, ou='#at-page'):
-        self.p.locator(f'{ou} [data-at^="{k}"]').first.click()
+        s = f'{ou} [data-at^="{k}"]'      # un bouton encore à l'ouvrage ne répond pas : on attend qu'il ait fini
+        attendre(self.p, f"(document.querySelector({json.dumps(s)})||{{}}).ariaBusy!=='true'", 6000)
+        self.p.locator(s).first.click()
 
     def deux_fois(self, k, ou='#at-page'):
         """Deux touchers rapides au même endroit : le second ne décide de rien. Rend la feuille qui vient de s'ouvrir."""
