@@ -64,7 +64,7 @@ a.dl-texte,button.dl-texte{cursor:pointer}
 .dl-but{justify-content:center;margin:0 0 14px}
 .dl-qr{display:grid;place-items:center;margin:6px auto 10px;padding:12px;background:#fff;border-radius:14px;border:1px solid var(--dl-trait);width:min(100%,260px);box-sizing:border-box}
 .dl-qr svg{width:100%;height:auto;display:block}
-.dl-code{text-align:center;font:700 1.900rem/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;margin:0 0 6px!important;color:var(--dl-encre)}
+.dl-code{text-align:center;white-space:nowrap;font:700 min(1.900rem,calc((100vw/var(--lv-zoom,1) - 68px)/7.8))/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;margin:0 0 6px!important;color:var(--dl-encre)}
 .dl-lien{text-align:center;color:var(--dl-gris);font-size:.9rem;overflow-wrap:anywhere}
 .dl-deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
 @media(max-width:430px){html.lv-zoom .dl-dialogue .dl-texte .dl-rosette{display:none}.dl-texte>.dl-ordre{flex:1 0 100%;justify-content:flex-end}.dl-jours button{min-width:0}.dl-jours span{width:min(38px,100%);height:auto;aspect-ratio:1;font-size:.98rem}.dl-plan{padding:16px 8px}.dl-plan-bas,.dl-prochain{padding-inline:8px}.dl-heros{padding:22px 18px 20px}.dl-pilule{padding:8px 12px}.dl-long,.dl-segment a .dl-ic{display:none}.dl-segment a{font-size:.93rem}.dl-q-tete,.dl-texte{padding:12px}}

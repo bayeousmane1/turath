@@ -57,7 +57,7 @@
 .sn-lie small{font-size:.86rem;color:var(--sn-gris);overflow-wrap:anywhere}
 .sn-lie.sn-vide small{font-style:italic}
 .sn-lie>button{flex:none}
-.sn-code{margin:0!important;text-align:center;font:700 1.900rem/1.1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--sn-encre)}
+.sn-code{margin:0!important;text-align:center;white-space:nowrap;font:700 min(1.900rem,calc((100vw/var(--lv-zoom,1) - 68px)/7.8))/1.1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--sn-encre)}
 .sn-lien{margin:0;text-align:center;color:var(--sn-gris);font-size:clamp(.72rem,3.300vw,.9rem);overflow-wrap:anywhere}
 .sn-qr{display:grid;place-items:center;margin:6px auto 4px;padding:12px;background:#fff;border-radius:14px;border:1px solid var(--sn-trait);width:min(100%,260px);box-sizing:border-box}
 .sn-qr svg{width:100%;height:auto;display:block}
@@ -118,7 +118,7 @@ body.sn-seul .mobile-nav,body.sn-seul .top{display:none}
 .sn-qr-page .sn-code{color:#172a22}
 .sn-qr-page .sn-lien{color:#56655c}
 @media(max-width:859px){body[data-space=seance].sn-seul .workspace>main{padding-bottom:16px}}
-@media(max-width:380px){.sn-bloc{padding:14px 12px}.sn-pa-bas{grid-template-columns:minmax(0,1fr)}.sn-pa-outils{gap:4px}.sn-code{font-size:1.600rem}}
+@media(max-width:380px){.sn-bloc{padding:14px 12px}.sn-pa-bas{grid-template-columns:minmax(0,1fr)}.sn-pa-outils{gap:4px}.sn-code{font-size:min(1.600rem,calc((100vw/var(--lv-zoom,1) - 68px)/7.8))}}
 html.lv-zoom .sn-pa-bas{grid-template-columns:minmax(0,1fr)}
 /* « Rattacher » en affichage agrandi : le nom garde ses mots entiers, le code passe dessous. */
 html.lv-zoom .sn-choix .sn-contour{flex-wrap:wrap;gap:4px 10px}

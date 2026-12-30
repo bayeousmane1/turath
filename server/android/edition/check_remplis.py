@@ -37,12 +37,15 @@ SONDE = r"""(()=>{
   const d=[...document.querySelectorAll('dialog[open]')].pop(),racine=d||document.querySelector('#main');if(!racine?.innerText)return;
   const cle=location.hash+(d?' '+(d.id||d.className):'')+' '+Math.round(racine.innerText.length/160);if(faits.has(cle))return;faits.add(cle);
   const y=scrollY,avant=h.style.getPropertyValue('--lv-zoom');
+  // Un code de partage est tiré au sort : on mesure le plus large de tous, et non celui du jour.
+  const codes=[...racine.querySelectorAll('.dl-code,.sn-code,.k-code')].map(e=>e.firstChild).filter(n=>n?.data).map(n=>[n,n.data]);for(const [n] of codes)n.data='WMWWMW';
   for(const z of [1.5,1.3]){
    h.style.setProperty('--lv-zoom',String(z));h.classList.add('lv-zoom');
    const l=[...mots(racine),...dehors(racine)];
    h.classList.remove('lv-zoom');
    for(const x of l.slice(0,6))console.log('AGRANDI ×'+z+' '+location.hash+(d?' (feuille)':'')+' : '+x);
   }
+  for(const [n,d] of codes)n.data=d;
   if(avant)h.style.setProperty('--lv-zoom',avant);else h.style.removeProperty('--lv-zoom');
   if(scrollY!==y)scrollTo(0,y);
  }
