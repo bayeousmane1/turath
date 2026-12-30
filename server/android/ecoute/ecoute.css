@@ -45,6 +45,9 @@ html:is([data-theme=night],[data-theme=emerald],[data-theme=lapis]) :is(.ec,.ec-
 .ec-puce{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:46px;padding:0 14px;border:1px solid #e7cf8f59;border-radius:14px;background:#ffffff0d;color:#fdf6e3;font-size:.92rem}
 .ec-puce span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ec-puce[aria-pressed=true]{border-color:#e7cf8f;background:#e7cf8f;color:#06241b;font-weight:650}
+/* Le visage de la voix choisie : sur sa puce, et en tête du grand écran. */
+.ec-med{--med:30px;flex:none;display:block;width:var(--med);height:var(--med)}
+.ec-puce .ec-med{margin-left:-6px}
 .ec-seul-g{display:none}
 
 /* ---- Avant la première piste ---- */
@@ -218,6 +221,9 @@ body.ec-repos .ec-plein .ec-scene>.ec-touches{opacity:.66}
 .ec-bout{position:absolute;top:0;left:0;width:clamp(20px,4.6vmin,48px);height:100%;overflow:visible;fill:var(--pan);stroke:var(--or);stroke-width:1.5px}
 .ec-bout path{vector-effect:non-scaling-stroke}.ec-bout path:last-child{fill:none;stroke:var(--or2);stroke-width:1px}
 .ec-b-d{left:auto;right:0;transform:scaleX(-1)}
+.ec-qui{display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.5vmin,16px);min-width:0;max-width:calc(100vw - 60px)}
+.ec-qui .ec-med{--med:clamp(32px,6.2vmin,72px)}
+[data-sorte=l] .ec-qui .ec-med{display:none}
 /* Les deux noms tiennent côte à côte ; faute de place, l'arabe passe à la ligne d'après, que l'on ne voit pas : aucun nom n'est coupé. */
 .ec-noms{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .6em;min-width:0;height:2em;overflow:hidden;line-height:2em}
 .ec-nom-ar{display:flex;flex:none;align-items:center;gap:.6em;height:2em}.ec-nom-ar[hidden]{display:none}

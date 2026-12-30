@@ -7,8 +7,8 @@ Une machine de GitHub la fait tourner dans le dépôt des récitations, chaque f
     python3 machine.py essai <modèle>          joue tout le parcours sur une courte sourate, sans rien publier
 
 Les lots et leurs réponses sont ceux de l'atelier des qaṣâ'id (qasaid/atelier.py) : l'application écrit le corps d'un brouillon, la machine n'y ajoute que des pièces.
-Ce qui est en ligne : <récitant>/<sourate><verset>.mp3, et <récitant>/mots/<sourate>.txt, l'instant de chaque mot (mots.py) ; machine.json dit tout ce que le dépôt contient,
-catalogue.json ce que l'application propose : les sourates entières."""
+Ce qui est en ligne : <récitant>/<sourate><verset>.mp3, <récitant>/mots/<sourate>.txt, l'instant de chaque mot (mots.py), et photos/<voix>-<empreinte>.jpg ; machine.json dit tout ce que le dépôt contient,
+catalogue.json ce que l'application propose : les sourates entières, et les photos."""
 import html
 import json
 import os
@@ -34,8 +34,8 @@ import mots as T  # noqa: E402
 
 PREMIER = 'turath-coran-audio'
 ADRESSE = 'https://github.com/bayeousmane1/'
-GESTES = ('couper', 'publier', 'retirer', 'fiche')
-CHAMPS = {'nom': 80, 'court': 30, 'lecture': 1, 'maniere': 20, 'source': 200, 'accord': 200}
+GESTES = ('couper', 'publier', 'retirer', 'fiche', 'photo')
+CHAMPS = {'nom': 80, 'court': 30, 'ar': 30, 'lecture': 1, 'maniere': 20, 'source': 200, 'accord': 200}
 MANIERES = ('', 'mujawwad', 'enseignement', 'enfant')
 MACHINES = 100
 SUITES = 40                                # l'application ne connaît que ces dépôts-là
@@ -47,6 +47,7 @@ RYTHME, DEBIT = 24000, 40                  # le son publié : une voix, à 40 ki
 OUVERT = 180_000                           # millisecondes : déplié, un son à écouter pèse 12 Mo par minute dans un téléphone
 COMPTES = [len(s) for s in D.texte('h')]
 IDENT = '[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?'
+VOIX, COTE = '[a-z0-9][a-z0-9-]{0,41}', 400     # une voix telle que l'application la nomme (« sudais », « t-hady-toure ») ; le côté d'une photo
 entier = lambda x, a, b: type(x) is int and a <= x <= b
 net = lambda s, n: re.sub(r'\s+', ' ', re.sub('[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', ' ', s)).strip()[:n] if isinstance(s, str) else ''
 
@@ -60,8 +61,10 @@ def demande(lot):
         d = json.loads(m[1]) if m else None
     except ValueError:
         return None
-    if not (isinstance(d, dict) and d.get('v') == 1 and d.get('sorte') == 'coran' and entier(d.get('n'), 1, 10 ** 9) and d.get('geste') in GESTES and re.fullmatch(IDENT, str(d.get('id')))):
+    if not (isinstance(d, dict) and d.get('v') == 1 and d.get('sorte') == 'coran' and entier(d.get('n'), 1, 10 ** 9) and d.get('geste') in GESTES and re.fullmatch(VOIX if d['geste'] == 'photo' else IDENT, str(d.get('id')))):
         return None
+    if d['geste'] == 'photo':
+        return {**d, 'sourates': [], 'bornes': {}} if d.get('photo') == '' or re.fullmatch(A.SHA, str(d.get('photo'))) else None
     if d['geste'] != 'retirer':
         r = d.get('recitant')
         r = {k: net(r.get(k, ''), n) for k, n in CHAMPS.items()} if isinstance(r, dict) else {}
@@ -405,7 +408,7 @@ class Depots:
 
 
 def etat(depots):
-    """Tout ce que les dépôts contiennent : {v, voix : [{id, nom, court, lecture, maniere, source, accord, sourates : {'36' : [dépôt, octets, versets présents]}}]}"""
+    """Tout ce que les dépôts contiennent : {v, voix : [{id, nom, court, ar, lecture, maniere, source, accord, sourates : {'36' : [dépôt, octets, versets présents]}}], photos : {voix : empreinte}}"""
     f = depots.prendre(1) / 'machine.json'
     return json.loads(f.read_text(encoding='utf-8')) if f.exists() else {'v': 1, 'voix': []}
 
@@ -421,9 +424,9 @@ def entieres(v):
 
 def ecrire(depots, e):
     e['voix'] = [v for v in e['voix'] if v['sourates']]
-    public = [{**{k: v[k] for k in ('id', 'nom', 'court', 'lecture', 'maniere', 'source')}, 'ou': entieres(v), 'mots': 1} for v in e['voix'] if entieres(v)]
+    public = [{**{k: v.get(k, '') for k in ('id', 'nom', 'court', 'ar', 'lecture', 'maniere', 'source')}, 'ou': entieres(v), 'mots': 1} for v in e['voix'] if entieres(v)]
     la = depots.prendre(1)
-    for nom, x in (('machine.json', e), ('catalogue.json', {'v': 1, 'du': A.maintenant(), 'voix': public})):
+    for nom, x in (('machine.json', e), ('catalogue.json', {'v': 1, 'du': A.maintenant(), 'voix': public, 'photos': e.get('photos', {})})):
         (la / nom).write_text(A.court(x) + '\n', encoding='utf-8')
     A.git(la, 'add', '--sparse', '--', 'machine.json', 'catalogue.json')
 
@@ -479,8 +482,26 @@ def noter(depots, v, s, temps):
     A.git(la, 'add', '--sparse', '--', nom)
 
 
+def portrait(depots, e, id_, b=None):
+    """La photo d'une voix : un petit carré, sans rien de ce que l'appareil y avait noté (le lieu, la date). Sans photo, celle qui est en ligne s'en va."""
+    la, photos = depots.prendre(1), e.setdefault('photos', {})
+    vieille, nom = photos.pop(id_, None), lambda cle: f'photos/{id_}-{cle}.jpg'
+    if b is not None:
+        assert b[:3] == b'\xff\xd8\xff' and len(b) <= 2_000_000, 'cette photo ne se lit pas : choisis-en une autre'
+        j = ffmpeg(b, '-f', 'mjpeg', '-i', 'pipe:0', '-frames:v', '1', '-vf', f"crop='min(iw,ih)':'min(iw,ih)',scale={COTE}:{COTE}:flags=lanczos", '-map_metadata', '-1', '-q:v', '4', '-f', 'mjpeg')
+        photos[id_] = A.empreinte(j)[:8]
+        (la / 'photos').mkdir(exist_ok=True)
+        (la / nom(photos[id_])).write_bytes(j)
+        A.git(la, 'add', '--sparse', '--', nom(photos[id_]))
+    if vieille and vieille != photos.get(id_):
+        A.git(la, 'rm', '-q', '--cached', '--sparse', '--', nom(vieille))
+
+
 def publier(lots, lot, d, depots, e):
     """Pose dans la copie des dépôts ce que l'oreille a vérifié. Rend ce que l'on en dira ; une assertion en chemin n'y laisse rien."""
+    if d['geste'] == 'photo':
+        portrait(depots, e, d['id'], lots.prendre(d['photo']) if d['photo'] else None)
+        return {'dit': f"{d['id']} : " + ('sa photo' if d['photo'] else 'photo retirée')}
     v = next((v for v in e['voix'] if v['id'] == d['id']), None)
     if d['geste'] == 'retirer':
         assert v, 'cette voix n’est plus en ligne'
@@ -490,6 +511,8 @@ def publier(lots, lot, d, depots, e):
             l = [f for f in depots.fichiers(n, v['id']) if f.startswith((f"{v['id']}/{int(s):03}", f"{v['id']}/mots/{int(s):03}"))]
             for i in range(0, len(l), 500):
                 A.git(depots.prendre(n), 'rm', '-q', '--cached', '--sparse', '--', *l[i:i + 500])
+        if not v['sourates']:
+            portrait(depots, e, 't-' + v['id'])
         return {'sourates': sorted(map(int, partent)), 'dit': f"{v['nom']} : " + ('retiré' if not v['sourates'] else f'{len(partent)} sourates retirées')}
     r = d['recitant']
     assert not v or v['lecture'] == r['lecture'], f"« {v and v['nom']} » est déjà en ligne dans l’autre lecture : donne une autre adresse à ce récitant"

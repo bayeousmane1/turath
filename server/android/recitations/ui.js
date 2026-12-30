@@ -31,7 +31,7 @@ const sur=(op,dit,oui,classe='at-discret')=>bouton((arme===op?'oui!':'arme!')+op
 function gens(){
  const m=new Map(),de=(id,r)=>{if(!m.has(id))m.set(id,{id,r:C.fiche(r),v:null,l:[]});return m.get(id)};
  for(const v of ligne)de(v.id,v).v=v;for(const [id,r] of locaux)de(id,r);
- for(const x of E.tous())if(x.recitant||m.has(x.voix))de(x.voix,x.recitant).l.push(x);
+ for(const x of E.tous()){const id=x.geste!=='photo'?x.voix:x.voix.startsWith('t-')?x.voix.slice(2):'';if(x.recitant||m.has(id))de(id,x.recitant).l.push(x)}
  return m
 }
 const entiere=(v,s)=>(v?.sourates?.[s]?.[2]||0)>=COMPTES[s-1],faitesDe=g=>g.v?Object.keys(g.v.sourates).filter(s=>entiere(g.v,+s)).length:0;
@@ -57,8 +57,10 @@ async function tourner(neuf){
   for(const v of ligne)if(locaux.delete(v.id))await G.agir('recitants','delete',v.id)
  });
  tourne=false;lue=true;
- const de=k=>dites.filter(x=>x[1]===k).map(x=>x[0]),p=de('publiee').filter(x=>x.geste==='publier'),r=de('rendue'),l=[];
+ const de=k=>dites.filter(x=>x[1]===k).map(x=>x[0]),ph=de('publiee').filter(x=>x.geste==='photo'),p=de('publiee').filter(x=>x.geste==='publier'),r=de('rendue'),l=[];
  if(de('publiee').some(x=>x.geste==='couper'))l.push('L’atelier a ouvert le ZIP : ses sourates se découpent, quelques-unes à la fois.');
+ for(const x of ph)if(!x.octets||x.apercu)posees.set(x.voix,x.apercu||'');
+ if(ph.length)l.push(ph.length>1?`${ph.length} photos sont à jour : chacun les verra d’ici quelques minutes.`:`${ph[0].nom} : ${ph[0].octets?'elle arrive chez tous d’ici quelques minutes.':'elle est retirée.'}`);
  if(p.length)l.push(p.length>1?`${combien(p.length,'envoi publié','envois publiés')} : ils arrivent chez tous d’ici quelques minutes.`:`${titre(p[0])}, par ${p[0].recitant.nom}, arrive chez tous d’ici quelques minutes.`);
  if(r.length&&!ici())l.push(r.length>1?`${combien(r.length,'enregistrement découpé','enregistrements découpés')} : il reste à écouter.`:`${titre(r[0])} : c’est découpé, il reste à écouter.`);
  if(l.length)notice(l.join(' '))
@@ -82,6 +84,7 @@ function montrer(){
  const z=$('#rt-page');if(!z)return;
  if(!pret())return poser(z,Atelier.sansCle({titre:'Récitations pour tous',retour:'quran/collection',vers:'Retour aux récitants',dit:'<p>Donne les enregistrements d’un récitant\u00a0: l’atelier les découpe verset par verset. Tu écoutes, tu publies, et sa voix est chez tous ceux qui ont TURÂTH.</p>'}));
  if(suite[0]==='nouveau')return poser(z,nouveau());
+ if(suite[0]==='photos')return poser(z,photos());
  const g=suite[0]&&gens().get(suite[0]);if(suite[0]&&!g&&lue)suite=[];
  poser(z,g?suite[1]==='ecoute'?ecoute(g):un(g):suite[0]?entete('Récitations pour tous','recitations','Retour')+'<div class="oe-carte at-suite" aria-busy="true"></div>':tous())
 }
@@ -116,21 +119,84 @@ function tous(){
  const l=[...gens().values()].sort((a,b)=>!!b.l.length-!!a.l.length||a.r.nom.localeCompare(b.r.nom,'fr')),octets=ligne.reduce((n,v)=>n+Object.values(v.sourates).reduce((n,s)=>n+s[1],0),0);
  const tete=entete('Récitations pour tous','quran/collection','Retour aux récitants');if(!lue&&!l.length&&!panne)return tete+'<div class="oe-carte at-suite" aria-busy="true"></div>';
  return tete+alerte()+(prochaine(E.tous())||(l.length?'':grande('Pour tous','Ajoute un récitant','<p>Un seul fichier par sourate suffit\u00a0: l’atelier la découpe en versets, et chacun peut l’écouter dans Lire, Écoute & Trajet et Apprentissage.</p>',lien('/nouveau','Ajouter un récitant'))))+
-  (l.length?`<header class="oe-liste"><strong>Récitants · ${l.length}</strong>${lien('/nouveau','Ajouter')}</header><div class="rt-gens">${l.map(g=>`<a class="oe-oeuvre rt-qui" href="#recitations/${e(g.id)}"><strong dir="auto">${e(g.r.nom)}</strong><small>${e(manieres(g.r))}</small><progress max="114" value="${faitesDe(g)}" aria-hidden="true"></progress><small>${faitesDe(g)===114?'Le Coran entier est en ligne':combien(faitesDe(g),'sourate')+' en ligne sur 114'}</small>${g.l.length?`<p class="rt-puces">${puces(g.l)}</p>`:''}</a>`).join('')}</div>`:'')+
+  (l.length?`<header class="oe-liste"><strong>Récitants · ${l.length}</strong>${lien('/nouveau','Ajouter')}</header><div class="rt-gens">${l.map(g=>`<a class="oe-oeuvre rt-qui" href="#recitations/${e(g.id)}"><span class="rt-nom">${visage(C.deVoix(g.id),g.r)}<span><strong dir="auto">${e(g.r.nom)}</strong><small>${e(manieres(g.r))}</small></span></span><progress max="114" value="${faitesDe(g)}" aria-hidden="true"></progress><small>${faitesDe(g)===114?'Le Coran entier est en ligne':combien(faitesDe(g),'sourate')+' en ligne sur 114'}</small>${g.l.length?`<p class="rt-puces">${puces(g.l)}</p>`:''}</a>`).join('')}</div>`:'')+
+  `<a class="oe-bloc rt-vers" href="#recitations/photos"><span class="rt-trois" aria-hidden="true">${personnes().slice(0,3).map(p=>visage(p.id,p.r)).join('')}</span><span><strong>Photos des récitants</strong><small>Mets un visage sur chaque voix</small></span><b aria-hidden="true">›</b></a>`+
   `<p class="oe-suite">${octets?poids(octets)+' en ligne. ':''}Ta clé est celle de ${`<a href="#atelier">l’atelier des qaṣâ’id</a>`}.</p>`
 }
 /* Les champs d'un récitant, à la création ou plus tard. */
 function champs(r,neuf){
- const c=(k,dit,plus='')=>`<label>${dit}<input id="rt-${k}" data-champ="${k}" maxlength="${{nom:80,court:30}[k]||200}" value="${e(r[k]||'')}" ${plus}></label>`,puce=(k,l)=>`<div class="rt-choix" role="group">${Object.entries(l).map(([v,t])=>`<button type="button" data-rt="mettre:${k}:${v}" aria-pressed="${(r[k]||'')===v}">${t}</button>`).join('')}</div>`;
- return c('nom','Son nom','autocomplete="off" placeholder="Ibrahim Diallo"')+c('court','Son nom court, si le premier est long','autocomplete="off"')+(neuf?`<p class="rt-champ">Lecture</p>${puce('lecture',LECTURES)}`:'')+`<p class="rt-champ">Manière de réciter</p>${puce('maniere',MANIERES)}`+
+ const c=(k,dit,plus='')=>`<label>${dit}<input id="rt-${k}" data-champ="${k}" maxlength="${{nom:80,court:30,ar:30}[k]||200}" value="${e(r[k]||'')}" ${plus}></label>`,puce=(k,l)=>`<div class="rt-choix" role="group">${Object.entries(l).map(([v,t])=>`<button type="button" data-rt="mettre:${k}:${v}" aria-pressed="${(r[k]||'')===v}">${t}</button>`).join('')}</div>`;
+ return c('nom','Son nom','autocomplete="off" placeholder="Ibrahim Diallo"')+c('court','Son nom court, si le premier est long','autocomplete="off"')+c('ar','Son nom en arabe, pour son médaillon, si tu le connais','autocomplete="off" dir="auto" lang="ar"')+(neuf?`<p class="rt-champ">Lecture</p>${puce('lecture',LECTURES)}`:'')+`<p class="rt-champ">Manière de réciter</p>${puce('maniere',MANIERES)}`+
   c('source','D’où viennent les enregistrements ?')+c('accord','Qui a donné son accord ?')
 }
 const nouveau=()=>entete('Nouveau récitant','recitations','Retour')+`<section class="oe-bloc rt-fiche"><p>Une fois suffit\u00a0: toutes ses sourates porteront ces indications.</p>${champs(saisie,true)}<p class="oe-alerte" id="rt-faute" role="alert"${saisie.faute?'':' hidden'}>${e(saisie.faute||'')}</p>${bouton('creer','Continuer','at-faire')}</section>`;
+/* ---- Un visage pour chaque voix ---- */
+
+/* posees : les photos que l'on vient de publier, avant que le site ne les serve. */
+const posees=new Map(),enPhoto=id=>E.tous().find(x=>x.geste==='photo'&&x.voix===id);
+function vue(id){const x=enPhoto(id);return x?x.octets?x.apercu:'':posees.has(id)?posees.get(id):Recitants.photo(id)}
+const visage=(id,r)=>RecitantsFeuille.medaillon(id,{nom:r.nom,court:r.court,ar:r.ar,photo:vue(id)});
+/* Une photo vaut pour la personne. On garde l'adresse sous laquelle elle est déjà en ligne ; sinon, celle de sa première voix. */
+function personnes(){
+ const m=new Map(),de=(id,r)=>{if(!m.has(r.nom))m.set(r.nom,{id:/\/photos\/(.+)-[0-9a-f]{8}\.jpg$/.exec(Recitants.photo(id))?.[1]||id,r})};
+ for(const v of Recitants.toutes())de(v.id,v);for(const g of gens().values())de(C.deVoix(g.id),g.r);
+ return [...m.values()].sort((a,b)=>a.r.nom.localeCompare(b.r.nom,'fr'))
+}
+function gestesPhoto(id,r){
+ const x=enPhoto(id),la=!!vue(id),pour=`<span class="rt-cache"> la photo : ${e(r.nom)}</span>`;
+ return `${x?`<small>${x.etape==='refusee'?e(phrase(x.raison)):x.octets?'En route':'Retrait en route'}</small>`:''}<span class="rt-gestes">${bouton('photo:'+id,(la?'Changer':'Choisir')+pour)}${la?sur('sans-photo:'+id,'Retirer'+pour,'Oui, retirer'+pour):''}</span>`
+}
+function photos(){
+ const l=personnes(),n=l.filter(p=>vue(p.id)).length;
+ return entete('Photos des récitants','recitations','Retour')+alerte()+`<section class="oe-bloc"><p>Une photo aide à reconnaître une voix, dans la liste et sur le grand écran. Sans photo, le nom calligraphié prend sa place.${n?` ${combien(n,'photo')} sur ${l.length}.`:''}</p>
+  <ul class="rt-visages">${l.map(p=>`<li>${visage(p.id,p.r)}<div><strong dir="auto">${e(p.r.nom)}</strong>${gestesPhoto(p.id,p.r)}</div></li>`).join('')}</ul></section>`
+}
+/* Le carré que l'on garde : on glisse la photo, on l'agrandit, avec un doigt, deux, la souris ou les flèches. Elle part petite, et rien de ce que l'appareil y avait noté (le lieu, la date) ne la suit. */
+const COTE=400,PESE=9e4;
+const cadreF=Object.assign(document.createElement('dialog'),{id:'rt-cadre',className:'rc-feuille oe-zone rt-cadre'});cadreF.setAttribute('aria-label','Cadrer la photo');document.body.append(cadreF);
+const pasC=pasDeFeuille('photo',cadreF);let toile=null,cadrage=null;
+const ouvrirImage=f=>new Promise((ok,non)=>{const u=URL.createObjectURL(f),im=new Image,fin=()=>URL.revokeObjectURL(u);im.onload=()=>{fin();Math.min(im.naturalWidth,im.naturalHeight)<120?non(Error('Cette photo est trop petite : choisis-en une plus grande.')):ok(im)};im.onerror=()=>{fin();non(Error('Cette photo ne s’ouvre pas : choisis un JPEG ou un PNG.'))};im.src=u});
+function dessinerPhoto(){
+ const {im}=toile,q=C.cadre(im.naturalWidth,im.naturalHeight,toile),x=cadreF.querySelector('canvas').getContext('2d');Object.assign(toile,{x:q.x,y:q.y,c:q.c});
+ x.fillStyle='#fff';x.fillRect(0,0,COTE,COTE);x.imageSmoothingQuality='high';x.drawImage(im,q.gx,q.gy,q.c,q.c,0,0,COTE,COTE);cadreF.querySelector('input').value=toile.z
+}
+const bouger=(dx,dy)=>{toile.x-=dx*toile.c/toile.im.naturalWidth;toile.y-=dy*toile.c/toile.im.naturalHeight;dessinerPhoto()},agrandir=z=>{toile.z=Math.min(4,Math.max(1,z));dessinerPhoto()};
+const lireUrl=b=>new Promise((ok,non)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=non;r.readAsDataURL(b)});
+/* Rend {blob, apercu} ; null si l'on renonce. */
+async function cadrer(f,nom){
+ toile={im:await ouvrirImage(f),x:.5,y:.4,z:1,doigts:new Map()};
+ cadreF.innerHTML=`<div class="rc-titre"><h2 dir="auto">${e(nom)}</h2><button type="button" class="rc-fin" data-cadre="non" aria-label="Fermer">${signe('fermer')}</button></div>
+  <canvas width="${COTE}" height="${COTE}" tabindex="0" role="img" aria-label="La photo dans son rond. Les flèches la déplacent."></canvas>
+  <label>Agrandir<input type="range" min="1" max="4" step="0.02"></label><p>Glisse la photo pour placer le visage au milieu. Elle sera visible de tous.</p><button type="button" class="at-faire" data-cadre="oui">Garder cette photo</button>`;
+ dessinerPhoto();cadreF.showModal();pasC.prendre();
+ const oui=await new Promise(ok=>{cadrage=ok}),z=cadreF.querySelector('canvas');let b=null;
+ if(oui)for(let q=.88;!b||b.size>PESE&&q>.4;q-=.12)b=await new Promise(ok=>z.toBlob(ok,'image/jpeg',q));
+ cadreF.replaceChildren();toile=null;return b&&{blob:b,apercu:await lireUrl(b)}
+}
+const finCadre=oui=>{const f=cadrage;cadrage=null;f?.(oui);if(cadreF.open)cadreF.close()};
+cadreF.addEventListener('close',()=>{finCadre(false);pasC.rendre()});
+cadreF.addEventListener('click',ev=>{const b=ev.target.closest('[data-cadre]');if(b)finCadre(b.dataset.cadre==='oui')});
+cadreF.addEventListener('input',ev=>{if(ev.target.type==='range')agrandir(+ev.target.value)});
+cadreF.addEventListener('keydown',ev=>{const p=ev.target.matches('canvas')&&{ArrowLeft:[.05,0],ArrowRight:[-.05,0],ArrowUp:[0,.05],ArrowDown:[0,-.05]}[ev.key];if(p){ev.preventDefault();bouger(-p[0],-p[1])}});
+cadreF.addEventListener('pointerdown',ev=>{if(!ev.target.matches('canvas'))return;toile.doigts.set(ev.pointerId,[ev.clientX,ev.clientY]);try{ev.target.setPointerCapture(ev.pointerId)}catch{}});
+cadreF.addEventListener('pointermove',ev=>{
+ const d=toile?.doigts,a=d?.get(ev.pointerId);if(!a)return;const p=[ev.clientX,ev.clientY],l=cadreF.querySelector('canvas').clientWidth,autre=[...d].find(([k])=>k!==ev.pointerId)?.[1],loin=q=>Math.hypot(q[0]-autre[0],q[1]-autre[1])||1;
+ d.set(ev.pointerId,p);if(autre)return agrandir(toile.z*loin(p)/loin(a));bouger((p[0]-a[0])/l,(p[1]-a[1])/l)
+});
+for(const n of ['pointerup','pointercancel'])cadreF.addEventListener(n,ev=>toile?.doigts.delete(ev.pointerId));
+const image=Object.assign(document.createElement('input'),{type:'file',id:'rt-image',hidden:true,accept:'image/jpeg,image/png,image/webp'});let pourQui=null;document.body.append(image);
+image.addEventListener('change',async()=>{
+ const f=image.files[0],p=pourQui;image.value='';if(!f||!p)return;
+ try{const b=await cadrer(f,p.r.nom);if(!b)return;await E.photo(p.id,p.r.court||p.r.nom,b.blob,b.apercu);montrer();notice('La photo part : elle sera chez tous dans quelques minutes.');await pousser()}catch(err){faute(err)}
+});
+const deQui=id=>personnes().find(p=>p.id===id)||{id,r:gens().get(id.replace(/^t-/,''))?.r||{nom:Recitants.nom(id)}};
+
 const ETATS={ligne:'en ligne',partie:'incomplète',ecouter:'à écouter',prete:'prête à publier',route:'en route',refusee:'à revoir','':'pas encore'};
 function un(g){
  const b=bilan(g.l),carte=C.carte(g.v,g.l,COMPTES),n=faitesDe(g),incompletes=carte.filter(c=>c.etat==='partie');
  const envoi=(x,dit,gestes='')=>`<li><span><strong dir="auto">${e(titre(x))}</strong>${dit?`<small>${dit}</small>`:''}</span>${gestes}</li>`;
  return entete(e(g.r.nom),'recitations','Retour aux récitants')+alerte()+prochaine(g.l,g)+
+  `<section class="oe-bloc"><div class="rt-un">${visage(C.deVoix(g.id),g.r)}<div><strong>Sa photo</strong>${gestesPhoto(C.deVoix(g.id),g.r)}</div></div></section>`+
   (b.refusee.length?`<section class="oe-bloc"><h2>À revoir</h2><ul class="rt-envois">${b.refusee.map(x=>envoi(x,e(phrase(x.raison)),`<div>${bouton('renvoyer:'+x.id,'Renvoyer')}${sur('effacer:'+x.id,'Effacer','Oui, effacer')}</div>`)).join('')}</ul></section>`:'')+
   `<section class="oe-bloc rt-ajout"><h2>Ajouter des sourates</h2><p>Un fichier par sourate, un seul pour plusieurs, ou un par verset (036001.mp3)\u00a0: l’atelier reconnaît ce qui est récité.</p>
    ${bouton('choisir:'+g.id,'Choisir les enregistrements','at-faire')}
@@ -200,6 +266,8 @@ async function jouer(){
 /* ---- Les gestes ---- */
 
 const gestes={
+ photo(b,id){pourQui=deQui(id);image.click()},
+ async 'sans-photo'(b,id){const {r}=deQui(id);await E.photo(id,r.court||r.nom,null);montrer();return pousser()},
  choisir(b,id){pour=id;choix.click()},
  async reessayer(){panne=null;fermee=false;dessiner();await Promise.all([pousser(),tourner(true)])},'changer-cle':()=>Atelier.changerCle(),
  async appeler(){await D.appeler();notice('L’atelier est rappelé : laisse-lui quelques minutes.')},
@@ -207,7 +275,7 @@ const gestes={
  async creer(){
   const r=C.fiche(saisie),m=C.manques({...saisie,...r});
   if(m.length){saisie.faute={nom:'Il manque son nom.',lecture:'Choisis la lecture : Hafs ou Warsh.',source:'Dis d’où viennent les enregistrements.',accord:'Dis qui a donné son accord.',maniere:'Choisis sa manière de réciter.'}[m[0]];montrer();($('#rt-'+m[0])||$(`#rt-page [data-rt^="mettre:${m[0]}"]`))?.focus();return}
-  const id=C.adresse(r,x=>gens().has(x));locaux.set(id,r);await G.agir('recitants','put',{id,r},id);saisie={};location.hash='recitations/'+id
+  const id=C.adresse(r,x=>['nouveau','photos'].includes(x)||gens().has(x));locaux.set(id,r);await G.agir('recitants','put',{id,r},id);saisie={};location.hash='recitations/'+id
  },
  async lier(b,id){
   const g=gens().get(id),d=C.liens(saisie.lien||''),l=d.dossier?voulues(g,d):d.liens;

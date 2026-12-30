@@ -158,8 +158,8 @@
 .ap-regle legend{float:left;width:100%;margin:0 0 9px;padding:0;color:var(--text);font:650 15px/1.300 system-ui,sans-serif}
 .ap-regle>div{clear:both;display:flex;flex-wrap:wrap;gap:7px}
 .ap-regle .ap-recitant{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:8px 15px;border-radius:16px;text-align:left}
-.ap-recitant svg{flex:none;color:var(--gold)}
-.ap-recitant span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ap-recitant{--med:36px}
+.ap-recitant>span:not(.rc-med){flex:1;min-width:0;overflow-wrap:anywhere}
 .ap-recitant b{flex:none;color:var(--accent);font-weight:650}
 .ap-regle button{min-width:46px;min-height:44px;padding:6px 15px;justify-content:center;border:1px solid var(--pt-filet);border-radius:22px;background:var(--bg);color:var(--text);font:600 14.500px/1.200 system-ui,sans-serif;text-align:center}
 .ap-regle button[aria-pressed=true]{background:var(--pt-actif);color:var(--pt-sur);border-color:transparent}

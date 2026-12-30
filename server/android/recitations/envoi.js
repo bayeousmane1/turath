@@ -1,6 +1,6 @@
 /* L'envoi des récitations à l'atelier, leur retour découpées en versets, puis leur publication : un enregistrement après l'autre, et ce qui est coupé reprend où il en était. Rien ici ne touche à l'écran.
    D : le dépôt des récitations ; G : le magasin de l'appareil ; empreinte(blob, avance) ; change(x, peu) : il a bougé, ou seulement avancé.
-   Un envoi : {id, voix, geste, recitant, nom, etape : file, envoi, attente, rendue ou refusee ; octets, sha256, parts ou lien ; lot, n, cours, appel, le, fait, total, raison, r : ce que la machine a découpé, juges, absents, sourates}.
+   Un envoi : {id, voix, geste, recitant, nom, etape : file, envoi, attente, rendue ou refusee ; octets, sha256, parts ou lien ; pour une photo, apercu : ce qu'elle montre déjà ici ; lot, n, cours, appel, le, fait, total, raison, r : ce que la machine a découpé, juges, absents, sourates}.
    Le lot, chez GitHub, fait foi : un autre appareil, ou celui-ci remis à neuf, y retrouve ce qui est en route. */
 function RecitationsEnvoi({D,G,empreinte,change=()=>{},dormir=ms=>new Promise(ok=>setTimeout(ok,ms))}){
 const C=RecitationsCoeur,PART=4e6,RAPPEL=6e5,TROP_VIEUX=3*864e5,RYTHME=1000;      // GitHub compte aussi les demandes d'une même minute
@@ -49,8 +49,13 @@ async function publier(ids){
 }
 const retirer=(voix,recitant,sourates=[])=>poser(neuf(voix,recitant,'retirer',{sourates,nom:sourates.length?'':'Toutes ses sourates'}));
 const corriger=(voix,recitant)=>poser(neuf(voix,recitant,'fiche',{nom:'Sa fiche'}));
+/* La photo d'une voix, déjà carrée et petite ; sans photo, celle qui est en ligne s'en va. La dernière choisie remplace celle qui attendait. */
+async function photo(voix,court,blob,apercu=''){
+ for(const y of [...l.values()])if(y.geste==='photo'&&y.voix===voix)await renoncer(y.id);
+ return poser(neuf(voix,null,'photo',{nom:'Photo · '+court,octets:blob?.size||0,apercu}),blob)
+}
 /* Après un refus : la même demande repart, et rien de ce que l'oreille a tranché n'est à refaire. */
-async function renvoyer(id){const x=l.get(id);if(x.geste==='couper')Object.assign(x,{r:undefined,juges:{},absents:[],...(x.lien?{}:{parts:[]})});return noter(x,{etape:'file',raison:''})}
+async function renvoyer(id){const x=l.get(id);if(x.geste==='couper')Object.assign(x,{r:undefined,juges:{},absents:[],...(x.lien?{}:{parts:[]})});if(x.geste==='photo')x.photo='';return noter(x,{etape:'file',raison:''})}
 async function renoncer(id){const x=l.get(id);if(!x)return;if(x.lot)await D.effacer(x.lot);await oublier(x)}
 
 /* ---- Envoyer ---- */
@@ -83,9 +88,10 @@ async function pousser(x){
  if(x.lot&&!lot&&x.geste==='publier')throw Error('L’atelier n’a plus cet enregistrement : ajoute-le de nouveau.');
  await noter(x,{etape:'envoi',raison:'',fait:0,total:x.geste==='couper'&&!x.lien?x.octets:0});
  if(x.geste==='couper'&&!x.lien)await deposer(x);
+ if(x.geste==='photo'&&x.octets&&!x.photo){const b=await G.agir('sons','get',x.id);if(!b)throw Error('Cette photo n’est plus sur l’appareil : choisis-la de nouveau.');await noter(x,{photo:await D.deposer(b)})}
  tenir(x);
  const n=(avant?.n||0)+1,corps=C.corps({v:1,sorte:'coran',n,geste:x.geste,id:x.voix,...(x.recitant?{recitant:C.fiche(x.recitant)}:{}),le:new Date().toISOString(),envoi:x.id,fichier:x.nom.slice(0,120),
-  ...(x.geste==='couper'?{son:x.lien?{lien:x.lien}:{octets:x.octets,sha256:x.sha256,parts:x.parts}}:x.geste==='publier'?{son:x.r.son,versets:x.versets}:{}),...(x.sourates?.length?{sourates:x.sourates}:{})});
+  ...(x.geste==='couper'?{son:x.lien?{lien:x.lien}:{octets:x.octets,sha256:x.sha256,parts:x.parts}}:x.geste==='publier'?{son:x.r.son,versets:x.versets}:x.geste==='photo'?{photo:x.photo||''}:{}),...(x.sourates?.length?{sourates:x.sourates}:{})});
  const titre=((x.recitant?.nom||x.voix)+' · '+(x.nom||x.geste)).slice(0,200);
  lot=lot?await D.ecrire(lot.id,titre,corps):await D.ouvrir(x.voix+'-'+x.id.slice(0,8),titre,corps);
  if(!l.has(x.id))return D.effacer(lot.id);
@@ -122,6 +128,6 @@ function reprendre(lot,d,x){
   ...(d.son?.lien?{lien:d.son.lien}:d.son?{octets:d.son.octets,sha256:d.son.sha256,parts:d.son.parts||[]}:{}),...(d.versets?{versets:d.versets}:{})};
  l.set(y.id,y);return y
 }
-return {charger,ajouter,juger,absent,revoir,publier,retirer,corriger,renvoyer,renoncer,avancer,suivre,enLigne,attendent,de:id=>l.get(id),tous:()=>[...l.values()]}
+return {charger,ajouter,juger,absent,revoir,publier,retirer,corriger,photo,renvoyer,renoncer,avancer,suivre,enLigne,attendent,de:id=>l.get(id),tous:()=>[...l.values()]}
 }
 if(typeof module==='object')module.exports=RecitationsEnvoi;

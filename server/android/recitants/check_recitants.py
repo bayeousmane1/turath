@@ -123,7 +123,7 @@ def check_recitants(browser, route, entry, width, height, capture):
     assert texte('#rc-feuille h2') == 'Voix · Hafs'
     p.locator('#rc-feuille [data-rc="prendre:t-essai-hafs"]').click()
     ouverte(False)
-    attendre("document.querySelector('.ap-recitant span')?.textContent==='Récitant d’essai du Daara'")
+    attendre("document.querySelector('.ap-recitant>span:not(.rc-med)')?.textContent==='Récitant d’essai du Daara'")
 
     # ---- Une voix retirée : celle de départ prend sa place, sans rien casser ----
     etat['catalogue'] = {'v': 1, 'du': '2026-12-31T10:00:00Z', 'voix': []}

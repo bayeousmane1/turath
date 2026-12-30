@@ -1,4 +1,5 @@
 /* Choisir une voix : la même feuille pour Lire, Écoute & Trajet et Apprentissage. Un verset de chacune s'entend avant de la prendre.
+   medaillon(id, {nom, ar, photo}) : la photo du récitant ; sans elle, ou si elle n'arrive pas, son nom calligraphié sur une rosace. Le second argument sert à qui n'est pas encore dans la liste.
    choisir({valeur, lecture : une seule lecture, verset : [sourate, verset] à faire entendre, locales : les récitations de l'appareil, pied, ok(id)}). */
 const RecitantsFeuille=(()=>{
 'use strict';
@@ -8,6 +9,21 @@ const SIGNES={jouer:'<path d="M8.5 5.5v13l10.5-6.5z"/>',pause:'<path d="M8.5 5.5
 const signe=n=>trait(SIGNES[n]),plier=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const EXEMPLE=[112,1],BEAUCOUP=10;
 let boite=null,pasF=null,o=null,filtre='h',mots='',son=null,dite='';
+
+/* ---- Le médaillon ---- */
+/* Le nom tient dans le rond, sur une ligne ou deux : on mesure ce qu'il occupe. Chaque personne garde sa teinte. */
+const TEINTES=6,plume=document.createElement('canvas').getContext('2d'),large=s=>{plume.font='100px TC,"Noto Naskh Arabic",serif';return plume.measureText(s).width/100||1};
+const teinte=s=>[...s].reduce((n,c)=>(n*31+c.codePointAt(0))%9973,7)%TEINTES;
+function calligraphie(v){
+ if(!v.ar){const m=(v.court||v.nom).replace(/^(?:al|an|ar|as|ash|at|ad|az)[-\s]/i,'').split(/[\s-]+/).filter(m=>/\p{L}/u.test(m));return `<text class="rc-la" x="50" y="63" font-size="37">${e(m.slice(0,2).map(m=>m.match(/\p{L}/u)[0].toUpperCase()).join(''))}</text>`}
+ const m=v.ar.split(' '),l=m.length>2?[m[0],m.slice(1).join(' ')]:m,w=Math.max(...l.map(large)),t=l.length>1?Math.min(28,72/w):Math.min(34,82/w);
+ return l.map((s,i)=>`<text x="50" y="${(50+t*(l.length>1?[-.28,.67][i]:.2)).toFixed(1)}" font-size="${t.toFixed(1)}">${e(s)}</text>`).join('')
+}
+function medaillon(id,plus){
+ const v={nom:'',ar:'',...R.de(id),...plus},u=plus?.photo??R.photo(id);
+ return `<span class="rc-med" data-teinte="${teinte(v.nom)}" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false">${calligraphie(v)}</svg>${u?`<img src="${e(u)}" alt="" decoding="async" loading="lazy">`:''}</span>`
+}
+document.addEventListener('error',ev=>{if(ev.target.matches?.('.rc-med img'))ev.target.remove()},true);
 
 /* ---- Entendre un verset ---- */
 function taire(){if(!son)return;const x=son;son=null;x.a.onended=x.a.onerror=x.a.onplaying=null;x.a.pause();x.a.removeAttribute('src');marquer()}
@@ -27,7 +43,7 @@ function essayer(id){
 function marquer(){
  for(const b of document.querySelectorAll('[data-rc^="essai:"]')){
   const joue=son?.id===b.dataset.rc.slice(6);if((b.getAttribute('aria-pressed')==='true')===joue)continue;
-  b.setAttribute('aria-pressed',String(joue));b.innerHTML=signe(joue?'pause':'jouer')
+  b.setAttribute('aria-pressed',String(joue));b.querySelector('i').innerHTML=signe(joue?'pause':'jouer')
  }
 }
 addEventListener('turath-son',ev=>{if(ev.detail!=='recitants')taire()});
@@ -37,8 +53,8 @@ addEventListener('turath-son',ev=>{if(ev.detail!=='recitants')taire()});
 const sous=v=>v.local?v.sous:[v.turath&&R.MANIERES[v.maniere],R.manque(v)].filter(Boolean).join(' · ');
 function rangee(v,valeur){
  const ici=v.id===valeur,absente=!v.local&&o?.sourate&&!R.a(v.id,o.sourate);
- return `<li class="rc-voix${ici?' rc-ici':''}">${v.local?'':`<button type="button" class="rc-essai" data-rc="essai:${e(v.id)}" aria-pressed="false" aria-label="Entendre ${e(v.nom)}">${signe('jouer')}</button>`}
-  <button type="button" class="rc-prendre" data-rc="prendre:${e(v.id)}" aria-pressed="${ici}"><span><strong dir="auto">${e(v.nom)}</strong>${sous(v)?`<small>${e(sous(v))}${absente?`<em>Pas encore ${e(S(o.sourate).name)}</em>`:''}</small>`:''}</span>${ici?signe('coche'):''}</button></li>`
+ return `<li class="rc-voix${ici?' rc-ici':''}"><button type="button" class="rc-prendre" data-rc="prendre:${e(v.id)}" aria-pressed="${ici}">${medaillon(v.id,v.local?{nom:v.nom}:{})}<span><strong dir="auto">${e(v.nom)}</strong>${sous(v)?`<small>${e(sous(v))}${absente?`<em>Pas encore ${e(S(o.sourate).name)}</em>`:''}</small>`:''}</span>${ici?signe('coche'):''}</button>
+  ${v.local?'':`<button type="button" class="rc-essai" data-rc="essai:${e(v.id)}" aria-pressed="false" aria-label="Entendre ${e(v.nom)}"><i>${signe('jouer')}</i></button>`}</li>`
 }
 /* Les voix de TURÂTH d'abord, puis les autres par manière de réciter. */
 function groupes(lecture,cherche=''){
@@ -84,5 +100,5 @@ document.addEventListener('click',ev=>{
  if(op==='lecture'){filtre=arg;taire();peindre();boite.querySelector(`[data-rc="lecture:${arg}"]`)?.focus();return}
  if(op==='prendre'){const f=o?.ok;fermer();f?f(arg):dispatchEvent(new CustomEvent('turath-voix',{detail:arg}))}
 });
-return {choisir,fermer,liste:(lecture,valeur)=>liste(groupes(lecture),valeur),taire,get dite(){return dite}};
+return {choisir,fermer,medaillon,liste:(lecture,valeur)=>liste(groupes(lecture),valeur),taire,get dite(){return dite}};
 })();

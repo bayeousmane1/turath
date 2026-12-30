@@ -8,6 +8,17 @@ Une seule liste de voix sert partout : dans **Lire**, dans **Écoute & Trajet** 
 - La récitation de Warsh d'Abdul Basit ne propose que 55 sourates : dans les 59 autres, ses fichiers comptent les versets autrement, et le verset entendu ne serait pas celui que l'on voit.
 - Quelques enregistrements en ligne portent des erreurs de numéro. La machine qui a écouté toutes les voix (plus bas) en a trouvé une centaine, chez onze d'entre elles : un verset dans le fichier du voisin, dit d'un trait avec un autre, ou incomplet. `ecarts`, dans `voix.json`, les nomme un par un : le verset que l'on entend reste celui que l'on voit, et la lecture dit quand il en manque un.
 
+## Un visage pour chaque voix
+
+Chaque récitant a son médaillon : son nom calligraphié, dans un rond vert, bleu, brun ou prune. Il se retrouve dans la liste, sur le grand écran d'Écoute & Trajet et dans Apprentissage.
+
+L'administrateur peut y mettre une photo, dans « Récitations pour tous », puis « Photos des récitants » : choisir l'image, la faire glisser et l'agrandir dans son rond, « Garder cette photo ». Elle arrive chez tout le monde en quelques minutes, et se retire au même endroit.
+
+- Une photo vaut pour la personne : posée une fois, elle sert à toutes ses voix (Murattal, Mujawwad, Warsh).
+- L'image est seulement recadrée et réduite à 400 pixels de côté. Rien de ce que l'appareil y avait noté (le lieu, la date) ne part avec elle.
+- Quand une photo manque ou n'arrive pas, le nom calligraphié reste.
+- Quand toutes les sourates d'un récitant ajouté par TURÂTH sont retirées, sa photo l'est aussi.
+
 ## Chaque mot à son instant
 
 Avec « Écran allumé » dans [Écoute & Trajet](ECOUTE.md), le verset s'éclaire mot après mot. Il faut savoir à quel instant chaque mot est dit, pour chaque voix : une machine de GitHub a écouté les récitations avec le modèle vocal du Direct, et n'a gardé que des nombres (`server/android/recitants/mots/`, une ligne par sourate). Aucun son n'y est.
@@ -62,9 +73,10 @@ Les lots et leurs réponses sont ceux de l'atelier des qaṣâ'id ([ATELIER.md](
 
 | Champ | Ce qu'il dit |
 |---|---|
-| `geste` | `couper`, `publier`, `retirer` ou `fiche` (le nom, la source et l'accord seulement) |
+| `geste` | `couper`, `publier`, `retirer`, `fiche` (le nom, la source et l'accord seulement) ou `photo` |
 | `id` | l'adresse du récitant, dans le site et le catalogue |
-| `recitant` | `{nom, court, lecture, maniere, source, accord}` ; `lecture` vaut `h` ou `w` |
+| `recitant` | `{nom, court, ar, lecture, maniere, source, accord}` ; `lecture` vaut `h` ou `w`, et `ar` est le nom en arabe, s'il est donné |
+| `photo` | pour `photo` : l'image déposée dans le dépôt, ou rien pour la retirer ; `id` est alors une voix telle que l'application la nomme (`sudais`, `t-hady-toure`) |
 | `son` | `{octets, sha256, parts}` quand l'application envoie, `{lien}` quand la machine va chercher |
 | `sourates` | pour `couper`, celles que l'on attend ; pour `retirer`, celles qui partent (toutes, si la liste est vide) |
 | `versets` | pour `publier` : `{"36:1": [début, fin], …}`, en millisecondes |
@@ -78,7 +90,8 @@ Ce qui est en ligne, dans le dépôt :
 |---|---|
 | `<récitant>/036001.mp3` | un verset, dans la numérotation à 6 236 versets, en Hafs comme en Warsh |
 | `<récitant>/mots/036.txt` | l'instant de chaque mot de la sourate |
-| `catalogue.json` | ce que l'application propose : les sourates entières, et elles seules |
+| `photos/<voix>-<empreinte>.jpg` | la photo d'un récitant ; son nom change avec elle, et aucun téléphone ne garde l'ancienne |
+| `catalogue.json` | ce que l'application propose : les sourates entières, et elles seules ; et les photos |
 | `machine.json` | tout ce que le dépôt contient, avec la source et l'accord de chaque voix |
 
 Une sourate à laquelle il manque un verset reste dans le dépôt sans être proposée, et l'écran dit combien il en manque.
@@ -89,6 +102,7 @@ Une sourate à laquelle il manque un verset reste dans le dépôt sans être pro
 |---|---|
 | `recitants/voix.json` | les voix connues : leur nom, leur lecture, leur site, leur dossier, et leurs erreurs de numéro (`ecarts`) |
 | `recitants/voix.js` | la liste commune, le catalogue de TURÂTH, la voix qui prend le relais, l'instant des mots |
+| `recitants/feuille.js` | la liste et les médaillons |
 | `recitants/install.py` | pose la liste, et n'ouvre dans la page et dans l'application Android que ces adresses-là, dossier par dossier |
 | `recitants/check_recitants.py` | la liste, le choix gardé, le relais, un catalogue abîmé, dans un navigateur |
 | `recitations/coeur.js` | les règles de l'écran : ce qui manque, ce qui part, ce qui revient, contrôlé avant d'être cru |

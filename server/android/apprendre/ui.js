@@ -428,7 +428,7 @@ function reglages(){
   const r=R(),w=r.lecture==='w';
   return `<section class="ap">${tete('Réglages','apprendre')}
     ${REGLES.map(([k,t,o,x])=>{
-      if(k==='voix')return `<fieldset class="ap-regle"><legend>${t}</legend><div><button type="button" class="ap-recitant" data-ap="recitant">${icon('audio',18)}<span dir="auto">${e(Recitants.titre(maVoix()))}</span><b>Changer</b></button></div><small>${x}</small></fieldset>`;
+      if(k==='voix')return `<fieldset class="ap-regle"><legend>${t}</legend><div><button type="button" class="ap-recitant" data-ap="recitant">${RecitantsFeuille.medaillon(maVoix())}<span dir="auto">${e(Recitants.titre(maVoix()))}</span><b>Changer</b></button></div><small>${x}</small></fieldset>`;
       const cle=k,val=k==='objectif'?etat.objectif:r[cle],opts=o;
       return `<fieldset class="ap-regle"><legend>${t}</legend><div>${Object.entries(opts).sort((a,b)=>o&&k!=='lecture'&&k!=='seul'?a[0]-b[0]:0).map(([v,n])=>`<button type="button" data-ap="regler" data-k="${cle}" data-v="${v}" aria-pressed="${String(val)===String(v)}">${e(n)}</button>`).join('')}</div>${x?`<small>${x}</small>`:''}</fieldset>`}).join('')}
     <fieldset class="ap-regle"><legend>Mes données</legend><div><a class="ap-doux" href="#parametres">${icon('garder',16)} Sauvegarder</a><button type="button" data-ap="effacer">Effacer mon apprentissage</button></div><small>Ce que tu as appris est gardé sur cet appareil et dans ta sauvegarde, nulle part ailleurs.</small></fieldset></section>`;

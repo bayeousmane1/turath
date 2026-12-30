@@ -3,8 +3,8 @@
 const RecitationsCoeur=(()=>{
 'use strict';
 const A=typeof AtelierCoeur!=='undefined'?AtelierCoeur:require('../atelier/coeur');
-const {net,mots,corps,reponse}=A,GESTES=['couper','publier','retirer','fiche'],MANIERES=['','mujawwad','enseignement','enfant'];
-const LOURD=4e8,COURT=300,CHAMPS={nom:80,court:30,lecture:1,maniere:20,source:200,accord:200};      // octets d'un enregistrement ; millisecondes sous lesquelles un verset n'en est pas un
+const {net,mots,corps,reponse}=A,GESTES=['couper','publier','retirer','fiche','photo'],MANIERES=['','mujawwad','enseignement','enfant'];
+const LOURD=4e8,COURT=300,CHAMPS={nom:80,court:30,ar:30,lecture:1,maniere:20,source:200,accord:200};      // octets d'un enregistrement ; millisecondes sous lesquelles un verset n'en est pas un
 const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[0-9a-f]+$/.test(s),IDENT=/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/;
 const numeros=k=>k.split(':').map(Number),verset=k=>/^\d{1,3}:\d{1,3}$/.test(k)&&entier(numeros(k)[0],1,114)&&entier(numeros(k)[1],1,286);
 const plat=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’'`ʿʾ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
@@ -13,6 +13,8 @@ const plat=s=>String(s).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().rep
 
 const fiche=r=>Object.fromEntries(Object.entries(CHAMPS).map(([k,n])=>[k,net(r?.[k],n)]));
 /* Ce qu'il manque pour l'ajouter, dans l'ordre où l'écran le demande. */
+/* La photo se demande pour une voix telle que l'application la nomme : « sudais », ou « t-hady-toure » pour un récitant d'ici. */
+const deVoix=id=>'t-'+id,VOIX=/^[a-z0-9][a-z0-9-]{0,41}$/;
 const manques=r=>{const f=fiche(r);return ['nom','lecture','maniere','source','accord'].filter(k=>k==='lecture'?!['h','w'].includes(r?.lecture):k==='maniere'?!MANIERES.includes(r?.maniere||''):!f[k])};
 /* Son adresse sur le site : elle ne changera plus. Une même personne peut réciter dans les deux lectures, ou de deux manières. */
 function adresse({nom,lecture,maniere},prise){
@@ -55,9 +57,14 @@ const pese=s=>!!s&&entier(s.octets,1,LOURD)&&hex(s.sha256,64)&&(s.parts===undefi
 /* Ce que demande un lot ; null pour un brouillon qui a une autre origine. */
 function demande(lot){
  let d;try{d=JSON.parse(/<!-- turath (\{.*\}) -->/.exec(lot.body||'')[1])}catch{return null}
- const ok=d&&d.v===1&&d.sorte==='coran'&&entier(d.n,1,1e9)&&GESTES.includes(d.geste)&&IDENT.test(d.id)&&(d.geste==='retirer'||!manques({...d.recitant,source:'.',accord:'.'}).length)
+ const ok=d&&d.v===1&&d.sorte==='coran'&&entier(d.n,1,1e9)&&GESTES.includes(d.geste)&&(d.geste==='photo'?VOIX.test(d.id)&&(d.photo===''||hex(d.photo,40)):IDENT.test(d.id))&&(['retirer','photo'].includes(d.geste)||!manques({...d.recitant,source:'.',accord:'.'}).length)
   &&(!['couper','publier'].includes(d.geste)||pese(d.son)||d.geste==='couper'&&typeof d.son?.lien==='string');
  return ok?{sourates:[],...d,recitant:d.recitant&&fiche(d.recitant)}:null
+}
+/* Le carré que l'on garde d'une photo : z, de 1 (le plus grand carré) à 4 ; x et y, son centre, de 0 à 1. Il ne sort jamais de l'image. */
+function cadre(l,h,{x=.5,y=.4,z=1}={}){
+ const c=Math.min(l,h)/Math.min(4,Math.max(1,z)),place=(t,p)=>Math.min(t-c,Math.max(0,t*p-c/2)),gx=place(l,x),gy=place(h,y);
+ return {gx,gy,c,x:(gx+c/2)/l,y:(gy+c/2)/h}
 }
 /* Ce que la machine a découpé, contrôlé avant d'être cru : {sourates, versets : {'36:1' : [début, fin]}, manque, muets : ceux qu'elle n'a pas entendus, coupes, extraits, son, duree}. Lève une erreur sinon. */
 function decoupe(x){
@@ -120,6 +127,6 @@ function carte(v,l,comptes){
  for(const x of l)for(const s of x.sourates||[]){const z=c[s-1],e=etat(x);if(z&&e!=='refusee'||z&&!z.etat)z.etat={ecouter:'ecouter',prete:'prete',refusee:'refusee'}[e]||'route'}
  return c
 }
-return {LOURD,PAS,MANIERES,GESTES,fiche,manques,adresse,liens,dossierDrive,nommer,trier,sourates,demande,decoupe,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,hex,entier}
+return {LOURD,PAS,MANIERES,GESTES,deVoix,cadre,fiche,manques,adresse,liens,dossierDrive,nommer,trier,sourates,demande,decoupe,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,hex,entier}
 })();
 if(typeof module==='object')module.exports=RecitationsCoeur;

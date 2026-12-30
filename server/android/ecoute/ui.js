@@ -108,7 +108,7 @@ function nommer(x){
  if(c)return {titre:c.titre,arabe:c.arabe,sous:c.sous,duree:c.duree};
  return {titre:x.t==='o'?'Khassaïde ou œuvre':'Récitation d’un livre',arabe:'',sous:charges?'Ce son n’est plus sur l’appareil':'…',absent:charges};
 }
-const voixCourte=()=>Recitants.titre(Recitants.sure(son.memoire.voix));
+const maVoix=()=>Recitants.sure(son.memoire.voix),voixCourte=()=>Recitants.titre(maVoix());
 /* La ligne qui change pendant la lecture : le verset, ou le temps. */
 function enCours(p){
  const x=p.piste,v=p.verset;
@@ -172,7 +172,8 @@ function afficher(dehors,m){
  const geste=(n,g)=>{try{dehors.setActionHandler(n,g)}catch{}};  // chaque navigateur a sa liste de commandes
  try{
   dehors.playbackState={lecture:'playing',pause:'paused',arret:'none'}[m.etat];
-  dehors.metadata=m.titre?new MediaMetadata({title:m.titre,artist:m.sous,album:'TURÂTH · Écoute & Trajet'}):null;
+  const photo=son.position()?.piste.t==='s'&&Recitants.photo(maVoix());
+  dehors.metadata=m.titre?new MediaMetadata({title:m.titre,artist:m.sous,album:'TURÂTH · Écoute & Trajet',...(photo?{artwork:[{src:photo,sizes:'400x400',type:'image/jpeg'}]}:{})}):null;
  }catch{}
  for(const [n,g] of Object.entries({play:'lire',pause:'pause',previoustrack:'avant',nexttrack:'apres',stop:'arret'}))geste(n,m.titre?()=>GESTES[g]():null);
  // Sur iPhone, les sauts de quelques secondes prendraient la place de « piste précédente » et « piste suivante » : on ne les pose pas.
@@ -217,7 +218,7 @@ const boutons={
  reglages:suit=>`<div class="ec-reglages">
    ${touche('feuille:sommeil',signe('lune',20)+'<span id="ec-dodo"></span>','ec-puce',' id="ec-b-dodo"')}
    ${touche('repete',signe('boucle',20)+'<span id="ec-repete"></span>','ec-puce',' id="ec-b-repete"')}
-   ${touche('feuille:voix',signe('voix',20)+'<span id="ec-voix"></span>','ec-puce ec-seul-s')}
+   ${touche('feuille:voix','<span class="ec-med"></span><span id="ec-voix"></span>','ec-puce ec-seul-s')}
    ${son.position()?.piste.t==='l'?'':`<a class="ec-puce ec-seul-s" href="#ecoute/grand" data-ec="suivre">${signe('suivre',20)}<span>Suivre le texte</span></a>`}
    ${suit?touche('feuille:texte',signe('lettres',20)+'<span>Texte</span>','ec-puce ec-seul-g'):''}
    ${touche('veille',signe('ecran',20)+'<span>Écran allumé</span>','ec-puce ec-seul-g',' id="ec-b-veille"')}
@@ -234,7 +235,7 @@ const manuscrit=()=>`<section class="ec-scene" id="ec-scene" aria-label="Lecture
   ${EcouteSuivi.COINS}
   <div class="ec-tete-s">
    <div class="ec-cartouche">${EcouteSuivi.CARTOUCHE.join('')}<div class="ec-noms"><h2 class="ec-titre" id="ec-titre"></h2><div class="ec-nom-ar">${EcouteSuivi.rosace()}<p class="ec-ar" id="ec-ar" lang="ar" dir="rtl"></p></div></div></div>
-   <p class="ec-sous" id="ec-sous" role="status"></p>
+   <div class="ec-qui"><span class="ec-med"></span><p class="ec-sous" id="ec-sous" role="status"></p></div>
   </div>
   <p class="ec-rang" id="ec-rang"></p>
   <p class="ec-alerte" id="ec-alerte" hidden></p>
@@ -342,6 +343,7 @@ function vivant(){
  mettre('ec-repete',{non:'Répéter',file:'La liste',piste:'La piste'}[m.repete]);
  $('#ec-b-repete').setAttribute('aria-pressed',String(m.repete!=='non'));
  mettre('ec-voix',voixCourte());
+ const v=maVoix(),qui=v+Recitants.photo(v);for(const x of document.querySelectorAll('#ec-page .ec-med'))if(x.dataset.qui!==qui){x.dataset.qui=qui;x.innerHTML=RecitantsFeuille.medaillon(v)}
  $('#ec-b-veille').setAttribute('aria-pressed',String(m.veille));
  const al=$('#ec-alerte');al.hidden=!alerte;mettre('ec-alerte',alerte);
  if(grand)mettre('ec-heure',new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit'}).format(new Date()));

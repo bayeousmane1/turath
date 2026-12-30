@@ -300,7 +300,7 @@ def check_ecoute(browser, route, entry, width, height, capture):
 
     choisir_voix('w-dosary')
     affiche('Voix : Ibrahim ad-Dosary · Warsh')
-    assert texte('#ec-voix') == 'Ibrahim ad-Dosary · Warsh' and garde()['voix'] == 'w-dosary'
+    assert texte('#ec-voix') == 'Ibrahim ad-Dosary · Warsh' and garde()['voix'] == 'w-dosary' and 'الدوسري' in p.locator('.ec-puce .rc-med').text_content()
     geste('basculer')
     devient('lecture')
     attendre(f"true", 100)

@@ -19,10 +19,23 @@ dialog.rc-feuille::backdrop{background:#04170fa6}
 .rc-liste{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .rc-voix{display:flex;align-items:stretch;min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
 .rc-ici{border-color:var(--accent);background:var(--soft)}
-.rc-essai{flex:none;display:grid;place-items:center;width:52px;min-height:56px;padding:0;border:0;border-right:1px solid var(--line);background:none;color:var(--gold)}
-.rc-essai[aria-pressed=true]{background:var(--gold);color:var(--panel)}
-.rc-prendre{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:56px;padding:8px 14px;border:0;background:none;color:var(--text);text-align:left}
-.rc-prendre span{display:grid;gap:1px;min-width:0}
+.rc-essai{flex:none;display:grid;place-items:center;width:60px;min-height:72px;padding:0;border:0;background:none;color:var(--gold)}
+.rc-essai i{display:grid;place-items:center;width:40px;height:40px;border:1.5px solid currentColor;border-radius:50%}
+.rc-essai[aria-pressed=true] i{background:var(--gold);color:var(--panel)}
+/* Le médaillon d'un récitant : sa photo ; dessous, et à sa place si elle manque, son nom sur une rosace. */
+.rc-med{position:relative;flex:none;display:block;width:var(--med,56px);aspect-ratio:1;border-radius:50%;overflow:hidden;color:#ffe7ae;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23f3d48c' stroke-opacity='.3' stroke-width='1.100'%3E%3Ccircle cx='50' cy='50' r='42'/%3E%3Cpath d='M50 8l12.300 12.300h17.400v17.400L92 50 79.700 62.300v17.400H62.300L50 92 37.700 79.700H20.300V62.300L8 50l12.300-12.300V20.300h17.400z'/%3E%3Cpath d='M50 20l8.800 8.800h12.400v12.400L80 50l-8.800 8.800v12.400H58.800L50 80l-8.800-8.800H28.800V58.800L20 50l8.800-8.800V28.800h12.400z' stroke-opacity='.18'/%3E%3C/svg%3E") center/100% no-repeat,radial-gradient(circle at 34% 26%,var(--m1,#1d7a58),var(--m2,#0a4833) 58%,var(--m3,#052a1e))}
+.rc-med::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 max(1.5px,calc(var(--med,56px)*.032)) #e2ba62,inset 0 0 0 max(2.5px,calc(var(--med,56px)*.055)) #0000003d}
+.rc-med[data-teinte="1"]{--m1:#2f6396;--m2:#123c66;--m3:#0a2440}
+.rc-med[data-teinte="2"]{--m1:#7d4a86;--m2:#4a2454;--m3:#2c1333}
+.rc-med[data-teinte="3"]{--m1:#99434a;--m2:#64222b;--m3:#3b1118}
+.rc-med[data-teinte="4"]{--m1:#8a6226;--m2:#57390f;--m3:#332107}
+.rc-med[data-teinte="5"]{--m1:#1f7480;--m2:#0d4650;--m3:#062b32}
+.rc-med :is(svg,img){position:absolute;inset:0;display:block;width:100%;height:100%}
+.rc-med img{object-fit:cover}
+.rc-med text{fill:currentColor;font-family:TC,"Noto Naskh Arabic",serif;text-anchor:middle;direction:rtl}
+.rc-med .rc-la{font-family:var(--book);font-weight:600;letter-spacing:.02em;direction:ltr}
+.rc-prendre{flex:1;display:flex;align-items:center;gap:13px;min-width:0;min-height:72px;padding:7px 0 7px 9px;border:0;background:none;color:var(--text);text-align:left}
+.rc-prendre>span:not(.rc-med){flex:1;display:grid;gap:1px;min-width:0}
 .rc-prendre strong{overflow-wrap:anywhere;font-weight:620;line-height:1.3}
 .rc-prendre small{color:var(--muted);font-size:.86rem;line-height:1.35}
 .rc-prendre em{display:block;color:var(--gold);font-style:normal}
@@ -33,7 +46,5 @@ dialog.rc-feuille::backdrop{background:#04170fa6}
 .rc-page{--panel:var(--q-panel);--line:var(--q-line);--text:var(--q-ink);--muted:var(--q-muted);--accent:var(--q-accent);--soft:var(--q-strong);--gold:var(--q-gold)}
 .rc-page h2{margin-top:26px}
 .rc-page .rc-voix button{border:0;border-radius:0;background:none}
-.rc-page .rc-voix .rc-essai{border-right:1px solid var(--line)}
-.rc-page .rc-voix .rc-essai[aria-pressed=true]{background:var(--gold);color:var(--panel)}
 .rc-page h3:first-child{margin-top:0}
 @media(min-width:760px){.rc-page .rc-liste{grid-template-columns:repeat(2,minmax(0,1fr))}}

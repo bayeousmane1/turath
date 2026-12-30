@@ -84,7 +84,7 @@ def jouer(browser, route, entry, width, height, capture, la):
         nom = r.request.url[len(SITE):]
         b = lire(nom)
         demandes.append((nom, bool(b)))
-        r.fulfill(status=200 if b else 404, headers={'access-control-allow-origin': '*', 'content-type': 'audio/mpeg' if nom.endswith('.mp3') else 'application/json'}, body=b or b'')
+        r.fulfill(status=200 if b else 404, headers={'access-control-allow-origin': '*', 'content-type': {'.mp3': 'audio/mpeg', '.jpg': 'image/jpeg'}.get(nom[-4:], 'application/json')}, body=b or b'')
     p.route('**/*', route)
     p.route(re.compile(r'^https://(verses\.quran\.foundation|everyayah\.com)/'), lambda r: r.fulfill(status=200, content_type='audio/wav', body=silence(300)))
     p.route('https://api.github.com/**', github)
@@ -226,6 +226,51 @@ def jouer(browser, route, entry, width, height, capture, la):
     avant = next(c for c in ikhlas['coupes'])
     assert M.D.onde(poser(la, lire(f"{v['id']}/112002.mp3")), 16000).size / 16 < avant['fin'] - ikhlas['versets']['112:2'][0] - 100, 'la coupe reculée n’a pas été suivie'
 
+    # Un visage sur chaque voix : la photo se choisit, se cadre du doigt, puis part à l'atelier. Une seule vaut pour toutes les voix d'une personne.
+    portrait = M.ffmpeg(b'', '-f', 'lavfi', '-i', 'testsrc2=s=900x1200', '-frames:v', '1', '-f', 'mjpeg')
+    toile = lambda: p.evaluate("document.querySelector('#rt-cadre canvas').toDataURL()")
+
+    def photographier(cle, b):
+        with p.expect_file_chooser() as choix:
+            p.locator(f'#rt-page [data-rt="photo:{cle}"]').click()
+        choix.value.set_files([dict(name='portrait.jpg', mimeType='image/jpeg', buffer=b)])
+    photographier('t-' + v['id'], b'Une lettre')
+    dit('Cette photo ne s’ouvre pas', '#status')
+    photographier('t-' + v['id'], portrait)
+    p.wait_for_selector('#rt-cadre[open] canvas')
+    z = p.locator('#rt-cadre canvas').bounding_box()
+    vues = [toile()]
+    p.mouse.move(z['x'] + 90, z['y'] + 90)
+    p.mouse.down()
+    p.mouse.move(z['x'] + 90, z['y'] + 40, steps=4)
+    p.mouse.up()
+    vues.append(toile())
+    p.locator('#rt-cadre input').fill('2')
+    vues.append(toile())
+    p.locator('#rt-cadre canvas').press('ArrowLeft')
+    vues.append(toile())
+    assert len(set(vues)) == 4, 'glisser, agrandir ou pousser aux flèches ne change rien'
+    for theme in THEMES:
+        poser_theme(p, theme)
+        lisible(p, '#rt-cadre', (theme, 'cadrer', width))
+    poser_theme(p, 'ivory')
+    vue('cadrer')
+    p.locator('#rt-cadre [data-cadre=oui]').click()
+    dit('En route')
+    assert p.locator('.rt-un .rc-med img').count() == 1 and not p.locator('#rt-cadre[open]').count()
+    p.evaluate("location.hash='recitations/photos'")
+    p.wait_for_selector('.rt-visages li')
+    photographier('baset', portrait)
+    p.locator('#rt-cadre [data-cadre=oui]').click()
+    recues('photo', 2)
+    vue('photos')
+    partout('photos')
+    assert machine() == ([], True)
+    dit('2 photos sont à jour', '#status')
+    dit('2 photos sur')
+    l = json.loads(lire('catalogue.json'))['photos']
+    assert sorted(l) == ['baset', 't-' + v['id']] and lire(f"photos/baset-{l['baset']}.jpg")[:3] == b'\xff\xd8\xff', l
+
     # Chez tout le monde : la voix est dans la liste, et ses versets s'entendent.
     p.evaluate("location.hash='quran/collection'")
     attendre("[...document.querySelectorAll('#q-voix-en-ligne h3')].some(h=>h.textContent==='Ajoutées par TURÂTH')", 9000)
@@ -233,7 +278,15 @@ def jouer(browser, route, entry, width, height, capture, la):
     p.locator(f'#q-voix-en-ligne [data-rc="essai:t-{v["id"]}"]').click()
     p.wait_for_timeout(300)
     assert (f"{v['id']}/112001.mp3", True) in demandes, demandes[-4:]
+    visages = lambda: p.evaluate("[...document.querySelectorAll('#q-voix-en-ligne .rc-med img')].map(i=>[i.closest('[data-rc]').dataset.rc.slice(8),i.naturalWidth])")
+    p.evaluate("for(const i of document.querySelectorAll('#q-voix-en-ligne .rc-med img'))i.loading='eager'")
+    attendre("[...document.querySelectorAll('#q-voix-en-ligne .rc-med img')].every(i=>i.complete&&i.naturalWidth)")
+    assert [x for x, _ in visages()] == ['t-' + v['id'], 'baset', 'baset-m', 'w-baset'] and {n for _, n in visages()} == {400}, visages()
+    p.locator('#q-voix-en-ligne .rc-voix').first.scroll_into_view_if_needed()
     capture(p, f'rt-recitants{width}')
+    # Une photo qui n'arrive pas laisse voir le nom calligraphié.
+    p.evaluate(f"document.querySelector('#q-voix-en-ligne [data-rc=\"prendre:afasy\"] .rc-med').insertAdjacentHTML('beforeend','<img src=\"{SITE}photos/afasy-00000000.jpg\">')")
+    attendre("!document.querySelector('#q-voix-en-ligne [data-rc=\"prendre:afasy\"] .rc-med img')")
 
     # Un dossier rangé par numéros : toutes les sourates qui manquent, ou celles que l'on nomme ; puis y renoncer.
     p.evaluate(f"location.hash='recitations/{v['id']}'")
@@ -293,6 +346,15 @@ def jouer(browser, route, entry, width, height, capture, la):
     assert list(coran.lots) == [lot['id']], 'le ZIP est parti, ses sourates restent'
     p.evaluate(f"location.hash='recitations/{v['id']}'")
     p.wait_for_selector('.rt-ajout')
+
+    # La photo se retire du même endroit.
+    toucher('arme!sans-photo')
+    toucher('oui!sans-photo')
+    recues('photo', 1)
+    assert machine() == ([], True)
+    dit('elle est retirée', '#status')
+    attendre("!document.querySelector('.rt-un .rc-med img')")
+    assert list(json.loads(lire('catalogue.json'))['photos']) == ['baset']
 
     # Retirer une sourate, puis tout.
     p.locator('#rt-retrait summary').click()

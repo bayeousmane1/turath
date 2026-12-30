@@ -16,7 +16,7 @@ from fabrique import Oreille, recitation, separes, sourate  # noqa: E402
 from faux_github import Faux  # noqa: E402
 
 A, D = M.A, M.D
-HUSARY = {'nom': 'Récitant  d’essai\n', 'court': 'Essai', 'lecture': 'h', 'maniere': '', 'source': 'Fabriqué.', 'accord': 'Pour l’essai.'}
+HUSARY = {'nom': 'Récitant  d’essai\n', 'court': 'Essai', 'ar': 'المقرئ', 'lecture': 'h', 'maniere': '', 'source': 'Fabriqué.', 'accord': 'Pour l’essai.'}
 git = lambda la, *a: subprocess.run(['git', '-C', str(la), *a], check=True, capture_output=True, text=True).stdout.strip()
 
 
@@ -99,7 +99,7 @@ class Machine(unittest.TestCase):
         etat, dit = self.lire(lot, 2)
         self.assertEqual((etat, dit['sourates'], dit['manque']), ('publiee', [112], {}))
         self.assertEqual(self.fichiers(), [f'essai/11200{a}.mp3' for a in range(1, 5)])
-        self.assertEqual(self.en_ligne()['voix'], [{'id': 'essai', 'nom': 'Récitant d’essai', 'court': 'Essai', 'lecture': 'h', 'maniere': '', 'source': 'Fabriqué.', 'ou': [[1, [112]]], 'mots': 1}])
+        self.assertEqual(self.en_ligne()['voix'], [{'id': 'essai', 'nom': 'Récitant d’essai', 'court': 'Essai', 'ar': 'المقرئ', 'lecture': 'h', 'maniere': '', 'source': 'Fabriqué.', 'ou': [[1, [112]]], 'mots': 1}])
         self.assertEqual(self.faux.mises_en_ligne, 1)
         for a, (x, y) in r['versets'].items():
             m = subprocess.run(['git', '-C', str(self.la / M.PREMIER), 'show', f"main:essai/112{int(a.split(':')[1]):03}.mp3"], check=True, capture_output=True).stdout
@@ -133,6 +133,47 @@ class Machine(unittest.TestCase):
         lot = self.lots.ouvrir('essai', 'retirer', self.corps(1, 'retirer', sourates=[67]))
         self.passer()
         self.assertEqual((self.lire(lot, 1)[0], self.fichiers(), self.en_ligne()['voix'], self.en_ligne('machine.json')['voix']), ('publiee', [], [], []))
+
+    def test_une_photo(self):
+        def image(couleur, l=640, h=480):
+            j = M.ffmpeg(b'', '-f', 'lavfi', '-i', f'color=c={couleur}:s={l}x{h}', '-frames:v', '1', '-f', 'mjpeg')
+            return j[:2] + b'\xff\xfe\x00\x07Dakar' + j[2:]      # ce que l'appareil y aurait noté
+
+        def demander(id_, b):
+            lot = self.lots.ouvrir('photo', 'Photo', A.ecrire_corps({'v': 1, 'sorte': 'coran', 'n': 1, 'geste': 'photo', 'id': id_, 'photo': self.lots.deposer(b) if b else ''}))
+            self.passer()
+            r = self.lire(lot, 1)
+            self.lots.fermer(lot)
+            return r[0], self.en_ligne()['photos'] if r[0] == 'publiee' else r[1]['raison']
+
+        def la(nom):
+            return subprocess.run(['git', '-C', str(self.la / M.PREMIER), 'show', f'main:photos/{nom}'], check=True, capture_output=True).stdout
+        photos = lambda: [f for f in git(self.la / M.PREMIER, 'ls-tree', '-r', '--name-only', 'main').split('\n') if f.startswith('photos/')]
+        etat, l = demander('sudais', image('red'))
+        self.assertEqual((etat, list(l), photos()), ('publiee', ['sudais'], [f"photos/sudais-{l['sudais']}.jpg"]))
+        j = la(f"sudais-{l['sudais']}.jpg")
+        i = j.index(b'\xff\xc0')
+        self.assertEqual((int.from_bytes(j[i + 5:i + 7]), int.from_bytes(j[i + 7:i + 9]), b'Dakar' in j, len(j) < 90_000), (400, 400, False, True))
+        self.assertEqual(l['sudais'], A.empreinte(j)[:8])
+        # Une autre la remplace, et l'ancienne s'en va ; une image illisible ne change rien ; un récitant de TURÂTH a la sienne.
+        _, m = demander('sudais', image('blue', 300, 900))
+        self.assertNotEqual(m['sudais'], l['sudais'])
+        self.assertEqual(photos(), [f"photos/sudais-{m['sudais']}.jpg"])
+        self.assertEqual(demander('sudais', b'GIF89a...')[0], 'refusee')
+        self.assertIn('ne se lit pas', demander('sudais', b'%PDF')[1])
+        self.assertEqual(self.en_ligne()['photos'], m)
+        son, entendu, _ = self.son(sourate(112))
+        lot = self.envoyer(son)
+        self.passer(entendu)
+        self.publier(lot, self.lire(lot, 1)[1])
+        self.passer()
+        self.lots.fermer(lot)
+        self.assertEqual(sorted(demander('t-essai', image('green'))[1]), ['sudais', 't-essai'])
+        # Retirée ; et celle d'un récitant part avec lui.
+        self.assertEqual(list(demander('sudais', None)[1]), ['t-essai'])
+        self.lots.ouvrir('essai', 'retirer', self.corps(1, 'retirer'))
+        self.passer()
+        self.assertEqual((self.en_ligne()['photos'], self.en_ligne()['voix'], photos()), ({}, [], []))
 
     def test_un_depot_plein(self):
         son, entendu, _ = self.son(sourate(112))

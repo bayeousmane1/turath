@@ -99,6 +99,16 @@ test('un autre appareil retrouve ce qui est en route, et sait quand c’est fini
  await E.suivre();await E.absent(x.id,'97:3');await E.juger(x.id,'97:2>97:4',[8000,8400]);await E.publier([x.id]);await E.avancer();await F.suivre();a.equal(C.etat(F.tous()[0]),'publication');
  m.repondre(x.lot,'publiee',{sourates:[97]});await E.suivre();await F.suivre();a.deepEqual([E.tous().length,F.tous().length],[0,0]);
 });
+test('la photo d’une voix : le carré que l’on garde, puis son envoi',async()=>{
+ const {x,y,...q}=C.cadre(1000,2000);a.deepEqual(q,{gx:0,gy:300,c:1000});a.deepEqual([x,y],[.5,.4]);
+ for(const p of [{x:0,y:0,z:2},{x:1,y:1,z:3.3},{x:-4,y:9,z:99},{x:.5,y:.5,z:.2}])for(const [l,h] of [[640,480],[400,401],[120,3000]]){const q=C.cadre(l,h,p);a.ok(q.gx>=0&&q.gy>=0&&q.gx+q.c<=l+1e-9&&q.gy+q.c<=h+1e-9&&q.c>=Math.min(l,h)/4-1e-9,JSON.stringify([p,l,h,q]))}
+ const m=monde(),E=m.neuf(),j=n=>new Blob([new Uint8Array(n)]);
+ await E.photo('sudais','As-Sudais',j(900),'data:1');await E.photo('sudais','As-Sudais',j(1200),'data:2');a.equal(E.tous().length,1,'la dernière choisie remplace l’autre');await E.photo('t-essai','Essai',null);await E.avancer();
+ const l=[...m.lots.values()].map(C.demande);a.deepEqual(l.map(d=>[d.geste,d.id,d.photo.length,d.recitant]),[['photo','sudais',40,undefined],['photo','t-essai',0,undefined]]);a.equal(m.blobs.get(l[0].photo).length,1200);
+ a.deepEqual(E.tous().map(x=>[C.etat(x),x.nom,x.apercu]),[['publication','Photo · As-Sudais','data:2'],['publication','Photo · Essai','']]);
+ for(const [k,etat] of [[E.tous()[0].lot,'publiee'],[E.tous()[1].lot,'refusee']])m.repondre(k,etat,{raison:'Non.'});a.deepEqual((await E.suivre()).map(([x,k])=>[x.voix,k]).sort(),[['sudais','publiee'],['t-essai','refusee']]);
+ const bon=x=>C.demande({body:C.corps({v:1,sorte:'coran',n:1,geste:'photo',id:'sudais',photo:'',...x})});a.ok(bon({}));for(const x of [{photo:'abc'},{photo:undefined},{id:'../x'},{id:'A'}])a.equal(bon(x),null,JSON.stringify(x));
+});
 test('un brouillon d’une autre origine ne dérange pas ; un retrait et une fiche partent sans son',async()=>{
  const m=monde(),E=m.neuf();await m.D.ouvrir('x','Une note','Écrite à la main');await E.retirer('essai',R,[36]);await E.corriger('essai',{...R,nom:'Un autre nom'});await E.avancer();
  a.deepEqual([...m.lots.values()].slice(1).map(l=>{const d=C.demande(l);return [d.geste,d.sourates,d.recitant.nom]}),[['retirer',[36],R.nom],['fiche',[],'Un autre nom']]);a.deepEqual(await E.suivre(),[]);a.equal(E.tous().length,2);

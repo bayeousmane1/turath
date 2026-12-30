@@ -16,6 +16,15 @@ test('les voix connues : un nom, une lecture, une adresse par verset',()=>{
  for(const k of ['h','w'])a.equal(R.de(R.DEFAUT[k]).lecture,k);
  a.equal(R.titre('baset-m'),'Abdul Basit Abdus-Samad · Mujawwad');a.equal(R.titre('w-dosary'),'Ibrahim ad-Dosary · Warsh');a.equal(R.titre('minshawi'),'Muhammad Siddiq al-Minshawi');
 });
+test('les photos : celle d’une personne vaut pour toutes ses voix',()=>{
+ const base='https://bayeousmane1.github.io/turath-coran-audio/photos/',c=(photos,du,voix=[])=>R.recevoir({v:1,du,voix,photos});
+ for(const v of D.voix)a.match(v.ar,/^[\p{Script=Arabic}\u00a0 ]{3,22}$/u,v.id);
+ a.equal(R.photo('baset'),'');a.equal(c({baset:'0a1b2c3d',afasy:'zz','../x':'0a1b2c3d'},'2026-01-01'),true);
+ for(const v of ['baset','baset-m','w-baset'])a.equal(R.photo(v),base+'baset-0a1b2c3d.jpg');for(const v of ['afasy','minshawi','inconnue',null])a.equal(R.photo(v),'');
+ a.equal(c({baset:'0a1b2c3d','t-husary':'11112222'},'2026-01-02',[L({ar:'المقرئ'})]),true);a.equal(R.photo('t-husary'),base+'t-husary-11112222.jpg');a.equal(R.de('t-husary').ar,'المقرئ');
+ a.equal(c({baset:'0a1b2c3d','t-husary':'11112222'},'2026-01-03',[L({ar:'المقرئ'})]),false,'rien n’a changé');a.equal(c(undefined,'2026-01-04',[L({ar:'Latin'})]),true);a.equal(R.photo('baset'),'');a.equal(R.de('t-husary').ar,'');
+ c({},'2026-01-05');
+});
 test('un verset rangé sous un autre numéro : le verset que l’on voit reste celui que l’on entend',()=>{
  const E=D.sites.ea,dit=(v,s,n)=>R.adresse(v,s,n).replace(E,'');
  a.equal(dit('tunaiji',14,2),'khalefa_al_tunaiji_64kbps/014001.mp3');a.equal(dit('tunaiji',14,50),'khalefa_al_tunaiji_64kbps/014049.mp3');a.equal(dit('tunaiji',14,51),'khalefa_al_tunaiji_64kbps/014051.mp3');
