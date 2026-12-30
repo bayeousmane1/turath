@@ -1,0 +1,50 @@
+name: Signaler un problème
+description: Décrire une erreur de TURÂTH sur téléphone, tablette ou ordinateur.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ce signalement sera public. Ne joins ni sauvegarde, ni enregistrement vocal, ni code de séance, ni donnée personnelle.
+        Pour une question d’utilisation, ouvre plutôt [Questions et réponses](https://github.com/bayeousmane1/turath/discussions/categories/q-a).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Où se produit le problème ?
+      options:
+        - Application Android
+        - iPhone ou iPad
+        - Navigateur sur ordinateur
+        - Navigateur sur téléphone ou tablette
+        - Autre
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions de TURÂTH et du système ou du navigateur, si connues
+      placeholder: "Exemple : TURÂTH 0.9.0, Android 14"
+  - type: dropdown
+    id: network
+    attributes:
+      label: Connexion au moment du problème
+      options:
+        - En ligne
+        - Hors connexion
+        - Au changement de réseau
+        - Je ne sais pas
+  - type: textarea
+    id: steps
+    attributes:
+      label: Comment reproduire le problème ?
+      placeholder: |
+        1. Ouvrir la rubrique…
+        2. Appuyer sur…
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Que s’est-il passé et qu’attendais-tu ?
+      description: Recopie le message d’erreur éventuel en retirant les informations personnelles.
+    validations:
+      required: true
