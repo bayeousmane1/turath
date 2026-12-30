@@ -1,7 +1,7 @@
 """Les mots d'un verset, un à un : l'instant où chacun commence dans la voix, pour qu'il s'éclaire quand il est dit.
 
-    caler(codes, instants, energie, mots, ouvre)     [[ms, mot], … [ms, -1]] : le mot dit à partir de cet instant, et la fin de la voix. Un récitant qui reprend quelques mots y revient aussi.
-    ecrire(suite)                                    le même, en une courte liste de nombres : des pas de vingt millisecondes d'un mot au suivant ; un nombre négatif renvoie à ce mot-là (-1 : le premier)
+    caler(codes, instants, energie, mots, ouvre)     [[ms, mot], … [ms, -1]] : le mot dit à partir de cet instant, et la fin de la voix ; -2 : le récitant respire. S'il reprend quelques mots, la suite y revient.
+    ecrire(suite)                                    le même, en une courte liste de nombres : des pas de vingt millisecondes d'un mot au suivant ; zéro annonce un souffle, et un nombre négatif renvoie à ce mot-là (-1 : le premier)
 
 Le modèle vocal entend des lettres et leurs instants ; decouper.aligner les range dans le texte de la lecture. Le début d'un mot est la fin du silence qui le précède, sinon l'instant de sa première lettre.
 Un mot que l'on n'a pas entendu prend sa part du temps laissé par ses voisins ; un verset court et mal entendu se partage la voix à proportion des lettres. Un verset long et mal entendu n'est pas calé du tout :
@@ -19,6 +19,7 @@ import decouper as D  # noqa: E402
 
 PAS, AVANT = 20, .09                       # le modèle donne une lettre un rien après qu'elle commence
 COURT = 7                                  # mots
+SOUFFLE = .26                              # un silence plus court fait partie de la voix
 
 
 @lru_cache(None)
@@ -64,17 +65,19 @@ def caler(codes, instants, e, mots, ouvre=()):
 
 def sans_echo(suite):
     """Une vraie reprise dure à peu près ce que durait le premier passage. Deux fois plus vite, le premier n'était qu'une erreur d'oreille : on ne garde que le second."""
-    i = 1
-    while i < len(suite) - 1:
+    mots = lambda q: [i for i in range(len(q)) if q[i][1] >= 0]
+    n = 1
+    while n < len(ou := mots(suite)):
+        i, avant = ou[n], ou[n - 1]
         t, k = suite[i]
-        if k <= suite[i - 1][1]:
-            b = suite[i - 1][1]
-            x = next((x for x in range(i - 1, -1, -1) if suite[x][1] <= k), 0)
-            y = next((y for y in range(i, len(suite)) if suite[y][1] < 0 or suite[y][1] > b), len(suite) - 1)
+        if k <= suite[avant][1]:
+            b = suite[avant][1]
+            x = next((x for x in reversed(ou[:n]) if suite[x][1] <= k), 0)
+            y = next((y for y in ou[n:] if suite[y][1] > b), len(suite) - 1)
             if suite[x][1] == k and x and t - suite[x][0] < .5 * (suite[y][0] - t):
                 del suite[x:i]
-                i = x
-        i += 1
+                n = ou.index(x)
+        n += 1
     return suite
 
 
@@ -142,6 +145,7 @@ def entendre(codes, instants, e, mots, ouvre):
         debut = max(debut, fin + .02 if suite else 0.)
         debut = min(debut, p['de'])
         k = p['k']
+        halte = next((a / 100 for a, b in tus.tolist() if fin - .02 <= a / 100 and b / 100 <= debut + .08 and b - a >= SOUFFLE * 100), None) if suite else None
         if avant is not None and k > avant + 1 or avant is None and k:          # des mots passés sous silence par l'oreille : ils se partagent le temps qui les sépare
             de = (fin + min(lettre, max(0, (debut - fin) / 4))) if suite else ouvre_voix
             entre = range((avant if avant is not None else -1) + 1, k)
@@ -150,6 +154,8 @@ def entendre(codes, instants, e, mots, ouvre):
                 suite.append([de + (debut - de) * float(q) / sum(poids), x])
         elif avant is None:
             debut = min(debut, max(ouvre_voix - .03, 0.)) if ouvre_voix > 0 and voix.entre(0, p['de'] * 100) < 1.2 else debut
+        elif halte is not None:
+            suite.append([max(halte, suite[-1][0] + .04), -2])
         suite.append([max(0., debut), k])
         avant, fin = k, p['a']
     bout = len(e) / 100
@@ -170,24 +176,31 @@ def entendre(codes, instants, e, mots, ouvre):
 def ecrire(suite):
     l, t, k = [], 0, 0
     for ms, m in suite:
-        if m >= 0 and m != k:
+        if m == -2:
+            l.append(0)
+        elif m >= 0 and m != k:
             l.append(-m - 1)
             k = m
         l.append((ms - t) // PAS)
-        t, k = ms, k + 1
+        t, k = ms, k + (m != -2)
     return l
 
 
 def lire(l):
-    """L'inverse d'ecrire ; l'application fait de même (ecoute/coeur.js)."""
-    suite, t, k = [], 0, 0
-    for x in l:
+    """L'inverse d'ecrire."""
+    suite, t, k, i = [], 0, 0, 0
+    while i < len(l):
+        x, souffle = l[i], False
         if x < 0:
             k = -x - 1
-            continue
-        t += x * PAS
-        suite.append([t, k])
-        k += 1
+            i += 1
+        elif x == 0 and suite:
+            souffle = True
+            i += 1
+        t += l[i] * PAS
+        suite.append([t, -2 if souffle else k])
+        k += not souffle
+        i += 1
     if suite:
         suite[-1][1] = -1
     return suite

@@ -1,4 +1,4 @@
-"""À quel instant chaque mot du Coran est dit, pour chaque récitant de l'application : une machine de GitHub écoute les versets un à un avec le modèle vocal de l'application, et n'en garde que des instants.
+"""À quel instant chaque mot du Coran est dit, et où le récitant respire, pour chaque récitant de l'application : une machine de GitHub écoute les versets un à un avec le modèle vocal de l'application, et n'en garde que des instants.
     python lab/mots-releve.py lots                              la liste des lots, pour les partager entre les machines
     python lab/mots-releve.py <voix> <part> <parts> <modèle>    un lot ; le relevé sort dans le journal, en morceaux de texte
 Aucun son n'est gardé."""
