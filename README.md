@@ -72,6 +72,14 @@ Depuis une copie du dépôt, `python3 tools/android_preview.py` (Python 3.9 ou p
 
 TURÂTH demande Android 8 ou plus récent. L'application s'affiche grâce à un composant d'Android, « Android System WebView » (sur Android 8 et 9 : Chrome). Sur un téléphone où il n'a jamais été mis à jour, TURÂTH le dit à l'ouverture et mène à sa mise à jour gratuite dans le Play Store, au lieu de rester sur un écran d'attente.
 
+## Besoin d’aide ?
+
+- [Poser une question ou consulter les réponses](https://github.com/bayeousmane1/turath/discussions/categories/q-a) pour installer ou utiliser TURÂTH. Si une réponse résout le problème, marque-la comme solution pour les prochains lecteurs.
+- [Signaler un problème](https://github.com/bayeousmane1/turath/issues/new?template=bug.yml) en précisant l’appareil, les étapes et si la connexion était active.
+- [Proposer une amélioration](https://github.com/bayeousmane1/turath/discussions/categories/ideas) en décrivant ce que tu veux faire.
+
+Ces échanges sont publics. Garde tes sauvegardes, tes enregistrements et tes codes de séance privés.
+
 ## Pour aller plus loin
 
 - [TURÂTH sur iPhone et iPad : installation, ce qui marche, limites](docs/IPHONE.md)
