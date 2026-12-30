@@ -52,7 +52,8 @@ test('la mémoire ne garde que ce qui est sain',()=>{
   listes:[{nom:'  Trajet\u202e du   matin ',file:[{t:'s',s:67}]},{nom:'Trajet du matin',file:[{t:'s',s:1}]},{nom:'',file:[{t:'s',s:1}]},{nom:'Vide',file:[]}]},COMPTES);
  assert.deepEqual(m.file,[{t:'s',s:36,de:1,a:83},{t:'o',id:'a',p:'b'}]);
  assert.equal(m.i,1);assert.deepEqual(m.ou,{k:'o:a:b',n:0,ms:42000});
- assert.equal(m.voix,'w-dosary');assert.equal(m.repete,'file');assert.equal(m.veille,false);
+ assert.equal(m.voix,'w-dosary');assert.equal(m.repete,'file');assert.equal(m.veille,false);assert.deepEqual(m.vue,{t:1,ph:true,fr:true});
+ assert.deepEqual(C.memoire({vue:{t:3,ph:false,fr:'x'}},COMPTES).vue,{t:3,ph:false,fr:true});assert.equal(C.memoire({vue:{t:9}},COMPTES).vue.t,1);
  assert.deepEqual(m.listes,[{nom:'Trajet du matin',file:[{t:'s',s:67,de:1,a:30}]}]);
  const n=C.memoire({file:[{t:'s',s:36}],i:7,ou:{k:'s:2:1-286',n:3,ms:0},voix:'constructor',repete:'toujours'},COMPTES);
  assert.equal(n.i,0);assert.equal(n.ou,null,'un repère d’une autre piste est oublié');assert.equal(n.voix,'minshawi');assert.equal(n.repete,'non');assert.equal(n.veille,true);
@@ -446,6 +447,33 @@ test('changer de voix reprend le verset en cours dans la nouvelle voix',()=>{
  assert.equal(b.lecteur.etat(),'pause');
  b.lecteur.reprendre();
  assert.equal(b.audio.src,H+'Alafasy/mp3/036001.mp3');
+});
+
+test('le texte suit la voix : le vers, sa moitié, un vers redit, un silence',()=>{
+ const r=[[300,0,1],[1300,0,2],[2300,1,0],[4300,-1,0],[5300,0,1],[6300,0,2]];
+ assert.deepEqual(C.lieu(r,0),{l:-1,m:0,part:0});
+ assert.deepEqual(C.lieu(r,300),{l:0,m:1,part:0});
+ assert.deepEqual(C.lieu(r,1300),{l:0,m:2,part:.5},'la seconde moitié continue le même passage');
+ assert.deepEqual(C.lieu(r,3300),{l:1,m:0,part:.5});
+ assert.equal(C.lieu(r,4500).l,-1);
+ assert.deepEqual(C.lieu(r,7300,9300),{l:0,m:2,part:.5},'le dernier passage va jusqu’au bout du son');
+ assert.deepEqual(C.lieu([],500),{l:-1,m:0,part:0});
+ assert.deepEqual(['ا'.repeat(70),'ا'.repeat(71),'ا'.repeat(200),'ا'.repeat(361)].map(C.corpsDe),['g','m','p','x']);
+ assert.equal(C.corpsDe('اَ'.repeat(70)),'g','les voyelles ne rapetissent pas un verset court');
+});
+
+test('un appui sur le texte : un verset de la sourate, un instant du son',async()=>{
+ const b=banc({sons:{'o:a:x':'A'}});
+ b.lecteur.charger(file({t:'s',s:112},{t:'o',id:'a',p:'x'}));
+ b.lecteur.viser(3);
+ assert.ok(b.audio.src.endsWith('112003.mp3'));assert.equal(b.lecteur.position().n,3);
+ b.lecteur.viser(9);
+ assert.equal(b.lecteur.position().n,3,'au-delà de la sourate, rien ne bouge');
+ b.lecteur.jouer(1);await tic();b.audio.entendre(30);
+ b.lecteur.viser(12000);
+ assert.equal(b.audio.currentTime,12);assert.equal(b.lecteur.memoire.ou.ms,12000);
+ b.lecteur.pause();b.lecteur.viser(4000);
+ assert.equal(b.audio.currentTime,4);assert.notEqual(b.lecteur.etat(),'pause','un appui fait repartir la voix');
 });
 
 test('la file change sous le lecteur : il continue sa piste, ou prend la nouvelle',()=>{

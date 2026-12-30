@@ -20,7 +20,7 @@ def lire(nom):
 
 def app(s):
     assert 'const OeuvresMagasin=' in s and 'const LivresMagasin=' in s, "l'Écoute se pose après les Livres et les Œuvres"
-    return module(s, '\n'.join(lire(n).split('\nif(typeof module===')[0] for n in ('coeur.js', 'moteur.js', 'ui.js')))
+    return module(s, '\n'.join(lire(n).split('\nif(typeof module===')[0] for n in ('coeur.js', 'moteur.js', 'suivi.js', 'ui.js')))
 
 
 def coran(s):

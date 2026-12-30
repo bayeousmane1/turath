@@ -36,7 +36,9 @@ const SIGNES={
  avance:trait('<path d="M9.5 6l6 6-6 6"/>'),
  crayon:trait('<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5z"/><path d="M14 7l3 3"/>'),
  ecran:trait('<path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M17.7 6.3l-1.4 1.4M7.7 16.3l-1.4 1.4"/><circle cx="12" cy="12" r="3.5"/>'),
- garder:trait('<path d="M6.5 4.5h11v15l-5.5-3.5-5.5 3.5z"/>')
+ garder:trait('<path d="M6.5 4.5h11v15l-5.5-3.5-5.5 3.5z"/>'),
+ lettres:trait('<path d="M3.5 18.5l5-13 5 13M5.2 14h6.6M15.5 18.500l2.750-7 2.750 7M16.400 16.200h3.700"/>'),
+ suivre:trait('<path d="M4 6h10M4 11h16M4 16h16M4 21h8" stroke-opacity=".55"/><path d="M4 11h16" stroke-width="3"/>')
 };
 const signe=(nom,t=24)=>`<svg class="ec-s ec-s-${nom}" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true" ${SIGNES[nom]}</svg>`;
 const touche=(op,dedans,classe='',plus='')=>`<button type="button" data-ec="${op}"${classe?` class="${classe}"`:''}${plus}>${dedans}</button>`;
@@ -44,6 +46,7 @@ const dit=t=>` aria-label="${e(t)}"`;
 
 /* ---- Ce qui est lu une fois ---- */
 let sourates=null,comptes=null,juz=null,corps=null,son=null;
+let fil=null;  // le texte qui suit la voix, en grand écran
 let entendu=false,grand=false,edition=false,alerte='',horloge=0,repos=0,venu=false;
 let catalogue=[],connus=new Map,charges=false;
 let onglet='sourates',mots='',feuilleNom='';
@@ -75,6 +78,7 @@ function pret(){
  audio.preload='auto';
  son=EcouteMoteur.creer({audio,avance,son:blob,dire:nouvelles,garder:m=>{ecrire(m);if(son)signaler(true)},avis:prevenir,enLigne:()=>navigator.onLine!==false,silence});
  son.charger(C.memoire(lire(),comptes));
+ fil=EcouteSuivi.creer({son,corps:()=>corps,change:()=>{if(ecran().p==='ecoute')peindre(true)}});
 }
 /* Les sons qui sont sur l'appareil : les voix des œuvres, et les récitations jointes aux livres. */
 async function recenser(){
@@ -201,7 +205,7 @@ function vide(){
   <p class="ec-note">Au volant, prépare ta liste avant de partir.</p>
  </section>`;
 }
-function scene(){
+function scene(suit){
  return `<section class="ec-scene" id="ec-scene" aria-label="Lecture en cours">
   <div class="ec-haut">
    <p class="ec-heure" id="ec-heure"></p>
@@ -211,6 +215,7 @@ function scene(){
   <p class="ec-ar" id="ec-ar" lang="ar" dir="rtl"></p>
   <h2 class="ec-titre" id="ec-titre"></h2>
   <p class="ec-sous" id="ec-sous" role="status"></p>
+  ${suit?`<div class="ec-fil${fil.long?' ec-long':''}" id="ec-fil" role="region" aria-label="Le texte récité" tabindex="0">${fil.dedans()}</div>`:''}
   <div class="ec-avance" id="ec-avance" role="progressbar" aria-label="Avancement de la piste" aria-valuemin="0" aria-valuemax="100"><i></i></div>
   <p class="ec-alerte" id="ec-alerte" hidden></p>
   <div class="ec-touches">
@@ -226,6 +231,8 @@ function scene(){
    ${touche('feuille:sommeil',signe('lune',20)+'<span id="ec-dodo"></span>','ec-puce',' id="ec-b-dodo"')}
    ${touche('repete',signe('boucle',20)+'<span id="ec-repete"></span>','ec-puce',' id="ec-b-repete"')}
    ${touche('feuille:voix',signe('voix',20)+'<span id="ec-voix"></span>','ec-puce ec-seul-s')}
+   ${son.position()?.piste.t==='l'?'':`<a class="ec-puce ec-seul-s" href="#ecoute/grand" data-ec="suivre">${signe('suivre',20)}<span>Suivre le texte</span></a>`}
+   ${suit?touche('feuille:texte',signe('lettres',20)+'<span>Texte</span>','ec-puce ec-seul-g'):''}
    ${touche('veille',signe('ecran',20)+'<span>Écran allumé</span>','ec-puce ec-seul-g',' id="ec-b-veille"')}
   </div>
  </section>`;
@@ -259,15 +266,25 @@ let ditPage='';
 function peindre(tout){
  const z=page();
  if(!z)return;
- const m=son.memoire,forme=[m.file.map(C.cle).join(),m.i,edition,charges,m.listes.map(l=>l.nom+l.file.length).join(),son.etat()==='lecture',grand].join('|');
+ const m=son.memoire,suit=!!(grand&&m.veille&&m.file.length&&fil.a()),forme=[suit,m.file.map(C.cle).join(),m.i,edition,charges,m.listes.map(l=>l.nom+l.file.length).join(),!grand&&son.etat()==='lecture',grand].join('|');
  if(tout||forme!==ditPage){
   ditPage=forme;
   const y=scrollY;
-  z.className='t-page ec'+(grand?' ec-plein':'');
-  z.innerHTML=m.file.length?`<header class="ec-tete"><h1>Écoute &amp; Trajet</h1><a class="ec-rond" href="#ecoute/grand" data-ec="entrer"${dit('Grand écran, pour la voiture')}>${signe('grand',22)}</a></header>${scene()}${suite()}${listes()}`:vide()+listes();
+  z.className='t-page ec'+(grand?' ec-plein':'')+(suit?' ec-texte':'')+(suit&&fil.main?' ec-main':'');
+  z.innerHTML=m.file.length?`<header class="ec-tete"><h1>Écoute &amp; Trajet</h1><a class="ec-rond" href="#ecoute/grand" data-ec="entrer"${dit('Grand écran, pour la voiture')}>${signe('grand',22)}</a></header>${scene(suit)}${suite()}${listes()}`:vide()+listes();
   if(!tout)scrollTo(0,y);
+  reglerTexte();
+  if(suit)fil.poser($('#ec-fil'));
+  fil.battre(suit);
  }
  vivant();
+}
+/* La grandeur des lettres, et ce qui s'écrit sous chaque ligne : la phonétique, la traduction. */
+function reglerTexte(){
+ const z=page(),v=son.memoire.vue;
+ if(!z)return;
+ z.style.setProperty('--ec-t',String([.8,1,1.22,1.5][v.t]));
+ z.classList.toggle('ec-sans-ph',!v.ph);z.classList.toggle('ec-sans-fr',!v.fr);
 }
 /* Ce qui bouge sans que l'écran change de forme : le titre, le verset, l'avancée, les boutons. */
 function vivant(){
@@ -355,6 +372,12 @@ function feuilleSommeil(){
  ouvrir('sommeil','Minuterie de sommeil',`${choix('sommeil',[[0,'Pas de minuterie'],...C.DODO.map(n=>[n,'Dans '+n+' minutes']),['piste','À la fin de cette piste']],choisi)}
   <p class="ec-aide">${son.peutBaisser?'Le son baisse doucement pendant la dernière minute, puis s’arrête. À la reprise, tu retrouves l’endroit où il a commencé à baisser.':'À l’heure choisie, le son s’arrête. Sur cet appareil, une page ne peut pas baisser le volume petit à petit : à la reprise, tu retrouves l’endroit d’une minute plus tôt.'}</p>`);
 }
+function feuilleTexte(){
+ const v=son.memoire.vue,x=fil.plus,oui=(k,t)=>touche(`vue:${k}:${v[k]?0:1}`,`<span><strong>${t}</strong></span>${v[k]?signe('coche',20):''}`,'',` aria-pressed="${v[k]}"`);
+ ouvrir('texte','Le texte',`<h3>Grandeur</h3><div class="ec-tailles">${['Petites lettres','Lettres moyennes','Grandes lettres','Très grandes lettres'].map((t,n)=>touche('vue:t:'+n,'<span aria-hidden="true">A</span>','',` aria-pressed="${v.t===n}"`+dit(t))).join('')}</div>
+  ${x.ph||x.fr?`<h3>Sous chaque ligne</h3><div class="ec-choix">${x.ph?oui('ph','Phonétique'):''}${x.fr?oui('fr','Traduction'):''}</div>`:''}
+  <p class="ec-aide">Un appui sur une ligne y emmène la voix. « Écran allumé » montre ou cache le texte.</p>`);
+}
 /* La voix des sourates : on peut entendre chacune sur la sourate en cours. */
 function feuilleVoix(){
  const p=son.position(),x=p.piste?.t==='s'?p.verset:null;
@@ -436,8 +459,12 @@ const actes={
   son.regler({repete:r});
   notice({non:'Sans répétition : la lecture s’arrête à la fin de la liste.',file:'La liste reprendra à son début.',piste:'Cette piste sera répétée.'}[r]);
  },
- veille(){son.regler({veille:!son.memoire.veille});veiller();notice(son.memoire.veille?'L’écran reste allumé en grand écran.':'L’écran s’éteindra comme d’habitude : le son continue.')},
+ /* En grand écran, l'écran allumé montre le texte ; éteint, il ne reste que le titre et trois gros boutons. */
+ veille(){son.regler({veille:!son.memoire.veille});veiller();peindre(true);notice(son.memoire.veille?fil.a()?'L’écran reste allumé : le texte suit la voix.':'L’écran reste allumé en grand écran.':'L’écran s’éteindra comme d’habitude : le son continue.')},
  entrer(){venu=true},
+ suivre(){venu=true;if(!son.memoire.veille)son.regler({veille:true})},
+ ligne(_,k){fil.aller(+k)},
+ vue(_,k,n){son.regler({vue:{...son.memoire.vue,[k]:k==='t'?+n:n==='1'}});reglerTexte();feuilleTexte();fil.replacer()},
  sortir(){if(venu){venu=false;history.back()}else location.replace('#ecoute')},
  modifier(){edition=!edition;peindre()},
  monter(_,k){son.ajuster(C.deplacer(son.memoire,+k,-1))},
@@ -446,7 +473,7 @@ const actes={
  vider(){fermer();edition=false;alerte='';son.ajuster(C.vider(son.memoire));entendu=false;signaler();mini();peindre(true);notice('La liste est vide.')},
  feuille(_,nom,arg){
   if(nom==='ajout'){if(arg)onglet=arg;peindreAjout();if(onglet==='sons'&&!charges)recenser();return}
-  ({sommeil:feuilleSommeil,voix:feuilleVoix,garder:feuilleGarder,vider:feuilleVider,liste:()=>feuilleListe(+arg)})[nom]?.();
+  ({sommeil:feuilleSommeil,voix:feuilleVoix,texte:feuilleTexte,garder:feuilleGarder,vider:feuilleVider,liste:()=>feuilleListe(+arg)})[nom]?.();
  },
  fermer,
  onglet(_,nom){onglet=nom;mots='';peindreAjout();if(nom==='sons'&&!charges)recenser()},
@@ -480,7 +507,7 @@ document.addEventListener('click',ev=>{
  const [op,...suite]=b.dataset.ec.split(':');
  if(!actes[op])return;
  if(b.tagName==='BUTTON')ev.preventDefault();
- if(['basculer','precedent','suivant','aller','glisser'].includes(op))alerte='';
+ if(['basculer','precedent','suivant','aller','glisser','ligne'].includes(op))alerte='';
  actes[op](b,...suite);
 });
 
@@ -497,7 +524,7 @@ function mount(p,id){
  if(tait(p,id)&&['lecture','attente'].includes(son.etat()))son.pause();
  grand=p==='ecoute'&&id==='grand';
  document.body.classList.toggle('ec-grand',grand);
- if(p!=='ecoute'){venu=false;battre(false);reposer();edition=false;mini();veiller();return}
+ if(p!=='ecoute'){venu=false;battre(false);fil.battre(false);reposer();edition=false;mini();veiller();return}
  if(id&&id!=='grand')return entree(id,ecran().suite);
  peindre(true);battre(true);reposer();mini();veiller();
  if(!charges)recenser();

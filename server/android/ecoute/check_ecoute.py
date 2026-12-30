@@ -75,6 +75,19 @@ SEMER = """async ({son,livre})=>{
   s('fichiers').put({type:'audio/wav',octets:octets.buffer},[livre,'audio',0,0])});
  l.close()}"""
 
+# Une œuvre calée sur sa voix (texte inventé pour l'essai) : deux moitiés par vers, un silence, un vers redit, une partie qui commence.
+CALER = """async son=>{
+ const octets=Uint8Array.from(atob(son),c=>c.charCodeAt(0)),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',octets))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const o=await new Promise((ok,non)=>{const r=indexedDB.open('turath-oeuvres-1',1);r.onsuccess=()=>ok(r.result);r.onerror=()=>non(r.error)});
+ const vers=[['مشى الصباح على الطريق','وفتح الباب للضياء','mashâ ṣ-ṣabâḥu ʿalâ ṭ-ṭarîq','Le matin a marché sur la route et ouvert la porte à la lumière.'],['وقال للبيت الصغير','هذا نهار من رجاء','wa qâla li-l-bayti ṣ-ṣaghîr','Il a dit à la petite maison : voici un jour d’espoir.'],
+  ['فقام أهل الدار جمعا','إلى الحقول مع النداء','fa-qâma ahlu d-dâri jamʿan','Tous se sont levés vers les champs, à l’appel.']];
+ for(let i=0;i<30;i++)vers.push(['سطر رقمه '+(i+4),'تتمة السطر','saṭrun raqmuhu '+(i+4),'Ligne d’essai numéro '+(i+4)+'.']);
+ const t=o.transaction(['textes','sons'],'readwrite');
+ t.objectStore('textes').put({f:{schema:'turath-oeuvre-1',id:'essai-cale',maitre:'Auteur d’essai',titre:'La route du matin',arabe:'طريق الصباح',genre:'poeme',source:{texte:'Texte inventé pour l’essai'},statut:'a-relire',parties:[[0,'Ouverture'],[2,'Les champs']],vers,
+  pistes:[{id:'voix-c',nom:'Voix calée',duree:20000,type:'audio/wav',octets:octets.length,sha256:h,reperes:[[300,0,1],[1300,0,2],[2300,1,1],[3300,1,2],[4300,-1,0],[5300,0,1],[6300,0,2],[7300,2,1],[12000,30,0]]}]},notes:{},favoris:[],positions:{},voix:'',ouvert:0,place:0},'essai-cale');
+ t.objectStore('sons').put(new Blob([octets],{type:'audio/wav'}),h);
+ await new Promise((ok,non)=>{t.oncomplete=ok;t.onabort=()=>non(t.error)});o.close()}"""
+
 # Ce qui dépasse de l'écran, s'il y a lieu.
 DEBORDE = """()=>{const l=innerWidth;
  const o=[...document.querySelectorAll('#ec-page *,#ec-feuille *,#ec-mini *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>l+1});
@@ -439,26 +452,45 @@ def check_ecoute(browser, route, entry, width, height, capture):
     attendre("location.hash==='#ecoute/grand'&&document.body.classList.contains('ec-grand')")
     r = js("(()=>{const r=document.querySelector('#ec-scene').getBoundingClientRect();return [r.left,r.top,Math.round(r.width),Math.round(r.height),innerWidth,innerHeight]})()")
     assert r[:2] == [0, 0] and r[2:4] == r[4:], ('la scène prend tout l’écran', r)
-    gros = js("[...document.querySelectorAll('.ec-touches button')].map(b=>Math.round(b.getBoundingClientRect().width))")
-    assert min(gros) >= 72 and gros[1] >= 112, gros
+    gros = lambda: js("[...document.querySelectorAll('.ec-touches button')].map(b=>Math.round(b.getBoundingClientRect().width))")
+    tout_tient = lambda: js("""[...document.querySelectorAll('#ec-scene button:not(.ec-l)')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})""")
+    # Écran allumé : le texte prend la place, les boutons restent sous le pouce.
+    attendre("!!document.querySelector('.ec-texte #ec-fil .ec-l')")
+    assert min(gros()) >= 54 and gros()[1] >= 74, gros()
+    assert tout_tient(), 'tous les boutons tiennent dans l’écran, texte ouvert'
+    assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop()') == {'i': 0, 'op': 'ecran', 'veille': True}
     assert js("getComputedStyle(document.querySelector('.mobile-nav')).display") == 'none' or width > 900
     assert js("['.ec-pas','.ec-suite','.ec-tete'].every(s=>getComputedStyle(document.querySelector(s)).display==='none')")
     assert re.fullmatch(r'\d\d:\d\d', texte('#ec-heure')), texte('#ec-heure')
-    assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop()') == {'i': 0, 'op': 'ecran', 'veille': True}
-    visibles = js("""[...document.querySelectorAll('#ec-scene button')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})""")
-    assert visibles, 'tous les boutons tiennent dans l’écran'
-    tient('grand')
-    vue('grand')
-    # Au repos, tout se fait discret ; un appui rend la lumière.
+    tient('grand, texte')
+    # Au repos, les commandes se font discrètes et le texte reste clair ; un appui rend la lumière.
     js("document.body.classList.add('ec-repos')")
-    attendre("getComputedStyle(document.querySelector('#ec-titre')).opacity<.5")
-    if entier:
-        vue('grand-repos')
+    attendre("getComputedStyle(document.querySelector('#ec-titre')).opacity<.5&&getComputedStyle(document.querySelector('#ec-fil')).opacity==='1'")
+    # Écran éteint : la présentation simple, trois gros boutons et le titre.
     geste('veille')
     affiche('L’écran s’éteindra comme d’habitude : le son continue.', '#status')
     assert not js("document.body.classList.contains('ec-repos')"), 'un appui rend la lumière'
     assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop().veille') is False and garde()['veille'] is False
+    assert not js("!!document.querySelector('.ec-texte,#ec-fil')")
+    assert min(gros()) >= 72 and gros()[1] >= 112, gros()
+    assert tout_tient(), 'tous les boutons tiennent dans l’écran'
+    tient('grand')
+    vue('grand')
+    js("document.body.classList.add('ec-repos')")
+    attendre("getComputedStyle(document.querySelector('#ec-titre')).opacity<.5")
+    if entier:
+        vue('grand-repos')
+        # Le téléphone couché sur le tableau de bord.
+        p.set_viewport_size(dict(width=height, height=width))
+        attendre(f"innerWidth==={height}")
+        assert tout_tient(), 'couché, tout tient'
+        assert js("(()=>{const t=document.querySelector('#ec-titre').getBoundingClientRect(),b=document.querySelector('#ec-jouer').getBoundingClientRect();return t.right<=b.left})()"), 'le titre à gauche, les boutons à droite'
+        tient('grand couché')
+        vue('grand-couche')
+        p.set_viewport_size(dict(width=width, height=height))
+        attendre(f"innerWidth==={width}")
     geste('veille')
+    affiche('L’écran reste allumé : le texte suit la voix.', '#status')
     assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop().veille') is True
     geste('basculer')
     devient('pause')
@@ -466,16 +498,6 @@ def check_ecoute(browser, route, entry, width, height, capture):
     feuille()
     geste('fermer', '#ec-feuille')
     feuille(False)
-    if entier:
-        # Le téléphone couché sur le tableau de bord.
-        p.set_viewport_size(dict(width=height, height=width))
-        attendre(f"innerWidth==={height}")
-        assert js("""[...document.querySelectorAll('#ec-scene button')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})"""), 'couché, tout tient encore'
-        assert js("(()=>{const t=document.querySelector('#ec-titre').getBoundingClientRect(),b=document.querySelector('#ec-jouer').getBoundingClientRect();return t.right<=b.left})()"), 'le titre à gauche, les boutons à droite'
-        tient('grand couché')
-        vue('grand-couche')
-        p.set_viewport_size(dict(width=width, height=height))
-        attendre(f"innerWidth==={width}")
     geste('sortir')
     attendre("location.hash==='#ecoute'&&!document.body.classList.contains('ec-grand')")
     assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop().veille') is False, 'hors du grand écran, l’écran peut s’éteindre'
@@ -616,6 +638,113 @@ def check_ecoute(browser, route, entry, width, height, capture):
     affiche('Liste supprimée : Trajet du matin', '#status')
     attendre("!document.querySelector('.ec-rayon button')")
     assert garde()['listes'] == [] and len(garde()['file']) == 39
+
+    # ---- Écran allumé, le texte suit la voix : une khassaïde calée, puis des sourates dans la lecture du récitant ----
+    avant = garde()
+    js(CALER, base64.b64encode(silence(20000)).decode())
+    suivre = {'v': 1, 'i': 0, 'ou': None, 'voix': 'minshawi', 'repete': 'non', 'veille': True, 'listes': [],
+              'file': [{'t': 'o', 'id': 'essai-cale', 'p': 'voix-c'}, {'t': 's', 's': 112}, {'t': 's', 's': 1}, {'t': 's', 's': 2, 'de': 282, 'a': 283}, {'t': 'l', 'id': LIVRE}]}
+    js("m=>localStorage.setItem('turath.ecoute.1',JSON.stringify(m))", suivre)
+    p.reload()
+    attendre("document.querySelector('#ec-titre')?.textContent==='La route du matin'")
+    geste('suivre')
+    attendre("location.hash==='#ecoute/grand'&&document.querySelectorAll('.ec-texte #ec-fil .ec-l').length===33")
+    assert js("[...document.querySelectorAll('#ec-fil h3')].map(x=>x.textContent)") == ['Ouverture', 'Les champs']
+    assert not js("!!document.querySelector('.ec-ici')"), 'avant la voix, aucun vers ne s’allume'
+    temps = lambda: js("Math.max(0,...__sons.filter(a=>a.src.startsWith('blob:')).map(a=>a.currentTime))")
+    centre = """k=>{const z=document.querySelector('#ec-fil').getBoundingClientRect(),r=document.querySelector('#ec-l'+k).getBoundingClientRect();
+      return Math.abs((r.top+r.bottom)/2-(z.top+z.bottom)/2)<z.height*.12}"""
+    geste('basculer')
+    devient('lecture')
+    attendre("document.querySelector('.ec-ici')?.id==='ec-l0'&&document.querySelector('.ec-dit')?.textContent.startsWith('مشى')")
+    attendre("document.querySelector('.ec-dit')?.textContent.startsWith('وفتح')")
+    attendre("document.querySelector('.ec-ici')?.id==='ec-l1'")
+    attendre(f"({centre})(1)")
+    assert js("document.querySelectorAll('.ec-ici,[aria-current].ec-l').length") == 1
+    tient('texte d’une khassaïde')
+    vue('texte-khassaide')
+    # Un appui sur une ligne y emmène la voix ; un vers redit est pris à son passage suivant.
+    geste('ligne:2')
+    attendre("document.querySelector('.ec-ici')?.id==='ec-l2'")
+    assert 7 <= temps() < 9, temps()
+    # À la main, on lit plus loin sans être ramené aussitôt ; la voix, elle, continue.
+    p.locator('#ec-fil').evaluate("z=>{z.dispatchEvent(new WheelEvent('wheel'));z.scrollTo({top:z.scrollHeight,behavior:'instant'})}")
+    p.wait_for_timeout(600)
+    assert js("(()=>{const z=document.querySelector('#ec-fil');return z.scrollTop+z.clientHeight>z.scrollHeight-60})()"), 'la main garde le texte où elle l’a mis'
+    js('__plus+=7000')
+    attendre(f"({centre})(2)")
+    geste('ligne:20')
+    affiche('Ce vers n’est pas dit dans cette voix.', '#status')
+    # La grandeur des lettres, et ce qui s'écrit sous chaque ligne.
+    grandeur = lambda: js("parseFloat(getComputedStyle(document.querySelector('#ec-l2 .ec-l-t')).fontSize)")
+    avant_t = grandeur()
+    geste('feuille:texte')
+    feuille()
+    tient('réglages du texte', '#ec-feuille')
+    geste('vue:t:3', '#ec-feuille')
+    assert grandeur() > avant_t * 1.4 and garde()['vue']['t'] == 3, (avant_t, grandeur())
+    geste('vue:ph:0', '#ec-feuille')
+    assert js("getComputedStyle(document.querySelector('#ec-l2 em')).display") == 'none' and garde()['vue'] == {'t': 3, 'ph': False, 'fr': True}
+    geste('vue:t:1', '#ec-feuille')
+    geste('vue:ph:1', '#ec-feuille')
+    geste('fermer', '#ec-feuille')
+    feuille(False)
+    # Une sourate : la basmala, puis chaque verset avec son numéro et sa traduction ; la ligne claire est celle que dit le titre.
+    voix.son = silence(1500)
+    geste('suivant')
+    attendre("document.querySelector('#ec-titre').textContent!=='La route du matin'&&document.querySelectorAll('#ec-fil .ec-l').length===5")
+    assert js("[...document.querySelectorAll('#ec-fil .ec-l i')].map(x=>x.textContent)") == ['1', '2', '3', '4'] and js("document.querySelectorAll('#ec-fil small').length") == 4
+    attendre("document.querySelector('.ec-ici')?.id==='ec-l0'")
+    for n in (1, 2):
+        attendre(f"document.querySelector('.ec-ici i')?.textContent==='{n}'&&document.querySelector('#ec-sous').textContent.startsWith('Verset {n} / 4')")
+    vue('texte-sourate')
+    geste('ligne:4')
+    attendre("document.querySelector('.ec-ici i')?.textContent==='4'")
+    # La Fâtiha dans les deux lectures : le texte est celui du récitant choisi.
+    geste('suivant')
+    attendre("document.querySelectorAll('#ec-fil .ec-l').length===7")
+    geste('basculer')
+    devient('pause')
+    ligne4 = lambda: js("document.querySelector('#ec-l3 .ec-l-t')?.textContent.normalize('NFC')||''")
+    hafs = ligne4()
+    js("m=>localStorage.setItem('turath.ecoute.1',JSON.stringify({...JSON.parse(localStorage.getItem('turath.ecoute.1')),voix:'w-dosary'}))")
+    p.reload()
+    attendre("document.querySelectorAll('.ec-texte #ec-fil .ec-l').length===7")
+    warsh = ligne4()
+    assert '\u0670' in hafs.split()[0] and '\u0670' not in warsh.split()[0], ('mâliki en Hafs, maliki en Warsh', hafs, warsh)
+    tient('texte en Warsh')
+    # Un verset d'une page : écrit en entier, en lettres plus petites, et plus haut que l'écran il avance avec la voix.
+    voix.son = silence(9000)
+    geste('basculer')
+    devient('lecture')
+    geste('suivant')
+    attendre("document.querySelectorAll('#ec-fil .ec-l').length===2&&document.querySelector('.ec-ici')?.id==='ec-l0'")
+    assert js("document.querySelector('#ec-l0').dataset.t") == 'x' and len(js("document.querySelector('#ec-l0 .ec-l-t').textContent")) > 700
+    if js("document.querySelector('#ec-l0').offsetHeight>document.querySelector('#ec-fil').clientHeight"):
+        y = js("document.querySelector('#ec-fil').scrollTop")
+        attendre(f"document.querySelector('#ec-fil').scrollTop>{y}+20")
+    tient('verset long')
+    vue('texte-long')
+    if entier:
+        p.set_viewport_size(dict(width=height, height=width))
+        attendre(f"innerWidth==={height}")
+        assert tout_tient(), 'couché avec le texte, tout tient'
+        assert js("document.querySelector('#ec-fil').getBoundingClientRect().right<=document.querySelector('.ec-touches').getBoundingClientRect().left"), 'le texte à gauche, les boutons à droite'
+        tient('texte couché')
+        vue('texte-couche')
+        p.set_viewport_size(dict(width=width, height=height))
+        attendre(f"innerWidth==={width}")
+    # Une récitation jointe à un livre n'a pas de texte calé : la présentation simple, sans rien promettre.
+    geste('suivant')
+    attendre("!document.querySelector('.ec-texte')&&!!document.querySelector('.ec-plein')")
+    affiche('Carnet de route')
+    geste('sortir')
+    attendre("location.hash==='#ecoute'")
+    assert not js("!!document.querySelector('[data-ec=suivre]')"), 'rien à suivre pour ce son'
+    voix.son = silence(260)
+    js("m=>localStorage.setItem('turath.ecoute.1',JSON.stringify(m))", avant)
+    p.reload()
+    attendre("document.querySelectorAll('#ec-file li').length===39")
 
     # ---- Un son retiré de l'appareil : sa piste reste, grisée, et la lecture passe à la suivante ----
     js("""()=>new Promise((ok,non)=>{const r=indexedDB.open('turath-oeuvres-1');r.onsuccess=()=>{const t=r.result.transaction('sons','readwrite');t.objectStore('sons').clear();t.oncomplete=()=>{r.result.close();ok()};t.onabort=()=>non(t.error)};r.onerror=()=>non(r.error)})""")

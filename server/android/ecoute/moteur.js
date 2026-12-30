@@ -231,6 +231,16 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
   try{audio.currentTime=Math.max(0,Math.min(fin,audio.currentTime+sens*PAS))}catch{}
   noter();dire();
  }
+ /* Aller droit à un verset de la sourate, ou à un instant du son : un appui sur le texte. */
+ function viser(x){
+  const p=ici();
+  if(!p)return;
+  if(p.t==='s'){if(x>=0&&x<pas.length)lancer(m.i,{n:x,ms:0});return}
+  if(!charge||fini)return lancer(m.i,{n:0,ms:x});
+  try{audio.currentTime=x/1000}catch{}
+  noter(x);
+  if(voulu)dire();else reprendre();
+ }
  function regler(r){
   const voix=r.voix&&r.voix!==m.voix;
   m={...m,...r};garder(m);
@@ -254,7 +264,7 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
   if(lien){delier(lien);lien=''}
  }
  return {
-  etat,pause,reprendre,suivant,precedent,glisser,minuterie,regler,ajuster,amorcer,arreter,
+  etat,pause,reprendre,suivant,precedent,glisser,viser,minuterie,regler,ajuster,amorcer,arreter,
   basculer(){voulu?pause():reprendre()},
   jouer(i,ou){lancer(i,ou)},
   charger(mem){m=mem;preparer();dire()},
@@ -263,7 +273,7 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
    const p=ici();
    if(!p)return null;
    const d=audio.duration;
-   return {i:m.i,total:m.file.length,piste:p,n,pas:pas.length,verset:pas[n]||null,ms:charge&&p.t!=='s'?ms():p.t==='s'?0:m.ou?.k===C.cle(p)?m.ou.ms:0,duree:charge&&Number.isFinite(d)?Math.round(d*1000):0};
+   return {i:m.i,total:m.file.length,piste:p,n,pas:pas.length,verset:pas[n]||null,ms:charge&&p.t!=='s'?ms():p.t==='s'?0:m.ou?.k===C.cle(p)?m.ou.ms:0,au:charge?ms():0,duree:charge&&Number.isFinite(d)?Math.round(d*1000):0};
   },
   get memoire(){return m},get dodo(){return dodo},get cede(){return cede},get manque(){return manque},get peutBaisser(){return peutBaisser},
   fermer(){arreter();annuler(reveil);for(const f of vie)f()}

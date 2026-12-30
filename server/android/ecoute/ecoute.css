@@ -193,6 +193,47 @@ html.lv-zoom .ec-plein .ec-scene{zoom:calc(1 / var(--lv-zoom,1))}
 .ec-plein .ec-seul-g{display:inline-flex}
 body.ec-repos .ec-plein .ec-scene>*{opacity:.4;transition:opacity 1.2s}
 body.ec-repos .ec-plein .ec-scene>.ec-touches{opacity:.66}
+/* ---- Écran allumé : le texte suit la voix ---- */
+.ec-plein.ec-texte .ec-scene{--ec-c:clamp(54px,12vmin,84px);--ec-j:clamp(74px,17vmin,116px);grid-template-rows:auto auto minmax(0,1fr);grid-auto-rows:auto;align-content:stretch;gap:0;padding-top:calc(10px + env(safe-area-inset-top));background:radial-gradient(120% 56% at 50% -6%,#0e4a35 0,#052018 48%,#010805 100%)}
+.ec-texte .ec-scene :is(.ec-rang,.ec-ar){display:none}
+.ec-plein.ec-texte .ec-scene :is(.ec-titre,.ec-sous){max-width:calc(100% - 136px);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-plein.ec-texte .ec-scene .ec-titre{margin-top:4px;font-size:clamp(1.05rem,2.6vmin,1.35rem);line-height:1.35}
+.ec-plein.ec-texte .ec-sous{color:#d9e7de;font-size:clamp(.86rem,2.1vmin,1.02rem)}
+.ec-fil{position:relative;justify-self:stretch;min-height:0;margin:8px 0 2px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(#0000,#000 11%,#000 88%,#0000);mask-image:linear-gradient(#0000,#000 11%,#000 88%,#0000)}
+.ec-fil::-webkit-scrollbar{display:none}
+.ec-fil::before,.ec-fil::after{content:"";display:block;height:34vh}
+.ec-main .ec-fil::before{height:6vh}
+.ec-fil h3{margin:clamp(14px,3vmin,30px) 0 4px;color:#e7cf8f;font:650 .84rem/1.4 system-ui,sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.ec .ec-l{display:block;width:min(100%,1000px);margin:0 auto;padding:clamp(9px,1.9vmin,20px) 10px;border:0;border-radius:22px;background:none;color:#f3ead3;text-align:center;opacity:.55;transform:scale(.94);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+.ec .ec-l.ec-ici,.ec-main .ec-l{opacity:1;transform:none}
+.ec-long .ec-l{content-visibility:auto;contain-intrinsic-size:auto 170px}
+.ec-l-t{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.1em;font-family:'Noto Naskh Arabic',Amiri,'Traditional Arabic',serif;font-size:calc(var(--ec-t,1)*var(--ec-l,clamp(1.6rem,6.200vmin,3.200rem)));line-height:1.9;overflow-wrap:anywhere}
+.ec-l-t:not([lang]){font-family:var(--book);line-height:1.5}
+.ec-l-coran{display:block;font-family:TC,"Scheherazade New","Noto Naskh Arabic",serif;line-height:2.1;overflow-wrap:break-word}
+.ec-l-t b{font-weight:400;transition:opacity .25s}
+.ec-l[data-t=m]{--ec-l:clamp(1.45rem,5.3vmin,2.75rem)}
+.ec-l[data-t=p]{--ec-l:clamp(1.32rem,4.400vmin,2.300rem)}
+.ec-l[data-t=x]{--ec-l:clamp(1.24rem,3.700vmin,1.950rem)}
+.ec-ici .ec-l-t{color:#fbe3a0;text-shadow:0 0 34px #e7cf8f4d}
+.ec-ici:has(.ec-dit) b:not(.ec-dit){opacity:.62}
+.ec-l :is(em,small){display:block;margin:5px auto 0;max-width:46em;font:400 clamp(1rem,2.4vmin,1.28rem)/1.5 var(--book)}
+.ec-l em{color:#e7cf8f;font-style:italic}
+.ec-l small{color:#e2ece6}
+.ec-l i{display:inline-grid;place-items:center;min-width:34px;height:26px;margin-top:8px;padding:0 8px;border:1px solid #e7cf8f73;border-radius:99px;color:#e7cf8f;font:600 .8rem/1 system-ui,sans-serif}
+.ec-sans-ph .ec-l em,.ec-sans-fr .ec-l small{display:none}
+.ec-plein.ec-texte .ec-avance{width:min(100%,680px);height:5px;margin:8px 0 0}
+.ec-plein.ec-texte .ec-touches{margin-top:12px}
+.ec-plein.ec-texte .ec-reglages{flex-wrap:nowrap;gap:6px;margin-top:12px}
+.ec-plein.ec-texte .ec-puce{min-height:46px;padding:0 13px;font-size:.92rem}
+body.ec-repos .ec-plein.ec-texte .ec-scene>*{opacity:.34}
+body.ec-repos .ec-plein.ec-texte .ec-scene>.ec-fil{opacity:1}
+/* Sur un téléphone, les réglages tiennent sur une ligne : seul celui qui sert garde son nom. */
+@media(max-width:560px){.ec-plein.ec-texte .ec-puce:not([aria-pressed=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ec-plein.ec-texte .ec-puce{min-width:48px;justify-content:center}}
+.ec-tailles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ec-tailles button{display:grid;place-items:center;min-height:64px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font-family:var(--book);font-size:1rem}
+.ec-tailles button:nth-child(2){font-size:1.3rem}.ec-tailles button:nth-child(3){font-size:1.65rem}.ec-tailles button:nth-child(4){font-size:2.05rem}
+.ec-tailles button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+a.ec-puce{text-decoration:none}
 @media(orientation:landscape) and (max-height:540px){
  .ec-plein .ec-scene{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"rang touches" "ar touches" "titre touches" "sous touches" "avance touches" "alerte touches" "reglages reglages";column-gap:4vw;row-gap:.6vh;justify-items:start;padding-top:calc(58px + env(safe-area-inset-top));text-align:left}
  .ec-plein .ec-rang{grid-area:rang}
@@ -205,9 +246,17 @@ body.ec-repos .ec-plein .ec-scene>.ec-touches{opacity:.66}
  .ec-plein .ec-reglages{grid-area:reglages;justify-content:flex-start;margin-top:1vh}
  .ec-plein .ec-scene{--ec-c:clamp(70px,22vh,104px);--ec-j:clamp(104px,34vh,150px)}
  .ec-plein .ec-puce{min-height:46px}
+ .ec-plein.ec-texte .ec-scene{--ec-c:54px;--ec-j:78px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"titre titre" "sous sous" "fil touches" "avance reglages";justify-items:center;column-gap:16px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ .ec-plein.ec-texte .ec-fil{grid-area:fil;margin:4px 0}
+ .ec-plein.ec-texte .ec-touches{gap:8px}
+ .ec-plein.ec-texte .ec-reglages{justify-content:center;margin:0}
+ .ec-plein.ec-texte .ec-avance{align-self:center;margin:0}
+ .ec-plein.ec-texte .ec-alerte{grid-area:fil;align-self:end}
+ .ec-plein.ec-texte .ec-puce:not([aria-pressed=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .ec-fil::before,.ec-fil::after{height:24vh}
 }
 @media(max-width:380px){.ec:not(.ec-plein) .ec-cote{width:min(64px,25%)}.ec:not(.ec-plein) .ec-jouer{width:min(96px,36%)}.ec:not(.ec-plein) .ec-ar{font-size:2rem}.ec:not(.ec-plein) .ec-scene .ec-titre{font-size:1.45rem}}
-@media(prefers-reduced-motion:reduce){.ec-jouer::after,.ec-s-attente{animation:none!important}.ec-avance i,.ec-plein .ec-scene>*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.ec-jouer::after,.ec-s-attente{animation:none!important}.ec-avance i,.ec-l,.ec-l-t b,.ec-plein .ec-scene>*{transition:none!important}}
 html.lv-zoom :is(.ec-portes,.ec-rayon) strong{white-space:normal;overflow:visible}html.lv-zoom :is(.ec-portes,.ec-rayon) button{flex-wrap:wrap}html.lv-zoom :is(.ec-portes,.ec-rayon) span{flex:1 1 88px}
 html.lv-zoom .ec-rayon{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
 /* Affichage agrandi sur un téléphone, « Ajouter à l'écoute » : le nom de la sourate a toute la largeur ; en dessous, l'arabe et les deux boutons. */

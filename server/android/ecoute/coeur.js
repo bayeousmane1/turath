@@ -47,7 +47,7 @@ function passages(de,a,comptes){
 }
 
 /* ---- La mémoire : la file, où l'on en est, les réglages, les listes gardées ---- */
-function vide(){return {v:1,file:[],i:0,ou:null,voix:'minshawi',repete:'non',veille:true,listes:[]}}
+function vide(){return {v:1,file:[],i:0,ou:null,voix:'minshawi',repete:'non',veille:true,vue:{t:1,ph:true,fr:true},listes:[]}}
 function pistes(l,comptes,max=MAX){
  const out=[];
  for(const y of Array.isArray(l)?l:[]){const p=piste(y,comptes);if(p&&out.length<max)out.push(p)}
@@ -63,6 +63,7 @@ function memoire(x,comptes){
  if(R.gardable(x.voix))m.voix=x.voix;
  if(REPETE.includes(x.repete))m.repete=x.repete;
  m.veille=x.veille!==false;
+ if(x.vue&&typeof x.vue==='object')m.vue={t:entier(x.vue.t,0,3)?x.vue.t:1,ph:x.vue.ph!==false,fr:x.vue.fr!==false};
  for(const l of Array.isArray(x.listes)?x.listes:[]){
   const n=titre(l?.nom),f=pistes(l?.file,comptes);
   if(n&&f.length&&m.listes.length<LISTES&&!m.listes.some(y=>y.nom===n))m.listes.push({nom:n,file:f});
@@ -142,6 +143,23 @@ function reste(ms){
  return ms<=0?'':m<=1?'moins d’une minute':m+' min';
 }
 
-return {MAX,LISTES,FONDU,REPETE,DODO,adresse:R.adresse,piste,pistes,cle,entiere,suite,passages,vide,memoire,ajouter,oter,deplacer,vider,apres,suivante,precedente,mesure,garder,oublier,rouvrir,reunir,volume,mn,reste,titre};
+/* ---- Le texte qui suit la voix ---- */
+/* Où en est la voix dans une œuvre calée. Un repère dit : à cet instant commence ce vers (ou -1 : un silence, un chœur), et quelle moitié.
+   part : ce qui est déjà dit du passage, de 0 à 1, pour faire avancer un vers plus haut que l'écran. */
+function lieu(reperes,ms,duree=0){
+ let a=0,b=reperes.length;
+ while(a<b){const c=(a+b)>>1;if(reperes[c][0]<=ms)a=c+1;else b=c}
+ const i=a-1,r=reperes[i];
+ if(!r||r[1]<0)return {l:-1,m:0,part:0};
+ let d=i,f=i+1;
+ while(d&&reperes[d][2]===2&&reperes[d-1][1]===r[1])d--;
+ while(f<reperes.length&&reperes[f][1]===r[1]&&reperes[f][2]===2)f++;
+ const fin=reperes[f]?.[0]??Math.max(duree,ms),de=reperes[d][0];
+ return {l:r[1],m:r[2],part:fin>de?Math.min(1,(ms-de)/(fin-de)):0};
+}
+/* La grandeur des lettres selon la longueur : un verset court remplit l'écran, un long y tient. Les signes de voyelle ne comptent pas. */
+function corpsDe(t){const n=[...String(t).replace(/\p{M}/gu,'')].length;return n<=70?'g':n<=170?'m':n<=360?'p':'x'}
+
+return {MAX,LISTES,lieu,corpsDe,FONDU,REPETE,DODO,adresse:R.adresse,piste,pistes,cle,entiere,suite,passages,vide,memoire,ajouter,oter,deplacer,vider,apres,suivante,precedente,mesure,garder,oublier,rouvrir,reunir,volume,mn,reste,titre};
 })();
 if(typeof module==='object')module.exports=EcouteCoeur;
