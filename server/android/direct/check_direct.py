@@ -235,15 +235,78 @@ def check_direct(browser, route, entry, width, height, capture):
     assert js('__voix') == ['start'], js('__voix')
     expect(p.locator('.prayer-current')).to_have_count(0)
     js(f"souffler('{PASSAGE}',1)")
-    expect(p.locator('.prayer-current')).to_have_attribute('data-prayer-key', '2:255')
+    en_cours = p.locator('.prayer-current')
+    expect(en_cours).to_have_attribute('data-prayer-key', '2:255')
+    # Le verset se lit en lignes, coupées aux signes de pause du mushaf : le texte n'a pas changé d'un signe.
+    expect(en_cours.locator('.lp-l')).to_have_count(9)
+    assert js("document.querySelector('.prayer-current .q-ar').textContent===QuranData.text[261]")
+    # La ligne en cours est celle du dernier mot retrouvé (« … ما في السموت ») : deux lignes sont passées, six attendent.
+    ici = en_cours.locator('.lp-ici')
+    expect(ici).to_have_attribute('data-l', '2')
+    expect(en_cours.locator('.lp-lu')).to_have_count(2)
+    expect(en_cours.locator('.lp-suite')).to_have_count(6)
+    # Devant soi : la suite du verset, puis les versets suivants, marqués comme non reconnus ; rien n'y est allumé.
+    expect(p.locator('.prayer-next')).to_have_count(3)
+    expect(p.locator('.prayer-next .lp-ici, .prayer-next .lp-lu')).to_have_count(0)
+    expect(p.locator('.prayer-next .live-ref small').first).to_have_text('À venir · non reconnu')
+    patienter(p, "document.querySelector('#lp-flot').getAnimations().length===0")
+    cadre = js("""(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),i=r('.prayer-current .lp-ici'),a=r('.prayer-current .lp-lu:not(.lp-loin)'),
+      s=r('.prayer-current .lp-suite'),t=e=>parseFloat(getComputedStyle(document.querySelector(e)).fontSize);
+      return {haut:i.top/innerHeight,bas:i.bottom/innerHeight,avant:a.bottom<=i.top+1,apres:s.top>=i.bottom-1,grand:t('.prayer-current .lp-ici')/t('.prayer-current .lp-suite'),
+        large:document.querySelector('.live-shell').scrollWidth<=innerWidth+1}})()""")
+    # Elle se tient dans le haut de l'écran, en plus grand que le reste ; la ligne d'avant au-dessus, la suite dessous.
+    assert .1 < cadre['haut'] < .3 and cadre['bas'] < .62 and cadre['avant'] and cadre['apres'] and cadre['grand'] > 1.5 and cadre['large'], cadre
+    # La récitation continue : la ligne en cours avance avec les mots retrouvés, sans rien annoncer de plus.
+    js("souffler('وما في الارض من ذا الذي يشفع عنده',2)")
+    expect(ici).to_have_attribute('data-l', '3')
+    expect(en_cours).to_have_attribute('data-prayer-key', '2:255')
+    expect(p.locator('#lp-repere')).to_have_text('Al-Baqara · 2:255')
+    # L'écran est rendu au texte : plus de barre d'options, deux ronds dans le coin (les réglages, arrêter).
+    expect(p.locator('.live-reader-tools')).to_have_count(0)
+    coin = p.locator('.lp-coin')
+    assert coin.locator('button').evaluate_all("l=>l.filter(b=>b.offsetParent).map(b=>b.dataset.live+' '+b.getAttribute('aria-label'))") == [
+        'reglages Réglages et confidentialité', 'prayer-stop Arrêter l’écoute']
+    assert js("[...document.querySelectorAll('.lp-coin button')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.width>=43.5&&r.height>=43.5&&r.right<=innerWidth&&r.top>=0})")
+    patienter(p, "document.querySelector('#lp-flot').getAnimations().length===0")
     vue('priere')
-    p.locator('[data-live=prayer-stop]').click()
+    # Les options de lecture sont dans la feuille des réglages : chaque ligne garde son nom, seul son état change.
+    coin.locator('[data-live=reglages]').click()
+    lecture = feuille('reglages')
+    expect(lecture).to_be_visible()
+    expect(lecture.locator('[data-live=prayer]')).to_have_attribute('aria-pressed', 'true')
+    expect(lecture.locator('[data-live=prayer]')).to_have_text('Mode Prière')
+    expect(lecture.locator('[data-live=focus]')).to_have_attribute('aria-pressed', 'false')
+    langue = lecture.locator('[data-live=language]')
+    for dit, cache in (('Français seul', '.q-ar'), ('Arabe seul', '.live-fr'), ('Arabe + français', '')):
+        langue.click()
+        expect(lecture.locator('#live-language')).to_have_text(dit)
+        if cache:
+            expect(en_cours.locator(cache).first).to_be_hidden()
+    taille = lambda: js("parseFloat(document.querySelector('#lp-flot').style.getPropertyValue('--fit'))")
+    avant = taille()
+    lecture.get_by_label('Agrandir le texte').click()
+    assert taille() > avant, (avant, taille())
+    lecture.get_by_label('Réduire le texte').click()
+    assert taille() == avant, (avant, taille())
+    lisible(p, '#live-reglages', 'réglages en mode Prière')
+    vue('priere-reglages')
+    lecture.get_by_label('Fermer').click()
+    expect(lecture).to_be_hidden()
+    rendue()
+    expect(coque).to_have_class('live-shell live-active live-prayer')  # une feuille ouverte puis fermée n'arrête pas l'écoute
+    coin.locator('[data-live=prayer-stop]').click()
     expect(p.locator('#live-phase')).to_contain_text('Session terminée')
-    quitter = p.locator('.live-reader-tools [data-live=prayer]')
-    expect(quitter).to_have_text('Quitter Prière')
+    # Micro arrêté : le bouton pour reprendre est sous les yeux, le dernier repère reste dessous ; la croix quitte le mode Prière.
+    expect(en_cours).to_have_attribute('data-prayer-key', '2:255')
+    assert js("document.querySelector('.live-shell').scrollTop") == 0
+    quitter = coin.locator('[data-live=prayer]')
+    expect(quitter).to_be_visible()
+    expect(coin.locator('[data-live=prayer-stop]')).to_be_hidden()
+    expect(quitter).to_have_attribute('aria-label', 'Quitter le mode Prière')
     quitter.click()
     expect(coque).to_have_class('live-shell')  # ni garde, ni écoute, ni prière : les passages retrouvés
-    expect(quitter).to_have_text('Mode Prière')
+    expect(feuille('reglages').locator('[data-live=prayer]')).to_have_attribute('aria-pressed', 'false')
+    expect(coin).to_be_hidden()
     expect(p.locator('.dg-aura, #dg-indice, .dg-modes')).to_have_count(3)
     for cache in ('.dg-aura', '#dg-indice', '.dg-modes', '.t-signal'):
         expect(p.locator(cache)).to_be_hidden()
@@ -289,6 +352,15 @@ def check_direct(browser, route, entry, width, height, capture):
     expect(reglages).to_be_hidden()
     expect(coque).to_have_class('live-shell live-active')
     assert js('__voix') == ['start'], js('__voix')
+    # L'écoute ordinaire lit aussi ligne à ligne : la carte du verset en cours, puis la suite, sans barre d'options au-dessus.
+    carte = p.locator('#live-feed>.live-verse').first
+    expect(carte.locator('.lp-l')).to_have_count(9)
+    expect(carte.locator('.lp-ici')).to_have_attribute('data-l', '2')
+    assert js("document.querySelector('#live-feed>.live-verse .q-ar').textContent===QuranData.text[261]")
+    expect(p.locator('.live-upnext .live-up')).to_have_count(3)
+    expect(p.locator('.live-upnext .lp-ici, .live-upnext .lp-lu')).to_have_count(0)
+    assert js("[...document.querySelectorAll('.live-upnext .q-ar')].map(e=>e.textContent).join('|')===QuranData.text.slice(262,265).join('|')")
+    expect(p.locator('.live-reader-tools, .lp-coin button:visible, #lp-repere:visible')).to_have_count(0)
     vue('ecoute')
     js("casser('network')")  # l'écoute se coupe après un passage : on reste sur les passages, et la raison se lit sous le bouton
     expect(coque).to_have_class('live-shell')
@@ -349,13 +421,19 @@ def check_direct(browser, route, entry, width, height, capture):
     tv.click()
     p.locator('#live-mic').click()
     expect(coque).to_have_class('live-shell live-active live-reader-focus')
-    expect(p.locator('.live-reader-tools [data-live=focus]')).to_have_text('Quitter grand écran')
+    grand = feuille('reglages').locator('[data-live=focus]')
+    expect(grand).to_have_attribute('aria-pressed', 'true')
     js(f"souffler('{PASSAGE}',1)")
     expect(p.locator('.live-verse').first).to_contain_text('2:255')
     p.locator('#live-mic').click()
     expect(coque).to_have_class('live-shell live-reader-focus')  # les passages restent en grand après l'écoute
-    p.locator('.live-reader-tools [data-live=focus]').click()
+    # On en sort par l'interrupteur « Grand écran » des réglages : la feuille se referme sur le choix.
+    b_reglages.click()
+    expect(grand).to_have_text('Grand écran')
+    grand.click()
+    expect(feuille('reglages')).to_be_hidden()
     expect(coque).to_have_class('live-shell')
+    rendue()
 
     # ── Les trois thèmes de l'application ne changent pas la garde : le Direct garde sa nuit émeraude. ──
     js("location.hash='#quran';0")
