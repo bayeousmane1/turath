@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 ICI = Path(__file__).resolve().parent
-RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'qasaid', 'direct', 'seance', 'ecoute', 'douas', 'calendrier', 'priere', 'lecture', 'atelier']
+RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'qasaid', 'direct', 'pauses', 'seance', 'ecoute', 'douas', 'calendrier', 'priere', 'lecture', 'atelier']
 ESSAIS = ['wird/wird.test.cjs', 'edition/sauvegarde.test.cjs', 'edition/recherche.test.cjs', 'livres/livres.test.cjs',
           'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs',
           'oeuvres/oeuvres.test.cjs', 'oeuvres/texte.test.cjs', 'oeuvres/oreille.test.cjs', 'atelier/atelier.test.cjs', 'oeuvres/fiche.test.cjs', 'oeuvres/lot.test.cjs', 'oeuvres/panier.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs', 'dollu/dollu.test.cjs',
@@ -72,6 +72,8 @@ def main():
     if '--essais' in sys.argv:
         lancer('node', '--test', ICI / 'tafsir/tafsir.test.cjs', TAFSIR_DIST=str(racine / 'dist/tafsir'))
         lancer('node', '--test', *[ICI / x for x in ESSAIS], TZ='Europe/Paris')
+        # Le Direct ligne à ligne s'essaie sur les modules posés dans les sources (le garde-fou, l'adaptateur, le texte du Coran).
+        lancer('node', '--test', ICI / 'pauses/pauses.test.cjs', PAUSES_SOURCES=str(racine))
         # Le découpage du micro aux respirations s'essaie en Java, sans Android.
         with tempfile.TemporaryDirectory() as d:
             lancer('javac', '-nowarn', '-d', d, *[racine / x for x in ('AudioWindow.java', 'SuiviWindow.java', 'SuiviWindowTest.java')])

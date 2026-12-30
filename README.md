@@ -16,7 +16,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Apprentissage** | Apprendre un passage et le réciter au micro : les mots se révèlent au fil de la voix, l'application souffle quand on bloque, signale ce qui reste à vérifier et fait revenir chaque verset au bon jour. Hafs et Warsh. |
 | **Mushaf Warsh** | La version imprimée, page par page, avec chaque verset sous le doigt. Les livrets se téléchargent d'un appui, un par juz, et se lisent sans Internet. |
 | **Explication** | Un résumé croisé en français de seize commentaires classiques, verset par verset, avec leurs divergences. Tout le Coran est couvert (6 236 versets). |
-| **Direct intelligent** | Reconnaît une récitation au micro, sur l'appareil, et affiche le verset. Mode Prière en plein écran. Fonction expérimentale. |
+| **Direct intelligent** | Reconnaît une récitation au micro, sur l'appareil, et la suit ligne à ligne : le verset est coupé aux signes de pause du mushaf, la ligne en cours ressort, la suite attend. Mode Prière en plein écran. Fonction expérimentale. |
 | **Khatm Kamil** | Un Coran entier partagé dans une assemblée : un QR code, une part par personne, sans application ni compte pour les participants. Marche aussi sans Internet. |
 | **Qibla** | Boussole corrigée, cadran solaire et étoiles, carte et vue caméra. Fonctionne sans connexion et affiche sa précision réelle. |
 | **Wirds** | Catalogue par voie, lecture guidée, chapelet lumineux, reprise là où l'on s'était arrêté. Trois voies sont livrées avec l'application et se lisent sans connexion. |
@@ -76,6 +76,7 @@ TURÂTH demande Android 8 ou plus récent. L'application s'affiche grâce à un 
 - [Le site de TURÂTH : contenu, construction, mise en ligne](docs/SITE.md)
 - [Khatm Kamil : guide](docs/KAMIL.md) et [page des participants](https://bayeousmane1.github.io/turath/k/)
 - [Lecture du Coran : la page des versets](docs/LECTURE.md)
+- [Direct : la lecture ligne à ligne, le mode Prière, limites](docs/DIRECT.md)
 - [Écoute & Trajet : guide](docs/ECOUTE.md)
 - [Carnet de douas : guide, code et limites](docs/DOUAS.md)
 - [Heures de prière : conventions, réglage sur sa mosquée, rappels et limites](docs/PRIERES.md)
