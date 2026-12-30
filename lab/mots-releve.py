@@ -22,11 +22,56 @@ J = json.loads((ICI / 'outil/recitants/voix.json').read_text())
 VOIX = {v['id']: v for v in J['voix']}
 PREMIERES = ['minshawi', 'w-dosary', 'afasy', 'baset', 'husary', 'sudais', 'w-jazairi', 'shuraym', 'w-baset', 'baset-m', 'minshawi-m', 'hudhaify', 'muaiqly', 'ghamidi', 'dossary', 'shatri', 'rifai']
 PARTS = 3
-# Déjà mesurées, celles-ci se réécoutent : enregistrées très bas, elles ne s'entendaient qu'à moitié avant que le son ne soit remonté (decouper.remonter).
-ENCORE = ['juhany', 'jibreel', 'tunaiji', 'w-jazairi', 'alili', 'husary-e', 'husary-m']
+# Déjà mesurées, celles-ci se réécoutent. Al-Ajmi : l'édition d'avant avait des versets dans le fichier du voisin ; en voici deux autres du même récitant.
+ENCORE = ['ajmi', 'ajmi-b']
+# Des fichiers douteux : absents, ou qui disent un autre verset que leur numéro. On les écoute seuls, avec ceux des autres éditions du même récitant.
+AJMI = ['4:42-44', '5:113', '26:102', '31:19-28', '38:61', '38:64', '43:79', '50:23', '67:12', '69:18', '70:18-28', '73:14', '75:30']
+A_VOIR = {
+    'khalefa_al_tunaiji_64kbps': ['13:0-1', '14:0-1', '34:0', '34:47-50'],
+    'Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com': AJMI,
+    'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net': AJMI,
+    'ahmed_ibn_ali_al_ajamy_128kbps': AJMI,
+    'Muhammad_Ayyoub_64kbps': ['28:86-88'], 'Muhammad_Ayyoub_128kbps': ['28:86-88'], 'Muhammad_Ayyoub_32kbps': ['28:86-88'],
+    'Muhammad_AbdulKareem_128kbps': ['2:55-57', '26:199-201', '30:11-13'],
+    'Akram_AlAlaqimy_128kbps': ['62:4-6'],
+    'Ahmed_Neana_128kbps': ['18:61-64', '71:19-21'],
+    'Ali_Hajjaj_AlSuesy_128kbps': ['8:74-75', '39:36-38'],
+    'mahmoud_ali_al_banna_32kbps': ['12:63-68'],
+    'Fares_Abbad_64kbps': ['7:6-8'],
+    'Yaser_Salamah_128kbps': ['4:166-170'],
+    'warsh/warsh_yassin_al_jazaery_64kbps': ['4:11-17', '9:7-9', '12:100-111', '17:24-27', '21:57', '26:52', '27:35-39', '28:85', '55:62-63', '55:75', '56:68'],
+}
+
+
+def voir(modele):
+    son, out, rien = D.Oreille(modele), {}, []
+    for dossier, l in A_VOIR.items():
+        for x in l:
+            s, a = x.split(':')
+            a = [int(n) for n in a.split('-')]
+            for n in range(a[0], a[-1] + 1):
+                b = prendre(f"{J['sites']['ea']}{dossier}/{int(s):03}{n:03}.mp3")
+                if not b:
+                    rien.append(f'{dossier}/{s}:{n}')
+                    continue
+                f = Path('/tmp/voir.mp3')
+                f.write_bytes(b)
+                try:
+                    w = D.onde(f)
+                    codes, instants = D.lettres(son.ecouter(w))
+                    out[f'{dossier}/{s}:{n}'] = [round(len(w) / D.RATE, 2), *brut(codes, instants, D.energie(w))]
+                except (AssertionError, ValueError, IndexError) as e:
+                    rien.append(f'{dossier}/{s}:{n} {type(e).__name__}')
+    b = base64.b64encode(zlib.compress(json.dumps(out, separators=(',', ':')).encode(), 9)).decode()
+    for i in range(0, len(b), 12000):
+        print(f'@@voir {i // 12000}@{b[i:i + 12000]}')
+    print(f'@@voir fin@{len(b)}')
+    print('@@absents', json.dumps(rien))
 
 
 def lots():
+    if not ENCORE:
+        return ['voir 0 1']
     ids = ENCORE or [*PREMIERES, *(v for v in VOIX if v not in PREMIERES)]
     return [f'{v} {p} {PARTS}' for v in ids for p in range(PARTS)]
 
@@ -108,5 +153,7 @@ def main(id_, part, parts, modele):
 if __name__ == '__main__':
     if sys.argv[1] == 'lots':
         print(json.dumps(lots()))
+    elif sys.argv[1] == 'voir':
+        voir(sys.argv[4])
     else:
         main(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
