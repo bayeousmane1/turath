@@ -441,12 +441,15 @@ def cercle():
     print('PASS Tawfeex sans compte ni réseau : onglets, brouillon gardé, feuille d’entrée, écran tourné, retour pas à pas', flush=True)
 
 
+def arreter_le_moteur():
+    lignes = [l.split() for l in shell('ps', '-A', '-o', 'PID,NAME').splitlines() if 'sandboxed_process' in l]
+    assert lignes, 'Aucun moteur web en marche'
+    shell('su', '0', 'kill', '-9', *(l[0] for l in lignes))
+
+
 def moteur_arrete():
     """Quand la mémoire manque, Android arrête le moteur qui dessine les pages. TURÂTH reste ouvert, et la page revient seule là où l'on était."""
-    def arreter():
-        lignes = [l.split() for l in shell('ps', '-A', '-o', 'PID,NAME').splitlines() if 'sandboxed_process' in l]
-        assert lignes, 'Aucun moteur web en marche'
-        shell('su', '0', 'kill', '-9', *(l[0] for l in lignes))
+    arreter = arreter_le_moteur
 
     temps = []
 
@@ -477,40 +480,7 @@ def moteur_arrete():
     ouverture = attendre('Pour toi', 60, 'Tawfeex ne s’ouvre pas')
     au_premier_plan('CommunityActivity')
     arreter()
-    try:
-        reste('Pour toi', 'Tawfeex ne revient pas')
-    except AssertionError as e:
-        # Mesure : ce que l'écran contient, sans nom compris, puis ce que chaque geste y change.
-        def arbre(quand):
-            with suppress(Exception):
-                l = [(n.get('class', '').split('.')[-1], n.get('bounds'), ' | '.join(filter(None, dits(n)))[:60]) for n in ecran().iter('node')]
-                print('MESURE', quand, len(l), 'éléments', l[:14], flush=True)
-        arbre('tel quel')
-        capture('12-tel-quel')
-        shell('input', 'tap', 276, 165)
-        time.sleep(3)
-        arbre('après un appui sur Questions')
-        capture('12-questions')
-        shell('settings', 'put', 'system', 'user_rotation', '1')
-        time.sleep(4)
-        arbre('couché')
-        shell('settings', 'put', 'system', 'user_rotation', '0')
-        time.sleep(4)
-        arbre('redressé')
-        shell('input', 'keyevent', 'KEYCODE_HOME')
-        time.sleep(2)
-        shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
-        time.sleep(4)
-        arbre('sorti puis revenu')
-        print('MESURE moteurs', [l for l in shell('ps', '-A', '-o', 'PID,PPID,NAME').splitlines() if 'sandboxed' in l or 'turath' in l], flush=True)
-        journal = adb('logcat', '-d', '-t', '1500').decode(errors='replace').splitlines()
-        for ligne in [l for l in journal if re.search(r'chromium|cr_|WebView|turath|Accessib', l)][-60:]:
-            print('MESURE', ligne[:230], flush=True)
-        retour()
-        time.sleep(3)
-        arbre('après Retour')
-        capture('12-retour')
-        raise e
+    reste('Pour toi', 'Tawfeex ne revient pas')
     au_premier_plan('CommunityActivity')
     retour()
     au_premier_plan('MainActivity')
@@ -519,6 +489,44 @@ def moteur_arrete():
     capture('11-Moteur-reparti')
     print(f'Page revenue en {temps[0]:.0f} s, puis {temps[1]:.0f} s ; Tawfeex ouvert en {ouverture:.0f} s, revenu en {temps[2]:.0f} s', flush=True)
     print('PASS moteur web arrêté par Android : la page revient où l’on était, ouverte, en arrière-plan et derrière Tawfeex', flush=True)
+
+
+def moteur_souvent():
+    """Dix fois de suite, à la demande : une page qui ne revient que de temps en temps ne se voit pas en un seul essai."""
+    couper()
+    venus, manques = [], []
+    for tour in range(10):
+        revenir()
+        toucher('Accueil')
+        time.sleep(31)
+        toucher('Tawfeex')
+        attendre('Pour toi', 60, 'Tawfeex ne s’ouvre pas')
+        arreter_le_moteur()
+        try:
+            venus.append(attendre('Pour toi', 25, 'Tawfeex ne revient pas'))
+        except AssertionError:
+            manques.append(tour + 1)
+            noeuds = [(n.get('class', '').split('.')[-1], n.get('bounds'), ' | '.join(filter(None, dits(n)))[:50]) for n in ecran().iter('node')]
+            print('Tour', tour + 1, ':', len(noeuds), 'éléments à l’écran', noeuds[:12], flush=True)
+            capture(f'12-Tour-{tour + 1}')
+            # Ce que fait la page quand on la touche, puis quand on la quitte et qu'on y revient.
+            shell('input', 'tap', '276', '165')
+            time.sleep(3)
+            capture(f'12-Tour-{tour + 1}-touche')
+            print('  touchée :', chercher('Pour toi', essais=1), flush=True)
+            shell('input', 'keyevent', 'KEYCODE_HOME')
+            time.sleep(2)
+            shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
+            time.sleep(4)
+            print('  quittée puis reprise :', chercher('Pour toi', essais=1), flush=True)
+            for ligne in [l for l in adb('logcat', '-d', '-t', '2500').decode(errors='replace').splitlines() if re.search(r'chromium|cr_|WebView|RenderProc|ccessib', l)][-40:]:
+                print('  ', ligne[:210], flush=True)
+        retour()
+        au_premier_plan('MainActivity')
+        assert accueil(12), 'Derrière Tawfeex, la page ne revient pas'
+    print('Tawfeex revenu', len(venus), 'fois sur 10, en', ' '.join(f'{v:.0f}' for v in venus), 's', flush=True)
+    assert not manques, f'Tawfeex n’est pas revenu aux tours {manques}'
+    print('PASS dix arrêts du moteur web : Tawfeex revient dix fois', flush=True)
 
 
 def exemples():
@@ -741,8 +749,9 @@ try:
     retrouver()
     tous = (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, moteur_arrete, exemples, sans_panne, grands_caracteres, tailles, sans_panne)
     voulus = os.environ.get('PASSAGES', '').split()
-    assert set(voulus) <= {faire.__name__ for faire in tous}, voulus
-    for faire in tous:
+    a_la_demande = (moteur_souvent,)
+    assert set(voulus) <= {faire.__name__ for faire in tous + a_la_demande}, voulus
+    for faire in (tous + a_la_demande if voulus else tous):
         if not voulus or faire.__name__ in voulus:
             passage(faire)
     assert not rates, ' ; '.join(rates)
