@@ -104,7 +104,7 @@ function nommer(x){
  if(c)return {titre:c.titre,arabe:c.arabe,sous:c.sous,duree:c.duree};
  return {titre:x.t==='o'?'Khassaïde ou œuvre':'Récitation d’un livre',arabe:'',sous:charges?'Ce son n’est plus sur l’appareil':'…',absent:charges};
 }
-const voixCourte=()=>C.VOIX[son.memoire.voix][0];
+const voixCourte=()=>Recitants.titre(Recitants.sure(son.memoire.voix));
 /* La ligne qui change pendant la lecture : le verset, ou le temps. */
 function enCours(p){
  const x=p.piste,v=p.verset;
@@ -126,6 +126,7 @@ const MOTS={
  fin:'La liste est terminée.',
  reseau:'Le réseau manque : la lecture est en pause. Touche Écouter quand il revient.',
  absent:'Un son n’est plus sur l’appareil : piste passée.',
+ voix:'Cette voix n’a pas encore cette sourate : piste passée.',
  illisible:'Un son ne se lit pas sur cet appareil : piste passée.',
  geste:'Touche Écouter pour lancer le son.',
  sommeil:'Minuterie : la lecture s’est arrêtée.'
@@ -354,11 +355,10 @@ function feuilleSommeil(){
  ouvrir('sommeil','Minuterie de sommeil',`${choix('sommeil',[[0,'Pas de minuterie'],...C.DODO.map(n=>[n,'Dans '+n+' minutes']),['piste','À la fin de cette piste']],choisi)}
   <p class="ec-aide">${son.peutBaisser?'Le son baisse doucement pendant la dernière minute, puis s’arrête. À la reprise, tu retrouves l’endroit où il a commencé à baisser.':'À l’heure choisie, le son s’arrête. Sur cet appareil, une page ne peut pas baisser le volume petit à petit : à la reprise, tu retrouves l’endroit d’une minute plus tôt.'}</p>`);
 }
+/* La voix des sourates : on peut entendre chacune sur la sourate en cours. */
 function feuilleVoix(){
- const v=son.memoire.voix,groupe=w=>Object.entries(C.VOIX).filter(([id])=>C.warsh(id)===w).map(([id,[nom]])=>[id,nom]);
- ouvrir('voix','Voix des sourates',`<h3>Lecture de Hafs</h3>${choix('voix',groupe(false),v)}
-  <h3>Lecture de Warsh</h3>${choix('voix',groupe(true),v)}
-  <p class="ec-aide">Les sourates s’écoutent avec Internet, un verset après l’autre. Le son n’est pas gardé sur l’appareil.</p>`);
+ const p=son.position(),x=p.piste?.t==='s'?p.verset:null;
+ RecitantsFeuille.choisir({valeur:Recitants.sure(son.memoire.voix),verset:x&&[x.s,x.a],sourate:x?.s,ok:id=>{son.regler({voix:id});notice('Voix : '+voixCourte());if(ecran().p==='ecoute')peindre()}});
 }
 /* Combien de fois une piste est déjà dans la file : le « + » devient une coche. */
 const dans=x=>{const k=C.cle(x);return son.memoire.file.filter(y=>C.cle(y)===k).length};
@@ -459,7 +459,6 @@ const actes={
   notice(x==='piste'?'La lecture s’arrêtera à la fin de cette piste.':+x?`La lecture s’arrêtera dans ${x} minutes.`:'Minuterie annulée.');
   if(ecran().p==='ecoute')vivant();
  },
- voix(_,id){son.regler({voix:id});fermer();notice('Voix : '+voixCourte())},
  garder(){
   const n=C.titre($('#ec-nom')?.value||'');
   if(!n){notice('Donne un nom à la liste.');$('#ec-nom')?.focus();return}
@@ -522,5 +521,7 @@ const garde={
  rendre(x){pret();son.ajuster(C.reunir(son.memoire,x,comptes))}
 };
 ajouter('ecoute',{nom:'Écoute & Trajet',page:()=>'<section class="t-page ec" id="ec-page"></section>',mount,avant:async()=>{pret()},accueil,cherche,garde});
-return {ouvert:()=>!!son&&entendu};
+/* Depuis la page des récitants : cette voix pour les sourates, puis l'écran. */
+function voix(id){pret();son.regler({voix:id});notice('Voix : '+voixCourte());location.hash='#ecoute'}
+return {voix,ouvert:()=>!!son&&entendu};
 })();

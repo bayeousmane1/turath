@@ -1,0 +1,32 @@
+/* Les récitants : une liste, des adresses que l'application laisse passer, et le catalogue de TURÂTH remis au propre. */
+const test=require('node:test'),a=require('node:assert/strict'),R=require('./voix.js'),D=require('./voix.json');
+const L=x=>({id:'husary',nom:'Un récitant',lecture:'h',depot:'turath-coran-audio',sourates:Array.from({length:114},(_,i)=>i+1),...x});
+test('les voix connues : un nom, une lecture, une adresse par verset',()=>{
+ a.equal(new Set(D.voix.map(v=>v.id)).size,D.voix.length);a.equal(new Set(D.voix.map(v=>v.ou+v.dossier)).size,D.voix.length);
+ for(const v of D.voix){
+  a.match(v.id,/^[a-z][a-z0-9-]{1,30}$/);a.ok(!v.id.startsWith('t-')&&!v.id.startsWith('local-'),v.id);a.equal(v.lecture==='w',v.id.startsWith('w-'),v.id);
+  a.ok(v.nom&&v.court&&v.court.length<=22,v.id);a.ok(Object.hasOwn(R.MANIERES,v.maniere)&&Object.hasOwn(R.LECTURES,v.lecture),v.id);
+  a.equal(R.adresse(v.id,36,1),D.sites[v.ou]+v.dossier+'/036001.mp3');a.ok(R.a(v.id,114));
+ }
+ a.equal(R.adresse('minshawi',2,255),'https://verses.quran.foundation/Minshawi/Murattal/mp3/002255.mp3');
+ a.equal(R.adresse('w-dosary',36,1),'https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/036001.mp3');
+ for(const [v,s,n] of [['inconnue',1,1],['afasy',0,1],['afasy',115,1],['afasy',1,0],['afasy',2,287],['constructor',1,1],[null,1,1]])a.equal(R.adresse(v,s,n),'');
+ for(const k of ['h','w'])a.equal(R.de(R.DEFAUT[k]).lecture,k);
+ a.equal(R.titre('baset-m'),'Abdul Basit Abdus-Samad · Mujawwad');a.equal(R.titre('w-dosary'),'Ibrahim ad-Dosary · Warsh');a.equal(R.titre('minshawi'),'Muhammad Siddiq al-Minshawi');
+});
+test('le catalogue de TURÂTH : ce qui est propre entre, le reste est écarté',()=>{
+ const c={v:1,du:'2026-12-30T10:00:00Z',voix:[L(),L({id:'warsh-1',lecture:'w',nom:'  Une\u202e voix\n de Warsh ',court:'Voix W',maniere:'mujawwad',sourates:[36,1,36,400,'2',114],depot:'turath-coran-audio-2'}),
+  L(),L({id:'../x'}),L({id:'A'}),L({id:'x',depot:'autre'}),L({id:'y',depot:'turath-coran-audio-41'}),L({id:'z',lecture:'q'}),L({id:'v',nom:' '}),L({id:'u',sourates:[]}),null,'x']};
+ a.equal(R.recevoir(c),true);a.equal(R.recevoir(c),false,'le même catalogue ne change rien');
+ a.deepEqual(R.toutes().filter(v=>v.turath).map(v=>v.id),['t-husary','t-warsh-1']);
+ const w=R.de('t-warsh-1');a.equal(w.nom,'Une voix de Warsh');a.equal(w.court,'Voix W');a.deepEqual([...w.sourates],[1,36,114]);a.equal(R.manque(w),'3 sourates');a.equal(R.manque(R.de('t-husary')),'');
+ a.equal(R.adresse('t-warsh-1',36,83),'https://bayeousmane1.github.io/turath-coran-audio-2/warsh-1/036083.mp3');a.equal(R.adresse('t-warsh-1',2,1),'','une sourate que la voix n’a pas');
+ a.equal(R.adresse('t-husary',2,286),'https://bayeousmane1.github.io/turath-coran-audio/husary/002286.mp3');
+ a.equal(R.recevoir({...c,du:'2026-12-29T10:00:00Z',voix:[]}),false,'un catalogue plus ancien ne compte pas');a.ok(R.de('t-husary'));
+ for(const x of [null,{},{v:2,du:'2027',voix:[]},{v:1,du:3,voix:[]},{v:1,du:'2027',voix:{}}])a.equal(R.recevoir(x),false);
+});
+test('une voix retirée laisse la place à celle de départ, dans la même lecture, sans effacer le choix',()=>{
+ a.equal(R.recevoir({v:1,du:'2026-12-31T10:00:00Z',voix:[L()]}),true);
+ a.equal(R.sure('t-warsh-1','w'),'w-dosary');a.equal(R.sure('t-husary'),'t-husary');a.equal(R.sure('t-husary','w'),'w-dosary');a.equal(R.sure('constructor'),'minshawi');
+ a.ok(R.gardable('t-warsh-1'));a.ok(R.gardable('baset-m'));for(const x of ['constructor','t-',"t-x'",'local-1',null,3])a.ok(!R.gardable(x),String(x));
+});

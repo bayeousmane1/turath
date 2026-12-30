@@ -89,7 +89,7 @@ def check_feuilles(page,entry,width):
         feuille('Aa','#q-modal',toucher('.ql-outils [data-q=prefs]'),z)
         feuille('écoute','#q-modal',toucher('.ql-outils [data-q=ecoute]'),z)
         feuille('fiche de la sourate','#q-modal',toucher('.q-reader-title'),z)
-        feuille('choix du récitant','#q-modal',recitant,z,'#q-modal [data-q=choose-reciter]')
+        feuille('choix du récitant','#rc-feuille',recitant,z,'#rc-feuille .rc-prendre')
         feuille('note','#q-modal',toucher('.q-verse.q-current [data-q=note]'),z)
         page.evaluate("location.hash='#qibla'")
         feuille('ville de la Qibla','.qb-sheet',lambda:page.locator('.qb').get_by_role('button',name='Choisir une ville').click(),z)

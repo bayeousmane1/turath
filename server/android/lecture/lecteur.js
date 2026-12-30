@@ -10,8 +10,16 @@ const TRAITS={bas:'M6 9l6 6 6-6',haut:'M6 15l6-6 6 6',gauche:'M15 5l-7 7 7 7',dr
 const chevron=(sens,taille=18)=>`<svg class="ql-chevron" width="${taille}" height="${taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TRAITS[sens]}"/></svg>`;
 const choix=(k,liste)=>`<div class="ql-choix" role="group">${liste.map(([x,t,dit])=>`<button type="button" data-q="pref" data-k="${k}" data-v="${x}" aria-pressed="${String(state.prefs[k])===String(x)}"${dit?` aria-label="${dit}"`:''}>${t}</button>`).join('')}</div>`;
 /* Dans le lecteur réduit, la place est comptée : le récitant y porte son nom d'usage. */
-const COURT={afasy:'Alafasy',baset:'Abdul Basit'};
-function voix(){const r=state.prefs.reciter;return r?COURT[r]||reciterName().split(' · ')[0]:'Récitant à choisir'}
+function voix(){const r=state.prefs.reciter;return r?Recitants.court(Recitants.gardable(r)?Recitants.sure(r):r)||reciterName().split(' · ')[0]:'Récitant à choisir'}
+/* La voix choisie : la lecture reprend avec elle là où l'on était. Une voix de Warsh s'écoute à part : le texte de cette page suit Hafs. */
+async function prendreVoix(id){
+ if(Recitants.de(id)?.lecture==='w')return ctx.ecouter(id);
+ if(!Recitants.de(id)&&!localVoices.some(r=>r.id===id))return;
+ const was=playing&&!audio.paused;if(id!==state.prefs.reciter)stopAudio();state.prefs.reciter=id;save();$('#q-modal')?.close();
+ if(!reader){location.hash='#quran/'+state.last;return}
+ const suite=aLire;aLire=0;paintReader();if(was||suite)await play(suite||selected);
+}
+function voixEnLigne(){const z=$('#q-voix-en-ligne');if(z)z.innerHTML=ctx.voix.liste('h',state.prefs.reciter)+`<h2>Lecture de Warsh</h2><p class="q-note">Ces voix s’écoutent dans Écoute & Trajet et dans l’Apprentissage. Le texte de « Lire » suit la lecture de Hafs.</p>`+ctx.voix.liste('w','')}
 /* « Juz 1 · Hizb 1 · Page 1 » : si la ligne doit se couper, c'est entre deux repères, jamais entre un mot et son nombre. */
 function repereDe(i){const c=getCorpus();return LC.repere(c.division('juz',i),c.division('quarters',i),c.division('pages',i)).replace(/([a-z]) (\d)/g,'$1\u00a0$2')}
 function situer(i){const r=$('#q-repere');if(r)r.textContent=repereDe(i)}
@@ -151,10 +159,9 @@ function info(){
 }
 //---
 function reciterModal(){
- dialogType='reciter';
- showModal('Choisir le récitant',`<div class="ql-feuille">${[...Q.reciters,...localVoices].map(r=>`<div class="q-voice-row"><div><strong>${esc(r.name)}</strong><small>${r.path?'En ligne · Quran Foundation':'Sur l’appareil · '+esc(r.source||'')}</small></div>${button('choose-reciter',state.prefs.reciter===r.id?'Choisi':'Choisir',`data-reciter="${esc(r.id)}" aria-pressed="${state.prefs.reciter===r.id}"`)}</div>`).join('')}`
-  +`<p class="q-note">Les voix en ligne viennent de Quran Foundation, à la demande : ton adresse IP est visible de ce service. TURÂTH ne garde aucun son reçu.</p>`
-  +`<a class="ql-ligne" href="#quran/collection"><span><b>Ajouter mes propres récitations</b></span>${chevron('droite')}</a></div>`);
+ const v=vAt(aLire||playing||selected);if($('#q-modal')?.open)$('#q-modal').close();
+ ctx.voix.choisir({valeur:state.prefs.reciter,lecture:'h',verset:[v.s,v.a],sourate:v.s,locales:localVoices.map(r=>({id:r.id,nom:r.name,sous:r.keys.length+' verset(s) · '+(r.source||'')})),ok:prendreVoix,
+  pied:`<a class="rc-lien" href="#quran/collection"><span>Ajouter mes propres récitations</span>${chevron('droite')}</a>`});
 }
 //---
 function setPref(k,val){

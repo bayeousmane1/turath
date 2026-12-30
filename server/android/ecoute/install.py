@@ -10,8 +10,6 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from pose import module, once  # noqa: E402
-# Les deux sites des récitants : ceux que la politique de la page et l'application Android laissent déjà passer (apprendre/install.py).
-HAFS, WARSH = 'https://verses.quran.foundation/', 'https://everyayah.com/data/warsh/'
 JAVA = ('EcouteService.java', 'EcoutePont.java', 'EcouteRegles.java')
 ECRAN = 'u.startsWith(ORIGIN+"/assets/www/index.html#qasaid/"));'
 
@@ -22,7 +20,7 @@ def lire(nom):
 
 def app(s):
     assert 'const OeuvresMagasin=' in s and 'const LivresMagasin=' in s, "l'Écoute se pose après les Livres et les Œuvres"
-    return module(s, '\n'.join(lire(n).split('\nif(typeof module===')[0] for n in ('coeur.js', 'moteur.js', 'ui.js')), HAFS, WARSH)
+    return module(s, '\n'.join(lire(n).split('\nif(typeof module===')[0] for n in ('coeur.js', 'moteur.js', 'ui.js')))
 
 
 def coran(s):

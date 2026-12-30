@@ -4,7 +4,7 @@
    Tout ce qui vient du dehors (horloge, minuteurs, sons gardés) est donné à la création : le lecteur s'essaie sans navigateur. */
 const EcouteMoteur=(()=>{
 'use strict';
-const C=typeof module==='object'?require('./coeur.js'):EcouteCoeur;
+const C=typeof module==='object'?require('./coeur.js'):EcouteCoeur,R=typeof module==='object'?require('../recitants/voix.js'):Recitants;
 const ATTENTES=[1500,3000,6000,12000,20000];  // entre deux essais quand un verset n'arrive pas
 const PATIENCE=180000;                         // sans réseau depuis trois minutes : on se met en pause
 const FIGE=15000;                              // un chargement muet depuis quinze secondes compte comme un échec
@@ -57,7 +57,8 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
   surveiller();
   jouerSon();
  }
- const verset=()=>{const x=pas[n];poser(C.adresse(m.voix,x.s,x.a),0)};
+ /* La voix choisie, ou celle de départ si elle n'est plus en ligne. Une voix de TURÂTH peut ne pas avoir cette sourate : la piste est passée, et on le dit. */
+ const verset=()=>{const x=pas[n],u=C.adresse(R.sure(m.voix),x.s,x.a);if(u)return poser(u,0);if(x.b&&n+1<pas.length){n++;return verset()}passer('voix')};
  /* Un chargement qui ne dit rien, ni son ni erreur, finit par compter comme un échec. */
  function surveiller(){
   annuler(garde);
@@ -137,7 +138,7 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
   let x=null;
   if(p?.t==='s'&&n+1<pas.length)x=pas[n+1];
   else{const k=C.apres(m),q=k>=0&&k!==m.i?m.file[k]:null;if(q?.t==='s')x=C.suite(q)[0]}
-  const u=x?C.adresse(m.voix,x.s,x.a):'';
+  const u=x?C.adresse(R.sure(m.voix),x.s,x.a):'';
   if(u&&avance.src!==u){avance.src=u;avance.load?.()}
  }
 

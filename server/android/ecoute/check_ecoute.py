@@ -9,6 +9,7 @@ import struct
 from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
 
 HAFS, WARSH = 'https://verses.quran.foundation/', 'https://everyayah.com/data/warsh/'
+SITES = re.compile(r'^https://(verses\.quran\.foundation|everyayah\.com|bayeousmane1\.github\.io/turath-coran-audio)/')
 MINSHAWI, DOSARY = HAFS + 'Minshawi/Murattal/mp3/', WARSH + 'warsh_ibrahim_aldosary_128kbps/'
 LIVRE = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed'
 
@@ -27,6 +28,8 @@ class Recitants:
 
     def repondre(self, r):
         u = r.request.url
+        if u.endswith('/catalogue.json'):       # aucune voix de TURÂTH n'est encore publiée (recitants/check_recitants.py joue les autres cas)
+            return r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, json={'v': 1, 'du': '', 'voix': []})
         self.demandes.append(u)
         if self.muet:
             return self.retenues.append(r)
@@ -90,7 +93,7 @@ def check_ecoute(browser, route, entry, width, height, capture):
     p.on('pageerror', lambda e: erreurs.append(str(e)))
     p.on('console', lambda m: erreurs.append(m.text[:200]) if m.type == 'error' and 'ERR_INTERNET_DISCONNECTED' not in m.text and '404' not in m.text else None)
     p.route('**/*', route)
-    p.route(re.compile(r'^https://(verses\.quran\.foundation|everyayah\.com)/'), voix.repondre)
+    p.route(SITES, voix.repondre)
     p.set_default_timeout(8000)
     p.add_init_script(PONT)
     js, entier = p.evaluate, width == 393
@@ -247,26 +250,29 @@ def check_ecoute(browser, route, entry, width, height, capture):
     vue('file')
 
     # ---- La voix : une lecture de Warsh, demandée à son site ----
-    geste('feuille:voix')
-    feuille()
-    assert js("document.querySelectorAll('#ec-feuille .ec-choix button').length") == 11
-    tient('voix', '#ec-feuille')
-    if entier:
-        vue('voix')
-    geste('voix:w-dosary', '#ec-feuille')
-    feuille(False)
-    affiche('Voix : Ibrahim ad-Dosary')
-    assert texte('#ec-voix') == 'Ibrahim ad-Dosary' and garde()['voix'] == 'w-dosary'
+    def choisir_voix(id):
+        geste('feuille:voix')
+        attendre("!!document.querySelector('#rc-feuille')?.open")
+        lecture = p.locator(f'#rc-feuille [data-rc="lecture:{"w" if id.startswith("w-") else "h"}"]')
+        lecture.click()
+        attendre(f"!!document.querySelector('#rc-feuille [data-rc=\"prendre:{id}\"]')")
+        if entier:
+            tient('voix', '#rc-feuille')
+            vue('voix')
+        p.locator(f'#rc-feuille [data-rc="prendre:{id}"]').click()
+        attendre("!document.querySelector('#rc-feuille')?.open")
+        pose(p)
+
+    choisir_voix('w-dosary')
+    affiche('Voix : Ibrahim ad-Dosary · Warsh')
+    assert texte('#ec-voix') == 'Ibrahim ad-Dosary · Warsh' and garde()['voix'] == 'w-dosary'
     geste('basculer')
     devient('lecture')
     attendre(f"true", 100)
     assert voix.versets(DOSARY), 'la voix de Warsh est demandée à son site'
     geste('basculer')
     devient('pause')
-    geste('feuille:voix')
-    feuille()
-    geste('voix:minshawi', '#ec-feuille')
-    feuille(False)
+    choisir_voix('minshawi')
 
     # ---- Répéter : la liste, la piste, puis rien ----
     for mot, avis in (('La liste', 'La liste reprendra à son début.'), ('La piste', 'Cette piste sera répétée.'), ('Répéter', 'Sans répétition')):

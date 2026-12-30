@@ -1,0 +1,16 @@
+{
+ "sites": {"qf": "https://verses.quran.foundation/", "ea": "https://everyayah.com/data/", "turath": "https://bayeousmane1.github.io/"},
+ "voix": [
+  {"id": "minshawi", "nom": "Muhammad Siddiq al-Minshawi", "court": "Al-Minshawi", "lecture": "h", "maniere": "", "ou": "qf", "dossier": "Minshawi/Murattal/mp3"},
+  {"id": "afasy", "nom": "Mishary Rashid al-Afasy", "court": "Al-Afasy", "lecture": "h", "maniere": "", "ou": "qf", "dossier": "Alafasy/mp3"},
+  {"id": "baset", "nom": "Abdul Basit Abdus-Samad", "court": "Abdul Basit", "lecture": "h", "maniere": "", "ou": "qf", "dossier": "AbdulBaset/Murattal/mp3"},
+  {"id": "shatri", "nom": "Abu Bakr ash-Shatri", "court": "Ash-Shatri", "lecture": "h", "maniere": "", "ou": "qf", "dossier": "Shatri/mp3"},
+  {"id": "sudais", "nom": "Abdur-Rahman as-Sudais", "court": "As-Sudais", "lecture": "h", "maniere": "", "ou": "qf", "dossier": "Sudais/mp3"},
+  {"id": "rifai", "nom": "Hani ar-Rifai", "court": "Ar-Rifai", "lecture": "h", "maniere": "", "ou": "qf", "dossier": "Rifai/mp3"},
+  {"id": "shuraym", "nom": "Saud ash-Shuraym", "court": "Ash-Shuraym", "lecture": "h", "maniere": "", "ou": "qf", "dossier": "Shuraym/mp3"},
+  {"id": "baset-m", "nom": "Abdul Basit Abdus-Samad", "court": "Abdul Basit", "lecture": "h", "maniere": "mujawwad", "ou": "qf", "dossier": "AbdulBaset/Mujawwad/mp3"},
+  {"id": "w-dosary", "nom": "Ibrahim ad-Dosary", "court": "Ad-Dosary", "lecture": "w", "maniere": "", "ou": "ea", "dossier": "warsh/warsh_ibrahim_aldosary_128kbps"},
+  {"id": "w-jazairi", "nom": "Yassin al-Jazairi", "court": "Al-Jazairi", "lecture": "w", "maniere": "", "ou": "ea", "dossier": "warsh/warsh_yassin_al_jazaery_64kbps"},
+  {"id": "w-baset", "nom": "Abdul Basit Abdus-Samad", "court": "Abdul Basit", "lecture": "w", "maniere": "", "ou": "ea", "dossier": "warsh/warsh_Abdul_Basit_128kbps"}
+ ]
+}

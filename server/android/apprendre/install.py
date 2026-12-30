@@ -11,11 +11,6 @@ sys.path.insert(0, str(HERE.parent))
 from pose import module, once  # noqa: E402
 
 MODULES = ('oreille.js', 'reperage.js', 'memoire.js', 'textes.js', 'seance.js', 'ui.js')
-# Les seules adresses de la rubrique : l'écoute des récitants, verset par verset.
-HAFS = 'https://verses.quran.foundation/'
-WARSH = 'https://everyayah.com/data/warsh/'
-VOIX_HAFS = 'Alafasy/mp3|AbdulBaset/(Mujawwad|Murattal)/mp3|Minshawi/Murattal/mp3|Sudais/mp3|Shatri/mp3|Rifai/mp3|Shuraym/mp3'
-VOIX_WARSH = 'warsh_ibrahim_aldosary_128kbps|warsh_yassin_al_jazaery_64kbps|warsh_Abdul_Basit_128kbps'
 ESPACE = ("ajouter('apprendre',{nom:'Apprentissage',onglet:'quran',page:Apprendre.page,mount:Apprendre.mount,avant:Apprendre.avant,"
           "cherche:Apprendre.cherche,garde:Apprendre.garde,accueil:Apprendre.accueil});")
 
@@ -24,7 +19,7 @@ def app(s):
     coupes = json.loads((HERE / 'coupes.json').read_text(encoding='utf-8'))
     assert len(coupes) == 114 and sum(map(sum, coupes)) == 77427
     donnees = 'const APPRENDRE_COUPES=' + json.dumps(coupes, separators=(',', ':')) + ';'
-    return module(s, '\n'.join([donnees, *((HERE / n).read_text(encoding='utf-8') for n in MODULES), ESPACE]), HAFS, WARSH)
+    return module(s, '\n'.join([donnees, *((HERE / n).read_text(encoding='utf-8') for n in MODULES), ESPACE]))
 
 
 def voix(s):
@@ -71,11 +66,8 @@ def fenetre(s):
 
 
 def activite(s):
-    """La réponse à la question du micro ; et les récitants de l'Apprentissage : sept voix en Hafs, trois en Warsh, un fichier par verset et rien d'autre."""
-    avant = '("verses.quran.foundation".equals(u.getHost())&&u.getPath().matches("/(Alafasy/mp3|AbdulBaset/Mujawwad/mp3)/[0-9]{6}\\\\.mp3"))'
-    s = once(s, 'super.onRequestPermissionsResult(req,names,grants);', 'super.onRequestPermissionsResult(req,names,grants);if(quranVoice!=null)quranVoice.permission(req);')
-    return once(s, avant, f'("verses.quran.foundation".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("/({VOIX_HAFS})/[0-9]{{6}}\\\\.mp3"))'
-                f'||("everyayah.com".equals(u.getHost())&&u.getQuery()==null&&u.getPath().matches("/data/warsh/({VOIX_WARSH})/[0-9]{{6}}\\\\.mp3"))')
+    """La réponse à la question du micro."""
+    return once(s, 'super.onRequestPermissionsResult(req,names,grants);', 'super.onRequestPermissionsResult(req,names,grants);if(quranVoice!=null)quranVoice.permission(req);')
 
 
 def main():
@@ -89,7 +81,6 @@ def main():
         'AudioWindow.java': fenetre,
         'MainActivity.java': activite,
         'android-project.py': lambda s: once(s, "'AudioWindow.java',", "'AudioWindow.java','SuiviWindow.java','MicroAccord.java',"),
-        'template.html': lambda s: once(s, f"media-src 'self' blob: {HAFS[:-1]};", f"media-src 'self' blob: {HAFS[:-1]} {WARSH};"),
         'style.css': lambda s: s + (HERE / 'apprendre.css').read_text(encoding='utf-8'),
         'QURAN-SOURCES.md': lambda s: s + (HERE / 'SOURCES.md').read_text(encoding='utf-8'),
     }.items():

@@ -3,9 +3,9 @@
  * « Tenue » : le temps après lequel on se souvient encore neuf fois sur dix. Chaque rappel réussi l'allonge, un oubli la raccourcit. */
 const Memoire=(()=>{'use strict';
 const CLE='turath.apprendre.1',ANCIENNE='turath-revision-planning-1',REPRISE='turath-revision-1',MAX=60,CADENCE=[1,3,7,14,30,60];
-const OBJECTIFS=[0,3,5,10,20];
+const OBJECTIFS=[0,3,5,10,20],V=typeof module==='object'&&module.exports?require('../recitants/voix.js'):Recitants;
 const REGLAGES={lecture:'h',voixH:'minshawi',voixW:'w-dosary',fois:3,vitesse:1,souffle:5,seul:1};
-const PERMIS={lecture:['h','w'],voixH:['minshawi','afasy','baset','shatri','sudais','rifai','shuraym'],voixW:['w-dosary','w-jazairi','w-baset'],fois:[1,2,3,5,7,10],vitesse:[.7,.85,1,1.15],souffle:[0,3,5,8],seul:[0,1]};
+const PERMIS={lecture:['h','w'],fois:[1,2,3,5,7,10],vitesse:[.7,.85,1,1.15],souffle:[0,3,5,8],seul:[0,1]};
 const reference=k=>typeof k==='string'&&(/^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(k)||/^L[\w-]{1,40}:\d{1,5}$/.test(k));
 const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
 function jour(d=new Date()){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
@@ -26,7 +26,7 @@ function nettoyer(x){
   /* Le passage en cours : dans le Coran, et dans un texte ajouté. */
   const passage=(c,livre)=>c&&typeof c==='object'&&(livre?typeof c.livre==='string'&&/^[\w-]{1,40}$/.test(c.livre):entier(c.s,1,114))&&[c.a,c.b,c.i].every(n=>entier(n,1,20000))&&c.a<=c.i&&c.i<=c.b?{...(livre?{livre:c.livre}:{s:c.s}),a:c.a,b:c.b,i:c.i,niveau:entier(c.niveau,0,4)?c.niveau:0}:null;
   e.cours=passage(x.cours,false);e.khassida=passage(x.khassida,true);
-  for(const k in REGLAGES)if(PERMIS[k].includes(x.reglages?.[k]))e.reglages[k]=x.reglages[k];
+  for(const k in REGLAGES){const v=x.reglages?.[k];if(PERMIS[k]?PERMIS[k].includes(v):V.gardable(v))e.reglages[k]=v}
   return e;
 }
 /* Première ouverture : les anciennes révisions gardent leurs dates. */

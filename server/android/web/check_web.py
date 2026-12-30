@@ -24,7 +24,7 @@ ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI.parent), str(ICI.parent / 'seance'), str(ICI.parent / 'wird'), str(ICI.parent / 'dollu'), str(ICI.parent / 'qasaid'), str(ICI.parent / 'ecoute'), str(ICI.parents[1] / 'client/essai')]
 import edition  # noqa: E402
 from check_dollu import COEUR as COEUR_DOLLU, PONT as PONT_DOLLU  # noqa: E402
-from check_ecoute import Recitants  # noqa: E402
+from check_ecoute import SITES, Recitants  # noqa: E402
 from check_qasaid import BARQUE, DEPOT as SITE_DES_VOIX, Site as SiteDesVoix  # noqa: E402
 from check_seance import COEUR, PONT  # noqa: E402
 from check_wird import catalogue as catalogue_wirds  # noqa: E402
@@ -449,7 +449,7 @@ def premier_temps(navigateur, iphone, site, captures):
 
     # ── Écoute & Trajet : les sourates s'enchaînent ; l'écran verrouillé montre la piste et la commande, piste par piste ──
     recitants = Recitants()
-    cx.route(re.compile(r'^https://(verses\.quran\.foundation|everyayah\.com)/'), recitants.repondre)
+    cx.route(SITES, recitants.repondre)
     aller('#ecoute/juz/30', "location.hash==='#ecoute'&&!!document.querySelector('#ec-scene')")
     assert dit() == ['none', None, None] and not recitants.demandes, (dit(), recitants.demandes)
     titre = p.locator('#ec-titre').text_content()

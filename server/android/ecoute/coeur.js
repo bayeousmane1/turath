@@ -3,32 +3,11 @@
    la minuterie de sommeil, et ce que l'on garde d'un jour à l'autre. */
 const EcouteCoeur=(()=>{
 'use strict';
-const HAFS='https://verses.quran.foundation/',WARSH='https://everyayah.com/data/warsh/';
-/* Un fichier par verset, lu en ligne et jamais copié : les voix que l'application sait déjà demander (apprendre/SOURCES.md). */
-const VOIX={
- minshawi:['Muhammad Siddiq al-Minshawi','Minshawi/Murattal/mp3'],
- afasy:['Mishary Rashid al-Afasy','Alafasy/mp3'],
- baset:['Abdul Basit Abdus-Samad','AbdulBaset/Murattal/mp3'],
- 'baset-m':['Abdul Basit Abdus-Samad · Mujawwad','AbdulBaset/Mujawwad/mp3'],
- shatri:['Abu Bakr ash-Shatri','Shatri/mp3'],
- sudais:['Abdur-Rahman as-Sudais','Sudais/mp3'],
- rifai:['Hani ar-Rifai','Rifai/mp3'],
- shuraym:['Saud ash-Shuraym','Shuraym/mp3'],
- 'w-dosary':['Ibrahim ad-Dosary','warsh_ibrahim_aldosary_128kbps'],
- 'w-jazairi':['Yassin al-Jazairi','warsh_yassin_al_jazaery_64kbps'],
- 'w-baset':['Abdul Basit Abdus-Samad','warsh_Abdul_Basit_128kbps']
-};
+const R=typeof module==='object'&&module.exports?require('../recitants/voix.js'):Recitants;
 const MAX=300,LISTES=12,FONDU=60000,REPETE=['non','file','piste'],DODO=[15,30,45,60];
 const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
-const warsh=id=>id.startsWith('w-');
 const nom=s=>typeof s==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(s);
 const titre=s=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,60):'';
-
-function adresse(voix,s,a){
- const x=typeof voix==='string'&&Object.hasOwn(VOIX,voix)?VOIX[voix]:null;
- if(!x||!entier(s,1,114)||!entier(a,1,286))return'';
- return (warsh(voix)?WARSH:HAFS)+x[1]+'/'+String(s).padStart(3,'0')+String(a).padStart(3,'0')+'.mp3';
-}
 
 /* Une piste, remise au propre ; null si elle ne désigne rien. comptes : le nombre de versets de chacune des 114 sourates. */
 function piste(x,comptes){
@@ -81,7 +60,7 @@ function memoire(x,comptes){
  if(entier(x.i,0,m.file.length-1))m.i=x.i;
  const ici=m.file[m.i];
  if(ici&&x.ou&&x.ou.k===cle(ici)&&entier(x.ou.n,0,300)&&entier(x.ou.ms,0,864e5))m.ou={k:x.ou.k,n:x.ou.n,ms:x.ou.ms};
- if(typeof x.voix==='string'&&Object.hasOwn(VOIX,x.voix))m.voix=x.voix;
+ if(R.gardable(x.voix))m.voix=x.voix;
  if(REPETE.includes(x.repete))m.repete=x.repete;
  m.veille=x.veille!==false;
  for(const l of Array.isArray(x.listes)?x.listes:[]){
@@ -163,6 +142,6 @@ function reste(ms){
  return ms<=0?'':m<=1?'moins d’une minute':m+' min';
 }
 
-return {VOIX,MAX,LISTES,FONDU,REPETE,DODO,warsh,adresse,piste,pistes,cle,entiere,suite,passages,vide,memoire,ajouter,oter,deplacer,vider,apres,suivante,precedente,mesure,garder,oublier,rouvrir,reunir,volume,mn,reste,titre};
+return {MAX,LISTES,FONDU,REPETE,DODO,adresse:R.adresse,piste,pistes,cle,entiere,suite,passages,vide,memoire,ajouter,oter,deplacer,vider,apres,suivante,precedente,mesure,garder,oublier,rouvrir,reunir,volume,mn,reste,titre};
 })();
 if(typeof module==='object')module.exports=EcouteCoeur;

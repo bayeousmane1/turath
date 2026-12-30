@@ -11,18 +11,6 @@ test('les comptes de l’essai sont ceux du mushaf',()=>{
  assert.equal(COMPTES.reduce((a,b)=>a+b),6236);
 });
 
-test('chaque voix a une adresse que l’application Android laisse passer',()=>{
- const py=fs.readFileSync(path.join(__dirname,'../apprendre/install.py'),'utf8');
- const hafs=new RegExp('^('+py.match(/VOIX_HAFS = '([^']+)'/)[1]+')$'),warsh=new RegExp('^('+py.match(/VOIX_WARSH = '([^']+)'/)[1]+')$');
- for(const [id,[nom,chemin]] of Object.entries(C.VOIX)){
-  assert.ok(nom.length>3,id);
-  assert.ok((C.warsh(id)?warsh:hafs).test(chemin),id+' : '+chemin);
- }
- assert.equal(C.adresse('minshawi',2,255),H+'Minshawi/Murattal/mp3/002255.mp3');
- assert.equal(C.adresse('w-dosary',36,1),W+'warsh_ibrahim_aldosary_128kbps/036001.mp3');
- for(const [v,s,a] of [['inconnue',1,1],['afasy',0,1],['afasy',115,1],['afasy',1,0],['afasy',2,287],['constructor',1,1]])assert.equal(C.adresse(v,s,a),'');
-});
-
 test('une piste est remise au propre, ou refusée',()=>{
  assert.deepEqual(C.piste({t:'s',s:36},COMPTES),{t:'s',s:36,de:1,a:83});
  assert.deepEqual(C.piste({t:'s',s:2,de:1,a:141,autre:1},COMPTES),{t:'s',s:2,de:1,a:141});

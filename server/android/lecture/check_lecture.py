@@ -64,6 +64,7 @@ def check_lecture(browser, route, entry, width, height, capture):
         r.fulfill(status=200, headers={'content-type': 'audio/wav', 'cache-control': 'no-store'}, body=son['octets'])
 
     p.route(re.compile(r'^https://verses\.quran\.foundation/'), voix)
+    p.route(re.compile(r'^https://bayeousmane1\.github\.io/turath-coran-audio/'), lambda r: r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*'}, json={'v': 1, 'du': '', 'voix': []}))
     p.set_default_timeout(8000)
     p.add_init_script("document.addEventListener('securitypolicyviolation',e=>(window.__refus=window.__refus||[]).push(e.violatedDirective+' '+e.blockedURI))")
     js, entier = p.evaluate, width == 393
@@ -293,14 +294,14 @@ def check_lecture(browser, route, entry, width, height, capture):
 
     # ---- Écouter : sans récitant choisi, le premier appui le demande, puis lit le verset voulu ----
     p.locator('#q-v-2 [data-q=play]').click()
-    feuille('Choisir le récitant')
-    tient('feuille récitant', '#q-modal')
-    p.locator('#q-modal [data-q=choose-reciter][data-reciter=afasy]').click()
+    attendre("!!document.querySelector('#rc-feuille')?.open&&document.querySelector('#rc-feuille h2').textContent==='Voix · Hafs'")
+    tient('feuille récitant', '#rc-feuille')
+    p.locator('#rc-feuille [data-rc="prendre:afasy"]').click()
     attendre("document.querySelector('.q-verse.q-playing .q-verse-ref b')?.textContent==='1:2'&&document.querySelector('.q-player').classList.contains('ql-joue')")
     demandee('001002.mp3', derniere=True)
     # « Chargement… » le temps que le son arrive, puis le verset que l'on entend.
     attendre("document.querySelector('#q-playing-label').textContent==='Verset 1:2'")
-    assert texte('#q-reciter-label') == 'Alafasy' and courant() == '1:2'
+    assert texte('#q-reciter-label') == 'Al-Afasy' and courant() == '1:2'
     # Le récitant choisi, son nom et le verset se lisent côte à côte, sur la même ligne.
     assert js("""(()=>{const t=document.querySelector('.ql-son-titre').getBoundingClientRect();
       return [...document.querySelectorAll('#q-reciter-label,#q-playing-label')].every(e=>{const r=e.getBoundingClientRect();return r.width>20&&r.top<t.bottom-2})})()"""), 'le nom du récitant et le verset'
@@ -344,7 +345,6 @@ def check_lecture(browser, route, entry, width, height, capture):
             ('explication', ['.q-verse.q-current [data-q=explain]'], None),
             ('affichage', ['.ql-outils [data-q=prefs]'], 'Affichage'),
             ('écoute', ['.ql-outils [data-q=ecoute]'], 'Écoute'),
-            ('choix du récitant', ['.ql-outils [data-q=ecoute]', '#q-modal [data-q=select-reciter]'], 'Choisir le récitant'),
             ('fiche de la sourate', ['.q-reader-title'], 'Al-Ikhlas'),
             ('note', ['.q-verse.q-current [data-q=note]'], 'Note privée · 112:2')):
         for appui in appuis:
@@ -357,6 +357,15 @@ def check_lecture(browser, route, entry, width, height, capture):
         feuille()
         la = [js('location.hash'), courant(), js("document.querySelector('#q-passages')?.temoin||0")]
         assert la == ['#quran/112:2', '112:2', 3], (ou, 'le retour arrière referme la feuille et laisse la page telle quelle', la)
+    # Le choix du récitant a sa propre feuille, la même que dans Écoute & Trajet : le retour la referme de même.
+    p.locator('.ql-outils [data-q=ecoute]').click()
+    p.locator('#q-modal [data-q=select-reciter]').click()
+    attendre("!!document.querySelector('#rc-feuille')?.open&&!document.querySelector('#q-modal').open")
+    pose(p)
+    p.go_back()
+    attendre("!document.querySelector('#rc-feuille').open")
+    pose(p)
+    assert [js('location.hash'), courant(), js("document.querySelector('#q-passages')?.temoin||0")] == ['#quran/112:2', '112:2', 3], 'choix du récitant'
     # La croix rend le pas d'historique, elle aussi : le retour suivant quitte la sourate, pour l'écran d'où l'on venait.
     p.locator('.ql-outils [data-q=prefs]').click()
     feuille('Affichage')
@@ -678,7 +687,7 @@ def check_lecture(browser, route, entry, width, height, capture):
     regler('theme', 'auto')
     p.locator('#q-modal [data-q=close].q-primary').click()
     feuille()
-    assert prefs()['v'] == 3 and prefs()['mode'] == 'chain' and prefs()['theme'] == 'auto', prefs()
+    assert prefs()['v'] == 4 and prefs()['mode'] == 'chain' and prefs()['theme'] == 'auto', prefs()
 
     # ---- Un choix déjà fait reste le sien : « S'arrêter », retrouvé à la réouverture de l'application, arrête la lecture à la fin du verset ----
     pose(p)

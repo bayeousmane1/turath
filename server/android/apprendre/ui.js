@@ -1,10 +1,8 @@
 /* L'Apprentissage : apprendre un passage, le réciter au micro, y revenir au bon jour. Tout reste sur l'appareil.
  * Le micro compare des lettres : il vérifie les mots, pas le tajwîd ni les voyelles. Rien n'est jamais affiché comme une « faute ». */
 const Apprendre=(()=>{'use strict';
-const M=Memoire,HAFS='https://verses.quran.foundation/',WARSH='https://everyayah.com/data/warsh/';
+const M=Memoire;
 const NIVEAUX=[['Écouter','Le récitant lit, tu répètes après lui'],['Lire','Le texte sous les yeux, ta voix le suit'],['À trous','Un mot sur trois est caché'],['À l’aveugle','Tout est caché : ta voix révèle les mots'],['Enchaîner','Tout le passage, d’un seul trait']];
-const VOIX={minshawi:['Muhammad Siddiq al-Minshawi','Minshawi/Murattal/mp3'],afasy:['Mishary Rashid al-Afasy','Alafasy/mp3'],baset:['Abdul Basit Abdus-Samad','AbdulBaset/Murattal/mp3'],shatri:['Abu Bakr ash-Shatri','Shatri/mp3'],sudais:['Abdur-Rahman as-Sudais','Sudais/mp3'],rifai:['Hani ar-Rifai','Rifai/mp3'],shuraym:['Saud ash-Shuraym','Shuraym/mp3'],
-  'w-dosary':['Ibrahim ad-Dosary','warsh_ibrahim_aldosary_128kbps'],'w-jazairi':['Yassin al-Jazairi','warsh_yassin_al_jazaery_64kbps'],'w-baset':['Abdul Basit Abdus-Samad','warsh_Abdul_Basit_128kbps']};
 const D=(d,t=20)=>`<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const DESSINS={
   lampe:'<path d="M12 3c2.200 2.600 3.400 4.600 3.400 6.400a3.400 3.400 0 0 1-6.800 0C8.600 7.600 9.800 5.600 12 3Z"/><path d="M7 14h10l-1.400 5.500H8.400ZM5.500 21h13"/>',
@@ -48,14 +46,10 @@ const nomPassage=c=>c.livre?'':`${sourate(c.s).name} ${c.a===c.b?c.a:c.a+'–'+c
 
 /* ---------- L'écoute des récitants ---------- */
 let son=null;
-function adresse(cle){
-  const [s,a]=cle.split(':').map(Number),id=R().lecture==='w'?R().voixW:R().voixH;
-  if(!(s>=1&&s<=114&&a>=1&&a<=286))return '';
-  return (id.startsWith('w-')?WARSH:HAFS)+VOIX[id][1]+'/'+String(s).padStart(3,'0')+String(a).padStart(3,'0')+'.mp3';
-}
+const maVoix=()=>Recitants.sure(R().lecture==='w'?R().voixW:R().voixH,R().lecture);
 function taire(){if(!son)return;clearTimeout(son.t);son.a.onended=son.a.onerror=null;son.a.pause();son=null;peindreSon()}
 function ecouter(cle,suite){
-  const u=adresse(cle);if(!u)return;
+  const [s,n]=cle.split(':').map(Number),u=Recitants.adresse(maVoix(),s,n);if(!u){if(s&&n)notice('Cette voix n’a pas encore cette sourate. Tu peux en choisir une autre dans les réglages.');return}
   taire();dispatchEvent(new CustomEvent('turath-son',{detail:'apprendre'}));
   const a=new Audio(u);son={a,reste:R().fois,t:0};a.preload='auto';a.playbackRate=R().vitesse;
   a.onended=()=>{if(!son)return;if(--son.reste>0){son.t=setTimeout(()=>{a.currentTime=0;a.play().catch(()=>{})},R().seul?Math.min(15000,1150*a.duration/a.playbackRate):400);peindreSon()}else{taire();suite?.()}};
@@ -434,8 +428,9 @@ function reglages(){
   const r=R(),w=r.lecture==='w';
   return `<section class="ap">${tete('Réglages','apprendre')}
     ${REGLES.map(([k,t,o,x])=>{
-      const cle=k==='voix'?(w?'voixW':'voixH'):k,val=k==='objectif'?etat.objectif:r[cle],opts=o||Object.fromEntries(M.PERMIS[cle].map(id=>[id,VOIX[id][0]]));
-      return `<fieldset class="ap-regle${k==='voix'?' ap-colonne':''}"><legend>${t}</legend><div>${Object.entries(opts).sort((a,b)=>o&&k!=='lecture'&&k!=='seul'?a[0]-b[0]:0).map(([v,n])=>`<button type="button" data-ap="regler" data-k="${cle}" data-v="${v}" aria-pressed="${String(val)===String(v)}">${e(n)}</button>`).join('')}</div>${x?`<small>${x}</small>`:''}</fieldset>`}).join('')}
+      if(k==='voix')return `<fieldset class="ap-regle"><legend>${t}</legend><div><button type="button" class="ap-recitant" data-ap="recitant">${icon('audio',18)}<span dir="auto">${e(Recitants.titre(maVoix()))}</span><b>Changer</b></button></div><small>${x}</small></fieldset>`;
+      const cle=k,val=k==='objectif'?etat.objectif:r[cle],opts=o;
+      return `<fieldset class="ap-regle"><legend>${t}</legend><div>${Object.entries(opts).sort((a,b)=>o&&k!=='lecture'&&k!=='seul'?a[0]-b[0]:0).map(([v,n])=>`<button type="button" data-ap="regler" data-k="${cle}" data-v="${v}" aria-pressed="${String(val)===String(v)}">${e(n)}</button>`).join('')}</div>${x?`<small>${x}</small>`:''}</fieldset>`}).join('')}
     <fieldset class="ap-regle"><legend>Mes données</legend><div><a class="ap-doux" href="#parametres">${icon('garder',16)} Sauvegarder</a><button type="button" data-ap="effacer">Effacer mon apprentissage</button></div><small>Ce que tu as appris est gardé sur cet appareil et dans ta sauvegarde, nulle part ailleurs.</small></fieldset></section>`;
 }
 function page(id){
@@ -533,6 +528,7 @@ main.addEventListener('click',ev=>{
       else{etat.cours={s,a:x,b:Math.min(S.count,x+Math.max(0,(c?.b||x)-(c?.a||x))),i:x,niveau:c?.niveau??3};ecrire();route()}break}
     case 'jumeau':comparer(b.dataset.cle);break;
     case 'prendre':etat.cours={s:+b.dataset.s,a:+b.dataset.a,b:+b.dataset.b,i:+b.dataset.a,niveau:0};ecrire();route();break;
+    case 'recitant':{const c=etat.cours;RecitantsFeuille.choisir({valeur:maVoix(),lecture:R().lecture,verset:c&&[c.s,c.i],sourate:c?.s,ok:id=>{etat.reglages[R().lecture==='w'?'voixW':'voixH']=id;ecrire();if(ecran().p==='apprendre')route()}});break}
     case 'regler':{const k=b.dataset.k,v=b.dataset.v;if(k==='objectif')etat.objectif=+v;else etat.reglages[k]=M.PERMIS[k].find(x=>String(x)===v)??etat.reglages[k];etat=M.nettoyer(etat);ecrire();textes?.oublier();route();break}
     case 'effacer':if(b.dataset.sur){const r=etat.reglages;etat=M.vide();etat.reglages=r;ecrire();notice('Ton apprentissage est effacé de cet appareil.');route()}else{b.dataset.sur='1';b.textContent='Toucher encore pour tout effacer';b.classList.add('ap-danger')}break;
   }
