@@ -63,9 +63,9 @@ Le total des pages lues suit le quota de données du forfait gratuit : 5 Go par 
 
 Pour plus d'un grand Dollu en images par mois, il faut un forfait plus grand.
 
-Le catalogue des wirds pèse 0,47 Mo. La version en ligne le reçoit en entier du serveur à chaque « Recevoir le catalogue » ou « Mettre à jour » : le total de 800 Mo couvre environ 1 700 réceptions sur 30 jours. Ensuite, chaque connexion garde une vingtaine de réceptions par jour ; au-delà, l'application répond « Catalogue indisponible » et garde les wirds déjà reçus.
+Le catalogue des wirds pèse 0,47 Mo. L'application le prend sur le site (0,11 Mo compressé), et ne demande au serveur que la liste (10 ko) et les wirds changés depuis : voir [la copie du catalogue sur le site](WIRDS-FORMAT.md#la-copie-du-catalogue-sur-le-site). Les wirds des voies mouride, tidiane et qâdirî sont déjà dans l'application : ils n'ont rien à recevoir.
 
-La prochaine version le prend sur le site (0,11 Mo compressé), et ne demande au serveur que la liste (10 ko) et les wirds changés depuis : voir [la copie du catalogue sur le site](WIRDS-FORMAT.md#la-copie-du-catalogue-sur-le-site). Les wirds des voies mouride, tidiane et qâdirî sont déjà dans l'application : ils n'ont rien à recevoir.
+Une application installée avant le 30 décembre 2026, et pas encore mise à jour, le reçoit en entier du serveur à chaque « Recevoir le catalogue » ou « Mettre à jour » : le total de 800 Mo couvre environ 1 700 réceptions sur 30 jours. Ensuite, chaque connexion garde une vingtaine de réceptions par jour ; au-delà, l'application répond « Catalogue indisponible » et garde les wirds déjà reçus.
 
 ## Voir et changer une limite
 

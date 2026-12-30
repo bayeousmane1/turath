@@ -343,6 +343,7 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Compilation : les outils de GitHub sont fixés à une version exacte, et les essais de l'atelier des voix ont leur propre tâche, lancée seulement quand ils sont concernés. Dans un dépôt privé, la recette et les fichiers gardés s'allègent d'eux-mêmes, sans jamais retirer le dernier APK de la branche principale.
 
 ### Finitions avant le lancement
+- Le 30 décembre 2026, cette version remplace celle du 28 décembre : site, édition web, pages des invités et branche `main`. L'ancienne reste, entière, dans la branche `version-28-decembre`.
 - Livres : quitter un livre pendant qu'il s'ouvre n'affiche plus un message technique en anglais. Un message qui ne vient pas de TURÂTH n'est plus montré tel quel : « Cela n'a pas marché. Réessaie. »
 - Studio : une feuille fermée par la touche Retour s'en va vraiment, au lieu de rester à l'écran.
 - Coran : une note privée n'est plus annoncée « enregistrée » quand l'appareil n'a plus de place. Le message dit ce qui s'est passé : « L'appareil manque de place : ce changement n'a pas pu être gardé. »

@@ -33,9 +33,11 @@ Chaque page porte ses styles et son code, réduits, avec leurs empreintes dans s
 
 ## Ce qui est en ligne
 
-GitHub sert le dossier `docs/` de la branche `atelier-0.9`. Depuis le 28 décembre 2026, on y trouve l'accueil, la confidentialité, les mentions et la suppression de compte, à côté de l'application d'avant la version en préparation. Celle-ci dit encore « Le Cercle » au lieu de « Tawfeex », montre sa propre carte pour s'installer sur iPhone, et garde l'ancienne page « Adresse incomplète ».
+GitHub sert le dossier `docs/` de la branche `atelier-0.9`. Depuis le 30 décembre 2026, tout ce que décrit ce guide y est, à la version 0.9.0 : le site, l'édition web et les pages des invités. La branche `main` porte le même contenu.
 
-Pour corriger une page sans toucher à l'application en ligne, seuls ces chemins passent dans `atelier-0.9` : `docs/index.html`, `docs/confidentialite/`, `docs/mentions/`, `docs/compte/` et `docs/img/`.
+La version d'avant reste dans la branche `version-28-decembre`. Pour y revenir, sans rien recompiler : GitHub › **Settings** › **Pages** › *Branch* › `version-28-decembre` › `/docs` › **Save**.
+
+Pour corriger une page du site pendant qu'une autre version de l'application se prépare ailleurs, seuls ces chemins passent dans `atelier-0.9` : `docs/index.html`, `docs/confidentialite/`, `docs/mentions/`, `docs/compte/` et `docs/img/`.
 
 Ces pages demandent aux moteurs de recherche de ne pas les référencer. Le site public préparé par `construire.py --publication` ne le demande plus.
 
