@@ -358,7 +358,8 @@ def check_kamil(browser, route, entry, width, height, capture):
     page.evaluate("location.hash='#kamil'")
     km.locator('#km-c').fill(fini)
     km.get_by_role('button', name='Rejoindre').click()
-    expect(km.locator('.km-tete,.k-hero').first).to_be_visible()
+    # L'accueil a lui aussi un bandeau : on attend le titre du Kamil rejoint, sinon la suite part avant que l'adhésion soit faite.
+    expect(km.locator('.k-hero h2')).to_have_text('Kamil du Daara')
     # Tout est pris : le QR Code et l'écran TV invitent à suivre la lecture, plus à prendre une part.
     page.evaluate(f"location.hash='#kamil/{fini}/qr'")
     expect(km.locator('.km-qr figure h2')).to_have_text('Scannez pour suivre la lecture')
