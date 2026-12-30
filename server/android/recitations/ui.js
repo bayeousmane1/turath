@@ -2,7 +2,9 @@
    coeur.js décide ; envoi.js envoie et reçoit, même quand on est ailleurs dans l'application ; ici, on montre et l'on fait entendre. */
 const Recitations=(inscrire=>{
 'use strict';
-const C=RecitationsCoeur,S=PatrimoineScenes,{signe,poser}=Oeuvres,N=QuranData.surahs,COMPTES=N.map(s=>s.count);
+const C=RecitationsCoeur,S=PatrimoineScenes,{signe,poser}=Oeuvres;
+/* Lu au moment de s'en servir : à la première visite, les textes peuvent ne pas être arrivés. */
+const nomDe=s=>QuranData.surahs[s-1].name,comptes=()=>QuranData.surahs.map(s=>s.count);
 const DEPOT='@@CORAN@@',CLES='@@CLES@@',RYTHME=45e3,HEURE=36e5,PAR=40,EXTRAIT=2500;
 const G={agir:AtelierMagasin.ouvrir('turath-recitations-1',['envois','sons','recitants'])};
 const MANIERES={'':'Murattal',mujawwad:'Mujawwad',enseignement:'Pour apprendre',enfant:'Voix d’enfant'},LECTURES={h:'Hafs',w:'Warsh'};
@@ -21,7 +23,7 @@ const combien=(n,s,p=s+'s')=>n+' '+(n>1?p:s),phrase=s=>s?s[0].toUpperCase()+s.sl
 const poids=n=>n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' Go':Math.max(1,Math.round(n/1e6))+' Mo';
 const entete=(titre,cible,dit)=>`<header class="oe-entete"><a href="#${cible}" aria-label="${dit}">${signe('retour')}</a><h1 dir="auto">${titre}</h1></header>`;
 const grande=(ruban,titre,dit,geste='')=>`<div class="oe-carte at-suite">${S.coins}<div class="oe-filigrane">${S.rosace(218)}${S.rosace(156)}${S.rosace(98)}</div><small class="oe-ruban">${ruban}</small><h2 dir="auto">${titre}</h2>${dit}${geste}</div>`;
-const nommer=l=>l.length>3?`${N[l[0]-1].name} … ${N[l.at(-1)-1].name} (${combien(l.length,'sourate')})`:l.map(s=>N[s-1].name).join(', '),titre=x=>x.sourates?.length?nommer(x.sourates):x.nom||'Enregistrement';
+const nommer=l=>l.length>3?`${nomDe(l[0])} … ${nomDe(l.at(-1))} (${combien(l.length,'sourate')})`:l.map(s=>nomDe(s)).join(', '),titre=x=>x.sourates?.length?nommer(x.sourates):x.nom||'Enregistrement';
 const manieres=r=>[LECTURES[r.lecture],MANIERES[r.maniere]].filter(Boolean).join(' · '),tarde=x=>x.etape==='attente'&&Date.now()-x.le>HEURE;
 /* Ce qui ne se défait pas se demande au même endroit : le premier toucher arme le bouton, le second agit. */
 const sur=(op,dit,oui,classe='at-discret')=>bouton((arme===op?'oui!':'arme!')+op,arme===op?oui:dit,classe);
@@ -34,7 +36,7 @@ function gens(){
  for(const x of E.tous()){const id=x.geste!=='photo'?x.voix:x.voix.startsWith('t-')?x.voix.slice(2):'';if(x.recitant||m.has(id))de(id,x.recitant).l.push(x)}
  return m
 }
-const entiere=(v,s)=>(v?.sourates?.[s]?.[2]||0)>=COMPTES[s-1],faitesDe=g=>g.v?Object.keys(g.v.sourates).filter(s=>entiere(g.v,+s)).length:0;
+const entiere=(v,s)=>(v?.sourates?.[s]?.[2]||0)>=QuranData.surahs[s-1].count,faitesDe=g=>g.v?Object.keys(g.v.sourates).filter(s=>entiere(g.v,+s)).length:0;
 function bilan(l){
  const b={coupes:0,ecouter:[],prete:[],refusee:[],file:[],envoi:[],attente:[],publication:[]};
  for(const x of l){const k=C.etat(x);if(k==='ecouter')b.coupes+=C.restent(x.r,x).length;b[k].push(x)}
@@ -193,7 +195,7 @@ const deQui=id=>personnes().find(p=>p.id===id)||{id,r:gens().get(id.replace(/^t-
 
 const ETATS={ligne:'en ligne',partie:'incomplète',ecouter:'à écouter',prete:'prête à publier',route:'en route',refusee:'à revoir','':'pas encore'};
 function un(g){
- const b=bilan(g.l),carte=C.carte(g.v,g.l,COMPTES),n=faitesDe(g),incompletes=carte.filter(c=>c.etat==='partie');
+ const b=bilan(g.l),carte=C.carte(g.v,g.l,comptes()),n=faitesDe(g),incompletes=carte.filter(c=>c.etat==='partie');
  const envoi=(x,dit,gestes='')=>`<li><span><strong dir="auto">${e(titre(x))}</strong>${dit?`<small>${dit}</small>`:''}</span>${gestes}</li>`;
  return entete(e(g.r.nom),'recitations','Retour aux récitants')+alerte()+prochaine(g.l,g)+
   `<section class="oe-bloc"><div class="rt-un">${visage(C.deVoix(g.id),g.r)}<div><strong>Sa photo</strong>${gestesPhoto(C.deVoix(g.id),g.r)}</div></div></section>`+
@@ -205,7 +207,7 @@ function un(g){
     <p class="rt-lu">Tout le Coran d’un récitant tient dans un seul ZIP, un fichier par verset ou par sourate. Sur Google Drive\u00a0: «\u00a0Partager\u00a0», puis «\u00a0Tous les utilisateurs disposant du lien\u00a0».</p>
     <p class="oe-alerte" id="rt-faute" role="alert"${saisie.faute?'':' hidden'}>${e(saisie.faute||'')}</p>${bouton('lier:'+g.id,'Faire découper','at-faire')}</details></section>`+
   `<section class="oe-bloc"><h2>Ses sourates</h2><p>${n===114?'Le Coran entier est en ligne.':`${combien(n,'sourate')} en ligne sur 114.`}${incompletes.length?` ${incompletes.length>1?'Il manque des versets à':'Il manque '+combien(incompletes[0].sur-incompletes[0].la,'verset')+' à'} ${e(nommer(incompletes.map(c=>c.sourate)))}\u00a0: donne un autre enregistrement, et elle sera proposée à tous.`:''}</p>
-   <ol class="rt-carte">${carte.map(c=>`<li${c.etat?` data-etat="${c.etat}"`:''} aria-label="${c.sourate}, ${e(N[c.sourate-1].name)} : ${ETATS[c.etat]}">${c.sourate}</li>`).join('')}</ol><p class="rt-legende">${[...new Set(carte.map(c=>c.etat).filter(Boolean))].map(k=>`<span data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`+
+   <ol class="rt-carte">${carte.map(c=>`<li${c.etat?` data-etat="${c.etat}"`:''} aria-label="${c.sourate}, ${e(nomDe(c.sourate))} : ${ETATS[c.etat]}">${c.sourate}</li>`).join('')}</ol><p class="rt-legende">${[...new Set(carte.map(c=>c.etat).filter(Boolean))].map(k=>`<span data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`+
   (b.route.length||b.ecouter.length+b.prete.length>1?`<details class="oe-bloc" id="rt-suivi"><summary><span>Ce qui est en cours<small>${combien(b.route.length+b.ecouter.length+b.prete.length,'enregistrement')}</small></span></summary><ul class="rt-envois">${[...b.ecouter,...b.prete,...b.route].slice(0,PAR).map(x=>{const k=C.etat(x);return envoi(x,{ecouter:k==='ecouter'&&combien(C.restent(x.r,x).length,'coupe')+' à écouter',prete:'Prêt à publier',file:'Attend son tour',envoi:'Envoi en cours',attente:x.cours?'L’atelier le découpe':'Attend l’atelier',publication:x.geste==='retirer'?'Retrait en cours':'Mise en ligne'}[k],k==='publication'?'':`<div>${sur('effacer:'+x.id,'Renoncer','Oui, renoncer')}</div>`)}).join('')}</ul></details>`:'')+
   `<details class="oe-bloc rt-fiche" id="rt-fiche"><summary><span>Sa fiche<small>${e(manieres(g.r))}</small></span></summary>${champs({...g.r,...saisie.fiche},false)}${bouton('corriger:'+g.id,'Enregistrer','at-faire')}</details>`+
   (g.v?`<details class="oe-bloc" id="rt-retrait"><summary><span>Retirer de la publication</span></summary><label>Quelles sourates ?<input id="rt-oter" data-champ="oter" inputmode="numeric" placeholder="Toutes, ou 1-20, 36, 67" value="${e(saisie.oter||'')}"></label>${sur('retirer:'+g.id,'Retirer','Oui, retirer pour tout le monde','rt-retirer')}</details>`:locaux.has(g.id)&&!g.l.length?`<p class="oe-suite">${sur('oublier:'+g.id,'Effacer ce récitant','Oui, l’effacer')}</p>`:'')
@@ -233,7 +235,7 @@ function ecoute(g){
  if(!l.length){coupe=null;return retour+(b.prete.length?grande('C’est fait','Tout est écouté',`<p>${e(b.prete.length>1?combien(b.prete.length,'enregistrement')+' à publier':titre(b.prete[0]))}, par ${e(g.r.nom)}.</p>`,bouton('publier:'+g.id,'Publier pour tous')):grande('C’est fait','Rien à écouter',`<p>L’atelier préviendra ici quand il aura découpé autre chose.</p>`,lien('/'+e(g.id),'Revenir')))}
  const {x,c}=l[0];if(coupe?.id!==x.id||coupe.cle!==c.cle)coupe={id:x.id,cle:c.cle,c,x,place:[c.fin,c.debut],entendue:false};
  const n=faites.filter(f=>f.g===g.id).length,k=c.avant||c.apres,[s]=C.numeros(k),bord=(cote,k,dit)=>k?`<div class="rt-bord" data-cote="${cote}"${joue===cote?' data-joue':''}><small>${dit} ${C.numeros(k)[1]}</small><p class="rt-ar" lang="ar" dir="rtl">${e(mots(g.r.lecture,k,cote==='avant'))}</p></div>`:'';
- return retour+`<section class="rt-ecoute"><p class="rt-ou"><strong>${e(N[s-1].name)}</strong><span>${n+1} sur ${n+l.length}</span></p><progress max="${n+l.length}" value="${n}" aria-hidden="true"></progress>
+ return retour+`<section class="rt-ecoute"><p class="rt-ou"><strong>${e(nomDe(s))}</strong><span>${n+1} sur ${n+l.length}</span></p><progress max="${n+l.length}" value="${n}" aria-hidden="true"></progress>
   <p class="rt-pourquoi">${POURQUOI[c.doute]||''}</p><div class="rt-bords">${bord('avant',c.avant,'Fin du verset')}${c.avant&&c.apres?'<i class="rt-fil" aria-hidden="true"></i>':''}${bord('apres',c.apres,'Début du verset')}</div>
   <button type="button" class="rt-jouer" data-rt="jouer" aria-pressed="${!!joue}">${signe(joue?'pause':'jouer')}<span>${coupe.entendue?'Réécouter':'Écouter'}</span></button>
   <p class="rt-question">${c.avant&&c.apres?'Chaque verset est-il entier, sans un mot de l’autre ?':'Le verset est-il entier, sans rien de plus ?'}</p>
@@ -281,7 +283,7 @@ const gestes={
   const g=gens().get(id),d=C.liens(saisie.lien||''),l=d.dossier?voulues(g,d):d.liens;
   saisie.faute=C.dossierDrive(d.mauvais)?'Un dossier Google Drive ne s’ouvre pas de l’extérieur : fais-en un ZIP, partage ce ZIP, et donne son adresse.':d.mauvais?'Une adresse commence par « https » et ne contient pas d’espace.':!d.liens.length?'Colle l’adresse d’une sourate.':!l.length?saisie.lesquelles?.trim()&&!C.sourates(saisie.lesquelles)?'Écris les numéros ainsi : 1-20, 36, 67.':'Tout ce dossier est déjà en ligne ou en route.':'';
   if(saisie.faute)return montrer();
-  await E.ajouter(id,g.r,l.map(x=>({lien:x.lien,sourate:x.sourate,nom:x.sourate?N[x.sourate-1].name:C.nommer(x.lien)})));
+  await E.ajouter(id,g.r,l.map(x=>({lien:x.lien,sourate:x.sourate,nom:x.sourate?nomDe(x.sourate):C.nommer(x.lien)})));
   saisie={};notice((l.every(x=>x.sourate)?combien(l.length,'sourate')+' à découper':l.length>1?`${l.length} enregistrements à aller chercher`:'Un enregistrement à aller chercher')+' : l’atelier s’en occupe.');montrer();scrollTo(0,0);return pousser()
  },
  async renvoyer(b,id){await E.renvoyer(id);return pousser()},async effacer(b,id){await E.renoncer(id)},

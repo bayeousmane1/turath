@@ -63,6 +63,7 @@ def main(args):
     site = f'http://127.0.0.1:{serveur.server_address[1]}/'
     edition.construire(base, site, web)
     fichiers = json.loads(re.search(r',FICHIERS=(\{.*?\});', (web / 'sw.js').read_text(encoding='utf-8'))[1])
+    fichiers = {n: c for n, c in fichiers.items() if not n.startswith('mots/')}      # ceux-là se rangent à l'écoute, voix par voix
     Site.racines = {'/app/': web, '/k/': ICI.parents[2] / 'docs' / 'k'}
     threading.Thread(target=serveur.serve_forever, daemon=True).start()
     w = WebKit()

@@ -15,7 +15,7 @@
   {"id": "dossary", "nom": "Yasser ad-Dossary", "court": "Ad-Dossary", "ar": "ياسر الدوسري", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Yasser_Ad-Dussary_128kbps"},
   {"id": "ayyoub", "nom": "Muhammad Ayyoub", "court": "Ayyoub", "ar": "محمد أيوب", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Muhammad_Ayyoub_64kbps", "ecarts": {"28:87": "Muhammad_Ayyoub_128kbps"}},
   {"id": "jibreel", "nom": "Muhammad Jibreel", "court": "Jibreel", "ar": "محمد جبريل", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Muhammad_Jibreel_64kbps"},
-  {"id": "ajmi", "nom": "Ahmed ibn Ali al-Ajmi", "court": "Al-Ajmi", "ar": "العجمي", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net"},
+  {"id": "ajmi", "nom": "Ahmed ibn Ali al-Ajmi", "court": "Al-Ajmi", "ar": "العجمي", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", "ecarts": {"9:62": "ahmed_ibn_ali_al_ajamy_128kbps", "50:9-10": "ahmed_ibn_ali_al_ajamy_128kbps"}},
   {"id": "qatami", "nom": "Nasser al-Qatami", "court": "Al-Qatami", "ar": "القطامي", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Nasser_Alqatami_128kbps"},
   {"id": "basfar", "nom": "Abdullah Basfar", "court": "Basfar", "ar": "بصفر", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Abdullah_Basfar_64kbps"},
   {"id": "jaber", "nom": "Ali Jaber", "court": "Ali Jaber", "ar": "علي جابر", "lecture": "h", "maniere": "", "ou": "ea", "dossier": "Ali_Jaber_64kbps"},

@@ -55,8 +55,9 @@ self.addEventListener('message',e=>{
  const m=e.data||{};
  if(m.t==='maintenant'){self.skipWaiting();return}
  if(m.t==='manque'&&e.ports[0])e.waitUntil((async()=>{
-  const c=await caches.open(CACHE),la=new Set((await c.keys()).map(q=>q.url)),tous=Object.keys(FICHIERS);
+  const c=await caches.open(CACHE),la=new Set((await c.keys()).map(q=>q.url));
   // Les mots d'une voix se rangent quand on l'écoute : personne n'en écoute quarante, et sans réseau aucune ne se lit.
-  e.ports[0].postMessage({t:'manque',v:VERSION,total:tous.length,l:tous.filter(n=>!la.has(cle(n))&&!n.startsWith('mots/'))})
+  const tous=Object.keys(FICHIERS).filter(n=>!n.startsWith('mots/'));
+  e.ports[0].postMessage({t:'manque',v:VERSION,total:tous.length,l:tous.filter(n=>!la.has(cle(n)))})
  })())
 });

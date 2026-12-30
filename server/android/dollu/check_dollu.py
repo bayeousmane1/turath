@@ -181,7 +181,7 @@ def check_dollu(browser, route, entry, width, height, capture):
     tient('organiser')
     lisible(p, '#dl', ('organiser', width))
     geste('ordre')
-    assert [' '.join(x.split()) for x in p.locator('#dl .dl-plage').all_text_contents()] == ['p. 1–3', 'p. 4–5', 'p. 6–7']
+    assert attendre(p, "[...document.querySelectorAll('#dl .dl-plage')].map(x=>x.textContent.trim().replace(/\\s+/g,' ')).join()==='p. 1–3,p. 4–5,p. 6–7'")
 
     # Lire : un seul fil de pages, du PDF aux photos en passant par le texte.
     p.locator('.dl-heros a.dl-or').click()
