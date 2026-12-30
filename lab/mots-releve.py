@@ -22,8 +22,8 @@ J = json.loads((ICI / 'outil/recitants/voix.json').read_text())
 VOIX = {v['id']: v for v in J['voix']}
 PREMIERES = ['minshawi', 'w-dosary', 'afasy', 'baset', 'husary', 'sudais', 'w-jazairi', 'shuraym', 'w-baset', 'baset-m', 'minshawi-m', 'hudhaify', 'muaiqly', 'ghamidi', 'dossary', 'shatri', 'rifai']
 PARTS = 3
-# Déjà mesurées, celles-ci se réécoutent : enregistrées très bas, elles ne s'entendaient qu'à moitié avant que le son ne soit remonté (decouper.remonter).
-ENCORE = []
+# Déjà mesurées, celles-ci se réécoutent. Al-Ajmi : l'édition d'avant avait des versets dans le fichier du voisin ; en voici deux autres du même récitant.
+ENCORE = ['ajmi', 'ajmi-b']
 # Des fichiers douteux : absents, ou qui disent un autre verset que leur numéro. On les écoute seuls, avec ceux des autres éditions du même récitant.
 AJMI = ['4:42-44', '5:113', '26:102', '31:19-28', '38:61', '38:64', '43:79', '50:23', '67:12', '69:18', '70:18-28', '73:14', '75:30']
 A_VOIR = {
