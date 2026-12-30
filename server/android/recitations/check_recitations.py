@@ -25,13 +25,14 @@ AVIS = "addEventListener('DOMContentLoaded',()=>{const z=document.querySelector(
 def outils():
     """La machine et la fabrique. machine.py s'appuie sur qasaid/atelier.py ; ici, « atelier » est aussi un dossier."""
     garde = {k: sys.modules.pop(k) for k in list(sys.modules) if k.split('.')[0] == 'atelier'}
-    sys.path[:0] = [str(ICI), str(ICI.parent / 'qasaid')]
+    chemins, ici = sys.path[:], [str(ICI), str(ICI.parent / 'qasaid')]
+    sys.path[:0] = ici
     try:
         return [importlib.import_module(n) for n in ('machine', 'fabrique', 'faux_github')]
     finally:
         sys.modules.pop('atelier', None)
         sys.modules.update(garde)
-        del sys.path[:2]
+        sys.path[:] = [*chemins, *(x for x in sys.path if x not in chemins and x not in ici)]
 
 
 M, F, G = outils()

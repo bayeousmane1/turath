@@ -89,6 +89,13 @@ def serrer(place, codes, cible, mot):
     return place
 
 
+def entasse(suite, mots, de=4, lettres=10):
+    """Des mots serrés dans un instant : l'oreille s'est perdue, ou l'enregistrement est coupé. Mieux vaut éclairer le verset en entier."""
+    l = [(f[0] - t, len(mots[k]) + .5) for (t, k), f in zip(suite, suite[1:]) if k >= 0]
+    allure = np.median([d / n for d, n in l])
+    return any(sum(n for _, n in x) >= lettres and sum(d for d, _ in x) < .22 * allure * sum(n for _, n in x) for x in (l[i:i + de] for i in range(len(l) - de + 1)))
+
+
 def sans_echo(suite):
     """Une vraie reprise dure à peu près ce que durait le premier passage. Deux fois plus vite, le premier n'était qu'une erreur d'oreille : on ne garde que le second."""
     mots = lambda q: [i for i in range(len(q)) if q[i][1] >= 0]
@@ -137,6 +144,8 @@ def entendre(codes, instants, e, mots, ouvre):
     for j, k in enumerate(mot):
         premiere.setdefault(k, j)
     dites = [(float(instants[i]), int(place[i])) for i in range(len(codes)) if place[i] >= 0]
+    autres = np.cumsum([0, *(x < 0 for x in place)])                            # ce qui s'entend sans être du verset
+    etrangeres = lambda a, b: int(autres[np.searchsorted(instants, b - 1e-3)] - autres[np.searchsorted(instants, a + 1e-3)])
     bonnes = {int(place[i]) for i in range(len(codes)) if place[i] >= 0 and codes[i] == cible[place[i]] and mot[place[i]] >= 0}
     if len(bonnes) < .6 * sum(map(len, mots)):
         return None
@@ -146,6 +155,9 @@ def entendre(codes, instants, e, mots, ouvre):
         k = mot[j]
         p = passages[-1] if passages else None
         if p and p['k'] == k and j > p['j']:
+            if etrangeres(p['a'], t) > 4 and p['n'] * 2 < len(mots[k]) + (k < n - 1):       # à peine commencé, puis autre chose : le mot est celui d'après
+                p.update(de=t, a=t, j0=j, j=j, n=1)
+                continue
             if t - p['a'] > .8 and arret(e, p['de'], p['a'], t, .7) < t:        # un mot ne se coupe pas en deux : de part et d'autre du silence, un seul côté est à lui
                 if p['n'] * 2 < len(mots[k]):
                     p.update(de=t, a=t, j0=j, j=j, n=1)
@@ -166,14 +178,16 @@ def entendre(codes, instants, e, mots, ouvre):
     lettre = max(.05, float(np.median(np.diff([t for t, _ in dites])))) if len(dites) > 2 else .2
     voix = D.Voix(e)
     ouvre_voix = float(next((b for a, b in tus.tolist() if a <= 2), 0)) / 100
-    suite, avant, fin = [], None, 0.
+    # Avant le premier mot, une formule ou la fin d'une autre phrase : il commence après elle, et non au premier silence de l'enregistrement.
+    suite, avant, fin = [], None, max((float(x) for x in instants if x < passages[0]['de'] - 1e-3), default=0.)
     for p in passages:
         j = p['j0'] - premiere[p['k']]
+        la = max(float(x) for x, q in zip(instants, place) if q < 0 and x < p['de']) if etrangeres(fin, p['de']) > 4 else fin
         debut = p['de'] - AVANT - j * lettre                                    # ses premières lettres n'ont pas été entendues
-        tu = [b / 100 for a, b in tus.tolist() if fin - .02 <= a / 100 and b / 100 <= p['de'] + .05]
+        tu = [b / 100 for a, b in tus.tolist() if la - .02 <= a / 100 and b / 100 <= p['de'] + .05]
         if tu:
             debut = max(debut, tu[-1] - .03) if j else tu[-1] - .03
-        debut = max(debut, fin + .02 if suite else 0.)
+        debut = max(debut, la + .02 if suite or la > fin else 0.)
         debut = min(debut, p['de'])
         k = p['k']
         halte = next((a / 100 for a, b in tus.tolist() if fin - .02 <= a / 100 and b / 100 <= debut + .08 and b - a >= SOUFFLE * 100), None) if suite else None
@@ -202,6 +216,8 @@ def entendre(codes, instants, e, mots, ouvre):
         for x, q in zip(range(avant + 1, n), np.cumsum(poids[:-1])):
             suite.append([de + (tait - de) * float(q) / sum(poids), x])
     suite.append([max(tait, suite[-1][0] + .1), -1])
+    if entasse(suite, mots):
+        return None
     out = []
     for t, k in sans_echo(suite):
         t = round(t * 1000 / PAS) * PAS

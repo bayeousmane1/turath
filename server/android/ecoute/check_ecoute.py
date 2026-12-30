@@ -814,13 +814,13 @@ def check_ecoute(browser, route, entry, width, height, capture):
     p.reload()
     voix.son = silence(14000)
     attendre(f"{numero}==='282'")
+    js("""(()=>{const vu=()=>{
+      const q=s=>document.querySelector('#ec-fil '+s),c=q('.ec-carte.ec-ici'),s=q('.ec-dit.ec-ici .ec-sens');
+      if(!c||q('.ec-num span').textContent!=='282')return;
+      __temps[c.dataset.p]=[...c.querySelectorAll('.ec-w')].map(w=>w.textContent);if(s&&!__glisse.includes(s.style.transform))__glisse.push(s.style.transform)};
+      window.__temps={};window.__glisse=[];new MutationObserver(vu).observe(document.body,{subtree:true,attributes:true,childList:true});vu()})()""")
     geste('basculer')
     devient('lecture')
-    js("""(()=>{const z=document.querySelector('#ec-fil'),vu=()=>{
-      const c=z.querySelector('.ec-carte.ec-ici'),s=z.querySelector('.ec-dit.ec-ici .ec-sens');
-      if(!c||z.querySelector('.ec-num span').textContent!=='282')return;
-      __temps[c.dataset.p]=[...c.querySelectorAll('.ec-w')].map(w=>w.textContent);if(s&&!__glisse.includes(s.style.transform))__glisse.push(s.style.transform)};
-      window.__temps={};window.__glisse=[];new MutationObserver(vu).observe(z,{subtree:true,attributes:true,childList:true});vu()})()""")
     attendre("Object.keys(__temps).length>=3")
     vue('texte-long')
     attendre(f"{numero}==='283'", 25000)

@@ -368,6 +368,7 @@ a.ec-puce{text-decoration:none}
  .ec-plein.ec-texte .ec-puce:not([aria-pressed=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .ec-plein.ec-texte .ec-avance{bottom:calc(17px + env(safe-area-inset-bottom))}
  .ec-main .ec-fil{inset:calc(62px + env(safe-area-inset-top)) 60px calc(96px + env(safe-area-inset-bottom))}
+ .ec-plein.ec-texte:not(.ec-repos) .ec-num{opacity:0}
 }
 @media(max-width:380px){.ec:not(.ec-plein) .ec-cote{width:min(64px,25%)}.ec:not(.ec-plein) .ec-jouer{width:min(96px,36%)}.ec:not(.ec-plein) .ec-ar{font-size:2rem}.ec:not(.ec-plein) .ec-scene .ec-titre{font-size:1.45rem}}
 @media(prefers-reduced-motion:reduce){.ec-jouer::after,.ec-s-attente,.ec-lueur i,.ec-scene::before,.ec-scene::after,.ec-medaillon g,.ec-theatre{animation:none!important}.ec-avance i,.ec-w,.ec-m,.ec-lueur,.ec-cadre,.ec-carte,.ec-dit,.ec-sens,.ec-plateau,.ec-medaillon,.ec-plein .ec-scene>*{transition:none!important}}

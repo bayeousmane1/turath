@@ -211,8 +211,11 @@ function creer({son,corps,change}){
    const seul=entier&&{f,hs};
    if(entier)taille(Z.min);
    // La traduction garde une fenêtre de lignes entières, qui la déroule avec la voix ; l'arabe prend le reste, en plusieurs temps s'il le faut.
-   if(s){const u=getComputedStyle(s),entier=bas();pas=parseFloat(u.lineHeight);hs=Math.min(entier,Math.max(2,Math.floor(Z.H*.3/pas))*pas);if(hs>entier-2){hs=entier;pas=0}}
-   ({parts,f}=temps(x,c,Z.H-hs-ecart));
+   const fenetre=()=>{if(!s)return;const tout=bas();pas=parseFloat(getComputedStyle(s).lineHeight);hs=Math.min(tout,Math.max(2,Math.floor(Z.H*.3/pas))*pas);if(hs>tout-2){hs=tout;pas=0}};
+   const placer=()=>{fenetre();({parts,f}=temps(x,c,Z.H-hs-ecart));taille(f)};
+   placer();
+   const avant=hs;fenetre();                                 // ses lettres ont grandi avec l'arabe : autant de lignes entières qu'il en tient à cette taille
+   if(hs>avant+1){taille(f);placer();fenetre()}
    if(seul&&f<seul.f*1.12){parts=[[0,n]];({f,hs}=seul);pas=0}
    taille(f);
   }
