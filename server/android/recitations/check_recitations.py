@@ -17,6 +17,8 @@ from ecoute.check_ecoute import DEBORDE, silence
 ICI = Path(__file__).resolve().parent
 CLE = 'github_pat_' + 'Essai0' * 8
 SITE = 'https://bayeousmane1.github.io/turath-coran-audio/'
+ENVOIS = """()=>new Promise(ok=>{const r=indexedDB.open('turath-recitations-1');r.onerror=()=>ok('aucun');r.onsuccess=()=>{const t=r.result.transaction('envois').objectStore('envois').getAll();
+ t.onsuccess=()=>ok(JSON.stringify(t.result.map(x=>({...x,parts:x.parts?.length,r:!!x.r})))+' '+document.querySelector('#rt-fichiers')?.files.length)}})"""
 AVIS = "addEventListener('DOMContentLoaded',()=>{const z=document.querySelector('#status'),l=window.lesAvis=[];new MutationObserver(()=>{if(z.textContent)l.push(z.textContent.replace(/\\u00a0/g,' '))}).observe(z,{childList:true})})"
 
 
@@ -96,7 +98,7 @@ def jouer(browser, route, entry, width, height, capture, la):
         try:
             attendre(f'(()=>{{const i=lesAvis.findIndex(t=>t.includes({s}));return i>=0&&!!lesAvis.splice(0,i+1)}})()' if ou == '#status' else f'document.querySelector({json.dumps(ou)})?.textContent.replace(/\\u00a0/g," ").includes({s})', delai)
         except AssertionError as err:
-            raise AssertionError(f'{err} | à l’écran : {p.locator("#rt-page").inner_text()[:700]!r} | avis : {p.evaluate("lesAvis")} | {erreurs}') from None
+            raise AssertionError(f'{err} | à l’écran : {p.locator("#rt-page").inner_text()[:260]!r} | envois : {p.evaluate(ENVOIS)} | avis : {p.evaluate("lesAvis")} | {erreurs}') from None
 
     def partout(ou):
         assert not erreurs, (ou, erreurs)
@@ -106,6 +108,14 @@ def jouer(browser, route, entry, width, height, capture, la):
             poser_theme(p, theme)
             lisible(p, '#rt-page', (theme, ou, width))
         poser_theme(p, 'ivory')
+
+    def recues(geste, n):
+        """Les demandes partent l'une après l'autre, une par seconde : la machine passe quand toutes sont là."""
+        for _ in range(200):
+            if sum(f'"geste":"{geste}"' in l['body'] for l in coran.lots.values()) == n:
+                return
+            p.wait_for_timeout(50)
+        raise AssertionError((geste, n, [l['body'][:200] for l in coran.lots.values()], erreurs))
 
     def machine(*sons):
         """Un passage de l'atelier : découper, puis publier."""
@@ -203,6 +213,7 @@ def jouer(browser, route, entry, width, height, capture, la):
     partout('écoutée')
     toucher('publier')
     dit('Mise en ligne')
+    recues('publier', 2)
     assert machine() == ([], True)
     dit('arrivent chez tous d’ici quelques minutes', '#status')
     dit('2 sourates en ligne sur 114')
@@ -249,6 +260,7 @@ def jouer(browser, route, entry, width, height, capture, la):
     vue('retirer')
     toucher('oui!retirer')
     dit('Retrait')
+    recues('retirer', 1)
     assert machine() == ([], True)
     dit('1 sourate en ligne sur 114', delai=10000)
     assert json.loads(lire('catalogue.json'))['voix'][0]['ou'] == [[1, [112]]] and lire(f"{v['id']}/097001.mp3") is None

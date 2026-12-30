@@ -138,7 +138,7 @@ function un(g){
     <p class="oe-alerte" id="rt-faute" role="alert"${saisie.faute?'':' hidden'}>${e(saisie.faute||'')}</p>${bouton('lier:'+g.id,'Faire découper','at-faire')}</details></section>`+
   `<section class="oe-bloc"><h2>Ses sourates</h2><p>${n===114?'Le Coran entier est en ligne.':`${combien(n,'sourate')} en ligne sur 114.`}${incompletes.length?` ${incompletes.length>1?'Il manque des versets à':'Il manque '+combien(incompletes[0].sur-incompletes[0].la,'verset')+' à'} ${e(nommer(incompletes.map(c=>c.sourate)))}\u00a0: donne un autre enregistrement, et elle sera proposée à tous.`:''}</p>
    <ol class="rt-carte">${carte.map(c=>`<li${c.etat?` data-etat="${c.etat}"`:''} aria-label="${c.sourate}, ${e(N[c.sourate-1].name)} : ${ETATS[c.etat]}">${c.sourate}</li>`).join('')}</ol><p class="rt-legende">${[...new Set(carte.map(c=>c.etat).filter(Boolean))].map(k=>`<span data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`+
-  (b.route.length||b.ecouter.length+b.prete.length>1?`<details class="oe-bloc" id="rt-suivi"><summary><span>Ce qui est en cours<small>${combien(b.route.length+b.ecouter.length+b.prete.length,'enregistrement')}</small></span></summary><ul class="rt-envois">${[...b.ecouter,...b.prete,...b.route].slice(0,PAR).map(x=>{const k=C.etat(x);return envoi(x,{ecouter:combien(C.restent(x.r,x).length,'coupe')+' à écouter',prete:'Prêt à publier',file:'Attend son tour',envoi:'Envoi en cours',attente:x.cours?'L’atelier le découpe':'Attend l’atelier',publication:x.geste==='retirer'?'Retrait en cours':'Mise en ligne'}[k],k==='publication'?'':`<div>${sur('effacer:'+x.id,'Renoncer','Oui, renoncer')}</div>`)}).join('')}</ul></details>`:'')+
+  (b.route.length||b.ecouter.length+b.prete.length>1?`<details class="oe-bloc" id="rt-suivi"><summary><span>Ce qui est en cours<small>${combien(b.route.length+b.ecouter.length+b.prete.length,'enregistrement')}</small></span></summary><ul class="rt-envois">${[...b.ecouter,...b.prete,...b.route].slice(0,PAR).map(x=>{const k=C.etat(x);return envoi(x,{ecouter:k==='ecouter'&&combien(C.restent(x.r,x).length,'coupe')+' à écouter',prete:'Prêt à publier',file:'Attend son tour',envoi:'Envoi en cours',attente:x.cours?'L’atelier le découpe':'Attend l’atelier',publication:x.geste==='retirer'?'Retrait en cours':'Mise en ligne'}[k],k==='publication'?'':`<div>${sur('effacer:'+x.id,'Renoncer','Oui, renoncer')}</div>`)}).join('')}</ul></details>`:'')+
   `<details class="oe-bloc rt-fiche" id="rt-fiche"><summary><span>Sa fiche<small>${e(manieres(g.r))}</small></span></summary>${champs({...g.r,...saisie.fiche},false)}${bouton('corriger:'+g.id,'Enregistrer','at-faire')}</details>`+
   (g.v?`<details class="oe-bloc" id="rt-retrait"><summary><span>Retirer de la publication</span></summary><label>Quelles sourates ?<input id="rt-oter" data-champ="oter" inputmode="numeric" placeholder="Toutes, ou 1-20, 36, 67" value="${e(saisie.oter||'')}"></label>${sur('retirer:'+g.id,'Retirer','Oui, retirer pour tout le monde','rt-retirer')}</details>`:locaux.has(g.id)&&!g.l.length?`<p class="oe-suite">${sur('oublier:'+g.id,'Effacer ce récitant','Oui, l’effacer')}</p>`:'')
 }
@@ -251,7 +251,8 @@ choix.addEventListener('change',async()=>{
 });
 addEventListener('hashchange',()=>{if(joue&&!ici())taire()});
 function mount(p){
- veiller();if(p!=='recitations')return;
+ veiller();if(p==='quran'&&ecran().suite[0]==='collection'&&pret())Recitants.actualiser(true);      // qui publie voit la liste telle qu'elle est en ligne
+ if(p!=='recitations')return;
  const avant=suite.join('/');suite=ecran().suite.filter(Boolean);if(suite.join('/')!==avant){saisie={};faites=[];coupe=null;arme='';taire()}
  montrer();if(pret())demarrer().catch(err=>{panne=err;dessiner()})
 }
