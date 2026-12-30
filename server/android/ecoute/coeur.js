@@ -47,7 +47,8 @@ function passages(de,a,comptes){
 }
 
 /* ---- La mémoire : la file, où l'on en est, les réglages, les listes gardées ---- */
-function vide(){return {v:1,file:[],i:0,ou:null,voix:'minshawi',repete:'non',veille:true,vue:{t:1,ph:true,fr:true},listes:[]}}
+const AMBIANCES=['e','l','p'];      // émeraude, lapis, parchemin
+function vide(){return {v:1,file:[],i:0,ou:null,voix:'minshawi',repete:'non',veille:true,vue:{t:1,ph:true,fr:true,c:'e'},listes:[]}}
 function pistes(l,comptes,max=MAX){
  const out=[];
  for(const y of Array.isArray(l)?l:[]){const p=piste(y,comptes);if(p&&out.length<max)out.push(p)}
@@ -63,7 +64,7 @@ function memoire(x,comptes){
  if(R.gardable(x.voix))m.voix=x.voix;
  if(REPETE.includes(x.repete))m.repete=x.repete;
  m.veille=x.veille!==false;
- if(x.vue&&typeof x.vue==='object')m.vue={t:entier(x.vue.t,0,3)?x.vue.t:1,ph:x.vue.ph!==false,fr:x.vue.fr!==false};
+ if(x.vue&&typeof x.vue==='object')m.vue={t:entier(x.vue.t,0,3)?x.vue.t:1,ph:x.vue.ph!==false,fr:x.vue.fr!==false,c:AMBIANCES.includes(x.vue.c)?x.vue.c:'e'};
  for(const l of Array.isArray(x.listes)?x.listes:[]){
   const n=titre(l?.nom),f=pistes(l?.file,comptes);
   if(n&&f.length&&m.listes.length<LISTES&&!m.listes.some(y=>y.nom===n))m.listes.push({nom:n,file:f});
@@ -157,9 +158,58 @@ function lieu(reperes,ms,duree=0){
  const fin=reperes[f]?.[0]??Math.max(duree,ms),de=reperes[d][0];
  return {l:r[1],m:r[2],part:fin>de?Math.min(1,(ms-de)/(fin-de)):0};
 }
+/* Les mots, un à un. Une suite dit quel mot commence à quel instant : [[ms,mot],…,[ms,-1]] ; -2, le récitant respire ; -1, la voix se tait.
+   Celles des récitants sont calées sur leur voix (recitations/mots.py) et tiennent dans une courte chaîne :
+   un caractère par mot, des pas de quarante millisecondes ; « { » annonce un souffle, « | » un retour à un mot déjà dit. */
+const code=(t,i)=>t.charCodeAt(i)-33;
+function suiteDe(t){
+ const out=[];let ms=0,k=0,souffle=false;
+ for(let i=0;i<t.length;i++){
+  let v=code(t,i);
+  if(v===90){souffle=true;continue}
+  if(v===91){k=code(t,i+1)*80+code(t,i+2);i+=2;continue}
+  if(v>=80)v=(v-79)*80+code(t,++i);
+  if(!(v>=0&&v<960&&k<400))return [];
+  ms+=v*40;out.push([ms,souffle?-2:k]);
+  if(!souffle)k++;
+  souffle=false;
+ }
+ if(out.length<2)return [];
+ out[out.length-1][1]=-1;
+ return out;
+}
+const combien=suite=>suite.reduce((n,x)=>Math.max(n,x[1]+1),0);
+/* Où en est la voix : m, le mot en cours (-1 : pas encore commencé), et la part de ce mot déjà dite. tait : elle se repose ; fini : tout est dit, jusqu'au mot m non compris. */
+function motA(suite,ms){
+ let a=0,b=suite.length;
+ while(a<b){const c=(a+b)>>1;if(suite[c][0]<=ms)a=c+1;else b=c}
+ const i=a-1;
+ if(i<0)return {m:-1,part:0,tait:true};
+ const k=suite[i][1];
+ if(k===-1)return {m:combien(suite),part:0,tait:true,fini:true};
+ if(k===-2)return {m:suite[i-1]?.[1]??-1,part:1,tait:true};
+ const de=suite[i][0],fin=suite[i+1]?.[0]??de+400;
+ return {m:k,part:Math.min(1,(ms-de)/Math.max(1,fin-de)),tait:false};
+}
+/* Une khassaïde est calée par vers ou par moitié. Ses mots se partagent ce temps à proportion de leurs lettres, au rythme de cette voix :
+   quand le chant s'arrête avant le repère suivant, la lumière n'attend pas la fin du silence pour arriver au bout. */
+const lettres=m=>m.replace(/[^\p{L}]/gu,'').length+1;
+function rythme(reperes,poids){
+ const l=[];
+ reperes.forEach((r,i)=>{const p=r[1]<0?0:poids(r[1],r[2]),f=reperes[i+1]?.[0];if(p>3&&f>r[0])l.push((f-r[0])/p)});
+ l.sort((a,b)=>a-b);
+ return l.length?l[l.length>>1]:0;
+}
+function partage(mots,de,fin,pas,n=0){
+ const p=mots.map(lettres),total=p.reduce((a,b)=>a+b,0),long=Math.min((fin-de)*.96,pas?total*pas*1.7:Infinity),out=[];
+ let x=0;
+ mots.forEach((_,i)=>{out.push([Math.round(de+long*x/total),n+i]);x+=p[i]});
+ out.push([Math.round(de+long),-1]);
+ return out;
+}
 /* La grandeur des lettres selon la longueur : un verset court remplit l'écran, un long y tient. Les signes de voyelle ne comptent pas. */
-function corpsDe(t){const n=[...String(t).replace(/\p{M}/gu,'')].length;return n<=70?'g':n<=170?'m':n<=360?'p':'x'}
+function corpsDe(t){const n=[...String(t).replace(/\p{M}/gu,'')].length;return n<=27?'c':n<=70?'g':n<=170?'m':n<=360?'p':'x'}
 
-return {MAX,LISTES,lieu,corpsDe,FONDU,REPETE,DODO,adresse:R.adresse,piste,pistes,cle,entiere,suite,passages,vide,memoire,ajouter,oter,deplacer,vider,apres,suivante,precedente,mesure,garder,oublier,rouvrir,reunir,volume,mn,reste,titre};
+return {MAX,LISTES,lieu,suiteDe,combien,motA,lettres,rythme,partage,corpsDe,FONDU,REPETE,DODO,adresse:R.adresse,piste,pistes,cle,entiere,suite,passages,vide,memoire,ajouter,oter,deplacer,vider,apres,suivante,precedente,mesure,garder,oublier,rouvrir,reunir,volume,mn,reste,titre};
 })();
 if(typeof module==='object')module.exports=EcouteCoeur;

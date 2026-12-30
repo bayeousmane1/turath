@@ -6,12 +6,29 @@ import json
 import re
 import struct
 
+from apprendre import warsh
 from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
 
 HAFS, WARSH = 'https://verses.quran.foundation/', 'https://everyayah.com/data/warsh/'
 SITES = re.compile(r'^https://(verses\.quran\.foundation|everyayah\.com|bayeousmane1\.github\.io/turath-coran-audio)/')
 MINSHAWI, DOSARY = HAFS + 'Minshawi/Murattal/mp3/', WARSH + 'warsh_ibrahim_aldosary_128kbps/'
 LIVRE = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed'
+MOTS = [[[m for m, _ in v] for v in x] for x in warsh.sourates('h')]      # les mots de chaque verset, comme à l'écran
+
+
+def calage(durees, sans=()):
+    """À quel instant chaque mot est dit, dans l'écriture de l'application : les mots se suivent sans hâte, avec un souffle après le deuxième mot du premier verset."""
+    c, lignes = lambda v: chr(33 + v), []
+    for s, versets in enumerate(MOTS, 1):
+        l = []
+        for a, mots in enumerate(versets, 1):
+            n, pas = len(mots), max(1, (durees.get(s, 1500) - 300) // len(mots) // 40)
+            t = [c(2), *[c(pas)] * n]
+            if a == 1 and n > 2:
+                t[2:3] = ['{', c(pas), c(5)]
+            l.append('' if (s, a) in sans or s not in durees else ''.join(t))
+        lignes.append(' '.join(l))
+    return '\n'.join(lignes)
 
 
 def silence(ms):
@@ -90,7 +107,7 @@ CALER = """async son=>{
 
 # Ce qui dépasse de l'écran, s'il y a lieu.
 DEBORDE = """()=>{const l=innerWidth;
- const o=[...document.querySelectorAll('#ec-page *,#ec-feuille *,#ec-mini *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>l+1});
+ const o=[...document.querySelectorAll('#ec-page *,#ec-feuille *,#ec-mini *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>l+1&&!e.closest('.ec-lueur')});      // la lueur derrière le mot dit se perd hors du cadre
  if(!o.length&&document.documentElement.scrollWidth<=l+1)return null;
  return o.filter(e=>!o.some(x=>x!==e&&e.contains(x))).slice(0,5).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' « '+e.textContent.trim().slice(0,24)+' »')}"""
 
@@ -107,6 +124,7 @@ def check_ecoute(browser, route, entry, width, height, capture):
     p.on('console', lambda m: erreurs.append(m.text[:200]) if m.type == 'error' and 'ERR_INTERNET_DISCONNECTED' not in m.text and '404' not in m.text else None)
     p.route('**/*', route)
     p.route(SITES, voix.repondre)
+    p.route('**/mots/*.txt', lambda r: r.fulfill(status=200, content_type='text/plain', body=calage({1: 1500, 2: 9000, 112: 1500}, sans=((112, 3),))))
     p.set_default_timeout(8000)
     p.add_init_script(PONT)
     js, entier = p.evaluate, width == 393
@@ -126,6 +144,10 @@ def check_ecoute(browser, route, entry, width, height, capture):
         attendre(f"(document.querySelector({json.dumps(ou)})?.innerText||'').includes({json.dumps(mots)})", delai)
 
     def geste(k, dans='#ec-page', n=0):
+        if dans == '#ec-page' and js("!!document.querySelector('.ec-repos .ec-theatre')"):      # les commandes sont parties : la souris qui bouge les rappelle, comme un premier appui du doigt
+            p.mouse.move(20, 200)
+            p.mouse.move(60, 240, steps=3)
+            attendre("!document.body.classList.contains('ec-repos')")
         b = p.locator(f'{dans} [data-ec="{k}"]').nth(n)
         b.evaluate("e=>e.scrollIntoView({block:'center'})")
         b.click()
@@ -454,18 +476,23 @@ def check_ecoute(browser, route, entry, width, height, capture):
     assert r[:2] == [0, 0] and r[2:4] == r[4:], ('la scène prend tout l’écran', r)
     gros = lambda: js("[...document.querySelectorAll('.ec-touches button')].map(b=>Math.round(b.getBoundingClientRect().width))")
     tout_tient = lambda: js("""[...document.querySelectorAll('#ec-scene button:not(.ec-l)')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})""")
-    # Écran allumé : le texte prend la place, les boutons restent sous le pouce.
-    attendre("!!document.querySelector('.ec-texte #ec-fil .ec-l')")
-    assert min(gros()) >= 54 and gros()[1] >= 74, gros()
+    # Écran allumé : le texte prend toute la scène, les boutons sont posés dessus, sous le pouce.
+    attendre("!!document.querySelector('.ec-texte #ec-fil .ec-carte.ec-ici')")
+    assert min(gros()) >= 44 and max(gros()) >= 60, gros()
     assert tout_tient(), 'tous les boutons tiennent dans l’écran, texte ouvert'
-    assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop()') == {'i': 0, 'op': 'ecran', 'veille': True}
+    assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop()') == {'i': 0, 'op': 'ecran', 'veille': True, 'plein': True}
     assert js("getComputedStyle(document.querySelector('.mobile-nav')).display") == 'none' or width > 900
-    assert js("['.ec-pas','.ec-suite','.ec-tete'].every(s=>getComputedStyle(document.querySelector(s)).display==='none')")
+    assert js("['.ec-suite','.ec-tete'].every(s=>getComputedStyle(document.querySelector(s)).display==='none')")
     assert re.fullmatch(r'\d\d:\d\d', texte('#ec-heure')), texte('#ec-heure')
     tient('grand, texte')
-    # Au repos, les commandes se font discrètes et le texte reste clair ; un appui rend la lumière.
+    # Au repos, les commandes s'effacent tout à fait ; le premier appui les rappelle, sans presser le bouton que l'on ne voyait pas.
+    seules = "['.ec-commandes','.ec-haut'].every(s=>getComputedStyle(document.querySelector('#ec-scene>'+s)).opacity===%s)&&getComputedStyle(document.querySelector('#ec-fil')).opacity==='1'"
     js("document.body.classList.add('ec-repos')")
-    attendre("getComputedStyle(document.querySelector('#ec-titre')).opacity<.5&&getComputedStyle(document.querySelector('#ec-fil')).opacity==='1'")
+    attendre(seules % "'0'")
+    o = js("(()=>{const r=document.querySelector('#ec-jouer').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+    p.mouse.click(*o)
+    attendre(seules % "'1'")
+    assert js("document.querySelector('#ec-scene').dataset.etat") in ('lecture', 'attente'), 'le premier appui rappelle les commandes, il ne met pas en pause'
     # Écran éteint : la présentation simple, trois gros boutons et le titre.
     geste('veille')
     affiche('L’écran s’éteindra comme d’habitude : le son continue.', '#status')
@@ -473,6 +500,7 @@ def check_ecoute(browser, route, entry, width, height, capture):
     assert js('TurathKamil.ops.filter(o=>o.op==="ecran").pop().veille') is False and garde()['veille'] is False
     assert not js("!!document.querySelector('.ec-texte,#ec-fil')")
     assert min(gros()) >= 72 and gros()[1] >= 112, gros()
+    assert js("getComputedStyle(document.querySelector('.ec-pas')).display") == 'none'
     assert tout_tient(), 'tous les boutons tiennent dans l’écran'
     tient('grand')
     vue('grand')
@@ -648,90 +676,182 @@ def check_ecoute(browser, route, entry, width, height, capture):
     p.reload()
     attendre("document.querySelector('#ec-titre')?.textContent==='La route du matin'")
     geste('suivre')
-    attendre("location.hash==='#ecoute/grand'&&document.querySelectorAll('.ec-texte #ec-fil .ec-l').length===33")
-    assert js("[...document.querySelectorAll('#ec-fil h3')].map(x=>x.textContent)") == ['Ouverture', 'Les champs']
-    assert not js("!!document.querySelector('.ec-ici')"), 'avant la voix, aucun vers ne s’allume'
+    ici = "document.querySelector('.ec-carte.ec-ici')"
+    allumes = "document.querySelectorAll('.ec-w.ec-dit-w,.ec-w.ec-ici-w').length"
+    attendre(f"location.hash==='#ecoute/grand'&&{ici}?.dataset.k==='0'")
+    assert js(f"{ici}.querySelector('h3').textContent") == 'Ouverture' and js(allumes) == 0, 'avant la voix, le premier vers attend, éteint'
+    attendre("document.querySelector('.ec-carte.ec-apres')?.dataset.k==='1'")
     temps = lambda: js("Math.max(0,...__sons.filter(a=>a.src.startsWith('blob:')).map(a=>a.currentTime))")
-    centre = """k=>{const z=document.querySelector('#ec-fil').getBoundingClientRect(),r=document.querySelector('#ec-l'+k).getBoundingClientRect();
-      return Math.abs((r.top+r.bottom)/2-(z.top+z.bottom)/2)<z.height*.12}"""
+    # Ce qui est écrit tient dans le cadre d'or, sans mot coupé, et le verset suivant s'arrête au-dessus de la ligne d'avancée.
+    dans_le_cadre = """(()=>{const q=s=>document.querySelector(s)?.getBoundingClientRect(),h=q('.ec-haute').top,b=q('.ec-basse').top,g=q('.ec-fond').left-1,d=q('.ec-fond').right+1,c=document.querySelector('.ec-carte.ec-ici');
+      const l=[...c.querySelectorAll('.ec-w,.ec-m,h3')].map(w=>[w.textContent,w.getBoundingClientRect(),w.clientWidth>0&&w.scrollWidth>w.clientWidth+1&&!w.classList.contains('ec-ici-w')]);
+      const s=q('.ec-dit.ec-ici');if(s)l.push(['traduction',s,false]);
+      const f=l.map(([n,r,k])=>[n,k?'coupé':r.left<g?'à gauche':r.right>d?'à droite':r.top<h-r.height*.45?'trop haut':r.bottom>b+r.height*.2?'trop bas':'']).filter(x=>x[1]).map(x=>x.join(' '));
+      const p=q('.ec-carte.ec-apres');if(p&&document.body.classList.contains('ec-repos')&&p.bottom>q('#ec-avance').top)f.push('le suivant descend trop');
+      if(h<q('.ec-tete-s').bottom)f.push('le cadre monte sur le titre');
+      return f})()"""
+    pose_ = lambda: p.wait_for_timeout(1150)      # le temps qu'un verset prenne sa place
+
+    def cadre(quoi):
+        pose_()
+        sort = js(dans_le_cadre)
+        if sort:
+            vue('texte-sort-du-cadre')
+        assert sort == [], (quoi, sort)
+    cadre('le premier vers')
     geste('basculer')
     devient('lecture')
-    attendre("document.querySelector('.ec-ici')?.id==='ec-l0'&&document.querySelector('.ec-dit')?.textContent.startsWith('مشى')")
-    attendre("document.querySelector('.ec-dit')?.textContent.startsWith('وفتح')")
-    attendre("document.querySelector('.ec-ici')?.id==='ec-l1'")
-    attendre(f"({centre})(1)")
-    assert js("document.querySelectorAll('.ec-ici,[aria-current].ec-l').length") == 1
+    attendre(f"{ici}.dataset.k==='0'&&{ici}.querySelector('.ec-w.ec-ici-w')?.textContent==='مشى'")
+    attendre(f"{ici}.querySelector('b:last-of-type .ec-w.ec-ici-w')?.textContent==='وفتح'")
+    attendre(f"{ici}.dataset.k==='1'&&document.querySelector('.ec-num span').textContent==='2'")
+    assert js("document.querySelectorAll('.ec-carte:not([aria-hidden])').length") == 1, 'un seul vers se lit à la fois'
+    # Chaque mot s'éclaire à son tour, et le texte reste celui du poème.
+    attendre(f"{ici}.querySelectorAll('.ec-w.ec-dit-w').length>=1&&!!{ici}.querySelector('.ec-w.ec-ici-w')")
+    assert js(f"{ici}.querySelector('.ec-c-ar').textContent===[...{ici}.querySelectorAll('.ec-w')].map(w=>w.textContent).join(' ')")
     tient('texte d’une khassaïde')
     vue('texte-khassaide')
-    # Un appui sur une ligne y emmène la voix ; un vers redit est pris à son passage suivant.
-    geste('ligne:2')
-    attendre("document.querySelector('.ec-ici')?.id==='ec-l2'")
+    # À la main, on passe d'un vers à l'autre : au clavier, ou en glissant le doigt vers le haut ; la voix y va.
+    p.locator('#ec-fil').press('ArrowDown')
+    attendre(f"{ici}.dataset.k==='2'")
     assert 7 <= temps() < 9, temps()
-    # À la main, on lit plus loin sans être ramené aussitôt ; la voix, elle, continue.
-    p.locator('#ec-fil').evaluate("z=>{z.dispatchEvent(new WheelEvent('wheel'));z.scrollTo({top:z.scrollHeight,behavior:'instant'})}")
-    p.wait_for_timeout(600)
-    assert js("(()=>{const z=document.querySelector('#ec-fil');return z.scrollTop+z.clientHeight>z.scrollHeight-60})()"), 'la main garde le texte où elle l’a mis'
-    js('__plus+=7000')
-    attendre(f"({centre})(2)")
-    geste('ligne:20')
-    affiche('Ce vers n’est pas dit dans cette voix.', '#status')
-    # La grandeur des lettres, et ce qui s'écrit sous chaque ligne.
-    grandeur = lambda: js("parseFloat(getComputedStyle(document.querySelector('#ec-l2 .ec-l-t')).fontSize)")
+    cadre('un vers au milieu')
+    milieu = js("[innerWidth/2,innerHeight*.45]")
+    p.mouse.move(*milieu)
+    p.mouse.down()
+    p.mouse.move(milieu[0], milieu[1] + 130, steps=4)
+    p.mouse.up()
+    attendre(f"+{ici}.dataset.k<2")
+    # La grandeur des lettres, ce qui s'écrit sous l'arabe, et les trois ambiances.
+    geste('basculer')
+    devient('pause')
+    grandeur = lambda: js(f"parseFloat({ici}.style.getPropertyValue('--f'))")
     avant_t = grandeur()
     geste('feuille:texte')
     feuille()
     tient('réglages du texte', '#ec-feuille')
+    geste('vue:t:0', '#ec-feuille')
+    petites = grandeur()
     geste('vue:t:3', '#ec-feuille')
-    assert grandeur() > avant_t * 1.4 and garde()['vue']['t'] == 3, (avant_t, grandeur())
+    assert petites < avant_t * .9 and grandeur() > avant_t * .97 and garde()['vue']['t'] == 3, (petites, avant_t, grandeur())
     geste('vue:ph:0', '#ec-feuille')
-    assert js("getComputedStyle(document.querySelector('#ec-l2 em')).display") == 'none' and garde()['vue'] == {'t': 3, 'ph': False, 'fr': True}
+    assert not js("!!document.querySelector('.ec-m')") and garde()['vue'] == {'t': 3, 'ph': False, 'fr': True, 'c': 'e'}
     geste('vue:t:1', '#ec-feuille')
     geste('vue:ph:1', '#ec-feuille')
+    fonds = set()
+    for c in 'lpe':
+        geste('vue:c:' + c, '#ec-feuille')
+        fonds.add(js("getComputedStyle(document.querySelector('.ec-fond')).backgroundColor"))
+        assert garde()['vue']['c'] == c
+    assert len(fonds) == 3, fonds
     geste('fermer', '#ec-feuille')
     feuille(False)
-    # Une sourate : la basmala, puis chaque verset avec son numéro et sa traduction ; la ligne claire est celle que dit le titre.
+    # Une sourate : la basmala, sans numéro ni traduction, puis chaque verset avec les siens, et sa phonétique, mot pour mot.
     voix.son = silence(1500)
     geste('suivant')
-    attendre("document.querySelector('#ec-titre').textContent!=='La route du matin'&&document.querySelectorAll('#ec-fil .ec-l').length===5")
-    assert js("[...document.querySelectorAll('#ec-fil .ec-l i')].map(x=>x.textContent)") == ['1', '2', '3', '4'] and js("document.querySelectorAll('#ec-fil small').length") == 4
-    attendre("document.querySelector('.ec-ici')?.id==='ec-l0'")
-    for n in (1, 2):
-        attendre(f"document.querySelector('.ec-ici i')?.textContent==='{n}'&&document.querySelector('#ec-sous').textContent.startsWith('Verset {n} / 4')")
+    attendre("['lecture','pause'].includes(document.querySelector('#ec-scene').dataset.etat)")
+    if js("document.querySelector('#ec-scene').dataset.etat") != 'lecture':
+        geste('basculer')
+    devient('lecture')
+    numero = "document.querySelector('.ec-num span')?.textContent"
+    attendre(f"document.querySelector('#ec-titre').textContent!=='La route du matin'&&!!{ici}")
+    assert js(f"{ici}.classList.contains('ec-basmala')&&{numero}===''&&!document.querySelector('.ec-dit.ec-ici')")
+    dits = f"""(()=>{{const l={ici},w=[...l.querySelectorAll('.ec-w')],m=[...l.querySelectorAll('.ec-m')],i=w.findIndex(x=>x.classList.contains('ec-ici-w'));
+      return {{n:{numero},mots:w.map(x=>x.textContent),lu:m.map(x=>x.textContent).join(' '),ici:i,lit:m.findIndex(x=>x.classList.contains('ec-ici-w')),dits:w.filter(x=>x.classList.contains('ec-dit-w')).length,
+       p:i<0?-1:+w[i].style.getPropertyValue('--p'),souffle:document.querySelector('#ec-fil').classList.contains('ec-souffle')}}}})()"""
+    attendre(f"{numero}==='1'")
+    vus = []
+    for _ in range(400):
+        o = js(dits)
+        if o['n'] != '1':
+            break
+        vus.append(o)
+        p.wait_for_timeout(15)
+    vue('texte-mots')
+    attendus = MOTS[111][0]
+    # Le récitant de l'essai respire après « huwa » : la phonétique s'écrit comme on l'entend, « hû », puis reprend sur « allâhu ».
+    assert vus[0]['mots'] == attendus and vus[0]['lu'] == 'qul hû allâhu aḥad', (vus[0], attendus)
+    assert all(o['ici'] < 0 or o['dits'] == o['ici'] == o['lit'] for o in vus), 'tout ce qui précède le mot en cours est dit, rien de ce qui le suit, et la phonétique avance avec lui'
+    rangs = [o['ici'] for o in vus if o['ici'] >= 0]
+    assert rangs == sorted(rangs) and len(set(rangs)) >= 3, rangs
+    assert any(o['souffle'] and o['ici'] == 1 and o['p'] == 1 for o in vus), ('il respire après le deuxième mot', vus)
+    assert any(0 < o['p'] < 1 for o in vus), 'le mot se remplit pendant qu’il est dit'
+    attendre(f"{numero}==='2'&&!!document.querySelector('.ec-dit.ec-ici .ec-sens')?.textContent")
     vue('texte-sourate')
-    geste('ligne:4')
-    attendre("document.querySelector('.ec-ici i')?.textContent==='4'")
-    # La Fâtiha dans les deux lectures : le texte est celui du récitant choisi.
-    geste('suivant')
-    attendre("document.querySelectorAll('#ec-fil .ec-l').length===7")
+    # La lueur est derrière le mot dit, au repos comme en route.
     geste('basculer')
     devient('pause')
-    ligne4 = lambda: js("document.querySelector('#ec-l3 .ec-l-t')?.textContent.normalize('NFC')||''")
-    hafs = ligne4()
-    js("m=>localStorage.setItem('turath.ecoute.1',JSON.stringify({...JSON.parse(localStorage.getItem('turath.ecoute.1')),voix:'w-dosary'}))")
-    p.reload()
-    attendre("document.querySelectorAll('.ec-texte #ec-fil .ec-l').length===7")
-    warsh = ligne4()
-    assert '\u0670' in hafs.split()[0] and '\u0670' not in warsh.split()[0], ('mâliki en Hafs, maliki en Warsh', hafs, warsh)
-    tient('texte en Warsh')
-    # Un verset d'une page : écrit en entier, en lettres plus petites, et plus haut que l'écran il avance avec la voix.
-    voix.son = silence(9000)
+    attendre(f"""(()=>{{const w={ici}.querySelector('.ec-w.ec-ici-w')||[...{ici}.querySelectorAll('.ec-w.ec-dit-w')].pop()||{ici}.querySelector('.ec-w'),l=document.querySelector('.ec-lueur');
+      if(!l.classList.contains('ec-la'))return !{ici}.querySelector('.ec-ici-w');const a=w.getBoundingClientRect(),b=l.getBoundingClientRect();return Math.hypot((a.left+a.right-b.left-b.right)/2,(a.top+a.bottom-b.top-b.bottom)/2)<6}})()""")
+    cadre('un verset court')
     geste('basculer')
     devient('lecture')
+    # Un verset que l'on n'a pas su caler s'éclaire en entier, sans mot en cours.
+    attendre(f"{numero}==='3'")
+    assert js(f"{ici}.classList.contains('ec-tout')") and js(dits)['ici'] < 0 and not js("!!document.querySelector('.ec-lueur.ec-la')")
+    geste('glisser:1')
+    attendre(f"{numero}==='4'")
+    # La Fâtiha dans les deux lectures : le texte est celui du récitant choisi.
     geste('suivant')
-    attendre("document.querySelectorAll('#ec-fil .ec-l').length===2&&document.querySelector('.ec-ici')?.id==='ec-l0'")
-    assert js("document.querySelector('#ec-l0').dataset.t") == 'x' and len(js("document.querySelector('#ec-l0 .ec-l-t').textContent")) > 700
-    if js("document.querySelector('#ec-l0').offsetHeight>document.querySelector('#ec-fil').clientHeight"):
-        y = js("document.querySelector('#ec-fil').scrollTop")
-        attendre(f"document.querySelector('#ec-fil').scrollTop>{y}+20")
-    tient('verset long')
+    attendre(f"{numero}==='1'&&{ici}.textContent.includes('bismi')")
+    geste('basculer')
+    devient('pause')
+
+    def ligne4():
+        for n in '234':
+            geste('glisser:1')
+            attendre(f"{numero}==='{n}'")
+        return js(f"{ici}.querySelector('.ec-c-ar').textContent.normalize('NFC')")
+    hafs = ligne4()
+    js("m=>localStorage.setItem('turath.ecoute.1',JSON.stringify({...JSON.parse(localStorage.getItem('turath.ecoute.1')),ou:null,voix:'w-dosary'}))")
+    p.reload()
+    attendre(f"!!{ici}&&{numero}==='1'")
+    warsh = ligne4()
+    assert '\u0670' in hafs.split()[0] and '\u0670' not in warsh.split()[0], ('mâliki en Hafs, maliki en Warsh', hafs, warsh)
+    assert not js("!!document.querySelector('.ec-m')"), 'pas de phonétique pour le Warsh'
+    tient('texte en Warsh')
+    # Un verset d'une page se donne en plusieurs temps : le cadre et la traduction restent, l'arabe avance, et rien ne manque.
+    js("m=>localStorage.setItem('turath.ecoute.1',JSON.stringify({...JSON.parse(localStorage.getItem('turath.ecoute.1')),ou:null,i:3,voix:'minshawi'}))")
+    p.reload()
+    voix.son = silence(14000)
+    attendre(f"{numero}==='282'")
+    geste('basculer')
+    devient('lecture')
+    js("""(()=>{const z=document.querySelector('#ec-fil'),vu=()=>{
+      const c=z.querySelector('.ec-carte.ec-ici'),s=z.querySelector('.ec-dit.ec-ici .ec-sens');
+      if(!c||z.querySelector('.ec-num span').textContent!=='282')return;
+      __temps[c.dataset.p]=[...c.querySelectorAll('.ec-w')].map(w=>w.textContent);if(s&&!__glisse.includes(s.style.transform))__glisse.push(s.style.transform)};
+      window.__temps={};window.__glisse=[];new MutationObserver(vu).observe(z,{subtree:true,attributes:true,childList:true});vu()})()""")
+    attendre("Object.keys(__temps).length>=3")
     vue('texte-long')
+    attendre(f"{numero}==='283'", 25000)
+    dits_ = {int(k): v for k, v in js('__temps').items()}
+    assert sorted(dits_) == list(range(len(dits_))) and len(dits_) >= 4, sorted(dits_)
+    assert [m for k in sorted(dits_) for m in dits_[k]] == MOTS[1][281], 'les temps du verset, mis bout à bout, redonnent tout le verset'
+    assert len(js('__glisse')) > 3, ('la traduction se déroule avec la voix', js('__glisse'))
+    geste('basculer')
+    devient('pause')
+    for t in (3, 0, 1):
+        geste('feuille:texte')
+        feuille()
+        geste(f'vue:t:{t}', '#ec-feuille')
+        geste('fermer', '#ec-feuille')
+        feuille(False)
+        cadre(f'un long verset, lettres {t}')
+    tient('verset long')
     if entier:
         p.set_viewport_size(dict(width=height, height=width))
         attendre(f"innerWidth==={height}")
+        pose_()
         assert tout_tient(), 'couché avec le texte, tout tient'
-        assert js("document.querySelector('#ec-fil').getBoundingClientRect().right<=document.querySelector('.ec-touches').getBoundingClientRect().left"), 'le texte à gauche, les boutons à droite'
+        cadre('couché')
         tient('texte couché')
+        geste('basculer')
+        devient('lecture')
+        js("document.body.classList.add('ec-repos')")
+        pose_()
         vue('texte-couche')
+        geste('basculer')
+        devient('pause')
         p.set_viewport_size(dict(width=width, height=height))
         attendre(f"innerWidth==={width}")
     # Une récitation jointe à un livre n'a pas de texte calé : la présentation simple, sans rien promettre.

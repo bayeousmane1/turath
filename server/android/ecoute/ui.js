@@ -78,7 +78,7 @@ function pret(){
  audio.preload='auto';
  son=EcouteMoteur.creer({audio,avance,son:blob,dire:nouvelles,garder:m=>{ecrire(m);if(son)signaler(true)},avis:prevenir,enLigne:()=>navigator.onLine!==false,silence});
  son.charger(C.memoire(lire(),comptes));
- fil=EcouteSuivi.creer({son,corps:()=>corps,change:()=>{if(ecran().p==='ecoute')peindre(true)}});
+ fil=EcouteSuivi.creer({son,corps:()=>corps,change:()=>{if(ecran().p==='ecoute')peindre()}});
 }
 /* Les sons qui sont sur l'appareil : les voix des œuvres, et les récitations jointes aux livres. */
 async function recenser(){
@@ -180,12 +180,12 @@ function afficher(dehors,m){
 }
 function fermerSon(){son.pause();entendu=false;mini();signaler();if(ecran().p==='ecoute')peindre()}
 /* En grand écran, l'écran reste allumé si on le veut : c'est le téléphone posé sur le tableau de bord. */
-let veilleDite=false;
+let veilleDite='';
 function veiller(){
- const v=!!(grand&&son?.memoire.veille&&!document.hidden);
- if(v===veilleDite)return;
- veilleDite=v;
- if(nativeEdition)try{window.TurathKamil?.postMessage(JSON.stringify({i:0,op:'ecran',veille:v}))}catch{}
+ const v=!!(grand&&son?.memoire.veille&&!document.hidden),plein=v&&texteSeul(),dite=v+'|'+plein;
+ if(dite===(veilleDite||'false|false'))return;
+ veilleDite=dite;
+ if(nativeEdition)try{window.TurathKamil?.postMessage(JSON.stringify({i:0,op:'ecran',veille:v,plein}))}catch{}
  else window.TurathWeb?.veille?.(v);
 }
 document.addEventListener('visibilitychange',()=>{if(son){veiller();if(!document.hidden&&ecran().p==='ecoute')peindre()}});
@@ -205,36 +205,57 @@ function vide(){
   <p class="ec-note">Au volant, prépare ta liste avant de partir.</p>
  </section>`;
 }
-function scene(suit){
- return `<section class="ec-scene" id="ec-scene" aria-label="Lecture en cours">
-  <div class="ec-haut">
-   <p class="ec-heure" id="ec-heure"></p>
-   ${touche('sortir',signe('croix',26),'ec-sortir',dit('Quitter le grand écran'))}
-  </div>
-  <p class="ec-rang" id="ec-rang"></p>
-  <p class="ec-ar" id="ec-ar" lang="ar" dir="rtl"></p>
-  <h2 class="ec-titre" id="ec-titre"></h2>
-  <p class="ec-sous" id="ec-sous" role="status"></p>
-  ${suit?`<div class="ec-fil${fil.long?' ec-long':''}" id="ec-fil" role="region" aria-label="Le texte récité" tabindex="0">${fil.dedans()}</div>`:''}
-  <div class="ec-avance" id="ec-avance" role="progressbar" aria-label="Avancement de la piste" aria-valuemin="0" aria-valuemax="100"><i></i></div>
-  <p class="ec-alerte" id="ec-alerte" hidden></p>
-  <div class="ec-touches">
+const boutons={
+ touches:suit=>`<div class="ec-touches">
    ${touche('precedent',signe('precedent',34),'ec-cote',dit('Piste précédente'))}
+   ${suit?touche('glisser:-1',signe('recul',22)+'<span id="ec-moins"></span>','ec-fin',' id="ec-recul"'):''}
    ${touche('basculer',signe('jouer',46),'ec-jouer',' id="ec-jouer"')}
+   ${suit?touche('glisser:1',signe('avance',22)+'<span id="ec-plus"></span>','ec-fin',' id="ec-avant"'):''}
    ${touche('suivant',signe('suivant',34),'ec-cote',' id="ec-suivant"'+dit('Piste suivante'))}
-  </div>
-  <div class="ec-pas">
-   ${touche('glisser:-1',signe('recul',18)+'<span id="ec-moins"></span>','ec-fin',' id="ec-recul"')}
-   ${touche('glisser:1','<span id="ec-plus"></span>'+signe('avance',18),'ec-fin',' id="ec-avant"')}
-  </div>
-  <div class="ec-reglages">
+  </div>`,
+ reglages:suit=>`<div class="ec-reglages">
    ${touche('feuille:sommeil',signe('lune',20)+'<span id="ec-dodo"></span>','ec-puce',' id="ec-b-dodo"')}
    ${touche('repete',signe('boucle',20)+'<span id="ec-repete"></span>','ec-puce',' id="ec-b-repete"')}
    ${touche('feuille:voix',signe('voix',20)+'<span id="ec-voix"></span>','ec-puce ec-seul-s')}
    ${son.position()?.piste.t==='l'?'':`<a class="ec-puce ec-seul-s" href="#ecoute/grand" data-ec="suivre">${signe('suivre',20)}<span>Suivre le texte</span></a>`}
    ${suit?touche('feuille:texte',signe('lettres',20)+'<span>Texte</span>','ec-puce ec-seul-g'):''}
    ${touche('veille',signe('ecran',20)+'<span>Écran allumé</span>','ec-puce ec-seul-g',' id="ec-b-veille"')}
+  </div>`,
+ avance:'<div class="ec-avance" id="ec-avance" role="progressbar" aria-label="Avancement de la piste" aria-valuemin="0" aria-valuemax="100"><i></i></div>',
+ sortir:()=>`<div class="ec-haut">
+   <p class="ec-heure" id="ec-heure"></p>
+   ${touche('sortir',signe('croix',26),'ec-sortir',dit('Quitter le grand écran'))}
+  </div>`
+};
+/* Écran allumé : le texte tient toute la scène ; les commandes sont posées dessus, et s'effacent. */
+const manuscrit=()=>`<section class="ec-scene" id="ec-scene" aria-label="Lecture en cours">
+  <div class="ec-fil${fil.main?fil.long?' ec-long':'':' ec-theatre'}" id="ec-fil" role="region" aria-label="Le texte récité" tabindex="0">${fil.dedans()}</div>
+  ${EcouteSuivi.COINS}
+  <div class="ec-tete-s">
+   <div class="ec-cartouche">${EcouteSuivi.CARTOUCHE.join('')}<div class="ec-noms"><h2 class="ec-titre" id="ec-titre"></h2><div class="ec-nom-ar">${EcouteSuivi.rosace()}<p class="ec-ar" id="ec-ar" lang="ar" dir="rtl"></p></div></div></div>
+   <p class="ec-sous" id="ec-sous" role="status"></p>
   </div>
+  <p class="ec-rang" id="ec-rang"></p>
+  <p class="ec-alerte" id="ec-alerte" hidden></p>
+  <div class="ec-commandes">${boutons.touches(true)}${boutons.reglages(true)}</div>
+  ${boutons.avance}
+  ${boutons.sortir()}
+ </section>`;
+function scene(suit){
+ return suit?manuscrit():`<section class="ec-scene" id="ec-scene" aria-label="Lecture en cours">
+  ${boutons.sortir()}
+  <p class="ec-rang" id="ec-rang"></p>
+  <p class="ec-ar" id="ec-ar" lang="ar" dir="rtl"></p>
+  <h2 class="ec-titre" id="ec-titre"></h2>
+  <p class="ec-sous" id="ec-sous" role="status"></p>
+  ${boutons.avance}
+  <p class="ec-alerte" id="ec-alerte" hidden></p>
+  ${boutons.touches(false)}
+  <div class="ec-pas">
+   ${touche('glisser:-1',signe('recul',18)+'<span id="ec-moins"></span>','ec-fin',' id="ec-recul"')}
+   ${touche('glisser:1','<span id="ec-plus"></span>'+signe('avance',18),'ec-fin',' id="ec-avant"')}
+  </div>
+  ${boutons.reglages(false)}
  </section>`;
 }
 function suite(){
@@ -266,7 +287,8 @@ let ditPage='';
 function peindre(tout){
  const z=page();
  if(!z)return;
- const m=son.memoire,suit=!!(grand&&m.veille&&m.file.length&&fil.a()),forme=[suit,m.file.map(C.cle).join(),m.i,edition,charges,m.listes.map(l=>l.nom+l.file.length).join(),!grand&&son.etat()==='lecture',grand].join('|');
+ const m=son.memoire,suit=!!(grand&&m.veille&&m.file.length&&fil.a()),forme=suit&&!fil.main?'scène'      // d'une sourate à l'autre, la scène reste : seul le texte y change
+  :[suit,m.file.map(C.cle).join(),m.i,edition,charges,m.listes.map(l=>l.nom+l.file.length).join(),!grand&&son.etat()==='lecture',grand].join('|');
  if(tout||forme!==ditPage){
   ditPage=forme;
   const y=scrollY;
@@ -276,14 +298,16 @@ function peindre(tout){
   reglerTexte();
   if(suit)fil.poser($('#ec-fil'));
   fil.battre(suit);
- }
+  veiller();if(grand&&(tout||!document.body.classList.contains('ec-repos')))reposer();
+ }else if(suit)fil.changer();
  vivant();
 }
-/* La grandeur des lettres, et ce qui s'écrit sous chaque ligne : la phonétique, la traduction. */
+/* La grandeur des lettres, ce qui s'écrit sous chaque ligne (la phonétique, la traduction), et l'ambiance. */
 function reglerTexte(){
  const z=page(),v=son.memoire.vue;
  if(!z)return;
  z.style.setProperty('--ec-t',String([.8,1,1.22,1.5][v.t]));
+ z.dataset.c=v.c;
  z.classList.toggle('ec-sans-ph',!v.ph);z.classList.toggle('ec-sans-fr',!v.fr);
 }
 /* Ce qui bouge sans que l'écran change de forme : le titre, le verset, l'avancée, les boutons. */
@@ -291,12 +315,17 @@ function vivant(){
  const z=$('#ec-scene'),p=son.position();
  if(!z||!p)return;
  const m=son.memoire,s=son.etat(),t=nommer(p.piste),verset=p.piste.t==='s';
- const mettre=(id,texte)=>{const x=$('#'+id);if(x&&x.textContent!==texte)x.textContent=texte};
+ const mettre=(id,texte)=>{
+  const x=$('#'+id);
+  if(!x||x.textContent===texte)return;
+  if(id==='ec-titre'&&x.textContent&&texteSeul()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)x.parentElement.animate?.([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'});
+  x.textContent=texte;
+ };
  z.dataset.etat=s;z.dataset.sorte=p.piste.t;
  mettre('ec-rang',s==='fini'?'Liste terminée':`Piste ${p.i+1} / ${p.total}`);
- mettre('ec-ar',t.arabe||'');$('#ec-ar').hidden=!t.arabe;
+ mettre('ec-ar',t.arabe||'');for(const x of [$('#ec-ar'),$('.ec-nom-ar')])if(x)x.hidden=!t.arabe;
  mettre('ec-titre',t.titre);
- mettre('ec-sous',s==='fini'?'Touche Écouter pour la reprendre.':s==='attente'&&!navigator.onLine?'Le réseau manque : la lecture reprend dès qu’il revient.':verset?`${enCours(p)} · ${voixCourte()}`:`${enCours(p)} · ${t.sous}`);
+ mettre('ec-sous',s==='fini'?'Touche Écouter pour la reprendre.':s==='attente'&&!navigator.onLine?'Le réseau manque : la lecture reprend dès qu’il revient.':texteSeul()?verset?voixCourte():t.sous:verset?`${enCours(p)} · ${voixCourte()}`:`${enCours(p)} · ${t.sous}`);      // le numéro est déjà dans l'étoile du cadre
  const a=$('#ec-avance'),pc=Math.round(part(p)*1000)/10;
  a.style.setProperty('--ec-part',pc+'%');a.setAttribute('aria-valuenow',String(Math.round(pc)));
  const [image,nom]=ETATS[s],b=$('#ec-jouer');
@@ -321,13 +350,38 @@ function battre(oui){
  clearInterval(horloge);horloge=0;
  if(oui)horloge=setInterval(()=>{if(!document.hidden&&ecran().p==='ecoute')vivant()},500);
 }
-/* En grand écran, tout se fait discret après quelques secondes sans appui : moins de lumière la nuit, moins d'appel à l'œil sur la route. */
+/* En grand écran, tout se fait discret après quelques secondes sans appui : moins de lumière la nuit, moins d'appel à l'œil sur la route.
+   Quand le texte suit la voix, les commandes s'effacent tout à fait : il ne reste que lui, sur l'appareil comme sur l'écran d'une salle. */
+const texteSeul=()=>!!$('#ec-scene .ec-theatre');
+const dormir=()=>{if(grand&&son.etat()==='lecture'&&!boite?.open)document.body.classList.add('ec-repos')};
 function reposer(){
  clearTimeout(repos);
  document.body.classList.remove('ec-repos');
- if(grand)repos=setTimeout(()=>{if(grand&&son.etat()==='lecture')document.body.classList.add('ec-repos')},12000);
+ if(grand)repos=setTimeout(()=>{if(son.etat()==='lecture'&&!boite?.open)dormir();else reposer()},texteSeul()?5000:12000);
 }
-for(const n of ['pointerdown','keydown'])document.addEventListener(n,()=>{if(grand)reposer()},true);
+/* Quand tout est effacé, le premier appui ne fait que rappeler les commandes : il ne presse pas un bouton que l'on ne voyait pas. */
+let rappel=false,place=null;
+document.addEventListener('pointerdown',()=>{if(grand){rappel=texteSeul()&&document.body.classList.contains('ec-repos');reposer()}},true);
+document.addEventListener('keydown',()=>{if(grand)reposer()},true);
+document.addEventListener('pointermove',ev=>{
+ if(!grand||ev.pointerType!=='mouse')return;
+ if(place&&Math.abs(ev.clientX-place[0])+Math.abs(ev.clientY-place[1])>4)reposer();
+ place=[ev.clientX,ev.clientY];
+},{passive:true});
+document.addEventListener('click',ev=>{
+ if(!grand)return;
+ const vide=ev.target.closest?.('.ec-theatre');
+ if(rappel){rappel=false;if(ev.target.closest?.('#ec-scene')){ev.stopPropagation();ev.preventDefault()}return}
+ if(vide&&!vide.dataset.glisse){clearTimeout(repos);dormir()}      // un appui sur le texte : les commandes s'en vont tout de suite
+},true);
+/* Sur le web, le grand écran prend tout l'écran quand l'appareil le permet : c'est lui que l'on projette. */
+function toutEcran(oui){
+ if(nativeEdition)return;
+ try{
+  if(oui&&!document.fullscreenElement)document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch?.(()=>{});
+  else if(!oui&&document.fullscreenElement)document.exitFullscreen?.()?.catch?.(()=>{});
+ }catch{}
+}
 
 /* ---- Le petit lecteur, sur les autres écrans ---- */
 let ditMini='';
@@ -375,8 +429,9 @@ function feuilleSommeil(){
 function feuilleTexte(){
  const v=son.memoire.vue,x=fil.plus,oui=(k,t)=>touche(`vue:${k}:${v[k]?0:1}`,`<span><strong>${t}</strong></span>${v[k]?signe('coche',20):''}`,'',` aria-pressed="${v[k]}"`);
  ouvrir('texte','Le texte',`<h3>Grandeur</h3><div class="ec-tailles">${['Petites lettres','Lettres moyennes','Grandes lettres','Très grandes lettres'].map((t,n)=>touche('vue:t:'+n,'<span aria-hidden="true">A</span>','',` aria-pressed="${v.t===n}"`+dit(t))).join('')}</div>
-  ${x.ph||x.fr?`<h3>Sous chaque ligne</h3><div class="ec-choix">${x.ph?oui('ph','Phonétique'):''}${x.fr?oui('fr','Traduction'):''}</div>`:''}
-  <p class="ec-aide">Un appui sur une ligne y emmène la voix. « Écran allumé » montre ou cache le texte.</p>`);
+  <h3>Ambiance</h3><div class="ec-ambiances">${[['e','Émeraude'],['l','Lapis'],['p','Parchemin']].map(([c,t])=>touche('vue:c:'+c,`<i lang="ar" aria-hidden="true">نور</i>${t}`,'',` aria-pressed="${v.c===c}"`)).join('')}</div>
+  ${x.ph||x.fr?`<h3>Sous l’arabe</h3><div class="ec-choix">${x.ph?oui('ph','Phonétique'):''}${x.fr?oui('fr','Traduction'):''}</div>`:''}
+  <p class="ec-aide">Glisse vers le haut ou vers le bas pour changer de verset. Un appui montre ou cache les boutons.</p>`);
 }
 /* La voix des sourates : on peut entendre chacune sur la sourate en cours. */
 function feuilleVoix(){
@@ -461,10 +516,9 @@ const actes={
  },
  /* En grand écran, l'écran allumé montre le texte ; éteint, il ne reste que le titre et trois gros boutons. */
  veille(){son.regler({veille:!son.memoire.veille});veiller();peindre(true);notice(son.memoire.veille?fil.a()?'L’écran reste allumé : le texte suit la voix.':'L’écran reste allumé en grand écran.':'L’écran s’éteindra comme d’habitude : le son continue.')},
- entrer(){venu=true},
- suivre(){venu=true;if(!son.memoire.veille)son.regler({veille:true})},
- ligne(_,k){fil.aller(+k)},
- vue(_,k,n){son.regler({vue:{...son.memoire.vue,[k]:k==='t'?+n:n==='1'}});reglerTexte();feuilleTexte();fil.replacer()},
+ entrer(){venu=true;toutEcran(true)},
+ suivre(){venu=true;toutEcran(true);if(!son.memoire.veille)son.regler({veille:true})},
+ vue(_,k,n){son.regler({vue:{...son.memoire.vue,[k]:k==='t'?+n:k==='c'?n:n==='1'}});reglerTexte();feuilleTexte();fil.replacer()},
  sortir(){if(venu){venu=false;history.back()}else location.replace('#ecoute')},
  modifier(){edition=!edition;peindre()},
  monter(_,k){son.ajuster(C.deplacer(son.memoire,+k,-1))},
@@ -507,7 +561,7 @@ document.addEventListener('click',ev=>{
  const [op,...suite]=b.dataset.ec.split(':');
  if(!actes[op])return;
  if(b.tagName==='BUTTON')ev.preventDefault();
- if(['basculer','precedent','suivant','aller','glisser','ligne'].includes(op))alerte='';
+ if(['basculer','precedent','suivant','aller','glisser'].includes(op))alerte='';
  actes[op](b,...suite);
 });
 
@@ -524,6 +578,7 @@ function mount(p,id){
  if(tait(p,id)&&['lecture','attente'].includes(son.etat()))son.pause();
  grand=p==='ecoute'&&id==='grand';
  document.body.classList.toggle('ec-grand',grand);
+ if(!grand)toutEcran(false);
  if(p!=='ecoute'){venu=false;battre(false);fil.battre(false);reposer();edition=false;mini();veiller();return}
  if(id&&id!=='grand')return entree(id,ecran().suite);
  peindre(true);battre(true);reposer();mini();veiller();

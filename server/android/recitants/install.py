@@ -44,9 +44,14 @@ def politique(s):
     return once(s, "connect-src 'self' ", f"connect-src 'self' {SITES['turath']}{PREMIER}/catalogue.json ")
 
 
+def calage(v):
+    return HERE / 'mots' / f"{v['id']}.txt"
+
+
 def liste():
     code = propre((HERE / 'voix.js').read_text(encoding='utf-8')).split("\nif(typeof module===")[0]
-    return once(code, '/*@@VOIX@@*/{}', json.dumps(DONNEES, ensure_ascii=False, separators=(',', ':'))) + '\n'
+    voix = [{**v, **({'mots': 1} if calage(v).is_file() else {})} for v in VOIX]
+    return once(code, '/*@@VOIX@@*/{}', json.dumps({**DONNEES, 'voix': voix}, ensure_ascii=False, separators=(',', ':'))) + '\n'
 
 
 def coran(s):
@@ -68,8 +73,20 @@ def coran(s):
                 "addEventListener('turath-recitants',()=>{if(location.hash==='#quran/collection')voixEnLigne()});")
 
 
+def calages(ou):
+    """À quel instant chaque mot est dit, pour chaque voix : un fichier par voix, une ligne par sourate, un verset entre deux espaces."""
+    ou.mkdir(parents=True, exist_ok=True)
+    for v in VOIX:
+        f = calage(v)
+        if f.is_file():
+            t = f.read_text(encoding='ascii')
+            assert t.count('\n') == 113 and re.fullmatch(r'[!-~ \n]+', t), f
+            (ou / f.name).write_text(t, encoding='ascii')
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
+    calages(root / 'dist/mots')
     (root / 'recitants.js').write_text(liste(), encoding='utf-8')
     for nom, change in {
         'app.js': lambda s: once(module(s, (HERE / 'feuille.js').read_text(encoding='utf-8')), 'Quran.init({route,', 'Quran.init({voix:RecitantsFeuille,ecouter:Ecoute.voix,route,'),

@@ -193,42 +193,154 @@ html.lv-zoom .ec-plein .ec-scene{zoom:calc(1 / var(--lv-zoom,1))}
 .ec-plein .ec-seul-g{display:inline-flex}
 body.ec-repos .ec-plein .ec-scene>*{opacity:.4;transition:opacity 1.2s}
 body.ec-repos .ec-plein .ec-scene>.ec-touches{opacity:.66}
-/* ---- Écran allumé : le texte suit la voix ---- */
-.ec-plein.ec-texte .ec-scene{--ec-c:clamp(54px,12vmin,84px);--ec-j:clamp(74px,17vmin,116px);grid-template-rows:auto auto minmax(0,1fr);grid-auto-rows:auto;align-content:stretch;gap:0;padding-top:calc(10px + env(safe-area-inset-top));background:radial-gradient(120% 56% at 50% -6%,#0e4a35 0,#052018 48%,#010805 100%)}
-.ec-texte .ec-scene :is(.ec-rang,.ec-ar){display:none}
-.ec-plein.ec-texte .ec-scene :is(.ec-titre,.ec-sous){max-width:calc(100% - 136px);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ec-plein.ec-texte .ec-scene .ec-titre{margin-top:4px;font-size:clamp(1.05rem,2.6vmin,1.35rem);line-height:1.35}
-.ec-plein.ec-texte .ec-sous{color:#d9e7de;font-size:clamp(.86rem,2.1vmin,1.02rem)}
-.ec-fil{position:relative;justify-self:stretch;min-height:0;margin:8px 0 2px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(#0000,#000 11%,#000 88%,#0000);mask-image:linear-gradient(#0000,#000 11%,#000 88%,#0000)}
+/* ---- Écran allumé : le texte suit la voix, dans son manuscrit enluminé ---- */
+.ec-plein.ec-texte .ec-scene{--g0:#02110b;--g1:#062a1c;--g2:#12573f;--pan:#04170f;--or:#d8b363;--or2:#d8b36380;--or3:#d8b36338;--feu:#ffe08c;--lit:#f3cf78;--iv:#f7efdc;--iv2:#dfe8df;--venir:#7f9084;--l1:#1b7a5a80;--l2:#8a6a1f45;--braise:#ffcf5a5c;--braise2:#f0ab3a2e;--grain:#ffdc83;--maille:.1;--nuit:.92;display:block;padding:0;overflow:hidden;overflow:clip;background:radial-gradient(120% 84% at 50% 36%,var(--g2),var(--g1) 48%,var(--g0) 100%);color:var(--iv)}
+.ec-plein.ec-texte[data-c=l] .ec-scene{--g0:#030818;--g1:#08173d;--g2:#1c4390;--pan:#050f2b;--or:#dcbb6a;--or2:#dcbb6a80;--or3:#dcbb6a38;--feu:#ffe597;--lit:#f6d685;--iv:#f2f4fb;--iv2:#dbe3f4;--venir:#8291b5;--l1:#2a5cc270;--l2:#7a5cb545;--braise:#ffd8705c;--braise2:#e8a94a2e;--grain:#ffe39a}
+.ec-plein.ec-texte[data-c=p] .ec-scene{--g0:#cdb684;--g1:#e6d6b0;--g2:#f8f1de;--pan:#fdf9ee;--or:#8f6a1c;--or2:#8f6a1c90;--or3:#8f6a1c48;--feu:#0b6b49;--lit:#0b5b3f;--iv:#2a2117;--iv2:#4a3d2a;--venir:#8c7d61;--l1:#fffaf0a0;--l2:#d9b96a50;--braise:#f0b74285;--braise2:#f0c46a40;--grain:#c8962f;--maille:.2;--nuit:.75}
+/* La lumière du fond : deux grandes lueurs qui dérivent lentement tant que la voix avance. */
+.ec-plein.ec-texte .ec-scene::before,.ec-plein.ec-texte .ec-scene::after{display:block;inset:auto;z-index:0;width:130vmax;height:130vmax;translate:none;border:0;border-radius:50%}
+.ec-plein.ec-texte .ec-scene::before{top:-62vmax;left:-46vmax;background:radial-gradient(closest-side,var(--l1),#0000);animation:ec-derive 38s ease-in-out infinite alternate}
+.ec-plein.ec-texte .ec-scene::after{top:auto;bottom:-72vmax;left:20vmax;background:radial-gradient(closest-side,var(--l2),#0000);animation:ec-derive 52s ease-in-out infinite alternate-reverse}
+.ec-plein.ec-texte .ec-scene:not([data-etat=lecture])::before,.ec-plein.ec-texte .ec-scene:not([data-etat=lecture])::after,.ec-scene:not([data-etat=lecture]) .ec-medaillon g{animation-play-state:paused}
+@keyframes ec-derive{from{transform:translate(-9%,-4%) scale(1)}to{transform:translate(12%,8%) scale(1.25)}}
+/* La marge du manuscrit : un double filet, et une rosace à chaque coin. */
+.ec-marge{position:absolute;inset:calc(9px + env(safe-area-inset-top)) calc(9px + env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) calc(9px + env(safe-area-inset-left));border:1px solid var(--or2);border-radius:clamp(12px,3vmin,24px);pointer-events:none}
+.ec-marge::before{content:"";position:absolute;inset:3px;border:1px solid var(--or3);border-radius:clamp(9px,2.6vmin,21px)}
+.ec-ros{display:block;width:clamp(15px,3.4vmin,30px);height:auto;overflow:visible;fill:var(--or);stroke:none}
+.ec-ros circle:nth-of-type(1){fill:var(--g1)}
+.ec-marge .ec-ros{position:absolute;opacity:.92}
+.ec-marge .ec-ros:nth-child(1){top:3px;left:3px}.ec-marge .ec-ros:nth-child(2){top:3px;right:3px}.ec-marge .ec-ros:nth-child(3){bottom:3px;left:3px}.ec-marge .ec-ros:nth-child(4){right:3px;bottom:3px}
+/* Le cartouche : le nom de la sourate, en deux écritures. */
+.ec-tete-s{position:absolute;z-index:3;top:calc(clamp(20px,3.6vmin,40px) + env(safe-area-inset-top));left:0;right:0;display:grid;justify-items:center;gap:clamp(5px,1.1vmin,12px);pointer-events:none}
+.ec-cartouche{position:relative;display:flex;align-items:center;justify-content:center;gap:.6em;min-width:min(56vw,420px);max-width:calc(100vw - 148px);height:clamp(40px,8.2vmin,84px);padding:0 clamp(18px,4.4vmin,46px);color:var(--iv);font-size:clamp(1.02rem,3vmin,2.1rem)}
+.ec-cartouche::before,.ec-cartouche::after{content:"";position:absolute;inset:0 clamp(20px,4.6vmin,48px);border:solid var(--or);border-width:1.5px 0;background:var(--pan)}
+.ec-cartouche::after{inset:4px clamp(20px,4.6vmin,48px);border-width:1px 0;border-color:var(--or2);background:none}
+.ec-bout{position:absolute;top:0;left:0;width:clamp(20px,4.6vmin,48px);height:100%;overflow:visible;fill:var(--pan);stroke:var(--or);stroke-width:1.5px}
+.ec-bout path{vector-effect:non-scaling-stroke}.ec-bout path:last-child{fill:none;stroke:var(--or2);stroke-width:1px}
+.ec-b-d{left:auto;right:0;transform:scaleX(-1)}
+/* Les deux noms tiennent côte à côte ; faute de place, l'arabe passe à la ligne d'après, que l'on ne voit pas : aucun nom n'est coupé. */
+.ec-noms{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .6em;min-width:0;height:2em;overflow:hidden;line-height:2em}
+.ec-nom-ar{display:flex;flex:none;align-items:center;gap:.6em;height:2em}.ec-nom-ar[hidden]{display:none}
+.ec-plein.ec-texte .ec-scene .ec-titre{min-width:0;max-width:100%;margin:0;overflow:hidden;color:var(--iv);font:650 1em/2em var(--book);text-overflow:ellipsis;white-space:nowrap}
+.ec-plein.ec-texte .ec-ar{flex:none;margin:0;color:var(--lit);font-size:1.18em;line-height:1.6;white-space:nowrap}
+.ec-cartouche .ec-ros{flex:none;width:.72em;z-index:1;position:relative}
+.ec-plein.ec-texte .ec-sous{max-width:calc(100vw - 100px);margin:0;overflow:hidden;color:var(--iv2);font:400 clamp(.84rem,2.15vmin,1.35rem)/1.4 var(--book);text-overflow:ellipsis;white-space:nowrap}
+.ec-texte .ec-scene :is(.ec-rang,.ec-heure){display:none}
+.ec-plein.ec-texte .ec-haut{z-index:4;top:calc(18px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));left:auto}
+.ec-plein.ec-texte .ec-sortir{width:48px;height:48px;border-color:var(--or2);background:var(--pan);color:var(--iv)}
+/* La scène : l'entrelacs, le panneau, la lueur qui passe derrière le moucharabieh, puis les lettres. */
+.ec-theatre{position:absolute;inset:0;z-index:1;margin:0;outline:0;touch-action:none;animation:ec-lever .9s ease both}
+@keyframes ec-lever{from{opacity:0}}
+.ec-theatre>*,.ec-plateau>*{position:absolute}
+/* Le cadre n'apparaît qu'une fois à sa place, avec le premier verset. */
+.ec-theatre:not([data-la]) :is(.ec-cadre,.ec-medaillon,.ec-tr-nuit){opacity:0}
+/* Les commandes parties, la composition descend prendre le milieu. */
+.ec-plateau{inset:0;transition:transform 1.1s cubic-bezier(.3,.7,.2,1)}
+body.ec-repos .ec-plateau{transform:translateY(var(--baisse,0))}
+.ec-treillis{inset:0;width:100%;height:100%;fill:none;stroke-width:1px;pointer-events:none}
+.ec-treillis pattern path{fill:none}
+.ec-tr-or{stroke:var(--or);opacity:var(--maille)}
+.ec-tr-nuit{left:var(--cx);width:var(--cl);stroke:var(--pan);stroke-width:2.6px;opacity:var(--nuit);-webkit-mask-image:linear-gradient(#0000 var(--ct,0),#000 var(--ct,0),#000 calc(var(--ct,0px) + var(--chp,100%)),#0000 calc(var(--ct,0px) + var(--chp,100%)))}
+.ec-medaillon{top:var(--my,40%);left:50%;width:min(92vmin,900px);height:min(92vmin,900px);margin:calc(min(92vmin,900px)/-2) 0 0 calc(min(92vmin,900px)/-2);fill:none;stroke:var(--or);stroke-width:.32px;opacity:0;transform:scale(.8);transition:opacity 1.4s ease,transform 2.4s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.ec-medaillon g{animation:ec-tourne 140s linear infinite}
+.ec-theatre[data-b="1"] .ec-medaillon{opacity:.55;transform:none}
+.ec-cadre,.ec-carte,.ec-dit{transition:transform .9s cubic-bezier(.22,.8,.2,1),opacity .6s ease}
+.ec-cadre{top:0;left:var(--cx);width:var(--cl);pointer-events:none}
+.ec-fond{height:100px;background:var(--pan);opacity:.97;transform:translateY(var(--ct)) scaleY(var(--ch));transform-origin:0 0}
+.ec-flanc{width:6px;height:100px;border:solid var(--or);border-width:0 0 0 1.5px;transform:translateY(var(--ct)) scaleY(var(--ch));transform-origin:0 0}
+.ec-flanc::after{content:"";position:absolute;inset:0 0 0 auto;width:1px;background:var(--or2)}
+.ec-c-d{left:auto;right:var(--cx);transform:translateY(var(--ct)) scale(-1,var(--ch));transform-origin:50% 0}
+.ec-haute{height:0;border-top:1.5px solid var(--or);transform:translateY(var(--ct))}
+.ec-basse{height:0;border-top:1.5px solid var(--or);transform:translateY(calc(var(--ct) + var(--chp) - 1.5px))}
+.ec-haute::before,.ec-basse::before{content:"";position:absolute;right:5px;left:5px;top:3.5px;height:1px;background:var(--or2)}
+.ec-basse::before{top:-6.5px}
+.ec-haute>.ec-ros{position:absolute;top:-.75px;left:50%;translate:-50% -50%;transform:translate(-50%,-50%);translate:none}
+.ec-cadre>i{position:absolute;top:-5px;left:-4px;width:9px;height:9px;background:var(--or);transform:rotate(45deg)}
+.ec-cadre>i:last-child{right:-4px;left:auto}
+.ec-num{position:absolute;top:0;left:50%;display:grid;place-items:center;width:clamp(36px,6.4vmin,66px);height:clamp(36px,6.4vmin,66px);margin:calc(clamp(36px,6.4vmin,66px)/-2);color:var(--iv);font:700 clamp(.84rem,2.1vmin,1.35rem)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ec-num>*{grid-area:1/1}.ec-num svg{width:100%;height:100%;fill:var(--g1);stroke:var(--or);stroke-width:1.5px}
+.ec-num path:last-child{fill:none;stroke:var(--or2);stroke-width:1px}
+.ec-num span{position:relative}.ec-num span[data-n="3"],.ec-num[data-n="3"] span{font-size:.84em}
+.ec-num[data-n="0"] span::after{content:"";display:block;width:9px;height:9px;background:var(--or);transform:rotate(45deg)}
+/* Le verset : l'arabe d'abord ; la phonétique et la traduction à sa mesure, jamais trop petites pour être lues de loin. */
+.ec-carte{top:0;left:var(--x);width:var(--l);color:var(--iv);text-align:center;opacity:0;transform:translateY(var(--y)) scale(var(--e,1));transform-origin:50% 0}
+.ec-carte.ec-ici{opacity:1}
+.ec-carte.ec-passe{transition-duration:.9s,.42s}
+.ec-carte.ec-apres{opacity:.86}
+.ec-net,.ec-net *{transition:none!important}
+.ec-gabarit{top:0;left:0;width:var(--l);visibility:hidden;text-align:center;pointer-events:none}
+.ec-g-c{display:flow-root}
+:is(.ec-carte,.ec-gabarit) h3{margin:0 0 .3em;color:var(--or);font:650 clamp(.78rem,2vmin,1.2rem)/1.4 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.ec-c-ar{margin:0;font-family:'Noto Naskh Arabic',Amiri,'Traditional Arabic',serif;font-size:var(--f);line-height:1.85;display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.2em}
+.ec-c-ar:not([lang]){font-family:var(--book);line-height:1.45}
+.ec-c-ar.ec-l-coran{display:block;margin:-.2em 0 -.12em;font-family:TC,"Scheherazade New","Noto Naskh Arabic",serif;line-height:2.02;text-wrap:balance}
+.ec-c-ar b{font-weight:400}
+.ec-c-ph{margin:.42em 0 0;color:var(--iv);font:600 clamp(var(--pmin),calc(var(--f)*.4),var(--pmax))/1.42 var(--book);text-wrap:balance}
+.ec-sens{margin:0;color:var(--iv2);font:italic 400 clamp(var(--smin),calc(var(--f)*.35),var(--smax))/1.46 var(--book);text-align:center;text-wrap:pretty}
+.ec-dit{top:0;left:var(--x);width:var(--l);height:var(--hs);overflow:hidden;opacity:0;transform:translateY(calc(var(--y) - 10px));transition-duration:.9s,.28s}
+.ec-dit.ec-ici{opacity:1;transform:translateY(var(--y));transition-delay:.3s;transition-duration:.6s}
+.ec-deroule{-webkit-mask-image:linear-gradient(#0000,#000 .5em,#000 calc(100% - .5em),#0000);mask-image:linear-gradient(#0000,#000 .5em,#000 calc(100% - .5em),#0000)}
+.ec-deroule .ec-sens{transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+/* Le mot en cours se remplit de lumière, de droite à gauche comme on le lit : la lettre d'or se découvre par-dessus la lettre du texte, qui reste entière dessous. */
+.ec-w{position:relative;display:inline-block;max-width:100%;white-space:nowrap;color:var(--venir);transition:color .5s ease}
+.ec-m{color:var(--venir);white-space:nowrap;transition:color .4s ease}
+.ec-dit-w{color:var(--lit)}.ec-m.ec-dit-w{color:var(--iv)}
+.ec-ici-w{color:var(--iv);transition-duration:.12s}.ec-m.ec-ici-w{color:var(--feu);text-shadow:0 0 .7em var(--braise)}
+.ec-w.ec-ici-w::after{content:attr(data-m);content:attr(data-m) / "";position:absolute;inset:-.7em -.5em;padding:.7em .5em;color:var(--feu);text-shadow:0 0 .3em var(--braise),0 0 .9em var(--braise);pointer-events:none;-webkit-mask-image:linear-gradient(to left,#000 calc(var(--p,0)*130% - 16%),#0000 calc(var(--p,0)*130%));mask-image:linear-gradient(to left,#000 calc(var(--p,0)*130% - 16%),#0000 calc(var(--p,0)*130%))}
+.ec-c-ar:not([dir=rtl]) .ec-ici-w::after{-webkit-mask-image:linear-gradient(to right,#000 calc(var(--p,0)*130% - 16%),#0000 calc(var(--p,0)*130%));mask-image:linear-gradient(to right,#000 calc(var(--p,0)*130% - 16%),#0000 calc(var(--p,0)*130%))}
+.ec-tout.ec-ici .ec-w{color:var(--lit)}.ec-tout.ec-ici .ec-m{color:var(--iv)}
+.ec-lueur{top:0;left:0;width:0;height:0;opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .7s ease}
+.ec-lueur i{position:absolute;inset:calc(var(--h,60px)*-1.25);border-radius:50%;background:radial-gradient(closest-side,var(--braise) 0,var(--braise2) 46%,#0000 100%)}
+.ec-lueur.ec-la{opacity:1}
+.ec-souffle .ec-lueur i{animation:ec-souffle 1.9s ease-in-out infinite alternate}
+@keyframes ec-souffle{from{transform:scale(.86);opacity:.5}to{transform:scale(1.06);opacity:.9}}
+.ec-poudre{inset:0;width:100%;height:100%;pointer-events:none}
+/* Les commandes sont posées sur la scène, et s'effacent dès qu'on ne touche plus à rien : il ne reste que le texte. */
+.ec-commandes{position:absolute;z-index:3;right:0;bottom:calc(clamp(34px,6vmin,60px) + env(safe-area-inset-bottom));left:0;display:grid;justify-items:center;gap:clamp(8px,1.6vmin,16px);pointer-events:none}
+.ec-commandes>*{pointer-events:auto}
+.ec-plein.ec-texte .ec-scene{--ec-c:clamp(46px,8.6vmin,72px);--ec-j:clamp(66px,12.5vmin,104px)}
+.ec-plein.ec-texte .ec-touches{gap:clamp(6px,1.7vmin,18px);margin:0}
+.ec-plein.ec-texte :is(.ec-cote,.ec-fin){display:grid;place-items:center;width:var(--ec-c);height:var(--ec-c);min-height:0;padding:0;border:1px solid var(--or2);border-radius:50%;background:var(--pan);color:var(--iv)}
+.ec-plein.ec-texte .ec-cote .ec-s{width:calc(var(--ec-c)*.5);height:calc(var(--ec-c)*.5)}.ec-plein.ec-texte .ec-fin .ec-s{width:calc(var(--ec-c)*.42);height:calc(var(--ec-c)*.42)}
+.ec-plein.ec-texte .ec-fin span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ec-plein.ec-texte .ec-reglages{flex-wrap:nowrap;gap:6px;margin:0}
+.ec-plein.ec-texte .ec-puce{min-height:44px;padding:0 13px;border-color:var(--or2);background:var(--pan);color:var(--iv);font-size:.92rem}
+.ec-plein.ec-texte .ec-puce[aria-pressed=true]{border-color:var(--or);background:var(--or);color:var(--g0)}
+.ec-plein.ec-texte .ec-avance{position:absolute;z-index:3;bottom:calc(clamp(20px,3.4vmin,32px) + env(safe-area-inset-bottom));left:50%;width:min(62vw,680px);height:3px;margin:0;translate:none;transform:translateX(-50%);background:var(--or3)}
+.ec-plein.ec-texte .ec-avance i{background:var(--or)}
+.ec-plein.ec-texte .ec-alerte{position:absolute;z-index:4;right:0;bottom:calc(clamp(34px,6vmin,60px) + env(safe-area-inset-bottom) + 170px);left:0;width:fit-content;max-width:calc(100% - 48px);margin:0 auto;padding:10px 18px;border:1px solid var(--or2);border-radius:14px;background:var(--pan);color:var(--iv)}
+.ec-plein.ec-texte .ec-scene :is(.ec-commandes,.ec-haut){transition:opacity .35s}
+body.ec-repos .ec-plein.ec-texte .ec-scene>*{opacity:1}
+body.ec-repos .ec-plein.ec-texte .ec-scene>:is(.ec-commandes,.ec-haut){opacity:0;pointer-events:none;transition:opacity .9s}
+body.ec-repos .ec-plein.ec-texte .ec-commandes>*{pointer-events:none}
+body.ec-repos .ec-plein.ec-texte .ec-scene{cursor:none}
+/* Écran couché : la suite et les commandes ont la même place, chacune à son tour. */
+body:not(.ec-repos) .ec-theatre:is(:not([data-debout="1"]),[data-serre="1"]) .ec-apres{opacity:0}
+/* La liste d'une khassaïde dont la voix n'est pas calée : elle se tourne à la main. */
+.ec-main .ec-fil{position:absolute;inset:calc(clamp(84px,17vmin,170px) + env(safe-area-inset-top)) 18px calc(clamp(176px,30vmin,250px) + env(safe-area-inset-bottom));z-index:1;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(#0000,#000 5%,#000 94%,#0000);mask-image:linear-gradient(#0000,#000 5%,#000 94%,#0000)}
 .ec-fil::-webkit-scrollbar{display:none}
-.ec-fil::before,.ec-fil::after{content:"";display:block;height:34vh}
-.ec-main .ec-fil::before{height:6vh}
-.ec-fil h3{margin:clamp(14px,3vmin,30px) 0 4px;color:#e7cf8f;font:650 .84rem/1.4 system-ui,sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase}
-.ec .ec-l{display:block;width:min(100%,1000px);margin:0 auto;padding:clamp(9px,1.9vmin,20px) 10px;border:0;border-radius:22px;background:none;color:#f3ead3;text-align:center;opacity:.55;transform:scale(.94);transition:opacity .4s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
-.ec .ec-l.ec-ici,.ec-main .ec-l{opacity:1;transform:none}
+.ec-fil h3{margin:clamp(14px,3vmin,30px) 0 4px;color:var(--or);font:650 .84rem/1.4 system-ui,sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.ec-l{width:min(100%,1000px);margin:0 auto;padding:clamp(9px,1.9vmin,20px) 10px;color:var(--iv);text-align:center}
 .ec-long .ec-l{content-visibility:auto;contain-intrinsic-size:auto 170px}
-.ec-l-t{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.1em;font-family:'Noto Naskh Arabic',Amiri,'Traditional Arabic',serif;font-size:calc(var(--ec-t,1)*var(--ec-l,clamp(1.6rem,6.200vmin,3.200rem)));line-height:1.9;overflow-wrap:anywhere}
+.ec-l-t{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.1em;margin:0;color:var(--lit);font-family:'Noto Naskh Arabic',Amiri,'Traditional Arabic',serif;font-size:calc(var(--ec-t,1)*var(--ec-l,clamp(1.85rem,8.4vmin,4rem)));line-height:1.9;overflow-wrap:anywhere}
 .ec-l-t:not([lang]){font-family:var(--book);line-height:1.5}
-.ec-l-coran{display:block;font-family:TC,"Scheherazade New","Noto Naskh Arabic",serif;line-height:2.1;overflow-wrap:break-word}
-.ec-l-t b{font-weight:400;transition:opacity .25s}
-.ec-l[data-t=m]{--ec-l:clamp(1.45rem,5.3vmin,2.75rem)}
-.ec-l[data-t=p]{--ec-l:clamp(1.32rem,4.400vmin,2.300rem)}
-.ec-l[data-t=x]{--ec-l:clamp(1.24rem,3.700vmin,1.950rem)}
-.ec-ici .ec-l-t{color:#fbe3a0;text-shadow:0 0 34px #e7cf8f4d}
-.ec-ici:has(.ec-dit) b:not(.ec-dit){opacity:.62}
+.ec-l-t b{font-weight:400}
+.ec-l[data-t=c]{--ec-l:clamp(2.1rem,9.8vmin,5rem)}
+.ec-l[data-t=m]{--ec-l:clamp(1.62rem,6.9vmin,3.3rem)}
+.ec-l[data-t=p]{--ec-l:clamp(1.45rem,5.8vmin,2.8rem)}
+.ec-l[data-t=x]{--ec-l:clamp(1.36rem,5.1vmin,2.4rem)}
 .ec-l :is(em,small){display:block;margin:5px auto 0;max-width:46em;font:400 clamp(1rem,2.4vmin,1.28rem)/1.5 var(--book)}
-.ec-l em{color:#e7cf8f;font-style:italic}
-.ec-l small{color:#e2ece6}
-.ec-l i{display:inline-grid;place-items:center;min-width:34px;height:26px;margin-top:8px;padding:0 8px;border:1px solid #e7cf8f73;border-radius:99px;color:#e7cf8f;font:600 .8rem/1 system-ui,sans-serif}
+.ec-l em{color:var(--iv);font-style:italic}
+.ec-l small{color:var(--iv2)}
 .ec-sans-ph .ec-l em,.ec-sans-fr .ec-l small{display:none}
-.ec-plein.ec-texte .ec-avance{width:min(100%,680px);height:5px;margin:8px 0 0}
-.ec-plein.ec-texte .ec-touches{margin-top:12px}
-.ec-plein.ec-texte .ec-reglages{flex-wrap:nowrap;gap:6px;margin-top:12px}
-.ec-plein.ec-texte .ec-puce{min-height:46px;padding:0 13px;font-size:.92rem}
-body.ec-repos .ec-plein.ec-texte .ec-scene>*{opacity:.34}
-body.ec-repos .ec-plein.ec-texte .ec-scene>.ec-fil{opacity:1}
 /* Sur un téléphone, les réglages tiennent sur une ligne : seul celui qui sert garde son nom. */
 @media(max-width:560px){.ec-plein.ec-texte .ec-puce:not([aria-pressed=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ec-plein.ec-texte .ec-puce{min-width:48px;justify-content:center}}
+.ec-ambiances{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ec-ambiances button{display:grid;justify-items:center;gap:8px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:600 .92rem/1.2 system-ui,sans-serif}
+.ec-ambiances i{display:grid;place-items:center;width:100%;height:46px;border:1.5px solid #d8b363;border-radius:9px;background:radial-gradient(circle at 50% 30%,#12573f,#02110b);color:#f3cf78;font:400 1.5rem/1 TC,"Scheherazade New",serif}
+.ec-ambiances button:nth-child(2) i{background:radial-gradient(circle at 50% 30%,#1c4390,#030818)}
+.ec-ambiances button:nth-child(3) i{border-color:#8f6a1c;background:radial-gradient(circle at 50% 30%,#fdf9ee,#dcc99c);color:#0b5b3f}
+.ec-ambiances button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--accent)}
 .ec-tailles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ec-tailles button{display:grid;place-items:center;min-height:64px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font-family:var(--book);font-size:1rem}
 .ec-tailles button:nth-child(2){font-size:1.3rem}.ec-tailles button:nth-child(3){font-size:1.65rem}.ec-tailles button:nth-child(4){font-size:2.05rem}
@@ -246,17 +358,19 @@ a.ec-puce{text-decoration:none}
  .ec-plein .ec-reglages{grid-area:reglages;justify-content:flex-start;margin-top:1vh}
  .ec-plein .ec-scene{--ec-c:clamp(70px,22vh,104px);--ec-j:clamp(104px,34vh,150px)}
  .ec-plein .ec-puce{min-height:46px}
- .ec-plein.ec-texte .ec-scene{--ec-c:54px;--ec-j:78px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"titre titre" "sous sous" "fil touches" "avance reglages";justify-items:center;column-gap:16px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
- .ec-plein.ec-texte .ec-fil{grid-area:fil;margin:4px 0}
- .ec-plein.ec-texte .ec-touches{gap:8px}
- .ec-plein.ec-texte .ec-reglages{justify-content:center;margin:0}
- .ec-plein.ec-texte .ec-avance{align-self:center;margin:0}
- .ec-plein.ec-texte .ec-alerte{grid-area:fil;align-self:end}
+ .ec-plein.ec-texte .ec-scene{--ec-c:46px;--ec-j:60px;text-align:center}
+ .ec-tete-s{top:calc(15px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;gap:16px}
+ .ec-cartouche{min-width:0;max-width:52vw;height:36px;padding:0 26px}
+ .ec-plein.ec-texte .ec-sous{max-width:34vw}
+ .ec-plein.ec-texte .ec-ar,.ec-plein.ec-texte .ec-scene .ec-titre{font-size:1em}
+ .ec-plein.ec-texte .ec-commandes>*{grid-area:auto}
+ .ec-commandes{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:18px;bottom:calc(26px + env(safe-area-inset-bottom))}
  .ec-plein.ec-texte .ec-puce:not([aria-pressed=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .ec-fil::before,.ec-fil::after{height:24vh}
+ .ec-plein.ec-texte .ec-avance{bottom:calc(17px + env(safe-area-inset-bottom))}
+ .ec-main .ec-fil{inset:calc(62px + env(safe-area-inset-top)) 60px calc(96px + env(safe-area-inset-bottom))}
 }
 @media(max-width:380px){.ec:not(.ec-plein) .ec-cote{width:min(64px,25%)}.ec:not(.ec-plein) .ec-jouer{width:min(96px,36%)}.ec:not(.ec-plein) .ec-ar{font-size:2rem}.ec:not(.ec-plein) .ec-scene .ec-titre{font-size:1.45rem}}
-@media(prefers-reduced-motion:reduce){.ec-jouer::after,.ec-s-attente{animation:none!important}.ec-avance i,.ec-l,.ec-l-t b,.ec-plein .ec-scene>*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.ec-jouer::after,.ec-s-attente,.ec-lueur i,.ec-scene::before,.ec-scene::after,.ec-medaillon g,.ec-theatre{animation:none!important}.ec-avance i,.ec-w,.ec-m,.ec-lueur,.ec-cadre,.ec-carte,.ec-dit,.ec-sens,.ec-plateau,.ec-medaillon,.ec-plein .ec-scene>*{transition:none!important}}
 html.lv-zoom :is(.ec-portes,.ec-rayon) strong{white-space:normal;overflow:visible}html.lv-zoom :is(.ec-portes,.ec-rayon) button{flex-wrap:wrap}html.lv-zoom :is(.ec-portes,.ec-rayon) span{flex:1 1 88px}
 html.lv-zoom .ec-rayon{grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr))}
 /* Affichage agrandi sur un téléphone, « Ajouter à l'écoute » : le nom de la sourate a toute la largeur ; en dessous, l'arabe et les deux boutons. */

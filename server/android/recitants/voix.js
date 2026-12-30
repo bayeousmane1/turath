@@ -20,7 +20,7 @@ function ligne(x){
  const nom=net(x.nom,80),ou={};for(const l of Array.isArray(x.ou)?x.ou:[])if(Array.isArray(l)&&entier(l[0],1,40)&&Array.isArray(l[1]))for(const s of l[1])if(entier(s,1,114))ou[s]=l[0];
  const s=Object.keys(ou).map(Number);
  return nom&&s.length?Object.freeze({id:'t-'+x.id,nom,court:net(x.court,30)||nom,lecture:x.lecture,maniere:Object.hasOwn(MANIERES,x.maniere)?x.maniere:'',base:n=>`${SITE}${depot(ou[n])}/${x.id}/`,
-  sourates:s.length===114?null:Object.freeze(s),source:net(x.source,200),turath:true}):null;
+  sourates:s.length===114?null:Object.freeze(s),source:net(x.source,200),mots:x.mots===1,turath:true}):null;
 }
 /* Rend vrai si la liste a changé. Un catalogue plus ancien que celui que l'on a, comme en sert parfois un relais, ne compte pas. */
 function recevoir(c){
@@ -61,7 +61,21 @@ function actualiser(force){
   }catch{return false}finally{clearTimeout(t);enCours=null}
  })();
 }
+/* ---- À quel instant chaque mot est dit ---- */
+/* Une ligne par sourate, un verset entre deux espaces (ecoute/coeur.js le lit). Les voix connues ont le leur dans l'application ; une voix de TURÂTH le publie avec ses versets. */
+const lus=new Map;
+function mots(id,s){
+ const v=de(id);
+ if(!v?.mots||!a(id,s))return Promise.resolve(null);
+ const u=v.turath?`${v.base(s)}mots/${trois(s)}.txt`:`mots/${id}.txt`;
+ if(!lus.has(u)){
+  if(lus.size>7)lus.delete(lus.keys().next().value);
+  lus.set(u,fetch(u,v.turath?{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'}:{}).then(r=>{if(!r.ok)throw Error('absent');return r.text()}).then(t=>t.split('\n').map(l=>l.split(' '))));
+  lus.get(u).catch(()=>lus.delete(u));
+ }
+ return lus.get(u).then(l=>l[v.turath?0:s-1]||null);
+}
 if(!ICI)reprendre();
-return {MANIERES,LECTURES,DEFAUT,PREMIER,toutes,de,a,adresse,sure,gardable,nom,court,titre,manque,recevoir,actualiser,ligne,get du(){return du}};
+return {MANIERES,LECTURES,DEFAUT,PREMIER,toutes,de,a,adresse,mots,sure,gardable,nom,court,titre,manque,recevoir,actualiser,ligne,get du(){return du}};
 })();
 if(typeof module==='object')module.exports=Recitants;

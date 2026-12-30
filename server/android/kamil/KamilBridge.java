@@ -68,7 +68,7 @@ final class KamilBridge {
     private int attenteWifi,attenteAvis;
     private String affiche="";
     private long pageVue;
-    private boolean veille,tele,clair,ferme,devant=true;
+    private boolean veille,tele,clair,plein,ferme,devant=true;
 
     KamilBridge(Activity host,WebView web){this.host=host;this.web=web;}
 
@@ -86,7 +86,7 @@ final class KamilBridge {
                 int i=o.optInt("i");
                 // Répondre à un téléphone, régler l'écran, arrêter le Wi-Fi : possible depuis toute page de l'application.
                 if("reponse".equals(op)){if(serveur!=null)serveur.repondre(i,o.optString("r"));return;}
-                if("ecran".equals(op)){boolean ici=onPage();ecran(ici&&o.optBoolean("veille"),ici&&o.optBoolean("tv"),ici&&o.optBoolean("clair"));affiche=ici?o.optString("kamil"):"";regarder();return;}
+                if("ecran".equals(op)){boolean ici=onPage();ecran(ici&&o.optBoolean("veille"),ici&&o.optBoolean("tv"),ici&&o.optBoolean("clair"),ici&&o.optBoolean("plein"));affiche=ici?o.optString("kamil"):"";regarder();return;}
                 // Kamils à surveiller, et prise arrivée pendant que l'organisateur regarde ailleurs dans l'application.
                 if("veille".equals(op)){KamilAvis.noter(host,o.getJSONArray("l"));KamilVeille.ajuster(host);return;}
                 if("avis".equals(op)){KamilAvis.local(host,o);return;}
@@ -300,19 +300,21 @@ final class KamilBridge {
         refuser(i,"pont");
     }
 
-    private void ecran(boolean veille,boolean tele,boolean clair){
+    private void ecran(boolean veille,boolean tele,boolean clair,boolean plein){
         Window w=host.getWindow();
         if(veille!=this.veille){this.veille=veille;if(veille)w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
         if(clair!=this.clair){this.clair=clair;WindowManager.LayoutParams p=w.getAttributes();p.screenBrightness=clair?1f:WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;w.setAttributes(p);}
-        if(tele==this.tele)return;
-        this.tele=tele;
-        host.setRequestedOrientation(tele?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        if(tele!=this.tele){this.tele=tele;host.setRequestedOrientation(tele?ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);}
+        // Sans les barres du téléphone : l'écran TV du Khatm, toujours couché, et le texte qui suit la voix, dans le sens où l'on tient l'appareil.
+        plein|=tele;
+        if(plein==this.plein)return;
+        this.plein=plein;
         if(Build.VERSION.SDK_INT>=30){
             WindowInsetsController c=w.getInsetsController();
             if(c==null)return;
             c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            if(tele)c.hide(WindowInsets.Type.systemBars());else c.show(WindowInsets.Type.systemBars());
-        }else w.getDecorView().setSystemUiVisibility(tele?5894:0);
+            if(plein)c.hide(WindowInsets.Type.systemBars());else c.show(WindowInsets.Type.systemBars());
+        }else w.getDecorView().setSystemUiVisibility(plein?5894:0);
     }
 
     void close(){ferme=true;fermer();fils.shutdown();}

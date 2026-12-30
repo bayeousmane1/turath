@@ -52,8 +52,8 @@ test('la mémoire ne garde que ce qui est sain',()=>{
   listes:[{nom:'  Trajet\u202e du   matin ',file:[{t:'s',s:67}]},{nom:'Trajet du matin',file:[{t:'s',s:1}]},{nom:'',file:[{t:'s',s:1}]},{nom:'Vide',file:[]}]},COMPTES);
  assert.deepEqual(m.file,[{t:'s',s:36,de:1,a:83},{t:'o',id:'a',p:'b'}]);
  assert.equal(m.i,1);assert.deepEqual(m.ou,{k:'o:a:b',n:0,ms:42000});
- assert.equal(m.voix,'w-dosary');assert.equal(m.repete,'file');assert.equal(m.veille,false);assert.deepEqual(m.vue,{t:1,ph:true,fr:true});
- assert.deepEqual(C.memoire({vue:{t:3,ph:false,fr:'x'}},COMPTES).vue,{t:3,ph:false,fr:true});assert.equal(C.memoire({vue:{t:9}},COMPTES).vue.t,1);
+ assert.equal(m.voix,'w-dosary');assert.equal(m.repete,'file');assert.equal(m.veille,false);assert.deepEqual(m.vue,{t:1,ph:true,fr:true,c:'e'});
+ assert.deepEqual(C.memoire({vue:{t:3,ph:false,fr:'x',c:'l'}},COMPTES).vue,{t:3,ph:false,fr:true,c:'l'});assert.equal(C.memoire({vue:{c:'autre'}},COMPTES).vue.c,'e');assert.equal(C.memoire({vue:{t:9}},COMPTES).vue.t,1);
  assert.deepEqual(m.listes,[{nom:'Trajet du matin',file:[{t:'s',s:67,de:1,a:30}]}]);
  const n=C.memoire({file:[{t:'s',s:36}],i:7,ou:{k:'s:2:1-286',n:3,ms:0},voix:'constructor',repete:'toujours'},COMPTES);
  assert.equal(n.i,0);assert.equal(n.ou,null,'un repère d’une autre piste est oublié');assert.equal(n.voix,'minshawi');assert.equal(n.repete,'non');assert.equal(n.veille,true);
@@ -458,7 +458,7 @@ test('le texte suit la voix : le vers, sa moitié, un vers redit, un silence',()
  assert.equal(C.lieu(r,4500).l,-1);
  assert.deepEqual(C.lieu(r,7300,9300),{l:0,m:2,part:.5},'le dernier passage va jusqu’au bout du son');
  assert.deepEqual(C.lieu([],500),{l:-1,m:0,part:0});
- assert.deepEqual(['ا'.repeat(70),'ا'.repeat(71),'ا'.repeat(200),'ا'.repeat(361)].map(C.corpsDe),['g','m','p','x']);
+ assert.deepEqual(['ا'.repeat(27),'ا'.repeat(28),'ا'.repeat(70),'ا'.repeat(71),'ا'.repeat(200),'ا'.repeat(361)].map(C.corpsDe),['c','g','g','m','p','x']);
  assert.equal(C.corpsDe('اَ'.repeat(70)),'g','les voyelles ne rapetissent pas un verset court');
 });
 
@@ -505,4 +505,40 @@ test('le geste ouvre le son sur iPhone avant la lecture d’un son gardé',async
  b.audio.entendre(30);b.lecteur.pause();
  b.lecteur.amorcer();
  assert.equal(b.audio.src,'blob:A','une fois ouvert, le silence ne remplace plus rien');
+});
+
+test('mot à mot : la courte chaîne redevient des instants, avec les souffles et les reprises',()=>{
+ assert.deepEqual(C.suiteDe('!%*{+'),[[0,0],[160,1],[520,2],[920,-1]].map((x,i)=>i===3?[920,-1]:x));
+ // Un souffle entre le deuxième et le troisième mot, puis une reprise au deuxième.
+ const t='#+{-0|!"33%';
+ assert.deepEqual(C.suiteDe(t),[[80,0],[480,1],[960,-2],[1560,2],[2280,1],[3000,2],[3160,-1]]);
+ assert.equal(C.combien(C.suiteDe(t)),3);
+ // Un mot très long tient en deux caractères ; une chaîne vide ou abîmée ne donne rien.
+ assert.deepEqual(C.suiteDe('!q!!'),[[0,0],[3200,1],[3200,-1]]);
+ for(const x of ['','!','!é!','q'])assert.deepEqual(C.suiteDe(x),[],x);
+});
+
+test('mot à mot : où en est la voix',()=>{
+ const s=C.suiteDe('#+{-0|!"33%'),dit=ms=>{const o=C.motA(s,ms);return [o.m,+o.part.toFixed(2),!!o.tait,!!o.fini]};
+ assert.deepEqual(dit(0),[-1,0,true,false],'avant la voix');
+ assert.deepEqual(dit(80),[0,0,false,false]);
+ assert.deepEqual(dit(280),[0,.5,false,false]);
+ assert.deepEqual(dit(1200),[1,1,true,false],'il respire : le mot qu’il vient de dire reste plein');
+ assert.deepEqual(dit(1560),[2,0,false,false]);
+ assert.deepEqual(dit(2300),[1,.03,false,false],'il reprend : la lumière revient avec lui');
+ assert.deepEqual(dit(9999),[3,0,true,true],'tout est dit');
+ assert.deepEqual(C.motA([],5),{m:-1,part:0,tait:true});
+});
+
+test('mot à mot : une khassaïde calée par moitiés partage son temps entre ses mots, au rythme de cette voix',()=>{
+ const mots=['سار','الركب','في','الصباح'],p=C.partage(mots,1000,5000,0,3);
+ assert.deepEqual(p.map(x=>x[1]),[3,4,5,6,-1]);
+ assert.equal(p[0][0],1000);
+ assert.ok(p.every((x,i)=>!i||x[0]>p[i-1][0])&&p[4][0]<5000,JSON.stringify(p));
+ assert.ok(p[2][0]-p[1][0]>p[3][0]-p[2][0],'un mot long dure plus qu’un court');
+ // Le chant s'arrête bien avant le repère suivant : la lumière suit le rythme habituel, pas le silence.
+ const r=[[0,0,1],[2000,0,2],[4000,1,1],[6000,1,2],[20000,-1,0]],pas=C.rythme(r,()=>20);
+ assert.equal(pas,100);
+ assert.equal(C.partage(mots,6000,20000,pas)[4][0],6000+Math.round(mots.reduce((n,m)=>n+C.lettres(m),0)*100*1.7));
+ assert.equal(C.rythme([],()=>1),0);
 });
