@@ -1,6 +1,6 @@
 /* Les récitants : une liste, des adresses que l'application laisse passer, et le catalogue de TURÂTH remis au propre. */
 const test=require('node:test'),a=require('node:assert/strict'),R=require('./voix.js'),D=require('./voix.json');
-const L=x=>({id:'husary',nom:'Un récitant',lecture:'h',depot:'turath-coran-audio',sourates:Array.from({length:114},(_,i)=>i+1),...x});
+const L=x=>({id:'husary',nom:'Un récitant',lecture:'h',ou:[[1,Array.from({length:114},(_,i)=>i+1)]],...x});
 test('les voix connues : un nom, une lecture, une adresse par verset',()=>{
  a.equal(new Set(D.voix.map(v=>v.id)).size,D.voix.length);a.equal(new Set(D.voix.map(v=>v.ou+v.dossier)).size,D.voix.length);
  for(const v of D.voix){
@@ -15,12 +15,12 @@ test('les voix connues : un nom, une lecture, une adresse par verset',()=>{
  a.equal(R.titre('baset-m'),'Abdul Basit Abdus-Samad · Mujawwad');a.equal(R.titre('w-dosary'),'Ibrahim ad-Dosary · Warsh');a.equal(R.titre('minshawi'),'Muhammad Siddiq al-Minshawi');
 });
 test('le catalogue de TURÂTH : ce qui est propre entre, le reste est écarté',()=>{
- const c={v:1,du:'2026-12-30T10:00:00Z',voix:[L(),L({id:'warsh-1',lecture:'w',nom:'  Une\u202e voix\n de Warsh ',court:'Voix W',maniere:'mujawwad',sourates:[36,1,36,400,'2',114],depot:'turath-coran-audio-2'}),
-  L(),L({id:'../x'}),L({id:'A'}),L({id:'x',depot:'autre'}),L({id:'y',depot:'turath-coran-audio-41'}),L({id:'z',lecture:'q'}),L({id:'v',nom:' '}),L({id:'u',sourates:[]}),null,'x']};
+ const c={v:1,du:'2026-12-30T10:00:00Z',voix:[L(),L({id:'warsh-1',lecture:'w',nom:'  Une\u202e voix\n de Warsh ',court:'Voix W',maniere:'mujawwad',ou:[[1,[1]],[2,[36,1.5,36,400,'2',114]],[41,[5]],[0,[6]],['1',[7]],[3,8],null]}),
+  L(),L({id:'../x'}),L({id:'A'}),L({id:'x',ou:'autre'}),L({id:'y',ou:[[41,[1,2]]]}),L({id:'z',lecture:'q'}),L({id:'v',nom:' '}),L({id:'u',ou:[]}),null,'x']};
  a.equal(R.recevoir(c),true);a.equal(R.recevoir(c),false,'le même catalogue ne change rien');
  a.deepEqual(R.toutes().filter(v=>v.turath).map(v=>v.id),['t-husary','t-warsh-1']);
  const w=R.de('t-warsh-1');a.equal(w.nom,'Une voix de Warsh');a.equal(w.court,'Voix W');a.deepEqual([...w.sourates],[1,36,114]);a.equal(R.manque(w),'3 sourates');a.equal(R.manque(R.de('t-husary')),'');
- a.equal(R.adresse('t-warsh-1',36,83),'https://bayeousmane1.github.io/turath-coran-audio-2/warsh-1/036083.mp3');a.equal(R.adresse('t-warsh-1',2,1),'','une sourate que la voix n’a pas');
+ a.equal(R.adresse('t-warsh-1',36,83),'https://bayeousmane1.github.io/turath-coran-audio-2/warsh-1/036083.mp3');a.equal(R.adresse('t-warsh-1',1,1),'https://bayeousmane1.github.io/turath-coran-audio/warsh-1/001001.mp3');a.equal(R.adresse('t-warsh-1',2,1),'','une sourate que la voix n’a pas');
  a.equal(R.adresse('t-husary',2,286),'https://bayeousmane1.github.io/turath-coran-audio/husary/002286.mp3');
  a.equal(R.recevoir({...c,du:'2026-12-29T10:00:00Z',voix:[]}),false,'un catalogue plus ancien ne compte pas');a.ok(R.de('t-husary'));
  for(const x of [null,{},{v:2,du:'2027',voix:[]},{v:1,du:3,voix:[]},{v:1,du:'2027',voix:{}}])a.equal(R.recevoir(x),false);

@@ -8,8 +8,8 @@ from ecoute.check_ecoute import DEBORDE, silence
 
 SITE = 'https://bayeousmane1.github.io/turath-coran-audio'
 CATALOGUE = {'v': 1, 'du': '2026-12-30T10:00:00Z', 'voix': [
-    {'id': 'essai-hafs', 'nom': 'Récitant d’essai du Daara', 'court': 'Essai Hafs', 'lecture': 'h', 'maniere': '', 'depot': 'turath-coran-audio', 'sourates': [1, 36, 112]},
-    {'id': 'essai-warsh', 'nom': 'Récitante d’essai', 'court': 'Essai Warsh', 'lecture': 'w', 'maniere': 'mujawwad', 'depot': 'turath-coran-audio-2', 'sourates': list(range(1, 115))}]}
+    {'id': 'essai-hafs', 'nom': 'Récitant d’essai du Daara', 'court': 'Essai Hafs', 'lecture': 'h', 'maniere': '', 'ou': [[1, [1, 36, 112]]]},
+    {'id': 'essai-warsh', 'nom': 'Récitante d’essai', 'court': 'Essai Warsh', 'lecture': 'w', 'maniere': 'mujawwad', 'ou': [[1, list(range(1, 60))], [2, list(range(60, 115))]]}]}
 
 
 def check_recitants(browser, route, entry, width, height, capture):

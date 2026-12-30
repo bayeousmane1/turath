@@ -216,7 +216,7 @@ def piece(lot, nom):
     return next((f for f in lot['assets'] if f['name'] == nom and f.get('state', 'uploaded') == 'uploaded'), None)
 
 
-def attendue(lot):
+def attendue(lot, demande=demande):
     """La demande à laquelle il reste à répondre : (demande, essais déjà faits, secondes depuis le dernier), ou None."""
     d = demande(lot)
     if not d:

@@ -5,31 +5,34 @@ const Recitants=(()=>{
 'use strict';
 const ICI=typeof module==='object'&&!!module.exports,{sites:OU,voix:LISTE}=ICI?require('./voix.json'):/*@@VOIX@@*/{};
 const SITE=OU.turath,PREMIER='turath-coran-audio',CLE='turath.recitants.1',PAUSE=6e5,DEFAUT={h:'minshawi',w:'w-dosary'};
-const DEPOT=/^turath-coran-audio(-([2-9]|[1-3][0-9]|40))?$/,MANIERES={'':'Murattal',mujawwad:'Mujawwad',enseignement:'Pour apprendre',enfant:'Voix d’enfant'},LECTURES={h:'Hafs',w:'Warsh'};
+const MANIERES={'':'Murattal',mujawwad:'Mujawwad',enseignement:'Pour apprendre',enfant:'Voix d’enfant'},LECTURES={h:'Hafs',w:'Warsh'};
 const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,trois=n=>String(n).padStart(3,'0');
 const net=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
-const connues=LISTE.map(v=>Object.freeze({...v,base:OU[v.ou]+v.dossier+'/',sourates:null,turath:false}));
+/* Un dépôt de récitations a une taille à ne pas passer : quand il est plein, les sourates suivantes vont dans le deuxième, puis le troisième, jusqu'au quarantième. */
+const depot=n=>n>1?PREMIER+'-'+n:PREMIER;
+const connues=LISTE.map(v=>Object.freeze({...v,sourates:null,turath:false,base:()=>OU[v.ou]+v.dossier+'/'}));
 let publiees=[],du='',vu=0,index=new Map();
 const ranger=()=>{index=new Map([...connues,...publiees].map(v=>[v.id,v]))};ranger();
 
 /* Une ligne du catalogue, remise au propre ; null si elle ne désigne rien que l'application sache lire. */
 function ligne(x){
- if(!x||typeof x!=='object'||!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(x.id)||!Object.hasOwn(LECTURES,x.lecture)||!DEPOT.test(x.depot))return null;
- const nom=net(x.nom,80),s=[...new Set(Array.isArray(x.sourates)?x.sourates.filter(n=>entier(n,1,114)):[])].sort((a,b)=>a-b);
- return nom&&s.length?Object.freeze({id:'t-'+x.id,nom,court:net(x.court,30)||nom,lecture:x.lecture,maniere:Object.hasOwn(MANIERES,x.maniere)?x.maniere:'',base:`${SITE}${x.depot}/${x.id}/`,
+ if(!x||typeof x!=='object'||!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(x.id)||!Object.hasOwn(LECTURES,x.lecture))return null;
+ const nom=net(x.nom,80),ou={};for(const l of Array.isArray(x.ou)?x.ou:[])if(Array.isArray(l)&&entier(l[0],1,40)&&Array.isArray(l[1]))for(const s of l[1])if(entier(s,1,114))ou[s]=l[0];
+ const s=Object.keys(ou).map(Number);
+ return nom&&s.length?Object.freeze({id:'t-'+x.id,nom,court:net(x.court,30)||nom,lecture:x.lecture,maniere:Object.hasOwn(MANIERES,x.maniere)?x.maniere:'',base:n=>`${SITE}${depot(ou[n])}/${x.id}/`,
   sourates:s.length===114?null:Object.freeze(s),source:net(x.source,200),turath:true}):null;
 }
 /* Rend vrai si la liste a changé. Un catalogue plus ancien que celui que l'on a, comme en sert parfois un relais, ne compte pas. */
 function recevoir(c){
  if(!c||c.v!==1||!Array.isArray(c.voix)||typeof c.du!=='string'||c.du<du)return false;
- const vues=new Set(),l=c.voix.map(ligne).filter(v=>v&&!vues.has(v.id)&&vues.add(v.id)),avant=JSON.stringify(publiees);
+ const vues=new Set(),l=c.voix.map(ligne).filter(v=>v&&!vues.has(v.id)&&vues.add(v.id)),dire=l=>JSON.stringify(l.map(v=>[v,Array.from({length:114},(_,i)=>v.base(i+1))])),avant=dire(publiees);
  du=c.du;publiees=l;ranger();
- return JSON.stringify(l)!==avant;
+ return dire(l)!==avant;
 }
 const de=id=>typeof id==='string'&&index.get(id)||null;
 const toutes=lecture=>[...index.values()].filter(v=>!lecture||v.lecture===lecture);
 const a=(id,s)=>{const v=de(id);return !!v&&(!v.sourates||v.sourates.includes(s))};
-function adresse(id,s,n){return entier(s,1,114)&&entier(n,1,286)&&a(id,s)?`${de(id).base}${trois(s)}${trois(n)}.mp3`:''}
+function adresse(id,s,n){return entier(s,1,114)&&entier(n,1,286)&&a(id,s)?`${de(id).base(s)}${trois(s)}${trois(n)}.mp3`:''}
 /* Une voix retirée laisse la place à celle de départ, dans la même lecture. */
 const sure=(id,lecture)=>de(id)&&(!lecture||de(id).lecture===lecture)?id:DEFAUT[lecture||'h'];
 /* Un choix que l'on garde : une voix connue, ou une voix de TURÂTH dont le catalogue n'est pas encore sur cet appareil. */
