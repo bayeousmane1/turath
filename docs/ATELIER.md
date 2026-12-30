@@ -2,7 +2,7 @@
 
 On envoie un texte et ses enregistrements depuis l'application. Une machine de GitHub cale chaque vers sur la voix, rend le résultat à l'application, et publie ce que l'oreille a accepté. Aucun ordinateur, aucun frais : les machines de GitHub sont gratuites pour un dépôt public.
 
-Ce guide décrit l'atelier, l'écran qui le conduit dans l'application, et ce qu'ils échangent. L'outil lui-même est décrit dans [QASAID.md](QASAID.md), et la page « Ajouter » dans [OEUVRES.md](OEUVRES.md).
+Ce guide décrit l'atelier, l'écran qui le conduit dans l'application, et ce qu'ils échangent. L'outil lui-même est décrit dans [QASAID.md](QASAID.md), et la page « Ajouter » dans [OEUVRES.md](OEUVRES.md). Les récitations du Coran ont leur propre espace, avec la même clé et les mêmes lots : [Les récitants](RECITANTS.md).
 
 ## Le chemin d'une qaṣîda
 

@@ -1,0 +1,111 @@
+name: Atelier des récitations
+
+# Découpe et publie les récitations envoyées depuis l'application TURÂTH. Le programme est dans le dépôt public « turath »,
+# à la version nommée ci-dessous (server/android/recitations, guide : docs/RECITANTS.md).
+on:
+  repository_dispatch:
+    types: [atelier]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * *'      # une fois par jour, ce qu'une machine tombée aurait laissé en route
+  push:
+    branches: [main]
+    paths: ['.github/workflows/atelier.yml']
+
+permissions:
+  contents: write
+  pages: write
+
+env:
+  OUTIL: '@@OUTIL@@'
+  MODELE: https://huggingface.co/Abdou/quran-asr-small/resolve/0c2744b9d70aaf45ba574c30c5d318c575258e66
+  EMPREINTE: 88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0
+
+jobs:
+  lister:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: lister           # deux machines ne prennent jamais le même enregistrement
+      cancel-in-progress: false
+    outputs:
+      lots: ${{ steps.l.outputs.lots }}
+      attend: ${{ steps.l.outputs.attend }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: &outil
+          repository: bayeousmane1/turath
+          ref: ${{ env.OUTIL }}
+          sparse-checkout: |
+            docs/k/t
+            server/android/apprendre
+            server/android/kamil
+            server/android/qasaid
+            server/android/recitations
+          persist-credentials: false
+          path: outil
+      - run: pip install -q numpy==2.2.6
+      - id: l
+        run: python3 outil/server/android/recitations/machine.py lister
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  couper:
+    needs: lister
+    if: needs.lister.outputs.lots != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170      # au bout de trois heures sans nouvelles, un enregistrement repart sur une autre machine
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        lot: ${{ fromJSON(needs.lister.outputs.lots) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: *outil
+      - name: Préparer le modèle vocal vérifié
+        run: &modele |
+          mkdir modele
+          for f in model.int8.onnx tokens.txt; do curl --fail --location --retry 3 --max-time 180 -sS "$MODELE/$f" -o "modele/$f"; done
+          echo "$EMPREINTE  modele/model.int8.onnx" | sha256sum -c -
+          pip install -q sherpa-onnx==2.0.4 numpy==2.2.6
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+      - name: Découper
+        run: python3 outil/server/android/recitations/machine.py couper "$LOT" modele
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOT: ${{ matrix.lot }}
+
+  clore:
+    needs: lister
+    if: needs.lister.outputs.attend == 'oui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    concurrency:
+      group: clore            # une seule écrit dans le dépôt ; celle qui attend fait tout ce qui est arrivé entre-temps
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: *outil
+      - run: |
+          pip install -q numpy==2.2.6
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+      - name: Publier
+        run: python3 outil/server/android/recitations/machine.py clore
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITES: ${{ secrets.SUITES }}
+
+  essai:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: *outil
+      - run: *modele
+      - name: Tout le parcours, sur une courte sourate, sans rien publier
+        run: python3 outil/server/android/recitations/machine.py essai modele
+        env:
+          GH_TOKEN: ${{ github.token }}

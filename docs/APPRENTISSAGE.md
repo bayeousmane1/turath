@@ -30,7 +30,7 @@ Sans micro (ou hors de l'application Android), tout marche au toucher : on réci
 
 - Le son est traité **sur l'appareil**. Il n'est ni gardé ni envoyé.
 - Ce que l'on a appris reste sur l'appareil et dans la sauvegarde (Paramètres → Sauvegarder), nulle part ailleurs.
-- Seule l'écoute des récitants demande Internet : un fichier par verset, lu depuis `verses.quran.foundation` (Hafs) ou `everyayah.com/data/warsh/` (Warsh). Rien d'autre n'est demandé à ces adresses.
+- Seule l'écoute des récitants demande Internet : un fichier par verset, lu depuis `verses.quran.foundation`, `everyayah.com`, ou le site des voix de TURÂTH ([Les récitants](RECITANTS.md)). Rien d'autre n'est demandé à ces adresses.
 
 ## Aucune pression
 

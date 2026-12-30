@@ -1,0 +1,106 @@
+# Les récitants
+
+Une seule liste de voix sert partout : dans **Lire**, dans **Écoute & Trajet** et dans **Apprentissage**. La voix choisie à un endroit se retrouve aux autres.
+
+- **44 voix connues**, 41 en lecture de Hafs et 3 en lecture de Warsh : Murattal, Mujawwad, et « Pour apprendre » (le verset est dit lentement, ou répété). Leur son vient de deux sites publics, `verses.quran.foundation` et `everyayah.com`, un verset à la fois. Rien n'est copié dans l'application.
+- **« Ajoutées par TURÂTH »** : les voix que l'administrateur publie lui-même, de l'application. Elles apparaissent chez tout le monde, sans mise à jour.
+- Une voix peut n'avoir qu'une partie du Coran : la liste le dit, et rien n'est lu à sa place en silence. Une autre voix de la même lecture prend le relais, et son nom s'affiche.
+- La récitation de Warsh d'Abdul Basit ne propose que 55 sourates : dans les 59 autres, ses fichiers comptent les versets autrement, et le verset entendu ne serait pas celui que l'on voit.
+
+## Chaque mot à son instant
+
+Avec « Écran allumé » dans [Écoute & Trajet](ECOUTE.md), le verset s'éclaire mot après mot. Il faut savoir à quel instant chaque mot est dit, pour chaque voix : une machine de GitHub a écouté les récitations avec le modèle vocal du Direct, et n'a gardé que des nombres (`server/android/recitants/mots/`, une ligne par sourate). Aucun son n'y est.
+
+- L'oreille entend des lettres, avec leurs instants ; elles s'alignent sur le texte du verset. Les reprises de souffle sont suivies : quand le récitant revient quelques mots en arrière, la lumière y revient aussi.
+- Un verset que la machine n'a pas su caler s'éclaire en entier. Ce n'est jamais une faute du récitant.
+- Le texte sert à trouver les instants, jamais à changer le son ; et rien du calage ne change le texte.
+
+## Récitations pour tous
+
+L'espace de l'administrateur, à l'adresse `#recitations`. On y arrive par la liste des récitants, tout en bas, et par l'atelier. Il s'ouvre avec la même clé que [l'atelier des qaṣâ'id](ATELIER.md).
+
+1. **Ajouter un récitant** : son nom, la lecture (Hafs ou Warsh), la manière, d'où viennent les enregistrements et qui a donné son accord.
+2. **Donner les enregistrements**, au choix :
+   - un fichier par sourate, ou un long enregistrement de plusieurs sourates. L'atelier reconnaît ce qui est récité : le nom du fichier n'a pas d'importance ;
+   - un fichier par verset, nommé `036001.mp3` (trois chiffres pour la sourate, trois pour le verset) ;
+   - une adresse : celle d'une sourate, celle d'un dossier rangé de `001.mp3` à `114.mp3`, ou celle d'un **ZIP**.
+3. **Écouter les coupes douteuses.** L'atelier découpe en versets et ne fait entendre que ce dont il doute : deux versets enchaînés sans souffle, une coupe qui pourrait être plus tôt ou plus tard, un passage mal entendu. On choisit la bonne place, ou on la pousse d'un dixième de seconde.
+4. **Publier.** La sourate arrive chez tout le monde en quelques minutes.
+
+Retirer une sourate, ou une voix entière, se fait au même endroit. Une voix retirée disparaît de la liste de chacun.
+
+### Un récitant entier d'un seul coup
+
+Tout le Coran d'un récitant tient dans un ZIP : un fichier par verset, ou un par sourate, dans un dossier ou non. Quatre gigaoctets au plus.
+
+1. Mettre le ZIP dans Google Drive.
+2. « Partager », puis « Tous les utilisateurs disposant du lien ».
+3. Copier le lien du **fichier** (pas du dossier), et le donner dans « Ou donner une adresse ».
+
+Le téléphone n'envoie rien de lourd : une machine va chercher le ZIP, l'ouvre, et en fait une trentaine d'enregistrements que d'autres machines découpent en même temps. Quand les versets sont déjà séparés, l'atelier contrôle chaque coupe avec son oreille. Là où elle tombe d'accord avec les fichiers reçus, il n'y a rien à écouter ; ailleurs, les deux places se proposent.
+
+Ce que la machine ne fait pas : elle ne juge ni le tajwîd ni la récitation, ne nettoie pas le son et ne coupe jamais un mot. Elle pose les coupes dans les silences, et le son publié est celui de l'enregistrement, à une voix et 40 kilobits par seconde.
+
+## Mettre l'atelier en place
+
+Une fois pour toutes, sur GitHub :
+
+1. **Créer le dépôt** `turath-coran-audio`, public, et y mettre le contenu de `server/android/recitations/depot/`. Dans `atelier.yml`, `OUTIL` nomme la version du programme : le commit de ce dépôt-ci qui la contient.
+2. **Settings › Pages** : « Deploy from a branch », `main`, dossier `/ (root)`.
+3. **La clé de l'atelier** (« fine-grained personal access token ») : lui ajouter ce dépôt, avec le même droit, « Contents : Read and write ».
+
+Le premier envoi du fichier `atelier.yml` joue tout le parcours sur une courte sourate, sans rien publier : s'il est vert, l'atelier marche.
+
+**Quand le dépôt est plein** (900 Mo, soit une cinquantaine d'heures : une récitation complète en Murattal, et une partie d'une autre), la publication suivante demande d'en créer un deuxième, `turath-coran-audio-2`, puis un troisième, jusqu'à quarante. Chacun est public et servi par Pages. Le premier a alors besoin d'un secret `SUITES` : une clé qui écrit dans les suivants. L'application et l'édition web connaissent déjà ces adresses.
+
+Tout est gratuit : les machines de GitHub le sont pour un dépôt public. GitHub demande de rester sous 100 Go servis par mois et par site ; au-delà, il prévient, et il faudra un autre hébergement.
+
+## Ce que l'application et la machine s'échangent
+
+Les lots et leurs réponses sont ceux de l'atelier des qaṣâ'id ([ATELIER.md](ATELIER.md)) : un brouillon de « Release » dont l'application écrit le corps, et où la machine n'ajoute que des pièces. Un lot de récitation porte `"sorte": "coran"` et :
+
+| Champ | Ce qu'il dit |
+|---|---|
+| `geste` | `couper`, `publier`, `retirer` ou `fiche` (le nom, la source et l'accord seulement) |
+| `id` | l'adresse du récitant, dans le site et le catalogue |
+| `recitant` | `{nom, court, lecture, maniere, source, accord}` ; `lecture` vaut `h` ou `w` |
+| `son` | `{octets, sha256, parts}` quand l'application envoie, `{lien}` quand la machine va chercher |
+| `sourates` | pour `couper`, celles que l'on attend ; pour `retirer`, celles qui partent (toutes, si la liste est vide) |
+| `versets` | pour `publier` : `{"36:1": [début, fin], …}`, en millisecondes |
+| `bornes` | posé par la machine quand les versets lui sont arrivés séparés : où chacun se trouve dans l'enregistrement réuni |
+
+`couper` répond `{sourates, versets, coupes, manque, extraits, duree, son}`. Une coupe dit les deux versets qu'elle sépare, où finit l'un, où commence l'autre, ce qui la rend douteuse (`enchaine`, `incertain`, `faible`, `absent`, ou `temoin` quand rien ne l'est) et les autres places possibles. `extraits` est un son court, avec quatre secondes autour de chaque coupe : le téléphone n'a pas à reprendre l'enregistrement entier. Un ZIP répond `publiee`, avec le nombre de lots qu'il a donnés : l'application les suit d'elle-même.
+
+Ce qui est en ligne, dans le dépôt :
+
+| Fichier | Rôle |
+|---|---|
+| `<récitant>/036001.mp3` | un verset, dans la numérotation à 6 236 versets, en Hafs comme en Warsh |
+| `<récitant>/mots/036.txt` | l'instant de chaque mot de la sourate |
+| `catalogue.json` | ce que l'application propose : les sourates entières, et elles seules |
+| `machine.json` | tout ce que le dépôt contient, avec la source et l'accord de chaque voix |
+
+Une sourate à laquelle il manque un verset reste dans le dépôt sans être proposée, et l'écran dit combien il en manque.
+
+## Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `recitants/voix.json` | les voix connues : leur nom, leur lecture, leur site, leur dossier |
+| `recitants/voix.js` | la liste commune, le catalogue de TURÂTH, la voix qui prend le relais, l'instant des mots |
+| `recitants/install.py` | pose la liste, et n'ouvre dans la page et dans l'application Android que ces adresses-là, dossier par dossier |
+| `recitants/check_recitants.py` | la liste, le choix gardé, le relais, un catalogue abîmé, dans un navigateur |
+| `recitations/coeur.js` | les règles de l'écran : ce qui manque, ce qui part, ce qui revient, contrôlé avant d'être cru |
+| `recitations/envoi.js`, `ui.js` | l'envoi et l'écran |
+| `recitations/machine.py` | la machine : prendre, ouvrir un ZIP, découper, publier, retirer |
+| `recitations/decouper.py` | où commence et finit chaque verset, et ce qui mérite une oreille |
+| `recitations/mots.py` | à quel instant chaque mot est dit |
+| `recitations/check_recitations.py` | tout le parcours dans un navigateur, avec la véritable machine derrière un GitHub joué sur place |
+| `lab/mots-releve.py`, `lab/mots-ranger.py` | la mesure des voix connues, sur les machines de GitHub, et son rangement |
+
+```bash
+python3 server/android/recitations/decouper_test.py   # le découpage
+python3 server/android/recitations/mots_test.py       # l'instant des mots
+python3 server/android/recitations/machine_test.py    # la machine, avec un GitHub joué sur place
+node --test server/android/recitants/*.test.cjs server/android/recitations/*.test.cjs
+```

@@ -444,3 +444,21 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Tests Node et 224 tests du noyau, tests SQL synthétiques (`server/sql/check-*.sql`, annulés en fin de test), recette Android à 360, 393, 800 et 1280 px, compilation GitHub.
 - Tawfeex : quinze parcours de bout en bout dans un navigateur, avec les vraies fonctions du serveur sur une base d'essai (lire, répondre, publier, Marché, vendre et réserver, messages, compte, équipe, réglages, tailles d'écran, pannes de réseau, téléphone plein, session qui expire au milieu d'un geste, comptes d'exemple côté visiteur, membre et administration, vrais membres et exemples côte à côte), refaits avec les fichiers de l'APK, et l'essentiel dans le moteur de Safari ; 88 essais des règles et de la connexion ; installation, relance et annulation sur un Supabase jetable ; avec 500 000 publications, une page du fil se lit en moins d'une demi-seconde. Non vérifié sur un téléphone réel : le micro, l'appareil photo, un réseau lent.
 - Non vérifié ici : connexion Google et Facebook réelle (dépend de la configuration Supabase décrite dans `docs/CERCLE-OUVERT.md`).
+
+## Après le lancement du 30 décembre 2026
+
+### Écran allumé : suivre la récitation des yeux
+- Dans Écoute & Trajet, en grand écran, « Écran allumé » montre le verset récité comme dans un manuscrit enluminé. L'arabe s'éclaire mot après mot avec la voix ; la phonétique avance au même pas ; la traduction reste dessous ; le verset suivant attend, puis monte prendre sa place.
+- Les lettres prennent la plus grande taille qui laisse tout tenir, du téléphone à l'écran d'une salle. Un verset très long se donne en plusieurs temps, coupé là où l'on s'arrête, sans rien retirer au texte.
+- Quand le récitant reprend son souffle et revient en arrière, la lumière revient avec lui : l'instant de chaque mot a été mesuré pour chaque voix.
+- « Texte » règle la grandeur, l'ambiance (Émeraude, Lapis, Parchemin), la phonétique et la traduction. Les barres du téléphone s'effacent : l'écran se projette tel quel dans une assemblée.
+- Une khassaïde ou une qaṣîda dont la voix est calée se suit de même, vers après vers.
+- Sans « Écran allumé », l'écran noir à trois gros boutons reste là, pour le trajet.
+
+### Récitants
+- Une seule liste de voix pour Lire, Écoute & Trajet et Apprentissage : 44, dont 41 en Hafs et 3 en Warsh. La voix choisie à un endroit se retrouve aux autres.
+- « Récitations pour tous » : l'administrateur ajoute un récitant depuis l'application, et tout le monde l'écoute, sans mise à jour. L'atelier en ligne découpe les enregistrements en versets, ne fait entendre que les coupes dont il doute, puis publie. Un récitant entier arrive par l'adresse d'un seul ZIP. Guide : `docs/RECITANTS.md`.
+- Warsh, Abdul Basit : dans 59 sourates, ses fichiers comptent les versets autrement, et la voix disait un autre verset que celui affiché. Ces sourates sont maintenant lues par une autre voix de Warsh, nommée à l'écran.
+
+### Corrections
+- iPhone et anciens téléphones : envoyer une œuvre « avec ses enregistrements » pouvait échouer.

@@ -25,7 +25,7 @@ TURÂTH est né au contact du patrimoine soufi sénégalais. L'application réun
 | **Qaṣâ'id des Cheikhs** | Des qaṣâ'id publiées avec leur source, à suivre vers par vers : toucher un vers lance sa récitation. De une à cinq voix, Kurel (groupe) ou Rajass (solo), et l'on passe de l'une à l'autre au même vers. Ce qui a été écouté reste sans Internet, et une voix entière se télécharge d'un appui. |
 | **Studio de répétition** | Pour le Kourel : la qaṣîda (PDF ou photos) et l’audio de référence côte à côte. Passages nommés liés aux pages, boucle A↔B, vitesse sans changer la voix, coupes sans rien effacer, essai au micro comparé à la référence, vocaux du Djeuwrign épinglés, envoi sur WhatsApp. Tout reste sur l’appareil. |
 | **Mes Dollu et Distribution Qaṣâ'id** | Tes recueils à réciter, avec planning et rappels. Un Dollu se partage par lien ou QR : les lecteurs suivent tes pages, sans application. Les qaṣâ'id d'un cercle se répartissent sans qu'une récitation soit donnée deux fois. |
-| **Écoute & Trajet** | Pour la voiture, les transports ou la nuit : sourates, juz et sons de l'appareil s'enchaînent seuls, écran éteint, et se commandent au casque. Grand écran à trois très gros boutons, minuterie de sommeil qui baisse doucement le son, listes gardées. |
+| **Écoute & Trajet** | Pour la voiture, les transports ou la nuit : sourates, juz et sons de l'appareil s'enchaînent seuls, écran éteint, et se commandent au casque. En grand écran, le verset s’écrit comme dans un manuscrit enluminé et s’éclaire mot après mot avec la voix, avec sa phonétique et sa traduction : à suivre seul, ou projeté dans une assemblée. Minuterie de sommeil, listes gardées. |
 | **Séance de dahira** | Le programme d'une soirée sur une seule fiche : un seul lien et un seul QR Code ouvrent le Khatm Kamil, le Dollu et la Distribution Qaṣâ'id. L'organisateur dit quelle étape commence ; elle s'affiche chez chacun, sans application ni compte. |
 | **Heures de prière** | Les cinq prières du jour, calculées sur l'appareil pour 35 000 villes et villages, sous le ciel de l'heure qu'il est. L'application se règle sur ta mosquée à partir des heures qu'elle affiche. Rappels à l'heure et réveil du Fajr sur Android, widget, tableaux du mois et du Ramadan à partager, écran pour la mosquée. |
 | **Calendrier spirituel** | La date de l'hégire, et les temps forts de l'année au Sénégal : fêtes islamiques, Magal, Gamou, Appel des Layènes. Cinq traditions à choisir librement, ses propres dates, des rappels deux jours avant. Les dates sont calculées pour le ciel du Sénégal et dites comme telles : l'annonce fait foi. |
@@ -78,6 +78,7 @@ TURÂTH demande Android 8 ou plus récent. L'application s'affiche grâce à un 
 - [Lecture du Coran : la page des versets](docs/LECTURE.md)
 - [Direct : la lecture ligne à ligne, le mode Prière, limites](docs/DIRECT.md)
 - [Écoute & Trajet : guide](docs/ECOUTE.md)
+- [Les récitants, et comment en publier un pour tous](docs/RECITANTS.md)
 - [Carnet de douas : guide, code et limites](docs/DOUAS.md)
 - [Heures de prière : conventions, réglage sur sa mosquée, rappels et limites](docs/PRIERES.md)
 - [Calendrier spirituel : temps forts, rappels, calcul des dates et limites](docs/CALENDRIER.md)

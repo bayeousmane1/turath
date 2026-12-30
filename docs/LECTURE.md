@@ -41,7 +41,7 @@ Une feuille ouverte se referme par sa croix, d'un toucher à côté ou par Retou
 - À la fin du verset, la lecture continue d'elle-même avec le suivant. Pour qu'elle s'arrête après chaque verset, choisis « S'arrêter » dans la feuille « Écoute » : ce choix est gardé.
 - Le bouton du verset en cours met en pause, puis reprend. Le lecteur du bas fait de même.
 - La pastille « 1× » fait défiler les vitesses.
-- Les voix en ligne viennent de Quran Foundation, à la demande : il faut Internet, et ton adresse IP est visible de ce service. TURÂTH ne garde aucun son reçu. Tu peux aussi ajouter tes propres récitations.
+- Les voix en ligne viennent de Quran Foundation, d'EveryAyah, ou du site des voix de TURÂTH, à la demande ([Les récitants](RECITANTS.md)) : il faut Internet, et ton adresse IP est visible de ce service. TURÂTH ne garde aucun son reçu. Tu peux aussi ajouter tes propres récitations.
 
 ## Ce que la page respecte
 

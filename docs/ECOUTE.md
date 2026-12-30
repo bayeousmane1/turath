@@ -26,7 +26,7 @@ L'écran dit où l'on en est : le rang de la piste, le nom de la sourate, le ver
 - **Verset par verset.** Deux petits boutons reculent ou avancent d'un verset. Pour un son de l'appareil, ils sautent de 15 secondes.
 - **La basmala.** Une sourate écoutée depuis son premier verset s'ouvre sur la basmala, dite par le même récitant. Deux exceptions : al-Fâtiha, qui commence déjà par elle, et at-Tawba.
 - **Répéter.** Rien, la liste (elle reprend à son début), ou la piste.
-- **La voix.** Huit récitants en lecture de Hafs, trois en lecture de Warsh. La voix choisie vaut pour toutes les sourates.
+- **La voix.** Quarante et une en lecture de Hafs, trois en lecture de Warsh, et celles que TURÂTH ajoute ([Les récitants](RECITANTS.md)). La voix choisie vaut pour toutes les sourates, ici comme dans Lire et Apprentissage.
 
 Toucher une piste de la liste la lance. Fermer l'application ne perd rien : la liste, la piste et le verset sont retrouvés à l'ouverture, en pause.
 
@@ -40,13 +40,32 @@ Toucher une piste de la liste la lance. Fermer l'application ne perd rien : la l
 
 ## Le grand écran
 
-Le bouton en haut à droite ouvre un écran noir fait pour être vu de loin : le titre en grand, trois très gros boutons, l'heure.
+Le bouton en haut à droite l'ouvre. « Écran allumé » choisit entre deux écrans.
 
-- **L'écran reste allumé** tant que le grand écran est ouvert. « Écran allumé » se désactive d'un appui : l'écran s'éteint alors comme d'habitude, et le son continue.
+### Écran allumé : suivre des yeux
+
+Ce qui se récite s'écrit comme dans un manuscrit enluminé, un verset à la fois, au milieu d'un cadre d'or.
+
+![Le verset sur un téléphone, téléphone couché, et projeté dans une salle](images/ecoute-texte.jpg)
+
+- **L'arabe s'éclaire mot après mot, avec la voix.** Quand le récitant reprend son souffle et revient en arrière, la lumière revient avec lui.
+- **La phonétique** avance au même pas, pour suivre sans lire l'arabe. **La traduction** reste dessous. L'une et l'autre se retirent d'un appui.
+- **Le verset suivant attend au pied de la page**, puis monte prendre sa place. La sourate suivante s'annonce par son nom.
+- **Les lettres prennent la plus grande taille qui laisse tout tenir**, du téléphone à l'écran d'une salle. Un verset très long se donne en plusieurs temps, coupé là où l'on s'arrête.
+- **Dans une assemblée**, l'écran du téléphone se projette tel quel, avec un câble ou « Diffuser l'écran » : les commandes et les barres du téléphone s'effacent après quelques secondes. Un appui les ramène.
+- **« Texte »** règle la grandeur des lettres, l'ambiance (Émeraude, Lapis, Parchemin) et ce qui s'écrit sous l'arabe.
+- **Une khassaïde ou une qaṣîda** fait de même, vers après vers, quand sa voix est calée sur son texte. Sinon son texte se lit en liste et se tourne à la main.
+
+La phonétique est une aide pour suivre : elle ne note ni les nasales ni les fusions du tajwîd. Un verset dont on ne sait pas placer les mots s'éclaire en entier.
+
+### Écran éteint : pour le trajet
+
+« Écran allumé » se désactive d'un appui. L'écran devient noir et se voit de loin : le titre en grand, trois très gros boutons, l'heure. Le téléphone s'éteint comme d'habitude, et le son continue.
+
 - Pendant la lecture, après quelques secondes sans appui, l'affichage s'assombrit pour ne pas éblouir. Un appui le rallume.
 - Téléphone couché, le titre passe à gauche et les boutons à droite.
 
-Au volant, prépare ta liste avant de partir.
+Au volant, prépare ta liste avant de partir, et ne regarde pas le texte.
 
 ## Écran éteint, casque, autres écrans
 
