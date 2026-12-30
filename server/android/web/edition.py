@@ -39,15 +39,15 @@ TETE = ('<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-
         '<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">')
 VUE = '<meta name="viewport" content="width=device-width, initial-scale=1">'
 COULEUR = '<meta name="theme-color" content="#123c32">'
-# Ce que la page de l'application joint déjà elle-même : la liste des récitants de TURÂTH (voir recitants/install.py), les livrets du mushaf, les voix des qaṣâ'id (voir qasaid/install.py),
+# Ce que la page de l'application joint déjà elle-même : les récitants de TURÂTH, leur liste et l'instant de leurs mots (voir recitants/install.py), les livrets du mushaf, les voix des qaṣâ'id (voir qasaid/install.py),
 # puis l'atelier qui publie les unes et les autres (voir atelier/install.py et recitations/install.py).
-RECITANTS = 'https://bayeousmane1.github.io/turath-coran-audio/catalogue.json'
+RECITANTS = ['https://bayeousmane1.github.io/turath-coran-audio/'] + [f'https://bayeousmane1.github.io/turath-coran-audio-{n}/' for n in range(2, 41)]
 PUBLICS = ['https://bayeousmane1.github.io/turath-mushaf-warsh/', 'https://bayeousmane1.github.io/turath-qasaid-audio/']
 PUBLICS += [f'https://bayeousmane1.github.io/turath-qasaid-audio-{n}/' for n in range(2, 100)]
 PUBLICS.append('https://api.github.com/repos/bayeousmane1/turath-qasaid-audio/')
 # Une édition déjà en ligne peut en nommer moins : les livrets seuls (avant l'onglet des qaṣâ'id), puis les voix jusqu'au dépôt -9, puis toutes les voix sans l'atelier, puis l'atelier sans les récitants. La plus longue d'abord : chacune commence comme les suivantes.
 ANCIENNES = [PUBLICS, PUBLICS[:-1], PUBLICS[:10], PUBLICS[:1]]
-PUBLICS = [RECITANTS, *PUBLICS, 'https://api.github.com/repos/bayeousmane1/turath-coran-audio/']
+PUBLICS = [*RECITANTS, *PUBLICS, 'https://api.github.com/repos/bayeousmane1/turath-coran-audio/']
 LIENS = "connect-src 'self' " + ' '.join(PUBLICS) + ';'
 
 

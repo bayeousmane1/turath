@@ -1,12 +1,16 @@
 const OeuvresZip=(()=>{
 const table=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=i&1?(i>>>1)^0xedb88320:i>>>1;return i});
 async function crc(b){
- let n=-1;for await(const bloc of b.stream())for(const v of bloc)n=table[(n^v)&255]^(n>>>8);return ~n
+ const l=b.stream().getReader();let n=-1;for(;;){const {done,value}=await l.read();if(done)return ~n;for(const v of value)n=table[(n^v)&255]^(n>>>8)}
 }
 async function ecrire(f,M){
- const fichiers=[['oeuvre.json',new Blob([JSON.stringify(f)])]],corps=[],index=[];
+ const fichiers=[['oeuvre.json',new Blob([JSON.stringify(f)])]];
  for(const p of f.pistes){const b=await M.son(p);if(b)fichiers.push([p.id+'.audio',b])}
- let pos=0;
+ return emballer(fichiers)
+}
+/* fichiers : [[nom, son contenu]…], des noms sans accent. Rien n'est serré : un son l'est déjà. */
+async function emballer(fichiers){
+ const corps=[],index=[];let pos=0;
  for(const [nom,b] of fichiers){
  const a=new Uint8Array(30),d=new DataView(a.buffer);
  d.setUint32(0,0x04034b50,true);a[4]=20;d.setUint32(14,await crc(b),true);
@@ -15,7 +19,7 @@ async function ecrire(f,M){
  const c=new Uint8Array(46);c.set([80,75,1,2,20,0]);c.set(a.slice(4),6);
  new DataView(c.buffer).setUint32(42,pos,true);index.push(c,nom);pos+=30+nom.length+b.size
  }
- const fin=new Uint8Array(22),d=new DataView(fin.buffer);fin.set([80,75,5,6]);fin[8]=fin[10]=fichiers.length;
+ const fin=new Uint8Array(22),d=new DataView(fin.buffer);fin.set([80,75,5,6]);for(const i of [8,10])d.setUint16(i,fichiers.length,true);
  d.setUint32(12,new Blob(index).size,true);d.setUint32(16,pos,true);return new Blob([...corps,...index,fin])
 }
 /* L'œuvre d'un fichier, et ses enregistrements, dont l'empreinte est vérifiée : {f, sons : [[piste, fichier]]}. Rien n'est gardé ici. */
@@ -31,5 +35,5 @@ async function lire(b,C){
  }
  return {f,sons}
 }
-return {lire,ecrire}
+return {lire,ecrire,emballer}
 })();

@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import machine as M  # noqa: E402
-from fabrique import Oreille, recitation, sourate  # noqa: E402
+from fabrique import Oreille, recitation, separes, sourate  # noqa: E402
 from faux_github import Faux  # noqa: E402
 
 A, D = M.A, M.D
@@ -214,18 +214,14 @@ class Machine(unittest.TestCase):
         self.passer(entendu)
         self.assertRegex(self.lire(lot, 1)[1]['raison'], r'à cette adresse \(404\)')
 
-    def paquet(self, versets, change=None):
+    def paquet(self, versets):
         """Un ZIP d'un fichier par verset, et ce qu'une oreille parfaite entendra dans le son que la machine en fera : {sourates : [(lettre, instant)…]}, dans l'ordre des lots."""
-        b, entendu, t = io.BytesIO(), [], 0
+        b, (sons, entendu) = io.BytesIO(), separes(versets, M.BLANC)
         with zipfile.ZipFile(b, 'w') as z:
             z.writestr('Un récitant/lisez-moi.txt', 'Un fichier par verset.')
             z.writestr('__MACOSX/Un récitant/._112001.wav', 'rien')
-            for i, (nom, codes, plus) in enumerate(versets):
-                s, a = map(int, nom.split(':'))
-                w, dit, _ = recitation([(nom, codes, plus)], tete=.2, pause=.25, graine=i + 1)
-                z.writestr(f'Un récitant/{s:03}{a:03}.wav', M.ffmpeg(w.tobytes(), '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', 'pipe:0', '-f', 'wav'))
-                entendu += [(c, x + t) for c, x in dit]
-                t += len(w) / 16000 + M.BLANC
+            for nom, w in sons:
+                z.writestr(f'Un récitant/{nom}.wav', M.ffmpeg(w.tobytes(), '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', 'pipe:0', '-f', 'wav'))
         return b.getvalue(), entendu
 
     def donner(self, octets, **x):

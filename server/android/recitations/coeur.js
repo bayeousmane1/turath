@@ -22,9 +22,22 @@ function adresse({nom,lecture,maniere},prise){
 
 /* ---- Ce que l'on donne ---- */
 
-/* Des adresses, une par ligne. Celle d'une sourate rangée par son numéro (…/001.mp3), ou celle de son dossier, donne toutes les autres. Rend {liens : [{lien, sourate}], dossier : elles se sont devinées, mauvais : la première ligne qui n'en est pas une}. */
+/* Un dossier de Google Drive ne se prend pas de l'extérieur ; un fichier, si, ZIP compris. */
+const dossierDrive=s=>/^https:\/\/drive\.google\.com\/drive\//.test(s);
+/* Le nom que l'on donne à ce qui est à une adresse. */
+function nommer(lien){
+ const s=lien.split(/[?#]/)[0].split('/').filter(Boolean).at(-1)||'';if(/^https:\/\/drive\.google\.com\//.test(lien)||!/\.\w{2,5}$/.test(s))return 'Un enregistrement en ligne';
+ try{return net(decodeURIComponent(s),100)}catch{return net(s,100)}
+}
+/* Des fichiers choisis sur l'appareil : ceux d'un verset (036001.mp3) partent ensemble, sous leur seul numéro. Rend {versets : [[rang, « 036001.mp3 »]…], autres : [rang…]}. */
+function trier(noms){
+ const versets=[],autres=[],vus=new Set();
+ noms.forEach((nom,i)=>{const m=/(?:^|\D)(\d{3})[_ -]?(\d{3})\.(\w{2,5})$/.exec(nom),k=m&&m[1]+m[2];if(!m||!entier(+m[1],1,114)||m[3].toLowerCase()==='zip')autres.push(i);else if(!vus.has(k)){vus.add(k);versets.push([i,k+'.'+m[3].toLowerCase()])}});
+ return {versets,autres}
+}
+/* Des adresses, une par ligne. Celle d'une sourate rangée par son numéro (…/001.mp3), ou celle de son dossier, donne toutes les autres. Rend {liens : [{lien, sourate}], dossier : elles se sont devinées, mauvais : la première ligne qui n'en est pas une, ou qui mène à un dossier de Google Drive}. */
 function liens(texte){
- const l=String(texte).split(/\s+/).filter(Boolean),bon=s=>/^https:\/\/[^\s"<>\\/]+\.[^\s"<>\\]{3,480}$/.test(s),mauvais=l.find(s=>!bon(s))||'';
+ const l=String(texte).split(/\s+/).filter(Boolean),bon=s=>/^https:\/\/[^\s"<>\\/]+\.[^\s"<>\\]{3,480}$/.test(s),mauvais=l.find(s=>!bon(s)||dossierDrive(s))||'';
  if(mauvais||!l.length)return {liens:[],dossier:false,mauvais};
  const m=l.length===1&&/^(.*\/)(?:(\d{3})(\.(?:mp3|m4a|aac|ogg|opus|wav|flac)(?:\?.*)?))?$/i.exec(l[0]);
  if(m&&(!m[2]||entier(+m[2],1,114)))return {liens:Array.from({length:114},(_,i)=>({lien:m[1]+String(i+1).padStart(3,'0')+(m[3]||'.mp3'),sourate:i+1})),dossier:true,mauvais:''};
@@ -107,6 +120,6 @@ function carte(v,l,comptes){
  for(const x of l)for(const s of x.sourates||[]){const z=c[s-1],e=etat(x);if(z&&e!=='refusee'||z&&!z.etat)z.etat={ecouter:'ecouter',prete:'prete',refusee:'refusee'}[e]||'route'}
  return c
 }
-return {LOURD,PAS,MANIERES,GESTES,fiche,manques,adresse,liens,sourates,demande,decoupe,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,hex,entier}
+return {LOURD,PAS,MANIERES,GESTES,fiche,manques,adresse,liens,dossierDrive,nommer,trier,sourates,demande,decoupe,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,hex,entier}
 })();
 if(typeof module==='object')module.exports=RecitationsCoeur;

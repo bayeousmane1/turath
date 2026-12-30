@@ -152,6 +152,11 @@ def telecharger(lien, f):
     assert not page, 'cette adresse mène à une page, pas à un fichier. Dans Google Drive : « Partager », puis « Tous les utilisateurs disposant du lien », et copie le lien du fichier'
 
 
+def paquet(f):
+    with open(f, 'rb') as g:
+        return g.read(4) == b'PK\x03\x04' and zipfile.is_zipfile(f)
+
+
 def enregistrement(lots, lot, s, la):
     """Le son d'un lot : envoyé par morceaux, déjà rangé dans le lot, ou à prendre à l'adresse donnée. Rend (le fichier, ce qu'il pèse et son empreinte)."""
     f = Path(la) / 'recu'
@@ -159,8 +164,8 @@ def enregistrement(lots, lot, s, la):
         f.write_bytes(A.enregistrement(lots, lot, s))
         return f, s
     telecharger(s['lien'], f)
-    if zipfile.is_zipfile(f):
-        return f, None
+    if paquet(f):
+        return f, None                         # il ne se range pas tel quel : on en tire des lots
     b = f.read_bytes()
     s = {'octets': len(b), 'sha256': A.empreinte(b)}
     lots.joindre(lot, f"son-{s['sha256'][:24]}", b)
@@ -342,7 +347,7 @@ def couper(lots, numero, oreille):
     try:
         with tempfile.TemporaryDirectory() as t:
             f, s = enregistrement(lots, lot, d['son'], t)
-            if not s:
+            if paquet(f):
                 return ouvrir(lots, lot, d, f, Path(t))
             w = D.onde(f)
             assert len(w) <= LONG * D.RATE, 'cet enregistrement dure plus de quatre heures : partage-le en deux'

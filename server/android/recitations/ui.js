@@ -58,6 +58,7 @@ async function tourner(neuf){
  });
  tourne=false;lue=true;
  const de=k=>dites.filter(x=>x[1]===k).map(x=>x[0]),p=de('publiee').filter(x=>x.geste==='publier'),r=de('rendue'),l=[];
+ if(de('publiee').some(x=>x.geste==='couper'))l.push('L’atelier a ouvert le ZIP : ses sourates se découpent, quelques-unes à la fois.');
  if(p.length)l.push(p.length>1?`${combien(p.length,'envoi publié','envois publiés')} : ils arrivent chez tous d’ici quelques minutes.`:`${titre(p[0])}, par ${p[0].recitant.nom}, arrive chez tous d’ici quelques minutes.`);
  if(r.length&&!ici())l.push(r.length>1?`${combien(r.length,'enregistrement découpé','enregistrements découpés')} : il reste à écouter.`:`${titre(r[0])} : c’est découpé, il reste à écouter.`);
  if(l.length)notice(l.join(' '))
@@ -131,10 +132,11 @@ function un(g){
  const envoi=(x,dit,gestes='')=>`<li><span><strong dir="auto">${e(titre(x))}</strong>${dit?`<small>${dit}</small>`:''}</span>${gestes}</li>`;
  return entete(e(g.r.nom),'recitations','Retour aux récitants')+alerte()+prochaine(g.l,g)+
   (b.refusee.length?`<section class="oe-bloc"><h2>À revoir</h2><ul class="rt-envois">${b.refusee.map(x=>envoi(x,e(phrase(x.raison)),`<div>${bouton('renvoyer:'+x.id,'Renvoyer')}${sur('effacer:'+x.id,'Effacer','Oui, effacer')}</div>`)).join('')}</ul></section>`:'')+
-  `<section class="oe-bloc rt-ajout"><h2>Ajouter des sourates</h2><p>Un fichier par sourate, ou un seul pour plusieurs\u00a0: l’atelier reconnaît ce qui est récité.</p>
+  `<section class="oe-bloc rt-ajout"><h2>Ajouter des sourates</h2><p>Un fichier par sourate, un seul pour plusieurs, ou un par verset (036001.mp3)\u00a0: l’atelier reconnaît ce qui est récité.</p>
    ${bouton('choisir:'+g.id,'Choisir les enregistrements','at-faire')}
    <details id="rt-adresse"><summary><span>Ou donner une adresse<small>L’atelier va les chercher lui-même, sans passer par ton téléphone</small></span></summary>
-    <label>Adresse d’une sourate, ou de leur dossier<textarea id="rt-lien" data-champ="lien" rows="2" maxlength="8000" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…/036.mp3">${e(saisie.lien||'')}</textarea></label>${dossier(g)}
+    <label>Adresse d’une sourate, de leur dossier, ou d’un ZIP<textarea id="rt-lien" data-champ="lien" rows="2" maxlength="8000" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…/036.mp3">${e(saisie.lien||'')}</textarea></label>${dossier(g)}
+    <p class="rt-lu">Tout le Coran d’un récitant tient dans un seul ZIP, un fichier par verset ou par sourate. Sur Google Drive\u00a0: «\u00a0Partager\u00a0», puis «\u00a0Tous les utilisateurs disposant du lien\u00a0».</p>
     <p class="oe-alerte" id="rt-faute" role="alert"${saisie.faute?'':' hidden'}>${e(saisie.faute||'')}</p>${bouton('lier:'+g.id,'Faire découper','at-faire')}</details></section>`+
   `<section class="oe-bloc"><h2>Ses sourates</h2><p>${n===114?'Le Coran entier est en ligne.':`${combien(n,'sourate')} en ligne sur 114.`}${incompletes.length?` ${incompletes.length>1?'Il manque des versets à':'Il manque '+combien(incompletes[0].sur-incompletes[0].la,'verset')+' à'} ${e(nommer(incompletes.map(c=>c.sourate)))}\u00a0: donne un autre enregistrement, et elle sera proposée à tous.`:''}</p>
    <ol class="rt-carte">${carte.map(c=>`<li${c.etat?` data-etat="${c.etat}"`:''} aria-label="${c.sourate}, ${e(N[c.sourate-1].name)} : ${ETATS[c.etat]}">${c.sourate}</li>`).join('')}</ol><p class="rt-legende">${[...new Set(carte.map(c=>c.etat).filter(Boolean))].map(k=>`<span data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`+
@@ -209,10 +211,10 @@ const gestes={
  },
  async lier(b,id){
   const g=gens().get(id),d=C.liens(saisie.lien||''),l=d.dossier?voulues(g,d):d.liens;
-  saisie.faute=d.mauvais?'Une adresse commence par « https » et ne contient pas d’espace.':!d.liens.length?'Colle l’adresse d’une sourate.':!l.length?saisie.lesquelles?.trim()&&!C.sourates(saisie.lesquelles)?'Écris les numéros ainsi : 1-20, 36, 67.':'Tout ce dossier est déjà en ligne ou en route.':'';
+  saisie.faute=C.dossierDrive(d.mauvais)?'Un dossier Google Drive ne s’ouvre pas de l’extérieur : fais-en un ZIP, partage ce ZIP, et donne son adresse.':d.mauvais?'Une adresse commence par « https » et ne contient pas d’espace.':!d.liens.length?'Colle l’adresse d’une sourate.':!l.length?saisie.lesquelles?.trim()&&!C.sourates(saisie.lesquelles)?'Écris les numéros ainsi : 1-20, 36, 67.':'Tout ce dossier est déjà en ligne ou en route.':'';
   if(saisie.faute)return montrer();
-  await E.ajouter(id,g.r,l.map(x=>({lien:x.lien,sourate:x.sourate,nom:x.sourate?N[x.sourate-1].name:decodeURIComponent(x.lien.split('/').pop().split('?')[0]).slice(0,100)})));
-  saisie={};notice(combien(l.length,'sourate')+' à découper : l’atelier s’en occupe.');montrer();scrollTo(0,0);return pousser()
+  await E.ajouter(id,g.r,l.map(x=>({lien:x.lien,sourate:x.sourate,nom:x.sourate?N[x.sourate-1].name:C.nommer(x.lien)})));
+  saisie={};notice((l.every(x=>x.sourate)?combien(l.length,'sourate')+' à découper':l.length>1?`${l.length} enregistrements à aller chercher`:'Un enregistrement à aller chercher')+' : l’atelier s’en occupe.');montrer();scrollTo(0,0);return pousser()
  },
  async renvoyer(b,id){await E.renvoyer(id);return pousser()},async effacer(b,id){await E.renoncer(id)},
  async oublier(b,id){locaux.delete(id);await G.agir('recitants','delete',id);location.hash='recitations'},
@@ -244,10 +246,14 @@ document.addEventListener('input',ev=>{
  if(['lien','lesquelles'].includes(k))montrer();else if($('#rt-faute'))$('#rt-faute').hidden=true
 });
 /* Le choix des fichiers se fait hors de la page, qui se redessine pendant qu'on les cherche. */
-const choix=Object.assign(document.createElement('input'),{type:'file',id:'rt-fichiers',multiple:true,hidden:true,accept:'audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac'});let pour='';document.body.append(choix);
+const choix=Object.assign(document.createElement('input'),{type:'file',id:'rt-fichiers',multiple:true,hidden:true,accept:'audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.zip'});let pour='';document.body.append(choix);
 choix.addEventListener('change',async()=>{
  const l=[...choix.files].sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true})),g=gens().get(pour);choix.value='';if(!l.length||!g)return;
- try{await E.ajouter(g.id,g.r,l.map(f=>({blob:f,nom:f.name})));montrer();scrollTo(0,0);await pousser()}catch(err){faute(err)}
+ try{
+  const {versets,autres}=C.trier(l.map(f=>f.name)),un=versets.length<2,sources=(un?l:autres.map(i=>l[i])).map(f=>({blob:f,nom:f.name}));
+  if(!un){notice(`${versets.length} versets à rassembler…`);sources.push({blob:await OeuvresZip.emballer(versets.map(([i,nom])=>[nom,l[i]])),nom:versets.length+' versets'})}
+  await E.ajouter(g.id,g.r,sources);montrer();scrollTo(0,0);await pousser()
+ }catch(err){faute(err)}
 });
 addEventListener('hashchange',()=>{if(joue&&!ici())taire()});
 function mount(p){

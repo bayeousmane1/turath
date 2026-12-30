@@ -2,11 +2,13 @@
 Les sites des voix et le catalogue sont joués par l'essai ; les deux récitants de TURÂTH et leurs noms sont inventés."""
 import json
 import re
+from pathlib import Path
 
 from controles import THEMES, attendre as patienter, lisible, pose, poser_theme, retour
 from ecoute.check_ecoute import DEBORDE, silence
 
 SITE = 'https://bayeousmane1.github.io/turath-coran-audio'
+CONNUES = len(json.loads((Path(__file__).resolve().parent / 'voix.json').read_text(encoding='utf-8'))['voix'])
 CATALOGUE = {'v': 1, 'du': '2026-12-30T10:00:00Z', 'voix': [
     {'id': 'essai-hafs', 'nom': 'Récitant d’essai du Daara', 'court': 'Essai Hafs', 'lecture': 'h', 'maniere': '', 'ou': [[1, [1, 36, 112]]]},
     {'id': 'essai-warsh', 'nom': 'Récitante d’essai', 'court': 'Essai Warsh', 'lecture': 'w', 'maniere': 'mujawwad', 'ou': [[1, list(range(1, 60))], [2, list(range(60, 115))]]}]}
@@ -64,7 +66,7 @@ def check_recitants(browser, route, entry, width, height, capture):
 
     # ---- La page « Récitants » : la liste, un extrait, les voix de TURÂTH ----
     js("location.hash='#quran/collection'")
-    attendre("document.querySelectorAll('#q-voix-en-ligne .rc-voix').length===13")
+    attendre(f"document.querySelectorAll('#q-voix-en-ligne .rc-voix').length==={CONNUES + 2}")
     assert texte('#q-voix-en-ligne h3') == 'Ajoutées par TURÂTH' and texte('#q-voix-en-ligne .rc-prendre strong') == 'Récitant d’essai du Daara'
     assert texte('#q-voix-en-ligne .rc-prendre small') == 'Murattal · 3 sourates' and len(lus) == 1
     tient('page', '#q-voix-en-ligne')
@@ -128,7 +130,7 @@ def check_recitants(browser, route, entry, width, height, capture):
     js("localStorage.setItem('turath.recitants.1',JSON.stringify({...JSON.parse(localStorage.getItem('turath.recitants.1')),vu:0}))")
     p.reload()
     js("location.hash='#quran/collection'")
-    attendre("document.querySelectorAll('#q-voix-en-ligne .rc-voix').length===11")
+    attendre(f"document.querySelectorAll('#q-voix-en-ligne .rc-voix').length==={CONNUES}")
     js("location.hash='#quran/36:2'")
     p.locator('.q-player').wait_for()
     assert texte('#q-reciter-label') == 'Al-Minshawi'

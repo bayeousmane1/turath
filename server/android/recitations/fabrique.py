@@ -34,6 +34,17 @@ def sourate(s, lecture='h', change=None, versets=None, basmala=True):
     return l + [(f'{s}:{a}', v, (change or {}).get(a, {})) for a, v in enumerate(D.texte(lecture)[s - 1], 1) if v and (not versets or a in versets)]
 
 
+def separes(versets, blanc):
+    """Un son par verset, comme en prépare une personne, et ce qu'une oreille parfaite entendra quand ils se suivront avec ce silence entre eux : ([(« 112001 », onde)…], entendu)."""
+    sons, entendu, t = [], [], 0
+    for i, (nom, codes, plus) in enumerate(versets):
+        w, dit, _ = recitation([(nom, codes, plus)], tete=.2, pause=.25, graine=i + 1)
+        sons.append(('{:03}{:03}'.format(*map(int, nom.split(':'))), w))
+        entendu += [(c, x + t) for c, x in dit]
+        t += len(w) / D.RATE + blanc
+    return sons, entendu
+
+
 class Oreille:
     """Celle des essais : elle rend ce que la fabrique a dit."""
 

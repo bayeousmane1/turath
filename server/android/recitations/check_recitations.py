@@ -254,6 +254,46 @@ def jouer(browser, route, entry, width, height, capture, la):
         attendre(f"document.querySelectorAll('#rt-suivi li').length==={reste}")
     assert not coran.lots
 
+    # Un récitant entier tient dans un ZIP. Un dossier de Google Drive ne s'ouvre pas de l'extérieur : la page le dit, et ce qu'il faut faire.
+    p.locator('#rt-adresse:not([open]) summary').or_(p.locator('#rt-lien')).first.click()
+    p.fill('#rt-lien', 'https://drive.google.com/drive/folders/1nQeO1Yk90bDeJZjM')
+    toucher('lier')
+    dit('fais-en un ZIP', '#rt-faute')
+    partout('un dossier de Drive')
+    p.fill('#rt-lien', 'https://exemple.invalid/coran/Un%20r%C3%A9citant.zip')
+    toucher('lier')
+    dit('Un enregistrement à aller chercher', '#status')
+    dit('Un récitant.zip', delai=15000)
+    p.locator('#rt-suivi:not([open]) summary').click()
+    toucher('arme!effacer')
+    toucher('oui!effacer')
+    attendre("!document.querySelector('#rt-suivi')")
+    assert not coran.lots
+
+    # Des fichiers choisis un par verset partent ensemble ; la machine les réunit, l'oreille les contrôle, et une seule coupe reste à entendre.
+    versets, entendu = F.separes(F.sourate(113, basmala=False), M.BLANC)
+    with p.expect_file_chooser() as choix:
+        toucher('choisir')
+    choix.value.set_files([dict(name=n + '.wav', mimeType='audio/wav', buffer=M.ffmpeg(w.tobytes(), '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', 'pipe:0', '-f', 'wav')) for n, w in versets])
+    dit('5 versets', delai=20000)
+    dit('À l’atelier', delai=20000)
+    recues('couper', 1)
+    envoi = list(coran.lots)
+    assert machine() == (envoi, False)
+    dit('a ouvert le ZIP', '#status')
+    recues('couper', 1)
+    lot, = coran.lots.values()
+    assert json.loads(re.search(r'<!-- turath (.*) -->', lot['body'])[1])['fichier'] == 'Sourate 113'
+    dit('À l’atelier')
+    assert machine((M.D.onde(poser(la, next(x['octets'] for x in coran.pieces.values() if x['lot'] == lot['id']))), entendu)) == ([lot['id']], False)
+    dit('1 coupe')
+    vue('zip')
+    p.evaluate("location.hash='recitations'")
+    dit('1 coupe à écouter')
+    assert list(coran.lots) == [lot['id']], 'le ZIP est parti, ses sourates restent'
+    p.evaluate(f"location.hash='recitations/{v['id']}'")
+    p.wait_for_selector('.rt-ajout')
+
     # Retirer une sourate, puis tout.
     p.locator('#rt-retrait summary').click()
     p.fill('#rt-oter', '97')
