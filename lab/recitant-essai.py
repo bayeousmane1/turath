@@ -1,18 +1,20 @@
-"""Un récitant reçu en un seul ZIP, essayé avec le vrai fichier et le vrai programme (server/android/recitations/machine.py) : ce que le ZIP contient, puis ce que l'oreille en pense. Rien n'est publié, aucun son n'est gardé.
+"""Un récitant reçu en un seul ZIP, essayé avec le vrai fichier et le vrai programme (server/android/recitations/machine.py) : ce que le ZIP contient, puis ce que l'oreille y entend, lettre par lettre, pour régler les coupes hors de GitHub. Rien n'est publié, aucun son n'est gardé.
     python lab/recitant-essai.py <part> <parts> <modèle>
 L'adresse du ZIP est celle des essais du programme ; le journal ne l'écrit pas."""
+import base64
 import json
+import lzma
 import os
 import re
 import sys
 import tempfile
 import time
-from collections import Counter
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent.parent / 'server/android'
 sys.path[:0] = [str(ICI / 'recitations'), str(ICI / 'qasaid')]
 import machine as M  # noqa: E402
+import numpy as np  # noqa: E402
 from faux_github import Faux  # noqa: E402
 
 A, D = M.A, M.D
@@ -49,35 +51,21 @@ def essayer(d, part, parts, oreille):
         etat, mots = A.reponse(lots.lot(lot['id']), 1)
         dire(f'@@ouvert {etat} en {time.time() - t:.0f} s', lots.prendre(mots[0]).decode()[:600] if mots else '')
         lots.fermer(lot)
-        somme = Counter()
-        while True:
-            l = M.lister(lots)[0]
-            if not l:
-                break
-            for n in l:
-                t = time.time()
-                M.couper(lots, n, oreille)
-                y = lots.lot(n)
-                etat, mots = A.reponse(y, 1)
-                r = json.loads(lots.prendre(mots[0]))
-                if etat != 'prete':
-                    dire(f'@@lot {n} {etat} {r}')
-                    somme['refusés'] += 1
-                    continue
-                q = M.demande(y)
-                with tempfile.TemporaryDirectory() as la:
-                    f = Path(la) / 'son'
-                    f.write_bytes(A.enregistrement(lots, y, r['son']))
-                    temps = M.caler(lots, y, r['versets'], d['recitant']['lecture'], D.energie(D.onde(f)))
-                sans = [k for k, x in temps.items() if not x]
-                doutes = Counter(c['doute'] for c in r['coupes'])
-                dire(f"@@lot {q['fichier']} | {r['duree'] / 60000:.0f} min | {len(r['versets'])} versets sur {sum(M.COMPTES[s - 1] for s in q['sourates'])} | manque {r['manque']} | {dict(doutes)} | sans mots {len(sans)} {sans[:40]} | {time.time() - t:.0f} s")
-                for c in r['coupes']:
-                    if c['doute'] != 'temoin':
-                        dire(f"   {c['avant']}>{c['apres']} {c['doute']} {c['places']} {[round(x / 1000, 1) for x in (q['bornes'].get(c['avant']) or q['bornes'].get(c['apres']) or [0, 0])]}")
-                somme.update(lots=1, versets=len(r['versets']), sans_mots=len(sans), manque=len(r['manque']), secondes=r['duree'] // 1000, **{f'coupe_{k}': v for k, v in doutes.items()})
-                lots.fermer(y)
-        dire('@@somme', dict(somme))
+        for n in M.lister(lots)[0]:
+            t, y = time.time(), lots.lot(n)
+            q = M.demande(y)
+            with tempfile.TemporaryDirectory() as la:
+                f, _ = M.enregistrement(lots, y, q['son'], la)
+                w = D.onde(f)
+            codes, instants = D.lettres(oreille.ecouter(w))
+            e = np.clip(np.round((D.energie(w) + 100) * 2), 0, 255).astype(np.uint8)
+            fiche = json.dumps({'sourates': q['sourates'], 'bornes': q['bornes'], 'codes': len(codes), 'images': len(e)}).encode()
+            b = lzma.compress(b''.join([len(fiche).to_bytes(4, 'little'), fiche, codes.astype('<i1').tobytes(), np.round(instants * 1000).astype('<u4').tobytes(), np.diff(e, prepend=e[:1] * 0).tobytes()]), preset=6)
+            b, nom = base64.b64encode(b).decode(), f"{q['sourates'][0]}-{q['sourates'][-1]}"
+            for i in range(0, len(b), 30000):
+                print(f'@@releve {nom} {i // 30000} {b[i:i + 30000]}')
+            dire(f'@@lot {nom} {len(b)} {time.time() - t:.0f} s')
+            lots.fermer(y)
 
 
 if __name__ == '__main__':
