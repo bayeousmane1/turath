@@ -18,10 +18,12 @@ test('des adresses : une sourate rangée par son numéro donne tout le dossier',
  a.equal(C.liens('https://site.net/afs/250.mp3').liens.length,1);a.equal(C.liens('http://site.net/001.mp3').mauvais,'http://site.net/001.mp3');a.deepEqual(C.liens('  ').liens,[]);
  a.deepEqual(C.sourates('78-80, 1 36'),[1,36,78,79,80]);a.equal(C.sourates('').length,114);for(const x of ['0','115','5-2','x'])a.equal(C.sourates(x),null,x);
 });
-test('un récitant entier : le ZIP d’un partage, un dossier que l’on ne peut pas ouvrir, des fichiers choisis un par verset',()=>{
+test('un récitant entier : le ZIP d’un partage, un dossier partagé, des fichiers choisis un par verset',()=>{
  const zip='https://drive.google.com/file/d/1exempleExempleExempleExemple12345/view?usp=sharing',d=C.liens(zip);
  a.deepEqual([d.liens,d.dossier,d.mauvais],[[{lien:zip,sourate:0}],false,'']);a.equal(C.nommer(zip),'Un enregistrement en ligne');a.equal(C.nommer('https://site.net/x/Hady%20Tour%C3%A9.zip?dl=1'),'Hady Touré.zip');a.equal(C.nommer('https://site.net/%E0%A4%A.zip'),'%E0%A4%A.zip');
- const la='https://drive.google.com/drive/folders/1exempleDossierExempleDossier1234?usp=sharing',f=C.liens(la);a.equal(f.mauvais,la);a.ok(C.dossierDrive(la));a.ok(!C.dossierDrive(zip));a.ok(!C.dossierDrive(''));
+ const la='https://drive.google.com/drive/folders/1exempleDossierExempleDossier1234?usp=sharing',f=C.liens(la);a.deepEqual(f,{liens:[{lien:la,sourate:0}],dossier:false,partage:true,mauvais:''});a.equal(C.nommer(la),'Un dossier partagé');
+ for(const s of [la,la.replace('/drive/','/drive/u/0/'),la.replace('?usp=sharing','/')]){a.ok(C.dossierDrive(s),s);a.equal(C.liens(s).liens.length,1,s)}for(const s of [zip,'','https://drive.google.com/drive/my-drive'])a.ok(!C.dossierDrive(s),s);
+ a.equal(C.liens('https://drive.google.com/drive/my-drive').mauvais,'https://drive.google.com/drive/my-drive');a.equal(C.liens(la+' '+zip).partage,undefined);
  a.deepEqual(C.trier(['036001.mp3','Hady_036_002.MP3','036.mp3','999001.mp3','036001.m4a','036003.zip']),{versets:[[0,'036001.mp3'],[1,'036002.mp3']],autres:[2,3,5]});
 });
 test('les coupes : trancher, déplacer, dire qu’un verset n’y est pas',()=>{
@@ -45,6 +47,8 @@ test('le premier ou le dernier verset d’un enregistrement n’a qu’un bord �
 test('ce que la machine rend se contrôle avant d’être cru',()=>{
  for(const [k,v] of Object.entries({sourates:[115],versets:{'1:1':[0]},manque:['x'],muets:null,duree:-1,son:{octets:0,sha256:SHA},extraits:[[S40,1,0,1]],coupes:[{avant:'97:9',apres:'',fin:1,debut:1,places:[]}]}))a.throws(()=>C.decoupe({...DECOUPE(),[k]:v}),/abîmé/,k);
  a.throws(()=>C.decoupe(null),/abîmé/);
+ a.deepEqual([C.decoupe(DECOUPE()).autres,C.decoupe(DECOUPE()).refus],[{},[]]);
+ const r=C.decoupe({...DECOUPE(),autres:{13:14,0:3,7:'x'},refus:[['109.mp3','Ce fichier\nne contient pas de son'],'x',['y']]});a.deepEqual([r.autres,r.refus],[{13:14},[['109.mp3','Ce fichier ne contient pas de son']]]);
  const bon={v:1,sorte:'coran',n:2,geste:'couper',id:'essai',recitant:R,son:{octets:9,sha256:SHA,parts:[S40]}},lot=d=>({body:C.corps(d)});
  a.equal(C.demande(lot(bon)).recitant.nom,R.nom);a.ok(C.demande(lot({...bon,son:{lien:'https://a.b/001.mp3'}})));a.ok(C.demande(lot({v:1,sorte:'coran',n:1,geste:'retirer',id:'essai'})));
  for(const x of [{sorte:'q'},{n:0},{geste:'x'},{id:'../x'},{recitant:null},{son:null},{son:{octets:9,sha256:'x'}}])a.equal(C.demande(lot({...bon,...x})),null,JSON.stringify(x));a.equal(C.demande({body:null}),null);
@@ -85,6 +89,13 @@ test('de l’envoi à la publication, une coupure au milieu',async()=>{
  const p=C.demande(m.lots.get(x.lot));a.deepEqual([p.n,p.geste,p.versets['97:3'],p.son.parts],[2,'publier',[7000,9500],[]]);a.equal(C.etat(F.de(x.id)),'publication');
  m.repondre(x.lot,'publiee',{sourates:[97],manque:{}});a.deepEqual((await F.suivre()).map(([x,k])=>[x.nom,k]),[['097.mp3','publiee']]);a.equal(m.lots.size,1);
  await F.renoncer(y.id);a.deepEqual([m.lots.size,F.tous().length,m.tiroirs.envois.size],[0,0,0]);
+});
+test('un dossier partagé : on n’y prend que ce que l’on veut, et ce qui ne s’ouvre pas est dit',async()=>{
+ const m=monde(),E=m.neuf(),lien='https://drive.google.com/drive/folders/1exempleDossierExempleDossier1234';
+ await E.ajouter('essai',R,[{lien,nom:C.nommer(lien),sourate:0,sourates:[13,85]}]);await E.avancer();const [x]=E.tous(),d=C.demande(m.lots.get(x.lot));
+ a.deepEqual([d.geste,d.son,d.sourates,x.sourates],['couper',{lien},[13,85],[13,85]]);
+ m.repondre(x.lot,'publiee',{ouvert:1,rates:[['013.m4a','cet enregistrement ne contient pas de son']]});
+ a.deepEqual((await E.suivre()).map(([x,k,l])=>[x.nom,k,l]),[['Un dossier partagé','publiee',[['013.m4a','cet enregistrement ne contient pas de son']]]]);a.equal(E.tous().length,0);
 });
 test('une publication refusée repart telle quelle',async()=>{
  const m=monde(),E=m.neuf();await E.ajouter('essai',R,[{lien:'https://a.b/097.mp3',nom:'97',sourate:97}]);await E.avancer();const [x]=E.tous();

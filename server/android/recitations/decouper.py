@@ -289,8 +289,14 @@ class Voix:
         return max(0, int(self.dit[b] - self.dit[a])) / 100
 
     def bord(self, x, y):
-        """Dans un silence : (fin de l'un, début de l'autre). On garde un peu de l'air qui suit la voix, et presque rien avant celle qui vient."""
+        """Dans un silence : (fin de l'un, début de l'autre). Une fin de verset tenue tout doucement passe pour du silence : il ne commence vraiment que lorsque le son est tombé près de son fond.
+        On garde un peu de l'air qui suit la voix, et presque rien avant celle qui vient."""
+        x, y = int(x), int(y)
         debut = y - min(18, (y - x) // 2)
+        z = np.convolve(np.pad(self.e[x:y], 2, 'edge'), np.ones(5) / 5, 'valid') if y - x >= 20 else self.e[:0]
+        if len(z):
+            fond = np.percentile(z, 10)
+            x += int(np.argmax(z <= fond + max(8., .35 * (np.percentile(self.e[max(0, x - 300):x + 1], 80) - fond))))
         return min(debut, x + 90), debut
 
     def creux(self, a, b):
@@ -489,13 +495,15 @@ def verifier(w, entendu, lecture, bornes):
     for k, i, j, de, a in zip(noms, bouts, bouts[1:], [0, *entre], [*entre, len(voix.e)]):
         s, n = map(int, k.split(':'))
         v, c, x = t[s - 1][n - 1], codes[i:j], images[i:j]
-        f = fiches[k] = {'plein': 0., 'de': None, 'a': None, 'doute': ''}               # de, a : le silence d'où il part, celui où il finit, quand ce ne sont pas ceux de son fichier
+        f = fiches[k] = {'plein': 0., 'de': None, 'a': None, 'doute': '', 'fin': 0, 'tete': c[:0], 'reste': c[:0]}     # de, a : le silence d'où il part, celui où il finit, quand ce ne sont pas ceux de son fichier
+        # fin : juste après sa dernière lettre ; tete : ce que l'on entend avant lui ; reste : ce qui lui manque à la fin
         if not v:
             f['plein'] = 1.
             continue
         if not len(c):
             continue
-        place, cible, unites = ranger(c, instants[i:j], voix.tus[(voix.tus[:, 1] > de) & (voix.tus[:, 0] < a)], [*formules(OUVERTURE, s), (k, v, MANQUE), *formules(CLOTURE, s)], RETARD)
+        siens = voix.tus[(voix.tus[:, 1] > de) & (voix.tus[:, 0] < a)]
+        place, cible, unites = ranger(c, instants[i:j], siens, [*formules(OUVERTURE, s), (k, v, MANQUE), *formules(CLOTURE, s)], RETARD)
         u, y = next((u, y) for nom, u, y in unites if nom == k)
         siennes = [q for q in range(j - i) if u <= place[q] < y and c[q] == cible[place[q]]]
         f['plein'] = len({int(place[q]) for q in siennes}) / (y - u)
@@ -507,10 +515,15 @@ def verifier(w, entendu, lecture, bornes):
             elif len(c) > formule or f['plein'] >= .5:
                 f['plein'] = 1.
             continue
-        if f['plein'] < .5:
+        if f['plein'] < .5:                                                              # peut-être son seul début, que l'on aura pris pour celui d'une formule
+            place, cible, _ = ranger(c, instants[i:j], siens, [(k, v, MANQUE)], RETARD)
+            siennes = [q for q in range(j - i) if 0 <= place[q] < len(v) and c[q] == cible[place[q]]]
+            if siennes:
+                f.update(fin=int(x[siennes[-1]]) * 10 + 200, reste=v[int(max(place[siennes])) + 1:])
             continue
         un, der = siennes[0], siennes[-1]
         debute, finit = int(min(place[siennes])) - u, y - 1 - int(max(place[siennes]))     # combien de ses premières et de ses dernières lettres n'ont pas été entendues
+        f.update(fin=int(x[der]) * 10 + 200, tete=c[:un], reste=v[len(v) - finit:])
         if un and debute <= (2 if n == 1 else 0) and etranger(c[:un], v):
             z = pause(de, x[un], x[un])
             if z and sum(x[q] < z[1] - 8 for q in siennes) < 2:                          # deux de ses lettres avant le retour de la voix : c'est lui qui commençait avant la pause, mal entendu
@@ -524,6 +537,11 @@ def verifier(w, entendu, lecture, bornes):
             f['doute'] = 'faible'
         elif not f['de'] and un >= AILLEURS and n > 1 and etranger(c[:un], v) or not f['a'] and j - i - der - 1 >= AILLEURS and etranger(c[der + 1:], v):
             f['doute'] = 'incertain'
+    for k, m in zip(noms, noms[1:]):           # trois lettres au moins de sa fin, au début du fichier suivant : elles lui reviennent (moins, c'est l'oreille qui les écrit en retard)
+        f, g = fiches[k], fiches[m]
+        if g['de'] and k.split(':')[0] == m.split(':')[0] and len(f['reste']) >= 3 and len(g['tete']) and ressemble(f['reste'], g['tete']) >= .8:
+            f.update(plein=min(1., f['plein'] + len(f['reste']) / len(t[int(k.split(':')[0]) - 1][int(k.split(':')[1]) - 1])), a=g['de'], doute='')
+            g['doute'] = 'incertain'
     autres = {}
     for s in dict.fromkeys(int(k.split(':')[0]) for k in noms):
         siens = [q for q, k in enumerate(noms) if k.startswith(f'{s}:')]
@@ -542,14 +560,15 @@ def verifier(w, entendu, lecture, bornes):
     for k in noms:
         f, (de, a) = fiches[k], bornes[k]
         f['de'], f['a'] = f['de'] or ici(max(0, de // 10 - 20) if de else 0), f['a'] or ici(min(len(voix.e), a // 10 + 20))
-        versets[k] = [ms(f['de'])[1] if f['de'][1] > 2 else 0, ms(f['a'])[0]]
+        fin, debut = ms(f['a'])
+        versets[k] = [ms(f['de'])[1] if f['de'][1] > 2 else 0, max(fin, min(debut, f['fin']))]     # une lettre du verset entendue dans ce silence y était dite
     muets = [k for k in noms if fiches[k]['plein'] < .5]
     for m, k in zip(['', *noms], noms):
         f = fiches[k]
         if f['doute'] or k in muets:
             fin, debut = ms(f['de'])
             seul = not m or versets[m][1] != fin
-            coupes.append({'avant': '' if seul else m, 'apres': k, 'fin': fin, 'debut': debut, 'doute': f['doute'] or 'absent', 'places': [[fin, debut]]})
+            coupes.append({'avant': '' if seul else m, 'apres': k, 'fin': fin, 'debut': debut, 'doute': f['doute'] or 'absent', 'places': [list(p) for p in sorted({(fin, debut), tuple(ms(ici(bornes[k][0] // 10 - 20)))} if m else {(fin, debut)})]})
     if not coupes:                             # rien n'est douteux : une coupe s'écoute quand même, témoin de toutes les autres
         m, k = (noms[len(noms) // 2 - 1], noms[len(noms) // 2]) if len(noms) > 1 else ('', noms[0])
         fin, debut = ms(fiches[k]['de'])

@@ -298,6 +298,7 @@ class Machine(unittest.TestCase):
         self.assertTrue(vraie <= c['fin'] <= c['debut'] <= vraie + 500, 'l’oreille coupe après le mot resté dans le mauvais fichier')
         self.assertIn([c['fin'], c['debut']], c['places'])
         self.assertTrue(any(d['bornes']['113:2'][1] - 250 <= p[0] <= d['bornes']['113:3'][0] + 200 for p in c['places']), 'et la place du fichier est proposée aussi')
+        self.assertEqual((r['muets'], r['autres']), ([], {}), 'la fin restée dans le mauvais fichier revient à son verset')
         # Publié : les versets, et l'instant de chaque mot.
         self.publier(neuf, r)
         self.passer()
@@ -334,12 +335,82 @@ class Machine(unittest.TestCase):
         self.assertEqual(self.lire(lot, 1)[1]['ouvert'], 3)
         self.assertEqual(sorted(M.demande(x)['sourates'][0] for x in self.lots.lots() if x['id'] != lot['id']), [112, 113, 114])
 
+    def test_les_sourates_entieres_d_un_dossier_partage(self):
+        """Un dossier Drive, un fichier par sourate : elles vont ensemble dans un lot, chacune se découpe seule, et un mauvais fichier n'arrête pas les autres."""
+        sons, dits = {}, {}
+        for nom, s in (('112.wav', 112), ('113.wav', 114), ('110 An-Nasr.wav', 110), ('108.wav', 108)):       # le fichier « 113 » contient en fait la sourate 114
+            sons[nom], dits[nom], _ = self.son(sourate(s))
+        sons['109.wav'] = b'ceci n est pas un son'
+        id_ = lambda x: 'exemple' + hashlib.sha256(x.encode()).hexdigest()[:26]
+        dossiers = {'Hadi': ({**{n: id_(n) for n in sons}, 'rapport.csv': id_('rapport')}, {'versets': 'Versets'}), 'Versets': ({'112001.wav': id_('v')}, {}), 'Racine': ({'lisez-moi.txt': id_('txt')}, {'01_audio': 'Hadi'}), 'Vide': ({}, {}), 'Seuls': ({'112001.mp3': id_('v')}, {})}
+        demandes, vieux = [], M.urllib.request.urlopen
+        self.addCleanup(setattr, M.urllib.request, 'urlopen', vieux)
+
+        def urlopen(q, **k):
+            u = getattr(q, 'full_url', q)
+            if 'google' not in u:
+                return vieux(q, **k)
+            demandes.append(u)
+            for nom, (fichiers, sous) in dossiers.items():
+                if u == f'https://drive.google.com/embeddedfolderview?id={id_(nom)}':
+                    page = ''.join([*(f'<div class="flip-entry"><a href="https://drive.google.com/file/d/{i}/view?usp=drive_web" target="_blank"><div class="flip-entry-title">{n}</div></a></div>' for n, i in fichiers.items()),
+                                    *(f'<a href="https://drive.google.com/drive/folders/{id_(i)}"><div>{n}</div></a>' for n, i in sous.items())])
+                    return contextlib.closing(io.BytesIO(f'<!DOCTYPE html><html><body>{page}</body></html>'.encode()))
+            nom = next((n for n in sons if id_(n) in u), None)
+            if not nom:
+                raise M.urllib.error.HTTPError(u, 404, 'absent', {}, None)
+            return contextlib.closing(io.BytesIO(sons[nom]))
+        M.urllib.request.urlopen = urlopen
+        partage = lambda nom: f'https://drive.google.com/drive/u/0/folders/{id_(nom)}?usp=sharing'
+        lot = self.lots.ouvrir('essai', 'dossier', self.corps(1, 'couper', son={'lien': partage('Racine')}))
+        self.passer()
+        self.assertEqual(self.lire(lot, 1), ('publiee', {**self.lire(lot, 1)[1], 'ouvert': 1, 'versets': 0, 'enregistrements': 4}))
+        self.assertEqual([x[0] for x in self.lire(lot, 1)[1]['rates']], ['109.wav'], 'celui qui ne s’ouvre pas est dit, les autres passent')
+        self.lots.fermer(lot)
+        [neuf] = self.lots.lots()
+        d = M.demande(neuf)
+        self.assertEqual((d['sourates'], [x[0] for x in d['fichiers']], [x[3] for x in d['fichiers']]), ([108, 110, 112, 113], ['108.wav', '110 An-Nasr.wav', '112.wav', '113.wav'], [108, 110, 112, 113]))
+        tour = iter([dits['108.wav'], dits['110 An-Nasr.wav'], dits['112.wav'], dits['113.wav']])
+
+        class Suite:
+            ecouter = staticmethod(lambda w: next(tour))
+        with contextlib.redirect_stdout(io.StringIO()):
+            M.couper(self.lots, neuf['id'], Suite())
+        etat, r = self.lire(neuf, 1)
+        self.assertEqual((etat, r['sourates'], r['autres'], r['refus'], r['manque'], len(r['versets'])), ('prete', [108, 110, 112], {'113': 114}, [], [], 10))
+        for nom, de, a, s in d['fichiers'][:3]:
+            siens = [v for k, v in r['versets'].items() if k.startswith(f'{s}:')]
+            self.assertTrue(all(de <= x < y <= a + 10 for x, y in siens), f'sourate {s} : {siens} dans {de}–{a}')
+        self.assertEqual([c['doute'] for c in r['coupes']], ['temoin'], 'une seule coupe à entendre pour tout le lot')
+        self.publier(neuf, r)
+        self.passer()
+        self.assertEqual((self.lire(neuf, 2)[0], len(self.fichiers()), self.en_ligne()['voix'][0]['mots']), ('publiee', 10, 1))
+        for s in (108, 110, 112):
+            self.assertTrue(all(git(self.la / M.PREMIER, 'show', f'main:essai/mots/{s}.txt').split(' ')), f'les mots de la sourate {s} ont leur place')
+        self.lots.fermer(neuf)
+        # Un dossier vide ou fermé, et celui qui n'a que des versets : dit clairement.
+        for nom, dit in (('Vide', r'aucun son, ou il n’est pas partagé'), ('Absent', r'ne s’ouvre pas de l’extérieur'), ('Seuls', r'un fichier par verset : fais-en un ZIP')):
+            lot = self.lots.ouvrir('essai', nom, self.corps(1, 'couper', son={'lien': partage(nom)}))
+            self.passer()
+            etat, r = self.lire(lot, 1)
+            self.assertEqual(etat, 'refusee')
+            self.assertRegex(r['raison'], dit)
+            self.lots.fermer(lot)
+        self.assertEqual([M.dossier(x) is not None for x in (partage('Hadi'), 'https://drive.google.com/drive/folders/' + id_('x'), 'https://drive.google.com/file/d/' + id_('x') + '/view', 'https://exemple.org/folders/' + id_('x'))], [True, True, False, False])
+
     def test_ce_que_contient_un_zip(self):
         v, autres = M.trier(['a/112001.mp3', 'a/112_002.MP3', 'a/112000.mp3', 'a/112.mp3', 'b/036 Yâ-Sîn.m4a', 'Coran/113-001.ogg', 'hady112004.mp3', '__MACOSX/112003.mp3', 'a/.112003.mp3', 'x.txt', 'a/999001.mp3'])
         self.assertEqual(v, {112: {1: 'a/112001.mp3', 2: 'a/112_002.MP3', 4: 'hady112004.mp3'}, 113: {1: 'Coran/113-001.ogg'}})
-        self.assertEqual(autres, ['a/999001.mp3', 'b/036 Yâ-Sîn.m4a'])
+        self.assertEqual(autres, ['a/112.mp3', 'a/999001.mp3', 'b/036 Yâ-Sîn.m4a'])
+        self.assertEqual([M.annoncee(x) for x in ('a/036.mp3', '036 - Yâ-Sîn.m4a', '036_yasin.mp3', '12.mp3', '1.mp3', 'Yâ-Sîn.mp3', '036001.mp3', '115.mp3', '000.mp3')], [36, 36, 36, 0, 0, 0, 0, 0, 0])
         with self.assertRaisesRegex(AssertionError, 'deux fois'):
             M.trier(['a/112001.mp3', 'b/112001.mp3'])
+        with zipfile.ZipFile(self.la / 'abime.zip', 'w') as z:
+            z.writestr('112001.mp3', b'un son' * 50)
+        b = (self.la / 'abime.zip').read_bytes()
+        (self.la / 'abime.zip').write_bytes(b.replace(b'un sonun', b'un sonUN', 1))
+        with self.assertRaisesRegex(AssertionError, '112001.mp3 » ne s’ouvre pas'):
+            M.Zip(self.la / 'abime.zip').lire('112001.mp3')
         for lien, u in (('https://drive.google.com/file/d/1exempleExempleExempleExemple12345/view?usp=sharing', 'https://drive.usercontent.google.com/download?id=1exempleExempleExempleExemple12345&export=download&confirm=t'),
                         ('https://drive.google.com/open?id=1exempleExempleExempleExemple12345', 'https://drive.usercontent.google.com/download?id=1exempleExempleExempleExemple12345&export=download&confirm=t'),
                         ('https://www.dropbox.com/s/abc/recitant.zip?dl=0', 'https://www.dropbox.com/s/abc/recitant.zip?dl=1'), ('https://exemple.org/036.mp3', 'https://exemple.org/036.mp3')):

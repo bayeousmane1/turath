@@ -27,11 +27,11 @@ async function chacun(x,f){
 
 const neuf=(voix,recitant,geste,plus)=>({id:crypto.randomUUID(),voix,recitant,geste,nom:'',etape:'file',lot:0,n:0,cours:false,le:Date.now(),fait:0,total:0,raison:'',sourates:[],absents:[],juges:{},...plus});
 async function poser(x,b){if(b)await G.agir('sons','put',b,x.id);l.set(x.id,x);await noter(x)}
-/* sources : [{blob, nom}] ou [{lien, nom, sourate}]. */
+/* sources : [{blob, nom}] ou [{lien, nom, sourate}] ; d'un dossier partagé, sourates : celles que l'on y prend, toutes si rien n'est dit. */
 async function ajouter(voix,recitant,sources){
- let i=0;for(const {blob,lien,nom,sourate} of sources){
+ let i=0;for(const {blob,lien,nom,sourate,sourates=sourate?[sourate]:[]} of sources){
   if(blob&&blob.size>C.LOURD)throw Error('« '+nom+' » pèse plus de 400 Mo : partage-le en deux.');
-  await poser(neuf(voix,recitant,'couper',{nom,le:Date.now()+i++,...(lien?{lien,sourates:sourate?[sourate]:[]}:{octets:blob.size,parts:[]})}),blob)
+  await poser(neuf(voix,recitant,'couper',{nom,le:Date.now()+i++,...(lien?{lien,sourates}:{octets:blob.size,parts:[]})}),blob)
  }
 }
 /* Ce que l'oreille a tranché s'écrit aussitôt. */
@@ -101,7 +101,7 @@ async function pousser(x){
 
 /* ---- Suivre ---- */
 
-/* Ce que l'atelier a répondu. Rend ce qui vient de finir : [[l'envoi, publiee, rendue ou refusee]]. */
+/* Ce que l'atelier a répondu. Rend ce qui vient de finir : [[l'envoi, publiee, rendue ou refusee, ce qu'il n'a pas pu ouvrir]]. */
 async function suivre(){
  const dites=[],vus=new Set(),ouverts=new Set([...l.values()].filter(x=>x.lot).map(x=>x.id)),lots=await D.lots();
  for(const lot of lots){
@@ -112,7 +112,7 @@ async function suivre(){
   if(x.etape!=='attente')continue;
   await chacun(x,async()=>{
    const r=C.reponse(lot,x.n);
-   if(r.etat==='publiee'){ligne=null;await D.effacer(lot.id);await oublier(x);dites.push([x,'publiee'])}
+   if(r.etat==='publiee'){const rates=x.geste==='couper'&&r.sha?C.ratees((await lire(r.sha)).rates):[];ligne=null;await D.effacer(lot.id);await oublier(x);dites.push([x,'publiee',rates])}
    else if(r.etat==='prete'){const f=C.decoupe(await lire(r.sha));await noter(x,{r:f,sourates:f.sourates,etape:'rendue',cours:false,raison:''});await G.agir('sons','delete',x.id);dites.push([x,'rendue'])}
    else if(r.etat==='refusee'){await noter(x,{etape:'refusee',cours:false,raison:C.net((await lire(r.sha)).raison,600)||'L’atelier a refusé.'});dites.push([x,'refusee'])}
    else if(r.etat==='attente'&&Date.now()-x.appel>RAPPEL){await D.appeler();await noter(x,{appel:Date.now()})}

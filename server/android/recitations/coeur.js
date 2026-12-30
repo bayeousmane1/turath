@@ -24,10 +24,11 @@ function adresse({nom,lecture,maniere},prise){
 
 /* ---- Ce que l'on donne ---- */
 
-/* Un dossier de Google Drive ne se prend pas de l'extérieur ; un fichier, si, ZIP compris. */
-const dossierDrive=s=>/^https:\/\/drive\.google\.com\/drive\//.test(s);
+/* Un dossier partagé de Google Drive : l'atelier l'ouvre comme un ZIP. */
+const dossierDrive=s=>/^https:\/\/drive\.google\.com\/drive\/(\w+\/){0,3}folders\/[\w-]{20,}(?:[/?#]|$)/.test(s);
 /* Le nom que l'on donne à ce qui est à une adresse. */
 function nommer(lien){
+ if(dossierDrive(lien))return 'Un dossier partagé';
  const s=lien.split(/[?#]/)[0].split('/').filter(Boolean).at(-1)||'';if(/^https:\/\/drive\.google\.com\//.test(lien)||!/\.\w{2,5}$/.test(s))return 'Un enregistrement en ligne';
  try{return net(decodeURIComponent(s),100)}catch{return net(s,100)}
 }
@@ -37,13 +38,13 @@ function trier(noms){
  noms.forEach((nom,i)=>{const m=/(?:^|\D)(\d{3})[_ -]?(\d{3})\.(\w{2,5})$/.exec(nom),k=m&&m[1]+m[2];if(!m||!entier(+m[1],1,114)||m[3].toLowerCase()==='zip')autres.push(i);else if(!vus.has(k)){vus.add(k);versets.push([i,k+'.'+m[3].toLowerCase()])}});
  return {versets,autres}
 }
-/* Des adresses, une par ligne. Celle d'une sourate rangée par son numéro (…/001.mp3), ou celle de son dossier, donne toutes les autres. Rend {liens : [{lien, sourate}], dossier : elles se sont devinées, mauvais : la première ligne qui n'en est pas une, ou qui mène à un dossier de Google Drive}. */
+/* Des adresses, une par ligne. Celle d'une sourate rangée par son numéro (…/001.mp3), ou celle de son dossier, donne toutes les autres. Rend {liens : [{lien, sourate}], dossier : elles se sont devinées, partage : c'est un dossier de Google Drive, mauvais : la première ligne qui n'en est pas une, ou une page de Google Drive qui n'est ni un fichier ni un dossier}. */
 function liens(texte){
- const l=String(texte).split(/\s+/).filter(Boolean),bon=s=>/^https:\/\/[^\s"<>\\/]+\.[^\s"<>\\]{3,480}$/.test(s),mauvais=l.find(s=>!bon(s)||dossierDrive(s))||'';
+ const l=String(texte).split(/\s+/).filter(Boolean),bon=s=>/^https:\/\/[^\s"<>\\/]+\.[^\s"<>\\]{3,480}$/.test(s),mauvais=l.find(s=>!bon(s)||/^https:\/\/drive\.google\.com\/drive\//.test(s)&&!dossierDrive(s))||'';
  if(mauvais||!l.length)return {liens:[],dossier:false,mauvais};
- const m=l.length===1&&/^(.*\/)(?:(\d{3})(\.(?:mp3|m4a|aac|ogg|opus|wav|flac)(?:\?.*)?))?$/i.exec(l[0]);
+ const m=l.length===1&&!dossierDrive(l[0])&&/^(.*\/)(?:(\d{3})(\.(?:mp3|m4a|aac|ogg|opus|wav|flac)(?:\?.*)?))?$/i.exec(l[0]);
  if(m&&(!m[2]||entier(+m[2],1,114)))return {liens:Array.from({length:114},(_,i)=>({lien:m[1]+String(i+1).padStart(3,'0')+(m[3]||'.mp3'),sourate:i+1})),dossier:true,mauvais:''};
- return {liens:[...new Set(l)].map(lien=>({lien,sourate:0})),dossier:false,mauvais:''}
+ return {liens:[...new Set(l)].map(lien=>({lien,sourate:0})),dossier:false,...(l.length===1&&dossierDrive(l[0])?{partage:true}:{}),mauvais:''}
 }
 /* « 1-20, 36, 67 » : les sourates voulues ; toutes si rien n'est dit ; null si cela ne se lit pas. */
 function sourates(texte){
@@ -66,15 +67,16 @@ function cadre(l,h,{x=.5,y=.4,z=1}={}){
  const c=Math.min(l,h)/Math.min(4,Math.max(1,z)),place=(t,p)=>Math.min(t-c,Math.max(0,t*p-c/2)),gx=place(l,x),gy=place(h,y);
  return {gx,gy,c,x:(gx+c/2)/l,y:(gy+c/2)/h}
 }
-/* Ce que la machine a découpé, contrôlé avant d'être cru : {sourates, versets : {'36:1' : [début, fin]}, manque, muets : ceux qu'elle n'a pas entendus, coupes, extraits, son, duree}. Lève une erreur sinon. */
+const ratees=l=>Array.isArray(l)?l.filter(z=>Array.isArray(z)&&z.length===2).slice(0,200).map(([nom,dit])=>[net(nom,120),net(dit,300)]):[];
+/* Ce que la machine a découpé, contrôlé avant d'être cru : {sourates, versets : {'36:1' : [début, fin]}, manque, muets : ceux qu'elle n'a pas entendus, coupes, extraits, son, duree, autres : {13 : 14} quand le fichier de l'une contient l'autre, refus : [[un fichier, pourquoi il est laissé de côté]]}. Lève une erreur sinon. */
 function decoupe(x){
  const ms=v=>entier(v,0,864e5),deux=v=>Array.isArray(v)&&v.length===2&&v.every(ms),cles=l=>Array.isArray(l)&&l.every(verset);
  const bon=x&&typeof x==='object'&&Array.isArray(x.sourates)&&x.sourates.every(s=>entier(s,1,114))&&x.versets&&Object.entries(x.versets).every(([k,v])=>verset(k)&&deux(v))&&cles(x.manque)&&cles(x.muets)&&pese(x.son)&&ms(x.duree)
   &&Array.isArray(x.extraits)&&x.extraits.every(z=>Array.isArray(z)&&hex(z[0],40)&&entier(z[1],1,1e8)&&deux(z.slice(2,4))&&ms(z[4]))
   &&Array.isArray(x.coupes)&&x.coupes.every(c=>c&&(c.avant||c.apres)&&[c.avant,c.apres].every(k=>k===''||verset(k)&&Object.hasOwn(x.versets,k))&&ms(c.fin)&&ms(c.debut)&&Array.isArray(c.places)&&c.places.every(deux));
  if(!bon)throw Error('Ce que l’atelier a rendu est arrivé abîmé : renvoie cet enregistrement.');
- const {sourates,versets,manque,muets,extraits,son,duree}=x;
- return {sourates,versets,manque,muets,extraits,duree,son:{octets:son.octets,sha256:son.sha256,parts:[]},coupes:x.coupes.map(({avant,apres,fin,debut,doute,places})=>({avant,apres,fin,debut,doute:net(doute,20),places}))}
+ const {sourates,versets,manque,muets,extraits,son,duree}=x,autres=Object.fromEntries(Object.entries(x.autres||{}).filter(([s,o])=>entier(+s,1,114)&&entier(o,1,114))),refus=ratees(x.refus);
+ return {sourates,versets,manque,muets,extraits,duree,autres,refus,son:{octets:son.octets,sha256:son.sha256,parts:[]},coupes:x.coupes.map(({avant,apres,fin,debut,doute,places})=>({avant,apres,fin,debut,doute:net(doute,20),places}))}
 }
 
 /* ---- Trancher ---- */
@@ -127,6 +129,6 @@ function carte(v,l,comptes){
  for(const x of l)for(const s of x.sourates||[]){const z=c[s-1],e=etat(x);if(z&&e!=='refusee'||z&&!z.etat)z.etat={ecouter:'ecouter',prete:'prete',refusee:'refusee'}[e]||'route'}
  return c
 }
-return {LOURD,PAS,MANIERES,GESTES,deVoix,cadre,fiche,manques,adresse,liens,dossierDrive,nommer,trier,sourates,demande,decoupe,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,hex,entier}
+return {LOURD,PAS,MANIERES,GESTES,deVoix,cadre,fiche,manques,adresse,liens,dossierDrive,nommer,trier,sourates,demande,decoupe,ratees,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,hex,entier}
 })();
 if(typeof module==='object')module.exports=RecitationsCoeur;

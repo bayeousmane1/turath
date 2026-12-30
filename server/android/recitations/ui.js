@@ -60,7 +60,8 @@ async function tourner(neuf){
  });
  tourne=false;lue=true;
  const de=k=>dites.filter(x=>x[1]===k).map(x=>x[0]),ph=de('publiee').filter(x=>x.geste==='photo'),p=de('publiee').filter(x=>x.geste==='publier'),r=de('rendue'),l=[];
- if(de('publiee').some(x=>x.geste==='couper'))l.push('L’atelier a ouvert le ZIP : ses sourates se découpent, quelques-unes à la fois.');
+ const paquet=de('publiee').find(x=>x.geste==='couper'),rates=dites.flatMap(x=>x[2]||[]);
+ if(paquet)l.push(`L’atelier a ouvert ${C.dossierDrive(paquet.lien||'')?'le dossier':'le ZIP'} : ses sourates se découpent, quelques-unes à la fois.${rates.length?` ${rates.length>1?rates.length+' fichiers ne s’ouvrent pas':'Un fichier ne s’ouvre pas'} : ${rates.slice(0,4).map(z=>z[0]).join(', ')}${rates.length>4?'…':''}.`:''}`);
  for(const x of ph)if(!x.octets||x.apercu)posees.set(x.voix,x.apercu||'');
  if(ph.length)l.push(ph.length>1?`${ph.length} photos sont à jour : chacun les verra d’ici quelques minutes.`:`${ph[0].nom} : ${ph[0].octets?'elle arrive chez tous d’ici quelques minutes.':'elle est retirée.'}`);
  if(p.length)l.push(p.length>1?`${combien(p.length,'envoi publié','envois publiés')} : ils arrivent chez tous d’ici quelques minutes.`:`${titre(p[0])}, par ${p[0].recitant.nom}, arrive chez tous d’ici quelques minutes.`);
@@ -196,15 +197,17 @@ const deQui=id=>personnes().find(p=>p.id===id)||{id,r:gens().get(id.replace(/^t-
 const ETATS={ligne:'en ligne',partie:'incomplète',ecouter:'à écouter',prete:'prête à publier',route:'en route',refusee:'à revoir','':'pas encore'};
 function un(g){
  const b=bilan(g.l),carte=C.carte(g.v,g.l,comptes()),n=faitesDe(g),incompletes=carte.filter(c=>c.etat==='partie');
+ const aRemplacer=g.l.flatMap(({r})=>[...Object.entries(r?.autres||{}).map(([s,o])=>[`${s} · ${nomDe(+s)}`,`Ce fichier contient en fait la sourate ${o}, ${nomDe(o)}`]),...(r?.refus||[])]);
  const envoi=(x,dit,gestes='')=>`<li><span><strong dir="auto">${e(titre(x))}</strong>${dit?`<small>${dit}</small>`:''}</span>${gestes}</li>`;
  return entete(e(g.r.nom),'recitations','Retour aux récitants')+alerte()+prochaine(g.l,g)+
   `<section class="oe-bloc"><div class="rt-un">${visage(C.deVoix(g.id),g.r)}<div><strong>Sa photo</strong>${gestesPhoto(C.deVoix(g.id),g.r)}</div></div></section>`+
+  (aRemplacer.length?`<section class="oe-bloc" id="rt-remplacer"><h2>À remplacer</h2><p>${aRemplacer.length>1?'Ces enregistrements sont laissés':'Cet enregistrement est laissé'} de côté\u00a0: le reste n’attend pas.</p><ul class="rt-envois">${aRemplacer.map(([quoi,dit])=>`<li><span><strong dir="auto">${e(quoi)}</strong><small>${e(phrase(dit))}</small></span></li>`).join('')}</ul></section>`:'')+
   (b.refusee.length?`<section class="oe-bloc"><h2>À revoir</h2><ul class="rt-envois">${b.refusee.map(x=>envoi(x,e(phrase(x.raison)),`<div>${bouton('renvoyer:'+x.id,'Renvoyer')}${sur('effacer:'+x.id,'Effacer','Oui, effacer')}</div>`)).join('')}</ul></section>`:'')+
   `<section class="oe-bloc rt-ajout"><h2>Ajouter des sourates</h2><p>Un fichier par sourate, un seul pour plusieurs, ou un par verset (036001.mp3)\u00a0: l’atelier reconnaît ce qui est récité.</p>
    ${bouton('choisir:'+g.id,'Choisir les enregistrements','at-faire')}
    <details id="rt-adresse"><summary><span>Ou donner une adresse<small>L’atelier va les chercher lui-même, sans passer par ton téléphone</small></span></summary>
     <label>Adresse d’une sourate, de leur dossier, ou d’un ZIP<textarea id="rt-lien" data-champ="lien" rows="2" maxlength="8000" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…/036.mp3">${e(saisie.lien||'')}</textarea></label>${dossier(g)}
-    <p class="rt-lu">Tout le Coran d’un récitant tient dans un seul ZIP, un fichier par verset ou par sourate. Sur Google Drive\u00a0: «\u00a0Partager\u00a0», puis «\u00a0Tous les utilisateurs disposant du lien\u00a0».</p>
+    <p class="rt-lu">Tout le Coran d’un récitant\u00a0: un dossier partagé, un fichier par sourate (001, 002…), ou un ZIP. Si tu as les sourates entières, donne-les\u00a0: l’atelier y coupe chaque verset à sa place. Sur Google Drive\u00a0: «\u00a0Partager\u00a0», puis «\u00a0Tous les utilisateurs disposant du lien\u00a0».</p>
     <p class="oe-alerte" id="rt-faute" role="alert"${saisie.faute?'':' hidden'}>${e(saisie.faute||'')}</p>${bouton('lier:'+g.id,'Faire découper','at-faire')}</details></section>`+
   `<section class="oe-bloc"><h2>Ses sourates</h2><p>${n===114?'Le Coran entier est en ligne.':`${combien(n,'sourate')} en ligne sur 114.`}${incompletes.length?` ${incompletes.length>1?'Il manque des versets à':'Il manque '+combien(incompletes[0].sur-incompletes[0].la,'verset')+' à'} ${e(nommer(incompletes.map(c=>c.sourate)))}\u00a0: donne un autre enregistrement, et elle sera proposée à tous.`:''}</p>
    <ol class="rt-carte">${carte.map(c=>`<li${c.etat?` data-etat="${c.etat}"`:''} aria-label="${c.sourate}, ${e(nomDe(c.sourate))} : ${ETATS[c.etat]}">${c.sourate}</li>`).join('')}</ol><p class="rt-legende">${[...new Set(carte.map(c=>c.etat).filter(Boolean))].map(k=>`<span data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`+
@@ -212,11 +215,11 @@ function un(g){
   `<details class="oe-bloc rt-fiche" id="rt-fiche"><summary><span>Sa fiche<small>${e(manieres(g.r))}</small></span></summary>${champs({...g.r,...saisie.fiche},false)}${bouton('corriger:'+g.id,'Enregistrer','at-faire')}</details>`+
   (g.v?`<details class="oe-bloc" id="rt-retrait"><summary><span>Retirer de la publication</span></summary><label>Quelles sourates ?<input id="rt-oter" data-champ="oter" inputmode="numeric" placeholder="Toutes, ou 1-20, 36, 67" value="${e(saisie.oter||'')}"></label>${sur('retirer:'+g.id,'Retirer','Oui, retirer pour tout le monde','rt-retirer')}</details>`:locaux.has(g.id)&&!g.l.length?`<p class="oe-suite">${sur('oublier:'+g.id,'Effacer ce récitant','Oui, l’effacer')}</p>`:'')
 }
-const dossier=g=>{const d=C.liens(saisie.lien||'');return d.dossier?`<label>Quelles sourates ?<input id="rt-lesquelles" data-champ="lesquelles" placeholder="Celles qui manquent, ou 1-20, 36, 67" value="${e(saisie.lesquelles||'')}"></label><p class="rt-lu">Les sourates y sont rangées par numéro\u00a0: ${combien(voulues(g,d).length,'sourate')} à découper.</p>`:''};
-/* Du dossier, ce que l'on a demandé ; sinon tout ce qui n'est ni en ligne ni en route. */
-function voulues(g,d){
+const dossier=g=>{const d=C.liens(saisie.lien||''),n=d.dossier||d.partage?voulues(g).length:0;return d.dossier||d.partage?`<label>Quelles sourates ?<input id="rt-lesquelles" data-champ="lesquelles" placeholder="Celles qui manquent, ou 1-20, 36, 67" value="${e(saisie.lesquelles||'')}"></label><p class="rt-lu">${d.dossier?`Les sourates y sont rangées par numéro\u00a0: ${combien(n,'sourate')} à découper.`:n===114?'L’atelier ouvrira ce dossier et y prendra chaque sourate.':`L’atelier y prendra ${n>1?'ces '+n+' sourates':'cette sourate'}, si ${n>1?'elles y sont':'elle y est'}.`}</p>`:''};
+/* D'un dossier, ce que l'on a demandé ; sinon tout ce qui n'est ni en ligne ni en route. */
+function voulues(g){
  const l=saisie.lesquelles?.trim()?C.sourates(saisie.lesquelles):null;if(saisie.lesquelles?.trim()&&!l)return [];
- const la=new Set(g.l.filter(x=>C.etat(x)!=='refusee').flatMap(x=>x.sourates||[]));return d.liens.filter(x=>l?l.includes(x.sourate):!entiere(g.v,x.sourate)&&!la.has(x.sourate))
+ const la=new Set(g.l.filter(x=>C.etat(x)!=='refusee').flatMap(x=>x.sourates||[]));return l||Array.from({length:114},(_,i)=>i+1).filter(s=>!entiere(g.v,s)&&!la.has(s))
 }
 
 /* ---- Écouter les coupes ---- */
@@ -280,10 +283,10 @@ const gestes={
   const id=C.adresse(r,x=>['nouveau','photos'].includes(x)||gens().has(x));locaux.set(id,r);await G.agir('recitants','put',{id,r},id);saisie={};location.hash='recitations/'+id
  },
  async lier(b,id){
-  const g=gens().get(id),d=C.liens(saisie.lien||''),l=d.dossier?voulues(g,d):d.liens;
-  saisie.faute=C.dossierDrive(d.mauvais)?'Un dossier Google Drive ne s’ouvre pas de l’extérieur : fais-en un ZIP, partage ce ZIP, et donne son adresse.':d.mauvais?'Une adresse commence par « https » et ne contient pas d’espace.':!d.liens.length?'Colle l’adresse d’une sourate.':!l.length?saisie.lesquelles?.trim()&&!C.sourates(saisie.lesquelles)?'Écris les numéros ainsi : 1-20, 36, 67.':'Tout ce dossier est déjà en ligne ou en route.':'';
+  const g=gens().get(id),d=C.liens(saisie.lien||''),veut=d.dossier||d.partage?voulues(g):null,l=d.dossier?d.liens.filter(x=>veut.includes(x.sourate)):veut&&!veut.length?[]:d.liens;
+  saisie.faute=/^https:\/\/drive\.google\.com\//.test(d.mauvais)?'Dans Google Drive, ouvre le dossier, touche «\u00a0Partager\u00a0», puis copie son lien.':d.mauvais?'Une adresse commence par « https » et ne contient pas d’espace.':!d.liens.length?'Colle l’adresse d’une sourate.':!l.length?saisie.lesquelles?.trim()&&!C.sourates(saisie.lesquelles)?'Écris les numéros ainsi : 1-20, 36, 67.':'Tout ce dossier est déjà en ligne ou en route.':'';
   if(saisie.faute)return montrer();
-  await E.ajouter(id,g.r,l.map(x=>({lien:x.lien,sourate:x.sourate,nom:x.sourate?nomDe(x.sourate):C.nommer(x.lien)})));
+  await E.ajouter(id,g.r,l.map(x=>({lien:x.lien,sourate:x.sourate,nom:x.sourate?nomDe(x.sourate):C.nommer(x.lien),...(d.partage&&veut.length<114?{sourates:veut}:{})})));
   saisie={};notice((l.every(x=>x.sourate)?combien(l.length,'sourate')+' à découper':l.length>1?`${l.length} enregistrements à aller chercher`:'Un enregistrement à aller chercher')+' : l’atelier s’en occupe.');montrer();scrollTo(0,0);return pousser()
  },
  async renvoyer(b,id){await E.renvoyer(id);return pousser()},async effacer(b,id){await E.renoncer(id)},

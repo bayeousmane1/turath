@@ -307,12 +307,27 @@ def jouer(browser, route, entry, width, height, capture, la):
         attendre(f"document.querySelectorAll('#rt-suivi li').length==={reste}")
     assert not coran.lots
 
-    # Un récitant entier tient dans un ZIP. Un dossier de Google Drive ne s'ouvre pas de l'extérieur : la page le dit, et ce qu'il faut faire.
+    # Un récitant entier tient dans un dossier partagé, où l'on ne prend que ce qui manque, ou dans un ZIP. Une page de Google Drive qui n'est ni l'un ni l'autre : dit, avec ce qu'il faut faire.
     p.locator('#rt-adresse:not([open]) summary').or_(p.locator('#rt-lien')).first.click()
-    p.fill('#rt-lien', 'https://drive.google.com/drive/folders/1exempleDossier')
+    p.fill('#rt-lien', 'https://drive.google.com/drive/my-drive')
     toucher('lier')
-    dit('fais-en un ZIP', '#rt-faute')
+    dit('copie son lien', '#rt-faute')
+    p.fill('#rt-lien', 'https://drive.google.com/drive/folders/1exempleDossierExempleDossier1234?usp=sharing')
+    dit('L’atelier y prendra ces 112 sourates')
+    p.fill('#rt-lesquelles', '13')
+    dit('L’atelier y prendra cette sourate, si elle y est')
     partout('un dossier de Drive')
+    toucher('lier')
+    dit('À l’atelier', delai=15000)
+    recues('couper', 1)
+    demande, = (json.loads(re.search(r'<!-- turath (.*) -->', x['body'])[1]) for x in coran.lots.values())
+    assert demande['sourates'] == [13] and '/folders/' in demande['son']['lien'], demande
+    assert p.locator('.rt-carte li').nth(12).get_attribute('data-etat') == 'route'
+    p.locator('#rt-suivi:not([open]) summary').click()
+    toucher('arme!effacer')
+    toucher('oui!effacer')
+    attendre("!document.querySelector('#rt-suivi')")
+    p.locator('#rt-adresse:not([open]) summary').or_(p.locator('#rt-lien')).first.click()
     p.fill('#rt-lien', 'https://exemple.invalid/coran/Un%20r%C3%A9citant.zip')
     toucher('lier')
     dit('Un enregistrement à aller chercher', '#status')
@@ -323,12 +338,12 @@ def jouer(browser, route, entry, width, height, capture, la):
     attendre("!document.querySelector('#rt-suivi')")
     assert not coran.lots
 
-    # Des fichiers choisis un par verset partent ensemble ; la machine les réunit, l'oreille les contrôle, et une seule coupe reste à entendre.
-    versets, entendu = F.separes(F.sourate(113, basmala=False), M.BLANC)
+    # Des fichiers choisis un par verset partent ensemble ; la machine les réunit, l'oreille les contrôle, et une seule coupe reste à entendre. Ceux qui portent le numéro d'une autre sourate sont laissés de côté.
+    versets, entendu = F.separes([(k.replace('108:', '110:'), *x) for k, *x in F.sourate(108, basmala=False)] + F.sourate(113, basmala=False), M.BLANC)
     with p.expect_file_chooser() as choix:
         toucher('choisir')
     choix.value.set_files([dict(name=n + '.wav', mimeType='audio/wav', buffer=M.ffmpeg(w.tobytes(), '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', 'pipe:0', '-f', 'wav')) for n, w in versets])
-    dit('5 versets', delai=20000)
+    dit('8 versets', delai=20000)
     dit('À l’atelier', delai=20000)
     recues('couper', 1)
     envoi = list(coran.lots)
@@ -336,10 +351,12 @@ def jouer(browser, route, entry, width, height, capture, la):
     dit('a ouvert le ZIP', '#status')
     recues('couper', 1)
     lot, = coran.lots.values()
-    assert json.loads(re.search(r'<!-- turath (.*) -->', lot['body'])[1])['fichier'] == 'Sourate 113'
+    assert json.loads(re.search(r'<!-- turath (.*) -->', lot['body'])[1])['fichier'] == 'Sourates 110 à 113'
     dit('À l’atelier')
     assert machine((M.D.onde(poser(la, next(x['octets'] for x in coran.pieces.values() if x['lot'] == lot['id']))), entendu)) == ([lot['id']], False)
     dit('1 coupe')
+    dit('Ce fichier contient en fait la sourate 108', '#rt-remplacer')
+    partout('un fichier à remplacer')
     vue('zip')
     p.evaluate("location.hash='recitations'")
     dit('1 coupe à écouter')

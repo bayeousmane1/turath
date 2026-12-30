@@ -35,7 +35,7 @@ L'espace de l'administrateur, à l'adresse `#recitations`. On y arrive par la li
 2. **Donner les enregistrements**, au choix :
    - un fichier par sourate, ou un long enregistrement de plusieurs sourates. L'atelier reconnaît ce qui est récité : le nom du fichier n'a pas d'importance ;
    - un fichier par verset, nommé `036001.mp3` (trois chiffres pour la sourate, trois pour le verset) ;
-   - une adresse : celle d'une sourate, celle d'un dossier rangé de `001.mp3` à `114.mp3`, ou celle d'un **ZIP**.
+   - une adresse : celle d'une sourate, celle d'un dossier rangé de `001.mp3` à `114.mp3`, celle d'un **dossier partagé** de Google Drive, ou celle d'un **ZIP**.
 3. **Écouter les coupes douteuses.** L'atelier découpe en versets et ne fait entendre que ce dont il doute : deux versets enchaînés sans souffle, une coupe qui pourrait être plus tôt ou plus tard, un passage mal entendu. On choisit la bonne place, ou on la pousse d'un dixième de seconde.
 4. **Publier.** La sourate arrive chez tout le monde en quelques minutes.
 
@@ -43,13 +43,25 @@ Retirer une sourate, ou une voix entière, se fait au même endroit. Une voix re
 
 ### Un récitant entier d'un seul coup
 
-Tout le Coran d'un récitant tient dans un ZIP : un fichier par verset, ou un par sourate, dans un dossier ou non. Quatre gigaoctets au plus.
+Le mieux est un **dossier Google Drive d'un fichier par sourate**, nommé par son numéro sur trois chiffres : `001.m4a`, `036.mp3`, `036 - Yâ-Sîn.mp3`.
 
-1. Mettre le ZIP dans Google Drive.
-2. « Partager », puis « Tous les utilisateurs disposant du lien ».
-3. Copier le lien du **fichier** (pas du dossier), et le donner dans « Ou donner une adresse ».
+1. Sur le dossier : « Partager », puis « Tous les utilisateurs disposant du lien », « Lecteur ».
+2. Copier son lien, et le donner dans « Ou donner une adresse ».
+3. Si une partie est déjà en ligne, l'atelier ne prend que ce qui manque. On peut aussi dire lesquelles : `1-20, 36, 67`.
 
-Le téléphone n'envoie rien de lourd : une machine va chercher le ZIP, l'ouvre, et en fait une trentaine d'enregistrements que d'autres machines découpent en même temps. Quand les versets sont déjà séparés, l'atelier contrôle chaque coupe avec son oreille. Là où elle tombe d'accord avec les fichiers reçus, il n'y a rien à écouter ; ailleurs, les deux places se proposent.
+Un ZIP va aussi, avec un fichier par sourate ou un par verset (`036001.mp3`), quatre gigaoctets au plus : partager le fichier de la même façon. Un dossier qui n'a que des versets se donne en ZIP : il faudrait sinon demander six mille fichiers un par un.
+
+**Des sourates entières valent mieux que des versets déjà séparés.** Beaucoup d'outils coupent un verset avant que la voix se soit éteinte ; l'atelier, lui, coupe dans le silence.
+
+Le téléphone n'envoie rien de lourd : une machine va chercher les fichiers, et en fait une trentaine d'enregistrements que d'autres machines découpent en même temps. Quand les versets sont déjà séparés, l'oreille de l'atelier juge chaque fichier seul :
+
+- la coupe reçue est gardée ;
+- la basmala, une formule ou la fin du verset d'avant s'ôtent quand une pause les sépare du verset ;
+- la fin d'un verset restée au début du fichier suivant lui revient, et cette coupe est à écouter ;
+- un passage que le récitant reprend reste ;
+- un verset que l'on n'entend pas, ou qui n'est pas entier, est à écouter.
+
+Un fichier qui ne s'ouvre pas, ou qui contient une autre sourate que son numéro, est laissé de côté et montré dans « À remplacer ». Le reste n'attend pas.
 
 Ce que la machine ne fait pas : elle ne juge ni le tajwîd ni la récitation, ne nettoie pas le son et ne coupe jamais un mot. Elle pose les coupes dans les silences, et le son publié est celui de l'enregistrement, à une voix et 40 kilobits par seconde.
 
@@ -77,12 +89,13 @@ Les lots et leurs réponses sont ceux de l'atelier des qaṣâ'id ([ATELIER.md](
 | `id` | l'adresse du récitant, dans le site et le catalogue |
 | `recitant` | `{nom, court, ar, lecture, maniere, source, accord}` ; `lecture` vaut `h` ou `w`, et `ar` est le nom en arabe, s'il est donné |
 | `photo` | pour `photo` : l'image déposée dans le dépôt, ou rien pour la retirer ; `id` est alors une voix telle que l'application la nomme (`sudais`, `t-hady-toure`) |
-| `son` | `{octets, sha256, parts}` quand l'application envoie, `{lien}` quand la machine va chercher |
-| `sourates` | pour `couper`, celles que l'on attend ; pour `retirer`, celles qui partent (toutes, si la liste est vide) |
+| `son` | `{octets, sha256, parts}` quand l'application envoie, `{lien}` quand la machine va chercher : un son, un ZIP ou un dossier partagé |
+| `sourates` | pour `couper`, celles que l'on attend, et d'un dossier les seules que l'on y prend ; pour `retirer`, celles qui partent (toutes, si la liste est vide) |
 | `versets` | pour `publier` : `{"36:1": [début, fin], …}`, en millisecondes |
 | `bornes` | posé par la machine quand les versets lui sont arrivés séparés : où chacun se trouve dans l'enregistrement réuni |
+| `fichiers` | de même pour des sourates entières : `[nom, début, fin, la sourate que dit ce nom, ou 0]` |
 
-`couper` répond `{sourates, versets, coupes, manque, extraits, duree, son}`. Une coupe dit les deux versets qu'elle sépare, où finit l'un, où commence l'autre, ce qui la rend douteuse (`enchaine`, `incertain`, `faible`, `absent`, ou `temoin` quand rien ne l'est) et les autres places possibles. `extraits` est un son court, avec quatre secondes autour de chaque coupe : le téléphone n'a pas à reprendre l'enregistrement entier. Un ZIP répond `publiee`, avec le nombre de lots qu'il a donnés : l'application les suit d'elle-même.
+`couper` répond `{sourates, versets, coupes, manque, extraits, duree, son}`. Une coupe dit les deux versets qu'elle sépare, où finit l'un, où commence l'autre, ce qui la rend douteuse (`enchaine`, `incertain`, `faible`, `absent`, ou `temoin` quand rien ne l'est) et les autres places possibles. `extraits` est un son court, avec quatre secondes autour de chaque coupe : le téléphone n'a pas à reprendre l'enregistrement entier. `autres` (`{"13": 14}` : le fichier de la sourate 13 contient la 14) et `refus` (`[[fichier, pourquoi]]`) disent ce qui est laissé de côté. Un ZIP ou un dossier répond `publiee`, avec le nombre de lots qu'il a donnés et les fichiers qui ne s'ouvrent pas (`rates`) : l'application suit ces lots d'elle-même.
 
 Ce qui est en ligne, dans le dépôt :
 
@@ -107,7 +120,7 @@ Une sourate à laquelle il manque un verset reste dans le dépôt sans être pro
 | `recitants/check_recitants.py` | la liste, le choix gardé, le relais, un catalogue abîmé, dans un navigateur |
 | `recitations/coeur.js` | les règles de l'écran : ce qui manque, ce qui part, ce qui revient, contrôlé avant d'être cru |
 | `recitations/envoi.js`, `ui.js` | l'envoi et l'écran |
-| `recitations/machine.py` | la machine : prendre, ouvrir un ZIP, découper, publier, retirer |
+| `recitations/machine.py` | la machine : prendre, ouvrir un ZIP ou un dossier partagé, découper, publier, retirer |
 | `recitations/decouper.py` | où commence et finit chaque verset, et ce qui mérite une oreille |
 | `recitations/mots.py` | à quel instant chaque mot est dit |
 | `recitations/check_recitations.py` | tout le parcours dans un navigateur, avec la véritable machine derrière un GitHub joué sur place |
