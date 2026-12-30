@@ -18,6 +18,10 @@ on:
         description: Essayer aussi le démarrage sur des Android plus anciens, jamais mis à jour (10, 12, 13 et 14)
         type: boolean
         default: false
+      passages:
+        description: Ne jouer que ces passages de tablet.py, séparés par une espace (facultatif)
+        type: string
+        required: false
 permissions:
   actions: read
   contents: read
@@ -95,6 +99,7 @@ jobs:
           DISPLAY: ":99"
           LIBGL_ALWAYS_SOFTWARE: "1"
           VUES: ${{ inputs.vues }}
+          PASSAGES: ${{ inputs.passages }}
         with:
           api-level: 35
           target: google_apis

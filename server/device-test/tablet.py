@@ -137,6 +137,16 @@ def affiche(nom, quoi=None, **k):
         raise AssertionError(quoi or f'« {nom} » ne s’affiche pas')
 
 
+def attendre(nom, secondes, quoi):
+    """Les secondes qu'il faut à ce nom pour être à l'écran."""
+    debut = time.monotonic()
+    while time.monotonic() - debut < secondes:
+        if chercher(nom, essais=1):
+            return time.monotonic() - debut
+    dire_ecran()
+    raise AssertionError(f'{quoi}, même après {secondes} s')
+
+
 def retour():
     shell('input', 'keyevent', 'KEYCODE_BACK')
     time.sleep(.9)
@@ -438,8 +448,10 @@ def moteur_arrete():
         assert lignes, 'Aucun moteur web en marche'
         shell('su', '0', 'kill', '-9', *(l[0] for l in lignes))
 
+    temps = []
+
     def reste(quoi, sinon):
-        affiche(quoi, sinon)
+        temps.append(attendre(quoi, 60, sinon))
         assert shell('pidof', PAQUET) == application, 'L’application s’est fermée avec son moteur web'
     couper()
     revenir()
@@ -462,8 +474,8 @@ def moteur_arrete():
     time.sleep(31)
     toucher('Accueil')
     toucher('Tawfeex')
+    ouverture = attendre('Pour toi', 60, 'Tawfeex ne s’ouvre pas')
     au_premier_plan('CommunityActivity')
-    affiche('Pour toi')
     arreter()
     reste('Pour toi', 'Tawfeex ne revient pas')
     au_premier_plan('CommunityActivity')
@@ -472,6 +484,7 @@ def moteur_arrete():
     assert accueil(12), 'Derrière Tawfeex, la page ne revient pas'
     assert shell('pidof', PAQUET) == application, 'L’application s’est fermée avec son moteur web'
     capture('11-Moteur-reparti')
+    print(f'Page revenue en {temps[0]:.0f} s, puis {temps[1]:.0f} s ; Tawfeex ouvert en {ouverture:.0f} s, revenu en {temps[2]:.0f} s', flush=True)
     print('PASS moteur web arrêté par Android : la page revient où l’on était, ouverte, en arrière-plan et derrière Tawfeex', flush=True)
 
 
@@ -693,8 +706,12 @@ try:
     assert 'DEBUGGABLE' not in drapeaux and 'TEST_ONLY' not in drapeaux, drapeaux
     lancer()
     retrouver()
-    for faire in (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, moteur_arrete, exemples, sans_panne, grands_caracteres, tailles, sans_panne):
-        passage(faire)
+    tous = (essayer_rappel, ecouter, lire_pdf, sauvegarder, wirds, cercle, moteur_arrete, exemples, sans_panne, grands_caracteres, tailles, sans_panne)
+    voulus = os.environ.get('PASSAGES', '').split()
+    assert set(voulus) <= {faire.__name__ for faire in tous}, voulus
+    for faire in tous:
+        if not voulus or faire.__name__ in voulus:
+            passage(faire)
     assert not rates, ' ; '.join(rates)
 finally:
     with suppress(Exception):
