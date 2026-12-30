@@ -30,6 +30,7 @@ from priere.check_priere import check_priere
 from douas.check_douas import check_douas
 from lecture.check_lecture import check_lecture
 from recitants.check_recitants import check_recitants
+from recitations.check_recitations import check_recitations
 from direct.check_direct import check_direct
 from edition.check_garde import check_garde
 from edition.check_arrivee import check_arrivee
@@ -150,6 +151,7 @@ with sync_playwright() as pw:
         check_priere(browser,route,entry,width,height,capture)
         check_lecture(browser,route,entry,width,height,capture)
         check_recitants(browser,route,entry,width,height,capture)
+        check_recitations(browser,route,entry,width,height,capture)
         check_direct(browser,route,entry,width,height,capture)
         check_apprendre(browser,route,entry,width,height,capture)
         check_qibla(browser,route,entry,width,height,capture)

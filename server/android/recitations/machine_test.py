@@ -1,4 +1,4 @@
-"""La machine des récitations, contre un GitHub d'essai et de vrais dépôts sur le disque. Usage : python3 server/android/recitants/machine_test.py"""
+"""La machine des récitations, contre un GitHub d'essai et de vrais dépôts sur le disque. Usage : python3 server/android/recitations/machine_test.py"""
 import contextlib
 import hashlib
 import io
@@ -85,9 +85,9 @@ class Machine(unittest.TestCase):
         self.assertEqual((etat, r['sourates'], sorted(r['versets']), r['manque']), ('prete', [112], ['112:1', '112:2', '112:3', '112:4'], []))
         self.assertEqual(r['son'], {'octets': len(son), 'sha256': A.empreinte(son), 'parts': r['son']['parts']})
         # La coupe à écouter vient avec son extrait, qui la contient et la dépasse de chaque côté.
-        [c], [[sha, octets, de, a]] = r['coupes'], r['extraits']
+        [c], [[sha, octets, de, a, ou]] = r['coupes'], r['extraits']
         b = self.lots.prendre(sha)
-        self.assertEqual((c['doute'], c['extrait'], len(b)), ('enchaine', 0, octets))
+        self.assertEqual((c['doute'], ou, len(b)), ('enchaine', 0, octets))
         self.assertTrue(de < c['fin'] <= c['debut'] < a <= r['duree'])
         self.assertAlmostEqual(len(D.onde(self.poser(b), 16000)) / 16, a - de, delta=80)
         self.assertEqual(self.fichiers(), [])

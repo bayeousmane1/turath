@@ -10,10 +10,10 @@ import sys
 import tempfile
 
 ICI = Path(__file__).resolve().parent
-RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'qasaid', 'direct', 'pauses', 'seance', 'ecoute', 'douas', 'calendrier', 'priere', 'lecture', 'recitants', 'atelier']
+RUBRIQUES = ['edition', 'tafsir', 'qibla', 'patrimoine', 'kamil', 'mushaf', 'oeuvres', 'apprendre', 'studio', 'dollu', 'cartes', 'qasaid', 'direct', 'pauses', 'seance', 'ecoute', 'douas', 'calendrier', 'priere', 'lecture', 'recitants', 'atelier', 'recitations']
 ESSAIS = ['wird/wird.test.cjs', 'edition/sauvegarde.test.cjs', 'edition/recherche.test.cjs', 'livres/livres.test.cjs',
           'qibla/qibla.test.cjs', 'kamil/kamil.test.cjs', 'mushaf/mushaf.test.cjs', 'patrimoine/patrimoine.test.cjs',
-          'oeuvres/oeuvres.test.cjs', 'oeuvres/texte.test.cjs', 'oeuvres/oreille.test.cjs', 'atelier/atelier.test.cjs', 'oeuvres/fiche.test.cjs', 'oeuvres/lot.test.cjs', 'oeuvres/panier.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs', 'dollu/dollu.test.cjs',
+          'oeuvres/oeuvres.test.cjs', 'oeuvres/texte.test.cjs', 'oeuvres/oreille.test.cjs', 'atelier/atelier.test.cjs', 'recitations/recitations.test.cjs', 'oeuvres/fiche.test.cjs', 'oeuvres/lot.test.cjs', 'oeuvres/panier.test.cjs', 'apprendre/apprendre.test.cjs', 'studio/studio.test.cjs', 'dollu/dollu.test.cjs',
           'cartes/cartes.test.cjs', 'qasaid/qasaid.test.cjs', 'qasaid/cache.test.cjs', 'qasaid/moteur.test.cjs', 'qasaid/vues.test.cjs', 'seance/seance.test.cjs', 'ecoute/ecoute.test.cjs', 'douas/douas.test.cjs', 'calendrier/lune.test.cjs', 'calendrier/calendrier.test.cjs', 'priere/priere.test.cjs', 'priere/ciel.test.cjs', 'lecture/lecture.test.cjs', 'recitants/recitants.test.cjs']
 
 

@@ -34,7 +34,7 @@ addEventListener('turath-son',ev=>{if(ev.detail!=='recitants')taire()});
 
 /* ---- Les rangées ---- */
 /* Le titre du groupe dit déjà la lecture et la manière : dessous, ce qu'il ne dit pas. */
-const sous=v=>v.local?v.sous:v.turath?[R.MANIERES[v.maniere],R.manque(v)].filter(Boolean).join(' · '):'';
+const sous=v=>v.local?v.sous:[v.turath&&R.MANIERES[v.maniere],R.manque(v)].filter(Boolean).join(' · ');
 function rangee(v,valeur){
  const ici=v.id===valeur,absente=!v.local&&o?.sourate&&!R.a(v.id,o.sourate);
  return `<li class="rc-voix${ici?' rc-ici':''}">${v.local?'':`<button type="button" class="rc-essai" data-rc="essai:${e(v.id)}" aria-pressed="false" aria-label="Entendre ${e(v.nom)}">${signe('jouer')}</button>`}

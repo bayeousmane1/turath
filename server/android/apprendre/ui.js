@@ -552,5 +552,5 @@ function cherche(mots){
   const r=Quran.recherche(mots);
   return [['Apprendre',[...r.sourates.slice(0,2).map(s=>utility(`apprendre/${s.id}:1-${Math.min(s.count,5)}`,'apprendre','Apprendre '+s.name,`Les ${Math.min(s.count,5)} premiers versets`)),...r.versets.slice(0,2).map(v=>utility('apprendre/'+v.key,'apprendre',`Apprendre ${sourate(v.s).name} ${v.a}`,v.fr||''))]]];
 }
-return {page,mount,garde,accueil,cherche,avant:()=>{},etat:()=>etat};
+return {page,mount,garde,accueil,cherche,avant:()=>{},etat:()=>etat,sourate:(lecture,s)=>T().sourate(lecture,s)};
 })();

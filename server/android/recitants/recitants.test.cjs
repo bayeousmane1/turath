@@ -6,10 +6,12 @@ test('les voix connues : un nom, une lecture, une adresse par verset',()=>{
  for(const v of D.voix){
   a.match(v.id,/^[a-z][a-z0-9-]{1,30}$/);a.ok(!v.id.startsWith('t-')&&!v.id.startsWith('local-'),v.id);a.equal(v.lecture==='w',v.id.startsWith('w-'),v.id);
   a.ok(v.nom&&v.court&&v.court.length<=22,v.id);a.ok(Object.hasOwn(R.MANIERES,v.maniere)&&Object.hasOwn(R.LECTURES,v.lecture),v.id);
-  a.equal(R.adresse(v.id,36,1),D.sites[v.ou]+v.dossier+'/036001.mp3');a.ok(R.a(v.id,114));
+  const s=v.sourates?.[0]||36;a.equal(R.adresse(v.id,s,1),D.sites[v.ou]+v.dossier+`/${String(s).padStart(3,'0')}001.mp3`);a.ok(R.a(v.id,114));
  }
  a.equal(R.adresse('minshawi',2,255),'https://verses.quran.foundation/Minshawi/Murattal/mp3/002255.mp3');
  a.equal(R.adresse('w-dosary',36,1),'https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/036001.mp3');
+ // Une voix rangée selon sa propre division ne sert que là où elle suit celle de l'application.
+ a.equal(R.a('w-baset',36),false);a.equal(R.adresse('w-baset',36,1),'');a.match(R.manque(R.de('w-baset')),/55 sourates/);
  for(const [v,s,n] of [['inconnue',1,1],['afasy',0,1],['afasy',115,1],['afasy',1,0],['afasy',2,287],['constructor',1,1],[null,1,1]])a.equal(R.adresse(v,s,n),'');
  for(const k of ['h','w'])a.equal(R.de(R.DEFAUT[k]).lecture,k);
  a.equal(R.titre('baset-m'),'Abdul Basit Abdus-Samad · Mujawwad');a.equal(R.titre('w-dosary'),'Ibrahim ad-Dosary · Warsh');a.equal(R.titre('minshawi'),'Muhammad Siddiq al-Minshawi');

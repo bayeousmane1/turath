@@ -21,7 +21,7 @@ const porte=()=>document.body.toggleAttribute('data-atelier',pret());
 async function noterCle(s){
  await(s?G.garderCle(s):G.oublierCle());enMain=s||undefined;panne=null;
  if(s)localStorage.setItem('atelier-cle','1');else for(const k of ['atelier-cle','atelier-attend'])localStorage.removeItem(k);
- porte();montrer()
+ porte();montrer();dispatchEvent(new Event('turath-atelier'))
 }
 
 /* ---- Petites briques ---- */
@@ -145,11 +145,12 @@ const avance=x=>x?.total?Math.min(100,Math.floor(100*x.fait/x.total)):0;
 const barre=(x,dit)=>`<div class="at-avance" data-suivi="${e(x.id)}"><p><span>${dit}</span><b>${avance(x)} %</b></p><progress max="100" value="${avance(x)}" aria-label="${dit}"></progress></div>`;
 function avancee(id){const n=avance(E.de(id));for(const z of document.querySelectorAll(`[data-suivi="${id}"]`)){z.querySelector('progress').value=n;z.querySelector('b').textContent=n+' %'}}
 
-function sansCle(){
+/* Le même écran sert à publier des récitations : il change alors de titre, de retour et de promesse. */
+function sansCle({titre='L’atelier',retour='oeuvres',vers='Retour aux œuvres',dit='<p>Donne le texte et l’enregistrement\u00a0: l’atelier cale chaque vers. Tu écoutes, tu publies, et la qaṣîda est chez tous ceux qui ont TURÂTH.</p>'}={}){
  const etape=(n,t,dit)=>`<h2 class="oe-etape-titre"><i>${n}</i>${t}</h2>${dit}`;
- return entete('L’atelier','oeuvres','Retour aux œuvres')+grande('Espace du responsable','Publie pour tous','<p>Donne le texte et l’enregistrement\u00a0: l’atelier cale chaque vers. Tu écoutes, tu publies, et la qaṣîda est chez tous ceux qui ont TURÂTH.</p>')+
- `<form class="oe-bloc at-cle" id="at-essai"><p>Il te faut une clé : c’est elle qui te laisse écrire dans le dépôt des voix. Tu ne la crées qu’une fois par an.</p>
- ${etape(1,'Crée ta clé',`<p>La page de GitHub s’ouvre presque remplie. Là-bas :</p><ul class="at-pas"><li>Connecte-toi à GitHub.</li><li>Sous «\u00a0Repository access\u00a0», touche «\u00a0Only select repositories\u00a0», ouvre la liste juste dessous et coche <strong>turath-qasaid-audio</strong>.</li><li>Tout en bas, touche «\u00a0Generate token\u00a0» (GitHub le demande parfois deux fois), puis copie la clé.</li></ul>
+ return entete(titre,retour,vers)+grande('Espace du responsable','Publie pour tous',dit)+
+ `<form class="oe-bloc at-cle" id="at-essai"><p>Il te faut une clé : c’est elle qui te laisse publier les voix de TURÂTH. Tu ne la crées qu’une fois par an.</p>
+ ${etape(1,'Crée ta clé',`<p>La page de GitHub s’ouvre presque remplie. Là-bas :</p><ul class="at-pas"><li>Connecte-toi à GitHub.</li><li>Sous «\u00a0Repository access\u00a0», touche «\u00a0Only select repositories\u00a0», ouvre la liste juste dessous et coche <strong>turath-qasaid-audio</strong> et <strong>turath-coran-audio</strong>.</li><li>Tout en bas, touche «\u00a0Generate token\u00a0» (GitHub le demande parfois deux fois), puis copie la clé.</li></ul>
  <a class="at-faire" href="${NOUVELLE}?name=TURATH%20atelier&description=Publier%20les%20voix%20de%20TURATH&target_name=bayeousmane1&expires_in=365&contents=write" target="_blank" rel="noopener noreferrer">Ouvrir la page de GitHub</a>`)}
  ${etape(2,'Colle-la ici',`<label>Ta clé<input id="at-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="github_pat_…" aria-describedby="at-faute"></label><p class="oe-alerte" id="at-faute" role="alert" hidden></p>${bouton('cle','Enregistrer ma clé','at-faire')}`)}
  <p class="oe-suite">Elle reste sur cet appareil, chiffrée. Tu peux la retirer quand tu veux.</p></form>`
@@ -239,7 +240,7 @@ function toutes(){
  (E.ailleurs().length?`<section class="oe-bloc"><h2>Commencées ailleurs, ou supprimées d’ici</h2><p>«\u00a0Continuer ici\u00a0» fait venir le texte et les voix. L’écoute faite là-bas est à refaire.</p>${E.ailleurs().slice(0,PAR).map(a=>rangee(a.titre,bouton('effacer:'+a.lot,'Effacer','at-discret')+bouton('continuer:'+a.lot,'Continuer ici'))).join('')}</section>`:'')+
  (gardees.length?`<details class="oe-bloc" id="at-gardees"><summary><span>Gardées pour toi<small>${combien(gardees.length,'œuvre')}</small></span></summary>${vus('gardees',gardees).map(x=>rangee(x.titre,bouton('prive:'+x.id,'La proposer'))).join('')}${suite('gardees',gardees.length)}</details>`:'')+
  (absentes.length?`<details class="oe-bloc" id="at-absentes"><summary><span>En ligne, pas sur cet appareil<small>${combien(absentes.length,'qaṣîda','qaṣâ’id')}</small></span></summary>${vus('absentes',absentes).map(q=>rangee(q.titre,E.de('@'+q.id)?'<small>Retrait en cours</small>':bouton('oter:'+q.id,'Retirer','at-discret'))).join('')}${suite('absentes',absentes.length)}</details>`:'')+
- `<p class="oe-suite">${muettes?combien(muettes,'œuvre')+' sans enregistrement, dans ta bibliothèque. ':''}Ta clé est sur cet appareil. ${bouton('oublier','La retirer','at-discret')}</p>`
+ `<p class="oe-suite">${muettes?combien(muettes,'œuvre')+' sans enregistrement, dans ta bibliothèque. ':''}Ta clé est sur cet appareil. ${bouton('oublier','La retirer','at-discret')}</p>${present('recitations')?`<p class="oe-atelier-lien">${discreetLink('recitations','Publier des récitations du Coran')}</p>`:''}`
 }
 /* Une seule œuvre : ses voix une à une, et tout ce que l'on peut en faire. */
 function une(id){
@@ -431,5 +432,5 @@ async function confier(b,duree,avance){
  await G.agir('gros','put',b,sha256);return {id:crypto.randomUUID(),sha256,octets:b.size,duree,type}
 }
 inscrire('atelier',{nom:'L’atelier',onglet:'patrimoine',page:()=>'<section id="at-page" class="t-page oe-zone"></section><p id="at-dit" class="at-dit" role="status"></p>',mount,accueil});
-return {pret,attend,confier,suivante,renoncer,arrive}
+return {pret,cle,sansCle,changerCle:()=>noterCle(''),attend,confier,suivante,renoncer,arrive}
 })(ajouter);

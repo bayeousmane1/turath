@@ -1,0 +1,263 @@
+"""Récitations pour tous, de bout en bout dans un navigateur : la clé, un récitant neuf, ses enregistrements découpés par la véritable machine (machine.py), les coupes que l'oreille tranche,
+la publication, la voix que tout le monde peut choisir, puis le retrait. GitHub est joué sur place (qasaid/faux_github.py), et les récitations sont fabriquées : un souffle, dont chaque coupe est connue."""
+import contextlib
+import importlib
+import io
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlparse
+
+from controles import THEMES, attendre as patienter, lisible, pose, poser_theme
+from ecoute.check_ecoute import DEBORDE, silence
+
+ICI = Path(__file__).resolve().parent
+CLE = 'github_pat_' + 'Essai0' * 8
+SITE = 'https://bayeousmane1.github.io/turath-coran-audio/'
+AVIS = "addEventListener('DOMContentLoaded',()=>{const z=document.querySelector('#status'),l=window.lesAvis=[];new MutationObserver(()=>{if(z.textContent)l.push(z.textContent.replace(/\\u00a0/g,' '))}).observe(z,{childList:true})})"
+
+
+def outils():
+    """La machine et la fabrique. machine.py s'appuie sur qasaid/atelier.py ; ici, « atelier » est aussi un dossier."""
+    garde = {k: sys.modules.pop(k) for k in list(sys.modules) if k.split('.')[0] == 'atelier'}
+    sys.path[:0] = [str(ICI), str(ICI.parent / 'qasaid')]
+    try:
+        return [importlib.import_module(n) for n in ('machine', 'fabrique', 'faux_github')]
+    finally:
+        sys.modules.pop('atelier', None)
+        sys.modules.update(garde)
+        del sys.path[:2]
+
+
+M, F, G = outils()
+
+
+class Oreille:
+    """Elle reconnaît chaque enregistrement à sa durée, et rend ce que la fabrique y a dit."""
+    def __init__(self, *sons):
+        self.sons = sons
+
+    def ecouter(self, w):
+        return min(self.sons, key=lambda s: abs(len(s[0]) - len(w)))[1]
+
+
+def depot(la):
+    """Le dépôt des récitations, tel que l'administrateur le crée : sans aucun son."""
+    git = lambda ou, *a: subprocess.run(['git', '-C', str(ou), '-c', 'user.name=Personne d’essai', '-c', 'user.email=essai@exemple.invalid', '-c', 'commit.gpgsign=false', *a], check=True, capture_output=True)
+    git(la, 'init', '-q', '--bare', '-b', 'main', M.PREMIER)
+    git(la / M.PREMIER, 'config', 'uploadpack.allowFilter', 'true')
+    git(la, 'clone', '-q', M.PREMIER, 'graine')
+    (la / 'graine/LISEZ.md').write_text('Dépôt d’essai\n', encoding='utf-8')
+    for a in (['add', '-A'], ['commit', '-q', '-m', 'Début'], ['push', '-q', 'origin', 'main']):
+        git(la / 'graine', *a)
+
+
+def check_recitations(browser, route, entry, width, height, capture):
+    with tempfile.TemporaryDirectory() as t:
+        jouer(browser, route, entry, width, height, capture, Path(t))
+
+
+def jouer(browser, route, entry, width, height, capture, la):
+    depot(la)
+    lire = lambda nom: subprocess.run(['git', '-C', str(la / M.PREMIER), 'show', f'main:{nom}'], capture_output=True).stdout or None
+    coran, voix = G.Faux('bayeousmane1/' + M.PREMIER, cles=()), G.Faux(cles=(CLE,))
+    coran.lecture.add(CLE)                     # la clé ouvre l'atelier des qaṣâ'id, pas encore ce dépôt-ci
+    coran.fiche = lire
+    p = browser.new_page(viewport=dict(width=width, height=height), locale='fr-FR', service_workers='block')
+    erreurs, demandes = [], []
+    p.on('pageerror', lambda e: erreurs.append(str(e) + (e.stack or '')[:500]))
+    p.add_init_script(AVIS)
+
+    def github(r):
+        u = urlparse(r.request.url)
+        faux = coran if u.path.startswith(f'/repos/{coran.depot}/') else voix
+        code, tetes, corps = faux.repondre(r.request.method, unquote(u.path), dict(parse_qsl(u.query)), r.request.headers, r.request.post_data_buffer or b'')
+        r.fulfill(status=code, headers={**tetes, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'x-ratelimit-remaining, x-ratelimit-reset, retry-after'}, body=corps)
+
+    def site(r):
+        nom = r.request.url[len(SITE):]
+        b = lire(nom)
+        demandes.append((nom, bool(b)))
+        r.fulfill(status=200 if b else 404, headers={'access-control-allow-origin': '*', 'content-type': 'audio/mpeg' if nom.endswith('.mp3') else 'application/json'}, body=b or b'')
+    p.route('**/*', route)
+    p.route(re.compile(r'^https://(verses\.quran\.foundation|everyayah\.com)/'), lambda r: r.fulfill(status=200, content_type='audio/wav', body=silence(300)))
+    p.route('https://api.github.com/**', github)
+    p.route(SITE + '**', site)
+    p.set_default_timeout(8000)
+    attendre = lambda c, d=8000: patienter(p, c, d)
+    toucher = lambda k: p.locator(f'#rt-page [data-rt^="{k}"]').first.click()
+    vue = lambda n: capture(p, f'rt-{n}{width}')
+
+    def dit(s, ou='#rt-page', delai=8000):
+        s = json.dumps(s, ensure_ascii=False)
+        try:
+            attendre(f'(()=>{{const i=lesAvis.findIndex(t=>t.includes({s}));return i>=0&&!!lesAvis.splice(0,i+1)}})()' if ou == '#status' else f'document.querySelector({json.dumps(ou)})?.textContent.replace(/\\u00a0/g," ").includes({s})', delai)
+        except AssertionError as err:
+            raise AssertionError(f'{err} | à l’écran : {p.locator("#rt-page").inner_text()[:700]!r} | avis : {p.evaluate("lesAvis")} | {erreurs}') from None
+
+    def partout(ou):
+        assert not erreurs, (ou, erreurs)
+        trop = p.evaluate(DEBORDE.replace('#ec-mini *', '#ec-mini *,#rt-page :not(svg,svg *,.oe-filigrane)'))
+        assert not trop, (ou, trop)
+        for theme in THEMES:
+            poser_theme(p, theme)
+            lisible(p, '#rt-page', (theme, ou, width))
+        poser_theme(p, 'ivory')
+
+    def machine(*sons):
+        """Un passage de l'atelier : découper, puis publier."""
+        with coran.serveur() as (api, envois), contextlib.redirect_stdout(io.StringIO()), tempfile.TemporaryDirectory() as ici:
+            lots = M.A.GitHub('clé de la machine', coran.depot, api, envois)
+            l, attend = M.lister(lots)
+            for n in l:
+                M.couper(lots, n, Oreille(*sons))
+            if attend:
+                M.clore(lots, M.Depots(ici, adresse=f'{la}/', cles=('', '')))
+        p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")      # l'écran se rallume : la page demande des nouvelles
+        return l, attend
+
+    # Sans clé, la page des récitants n'a qu'une ligne discrète ; elle mène à la clé, la même que pour les qaṣâ'id.
+    p.goto(entry + '#quran/collection')
+    p.locator('.oe-atelier-lien a[href="#recitations"]').click()
+    p.wait_for_selector('#at-cle')
+    dit('l’atelier les découpe verset par verset')
+    assert p.locator('#rt-page strong', has_text='turath-coran-audio').count() == 1
+    partout('sans clé')
+    p.fill('#at-cle', CLE)
+    p.locator('#rt-page [data-at=cle]').click()
+    # Cette clé n'ouvre pas encore le dépôt des récitations : la page dit quoi cocher, et rien d'autre n'est proposé avant.
+    dit('Ta clé n’ouvre pas encore les récitations')
+    vue('cle')
+    partout('clé à élargir')
+    coran.lecture.clear()
+    coran.cles |= {CLE, 'clé de la machine'}
+    toucher('reessayer')
+    dit('Ajoute un récitant')
+    vue('vide')
+    partout('vide')
+
+    # Un récitant : ce qui manque se dit, puis son espace s'ouvre.
+    p.locator('#rt-page a[href="#recitations/nouveau"]').first.click()
+    toucher('creer')
+    dit('Il manque son nom.', '#rt-faute')
+    p.fill('#rt-nom', 'Récitant d’essai du Daara')
+    p.fill('#rt-court', 'Essai')
+    toucher('creer')
+    dit('Choisis la lecture', '#rt-faute')
+    toucher('mettre:lecture:h')
+    p.fill('#rt-source', 'Fabriqué pour l’essai.')
+    p.fill('#rt-accord', 'Personne d’essai')
+    vue('nouveau')
+    partout('nouveau')
+    toucher('creer')
+    attendre("location.hash==='#recitations/recitant-dessai-du-daara'")
+    assert p.locator('.rt-carte li').count() == 114
+    vue('recitant')
+    partout('récitant')
+
+    # Deux enregistrements : la machine reconnaît les sourates, et hésite là où deux versets s'enchaînent.
+    sons = [F.recitation(F.sourate(112, change={2: {'pause': 0}})), F.recitation(F.sourate(97), graine=2)]
+    wav = [M.ffmpeg(s[0].tobytes(), '-f', 's16le', '-ar', '16000', '-ac', '1', '-i', 'pipe:0', '-f', 'wav') for s in sons]
+    with p.expect_file_chooser() as choix:
+        toucher('choisir')
+    choix.value.set_files([dict(name=n, mimeType='audio/wav', buffer=b) for n, b in zip(('Ikhlas.wav', 'Al-Qadr.wav'), wav)])
+    dit('À l’atelier', delai=20000)
+    dit('2 enregistrements')
+    assert len(coran.lots) == 2 and coran.appele and not lire('machine.json')
+    vue('atelier')
+    partout('à l’atelier')
+    assert machine(*sons) == ([l for l in sorted(coran.lots, reverse=True)], False)
+    dit('À écouter')
+    r = json.loads(p.evaluate("""()=>new Promise(ok=>{const o=indexedDB.open('turath-recitations-1');o.onsuccess=()=>{const r=o.result.transaction('envois').objectStore('envois').getAll();r.onsuccess=()=>{o.result.close();ok(JSON.stringify(r.result))}}})"""))
+    ikhlas = next(x['r'] for x in r if x['nom'] == 'Ikhlas.wav')
+    assert ikhlas['sourates'] == [112] and [c['doute'] for c in ikhlas['coupes']] == ['enchaine'], ikhlas['coupes']
+    vue('a-ecouter')
+    partout('à écouter')
+
+    # L'oreille : la fin de l'un, un temps, le début de l'autre ; « C'est bon » n'est offert qu'une fois la coupe entendue.
+    p.locator('#rt-page .oe-carte a[href$="/ecoute"]').click()
+    p.wait_for_selector('.rt-ecoute')
+    attendre("[...document.querySelectorAll('.rt-ar')].every(z=>z.textContent.trim().length>3)")
+    n = p.locator('.rt-ou span').text_content()
+    assert re.fullmatch(r'1 sur \d', n), n
+    bon = p.locator('#rt-page [data-rt=bon]')
+    assert bon.is_disabled()
+    toucher('jouer')
+    attendre("!!document.querySelector('.rt-bord[data-joue]')")
+    vue('ecoute')
+    partout('écoute')
+    for _ in range(int(n[-1])):
+        rang = p.locator('.rt-ou').text_content()
+        if 'enchaîne' in p.locator('.rt-pourquoi').text_content():      # celle-ci est un peu tard : on la recule de deux dixièmes, et elle s'entend aussitôt
+            p.locator('#rt-fin summary').click()
+            toucher('peu:-1')
+            assert bon.is_disabled()
+        attendre("!document.querySelector('#rt-page [data-rt=bon]').disabled", 12000)
+        bon.click()
+        attendre(f"(document.querySelector('.rt-ou')||{{}}).textContent!=={json.dumps(rang)}")
+    dit('Tout est écouté')
+    vue('ecoutee')
+    partout('écoutée')
+    toucher('publier')
+    dit('Mise en ligne')
+    assert machine() == ([], True)
+    dit('arrivent chez tous d’ici quelques minutes', '#status')
+    dit('2 sourates en ligne sur 114')
+    vue('en-ligne')
+    partout('en ligne')
+    assert not coran.lots and coran.mises_en_ligne == 1
+    v, = json.loads(lire('catalogue.json'))['voix']
+    assert (v['nom'], v['lecture'], v['ou']) == ('Récitant d’essai du Daara', 'h', [[1, [97, 112]]]), v
+    avant = next(c for c in ikhlas['coupes'])
+    assert M.D.onde(poser(la, lire(f"{v['id']}/112002.mp3")), 16000).size / 16 < avant['fin'] - ikhlas['versets']['112:2'][0] - 100, 'la coupe reculée n’a pas été suivie'
+
+    # Chez tout le monde : la voix est dans la liste, et ses versets s'entendent.
+    p.evaluate("location.hash='quran/collection'")
+    attendre("[...document.querySelectorAll('#q-voix-en-ligne h3')].some(h=>h.textContent==='Ajoutées par TURÂTH')", 9000)
+    assert p.locator('a[href="#recitations"] small', has_text='Ajoute un récitant').is_visible()
+    p.locator(f'#q-voix-en-ligne [data-rc="essai:t-{v["id"]}"]').click()
+    p.wait_for_timeout(300)
+    assert (f"{v['id']}/112001.mp3", True) in demandes, demandes[-4:]
+    capture(p, f'rt-recitants{width}')
+
+    # Un dossier rangé par numéros : toutes les sourates qui manquent, ou celles que l'on nomme ; puis y renoncer.
+    p.evaluate(f"location.hash='recitations/{v['id']}'")
+    p.wait_for_selector('.rt-ajout')
+    p.locator('#rt-adresse summary').click()
+    p.fill('#rt-lien', 'https://exemple.invalid/coran/001.mp3')
+    dit('112 sourates à découper')
+    p.fill('#rt-lesquelles', '1, 113-114')
+    dit('3 sourates à découper')
+    toucher('lier')
+    dit('À l’atelier', delai=15000)
+    dit('3 enregistrements')
+    assert sorted(json.loads(re.search(r'<!-- turath (.*) -->', l['body'])[1])['son']['lien'][-7:] for l in coran.lots.values()) == ['001.mp3', '113.mp3', '114.mp3']
+    p.locator('#rt-suivi summary').click()
+    for reste in (2, 1, 0):
+        toucher('arme!effacer')
+        toucher('oui!effacer')
+        attendre(f"document.querySelectorAll('#rt-suivi li').length==={reste}")
+    assert not coran.lots
+
+    # Retirer une sourate, puis tout.
+    p.locator('#rt-retrait summary').click()
+    p.fill('#rt-oter', '97')
+    toucher('arme!retirer')
+    vue('retirer')
+    toucher('oui!retirer')
+    dit('Retrait')
+    assert machine() == ([], True)
+    dit('1 sourate en ligne sur 114', delai=10000)
+    assert json.loads(lire('catalogue.json'))['voix'][0]['ou'] == [[1, [112]]] and lire(f"{v['id']}/097001.mp3") is None
+    pose(p)
+    assert not erreurs, erreurs
+    p.close()
+
+
+def poser(la, b):
+    f = la / 'verset.mp3'
+    f.write_bytes(b)
+    return f

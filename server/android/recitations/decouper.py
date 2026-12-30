@@ -403,7 +403,7 @@ def decouper(w, entendu, lecture, sourates=None):
         l.insert(i + 1, [nom, fin, debut if debut[0] >= fin[0] else fin, 'absent', 'absent'])
         perdus.remove(nom)
     ms = lambda xy: [int(x) * 10 for x in voix.bord(*xy)]
-    versets, coupes = {}, []
+    versets, coupes, sures = {}, [], []
     for v, w in zip([None, *l], [*l, None]):
         if v and w and v[2] == w[1]:           # les deux se touchent : une seule coupe
             bouts = [(v[0], w[0], v[2], v[4] or w[3])]
@@ -415,8 +415,9 @@ def decouper(w, entendu, lecture, sourates=None):
                 versets[avant][1] = max(fin, versets[avant][0])
             if apres:
                 versets[apres] = [debut, debut]
-            if doute:
-                pres = [ms(z) for z in tus.tolist() if z[1] - z[0] >= 10 and voix.entre(min(z[0], xy[0]), max(z[1], xy[1])) < max(6, 20 * lettre) and tuple(z) != tuple(xy)]
-                coupes.append({'avant': avant, 'apres': apres, 'fin': fin, 'debut': debut, 'doute': doute, 'places': sorted([*pres, [fin, debut]])})
+            if doute or avant:
+                pres = [] if not doute else [ms(z) for z in tus.tolist() if z[1] - z[0] >= 10 and voix.entre(min(z[0], xy[0]), max(z[1], xy[1])) < max(6, 20 * lettre) and tuple(z) != tuple(xy)]
+                (coupes if doute else sures).append({'avant': avant, 'apres': apres, 'fin': fin, 'debut': debut, 'doute': doute or 'temoin', 'places': sorted([*pres, [fin, debut]])})
     lus = {j for p in passages if verset(p['u']) for j in p['lues']}
-    return {'sourates': sourates, 'versets': versets, 'manque': perdus, 'coupes': coupes, 'reconnu': round(len(lus) / sum(long(u) for u in range(len(unites)) if verset(u)), 3)}
+    coupes = coupes or sures[len(sures) // 2:][:1]      # rien n'est douteux : une coupe s'écoute quand même, témoin de toutes les autres
+    return {'sourates': sourates, 'versets': versets, 'manque': perdus, 'muets': [x[0] for x in l if x[3] == 'absent'], 'coupes': coupes, 'reconnu': round(len(lus) / sum(long(u) for u in range(len(unites)) if verset(u)), 3)}

@@ -1,4 +1,4 @@
-"""La découpe, sur des récitations de synthèse. Usage : python3 server/android/recitants/decouper_test.py"""
+"""La découpe, sur des récitations de synthèse. Usage : python3 server/android/recitations/decouper_test.py"""
 import sys
 import unittest
 from pathlib import Path
@@ -22,7 +22,10 @@ class Decoupe(unittest.TestCase):
         for lecture in 'hw':
             w, entendu, vrais = recitation(sourate(36, lecture))
             r = D.decouper(w, entendu, lecture)
-            self.assertEqual((r['sourates'], r['manque'], r['coupes'], len(r['versets']), r['reconnu']), ([36], [], [], 83, 1.0), lecture)
+            self.assertEqual((r['sourates'], r['manque'], r['muets'], len(r['versets']), r['reconnu']), ([36], [], [], 83, 1.0), lecture)
+            [temoin] = r['coupes']                 # rien n'est douteux : une seule coupe, prise au milieu, s'écoute quand même
+            self.assertEqual((temoin['doute'], temoin['places']), ('temoin', [[temoin['fin'], temoin['debut']]]))
+            self.assertEqual((r['versets'][temoin['avant']][1], r['versets'][temoin['apres']][0]), (temoin['fin'], temoin['debut']))
             self.juste(r, vrais)
 
     def test_un_silence_dans_un_mot(self):
@@ -34,7 +37,7 @@ class Decoupe(unittest.TestCase):
     def test_un_verset_que_l_on_n_a_pas_entendu(self):
         w, entendu, vrais = recitation(sourate(67, change={7: {'sourd': range(200)}}))
         r = D.decouper(w, entendu, 'h')
-        self.assertEqual((r['manque'], len(r['versets'])), ([], 30))
+        self.assertEqual((r['manque'], r['muets'], len(r['versets'])), ([], ['67:7'], 30))
         self.juste(r, vrais)
         self.assertEqual({(c['avant'], c['apres']) for c in r['coupes']}, {('67:6', '67:7'), ('67:7', '67:8')})
         for c in r['coupes']:
@@ -47,7 +50,8 @@ class Decoupe(unittest.TestCase):
         r = D.decouper(w, entendu, 'h')
         x, y = r['versets']['67:7']
         self.assertLess(y - x, 300)
-        self.assertTrue(any('67:7' in (c['avant'], c['apres']) and c['doute'] == 'absent' for c in r['coupes']))
+        self.assertEqual(r['muets'], ['67:7'])
+        self.assertTrue(any('67:7' in (c['avant'], c['apres']) for c in r['coupes']))
         self.juste(r, vrais)
 
     def test_deux_versets_d_un_seul_souffle(self):

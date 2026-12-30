@@ -1,6 +1,6 @@
 /* Les récitants : une seule liste pour Lire, Écoute & Trajet et Apprentissage. Une voix est un dossier en ligne, un fichier par verset (036001.mp3), que l'application lit sans jamais le copier.
    Aux voix que l'application connaît (voix.json) s'ajoutent celles de TURÂTH : l'administrateur les publie depuis l'atelier, et leur catalogue se lit sur le site des voix (docs/RECITANTS.md).
-   Une voix de TURÂTH peut n'avoir que quelques sourates : elle le dit, et rien n'est lu à sa place sans le dire. */
+   Une voix peut n'avoir que quelques sourates : elle le dit, et rien n'est lu à sa place sans le dire. L'une des voix de Warsh compte les versets autrement dans 59 sourates : elle n'y est pas proposée, car le verset entendu n'y serait pas celui que l'on voit. */
 const Recitants=(()=>{
 'use strict';
 const ICI=typeof module==='object'&&!!module.exports,{sites:OU,voix:LISTE}=ICI?require('./voix.json'):/*@@VOIX@@*/{};
@@ -10,7 +10,7 @@ const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,trois=n=>String(n).padStar
 const net=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
 /* Un dépôt de récitations a une taille à ne pas passer : quand il est plein, les sourates suivantes vont dans le deuxième, puis le troisième, jusqu'au quarantième. */
 const depot=n=>n>1?PREMIER+'-'+n:PREMIER;
-const connues=LISTE.map(v=>Object.freeze({...v,sourates:null,turath:false,base:()=>OU[v.ou]+v.dossier+'/'}));
+const connues=LISTE.map(v=>Object.freeze({...v,sourates:v.sourates||null,turath:false,base:()=>OU[v.ou]+v.dossier+'/'}));
 let publiees=[],du='',vu=0,index=new Map();
 const ranger=()=>{index=new Map([...connues,...publiees].map(v=>[v.id,v]))};ranger();
 

@@ -37,6 +37,7 @@ SUITES = 40                                # l'application ne connaît que ces d
 PLEIN = 900_000_000                        # GitHub sert jusqu'à un gigaoctet par dépôt
 LOURD, LONG = 400_000_000, 4 * 3600        # d'un seul enregistrement
 RYTHME, DEBIT = 24000, 40                  # le son publié : une voix, à 40 kilobits par seconde
+OUVERT = 180_000                           # millisecondes : déplié, un son à écouter pèse 12 Mo par minute dans un téléphone
 COMPTES = [len(s) for s in D.texte('h')]
 IDENT = '[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?'
 entier = lambda x, a, b: type(x) is int and a <= x <= b
@@ -123,9 +124,10 @@ def enregistrement(lots, lot, s):
 
 
 def ffmpeg(entree, *a):
-    r = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', *a, 'pipe:1'], input=entree, capture_output=True)
-    assert r.returncode == 0 and r.stdout, 'ffmpeg : ' + r.stderr.decode(errors='replace')[-200:]
-    return r.stdout
+    with tempfile.TemporaryDirectory() as t:   # dans un fichier, un mp3 dit aussi ce que l'encodeur ajoute au début : les lecteurs l'ôtent
+        r = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', *a, f'{t}/son'], input=entree, capture_output=True)
+        assert r.returncode == 0, 'ffmpeg : ' + r.stderr.decode(errors='replace')[-200:]
+        return Path(t, 'son').read_bytes()
 
 
 def mp3(w, debit=DEBIT):
@@ -137,21 +139,28 @@ def mp3(w, debit=DEBIT):
     return ffmpeg(np.round(w).astype('<i2').tobytes(), '-f', 's16le', '-ar', str(RYTHME), '-ac', '1', '-i', 'pipe:0', '-c:a', 'libmp3lame', '-b:a', f'{debit}k', '-map_metadata', '-1', '-id3v2_version', '0', '-f', 'mp3')
 
 
-def extraits(lots, son, coupes, fin):
-    """De quoi écouter les coupes douteuses : un son pour chaque groupe de coupes voisines, quatre secondes plus large. Rend [[empreinte, octets, début, fin]], et chaque coupe dit le sien."""
-    zones = []
+def extraits(lots, w, coupes):
+    """De quoi écouter les coupes douteuses : chaque groupe de coupes voisines, quatre secondes plus large, à la suite l'un de l'autre dans un même son, ou deux s'il y en a beaucoup.
+    Rend [[empreinte, octets, début, fin, où il commence dans ce son]], en millisecondes : une seule demande à GitHub, qui les compte, et un téléphone n'ouvre jamais un son trop long."""
+    fin, zones = len(w) * 1000 // D.RATE, []
     for c in coupes:
         a, b = max(0, min(c['fin'], c['places'][0][0]) - 4000), min(fin, max(c['debut'], c['places'][-1][1]) + 4000)
         if zones and a <= zones[-1][1] and max(b, zones[-1][1]) - zones[-1][0] < 120_000:
             zones[-1][1] = max(b, zones[-1][1])
         else:
             zones.append([a, b])
-        c['extrait'] = len(zones) - 1
-
-    def un(z):
-        b = ffmpeg(None, '-ss', str(z[0] / 1000), '-t', str((z[1] - z[0]) / 1000), '-i', str(son), '-map', '0:a:0', '-ac', '1', '-ar', str(RYTHME), '-c:a', 'libmp3lame', '-b:a', '32k', '-map_metadata', '-1', '-f', 'mp3')
-        return [lots.deposer(b), len(b), *z]
-    return [un(z) for z in zones]              # un à la fois : GitHub compte ce qu'on lui envoie
+    sons, l = [], []
+    for z in zones:
+        if not sons or sum(b - a for a, b in sons[-1]) + z[1] - z[0] > OUVERT:
+            sons.append([])
+        sons[-1].append(z)
+    for g in sons:
+        b = ffmpeg(np.concatenate([w[a * D.RATE // 1000:b * D.RATE // 1000] for a, b in g]).astype('<i2').tobytes(), '-f', 's16le', '-ar', str(D.RATE), '-ac', '1', '-i', 'pipe:0', '-c:a', 'libmp3lame', '-b:a', '32k', '-map_metadata', '-1', '-id3v2_version', '0', '-f', 'mp3')
+        sha, ou = lots.deposer(b), 0
+        for z in g:
+            l.append([sha, len(b), *z, ou])
+            ou += z[1] - z[0]
+    return l
 
 
 def couper(lots, numero, oreille):
@@ -168,7 +177,7 @@ def couper(lots, numero, oreille):
             w = D.onde(f)
             assert len(w) <= LONG * D.RATE, 'cet enregistrement dure plus de quatre heures : partage-le en deux'
             r = D.decouper(w, oreille.ecouter(w), d['recitant']['lecture'])
-            r.update(duree=len(w) * 1000 // D.RATE, son=s, extraits=extraits(lots, f, r['coupes'], len(w) * 1000 // D.RATE))
+            r.update(duree=len(w) * 1000 // D.RATE, son=s, extraits=extraits(lots, w, r['coupes']))
     except (AssertionError, OSError) as x:
         if isinstance(x, urllib.error.URLError):
             raise                              # le réseau a manqué, pas l'enregistrement : un autre passage le reprendra
