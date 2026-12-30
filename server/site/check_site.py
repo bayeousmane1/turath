@@ -111,7 +111,7 @@ def existe(dossier, base, page, lien):
         return False
     u = urljoin(base + CHEMIN + page, lien)
     if not u.startswith(base):
-        return u.startswith(DEHORS)
+        return u.startswith(DEHORS) or u == 'https://fr.liberapay.com/turath/'
     chemin = urlsplit(u).path
     if not chemin.startswith(CHEMIN):
         return False
