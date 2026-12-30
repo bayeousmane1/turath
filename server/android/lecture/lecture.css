@@ -221,6 +221,11 @@ body:has(.ql-pied) .status{bottom:calc(152px + env(safe-area-inset-bottom))!impo
 .ql-transport .q-play-main svg{fill:currentColor}
 .ql-autres{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .q-modal .ql-autres button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 10px;border-radius:16px;font-size:.9rem;font-weight:650;line-height:1.25}
+.q-modal .ql-grand{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:10px 18px;border:1px solid #d2ab57;border-radius:20px;background:radial-gradient(130% 180% at 88% 0,#1b6549,#0b3327 58%,#06201a);color:#f6e2ad;text-align:left}
+.ql-grand svg{flex:none}
+.ql-grand span{display:grid;gap:2px}
+.ql-grand b{color:#fff;font-size:1.02rem}
+.ql-grand small{color:#ecdcae;font-size:.82rem;font-weight:500}
 .q-modal .ql-dit{min-height:1.4em;color:var(--q-gold);font-size:.86rem;text-align:center}
 .q-modal .ql-dit:empty{display:none}
 /* La fiche de la sourate. */

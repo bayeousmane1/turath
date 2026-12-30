@@ -137,6 +137,7 @@ const MOTS={
 };
 function prevenir(a){
  if(a==='verset'){alerte=`Le verset ${son.manque} n’a pas pu être chargé avec cette voix : il a été passé.`;notice(alerte);return}
+ if(a==='trou'){const [de,au]=son.manque.split(':')[1].split('-');alerte=`Cet enregistrement n’a pas ${au?`les versets ${de} à ${au}`:`le verset ${de}`} en entier : la lecture continue après.`;notice(alerte);return}
  if(MOTS[a])notice(MOTS[a]);
 }
 function nouvelles(){
@@ -489,14 +490,14 @@ function feuilleVider(){
 
 /* ---- Agir ---- */
 /* Pose des pistes dans la file ; « maintenant » les fait entendre tout de suite, juste après la piste en cours. */
-function poser(l,quoi,maintenant){
+function poser(l,quoi,maintenant,ou){
  const propres=C.pistes(l,comptes);
  if(!propres.length)return false;
  const r=C.ajouter(son.memoire,propres,maintenant?'apres':'fin');
  if(!r.pris){notice(`La liste est pleine : ${C.MAX} pistes au plus.`);return false}
  if(maintenant)son.amorcer();
  son.ajuster(r.m);
- if(maintenant)son.jouer(r.rang);
+ if(maintenant)son.jouer(r.rang,ou);
  notice(r.pris<propres.length?`La liste est pleine : ${pl(r.pris,'piste ajoutée','pistes ajoutées')} sur ${propres.length}.`:maintenant?'Lecture : '+quoi:'Ajouté à la suite : '+quoi);
  if(feuilleNom==='ajout')peindreListe();
  return true;
@@ -552,7 +553,13 @@ const actes={
  oublier(_,k){const l=son.memoire.listes[+k];if(!l)return;son.ajuster(C.oublier(son.memoire,+k));fermer();peindre(true);notice('Liste supprimée : '+l.nom)},
  taire(){fermerSon()},
  /* Depuis un autre écran : « Écouter en trajet » fait partir la sourate dans le geste, puis ouvre l'écran d'écoute. */
- ecouter(_,t,s){if(t==='s'&&poser(...sourate(+s),true))location.hash='#ecoute'}
+ ecouter(_,t,s){if(t==='s'&&poser(...sourate(+s),true))location.hash='#ecoute'},
+ /* Depuis la page du Coran : le grand écran, au verset où l'on en est. Le retour ramène à cette page. */
+ grand(_,s,a){
+  const [l,nom]=sourate(+s),n=+a>1?C.suite(C.pistes(l,comptes)[0]).findIndex(x=>x.a===+a&&!x.b):0;
+  if(!poser(l,nom,true,{n:Math.max(0,n)}))return;
+  actes.suivre();location.hash='#ecoute/grand'
+ }
 };
 document.addEventListener('click',ev=>{
  const b=ev.target.closest?.('[data-ec]');

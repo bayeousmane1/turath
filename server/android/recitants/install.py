@@ -22,7 +22,9 @@ assert all(re.fullmatch(PREMIER + SUITE, d) for d in DEPOTS) and not re.fullmatc
 def filtres():
     """Ce qu'Android laisse passer : un verset d'une voix connue ; un verset d'une voix de TURÂTH, l'instant de ses mots, leur catalogue. Rien d'autre."""
     hote = {k: re.fullmatch(r'https://([a-z0-9.]+)(/.*)', u).groups() for k, u in SITES.items()}
-    motifs = {k: '/'.join([hote[k][1].rstrip('/'), '(' + '|'.join(re.escape(v['dossier']) for v in VOIX if v['ou'] == k) + ')', r'[0-9]{6}\.mp3']) for k in ('qf', 'ea')}
+    # Quelques versets viennent d'une autre édition du même récitant (« ecarts » de voix.json) : son dossier compte aussi.
+    dossiers = lambda k: dict.fromkeys(d for v in VOIX if v['ou'] == k for d in [v['dossier'], *(x for x in v.get('ecarts', {}).values() if isinstance(x, str) and x not in ('', 'avec'))])
+    motifs = {k: '/'.join([hote[k][1].rstrip('/'), '(' + '|'.join(map(re.escape, dossiers(k))) + ')', r'[0-9]{6}\.mp3']) for k in ('qf', 'ea')}
     motifs['turath'] = f'/{PREMIER}(/catalogue\\.json|{SUITE}/[a-z0-9][a-z0-9-]{{0,39}}/([0-9]{{6}}\\.mp3|mots/[0-9]{{3}}\\.txt))'
     for v in VOIX:
         assert re.fullmatch(r'[\w./-]+', v['dossier']) and '..' not in v['dossier'], v
@@ -63,7 +65,9 @@ def coran(s):
              "const r=p.reciter==='baset'&&!(p.v>=4)?'baset-m':p.reciter;if(Recitants.gardable(r)||typeof r==='string'&&/^local-[a-f0-9-]{20,50}$/.test(r))state.prefs.reciter=r;")
     s = once(s, "return Q.reciters.find(r=>r.id===state.prefs.reciter)?.name||localVoices", "return Recitants.titre(state.prefs.reciter)||localVoices")
     s = once(s, "let src;if(Q.reciters.some(x=>x.id===r)){src=Q.audioUrl(r,v)}else{",
-             "let src;if(!r.startsWith('local-')){src=Recitants.adresse(Recitants.sure(r),v.s,v.a);if(!src)throw Error('cette voix n’a pas encore '+sur(v).name+'. Tu peux en choisir une autre.')}else{")
+             "let src;if(!r.startsWith('local-')){src=Recitants.adresse(Recitants.sure(r),v.s,v.a);if(!src)throw Error({absent:'cet enregistrement n’a pas ce verset en entier',avec:'dans cet enregistrement, ce verset est dit d’un trait avec un autre'}[Recitants.sans(Recitants.sure(r),v.s,v.a)]||'cette voix n’a pas encore '+sur(v).name+'. Tu peux en choisir une autre.')}else{")
+    s = once(s, "if(p.mode==='chain'&&v.a<sur(v).count){play(i+1);return}",
+             "if(p.mode==='chain'){let k=i+1;while(vAt(k)?.s===v.s&&Recitants.sans(Recitants.sure(p.reciter),v.s,vAt(k).a))k++;if(vAt(k)?.s===v.s){play(k);return}}")
     s = once(s, "if(id==='collection'||reader)refreshLocal()", "if(id==='collection'){voixEnLigne();Recitants.actualiser()}if(id==='collection'||reader)refreshLocal()")
     a = s.index("else if(a==='choose-reciter'){") + len("else if(a==='choose-reciter')")
     fin = "else location.hash='#quran/'+state.last}"

@@ -10,7 +10,10 @@ const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,trois=n=>String(n).padStar
 const net=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
 /* Un dépôt de récitations a une taille à ne pas passer : quand il est plein, les sourates suivantes vont dans le deuxième, puis le troisième, jusqu'au quarantième. */
 const depot=n=>n>1?PREMIER+'-'+n:PREMIER;
-const connues=LISTE.map(v=>Object.freeze({...v,sourates:v.sourates||null,turath:false,base:()=>OU[v.ou]+v.dossier+'/'}));
+/* Quelques enregistrements en ligne portent des erreurs de numéro : un verset y est dans un fichier voisin (−1, +1…), dans une autre édition du même récitant (son dossier),
+   dit d'un trait avec un autre (« avec »), ou bien il y manque, en tout ou en partie (« »). voix.json les nomme un par un : le verset que l'on voit reste celui que l'on entend. */
+const deplier=x=>{const t=new Map();for(const [k,q] of Object.entries(x||{})){const [s,l]=k.split(':'),[a,b=a]=l.split('-').map(Number);for(let n=a;n<=b;n++)t.set(s+':'+n,q)}return t};
+const connues=LISTE.map(v=>Object.freeze({...v,sourates:v.sourates||null,ecarts:deplier(v.ecarts),turath:false,base:()=>OU[v.ou]+v.dossier+'/'}));
 let publiees=[],du='',vu=0,index=new Map();
 const ranger=()=>{index=new Map([...connues,...publiees].map(v=>[v.id,v]))};ranger();
 
@@ -32,7 +35,13 @@ function recevoir(c){
 const de=id=>typeof id==='string'&&index.get(id)||null;
 const toutes=lecture=>[...index.values()].filter(v=>!lecture||v.lecture===lecture);
 const a=(id,s)=>{const v=de(id);return !!v&&(!v.sourates||v.sourates.includes(s))};
-function adresse(id,s,n){return entier(s,1,114)&&entier(n,1,286)&&a(id,s)?`${de(id).base(s)}${trois(s)}${trois(n)}.mp3`:''}
+function adresse(id,s,n){
+ if(!entier(s,1,114)||!entier(n,1,286)||!a(id,s))return '';
+ const v=de(id),x=v.ecarts?.get(s+':'+n),pas=typeof x==='number';
+ return x===''||x==='avec'?'':`${x&&!pas?OU[v.ou]+x+'/':v.base(s)}${trois(s)}${trois(pas?n+x:n)}.mp3`
+}
+/* Un verset sans son à lui, dans une sourate que la voix a : « avec » s'il s'entend avec un autre, « absent » si l'enregistrement ne l'a pas. */
+const sans=(id,s,n)=>{const x=a(id,s)?de(id).ecarts?.get(s+':'+n):null;return x==='avec'?x:x===''?'absent':''};
 /* Une voix retirée laisse la place à celle de départ, dans la même lecture. */
 const sure=(id,lecture)=>de(id)&&(!lecture||de(id).lecture===lecture)?id:DEFAUT[lecture||'h'];
 /* Un choix que l'on garde : une voix connue, ou une voix de TURÂTH dont le catalogue n'est pas encore sur cet appareil. */
@@ -76,6 +85,6 @@ function mots(id,s){
  return lus.get(u).then(l=>l[v.turath?0:s-1]||null);
 }
 if(!ICI)reprendre();
-return {MANIERES,LECTURES,DEFAUT,PREMIER,toutes,de,a,adresse,mots,sure,gardable,nom,court,titre,manque,recevoir,actualiser,ligne,get du(){return du}};
+return {MANIERES,LECTURES,DEFAUT,PREMIER,toutes,de,a,adresse,sans,mots,sure,gardable,nom,court,titre,manque,recevoir,actualiser,ligne,get du(){return du}};
 })();
 if(typeof module==='object')module.exports=Recitants;

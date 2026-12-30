@@ -49,7 +49,7 @@ let son=null;
 const maVoix=()=>Recitants.sure(R().lecture==='w'?R().voixW:R().voixH,R().lecture);
 function taire(){if(!son)return;clearTimeout(son.t);son.a.onended=son.a.onerror=null;son.a.pause();son=null;peindreSon()}
 function ecouter(cle,suite){
-  const [s,n]=cle.split(':').map(Number),u=Recitants.adresse(maVoix(),s,n);if(!u){if(s&&n)notice('Cette voix n’a pas encore cette sourate. Tu peux en choisir une autre dans les réglages.');return}
+  const [s,n]=cle.split(':').map(Number),u=Recitants.adresse(maVoix(),s,n);if(!u){if(s&&n)notice({absent:'Cet enregistrement n’a pas ce verset en entier. Tu peux choisir une autre voix dans les réglages.',avec:'Dans cet enregistrement, ce verset est dit d’un trait avec un autre. Tu peux choisir une autre voix dans les réglages.'}[Recitants.sans(maVoix(),s,n)]||'Cette voix n’a pas encore cette sourate. Tu peux en choisir une autre dans les réglages.');return}
   taire();dispatchEvent(new CustomEvent('turath-son',{detail:'apprendre'}));
   const a=new Audio(u);son={a,reste:R().fois,t:0};a.preload='auto';a.playbackRate=R().vitesse;
   a.onended=()=>{if(!son)return;if(--son.reste>0){son.t=setTimeout(()=>{a.currentTime=0;a.play().catch(()=>{})},R().seul?Math.min(15000,1150*a.duration/a.playbackRate):400);peindreSon()}else{taire();suite?.()}};

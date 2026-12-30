@@ -90,13 +90,14 @@ function ecoute(){
  dialogType='ecoute';aLire=0;const p=state.prefs,v=vAt(playing||selected),s=sur(v),joue=!!playing&&!audio.paused;
  showModal('Écoute',`<div class="ql-feuille"><p class="ql-ou" id="q-ou">${esc(s.name)} · verset ${v.a}</p>`
   +`<div class="ql-transport">${button('prev',pic('avant',22),'aria-label="Verset précédent"')}${button('toggle-play',pic(joue?'pause':'play',26),`class="q-play-main" data-pause="${!joue}" aria-label="${joue?'Mettre en pause':'Écouter'}"`)}${button('next',pic('apres',22),'aria-label="Verset suivant"')}</div>`
+  +`${ctx.present('ecoute')?`<button type="button" class="ql-grand" data-ec="grand:${s.id}:${v.a}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M8 12h8" stroke-width="2.6"/><path d="M9.5 8.6h5M9.5 15.4h5" stroke-opacity=".55"/></svg><span><b>Suivre en grand écran</b><small>Chaque mot s’éclaire avec la voix</small></span></button>`:''}`
   +`<button type="button" data-q="select-reciter" class="ql-ligne"><span><small>Récitant</small><b>${esc(p.reciter?reciterName():'Choisir un récitant')}</b></span>${chevron('droite')}</button>`
   +`<div class="ql-reglage"><span>Vitesse</span>${choix('speed',LC.VITESSES.map(x=>[x,LC.dire(x)]))}</div>`
   +`<div class="ql-reglage"><span>Répéter chaque verset</span>${choix('repeat',LC.REPRISES.map(x=>[x,x?x+'×':'∞',x?'':'Sans fin']))}</div>`
   +`<div class="ql-reglage"><span>À la fin du verset</span>${choix('mode',[['verse','S’arrêter'],['chain','Enchaîner']])}</div>`
   +check('follow','Suivre le verset à l’écran')
   +`<div class="ql-autres">${button('audio-focus',pic('page',18)+(audioFocus?' Quitter l’écoute immersive':' Écoute immersive'),`aria-pressed="${audioFocus}"`)}${ctx.present('ecoute')?`<button type="button" class="ec-vers" data-ec="ecouter:s:${s.id}">${pic('casque',18)} Écoute &amp; Trajet</button>`:''}</div>`
-  +`<p class="ql-dit" id="q-ecoute-dit" role="status"></p><p class="q-note">Les voix en ligne viennent de Quran Foundation, à la demande, avec Internet.</p></div>`);
+  +`<p class="ql-dit" id="q-ecoute-dit" role="status"></p><p class="q-note">Les voix en ligne s’écoutent à la demande, avec Internet.</p></div>`);
 }
 //---
 function verseCard(v){

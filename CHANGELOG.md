@@ -447,12 +447,18 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 
 ## Après le lancement du 30 décembre 2026
 
+### Direct : ligne à ligne
+- Le verset reconnu est coupé aux signes de pause du mushaf. La ligne en cours ressort, ce qui est passé s'efface, et la suite attend, marquée « à venir · non reconnu ».
+- Mode Prière en plein écran : la ligne en cours en très grand, la suite dessous, et la page qui glisse sans sauter.
+- Seul le verset annoncé est reconnu : rien n'avance au temps écoulé. Guide : `docs/DIRECT.md`.
+
 ### Écran allumé : suivre la récitation des yeux
 - Dans Écoute & Trajet, en grand écran, « Écran allumé » montre le verset récité comme dans un manuscrit enluminé. L'arabe s'éclaire mot après mot avec la voix ; la phonétique avance au même pas ; la traduction reste dessous ; le verset suivant attend, puis monte prendre sa place.
 - Les lettres prennent la plus grande taille qui laisse tout tenir, du téléphone à l'écran d'une salle. Un verset très long se donne en plusieurs temps, coupé là où l'on s'arrête, sans rien retirer au texte.
 - Quand le récitant reprend son souffle et revient en arrière, la lumière revient avec lui : l'instant de chaque mot a été mesuré pour chaque voix.
 - « Texte » règle la grandeur, l'ambiance (Émeraude, Lapis, Parchemin), la phonétique et la traduction. Les barres du téléphone s'effacent : l'écran se projette tel quel dans une assemblée.
 - Une khassaïde ou une qaṣîda dont la voix est calée se suit de même, vers après vers.
+- « Suivre en grand écran », dans la page du Coran : un seul appui, au verset où l'on en est.
 - Sans « Écran allumé », l'écran noir à trois gros boutons reste là, pour le trajet.
 
 ### Récitants
@@ -461,4 +467,5 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Warsh, Abdul Basit : dans 59 sourates, ses fichiers comptent les versets autrement, et la voix disait un autre verset que celui affiché. Ces sourates sont maintenant lues par une autre voix de Warsh, nommée à l'écran.
 
 ### Corrections
+- Une centaine de versets, chez onze récitants, étaient rangés chez leur hôte sous un autre numéro, ou incomplets. Le verset que l'on entend est maintenant celui que l'on voit ; quand il manque à l'enregistrement, la lecture le dit et continue après.
 - iPhone et anciens téléphones : envoyer une œuvre « avec ses enregistrements » pouvait échouer.

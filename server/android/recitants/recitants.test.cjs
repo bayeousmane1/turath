@@ -16,6 +16,18 @@ test('les voix connues : un nom, une lecture, une adresse par verset',()=>{
  for(const k of ['h','w'])a.equal(R.de(R.DEFAUT[k]).lecture,k);
  a.equal(R.titre('baset-m'),'Abdul Basit Abdus-Samad · Mujawwad');a.equal(R.titre('w-dosary'),'Ibrahim ad-Dosary · Warsh');a.equal(R.titre('minshawi'),'Muhammad Siddiq al-Minshawi');
 });
+test('un verset rangé sous un autre numéro : le verset que l’on voit reste celui que l’on entend',()=>{
+ const E=D.sites.ea,dit=(v,s,n)=>R.adresse(v,s,n).replace(E,'');
+ a.equal(dit('tunaiji',14,2),'khalefa_al_tunaiji_64kbps/014001.mp3');a.equal(dit('tunaiji',14,50),'khalefa_al_tunaiji_64kbps/014049.mp3');a.equal(dit('tunaiji',14,51),'khalefa_al_tunaiji_64kbps/014051.mp3');
+ a.equal(dit('ayyoub',28,86),'Muhammad_Ayyoub_64kbps/028086.mp3');a.equal(dit('ayyoub',28,87),'Muhammad_Ayyoub_128kbps/028087.mp3');
+ a.equal(R.adresse('tunaiji',14,1),'');a.equal(R.sans('tunaiji',14,1),'absent');a.equal(R.adresse('neana',18,62),'');a.equal(R.sans('neana',18,62),'avec');
+ for(const [v,s,n] of [['tunaiji',14,2],['minshawi',14,1],['w-baset',36,1],['inconnue',1,1]])a.equal(R.sans(v,s,n),'');
+ for(const v of D.voix)for(const [k,q] of Object.entries(v.ecarts||{})){
+  a.match(k,/^\d{1,3}:\d{1,3}(-\d{1,3})?$/,v.id+' '+k);const [s,l]=k.split(':'),[de,au=de]=l.split('-').map(Number);a.ok(de<=au,v.id+' '+k);
+  a.ok(Number.isInteger(q)&&q!==0&&Math.abs(q)<4||q===''||q==='avec'||/^[A-Za-z][\w./-]{5,80}$/.test(q)&&!q.includes('..'),v.id+' '+k);
+  for(let n=de;n<=au;n++)if(typeof q==='number')a.ok(n+q>0,v.id+' '+k);
+ }
+});
 test('le catalogue de TURÂTH : ce qui est propre entre, le reste est écarté',()=>{
  const c={v:1,du:'2026-12-30T10:00:00Z',voix:[L(),L({id:'warsh-1',lecture:'w',nom:'  Une\u202e voix\n de Warsh ',court:'Voix W',maniere:'mujawwad',ou:[[1,[1]],[2,[36,1.5,36,400,'2',114]],[41,[5]],[0,[6]],['1',[7]],[3,8],null]}),
   L(),L({id:'../x'}),L({id:'A'}),L({id:'x',ou:'autre'}),L({id:'y',ou:[[41,[1,2]]]}),L({id:'z',lecture:'q'}),L({id:'v',nom:' '}),L({id:'u',ou:[]}),null,'x']};

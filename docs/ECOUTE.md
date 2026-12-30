@@ -40,7 +40,7 @@ Toucher une piste de la liste la lance. Fermer l'application ne perd rien : la l
 
 ## Le grand écran
 
-Le bouton en haut à droite l'ouvre. « Écran allumé » choisit entre deux écrans.
+Le bouton en haut à droite l'ouvre. Depuis la page du Coran, « Suivre en grand écran » y mène d'un seul appui, au verset où l'on en est ; le retour ramène à cette page. « Écran allumé » choisit entre deux écrans.
 
 ### Écran allumé : suivre des yeux
 

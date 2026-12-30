@@ -57,8 +57,21 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
   surveiller();
   jouerSon();
  }
- /* La voix choisie, ou celle de départ si elle n'est plus en ligne. Une voix de TURÂTH peut ne pas avoir cette sourate : la piste est passée, et on le dit. */
- const verset=()=>{const x=pas[n],u=C.adresse(R.sure(m.voix),x.s,x.a);if(u)return poser(u,0);if(x.b&&n+1<pas.length){n++;return verset()}passer('voix')};
+ /* La voix choisie, ou celle de départ si elle n'est plus en ligne. Une voix de TURÂTH peut ne pas avoir cette sourate : la piste est passée, et on le dit.
+    Un verset absent de l'enregistrement est passé, dans le sens où l'on allait (d), et on le dit une fois pour tous ceux qui se suivent ; dit avec un autre, il est déjà entendu. */
+ const adresse=x=>C.adresse(R.sure(m.voix),x.s,x.a);
+ function verset(d=1){
+  const sans=y=>y.b?'avec':R.sans(R.sure(m.voix),y.s,y.a),vers=d=>{let k=n;while(pas[k]&&!adresse(pas[k]))k+=d;return k};
+  const trou=l=>{if(l.length){manque=l[0].s+':'+l[0].a+(l.length>1?'-'+l.at(-1).a:'');avis('trou')}};
+  if(!pas.some(y=>!y.b&&adresse(y))){const l=pas.filter(y=>!y.b&&sans(y));trou(l);return passer(l.length?'':'voix')}
+  let k=vers(d);if(k<0)k=vers(1);
+  if(k!==n){
+   trou(pas.slice(Math.min(n,k+1),Math.max(n+1,k)).filter(y=>sans(y)==='absent'));
+   if(!pas[k])return finDePiste();
+   n=k;noter();dire()
+  }
+  poser(adresse(pas[n]),0);
+ }
  /* Un chargement qui ne dit rien, ni son ni erreur, finit par compter comme un échec. */
  function surveiller(){
   annuler(garde);
@@ -71,7 +84,7 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
   m={...m,i};pas=C.suite(p);n=Math.min(ou?.n||0,Math.max(0,pas.length-1));
   voulu=true;fini=false;cede=false;charge=false;sourd=false;essais=0;depuis=0;manque='';
   annoncer();noter(ou?.ms||0);dire();
-  if(p.t==='s')return verset();
+  if(p.t==='s')return verset(ou?.sens);
   let b=null;
   try{b=await son(p)}catch{}
   if(t!==tour)return;
@@ -106,7 +119,7 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
  /* Un son qui n'est plus sur l'appareil, ou qui ne se lit pas : on passe au suivant, sans tourner en rond. */
  function passer(raison){
   try{audio.pause()}catch{}      // le son qu'on quitte se tait, même s'il n'y a rien après lui
-  avis(raison);
+  if(raison)avis(raison);
   if(++sauts>=m.file.length){voulu=false;charge=false;sauts=0;dire();return}
   const k=C.suivante(m);
   if(k<0)return terminer();
@@ -135,10 +148,9 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
  function devancer(){
   if(!avance)return;
   const p=ici();
-  let x=null;
-  if(p?.t==='s'&&n+1<pas.length)x=pas[n+1];
-  else{const k=C.apres(m),q=k>=0&&k!==m.i?m.file[k]:null;if(q?.t==='s')x=C.suite(q)[0]}
-  const u=x?C.adresse(R.sure(m.voix),x.s,x.a):'';
+  let x=p?.t==='s'&&pas.find((y,k)=>k>n&&adresse(y));
+  if(!x){const k=C.apres(m),q=k>=0&&k!==m.i?m.file[k]:null;if(q?.t==='s')x=C.suite(q)[0]}
+  const u=x?adresse(x):'';
   if(u&&avance.src!==u){avance.src=u;avance.load?.()}
  }
 
@@ -223,7 +235,7 @@ function creer({audio,avance=null,son,dire=()=>{},garder=()=>{},avis=()=>{},horl
   if(p.t==='s'){
    const k=n+sens;
    if(k<0||k>=pas.length)return;
-   if(voulu)return lancer(m.i,{n:k,ms:0});
+   if(voulu)return lancer(m.i,{n:k,ms:0,sens});
    n=k;charge=false;noter();dire();return;
   }
   if(!charge)return;
