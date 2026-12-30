@@ -477,7 +477,40 @@ def moteur_arrete():
     ouverture = attendre('Pour toi', 60, 'Tawfeex ne s’ouvre pas')
     au_premier_plan('CommunityActivity')
     arreter()
-    reste('Pour toi', 'Tawfeex ne revient pas')
+    try:
+        reste('Pour toi', 'Tawfeex ne revient pas')
+    except AssertionError as e:
+        # Mesure : ce que l'écran contient, sans nom compris, puis ce que chaque geste y change.
+        def arbre(quand):
+            with suppress(Exception):
+                l = [(n.get('class', '').split('.')[-1], n.get('bounds'), ' | '.join(filter(None, dits(n)))[:60]) for n in ecran().iter('node')]
+                print('MESURE', quand, len(l), 'éléments', l[:14], flush=True)
+        arbre('tel quel')
+        capture('12-tel-quel')
+        shell('input', 'tap', 276, 165)
+        time.sleep(3)
+        arbre('après un appui sur Questions')
+        capture('12-questions')
+        shell('settings', 'put', 'system', 'user_rotation', '1')
+        time.sleep(4)
+        arbre('couché')
+        shell('settings', 'put', 'system', 'user_rotation', '0')
+        time.sleep(4)
+        arbre('redressé')
+        shell('input', 'keyevent', 'KEYCODE_HOME')
+        time.sleep(2)
+        shell('am', 'start', '-W', '-n', PAQUET + '/org.turath.app.MainActivity')
+        time.sleep(4)
+        arbre('sorti puis revenu')
+        print('MESURE moteurs', [l for l in shell('ps', '-A', '-o', 'PID,PPID,NAME').splitlines() if 'sandboxed' in l or 'turath' in l], flush=True)
+        journal = adb('logcat', '-d', '-t', '1500').decode(errors='replace').splitlines()
+        for ligne in [l for l in journal if re.search(r'chromium|cr_|WebView|turath|Accessib', l)][-60:]:
+            print('MESURE', ligne[:230], flush=True)
+        retour()
+        time.sleep(3)
+        arbre('après Retour')
+        capture('12-retour')
+        raise e
     au_premier_plan('CommunityActivity')
     retour()
     au_premier_plan('MainActivity')
