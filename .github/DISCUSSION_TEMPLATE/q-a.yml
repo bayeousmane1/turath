@@ -1,0 +1,30 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Besoin d’aide avec TURÂTH ?** Pose ta question ici, même si tu n’as pas encore installé l’application.
+
+        Quelques guides pour commencer :
+        [iPhone et iPad](https://github.com/bayeousmane1/turath/blob/main/docs/IPHONE.md) · [Apprentissage](https://github.com/bayeousmane1/turath/blob/main/docs/APPRENTISSAGE.md) · [Livrets Warsh](https://github.com/bayeousmane1/turath/blob/main/docs/MUSHAF.md) · [Sauvegardes](https://github.com/bayeousmane1/turath/blob/main/docs/LIVRES.md)
+
+        La discussion est publique. Garde tes coordonnées, codes de séance, enregistrements et sauvegardes privés.
+  - type: textarea
+    id: question
+    attributes:
+      label: Que souhaites-tu faire ?
+      description: Précise la rubrique et l’étape qui te pose problème, si tu les connais.
+      placeholder: Comment garder un livret Warsh sur mon téléphone pour le lire sans réseau ?
+    validations:
+      required: true
+  - type: dropdown
+    id: appareil
+    attributes:
+      label: Sur quel appareil ?
+      options:
+        - Android
+        - iPhone ou iPad
+        - Ordinateur
+        - Autre ou question générale
+  - type: markdown
+    attributes:
+      value: Si une réponse résout ton problème, marque-la comme solution pour aider les prochains lecteurs.
