@@ -6,7 +6,7 @@ body[data-space=recitations] .workspace>footer{display:none}
 body:not([data-atelier]) #main-nav a[href="#recitations"]{display:none}
 .rt-gens{display:grid;gap:10px}
 @media(min-width:760px){.rt-gens{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.oe-zone .rt-qui{display:grid;gap:5px;padding:16px;border:1px solid var(--oe-fin);border-radius:18px;background:var(--panel);color:var(--text);text-decoration:none}
+.oe-zone .rt-qui{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:5px;padding:16px;border:1px solid var(--oe-fin);border-radius:18px;background:var(--panel);color:var(--text);text-decoration:none}
 .rt-nom{display:flex;align-items:center;gap:13px;min-width:0;--med:54px}
 .rt-nom>span:last-child{display:grid;gap:2px;min-width:0}
 .rt-cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -462,8 +462,10 @@ L'espace d'échanges, appelé « Le Cercle » jusqu'ici, est refait (`docs/CERCL
 - Sans « Écran allumé », l'écran noir à trois gros boutons reste là, pour le trajet.
 
 ### Récitants
-- Une seule liste de voix pour Lire, Écoute & Trajet et Apprentissage : 44, dont 41 en Hafs et 3 en Warsh. La voix choisie à un endroit se retrouve aux autres.
-- « Récitations pour tous » : l'administrateur ajoute un récitant depuis l'application, et tout le monde l'écoute, sans mise à jour. L'atelier en ligne découpe les enregistrements en versets, ne fait entendre que les coupes dont il doute, puis publie. Un récitant entier arrive par l'adresse d'un dossier Google Drive partagé, ou d'un seul ZIP ; un fichier qui contient une autre sourate que son numéro est mis de côté et signalé. Guide : `docs/RECITANTS.md`.
+- Une seule liste de voix pour Lire, Écoute & Trajet et Apprentissage : 28, dont 25 en Hafs et 3 en Warsh. La voix choisie à un endroit se retrouve aux autres. Seize voix ont quitté la liste, devenue plus courte ; qui en avait choisi une retrouve la voix de départ.
+- « Récitations pour tous » : l'administrateur ajoute un récitant depuis l'application, et tout le monde l'écoute, sans mise à jour. L'atelier en ligne découpe les enregistrements en versets, ne fait entendre que les coupes dont il doute, puis publie. Un récitant entier arrive par l'adresse d'un dossier Google Drive partagé, ou d'un seul ZIP, dont on peut ne prendre que quelques sourates ; un fichier qui contient une autre sourate que son numéro est mis de côté et signalé. Guide : `docs/RECITANTS.md`.
+- « Récitations pour tous », sur tablette : le nom de chaque récitant se lit sur une ligne, à côté de son médaillon. Le même récitant ne se crée plus deux fois.
+- Quand l'appareil ne peut plus rien ranger (mémoire pleine, base refermée après une longue pause), l'atelier le dit avec ses mots au lieu de « Cette action a échoué », ne marque aucun envoi « à revoir », et reprend dès que l'appareil range de nouveau. Une panne inattendue dit son nom, pour pouvoir être réparée.
 - Chaque récitant a son médaillon, avec son nom calligraphié : dans la liste, sur le grand écran et dans Apprentissage. L'administrateur peut y mettre une photo, qu'il cadre du doigt ; elle vaut pour toutes les voix de la personne.
 - Warsh, Abdul Basit : dans 59 sourates, ses fichiers comptent les versets autrement, et la voix disait un autre verset que celui affiché. Ces sourates sont maintenant lues par une autre voix de Warsh, nommée à l'écran.
 

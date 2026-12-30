@@ -392,7 +392,20 @@ test('une œuvre en panne passe « à revoir », et les autres continuent',async
  // Un son rendu abîmé ne se redemande pas sans fin.
  await un.faire('caler',['v1'],{},'o1');await b.travailler();const s=JSON.parse(await b.morceaux.get(A.reponse(b.lots.get(l1),2).sha).text()).voix.v1.parts[0];b.morceaux.set(s,new Blob(['coupé']));await un.tourner();
  assert.deepEqual([un.etat('o1'),un.E.de('o1').raison],['refusee','Ce que l’atelier a rendu est arrivé abîmé : renvoie cette œuvre.']);
- assert.equal(A.mots(TypeError('Cannot read properties of undefined')),'Cette action a échoué.')
+ // Une panne que l'on n'attendait pas dit son nom, sans adresse ; celle de l'appareil dit que c'est lui, et quoi faire.
+ assert.equal(A.mots(TypeError('Cannot read properties of undefined, at https://a.b/c.js:1')),'Cette action a échoué. À transmettre pour la réparer : TypeError, Cannot read properties of undefined, at une adresse.');
+ const fermee=new DOMException('The database connection is closing.','InvalidStateError');assert.ok(A.appareil(fermee)&&!A.appareil(TypeError('x'))&&!A.appareil(null));
+ assert.match(A.mots(fermee),/^L’appareil n’a pas pu ranger ou relire ce qu’il garde \(InvalidStateError, The database connection is closing\.\)\. Ferme TURÂTH et rouvre-le/);assert.equal(A.mots(Error('Un vrai refus.')),'Un vrai refus.')
+});
+test('le magasin de l’appareil : une base que l’appareil a refermée se rouvre toute seule, et une clé illisible se redemande',async()=>{
+ const M=new Map(),bases=[];
+ const base=()=>({morte:false,close(){},transaction(){if(this.morte)throw new DOMException('The database connection is closing.','InvalidStateError');const t={objectStore:()=>({put:(v,k)=>(M.set(k,v),{}),get:k=>({result:M.get(k)}),delete:k=>(M.delete(k),{})})};setImmediate(()=>t.oncomplete());return t}});
+ globalThis.indexedDB={open(){const r={};setImmediate(()=>{bases.push(r.result=base());r.onsuccess()});return r}};globalThis.OeuvresMagasin={dire:e=>e};
+ const G=require('./magasin.js'),agir=G.ouvrir('essai',['t']);await agir('t','put','a','k');assert.equal(bases.length,1);
+ bases[0].morte=true;assert.equal(await agir('t','get','k'),'a','elle se rouvre au moment de s’en servir');assert.equal(bases.length,2);
+ bases[1].onclose();assert.equal(await agir('t','get','k'),'a');assert.equal(bases.length,3,'et dès que l’appareil dit l’avoir refermée');
+ bases[2].transaction=()=>{throw new DOMException('Plus de place.','QuotaExceededError')};await assert.rejects(agir('t','put','b','k'),{name:'QuotaExceededError'});assert.equal(bases.length,3,'une autre panne ne se cache pas');
+ await G.garderCle('ghp_essai');assert.equal(await G.cle(),'ghp_essai');M.get('github').iv=new Uint8Array(12);await assert.rejects(G.cle(),{code:401,partout:true,message:/ne se lit plus/})
 });
 test('une œuvre pleine : la voix calée prend la place de son enregistrement',async()=>{
  const cles=Array.from({length:9},(_,i)=>'v'+i),b=envoi(oeuvre(cles.map((k,i)=>piste(k,'Voix '+i,[],String(i).repeat(64)))));

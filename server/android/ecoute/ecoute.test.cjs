@@ -1,5 +1,6 @@
 /* Écoute & Trajet : les règles et le lecteur, sans navigateur. Le son est joué par un faux élément audio et une fausse horloge. */
 const test=require('node:test'),assert=require('node:assert/strict');
+require('../recitants/voix-essai.cjs');
 const C=require('./coeur.js'),M=require('./moteur.js');
 
 // Le nombre de versets de chaque sourate, tel que le mushaf les compte (6 236 en tout).
@@ -306,10 +307,10 @@ test('un verset introuvable est passé et signalé ; trois de suite arrêtent la
 test('un verset absent de l’enregistrement est passé et dit une fois ; dit avec un autre, il est passé sans un mot',()=>{
  const E='https://everyayah.com/data/',fin=b=>{b.audio.entendre();b.audio.finir()},dit=b=>b.audio.src.replace(E,'');
  // Le verset 1 de la sourate 14 y manque, et chacun des suivants est dans le fichier du précédent.
- let b=banc();b.lecteur.charger({...file({t:'s',s:14}),voix:'tunaiji'});b.lecteur.jouer(0);
- assert.equal(dit(b),'khalefa_al_tunaiji_64kbps/001001.mp3');b.audio.entendre();
- assert.equal(b.avance.src,E+'khalefa_al_tunaiji_64kbps/014001.mp3','le verset 2 est demandé d’avance');
- b.audio.finir();assert.equal(dit(b),'khalefa_al_tunaiji_64kbps/014001.mp3');assert.equal(b.lecteur.position().verset.a,2);
+ let b=banc();b.lecteur.charger({...file({t:'s',s:14}),voix:'essai-ecarts'});b.lecteur.jouer(0);
+ assert.equal(dit(b),'essai_ecarts_64kbps/001001.mp3');b.audio.entendre();
+ assert.equal(b.avance.src,E+'essai_ecarts_64kbps/014001.mp3','le verset 2 est demandé d’avance');
+ b.audio.finir();assert.equal(dit(b),'essai_ecarts_64kbps/014001.mp3');assert.equal(b.lecteur.position().verset.a,2);
  assert.deepEqual(b.avis,['trou']);assert.equal(b.lecteur.manque,'14:1');
  // En revenant en arrière, on va au-delà de lui, et la lecture repart ensuite vers l’avant.
  b.audio.entendre();b.lecteur.glisser(-1);assert.equal(b.lecteur.position().verset.b,true);fin(b);assert.equal(b.lecteur.position().verset.a,2);
@@ -320,10 +321,10 @@ test('un verset absent de l’enregistrement est passé et dit une fois ; dit av
  // Répéter une piste qui n’a rien à faire entendre ne tourne pas en rond ; répéter celle qui a un trou, si.
  b=banc();b.lecteur.charger({...file({t:'s',s:12,de:101,a:104}),voix:'w-jazairi',repete:'piste'});b.lecteur.jouer(0);
  assert.equal(b.lecteur.etat(),'pause');assert.deepEqual(b.avis,['trou']);assert.equal(b.lecteur.manque,'12:101-104');assert.equal(b.audio.poses.length,0);
- b=banc();b.lecteur.charger({...file({t:'s',s:8,de:74,a:75}),voix:'suesy',repete:'piste'});b.lecteur.jouer(0);
+ b=banc();b.lecteur.charger({...file({t:'s',s:8,de:74,a:75}),voix:'essai-ecarts',repete:'piste'});b.lecteur.jouer(0);
  for(let i=0;i<3;i++){assert.match(b.audio.src,/008074\.mp3$/);fin(b)}
  // Les versets 61 et 62 sont dits d’un trait : après eux vient le 63, sans rien annoncer.
- b=banc();b.lecteur.charger({...file({t:'s',s:18,de:61,a:64}),voix:'neana'});b.lecteur.jouer(0);fin(b);
+ b=banc();b.lecteur.charger({...file({t:'s',s:18,de:61,a:64}),voix:'essai-ecarts'});b.lecteur.jouer(0);fin(b);
  assert.equal(b.lecteur.position().verset.a,63);assert.match(b.audio.src,/018062\.mp3$/);assert.deepEqual(b.avis,[]);
  // Une sourate que la voix n’a pas : ni basmala ni verset, et on le dit.
  b=banc();b.lecteur.charger({...file({t:'s',s:36},{t:'s',s:112}),voix:'w-baset'});b.lecteur.jouer(0);

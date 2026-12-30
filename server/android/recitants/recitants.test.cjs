@@ -1,5 +1,5 @@
 /* Les récitants : une liste, des adresses que l'application laisse passer, et le catalogue de TURÂTH remis au propre. */
-const test=require('node:test'),a=require('node:assert/strict'),R=require('./voix.js'),D=require('./voix.json');
+const test=require('node:test'),a=require('node:assert/strict'),D=require('./voix-essai.cjs'),R=require('./voix.js');
 const L=x=>({id:'husary',nom:'Un récitant',lecture:'h',ou:[[1,Array.from({length:114},(_,i)=>i+1)]],...x});
 test('les voix connues : un nom, une lecture, une adresse par verset',()=>{
  a.equal(new Set(D.voix.map(v=>v.id)).size,D.voix.length);a.equal(new Set(D.voix.map(v=>v.ou+v.dossier)).size,D.voix.length);
@@ -27,10 +27,12 @@ test('les photos : celle d’une personne vaut pour toutes ses voix',()=>{
 });
 test('un verset rangé sous un autre numéro : le verset que l’on voit reste celui que l’on entend',()=>{
  const E=D.sites.ea,dit=(v,s,n)=>R.adresse(v,s,n).replace(E,'');
- a.equal(dit('tunaiji',14,2),'khalefa_al_tunaiji_64kbps/014001.mp3');a.equal(dit('tunaiji',14,50),'khalefa_al_tunaiji_64kbps/014049.mp3');a.equal(dit('tunaiji',14,51),'khalefa_al_tunaiji_64kbps/014051.mp3');
+ a.equal(dit('essai-ecarts',14,2),'essai_ecarts_64kbps/014001.mp3');a.equal(dit('essai-ecarts',14,50),'essai_ecarts_64kbps/014049.mp3');a.equal(dit('essai-ecarts',14,51),'essai_ecarts_64kbps/014051.mp3');
+ a.equal(dit('w-jazairi',27,36),'warsh/warsh_yassin_al_jazaery_64kbps/027037.mp3');a.equal(dit('w-jazairi',4,14),'warsh/warsh_yassin_al_jazaery_64kbps/004012.mp3');a.equal(dit('w-jazairi',55,63),'warsh/warsh_yassin_al_jazaery_64kbps/055062.mp3');
  a.equal(dit('ayyoub',28,86),'Muhammad_Ayyoub_64kbps/028086.mp3');a.equal(dit('ayyoub',28,87),'Muhammad_Ayyoub_128kbps/028087.mp3');
- a.equal(R.adresse('tunaiji',14,1),'');a.equal(R.sans('tunaiji',14,1),'absent');a.equal(R.adresse('neana',18,62),'');a.equal(R.sans('neana',18,62),'avec');
- for(const [v,s,n] of [['tunaiji',14,2],['minshawi',14,1],['w-baset',36,1],['inconnue',1,1]])a.equal(R.sans(v,s,n),'');
+ a.equal(R.adresse('essai-ecarts',14,1),'');a.equal(R.sans('essai-ecarts',14,1),'absent');a.equal(R.adresse('essai-ecarts',18,62),'');a.equal(R.sans('essai-ecarts',18,62),'avec');
+ a.equal(R.adresse('abbad',7,7),'');a.equal(R.sans('abbad',7,7),'absent');a.equal(R.sans('w-jazairi',27,38),'absent');
+ for(const [v,s,n] of [['essai-ecarts',14,2],['minshawi',14,1],['w-baset',36,1],['inconnue',1,1]])a.equal(R.sans(v,s,n),'');
  for(const v of D.voix)for(const [k,q] of Object.entries(v.ecarts||{})){
   a.match(k,/^\d{1,3}:\d{1,3}(-\d{1,3})?$/,v.id+' '+k);const [s,l]=k.split(':'),[de,au=de]=l.split('-').map(Number);a.ok(de<=au,v.id+' '+k);
   a.ok(Number.isInteger(q)&&q!==0&&Math.abs(q)<4||q===''||q==='avec'||/^[A-Za-z][\w./-]{5,80}$/.test(q)&&!q.includes('..'),v.id+' '+k);

@@ -2,7 +2,7 @@
 
 Une seule liste de voix sert partout : dans **Lire**, dans **Écoute & Trajet** et dans **Apprentissage**. La voix choisie à un endroit se retrouve aux autres.
 
-- **44 voix connues**, 41 en lecture de Hafs et 3 en lecture de Warsh : Murattal, Mujawwad, et « Pour apprendre » (le verset est dit lentement, ou répété). Leur son vient de deux sites publics, `verses.quran.foundation` et `everyayah.com`, un verset à la fois. Rien n'est copié dans l'application.
+- **28 voix connues**, 25 en lecture de Hafs et 3 en lecture de Warsh : Murattal, Mujawwad, et « Pour apprendre » (le verset est dit lentement, ou répété). Leur son vient de deux sites publics, `verses.quran.foundation` et `everyayah.com`, un verset à la fois. Rien n'est copié dans l'application.
 - **« Ajoutées par TURÂTH »** : les voix que l'administrateur publie lui-même, de l'application. Elles apparaissent chez tout le monde, sans mise à jour.
 - Une voix peut n'avoir qu'une partie du Coran : la liste le dit, et rien n'est lu à sa place en silence. Une autre voix de la même lecture prend le relais, et son nom s'affiche.
 - La récitation de Warsh d'Abdul Basit ne propose que 55 sourates : dans les 59 autres, ses fichiers comptent les versets autrement, et le verset entendu ne serait pas celui que l'on voit.
@@ -49,7 +49,9 @@ Le mieux est un **dossier Google Drive d'un fichier par sourate**, nommé par so
 2. Copier son lien, et le donner dans « Ou donner une adresse ».
 3. Si une partie est déjà en ligne, l'atelier ne prend que ce qui manque. On peut aussi dire lesquelles : `1-20, 36, 67`.
 
-Un ZIP va aussi, avec un fichier par sourate ou un par verset (`036001.mp3`), quatre gigaoctets au plus : partager le fichier de la même façon. Un dossier qui n'a que des versets se donne en ZIP : il faudrait sinon demander six mille fichiers un par un.
+Un ZIP va aussi, avec un fichier par sourate ou un par verset (`036001.mp3`), quatre gigaoctets au plus : partager le fichier de la même façon. Un dossier qui n'a que des versets se donne en ZIP : il faudrait sinon demander six mille fichiers un par un. D'un ZIP aussi, on peut ne prendre que quelques sourates (« Si c'est un ZIP, quelles sourates ? ») : commencer par `100-114` montre tout le chemin en quelques minutes, avant de donner le reste.
+
+Si l'écran dit que **l'appareil n'a pas pu ranger ce qu'il garde**, rien n'est parti et rien n'est perdu chez GitHub : fermer TURÂTH, le rouvrir, et libérer de la place si l'appareil est presque plein. Les demandes en attente repartent d'elles-mêmes.
 
 **Des sourates entières valent mieux que des versets déjà séparés.** Beaucoup d'outils coupent un verset avant que la voix se soit éteinte ; l'atelier, lui, coupe dans le silence.
 

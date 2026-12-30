@@ -5,8 +5,11 @@ const AtelierCoeur=(()=>{
 const ICI=typeof module==='object',C=ICI?require('../oeuvres/coeur.js'):OeuvresCoeur,O=ICI?require('../oeuvres/oreille.js'):OeuvresOreille,{marque,adresse,place}=ICI?require('../oeuvres/fiche.js'):OeuvresFiche;
 const VOIX_MAX=5,PART=4e6,LOURD=5e7,STYLES={kurel:'Kurel',rajass:'Rajass'},GESTES=['caler','publier','retirer'];
 const net=(s,n=1000)=>String(s||'').replace(/\s+/g,' ').trim().slice(0,n);
-/* Ce que dit une erreur : les mots de l'application, jamais ceux du navigateur. */
-const mots=err=>['Error','Refus'].includes(err?.name)&&err.message||'Cette action a échoué.';
+/* L'appareil n'a pas pu ranger ou relire ce qu'il garde : rien à reprocher à ce que l'on envoyait. */
+const appareil=err=>typeof DOMException==='function'&&err instanceof DOMException;
+/* Ce que dit une erreur : les mots de l'application. Une panne que l'on n'attendait pas donne aussi son nom, sans aucune adresse : c'est ce qui permet de la réparer. */
+const precis=err=>net(`${err?.name||typeof err}${err?.message?', '+err.message:''}`.replace(/\bhttps?:\/\/\S+/g,'une adresse'),160);
+const mots=err=>['Error','Refus'].includes(err?.name)&&err.message||(appareil(err)?`L’appareil n’a pas pu ranger ou relire ce qu’il garde (${precis(err)}). Ferme TURÂTH et rouvre-le ; si l’appareil est presque plein, libère de la place.`:`Cette action a échoué. À transmettre pour la réparer : ${precis(err)}.`);
 
 /* ---- Les voix d'une œuvre ---- */
 
@@ -181,6 +184,6 @@ function rendue(x){
  const b=x.bilan||{},instants=l=>(Array.isArray(l)?l:[]).filter(ms=>C.entier(ms,0,864e5));
  return {piste:x.piste,parts:x.parts,bilan:{incertain:net(b.incertain,400),ecouter:instants(b.ecouter),faibles:(Array.isArray(b.faibles)?b.faibles:[]).filter(z=>instants(z).length===2)}}
 }
-return {VOIX_MAX,PART,LOURD,STYLES,LONG,repart,origine,exacte,verifiee,voix,vue,aPublier,signe,dit,recompte,adresse,fiche,nommer,doutes,pareils,lu,manques,etat,corps,demande,reponse,contenu,rendue,completer,rattraper,resume,net,mots}
+return {VOIX_MAX,PART,LOURD,STYLES,LONG,repart,origine,exacte,verifiee,voix,vue,aPublier,signe,dit,recompte,adresse,fiche,nommer,doutes,pareils,lu,manques,etat,corps,demande,reponse,contenu,rendue,completer,rattraper,resume,net,mots,appareil}
 })();
 if(typeof module==='object')module.exports=AtelierCoeur;

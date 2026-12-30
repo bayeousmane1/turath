@@ -3,7 +3,7 @@
 const RecitationsCoeur=(()=>{
 'use strict';
 const A=typeof AtelierCoeur!=='undefined'?AtelierCoeur:require('../atelier/coeur');
-const {net,mots,corps,reponse}=A,GESTES=['couper','publier','retirer','fiche','photo'],MANIERES=['','mujawwad','enseignement','enfant'];
+const {net,mots,appareil,corps,reponse}=A,GESTES=['couper','publier','retirer','fiche','photo'],MANIERES=['','mujawwad','enseignement','enfant'];
 const LOURD=4e8,COURT=300,CHAMPS={nom:80,court:30,ar:30,lecture:1,maniere:20,source:200,accord:200};      // octets d'un enregistrement ; millisecondes sous lesquelles un verset n'en est pas un
 const entier=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[0-9a-f]+$/.test(s),IDENT=/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/;
 const numeros=k=>k.split(':').map(Number),verset=k=>/^\d{1,3}:\d{1,3}$/.test(k)&&entier(numeros(k)[0],1,114)&&entier(numeros(k)[1],1,286);
@@ -38,13 +38,14 @@ function trier(noms){
  noms.forEach((nom,i)=>{const m=/(?:^|\D)(\d{3})[_ -]?(\d{3})\.(\w{2,5})$/.exec(nom),k=m&&m[1]+m[2];if(!m||!entier(+m[1],1,114)||m[3].toLowerCase()==='zip')autres.push(i);else if(!vus.has(k)){vus.add(k);versets.push([i,k+'.'+m[3].toLowerCase()])}});
  return {versets,autres}
 }
-/* Des adresses, une par ligne. Celle d'une sourate rangée par son numéro (…/001.mp3), ou celle de son dossier, donne toutes les autres. Rend {liens : [{lien, sourate}], dossier : elles se sont devinées, partage : c'est un dossier de Google Drive, mauvais : la première ligne qui n'en est pas une, ou une page de Google Drive qui n'est ni un fichier ni un dossier}. */
+/* Des adresses, une par ligne. Celle d'une sourate rangée par son numéro (…/001.mp3), ou celle de son dossier, donne toutes les autres. Rend {liens : [{lien, sourate}], dossier : elles se sont devinées, partage : c'est un dossier de Google Drive, paquet : c'est peut-être un ZIP (un fichier de Google Drive, ou une adresse qui finit par .zip), mauvais : la première ligne qui n'en est pas une, ou une page de Google Drive qui n'est ni un fichier ni un dossier}. */
 function liens(texte){
  const l=String(texte).split(/\s+/).filter(Boolean),bon=s=>/^https:\/\/[^\s"<>\\/]+\.[^\s"<>\\]{3,480}$/.test(s),mauvais=l.find(s=>!bon(s)||/^https:\/\/drive\.google\.com\/drive\//.test(s)&&!dossierDrive(s))||'';
  if(mauvais||!l.length)return {liens:[],dossier:false,mauvais};
  const m=l.length===1&&!dossierDrive(l[0])&&/^(.*\/)(?:(\d{3})(\.(?:mp3|m4a|aac|ogg|opus|wav|flac)(?:\?.*)?))?$/i.exec(l[0]);
  if(m&&(!m[2]||entier(+m[2],1,114)))return {liens:Array.from({length:114},(_,i)=>({lien:m[1]+String(i+1).padStart(3,'0')+(m[3]||'.mp3'),sourate:i+1})),dossier:true,mauvais:''};
- return {liens:[...new Set(l)].map(lien=>({lien,sourate:0})),dossier:false,...(l.length===1&&dossierDrive(l[0])?{partage:true}:{}),mauvais:''}
+ const seul=l.length===1&&l[0],paquet=seul&&!dossierDrive(seul)&&(/^https:\/\/drive\.google\.com\//.test(seul)||/\.zip$/i.test(seul.split(/[?#]/)[0]));
+ return {liens:[...new Set(l)].map(lien=>({lien,sourate:0})),dossier:false,...(seul&&dossierDrive(seul)?{partage:true}:{}),...(paquet?{paquet:true}:{}),mauvais:''}
 }
 /* « 1-20, 36, 67 » : les sourates voulues ; toutes si rien n'est dit ; null si cela ne se lit pas. */
 function sourates(texte){
@@ -129,6 +130,6 @@ function carte(v,l,comptes){
  for(const x of l)for(const s of x.sourates||[]){const z=c[s-1],e=etat(x);if(z&&e!=='refusee'||z&&!z.etat)z.etat={ecouter:'ecouter',prete:'prete',refusee:'refusee'}[e]||'route'}
  return c
 }
-return {LOURD,PAS,MANIERES,GESTES,deVoix,cadre,fiche,manques,adresse,liens,dossierDrive,nommer,trier,sourates,demande,decoupe,ratees,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,hex,entier}
+return {LOURD,PAS,MANIERES,GESTES,deVoix,cadre,fiche,manques,adresse,liens,dossierDrive,nommer,trier,sourates,demande,decoupe,ratees,corps,reponse,coupes,restent,placer,deplacer,morceau,etat,carte,numeros,net,mots,appareil,hex,entier}
 })();
 if(typeof module==='object')module.exports=RecitationsCoeur;

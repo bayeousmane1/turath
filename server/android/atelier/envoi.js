@@ -19,6 +19,7 @@ async function chacune(e,f){
  try{return await f()}
  catch(err){
   if(l.get(e.id)!==e)return;
+  if(A.appareil(err))throw Object.assign(Error(A.mots(err)),{partout:true});      // l'appareil n'a pas pu ranger : l'œuvre n'y est pour rien
   if(!err.partout)return void await noter(e,{etape:'refusee',raison:A.mots(err),juge:false});
   if(['file','envoi'].includes(e.etape))await noter(e,{etape:'envoi',raison:err.message});
   throw err

@@ -20,7 +20,7 @@ test('des adresses : une sourate rangée par son numéro donne tout le dossier',
 });
 test('un récitant entier : le ZIP d’un partage, un dossier partagé, des fichiers choisis un par verset',()=>{
  const zip='https://drive.google.com/file/d/1exempleExempleExempleExemple12345/view?usp=sharing',d=C.liens(zip);
- a.deepEqual([d.liens,d.dossier,d.mauvais],[[{lien:zip,sourate:0}],false,'']);a.equal(C.nommer(zip),'Un enregistrement en ligne');a.equal(C.nommer('https://site.net/x/Hady%20Tour%C3%A9.zip?dl=1'),'Hady Touré.zip');a.equal(C.nommer('https://site.net/%E0%A4%A.zip'),'%E0%A4%A.zip');
+ a.deepEqual([d.liens,d.dossier,d.mauvais],[[{lien:zip,sourate:0}],false,'']);a.ok(d.paquet&&!d.partage,'un fichier de Google Drive est peut-être un ZIP : on peut dire quelles sourates y prendre');a.ok(C.liens('https://site.net/x/Hady.ZIP?dl=1').paquet);a.equal(C.liens('https://site.net/yasin.mp3').paquet,undefined);a.equal(C.liens(zip+' https://site.net/a.mp3').paquet,undefined);a.equal(C.nommer(zip),'Un enregistrement en ligne');a.equal(C.nommer('https://site.net/x/Hady%20Tour%C3%A9.zip?dl=1'),'Hady Touré.zip');a.equal(C.nommer('https://site.net/%E0%A4%A.zip'),'%E0%A4%A.zip');
  const la='https://drive.google.com/drive/folders/1exempleDossierExempleDossier1234?usp=sharing',f=C.liens(la);a.deepEqual(f,{liens:[{lien:la,sourate:0}],dossier:false,partage:true,mauvais:''});a.equal(C.nommer(la),'Un dossier partagé');
  for(const s of [la,la.replace('/drive/','/drive/u/0/'),la.replace('?usp=sharing','/')]){a.ok(C.dossierDrive(s),s);a.equal(C.liens(s).liens.length,1,s)}for(const s of [zip,'','https://drive.google.com/drive/my-drive'])a.ok(!C.dossierDrive(s),s);
  a.equal(C.liens('https://drive.google.com/drive/my-drive').mauvais,'https://drive.google.com/drive/my-drive');a.equal(C.liens(la+' '+zip).partage,undefined);
@@ -89,6 +89,15 @@ test('de l’envoi à la publication, une coupure au milieu',async()=>{
  const p=C.demande(m.lots.get(x.lot));a.deepEqual([p.n,p.geste,p.versets['97:3'],p.son.parts],[2,'publier',[7000,9500],[]]);a.equal(C.etat(F.de(x.id)),'publication');
  m.repondre(x.lot,'publiee',{sourates:[97],manque:{}});a.deepEqual((await F.suivre()).map(([x,k])=>[x.nom,k]),[['097.mp3','publiee']]);a.equal(m.lots.size,1);
  await F.renoncer(y.id);a.deepEqual([m.lots.size,F.tous().length,m.tiroirs.envois.size],[0,0,0]);
+});
+test('l’appareil ne peut plus rien ranger : aucun envoi n’est dit « à revoir », rien ne part, et tout reprend ensuite',async()=>{
+ const m=monde(),E=m.neuf(),agir=m.G.agir;let plein=false;
+ m.G.agir=async(n,op,...x)=>{if(plein&&op==='put')throw new DOMException('The database connection is closing.','InvalidStateError');return agir(n,op,...x)};
+ await E.ajouter('essai',R,[{lien:'https://a.b/097.mp3',nom:'97',sourate:97}]);plein=true;
+ await a.rejects(E.ajouter('essai',R,[{lien:'https://a.b/098.mp3',nom:'98',sourate:98}]),{name:'InvalidStateError'});a.equal(E.tous().length,1,'ce qui n’a pas pu se ranger ne reste pas dans la liste');
+ await a.rejects(E.avancer(),err=>err.partout===true&&err.name==='Error'&&/^L’appareil n’a pas pu ranger ou relire ce qu’il garde \(InvalidStateError/.test(err.message));
+ const [x]=E.tous();a.deepEqual([x.etape,x.raison,m.lots.size,m.tiroirs.envois.get(x.id).etape],['file','',0,'file'],'l’envoi attend, tel qu’il était, sans rien d’écrit à moitié');
+ plein=false;await E.avancer();a.deepEqual([E.tous()[0].etape,m.lots.size],['attente',1],'dès que l’appareil range de nouveau, il part')
 });
 test('la liste de GitHub tarde à montrer un lot tout neuf : l’envoi reste là',async()=>{
  const m=monde(),E=m.neuf();await E.ajouter('essai',R,[{lien:'https://a.b/036.mp3',nom:'36',sourate:36}]);await E.avancer();

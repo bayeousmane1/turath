@@ -6,17 +6,20 @@ function RecitationsEnvoi({D,G,empreinte,change=()=>{},dormir=ms=>new Promise(ok
 const C=RecitationsCoeur,PART=4e6,RAPPEL=6e5,TROP_VIEUX=3*864e5,RYTHME=1000;      // GitHub compte aussi les demandes d'une même minute
 const l=new Map();let marche=false,appele=0,aAppeler=false,ligne=null;
 const tenir=x=>{if(l.get(x.id)!==x)throw Error('Envoi abandonné.')};
-const noter=async(x,plus={})=>{tenir(x);Object.assign(x,plus);await G.agir('envois','put',x,x.id);change(x)};
+/* Ce qui n'a pas pu se ranger n'est pas arrivé : l'envoi reste tel que l'appareil le garde. */
+const noter=async(x,plus={})=>{tenir(x);const avant={...x};Object.assign(x,plus);try{await G.agir('envois','put',x,x.id)}catch(err){for(const k of Object.keys(x))delete x[k];Object.assign(x,avant);throw err}change(x)};
 const oublier=async x=>{if(l.get(x.id)!==x)return;l.delete(x.id);await G.agir('envois','delete',x.id);await G.agir('sons','delete',x.id);change(x)};
 const charger=async()=>{for(const x of await G.agir('envois','getAll'))l.set(x.id,x)};
 const lire=async s=>{const t=await(await D.prendre(s)).text();try{return JSON.parse(t)}catch{throw Error('Ce que l’atelier a rendu est arrivé abîmé : renvoie cet enregistrement.')}};
 /* Ce que le dépôt contient, à cet instant : chaque récitant et ses sourates, même incomplètes. */
 const enLigne=async neuf=>!neuf&&ligne||(ligne=(await D.etat()).voix);
-/* Un envoi en panne n'arrête pas les autres : il dit pourquoi. Sans réseau, sans clé valable ou quand GitHub demande d'attendre, tout s'arrête et rien n'est perdu. */
+/* Un envoi en panne n'arrête pas les autres : il dit pourquoi. Sans réseau, sans clé valable ou quand GitHub demande d'attendre, tout s'arrête et rien n'est perdu.
+   De même quand c'est l'appareil qui n'a pas pu ranger : l'envoi n'y est pour rien, et il reste tel qu'il était. */
 async function chacun(x,f){
  try{return await f()}
  catch(err){
   if(l.get(x.id)!==x)return;
+  if(C.appareil(err))throw Object.assign(Error(C.mots(err)),{partout:true});
   if(!err.partout)return void await noter(x,{etape:'refusee',raison:C.mots(err)});
   if(['file','envoi'].includes(x.etape))await noter(x,{etape:'envoi',raison:err.message});
   throw err
@@ -26,7 +29,7 @@ async function chacun(x,f){
 /* ---- Donner, publier, retirer ---- */
 
 const neuf=(voix,recitant,geste,plus)=>({id:crypto.randomUUID(),voix,recitant,geste,nom:'',etape:'file',lot:0,n:0,cours:false,le:Date.now(),fait:0,total:0,raison:'',sourates:[],absents:[],juges:{},...plus});
-async function poser(x,b){if(b)await G.agir('sons','put',b,x.id);l.set(x.id,x);await noter(x)}
+async function poser(x,b){if(b)await G.agir('sons','put',b,x.id);l.set(x.id,x);try{await noter(x)}catch(err){l.delete(x.id);throw err}}
 /* sources : [{blob, nom}] ou [{lien, nom, sourate}] ; d'un dossier partagé, sourates : celles que l'on y prend, toutes si rien n'est dit. */
 async function ajouter(voix,recitant,sources){
  let i=0;for(const {blob,lien,nom,sourate,sourates=sourate?[sourate]:[]} of sources){

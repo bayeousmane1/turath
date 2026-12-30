@@ -168,6 +168,16 @@ def jouer(browser, route, entry, width, height, capture, la):
     assert p.locator('.rt-carte li').count() == 114
     vue('recitant')
     partout('récitant')
+    p.evaluate("location.hash='#recitations/nouveau'")
+    p.wait_for_selector('#rt-nom')
+    p.fill('#rt-nom', 'Récitant d’essai du Daara')
+    for champ, mot in (('#rt-source', 'Fabriqué pour l’essai.'), ('#rt-accord', 'Personne d’essai')):
+        p.fill(champ, mot)
+    toucher('mettre:lecture:h')
+    toucher('creer')
+    dit('Ce récitant existe déjà', '#status')
+    attendre("location.hash==='#recitations/recitant-dessai-du-daara'")
+    assert p.evaluate("(async()=>{const d=await new Promise(ok=>{const r=indexedDB.open('turath-recitations-1');r.onsuccess=()=>ok(r.result)});return new Promise(ok=>{const q=d.transaction('recitants').objectStore('recitants').getAllKeys();q.onsuccess=()=>ok(q.result)})})()") == ['recitant-dessai-du-daara']
 
     # Deux enregistrements : la machine reconnaît les sourates, et hésite là où deux versets s'enchaînent.
     sons = [F.recitation(F.sourate(112, change={2: {'pause': 0}})), F.recitation(F.sourate(97), graine=2)]
@@ -329,6 +339,25 @@ def jouer(browser, route, entry, width, height, capture, la):
     attendre("!document.querySelector('#rt-suivi')")
     p.locator('#rt-adresse:not([open]) summary').or_(p.locator('#rt-lien')).first.click()
     p.fill('#rt-lien', 'https://exemple.invalid/coran/Un%20r%C3%A9citant.zip')
+    # D'un ZIP aussi, on peut ne prendre que quelques sourates : un récitant entier se met en ligne par étapes.
+    dit('D’un ZIP, l’atelier prendra tout')
+    p.fill('#rt-lesquelles', 'cent')
+    dit('Écris les numéros ainsi')
+    p.fill('#rt-lesquelles', '113-114')
+    dit('D’un ZIP, l’atelier prendra ces 2 sourates, si elles y sont')
+    partout('un ZIP')
+    toucher('lier')
+    dit('À l’atelier', delai=15000)
+    recues('couper', 1)
+    demande, = (json.loads(re.search(r'<!-- turath (.*) -->', x['body'])[1]) for x in coran.lots.values())
+    assert demande['sourates'] == [113, 114] and demande['son']['lien'].endswith('.zip'), demande
+    p.locator('#rt-suivi:not([open]) summary').click()
+    toucher('arme!effacer')
+    toucher('oui!effacer')
+    attendre("!document.querySelector('#rt-suivi')")
+    assert not coran.lots
+    p.locator('#rt-adresse:not([open]) summary').or_(p.locator('#rt-lien')).first.click()
+    p.fill('#rt-lien', 'https://exemple.invalid/coran/Un%20r%C3%A9citant.zip')
     toucher('lier')
     dit('Un enregistrement à aller chercher', '#status')
     dit('Un récitant.zip', delai=15000)
@@ -361,6 +390,11 @@ def jouer(browser, route, entry, width, height, capture, la):
     p.evaluate("location.hash='recitations'")
     dit('1 coupe à écouter')
     assert list(coran.lots) == [lot['id']], 'le ZIP est parti, ses sourates restent'
+    # La liste des récitants : chaque nom se lit sur une ligne ou deux, à côté de son médaillon, jamais lettre par lettre.
+    etroits = p.evaluate("[...document.querySelectorAll('.rt-qui strong')].map(z=>[z.textContent,Math.round(z.getBoundingClientRect().width),Math.round(z.getBoundingClientRect().height)]).filter(([,l,h])=>l<110||h>80)")
+    assert p.locator('.rt-qui strong').count() and not etroits, etroits
+    vue('liste')
+    partout('la liste des récitants')
     p.evaluate(f"location.hash='recitations/{v['id']}'")
     p.wait_for_selector('.rt-ajout')
 
