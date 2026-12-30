@@ -161,6 +161,7 @@
 .ap-recitant{--med:36px}
 .ap-recitant>span:not(.rc-med){flex:1;min-width:0;overflow-wrap:anywhere}
 .ap-recitant b{flex:none;color:var(--accent);font-weight:650}
+@media(max-width:520px){html.lv-zoom .ap-regle .ap-recitant{flex-wrap:wrap;gap:6px 9px;padding:8px 10px}html.lv-zoom .ap-recitant b{flex:1 0 100%}}
 .ap-regle button{min-width:46px;min-height:44px;padding:6px 15px;justify-content:center;border:1px solid var(--pt-filet);border-radius:22px;background:var(--bg);color:var(--text);font:600 14.500px/1.200 system-ui,sans-serif;text-align:center}
 .ap-regle button[aria-pressed=true]{background:var(--pt-actif);color:var(--pt-sur);border-color:transparent}
 .ap-regle button.ap-danger{background:#8c2f1f;color:#fff;border-color:transparent}

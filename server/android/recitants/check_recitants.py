@@ -44,6 +44,8 @@ def check_recitants(browser, route, entry, width, height, capture):
 
     def ouverte(oui=True):
         attendre(f"!!document.querySelector('#rc-feuille')?.open==={json.dumps(oui)}")
+        if not oui:                            # refermée, elle rend aussi son pas dans l'historique : recharger la page avant l'interromprait
+            attendre("!history.state?.dessus")
         pose(p)
 
     def tient(ou, racine='#rc-feuille'):

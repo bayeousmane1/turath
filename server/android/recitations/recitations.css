@@ -91,3 +91,5 @@ body:not([data-atelier]) #main-nav a[href="#recitations"]{display:none}
 .rt-ecoute summary{min-height:44px;color:var(--gold);font-size:14.5px;line-height:44px;text-align:center;cursor:pointer;list-style:none}
 .rt-ecoute summary::-webkit-details-marker{display:none}
 @media(prefers-reduced-motion:reduce){.rt-bord{transition:none}}
+/* Affichage agrandi sur un téléphone : un seul visage à la porte des photos, des médaillons plus petits, et des mots entiers. */
+@media(max-width:520px){html.lv-zoom .rt-trois .rc-med+.rc-med{display:none}html.lv-zoom .oe-zone .rt-vers{gap:9px}html.lv-zoom :is(.rt-visages li,.rt-un){--med:40px;gap:9px}html.lv-zoom .oe-zone .rt-gestes button{padding:6px 8px}html.lv-zoom #rt-page h2{font-size:17px}}

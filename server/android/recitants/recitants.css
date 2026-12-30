@@ -48,3 +48,5 @@ dialog.rc-feuille::backdrop{background:#04170fa6}
 .rc-page .rc-voix button{border:0;border-radius:0;background:none}
 .rc-page h3:first-child{margin-top:0}
 @media(min-width:760px){.rc-page .rc-liste{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Affichage agrandi sur un téléphone : le médaillon et le bouton d'écoute cèdent leur place au nom, dont aucun mot ne se coupe. La voix choisie garde son cadre et sa couleur. */
+@media(max-width:520px){html.lv-zoom .rc-voix{--med:38px}html.lv-zoom .rc-essai{width:46px}html.lv-zoom .rc-prendre{gap:8px;padding-left:1px}html.lv-zoom .rc-prendre>svg{display:none}html.lv-zoom .rc-page{padding-inline:8px}html.lv-zoom .rc-page .rc-prendre{flex-wrap:wrap;align-content:center;justify-content:flex-start;gap:5px;padding:9px 2px 9px 7px}html.lv-zoom .rc-page .rc-prendre>span:not(.rc-med){flex:1 0 100%}}
